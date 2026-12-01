@@ -13,10 +13,21 @@ fn replay_step<T: Float>(c: &Case) -> Result<Outcome<T>, Error<T>> {
     rosenbrock23_step(
         &mut |t, y, dy| p.rhs(t, y, dy),
         &mut |t, y, jy, jt| p.jac(t, y, jy, jt),
-        c.t0(), c.t1::<T>() - c.t0::<T>(), &y, &mut out,
-        &mut vec![T::ZERO; rosenbrock23_work_len(n)], &mut vec![0; n],
+        c.t0(),
+        c.t1::<T>() - c.t0::<T>(),
+        &y,
+        &mut out,
+        &mut vec![T::ZERO; rosenbrock23_work_len(n)],
+        &mut vec![0; n],
     )?;
-    Ok(Outcome { values: if c.variant == "err" { out[n..].to_vec() } else { out[..n].to_vec() }, steps: None })
+    Ok(Outcome {
+        values: if c.variant == "err" {
+            out[n..].to_vec()
+        } else {
+            out[..n].to_vec()
+        },
+        steps: None,
+    })
 }
 
 fn replay_solve<T: Float>(c: &Case) -> Result<Outcome<T>, Error<T>> {
@@ -26,12 +37,21 @@ fn replay_solve<T: Float>(c: &Case) -> Result<Outcome<T>, Error<T>> {
     let len = rosenbrock23_work_len(n) - usize::from(c.variant == "short_work");
     let np = n - usize::from(c.variant == "short_pivots");
     let stats = rosenbrock23(
-        |t, y, dy| p.rhs(t, y, dy), |t, y, jy, jt| p.jac(t, y, jy, jt),
-        c.t0(), c.t1(), &mut y, &c.options(), &mut vec![T::ZERO; len], &mut vec![0; np],
+        |t, y, dy| p.rhs(t, y, dy),
+        |t, y, jy, jt| p.jac(t, y, jy, jt),
+        c.t0(),
+        c.t1(),
+        &mut y,
+        &c.options(),
+        &mut vec![T::ZERO; len],
+        &mut vec![0; np],
     )?;
     assert_eq!(stats.steps, stats.accepted + stats.rejected);
     assert_eq!(stats.jacobians, stats.steps);
-    Ok(Outcome { values: y, steps: Some(stats.steps) })
+    Ok(Outcome {
+        values: y,
+        steps: Some(stats.steps),
+    })
 }
 
 #[test]
@@ -55,9 +75,17 @@ fn local_error_order() {
     let run = |h: f64| {
         let p = common::problems::Problem::Decay;
         let mut out = [0.0; 2];
-        rosenbrock23_step(&mut |t, y, dy| p.rhs(t, y, dy),
-            &mut |t, y, jy, jt| p.jac(t, y, jy, jt), 0.0, h, &[1.0],
-            &mut out, &mut [0.0; 10], &mut [0]).unwrap();
+        rosenbrock23_step(
+            &mut |t, y, dy| p.rhs(t, y, dy),
+            &mut |t, y, jy, jt| p.jac(t, y, jy, jt),
+            0.0,
+            h,
+            &[1.0],
+            &mut out,
+            &mut [0.0; 10],
+            &mut [0],
+        )
+        .unwrap();
         (out[0] - (-h).exp()).abs()
     };
     assert!(((run(0.04) / run(0.02)).log2() - 3.0).abs() < 0.3);
@@ -72,11 +100,30 @@ fn stiff_efficiency_and_reuse() {
     o.rtol = 1e-6;
     o.atol = 1e-8;
     let mut calls = 0;
-    let stats = rosenbrock23(|t, y, dy| { calls += 1; p.rhs(t, y, dy); },
-        |t, y, jy, jt| p.jac(t, y, jy, jt), 0.0, 10.0, &mut y, &o,
-        &mut [0.0; rosenbrock23_work_len(2)], &mut [0; 2]).unwrap();
-    let explicit = solve(&BS23, |t, y, dy| p.rhs(t, y, dy), 0.0, 10.0,
-        &mut explicit_y, &o, &mut [0.0; work_len(4, 2)]).unwrap();
+    let stats = rosenbrock23(
+        |t, y, dy| {
+            calls += 1;
+            p.rhs(t, y, dy);
+        },
+        |t, y, jy, jt| p.jac(t, y, jy, jt),
+        0.0,
+        10.0,
+        &mut y,
+        &o,
+        &mut [0.0; rosenbrock23_work_len(2)],
+        &mut [0; 2],
+    )
+    .unwrap();
+    let explicit = solve(
+        &BS23,
+        |t, y, dy| p.rhs(t, y, dy),
+        0.0,
+        10.0,
+        &mut explicit_y,
+        &o,
+        &mut [0.0; work_len(4, 2)],
+    )
+    .unwrap();
     assert!(stats.steps * 4 < explicit.steps);
     assert_eq!(stats.jacobians, stats.steps);
     assert_eq!(stats.evaluations, calls);
@@ -87,8 +134,18 @@ fn stiff_efficiency_and_reuse() {
 #[test]
 fn singular_matrix() {
     let d = 1.0 / (2.0 + 2.0_f64.sqrt());
-    let result = rosenbrock23_step(&mut |_, _, dy| dy.fill(1.0),
-        &mut |_, _, jy, jt| { jy.fill(1.0 / d); jt.fill(0.0); },
-        0.0, 1.0, &[1.0], &mut [0.0; 2], &mut [0.0; 10], &mut [0]);
+    let result = rosenbrock23_step(
+        &mut |_, _, dy| dy.fill(1.0),
+        &mut |_, _, jy, jt| {
+            jy.fill(1.0 / d);
+            jt.fill(0.0);
+        },
+        0.0,
+        1.0,
+        &[1.0],
+        &mut [0.0; 2],
+        &mut [0.0; 10],
+        &mut [0],
+    );
     assert!(matches!(result, Err(Error::SingularMatrix { column: 0 })));
 }
