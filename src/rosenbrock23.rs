@@ -10,14 +10,20 @@ use crate::outcome::Stats;
 
 /// Work length `n * n + 9 * n`, saturating on overflow; no input restrictions or errors.
 ///
+/// # Usage
+/// Allocate this many values for the Rosenbrock solver with state dimension `n`.
+///
 /// # Errors
 /// None.
 ///
-/// # Example
+/// # Examples
 /// ```
 /// use ricemath_ode::rosenbrock23::rosenbrock23_work_len;
 /// assert_eq!(rosenbrock23_work_len(2), 22);
 /// ```
+///
+/// # See also
+/// [`rosenbrock23`], [`rosenbrock23_step`].
 #[must_use]
 pub const fn rosenbrock23_work_len(n: usize) -> usize {
     n.saturating_mul(n).saturating_add(n.saturating_mul(9))
@@ -31,6 +37,11 @@ pub const fn rosenbrock23_work_len(n: usize) -> usize {
 /// `h = sqrt(eps) max(|t|, 1)` the same way: `dfdt_i = (f_i(t + h, y) - f0_i) / h`.
 /// `f0 = f(t, y)`; `work` holds `2 n` values.
 ///
+/// # Usage
+/// Evaluate `f0` at `(t, y)` first, then provide `n * n` entries for `jy`,
+/// `n` entries for `jt` and `2 * n` scratch entries. The outputs approximate
+/// the state Jacobian and the time derivative for a Rosenbrock step.
+///
 /// # Errors
 /// Nonfinite `t`, empty or nonfinite `y`, or short `f0`, `jy`, `jt`, `work` return invalid
 /// input errors in that order.
@@ -43,6 +54,9 @@ pub const fn rosenbrock23_work_len(n: usize) -> usize {
 /// fd_jacobian(&mut f, 0.0, &[2.0], &[6.0], &mut jy, &mut jt, &mut [0.0; 2]).unwrap();
 /// assert!((jy[0] - 3.0).abs() < 1e-6 && jt[0].abs() < 1e-6);
 /// ```
+///
+/// # See also
+/// [`rosenbrock23_step`], [`rosenbrock23`].
 pub fn fd_jacobian<T: Float, F: FnMut(T, &[T], &mut [T])>(
     f: &mut F,
     t: T,
