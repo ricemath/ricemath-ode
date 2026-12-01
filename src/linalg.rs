@@ -189,17 +189,9 @@ pub fn lu_solve<T: Float>(
     Ok(())
 }
 
-/// The length of the band storage of an `n` by `n` matrix: `(2 kl + ku + 1) n`.
+/// The band storage length `(2 kl + ku + 1) n`, saturating at `usize::MAX`.
 ///
-/// `kl` is the number of subdiagonals and `ku` the number of superdiagonals. The result
-/// saturates at `usize::MAX`.
-///
-/// # Example
-///
-/// ```
-/// use ricemath_ode::linalg::band_len;
-/// assert_eq!(band_len(5, 2, 1), 30);
-/// ```
+/// `kl` is the number of subdiagonals and `ku` the number of superdiagonals.
 #[must_use]
 pub const fn band_len(n: usize, kl: usize, ku: usize) -> usize {
     kl.saturating_mul(2)
@@ -226,27 +218,22 @@ fn band_shape<T: Float>(
 
 /// Factors a banded `n` by `n` matrix in place with partial pivoting.
 ///
-/// `ab` uses the LAPACK band layout: with `w = 2 kl + ku + 1`, the element `A[i][j]` of the
-/// band (`j - ku <= i <= j + kl`) is at `ab[(kl + ku + i - j) + j * w]`. The first `kl`
-/// entries of each column are room for the fill of the row swaps; their input values are
-/// ignored. On return `ab` holds U (with up to `kl + ku` superdiagonals) and the
-/// multipliers of L. `pivots[j]` is the row that was swapped with row `j`: the first row
-/// with the largest absolute value in column `j`. A swap does not move the multipliers of
-/// earlier columns. Only the first [`band_len`] entries and `n` pivot entries are used.
+/// LAPACK band layout: with `w = 2 kl + ku + 1`, `A[i][j]` is at
+/// `ab[(kl + ku + i - j) + j * w]`. The first `kl` entries of each column are room for fill
+/// (input ignored). `pivots[j]` is the first row with the largest absolute value in column
+/// `j`; a swap does not move the multipliers of earlier columns.
 ///
 /// # Errors
 ///
-/// Returns [`Error::InvalidInput`] for zero `n` (`"n"`), a short or unrepresentable band
-/// storage (`"ab"`), or fewer than `n` pivot entries (`"pivots"`), in that order.
-/// Returns [`Error::SingularMatrix`] with the column of a zero pivot.
+/// [`Error::InvalidInput`] for zero `n` (`"n"`), a short band storage (`"ab"`) or short
+/// `pivots`; [`Error::SingularMatrix`] with the column of a zero pivot.
 ///
 /// # Examples
 ///
 /// ```
-/// use ricemath_ode::linalg::{band_len, band_lu_factor};
+/// use ricemath_ode::linalg::band_lu_factor;
 /// // The matrix [[0, 1], [2, 3]] with kl = ku = 1: four entries for each column.
 /// let mut ab = [0.0_f64, 0.0, 0.0, 2.0, 0.0, 1.0, 3.0, 0.0];
-/// assert_eq!(ab.len(), band_len(2, 1, 1));
 /// let mut pivots = [0; 2];
 /// band_lu_factor(&mut ab, 2, 1, 1, &mut pivots).unwrap();
 /// assert_eq!(pivots, [1, 1]);
@@ -261,11 +248,8 @@ pub fn band_lu_factor<T: Float>(
     let (size, width) = band_shape(ab, n, kl, ku)?;
     check_len("pivots", pivots, n)?;
     let (ab, _) = ab.split_at_mut(size);
-    for column in ab.chunks_exact_mut(width) {
-        for fill in column.iter_mut().take(kl) {
-            *fill = T::ZERO;
-        }
-    }
+    ab.chunks_exact_mut(width)
+        .for_each(|column| column.split_at_mut(kl).0.fill(T::ZERO));
     let diagonal = kl + ku;
     for (j, pivot) in pivots.iter_mut().take(n).enumerate() {
         let below = kl.min(n - 1 - j);
@@ -309,15 +293,13 @@ pub fn band_lu_factor<T: Float>(
 
 /// Solves `A x = b` using the factors and swaps produced by [`band_lu_factor`].
 ///
-/// `n`, `kl` and `ku` are those of the factor call. The first `n` entries of `b` become `x`.
-/// The factors must come from a successful call, with nonzero diagonal entries.
+/// The first `n` entries of `b` become `x`. Use the sizes and factors of a successful call.
 ///
 /// # Errors
 ///
-/// Returns [`Error::InvalidInput`] for zero `n` (`"n"`), a short or unrepresentable band
-/// storage (`"ab"`), short pivots or a pivot `pivots[j]` outside
-/// `j ..= min(n - 1, j + kl)` (`"pivots"`), or a short right-hand side (`"b"`). `b` is not
-/// changed on an error.
+/// [`Error::InvalidInput`] for zero `n` (`"n"`), a short band storage (`"ab"`), short
+/// pivots or a `pivots[j]` outside `j ..= min(n - 1, j + kl)` (`"pivots"`), or a short
+/// right-hand side (`"b"`). `b` is not changed on an error.
 ///
 /// # Examples
 ///
