@@ -7,3 +7,4 @@ The new replay and property tests fail on the three missing public items; implem
 Implemented step and adaptive solver; all five focused tests pass, including both replay types, order, stiffness advantage, and singular W. Checking no_std and the full gate next.
 Focused no_std tests also passed. The first gate found a private-helper argument-count lint; grouped time and step size and aligned standalone callback order with the stub, then reran the gate.
 The gate passed clippy and every runtime test, then found missing closure type annotations in the step documentation example. Added explicit types and rerunning the complete gate.
+Complete: tools/gate.sh exited 0 with GATE GREEN, including all replay/property tests, doctests, no_std host tests, and the microcontroller build; fixtures and protected modules remain unchanged.
