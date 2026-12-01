@@ -213,6 +213,23 @@ pub fn lu_solve<T: Float>(
 }
 
 /// Band storage length `(2 kl + ku + 1) n` (`kl` sub-, `ku` superdiagonals), saturating.
+///
+/// # Usage
+///
+/// Use it to size the `ab` storage of [`band_lu_factor`] and [`band_lu_solve`]. A saturated
+/// result means that no slice can hold the matrix.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_ode::linalg::band_len;
+/// assert_eq!(band_len(2, 1, 1), 8);
+/// ```
+///
+/// # See also
+///
+/// - [`band_lu_factor`]: factors a matrix held in this storage
+/// - [`band_lu_solve`]: solves with those factors
 #[must_use]
 pub const fn band_len(n: usize, kl: usize, ku: usize) -> usize {
     kl.saturating_mul(2)
@@ -244,6 +261,12 @@ fn band_shape<T: Float>(
 /// (input ignored). `pivots[j]` is the first row with the largest absolute value in column
 /// `j`; a swap does not move the multipliers of earlier columns.
 ///
+/// # Usage
+///
+/// Use it before [`band_lu_solve`], once per matrix, when the nonzero entries lie near the
+/// diagonal. Size `ab` with [`band_len`]; it is replaced by the factors. `pivots` holds at
+/// least `n` entries. A common mistake is to pass a row-major full matrix.
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] for zero `n` (`"n"`), a short band storage (`"ab"`) or short
@@ -259,6 +282,12 @@ fn band_shape<T: Float>(
 /// band_lu_factor(&mut ab, 2, 1, 1, &mut pivots).unwrap();
 /// assert_eq!(pivots, [1, 1]);
 /// ```
+///
+/// # See also
+///
+/// - [`band_lu_solve`]: use the factors to solve `A x = b`
+/// - [`band_len`]: the length of the band storage
+/// - [`lu_factor`]: the same factorization for a full matrix
 pub fn band_lu_factor<T: Float>(
     ab: &mut [T],
     n: usize,
@@ -313,6 +342,12 @@ pub fn band_lu_factor<T: Float>(
 ///
 /// The first `n` entries of `b` become `x`; use the sizes and factors of a successful call.
 ///
+/// # Usage
+///
+/// Use it after a successful [`band_lu_factor`], with the same `n`, `kl` and `ku`, and with
+/// `ab` and `pivots` unchanged. It can be called again with a new `b` without a new
+/// factorization. A common mistake is to solve with [`lu_solve`], which expects full storage.
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] for zero `n` (`"n"`), a short band storage (`"ab"`), short
@@ -330,6 +365,12 @@ pub fn band_lu_factor<T: Float>(
 /// band_lu_solve(&ab, 2, 1, 1, &pivots, &mut b).unwrap();
 /// assert!(b.iter().all(|x| (*x - 1.0).abs() < 1e-14));
 /// ```
+///
+/// # See also
+///
+/// - [`band_lu_factor`]: makes the factors this function needs
+/// - [`band_len`]: the length of the band storage
+/// - [`lu_solve`]: the same solve for a full matrix
 pub fn band_lu_solve<T: Float>(
     ab: &[T],
     n: usize,
