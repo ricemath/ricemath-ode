@@ -82,7 +82,10 @@ fn replay_solve_f32() {
 fn tableau_consistency() {
     assert_eq!(RKF45.name, "rkf45");
     assert_eq!(RKF45.stages(), 6);
-    assert_eq!((RKF45.order, RKF45.error_order, RKF45.step_order()), (5, 4, 4));
+    assert_eq!(
+        (RKF45.order, RKF45.error_order, RKF45.step_order()),
+        (5, 4, 4)
+    );
     assert!(!RKF45.fsal);
     for (i, (row, c)) in RKF45.a.iter().zip(RKF45.c).enumerate() {
         assert!((row.iter().sum::<f64>() - c).abs() < 1e-15);
