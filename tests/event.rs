@@ -161,8 +161,5 @@ fn short_work_is_invalid_input() {
         &options,
         &mut work,
     );
-    assert!(matches!(
-        err,
-        Err(Error::InvalidInput { name: "work", .. })
-    ));
+    assert!(matches!(err, Err(Error::InvalidInput { name: "work", .. })));
 }

@@ -1,7 +1,7 @@
 # Spec of public items; checked by tools/check_specs.py.
 name: event
 module: event
-status: planned
+status: implemented
 row: EVENT-LOCATION
 items: [solve_event]
 signatures: |
