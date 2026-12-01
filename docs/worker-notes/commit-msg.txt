@@ -1,0 +1,6 @@
+ODE-FN-DOCS-LINT-CHECK: add Usage, Examples and See also docs to the event option functions
+
+EventOptions::new, EventOptions::with_direction and solve_event_dir lacked the
+sections that tools/lint/check_fn_docs.py requires. Doc text only; no code change.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
