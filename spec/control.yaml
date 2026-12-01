@@ -1,0 +1,28 @@
+# Spec of public items; checked by tools/check_specs.py.
+name: control
+module: control
+status: implemented
+row: seed
+items: [error_norm, initial_step]
+signatures: |
+  pub fn error_norm<T: Float>(err: &[T], y0: &[T], y1: &[T], atol: T, rtol: T) -> T
+  pub fn initial_step<T: Float, F: FnMut(T, &[T], &mut [T])>(f: &mut F, t0: T, t1: T, y0: &[T], f0: &[T], q: u32, options: &Options<T>, work: &mut [T]) -> Result<T, Error<T>>
+summary: "the error norm of a step and the start step rule"
+fixture: cases.tsv initial_step
+formula: "norm = sqrt(sum (err_i / (atol + rtol max(|y0_i|, |y1_i|)))^2 / n); start step: d0, d1, h0 = 0.01 d0 / d1, d2, h1 = (0.01 / max(d1, d2))^(1/(q+1)), h = min(100 h0, h1, |t1 - t0|)"
+range_note: "error_norm has no error; initial_step: t0, t1 finite, t1 != t0, y, f0, options, work at least 2 n"
+citations:
+  - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I: Nonstiff Problems (book; the plan row NUM-4 names the Hairer codes; not on this machine)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 70 digits of the same formulas (error_norm route S: mpmath.norm, agreement 1e-60); bound k * eps * |o|"
+    test: tests/control.rs
+  - route: X
+    what: "numpy of the error norm (the x column of the error_norm rows); none for the start step"
+    test: tests/control.rs
+  - route: P
+    what: "the input errors of initial_step; the span limit"
+    test: tests/control.rs
+types: [f32, f64]

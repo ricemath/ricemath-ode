@@ -1,0 +1,31 @@
+# Spec of public items; checked by tools/check_specs.py.
+name: linalg
+module: linalg
+status: planned
+row: LU-SOLVE
+items: [lu_factor, lu_solve]
+signatures: |
+  pub fn lu_factor<T: Float>(a: &mut [T], n: usize, pivots: &mut [usize]) -> Result<(), Error<T>>
+  pub fn lu_solve<T: Float>(a: &[T], n: usize, pivots: &[usize], b: &mut [T]) -> Result<(), Error<T>>
+summary: "the LU factorization with partial pivoting and the solve with it"
+fixture: cases.tsv lu_solve
+formula: "PA = LU (Doolittle, the first largest pivot of each column); x = U^-1 L^-1 P b"
+range_note: "n >= 1; a at least n n, pivots at least n, b at least n values; a zero pivot gives SingularMatrix"
+citations:
+  - source: "Golub, G. H. and Van Loan, C. F., Matrix Computations (book; Gaussian elimination with partial pivoting; not on this machine)"
+    locator: "missing"
+    read: none
+  - source: "numpy (BSD-3-Clause), numpy 2.5.5, numpy.linalg.solve"
+    locator: "route X values only (called, source not read)"
+    read: none
+validation:
+  - route: O
+    what: "mpmath.lu_solve at 70 digits (route S: Cramer's rule with mpmath.det, agreement 1e-55); bound k * eps * (|A^-1| (|A| |x| + |b|))_i, k from a float mirror"
+    test: tests/linalg.rs
+  - route: X
+    what: "numpy.linalg.solve float64, the x column"
+    test: tests/linalg.rs
+  - route: P
+    what: "A x = b holds for the result to the bound; a singular matrix gives SingularMatrix"
+    test: tests/linalg.rs
+types: [f32, f64]

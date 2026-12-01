@@ -1,0 +1,33 @@
+# Spec of public items; checked by tools/check_specs.py.
+name: dopri5
+module: dopri5
+status: planned
+row: DORMAND-PRINCE-5-4
+items: [DOPRI5]
+signatures: |
+  pub const DOPRI5: Tableau<7>
+summary: "the DOPRI5 tableau of an embedded 5(4) pair"
+fixture: cases.tsv step dopri5
+formula: "the coefficients of the stub doc of src/dopri5.rs (exact fractions); order 5 solution, order 4 embedded"
+range_note: "as spec/step.yaml and spec/solve.yaml"
+citations:
+  - source: "Dormand, J. R. and Prince, P. J., A family of embedded Runge-Kutta formulae, Journal of Computational and Applied Mathematics (1980)"
+    locator: "missing"
+    read: none
+  - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I: Nonstiff Problems (book; the plan row NUM-4 names the Hairer codes; not on this machine)"
+    locator: "missing"
+    read: none
+  - source: "scipy (BSD-3-Clause), scipy 1.18.1, scipy.integrate.solve_ivp"
+    locator: "route X values only (called, source not read)"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 70 digits of the step with the exact rational coefficients (route S: the stage vector as a fixed point, agreement 1e-40); the generator checks every order condition of the tableau exactly; bound k * eps * (|y| + |h| sum |w_j k_j|), k from a float mirror; the solve rows: the exact solution of the test problem (closed form in mpmath at 70 digits; route S mpmath.odefun for the small problems); bound k * (atol + rtol |o|), k = 4 times the error of a float mirror of the driver, at least 1"
+    test: tests/dopri5.rs
+  - route: X
+    what: "scipy.integrate.solve_ivp RK45 with the same rtol and atol on the solve rows"
+    test: tests/dopri5.rs
+  - route: P
+    what: "the step count of each solve row is within max(3, steps / 5) of the mirror; the local error falls as h^6"
+    test: tests/dopri5.rs
+types: [f32, f64]

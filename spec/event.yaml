@@ -1,0 +1,30 @@
+# Spec of public items; checked by tools/check_specs.py.
+name: event
+module: event
+status: planned
+row: EVENT-LOCATION
+items: [solve_event]
+signatures: |
+  pub fn solve_event<T: Float, F: FnMut(T, &[T], &mut [T]), G: FnMut(T, &[T]) -> T, const S: usize>(tableau: &Tableau<S>, f: F, g: G, t0: T, t1: T, y: &mut [T], options: &Options<T>, work: &mut [T]) -> Result<Event<T>, Error<T>>
+summary: "the first sign change of g(t, y) along the solution, found by bisection on the Hermite form"
+fixture: cases.tsv solve_event bs23
+formula: "the first accepted step with g(t0 of step) g(t1 of step) <= 0 (g at its start not 0); bisection of g(t, hermite(t)) to adjacent floats"
+range_note: "t0, t1 finite; y; options; work at least (S + 2) n + n"
+citations:
+  - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I: Nonstiff Problems (book; the plan row NUM-4 names the Hairer codes; not on this machine)"
+    locator: "missing"
+    read: none
+  - source: "scipy (BSD-3-Clause), scipy 1.18.1, scipy.integrate.solve_ivp"
+    locator: "route X values only (called, source not read)"
+    read: none
+validation:
+  - route: O
+    what: "the exact event time of the test problem (closed form; route S: mpmath.findroot of g on the exact solution, agreement 1e-50) and the exact state there; bound k * (atol + rtol |o|), k from a float mirror"
+    test: tests/event.rs
+  - route: X
+    what: "scipy.integrate.solve_ivp with a terminal event, the event time"
+    test: tests/event.rs
+  - route: P
+    what: "found is 1 or 0 as the oracle; without an event y is y(t1)"
+    test: tests/event.rs
+types: [f32, f64]

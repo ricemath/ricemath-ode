@@ -1,0 +1,27 @@
+# Spec of public items; checked by tools/check_specs.py.
+name: hermite
+module: hermite
+status: implemented
+row: seed
+items: [hermite]
+signatures: |
+  pub fn hermite<T: Float>(step: &Accepted<'_, T>, t: T, out: &mut [T])
+summary: "the cubic Hermite value of an accepted step"
+fixture: cases.tsv hermite
+formula: "th = (t - t0) / h; out = (1 - th) y0 + th y1 + th (th - 1) ((1 - 2 th) (y1 - y0) + (th - 1) h f0 + th h f1)"
+range_note: "any t (outside the step: extrapolation); t0 = t1 gives NaN"
+citations:
+  - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I: Nonstiff Problems (book; the plan row NUM-4 names the Hairer codes; not on this machine)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 70 digits (route S: the Newton form with doubled nodes, agreement 1e-55); bound k * eps * scale of the header"
+    test: tests/hermite.rs
+  - route: X
+    what: "float64 Newton form, the x column"
+    test: tests/hermite.rs
+  - route: P
+    what: "exact for cubics; th = 0 and 1 give y0 and y1 exactly"
+    test: tests/hermite.rs
+types: [f32, f64]

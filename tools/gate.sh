@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# The gate: every check of the repository. Run from anywhere: nice -n 10 tools/gate.sh
+# Offline on purpose: nothing here may reach the network. The last line of a green run is
+# "GATE GREEN".
+set -euo pipefail
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+cd "$(dirname "$0")/.."
+export CARGO_NET_OFFLINE=true
+J="-j 2"
+
+step() { printf '\n== %s\n' "$*"; }
+
+step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
+python3 -I tools/check_fixtures.py
+
+step "each public item is in a spec, each spec names a module (standard-library check)"
+python3 -I tools/check_specs.py
+
+step "cargo fmt --check"
+cargo fmt --all --check
+
+step "cargo clippy -D warnings"
+cargo clippy --offline --locked $J --workspace --all-targets -- -D warnings
+
+have() { command -v "$1" >/dev/null 2>&1 || { echo "SKIPPED: $1 is not installed"; return 1; }; }
+step "lint standard v1"
+python3 -I tools/lint/check_lints.py && python3 -I tools/lint/check_lints.py --self-test
+step "C lint v1"
+C_INC="-I capi/include"; C_HEADERS="capi/include/*.h"; C_FILES=""
+if [ -d capi ]; then C_FILES=$(find capi -name '*.c' | sort); fi
+if [ -z "$C_FILES" ]; then echo "SKIPPED: no C files"
+elif have gcc; then
+  W="-Wall -Wextra -Wpedantic -Werror"
+  cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+  for f in $C_FILES; do gcc -std=c99 $W -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $C_INC -c "$f" -o /dev/null; done
+  for h in $C_HEADERS; do echo "#include \"$h\"" | gcc -std=c11 $W -fsyntax-only -I . -x c -; echo "#include \"$h\"" | g++ -std=c++11 $W -fsyntax-only -I . -x c++ -; done
+  if [ -f capi/tests/smoke.c ]; then gcc -std=c99 -g -fsanitize=address,undefined -fno-sanitize-recover=all $C_INC capi/tests/smoke.c target/release/lib*_capi.a -ldl -lpthread -lm -o target/release/lint-asan; target/release/lint-asan > /dev/null; fi
+  if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet $C_FILES -- -std=c99 $C_INC; fi
+  if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $C_INC $C_FILES; fi
+fi
+step "JavaScript lint v1"
+JS_DIRS=""
+for d in wasm js tools; do if [ -d "$d" ]; then JS_DIRS="$JS_DIRS $d"; fi; done
+JS_FILES=$(find $JS_DIRS \( -name '*.js' -o -name '*.mjs' \) | sort)
+if [ -z "$JS_FILES" ]; then echo "SKIPPED: no JavaScript files"
+elif have node; then for f in $JS_FILES; do node --check "$f"; done; fi
+if [ -d wasm/js ] && [ -n "$(find wasm/js -name '*.js')" ] && have tsc; then tsc -p tools/lint/tsconfig.lint.json; fi
+step "Python lint v1"
+if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort); fi
+step "shell lint v1"
+for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
+
+step "cargo test"
+cargo test --offline --locked $J --workspace
+
+step "cargo test --no-default-features (no_std mode on the host)"
+cargo test --offline --locked $J --no-default-features
+
+step "cargo doc, warnings are errors"
+RUSTDOCFLAGS="-D warnings" cargo doc --offline --locked $J --workspace --no-deps
+
+step "no_std build for a microcontroller target (thumbv7em-none-eabihf)"
+if rustup target list --installed 2>/dev/null | grep -qx thumbv7em-none-eabihf; then
+  cargo build --offline --locked $J --no-default-features --target thumbv7em-none-eabihf
+else
+  echo "SKIPPED: rust target thumbv7em-none-eabihf is not installed on this host"
+fi
+
+printf '\nGATE GREEN\n'

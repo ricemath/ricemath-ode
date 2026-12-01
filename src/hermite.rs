@@ -1,0 +1,68 @@
+//! The cubic Hermite form of an accepted step (dense output). Design point D6 of `PLAN.md`.
+
+use crate::float::Float;
+use crate::outcome::Accepted;
+
+/// The cubic Hermite value at `t` of an accepted step: the cubic that matches `y0`, `f0` at
+/// `t0` and `y1`, `f1` at `t1`.
+///
+/// With `h = t1 - t0` and `th = (t - t0) / h`, for each component (this operation order):
+///
+/// ```text
+/// inner = (1 - 2 th) (y1 - y0) + (th - 1) h f0 + th h f1
+/// out   = (1 - th) y0 + th y1 + th (th - 1) inner
+/// ```
+///
+/// `th = 0` gives `y0` and `th = 1` gives `y1` exactly. The local error is `O(h^4)`: one
+/// order below the solution of a 5(4) pair (design point D6). `t` outside the step
+/// extrapolates. `out` gets `min(out.len(), y0.len())` values; `t0 == t1` gives NaN or
+/// infinite values.
+///
+/// # Example
+///
+/// ```
+/// use ricemath_ode::{Accepted, hermite};
+/// // y = t^3 on [0, 1]: y0 = 0, y1 = 1, f0 = 0, f1 = 3. The cubic is exact.
+/// let step = Accepted { t0: 0.0, t1: 1.0, y0: &[0.0], y1: &[1.0], f0: &[0.0], f1: &[3.0] };
+/// let mut out = [0.0];
+/// hermite(&step, 0.5, &mut out);
+/// assert!((out[0] - 0.125_f64).abs() < 1e-15);
+/// ```
+pub fn hermite<T: Float>(step: &Accepted<'_, T>, t: T, out: &mut [T]) {
+    let h = step.t1 - step.t0;
+    let th = (t - step.t0) / h;
+    let values = step.y0.iter().zip(step.y1).zip(step.f0.iter().zip(step.f1));
+    for (o, ((a, b), (fa, fb))) in out.iter_mut().zip(values) {
+        let inner = (T::ONE - T::TWO * th) * (*b - *a) + (th - T::ONE) * h * *fa + th * h * *fb;
+        *o = (T::ONE - th) * *a + th * *b + th * (th - T::ONE) * inner;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::hermite;
+    use crate::outcome::Accepted;
+
+    #[test]
+    fn ends_are_exact() {
+        let s = Accepted {
+            t0: 1.0_f64,
+            t1: 1.5,
+            y0: &[0.3, -2.0],
+            y1: &[0.7, 4.0],
+            f0: &[1.0, 9.0],
+            f1: &[-1.0, 3.0],
+        };
+        let mut out = [0.0; 2];
+        hermite(&s, 1.0, &mut out);
+        assert_eq!(
+            out.map(f64::to_bits),
+            [0.3_f64.to_bits(), (-2.0_f64).to_bits()]
+        );
+        hermite(&s, 1.5, &mut out);
+        assert_eq!(
+            out.map(f64::to_bits),
+            [0.7_f64.to_bits(), 4.0_f64.to_bits()]
+        );
+    }
+}

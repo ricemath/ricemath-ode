@@ -1,0 +1,33 @@
+ricemath-ode
+Copyright (c) 2026 Kevin J. Rice
+Licensed under MIT OR Apache-2.0 (see LICENSE-MIT and LICENSE-APACHE).
+
+Third-party material used to design and check this crate. No third-party code is in this
+repository: the Rust code is written new from the mathematics.
+
+1. The methods are the published Butcher tableaux of the Bogacki-Shampine 3(2), Dormand-Prince
+   5(4), Fehlberg 4(5) and Cash-Karp 5(4) pairs and of the classical RK4 method, the Rosenbrock
+   2(3) method of Shampine and Reichelt, the usual step size rule and start step rule of
+   embedded Runge-Kutta codes, cubic Hermite interpolation and Gaussian elimination with
+   partial pivoting. No text source was read for the seed; the specs cite the papers with
+   `read: none`. The fixture generator checks every order condition of each tableau in exact
+   rational arithmetic, and the order of the Rosenbrock step numerically.
+
+2. The plan of the crate names the codes of Hairer (licence check open), SUNDIALS (BSD-3-Clause)
+   and scipy.integrate (BSD-3-Clause) as sources. No code of them was read or copied.
+
+3. mpmath (Python package), version 1.4.1, BSD-3-Clause
+   Used only to compute the oracle values of the fixtures (routes O and S). No code of it is
+   in this repository; the generator imports it.
+
+4. numpy (Python package), version 2.5.5, BSD-3-Clause
+   Used only by the generator: the float64 and float32 mirror of the methods that sets the
+   tolerance factors of the fixtures, and route X values (numpy.linalg.solve, the error norm).
+   No code of it is in this repository.
+
+5. scipy (Python package), version 1.18.1, BSD-3-Clause
+   Used only for route X values (scipy.integrate.solve_ivp with RK23, RK45 and Radau). No code
+   of it is in this repository; its source was not read.
+
+6. libm (Rust crate), the only dependency, MIT OR Apache-2.0 (its own licence files ship with
+   the crate).
