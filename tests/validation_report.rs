@@ -2,13 +2,14 @@
 mod common;
 
 use common::{Case, Outcome, Report};
+use core::fmt::Write;
 use ricemath_ode::{
     Accepted, BS23, CASH_KARP, DOPRI5, Error, Float, Options, RK4, RKF45, Tableau, error_norm,
     hermite, initial_step, lu_factor, lu_solve, rosenbrock23, rosenbrock23_step,
     rosenbrock23_work_len, solve, solve_dense, solve_event, solve_fixed, solve_with, step,
     work_len,
 };
-use std::{fmt::Write, fs, path::Path};
+use std::{fs, path::Path};
 
 const PLAN: [(&str, &str); 22] = [
     ("error_norm", "-"),
@@ -157,6 +158,33 @@ fn replay_solve<T: Float>(c: &Case) -> Result<Outcome<T>, Error<T>> {
     })
 }
 
+fn explicit_step<T: Float, const S: usize>(
+    c: &Case,
+    tab: &Tableau<S>,
+) -> Result<Outcome<T>, Error<T>> {
+    let p = c.problem().expect("step row problem");
+    let y = p.y0::<T>();
+    let n = y.len();
+    let t0 = c.t0::<T>();
+    let mut k = vec![T::ZERO; S * n];
+    p.rhs(t0, &y, &mut k[..n]);
+    let (mut out, mut err) = (vec![T::ZERO; n], vec![T::ZERO; n]);
+    step(
+        tab,
+        &mut |t, y, dy| p.rhs(t, y, dy),
+        t0,
+        c.t1::<T>() - t0,
+        &y,
+        &mut k,
+        &mut out,
+        &mut err,
+    )?;
+    Ok(Outcome {
+        values: if c.variant == "err" { err } else { out },
+        steps: None,
+    })
+}
+
 fn explicit<T: Float, const S: usize>(c: &Case, tab: &Tableau<S>) -> Result<Outcome<T>, Error<T>> {
     let p = c.problem().expect("explicit row problem");
     let mut y = if c.variant == "empty_y" {
@@ -166,17 +194,7 @@ fn explicit<T: Float, const S: usize>(c: &Case, tab: &Tableau<S>) -> Result<Outc
     };
     let n = y.len();
     let (t0, t1) = (c.t0::<T>(), c.t1::<T>());
-    let mut f = |t, y: &[T], dy: &mut [T]| p.rhs(t, y, dy);
-    if c.function == "step" {
-        let mut k = vec![T::ZERO; S * n];
-        p.rhs(t0, &y, &mut k[..n]);
-        let (mut out, mut err) = (vec![T::ZERO; n], vec![T::ZERO; n]);
-        step(tab, &mut f, t0, t1 - t0, &y, &mut k, &mut out, &mut err)?;
-        return Ok(Outcome {
-            values: if c.variant == "err" { err } else { out },
-            steps: None,
-        });
-    }
+    let f = |t, y: &[T], dy: &mut [T]| p.rhs(t, y, dy);
     let extra = usize::from(c.function == "solve_event") * n;
     let len = work_len(S, n) + extra - usize::from(c.variant == "short_work");
     let mut work = vec![T::ZERO; len];
@@ -252,6 +270,17 @@ fn explicit<T: Float, const S: usize>(c: &Case, tab: &Tableau<S>) -> Result<Outc
     })
 }
 
+fn tableau_row<T: Float, const S: usize>(
+    c: &Case,
+    tab: &Tableau<S>,
+) -> Result<Outcome<T>, Error<T>> {
+    if c.function == "step" {
+        explicit_step(c, tab)
+    } else {
+        explicit(c, tab)
+    }
+}
+
 fn replay<T: Float>(function: &str, method: &str) -> Report {
     common::replay::<T, _>(function, method, |c| match c.function.as_str() {
         "error_norm" => norm(c),
@@ -261,11 +290,11 @@ fn replay<T: Float>(function: &str, method: &str) -> Report {
         "rosenbrock23" => replay_solve(c),
         "rosenbrock23_step" => replay_step(c),
         _ => match c.method.as_str() {
-            "bs23" => explicit(c, &BS23),
-            "cash_karp" => explicit(c, &CASH_KARP),
-            "dopri5" => explicit(c, &DOPRI5),
-            "rkf45" => explicit(c, &RKF45),
-            "rk4" => explicit(c, &RK4),
+            "bs23" => tableau_row(c, &BS23),
+            "cash_karp" => tableau_row(c, &CASH_KARP),
+            "dopri5" => tableau_row(c, &DOPRI5),
+            "rkf45" => tableau_row(c, &RKF45),
+            "rk4" => tableau_row(c, &RK4),
             _ => panic!("unknown method"),
         },
     })
