@@ -104,14 +104,14 @@ fn advance<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T], &m
 /// each of length `y.len()`. Work needs [`rosenbrock23_work_len`] values and pivots `n`.
 ///
 /// # Errors
-/// Invalid finite `t`, `h`, nonempty finite `y`, or short `out`, `work`, `pivots` are
-/// reported in that order. A zero pivot returns [`Error::SingularMatrix`].
+/// Nonfinite `t` or `h`, empty or nonfinite `y`, or short `out`, `work`, `pivots`
+/// return invalid input errors in that order. A zero pivot returns [`Error::SingularMatrix`].
 ///
 /// # Example
 /// ```
 /// use ricemath_ode::rosenbrock23::rosenbrock23_step;
 /// let mut out = [0.0; 2];
-/// rosenbrock23_step(&mut |_, y, dy| dy[0] = -y[0],
+/// rosenbrock23_step(&mut |_: f64, y: &[f64], dy: &mut [f64]| dy[0] = -y[0],
 ///     &mut |_, _, j, jt| { j[0] = -1.0; jt[0] = 0.0; },
 ///     0.0, 0.01, &[1.0_f64], &mut out, &mut [0.0; 10], &mut [0]).unwrap();
 /// assert!((out[0] - libm::exp(-0.01)).abs() < 1e-7);
