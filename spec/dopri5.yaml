@@ -1,7 +1,7 @@
 # Spec of public items; checked by tools/check_specs.py.
 name: dopri5
 module: dopri5
-status: planned
+status: implemented
 row: DORMAND-PRINCE-5-4
 items: [DOPRI5]
 signatures: |
