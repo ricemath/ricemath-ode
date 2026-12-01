@@ -12,7 +12,7 @@ Rust ordinary differential equation (ODE) solvers compute initial value problems
 - [Factor and solve a linear system with LU](docs/guide/solve-linear-systems-with-lu.md): Doolittle elimination with partial pivoting.
 - [Control ODE error and choose a starting step](docs/guide/control-ode-error-and-step-size.md): scaled RMS error and the initial-step rule.
 
-These guide paths are reserved for the forthcoming guide pages; the function index below covers the current API.
+See the [guide index and “Which function do I need?” map](docs/guide/index.md) to choose a task page.
 
 ## Install and solve an initial value problem
 
