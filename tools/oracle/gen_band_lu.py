@@ -33,8 +33,7 @@ def cases() -> list[tuple]:
         elif kl:
             np.fill_diagonal(a, a.diagonal() / 64)
         if zero is not None:
-            # With kl = 0 a zero diagonal entry is enough; else clear the whole column.
-            a[zero if kl == 0 else slice(None), zero] = 0
+            a[zero if kl == 0 else slice(None), zero] = 0  # kl = 0: one entry is enough
         out.append((name, (n, kl, ku), a, rng.integers(-64, 65, n) / 8))
     return out
 
@@ -88,10 +87,10 @@ def main() -> None:
     for file, dtype in (("band_lu.tsv", np.float64), ("band_lu_f32.tsv", np.float32)):
         lines = [
             f"# generator: tools/oracle/gen_band_lu.py 1.0; {stamp}",
-            f"# route O: mpmath lu_solve of the dense matrix at {fo.DPS} digits; route X: "
-            f"scipy.linalg.solve_banded, checked by the generator; type {dtype.__name__}",
-            "# bound: |x - o| <= k eps (|A^-1| (|A| |x| + |b|))_i; k: the power of two "
-            ">= 4 x the largest error of the numpy float mirror, at least 16; A: dense",
+            (f"# route O: mpmath lu_solve of the dense matrix at {fo.DPS} digits; route X: "
+             f"scipy.linalg.solve_banded, checked by the generator; type {dtype.__name__}"),
+            ("# bound: |x - o| <= k eps (|A^-1| (|A| |x| + |b|))_i; k: the power of two "
+             ">= 4 x the largest error of the numpy float mirror, at least 16; A: dense"),
             "function\tmethod\tname\tn\tkl\tku\tA\tb\ti\to\tk\tscale",
         ]
         for case in cases():
