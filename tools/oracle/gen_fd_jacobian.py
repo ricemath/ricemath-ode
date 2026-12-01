@@ -2,7 +2,8 @@
 
 Run: python -I tools/oracle/gen_fd_jacobian.py --date D.
 
-Route O: closed forms and mpmath.diff at 70 digits. Route X: scipy approx_fprime. Bound: see the file header.
+Route O: closed forms and mpmath.diff at 70 digits. Route X: scipy approx_fprime.
+Bound: see the file header.
 """
 
 from __future__ import annotations
@@ -87,7 +88,8 @@ def build(dtype: type, date: str) -> list[str]:
          f"python {sys.version.split()[0]}; mpmath {mp.__version__}; numpy {np.__version__}; "
          f"scipy {scipy.__version__}; date {date}; type {name}"),
         rule,
-        "# route O: closed forms and mpmath.diff at 70 digits; route X: scipy.optimize.approx_fprime (j = n: df/dt)",
+        "# route O: closed forms and mpmath.diff at 70 digits; "
+        "route X: scipy.optimize.approx_fprime (j = n: df/dt)",
         "function\troute\tproblem\tt\ty\ti\tj\to\tk\tscale",
     ]
     for problem, points in POINTS.items():
@@ -96,7 +98,9 @@ def build(dtype: type, date: str) -> list[str]:
             ex = exact(problem, t, y)
             mi = mirror(dtype, problem, t, y)
             k = fo.NpK(np.float64, math.sqrt(3.0))
-            x = approx_fprime(np.array([*y, t]), lambda v: fo.rhs(problem, v[n], v[:n], k))
+            x = approx_fprime(
+                np.array([*y, t]), lambda v, p=problem, n=n, k=k: fo.rhs(p, v[n], v[:n], k)
+            )
             x = np.asarray(x).reshape(n, n + 1)
             fmax = max(abs(float(v)) for v in fo.rhs(problem, t, y, k))
             ys = ";".join(repr(v) for v in y)
