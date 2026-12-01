@@ -1,7 +1,7 @@
 # Spec of public items; checked by tools/check_specs.py.
 name: linalg
 module: linalg
-status: planned
+status: implemented
 row: LU-SOLVE
 items: [lu_factor, lu_solve]
 signatures: |
