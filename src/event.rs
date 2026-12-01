@@ -162,16 +162,16 @@ where
     let mut previous = g(t0, y);
     let mut found_at = None;
     let buffer_at = work.len() - n;
-    let (head, state) = work.split_at_mut(buffer_at);
+    let (head, buffer) = work.split_at_mut(buffer_at);
     let stats = solve_with(tableau, f, t0, t1, y, options, head, |step| {
         let at_end = g(step.t1, step.y1);
         let at_start = previous;
         previous = at_end;
-        found_at = event_in_step(step, &mut g, at_start, at_end, state);
+        found_at = event_in_step(step, &mut g, at_start, at_end, buffer);
         found_at.is_some()
     })?;
     if let Some(t_hit) = found_at {
-        y.copy_from_slice(state);
+        y.copy_from_slice(buffer);
         Ok(Event::new(true, t_hit, stats))
     } else {
         Ok(Event::new(false, t1, stats))
