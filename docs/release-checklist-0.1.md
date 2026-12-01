@@ -24,7 +24,8 @@ This dry run publishes nothing. `publish = false` remains set. The owner perform
 - [ ] Review licences (`MIT OR Apache-2.0`), `NOTICE`, `PROVENANCE.md` and citation metadata.
   No upstream implementation is ported. No new source text was read for this release row.
 - [ ] Review every included file below, including internal project documents and worker notes.
-  Fixtures are generated, 487,617 bytes (0.47 MiB) here; verify their actual size before publication.
+  The two generated fixture tables are about 0.2 MB each; `tests/fixtures/` totals
+  487,617 bytes (0.47 MiB) here. Verify their actual size before publication.
 - [ ] Build with the declared MSRV 1.85 before claiming it is tested. The current gate only checks
   compatibility through clippy; it does not prove a 1.85 toolchain build.
 - [ ] Decide whether to add CI before publishing. No CI workflow or speed benchmark is supplied.

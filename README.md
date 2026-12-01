@@ -11,6 +11,7 @@ code, results bit-identical on every platform (all transcendental math through `
 All release 0.1 items are implemented and validated. Nothing is on crates.io yet; the crate has
 `publish = false`. The owner performs the first publish using the
 [release checklist](docs/release-checklist-0.1.md).
+
 Every method is checked against an mpmath oracle at 70 digits: one step and the fixed-step solve in exact
 arithmetic (bounds of a few units of rounding), the adaptive solves against the exact solutions of seven
 test problems (bounds in units of the tolerance, measured with a float mirror of the method), and scipy
@@ -35,7 +36,9 @@ let mut y = [1.0_f64];
 let times = [0.0, 0.5, 1.0];
 let mut out = [0.0; 3];
 let mut work = [0.0; work_len(7, 1)];
-let options = Options { rtol: 1e-8, atol: 1e-11, ..Options::default() };
+let mut options = Options::default();
+options.rtol = 1e-8;
+options.atol = 1e-11;
 let stats = solve_dense(
     &DOPRI5, |_, y, dy| dy[0] = -y[0], 0.0, &mut y,
     &times, &mut out, &options, &mut work,
