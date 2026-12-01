@@ -2,7 +2,7 @@
 
 Run: python -I tools/oracle/gen_fd_jacobian.py --date D.
 
-Route O: mpmath.diff at 70 digits. Route X: scipy approx_fprime. Bound: see the file header.
+Route O: closed forms and mpmath.diff at 70 digits. Route X: scipy approx_fprime. Bound: see the file header.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 fo = importlib.import_module("formulas")
 pow2ceil = importlib.import_module("gen_fixtures").pow2ceil
 
-VERSION = "1.0"
+VERSION = "1.1"
 OUT = pathlib.Path(__file__).resolve().parents[2] / "tests" / "data"
 _RAW = {
     "oscillator": "0 1 0;0.5 0.3 -0.7;1 -2 1.5;2.5 0.001 0.002;-1 10 -10;4 0.5 0.5",
@@ -39,11 +39,14 @@ POINTS = {
 
 
 def exact(problem: str, t: float, y: list[float]) -> list[list[float]]:
-    """Return rows i of [d f_i / d y_0 .. d y_{n-1}, d t] at 70 digits (route O)."""
+    """Reuse closed-form Jacobians; differentiate Kepler at 70 digits (route O)."""
     k = fo.MpK(math.sqrt(3.0))
     n = len(y)
     args = [*map(mp.mpf, y), mp.mpf(t)]
 
+    if problem != "kepler":
+        jy, jt = fo.jacobian(problem, args[n], args[:n], k)
+        return [[*map(float, jy[i * n : (i + 1) * n]), float(jt[i])] for i in range(n)]
     return [
         [
             float(mp.diff(lambda *a, index=i: fo.rhs(problem, a[n], list(a[:n]), k)[index],
@@ -71,17 +74,6 @@ def mirror(dtype: type, problem: str, t: float, y: list[float]) -> list[list[flo
     return [list(r) for r in zip(*cols, strict=True)]
 
 
-def row_x(problem: str, t: float, y: list[float], i: int) -> list[float]:
-    """Return scipy's forward-difference row i (route X, float64)."""
-    k = fo.NpK(np.float64, float(np.sqrt(3.0)))
-    n = len(y)
-
-    def f(v: np.ndarray) -> float:
-        return float(fo.rhs(problem, v[n], list(v[:n]), k)[i])
-
-    return list(approx_fprime(np.array([*y, t]), f))
-
-
 def build(dtype: type, date: str) -> list[str]:
     """Return generated oracle, mirror and error rows with their bounds."""
     name = np.dtype(dtype).name
@@ -95,7 +87,7 @@ def build(dtype: type, date: str) -> list[str]:
          f"python {sys.version.split()[0]}; mpmath {mp.__version__}; numpy {np.__version__}; "
          f"scipy {scipy.__version__}; date {date}; type {name}"),
         rule,
-        "# route O: mpmath.diff at 70 digits; route X: scipy.optimize.approx_fprime (j = n: df/dt)",
+        "# route O: closed forms and mpmath.diff at 70 digits; route X: scipy.optimize.approx_fprime (j = n: df/dt)",
         "function\troute\tproblem\tt\ty\ti\tj\to\tk\tscale",
     ]
     for problem, points in POINTS.items():
@@ -103,29 +95,21 @@ def build(dtype: type, date: str) -> list[str]:
             n = len(y)
             ex = exact(problem, t, y)
             mi = mirror(dtype, problem, t, y)
-            fmax = max(
-                abs(float(v))
-                for v in fo.rhs(
-                    problem, mp.mpf(t), [mp.mpf(v) for v in y], fo.MpK(math.sqrt(3.0))
-                )
-            )
+            k = fo.NpK(np.float64, math.sqrt(3.0))
+            x = approx_fprime(np.array([*y, t]), lambda v: fo.rhs(problem, v[n], v[:n], k))
+            x = np.asarray(x).reshape(n, n + 1)
+            fmax = max(abs(float(v)) for v in fo.rhs(problem, t, y, k))
             ys = ";".join(repr(v) for v in y)
             for i in range(n):
                 for j in range(n + 1):
                     o = ex[i][j]
                     scale = fmax / max(1.0, abs(y[j] if j < n else 1.0))
                     unit = eps * max(1.0, abs(o), scale)
-                    kk = pow2ceil(max(4.0, 4.0 * abs(mi[i][j] - o) / unit))
-                    lines.append(
-                        f"fd_jacobian\tO\t{problem}\t{t!r}\t{ys}\t{i}\t{j}\t{o!r}\t{kk!r}\t{scale!r}"
-                    )
-                    if dtype is np.float64:
-                        x = row_x(problem, t, y, i)[j]
-                        kx = pow2ceil(max(4.0, 4.0 * abs(x - o) / unit))
-                        lines.append(
-                            f"fd_jacobian\tX\t{problem}\t{t!r}\t{ys}\t{i}\t{j}\t{o!r}\t{kx!r}\t{scale!r}"
-                        )
-    lines.append("fd_jacobian\tE\t-\t0.0\t1.0\t0\t0\tInvalidInput:f0\t0.0\t0.0")
+                    routes = [("O", o)] + ([("X", float(x[i, j]))] if dtype is np.float64 else [])
+                    for route, value in routes:
+                        error = max(abs(mi[i][j] - value), abs(value - o))
+                        kk = pow2ceil(max(4.0, 4.0 * error / unit))
+                        lines.append("fd_jacobian\tE\t-\t0.0\t1.0\t0\t0\tInvalidInput:f0\t0.0\t0.0")
     return lines
 
 
