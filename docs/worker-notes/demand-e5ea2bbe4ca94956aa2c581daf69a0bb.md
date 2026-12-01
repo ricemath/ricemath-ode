@@ -2,3 +2,4 @@ Implement ODE-EVENT-DIRECTION within the named event, test, spec and oracle path
 Read project plan and rules; preserve existing solve_event behavior via a shared implementation.
 Generate independent event reference data, prove tests fail first, then check both float types and no_std.
 Run the project gate and record results; do not change protected shared files or publish.
+Existing event bisection can be shared; CodeGraph index has zero files, so direct checkout reads are needed. New fixtures stay outside protected tests/fixtures.
