@@ -35,7 +35,10 @@ fn required_sections_and_rust_syntax() {
         assert!(diagnostic.contains(expected), "{diagnostic}");
     }
     for heading in ["# Usage", "# Examples", "# See also"] {
-        let output = check(&format!("{}pub fn call() {{}}", DOCS.replace(heading, "text")));
+        let output = check(&format!(
+            "{}pub fn call() {{}}",
+            DOCS.replace(heading, "text")
+        ));
         assert!(!output.status.success(), "missing {heading} passed");
     }
     // Given attributes and multiline signatures, then all public function forms are covered.
@@ -48,7 +51,11 @@ fn required_sections_and_rust_syntax() {
         let source = format!("{DOCS}pub fn call() -> {result}<(), ()> {{ Ok(()) }}");
         let output = check(&source);
         assert!(!output.status.success());
-        assert!(String::from_utf8(output.stdout).unwrap().contains("# Errors"));
+        assert!(
+            String::from_utf8(output.stdout)
+                .unwrap()
+                .contains("# Errors")
+        );
         assert!(check(&format!("/// # Errors\n{source}")).status.success());
     }
     // Given comments, literals, restricted visibility and callback returns, then no false fault.
@@ -66,10 +73,17 @@ fn required_sections_and_rust_syntax() {
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .output()
         .unwrap();
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stdout));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stdout)
+    );
     common::replay::<f64, _>("hermite", "-", |c| {
         let mut values = vec![0.0; c.index + 1];
         values[c.index] = c.o;
-        Ok(common::Outcome { values, steps: None })
+        Ok(common::Outcome {
+            values,
+            steps: None,
+        })
     });
 }
