@@ -44,6 +44,9 @@ use crate::tableau::Tableau;
 /// use ricemath_ode::dopri5::DOPRI5;
 /// use ricemath_ode::{Options, solve, work_len};
 ///
+/// let mut options = Options::default();
+/// options.rtol = 1e-8;
+/// options.atol = 1e-10;
 /// let mut y = [1.0_f64];
 /// let mut work = [0.0; work_len(7, 1)];
 /// let stats = solve(
@@ -52,11 +55,11 @@ use crate::tableau::Tableau;
 ///     0.0,
 ///     1.0,
 ///     &mut y,
-///     &Options::default(),
+///     &options,
 ///     &mut work,
 /// )?;
 /// assert!(stats.accepted > 0);
-/// assert!((y[0] - libm::exp(-1.0)).abs() < 1e-4);
+/// assert!((y[0] - libm::exp(-1.0)).abs() < 1e-7);
 /// # Ok::<(), ricemath_ode::Error<f64>>(())
 /// ```
 pub const DOPRI5: Tableau<7> = Tableau {
