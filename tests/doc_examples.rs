@@ -25,10 +25,12 @@ fn readme_rust_blocks_match_tests() {
     assert_eq!(blocks.len(), 1);
     for block in blocks {
         let body = block.split("```").next().unwrap();
-        let indented = body
-            .lines()
-            .map(|line| format!("    {line}\n"))
-            .collect::<String>();
+        let mut indented = String::new();
+        for line in body.lines() {
+            indented.push_str("    ");
+            indented.push_str(line);
+            indented.push('\n');
+        }
         assert!(
             source.contains(&indented),
             "README example differs from its test"
