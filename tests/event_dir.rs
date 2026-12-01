@@ -1,5 +1,5 @@
 //! Directional event fixtures and compatibility properties.
-use ricemath_ode::event::{solve_event, solve_event_dir};
+use ricemath_ode::event::{EventOptions, solve_event, solve_event_dir};
 use ricemath_ode::{BS23, Error, Float, Options, Tableau, dopri5::DOPRI5, work_len};
 
 fn initial<T: Float>(problem: &str) -> Vec<T> {
@@ -47,11 +47,10 @@ fn replay<T: Float, const S: usize>(text: &str, tableau: &Tableau<S>, method: &s
             tableau,
             |t, y, dy| rhs(c[2], t, y, dy),
             |t, y| event(c[2], t, y),
-            c[3].parse().unwrap(),
             T::from_f64(number(6)),
             T::from_f64(number(7)),
             &mut y,
-            &options,
+            &EventOptions::new(&options).with_direction(c[3].parse().unwrap()),
             &mut work,
         );
         if c[4] == "error" {
@@ -126,11 +125,10 @@ fn direction_zero_matches_original() {
             &DOPRI5,
             |t, y, dy| rhs(problem, t, y, dy),
             |t, y| event(problem, t, y),
-            0,
             0.0,
             7.0,
             &mut z,
-            &options,
+            &EventOptions::new(&options),
             &mut work,
         )
         .unwrap();
@@ -147,11 +145,10 @@ fn invalid_direction_is_checked_before_inputs_and_callbacks() {
         &BS23,
         |_: f64, _, _| panic!("invalid direction must not call f"),
         |_, _| panic!("invalid direction must not call g"),
-        2,
         f64::NAN,
         f64::NAN,
         &mut [],
-        &Options::default(),
+        &EventOptions::new(&Options::default()).with_direction(2),
         &mut [],
     );
     assert!(matches!(
