@@ -1,0 +1,77 @@
+//! Replay and residual tests for partial-pivot LU factorization and solution.
+mod common;
+
+use common::{Case, Outcome};
+use ricemath_ode::linalg::{lu_factor, lu_solve};
+use ricemath_ode::{Error, Float};
+
+fn solve_case<T: Float>(c: &Case) -> Result<Outcome<T>, Error<T>> {
+    let (n, mut a, mut b) = c.lu::<T>();
+    let mut pivots = vec![0; n];
+    lu_factor(&mut a, n, &mut pivots)?;
+    lu_solve(&a, n, &pivots, &mut b)?;
+    Ok(Outcome { values: b, steps: None })
+}
+
+#[test]
+fn replay_f64() {
+    let r = common::replay::<f64, _>("lu_solve", "-", solve_case);
+    assert_eq!((r.rows, r.error_rows), (17, 2));
+}
+
+#[test]
+fn replay_f32() {
+    let r = common::replay::<f32, _>("lu_solve", "-", solve_case);
+    assert_eq!((r.rows, r.error_rows), (17, 2));
+}
+
+#[test]
+fn pivoted_residual() {
+    let original = [2.0_f64, 1.0, 1.0, 4.0, -6.0, 0.0, -2.0, 7.0, 2.0];
+    let rhs = [5.0, -2.0, 9.0];
+    let (mut a, mut x, mut pivots) = (original, rhs, [0; 3]);
+    lu_factor(&mut a, 3, &mut pivots).unwrap();
+    assert_eq!(pivots, [1, 2, 2]);
+    lu_solve(&a, 3, &pivots, &mut x).unwrap();
+    for (row, b) in original.chunks_exact(3).zip(rhs) {
+        let residual = row.iter().zip(x).fold(-b, |s, (a, x)| s + a * x);
+        assert!(residual.abs() < 1e-14, "{residual}");
+    }
+}
+
+#[test]
+fn singular_column() {
+    let mut a = [1.0_f64, 0.0, 2.0, 0.0];
+    assert_eq!(lu_factor(&mut a, 2, &mut [0; 2]), Err(Error::SingularMatrix { column: 1 }));
+}
+
+#[test]
+fn input_errors() {
+    let mut a = [1.0_f64, 0.0, 0.0, 1.0];
+    for result in [lu_factor(&mut a, 0, &mut []), lu_solve(&a, 0, &[], &mut [])] {
+        assert!(matches!(result, Err(Error::InvalidInput { name: "n", .. })));
+    }
+    for result in [lu_factor(&mut [], 2, &mut [0; 2]), lu_solve(&[], 2, &[0; 2], &mut [0.0; 2])] {
+        assert!(matches!(result, Err(Error::InvalidInput { name: "a", .. })));
+    }
+    for result in [lu_factor(&mut a, 2, &mut [0]), lu_solve(&a, 2, &[0], &mut [0.0; 2])] {
+        assert!(matches!(result, Err(Error::InvalidInput { name: "pivots", .. })));
+    }
+    assert!(matches!(lu_solve(&a, 2, &[0, 1], &mut [0.0]), Err(Error::InvalidInput { name: "b", .. })));
+}
+
+fn identity<T: Float>() {
+    let mut a = [T::ONE, T::ZERO, T::ZERO, T::ONE];
+    let mut b = [T::TWO, -T::ONE];
+    let original = b;
+    let mut pivots = [0; 2];
+    lu_factor(&mut a, 2, &mut pivots).unwrap();
+    lu_solve(&a, 2, &pivots, &mut b).unwrap();
+    assert_eq!(b, original);
+}
+
+#[test]
+fn identity_both_types() {
+    identity::<f64>();
+    identity::<f32>();
+}
