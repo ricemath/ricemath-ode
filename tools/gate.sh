@@ -16,6 +16,9 @@ python3 -I tools/check_fixtures.py
 step "each public item is in a spec, each spec names a module (standard-library check)"
 python3 -I tools/check_specs.py
 
+step "public functions have required rustdoc sections (standard-library check)"
+python3 -I tools/lint/check_fn_docs.py
+
 step "cargo fmt --check"
 cargo fmt --all --check
 
