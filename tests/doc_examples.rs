@@ -1,4 +1,4 @@
-//! Runnable README examples and checks of the documented root API.
+//! Runnable README and guide examples and checks of the documented root API.
 
 mod common;
 
@@ -185,11 +185,9 @@ fn sample_ode_solutions_with_dense_output_block_1() {
 fn locate_ode_events_block_1() {
     use ricemath_ode::{BS23, Options, solve_event, work_len};
     let mut y = [1.0_f64]; // Dimensionless state and time.
-    let options = Options {
-        rtol: 1e-8,
-        atol: 1e-10,
-        ..Options::default()
-    };
+    let mut options = Options::default();
+    options.rtol = 1e-8;
+    options.atol = 1e-10;
     let mut work = [0.0; work_len(4, 1) + 1];
     let event = solve_event(
         &BS23,

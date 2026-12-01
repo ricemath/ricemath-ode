@@ -13,9 +13,15 @@ use ricemath_ode::{RK4, solve_fixed, work_len};
 let mut y = [1.0_f64]; // Dimensionless state and time.
 let mut work = [0.0; work_len(4, 1)];
 let stats = solve_fixed(
-    &RK4, |_, y, dy| dy[0] = -y[0],
-    0.0, 1.0, 20, &mut y, &mut work,
-).unwrap();
+    &RK4,
+    |_, y, dy| dy[0] = -y[0],
+    0.0,
+    1.0,
+    20,
+    &mut y,
+    &mut work,
+)
+.unwrap();
 println!("y(1) = {}, fixed steps = {}", y[0], stats.steps);
 assert_eq!(stats.steps, 20);
 assert!((y[0] - (-1.0_f64).exp()).abs() < 1e-7);
