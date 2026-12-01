@@ -20,17 +20,25 @@ RESULT = re.compile(r"->(?:(?:core|std)::result::)?Result\b")
 HEADINGS = ("# Usage", "# Examples", "# See also")
 
 
+def block_end(source: str, start: int) -> int:
+    """Find the end of a nested block comment without interpreting its contents as code."""
+    depth = 1
+    for match in re.finditer(r"/\*|\*/", source[start:]):
+        depth += 1 if match.group() == "/*" else -1
+        if depth == 0:
+            return start + match.end()
+    return len(source)
+
+
 def tokens(source: str) -> list[tuple[str, int]]:
     """Tokenize code and outer line docs, skipping literals and nested block comments."""
     result = []
-    depth = 0
-    for match in TOKEN.finditer(source):
+    cursor = 0
+    while (match := TOKEN.search(source, cursor)) is not None:
         value = match.group()
+        cursor = match.end()
         if value == "/*":
-            depth += 1
-        elif depth:
-            if value == "*/":
-                depth -= 1
+            cursor = block_end(source, cursor)
         elif not value.startswith("//") or (
             value.startswith("///") and not value.startswith("////")
         ):
