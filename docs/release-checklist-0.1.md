@@ -2,6 +2,15 @@
 
 This dry run publishes nothing. `publish = false` remains set. The owner performs the first publish.
 
+## First publish (owner only)
+
+1. Remove `publish = false` from `Cargo.toml` after reviewing the contents and open points below.
+2. Run `nice -n 10 tools/gate.sh`; require exit 0 and final line `GATE GREEN`.
+3. Run `cargo package --offline --locked --list` on the clean release tree and review the file list.
+4. Run `cargo publish --dry-run` and review the result. This release-preparation task does not run it.
+5. Run `cargo publish` for the first publish. This is an owner action, not a factory action.
+6. Tag the published release `v0.1.0`.
+
 ## Review before publishing
 
 - [ ] Confirm the manifest, lockfile, `CITATION.cff` and exported `VERSION` agree on 0.1.0.
@@ -27,6 +36,27 @@ This dry run publishes nothing. `publish = false` remains set. The owner perform
 - [ ] Only the owner enables publication by removing `publish = false`, verifies the final archive,
   and performs the first registry publish. Recheck packaging and the gate after any owner changes.
   This checklist does not authorize automation to publish, push, create a release or change guards.
+
+## Open points from PLAN.md
+
+The seed-only implementation check is now supplemented by committed module replay tests and the
+validation-report test for both float types. The following seed limitations still apply:
+
+- The float mirror uses host C math; the crate uses `libm`. The fixture factor 4 covers differences.
+- Route X for adaptive solves is coarse because scipy uses its own step control. Single-step and
+  fixed-step sums have no route X values.
+- Route S `mpmath.odefun` runs only for `0 < t1 <= 10` on small problems.
+- No comparison with the tables of Hairer, Norsett and Wanner; those sources have not been read.
+- MSRV 1.85 is declared and checked through clippy, but a 1.85 toolchain build is not established.
+- No CI workflow is provided. Adding one remains an owner step.
+- Speed is not measured.
+
+## Owner scope decisions
+
+- DOP853 is deferred until an approved coefficient source is read; the generic driver can accept it.
+- Dense output uses cubic Hermite (order 3), including with DOPRI5; the Dormand-Prince continuous
+  extension is deferred.
+- The stiff method is Rosenbrock 2(3) instead of Radau IIA 5. The caller supplies its Jacobian.
 
 ## Package file list
 
@@ -120,3 +150,6 @@ tools/oracle/formulas.py
 tools/oracle/gen_fixtures.py
 tools/oracle/mirror.py
 ```
+
+Both `tests/fixtures/` and `tools/` are included in this package list. The owner decides whether to
+retain them in the published package; any exclusions require a new package-list review.
