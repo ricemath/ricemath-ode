@@ -39,7 +39,8 @@ fn pivoted_residual() {
         let residual = row.iter().zip(x).fold(-b, |s, (a, x)| s + a * x);
         assert!(residual.abs() < 1e-14, "{residual}");
     }
-    assert_eq!(pivots, [1, 2, 2]);
+    // The tie in column 1 picks the first row.
+    assert_eq!(pivots, [1, 1, 2]);
 }
 
 #[test]
