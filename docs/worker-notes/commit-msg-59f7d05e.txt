@@ -1,0 +1,7 @@
+ODE-BANDED-LU-SOLVE: banded LU factor and solve (oracle data not yet generated)
+
+Adds band_len, band_lu_factor, band_lu_solve, the generator, the spec and
+the tests. tests/data/band_lu*.tsv are missing: the generator run needed a
+permission approval, so tests/band_lu.rs does not compile and the gate is red.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
