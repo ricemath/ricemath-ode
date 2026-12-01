@@ -45,49 +45,46 @@ def exact(problem: str, t: float, y: list[float]) -> list[list[float]]:
     """Return rows i of [d f_i / d y_0 .. d y_{n-1}, d t] at 70 digits (route O)."""
     k = fo.MpK(math.sqrt(3.0))
     n = len(y)
-    args = [mp.mpf(t), *[mp.mpf(v) for v in y]]
+    args = [*map(mp.mpf, y), mp.mpf(t)]
 
     def comp(i: int) -> Callable[..., object]:
-        return lambda *a: fo.rhs(problem, a[0], list(a[1:]), k)[i]
+        return lambda *a: fo.rhs(problem, a[n], list(a[:n]), k)[i]
 
-    rows = []
-    for i in range(n):
-        row = []
-        for j in range(n + 1):
-            order = [0] * (n + 1)
-            order[(j + 1) % (n + 1) if j < n else 0] = 1
-            row.append(float(mp.diff(comp(i), args, tuple(order))))
-        rows.append(row)
-    return rows
+    return [
+        [
+            float(mp.diff(comp(i), args, tuple(int(c == j) for c in range(n + 1))))
+            for j in range(n + 1)
+        ]
+        for i in range(n)
+    ]
 
 
 def mirror(dtype: type, problem: str, t: float, y: list[float]) -> list[list[float]]:
     """Return the forward-difference Jacobian in numpy floats (the crate formula)."""
     k = fo.NpK(dtype, float(np.sqrt(3.0)))
     eps = np.sqrt(dtype(np.finfo(dtype).eps))
-    ty, yy = dtype(t), [dtype(v) for v in y]
-    f0 = [dtype(v) for v in fo.rhs(problem, ty, yy, k)]
+    x = [*map(dtype, y), dtype(t)]
+    n = len(y)
+    f0 = [dtype(v) for v in fo.rhs(problem, x[n], x[:n], k)]
     cols = []
-    for j in range(len(y) + 1):
-        base = ty if j == len(y) else yy[j]
+    for j, base in enumerate(x):
         h = eps * max(abs(base), dtype(1.0))
         h = (base + h) - base
-        t2, y2 = (
-            (ty + h, yy) if j == len(y) else (ty, [*yy[:j], yy[j] + h, *yy[j + 1 :]])
-        )
-        f1 = [dtype(v) for v in fo.rhs(problem, t2, y2, k)]
+        z = [*x[:j], base + h, *x[j + 1 :]]
+        f1 = [dtype(v) for v in fo.rhs(problem, z[n], z[:n], k)]
         cols.append([(a - b) / h for a, b in zip(f1, f0, strict=True)])
-    return [[cols[j][i] for j in range(len(cols))] for i in range(len(f0))]
+    return [list(r) for r in zip(*cols, strict=True)]
 
 
 def row_x(problem: str, t: float, y: list[float], i: int) -> list[float]:
     """Return scipy's forward-difference row i (route X, float64)."""
     k = fo.NpK(np.float64, float(np.sqrt(3.0)))
+    n = len(y)
 
     def f(v: np.ndarray) -> float:
-        return float(fo.rhs(problem, v[0], list(v[1:]), k)[i])
+        return float(fo.rhs(problem, v[n], list(v[:n]), k)[i])
 
-    return list(approx_fprime(np.array([t, *y]), f))
+    return list(approx_fprime(np.array([*y, t]), f))
 
 
 def pow2k(unit: float, err: float) -> float:
@@ -138,7 +135,7 @@ def build(dtype: type, date: str) -> list[str]:
                         f"fd_jacobian\tO\t{problem}\t{t!r}\t{ys}\t{i}\t{j}\t{o!r}\t{kk!r}\t{scale!r}"
                     )
                     if dtype is np.float64:
-                        x = row_x(problem, t, y, i)[(j + 1) % (n + 1) if j < n else 0]
+                        x = row_x(problem, t, y, i)[j]
                         kx = pow2k(unit, x - o)
                         lines.append(
                             f"fd_jacobian\tX\t{problem}\t{t!r}\t{ys}\t{i}\t{j}\t{o!r}\t{kx!r}\t{scale!r}"
