@@ -1,10 +1,8 @@
 # PLAN: ricemath-ode
 
-Status 2026-12-01: repository seeded (shared API, one step of any tableau, the adaptive driver, the error
-norm and start step rule, the cubic Hermite form, the Bogacki-Shampine 3(2) pair, the oracle and fixtures of
-every planned item, stubs and specs, gate). The rows below are drafted for the SkyBuild project of this
-repository; a row key is written here by its tail (the service adds the project prefix `ODE-`). Nothing is
-published. Plan source: the owner's `ricemathplan` directory (domains/num-numerics-core.md row NUM-4).
+Status 2026-12-01: all rows of release 0.1 are done; the owner publishes. Nothing is published;
+`publish = false` remains set. Plan source: the owner's `ricemathplan` directory
+(domains/num-numerics-core.md row NUM-4).
 
 ## Scope of release 0.1
 
