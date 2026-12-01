@@ -36,6 +36,7 @@
 //!
 //! Fixture rows: `lu_solve` (`extra` = `n;a row by row;b`, `index` = component of `x`), with
 //! the error rows `SingularMatrix` and `InvalidInput:a`.
+//! Banded forms ([`band_lu_factor`]): `spec/band_lu.yaml` and `tests/band_lu.rs`.
 
 use crate::error::{Error, check_len, invalid};
 use crate::float::Float;
@@ -206,6 +207,171 @@ pub fn lu_solve<T: Float>(
                 s = s - *coefficient * *x;
             }
             *value = s / *diagonal;
+        }
+    }
+    Ok(())
+}
+
+/// Band storage length `(2 kl + ku + 1) n` (`kl` sub-, `ku` superdiagonals), saturating.
+#[must_use]
+pub const fn band_len(n: usize, kl: usize, ku: usize) -> usize {
+    kl.saturating_mul(2)
+        .saturating_add(ku)
+        .saturating_add(1)
+        .saturating_mul(n)
+}
+
+/// Checks `n` and the band storage, and returns its length and the length of one column.
+fn band_shape<T: Float>(
+    ab: &[T],
+    n: usize,
+    kl: usize,
+    ku: usize,
+) -> Result<(usize, usize), Error<T>> {
+    if n == 0 {
+        return Err(invalid("n", "must be positive"));
+    }
+    // No slice is as long as a saturated length, so this also rejects overflow.
+    let size = band_len(n, kl, ku);
+    check_len("ab", ab, size)?;
+    Ok((size, size / n))
+}
+
+/// Factors a banded `n` by `n` matrix in place with partial pivoting.
+///
+/// LAPACK band layout: with `w = 2 kl + ku + 1`, `A[i][j]` is at
+/// `ab[(kl + ku + i - j) + j * w]`. The first `kl` entries of each column are room for fill
+/// (input ignored). `pivots[j]` is the first row with the largest absolute value in column
+/// `j`; a swap does not move the multipliers of earlier columns.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] for zero `n` (`"n"`), a short band storage (`"ab"`) or short
+/// `pivots`; [`Error::SingularMatrix`] with the column of a zero pivot.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_ode::linalg::band_lu_factor;
+/// // [[0, 1], [2, 3]] with kl = ku = 1
+/// let mut ab = [0.0_f64, 0.0, 0.0, 2.0, 0.0, 1.0, 3.0, 0.0];
+/// let mut pivots = [0; 2];
+/// band_lu_factor(&mut ab, 2, 1, 1, &mut pivots).unwrap();
+/// assert_eq!(pivots, [1, 1]);
+/// ```
+pub fn band_lu_factor<T: Float>(
+    ab: &mut [T],
+    n: usize,
+    kl: usize,
+    ku: usize,
+    pivots: &mut [usize],
+) -> Result<(), Error<T>> {
+    let (size, width) = band_shape(ab, n, kl, ku)?;
+    check_len("pivots", pivots, n)?;
+    let (ab, _) = ab.split_at_mut(size);
+    ab.chunks_exact_mut(width)
+        .for_each(|column| column.split_at_mut(kl).0.fill(T::ZERO));
+    let diagonal = kl + ku;
+    for (j, pivot) in pivots.iter_mut().take(n).enumerate() {
+        let below = kl.min(n - 1 - j);
+        let (done, rest) = ab.split_at_mut((j + 1) * width);
+        let (_, column) = done.split_at_mut(j * width + diagonal);
+        let mut largest = T::ZERO;
+        let mut offset = 0;
+        for (r, value) in column.iter().take(below + 1).enumerate() {
+            if value.abs() > largest {
+                largest = value.abs();
+                offset = r;
+            }
+        }
+        *pivot = j + offset;
+        if largest == T::ZERO {
+            return Err(Error::SingularMatrix { column: j });
+        }
+        column.swap(0, offset);
+        let Some((head, tail)) = column.split_first_mut() else {
+            continue;
+        };
+        for value in tail.iter_mut().take(below) {
+            *value = *value / *head;
+        }
+        // The columns to the right that rows j and the pivot row can reach.
+        for (shift, other) in (1..=diagonal).zip(rest.chunks_exact_mut(width)) {
+            let (_, other) = other.split_at_mut(diagonal - shift);
+            other.swap(0, offset);
+            if let Some((upper, lower)) = other.split_first_mut() {
+                for (value, l) in lower.iter_mut().zip(tail.iter().take(below)) {
+                    *value = *value - *l * *upper;
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Solves `A x = b` using the factors and swaps produced by [`band_lu_factor`].
+///
+/// The first `n` entries of `b` become `x`; use the sizes and factors of a successful call.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] for zero `n` (`"n"`), a short band storage (`"ab"`), short
+/// pivots or a `pivots[j]` outside `j ..= min(n - 1, j + kl)` (`"pivots"`), or a short
+/// right-hand side (`"b"`). `b` is not changed on an error.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_ode::linalg::{band_lu_factor, band_lu_solve};
+/// let mut ab = [0.0_f64, 0.0, 0.0, 2.0, 0.0, 1.0, 3.0, 0.0];
+/// let mut pivots = [0; 2];
+/// let mut b = [1.0, 5.0];
+/// band_lu_factor(&mut ab, 2, 1, 1, &mut pivots).unwrap();
+/// band_lu_solve(&ab, 2, 1, 1, &pivots, &mut b).unwrap();
+/// assert!(b.iter().all(|x| (*x - 1.0).abs() < 1e-14));
+/// ```
+pub fn band_lu_solve<T: Float>(
+    ab: &[T],
+    n: usize,
+    kl: usize,
+    ku: usize,
+    pivots: &[usize],
+    b: &mut [T],
+) -> Result<(), Error<T>> {
+    let (size, width) = band_shape(ab, n, kl, ku)?;
+    check_len("pivots", pivots, n)?;
+    let (pivots, _) = pivots.split_at(n);
+    if pivots
+        .iter()
+        .enumerate()
+        .any(|(j, p)| *p < j || *p >= n || *p - j > kl)
+    {
+        return Err(invalid("pivots", "each pivot must be in its column band"));
+    }
+    check_len("b", b, n)?;
+    let (ab, _) = ab.split_at(size);
+    let (b, _) = b.split_at_mut(n);
+    let diagonal = kl + ku;
+    for (j, (column, p)) in ab.chunks_exact(width).zip(pivots).enumerate() {
+        b.swap(j, *p);
+        let (done, rest) = b.split_at_mut(j + 1);
+        let x = done.last().copied().unwrap_or(T::ZERO);
+        for (value, l) in rest
+            .iter_mut()
+            .zip(column.iter().skip(diagonal + 1).take(kl))
+        {
+            *value = *value - *l * x;
+        }
+    }
+    for i in (0..n).rev() {
+        let (_, rest) = b.split_at_mut(i);
+        let mut columns = ab.chunks_exact(width).skip(i);
+        if let (Some((value, after)), Some(own)) = (rest.split_first_mut(), columns.next()) {
+            let mut s = *value;
+            for (shift, (column, x)) in (1..=diagonal).zip(columns.zip(after)) {
+                s = column.get(diagonal - shift).map_or(s, |u| s - *u * *x);
+            }
+            *value = own.get(diagonal).map_or(s, |d| s / *d);
         }
     }
     Ok(())
