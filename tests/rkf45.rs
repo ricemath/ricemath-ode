@@ -86,7 +86,7 @@ fn tableau_consistency() {
         (RKF45.order, RKF45.error_order, RKF45.step_order()),
         (5, 4, 4)
     );
-    assert!(!RKF45.fsal);
+    const { assert!(!RKF45.fsal) };
     for (i, (row, c)) in RKF45.a.iter().zip(RKF45.c).enumerate() {
         assert!((row.iter().sum::<f64>() - c).abs() < 1e-15);
         assert!(row.iter().skip(i).all(|a| a.abs() < f64::EPSILON));
