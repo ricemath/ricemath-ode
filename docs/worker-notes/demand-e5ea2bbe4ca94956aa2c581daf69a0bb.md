@@ -3,3 +3,4 @@ Read project plan and rules; preserve existing solve_event behavior via a shared
 Generate independent event reference data, prove tests fail first, then check both float types and no_std.
 Run the project gate and record results; do not change protected shared files or publish.
 Existing event bisection can be shared; CodeGraph index has zero files, so direct checkout reads are needed. New fixtures stay outside protected tests/fixtures.
+Fail-first compilation confirms solve_event_dir is absent on the base. Added shared directed event path, independent generator and replay tests; checking generated references and lint requirements next.
