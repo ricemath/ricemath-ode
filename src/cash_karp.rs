@@ -3,7 +3,7 @@
 //! Implemented for row `CASH-KARP-5-4`; validation is in `tests/cash_karp.rs` and
 //! the specification is in `spec/cash_karp.yaml`.
 //!
-//! Items to write (keep each signature exactly; the spec file holds the formula, the input
+//! Public item (the spec file holds the formula, the input
 //! rules, the citations and the routes):
 //!
 //! ```text
