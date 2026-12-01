@@ -51,6 +51,27 @@ pub struct EventOptions<'a, T> {
 
 impl<'a, T> EventOptions<'a, T> {
     /// Uses the solver options and accepts crossings in either direction.
+    ///
+    /// # Usage
+    ///
+    /// Use it to build the options of [`solve_event_dir`] from ordinary [`Options`]. The
+    /// direction is `0`: a crossing in either direction ends the run. Chain
+    /// [`EventOptions::with_direction`] to accept only one direction.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_ode::Options;
+    /// use ricemath_ode::event::EventOptions;
+    /// let options = Options::<f64>::default();
+    /// let event_options = EventOptions::new(&options);
+    /// assert_eq!(event_options.direction, 0);
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`EventOptions::with_direction`]: select one crossing direction
+    /// - [`solve_event_dir`]: the solver that reads these options
     #[must_use]
     pub const fn new(solve: &'a Options<T>) -> Self {
         Self {
@@ -60,6 +81,27 @@ impl<'a, T> EventOptions<'a, T> {
     }
 
     /// Selects a crossing direction, validated when solving.
+    ///
+    /// # Usage
+    ///
+    /// Use `1` for a rising crossing, `-1` for a falling crossing and `0` for either. The
+    /// direction follows the order of integration, so it also applies to backward runs. The
+    /// value is not checked here: [`solve_event_dir`] returns an error for any other value.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_ode::Options;
+    /// use ricemath_ode::event::EventOptions;
+    /// let options = Options::<f64>::default();
+    /// let event_options = EventOptions::new(&options).with_direction(-1);
+    /// assert_eq!(event_options.direction, -1);
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`EventOptions::new`]: the options with direction `0`
+    /// - [`solve_event_dir`]: the solver that checks and uses the direction
     #[must_use]
     pub const fn with_direction(mut self, direction: i8) -> Self {
         self.direction = direction;
@@ -207,6 +249,15 @@ where
 /// and `0` uses [`solve_event`] behavior. Direction follows the order of
 /// integration, including backward runs. A zero at the start does not count.
 /// State, bisection and workspace requirements are those of [`solve_event`].
+///
+/// # Usage
+///
+/// Use it when only a rising or only a falling crossing of `g` must stop the run, for
+/// example a ball that must pass a height downward. Build the options with
+/// [`EventOptions::new`] and [`EventOptions::with_direction`]. With direction `0` it gives
+/// the same result as [`solve_event`]. A common mistake is a direction that does not match
+/// the order of integration: in a backward run a falling `g` in time order is rising in
+/// the direction of travel is not assumed; the direction follows the integration order.
 ///
 /// # Errors
 ///
