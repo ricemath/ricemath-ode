@@ -88,8 +88,8 @@ def build(dtype: type, date: str) -> list[str]:
          f"python {sys.version.split()[0]}; mpmath {mp.__version__}; numpy {np.__version__}; "
          f"scipy {scipy.__version__}; date {date}; type {name}"),
         rule,
-        "# route O: closed forms and mpmath.diff at 70 digits; "
-        "route X: scipy.optimize.approx_fprime (j = n: df/dt)",
+        ("# route O: closed forms and mpmath.diff at 70 digits; "
+         "route X: scipy.optimize.approx_fprime (j = n: df/dt)"),
         "function\troute\tproblem\tt\ty\ti\tj\to\tk\tscale",
     ]
     for problem, points in POINTS.items():
