@@ -37,7 +37,7 @@ fn solve_event_with<T: Float, const S: usize>(
         &c.options(),
         &mut work,
     )?;
-    let values = match c.variant {
+    let values = match c.variant.as_str() {
         "found" => vec![if ev.found { T::ONE } else { T::ZERO }],
         "t" => vec![ev.t],
         _ => y,
