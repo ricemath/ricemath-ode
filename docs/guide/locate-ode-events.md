@@ -45,7 +45,7 @@ Let `n` be the state length and `S` the tableau stage count.
 | `y` | Caller state units | Nonempty, all finite | `InvalidInput` |
 | `f(t,y,dy)` | State/time | Write every derivative; finite at start | `NonFiniteValue` at start |
 | `g(t,y)` | Any consistent scalar unit | Use a finite, continuous event function | Nonfinite event values are not checked |
-| `options` | Tolerances and time limits | Same checks as adaptive `solve` | `InvalidInput` |
+| `options` | `rtol` dimensionless; `atol` state; steps in time | `rtol`, `atol` finite, nonnegative, positive sum; `first_step` finite, nonnegative; `max_step` positive (infinity allowed); `max_steps` at least 1 | `InvalidInput` |
 | `work` | Scratch elements | At least `work_len(S,n) + n` | `InvalidInput` |
 
 The extra `n` scratch elements hold the event state. If `event.found`, `y` holds that state.

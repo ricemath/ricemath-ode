@@ -43,7 +43,7 @@ Let `n` be the state length and `S` the tableau stage count.
 | `t_out` | Same time unit as `t0` | Nonempty, finite, monotone from `t0`; repeats allowed | `InvalidInput` |
 | `y_out` | State units, grouped by time | At least `n * t_out.len()` elements | `InvalidInput` |
 | `f(t,y,dy)` | State/time | Write every derivative; finite at start | `NonFiniteValue` at start |
-| `options` | Tolerances and time limits | Same checks as adaptive `solve` | `InvalidInput` on integration |
+| `options` | `rtol` dimensionless; `atol` state; steps in time | `rtol`, `atol` finite, nonnegative, positive sum; `first_step` finite, nonnegative; `max_step` positive (infinity allowed); `max_steps` at least 1 | `InvalidInput` on integration |
 | `work` | Scratch elements | At least `work_len(S,n)` on integration | `InvalidInput` |
 
 For each output time, store all `n` components before the next time's components.
