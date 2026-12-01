@@ -34,12 +34,12 @@ fn pivoted_residual() {
     let rhs = [5.0, -2.0, 9.0];
     let (mut a, mut x, mut pivots) = (original, rhs, [0; 3]);
     lu_factor(&mut a, 3, &mut pivots).unwrap();
-    assert_eq!(pivots, [1, 2, 2]);
     lu_solve(&a, 3, &pivots, &mut x).unwrap();
     for (row, b) in original.chunks_exact(3).zip(rhs) {
         let residual = row.iter().zip(x).fold(-b, |s, (a, x)| s + a * x);
         assert!(residual.abs() < 1e-14, "{residual}");
     }
+    assert_eq!(pivots, [1, 2, 2]);
 }
 
 #[test]
@@ -92,4 +92,36 @@ fn identity<T: Float>() {
 fn identity_both_types() {
     identity::<f64>();
     identity::<f32>();
+}
+
+#[test]
+fn extra_storage_and_reused_factors() {
+    let mut a = [2.0_f64, 1.0, 4.0, 3.0, 99.0];
+    let mut pivots = [0, 0, usize::MAX];
+    lu_factor(&mut a, 2, &mut pivots).unwrap();
+    assert_eq!(a[4].to_bits(), 99.0_f64.to_bits());
+    assert_eq!(pivots[2], usize::MAX);
+    for rhs in [[3.0, 7.0, 99.0], [6.0, 14.0, 99.0]] {
+        let mut b = rhs;
+        lu_solve(&a, 2, &pivots, &mut b).unwrap();
+        assert!((2.0 * b[0] + b[1] - rhs[0]).abs() < 1e-14);
+        assert!((4.0 * b[0] + 3.0 * b[1] - rhs[1]).abs() < 1e-14);
+        assert_eq!(b[2].to_bits(), rhs[2].to_bits());
+    }
+}
+
+#[test]
+fn oversized_dimension_and_invalid_pivot() {
+    for result in [
+        lu_factor::<f64>(&mut [], usize::MAX, &mut []),
+        lu_solve::<f64>(&[], usize::MAX, &[], &mut []),
+    ] {
+        assert!(matches!(result, Err(Error::InvalidInput { name: "a", .. })));
+    }
+    let mut b = [1.0_f64];
+    assert!(matches!(
+        lu_solve(&[1.0], 1, &[1], &mut b),
+        Err(Error::InvalidInput { name: "pivots", .. })
+    ));
+    assert_eq!(b[0].to_bits(), 1.0_f64.to_bits());
 }
