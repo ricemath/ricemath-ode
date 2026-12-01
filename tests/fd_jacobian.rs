@@ -1,8 +1,6 @@
-//! Replay of the forward-difference Jacobian rows, the linear route P and the solver route P.
-
+//! Replay of the forward-difference Jacobian rows and the routes P.
 use ricemath_ode::rosenbrock23::{fd_jacobian, rosenbrock23};
 use ricemath_ode::{Error, Float, Options};
-
 fn rhs<T: Float>(p: &str, t: T, y: &[T], dy: &mut [T]) {
     let c = T::from_f64;
     match p {
@@ -42,15 +40,9 @@ fn replay<T: Float>(text: &str) -> usize {
             .collect();
         let n = y.len();
         if c[1] == "E" {
-            let r = fd_jacobian(
-                &mut |_, _, _| {},
-                t,
-                &y,
-                &[],
-                &mut [T::ZERO],
-                &mut [T::ZERO],
-                &mut [T::ZERO; 2],
-            );
+            let mut nop = |_, _: &[T], _: &mut [T]| {};
+            let (mut jy, mut jt, mut w) = ([T::ZERO], [T::ZERO], [T::ZERO; 2]);
+            let r = fd_jacobian(&mut nop, t, &y, &[], &mut jy, &mut jt, &mut w);
             assert!(matches!(r, Err(Error::InvalidInput { name: "f0", .. })));
             count += 1;
             continue;
@@ -80,9 +72,7 @@ fn replay<T: Float>(text: &str) -> usize {
         let (_, jy, jt) = cache.as_ref().unwrap();
         let (i, j): (usize, usize) = (c[5].parse().unwrap(), c[6].parse().unwrap());
         let d = if j == n { jt[i] } else { jy[i * n + j] };
-        let o: f64 = c[7].parse().unwrap();
-        let k: f64 = c[8].parse().unwrap();
-        let scale: f64 = c[9].parse().unwrap();
+        let [o, k, scale]: [f64; 3] = [7, 8, 9].map(|x| c[x].parse().unwrap());
         let bound = k * T::EPSILON.to_f64().sqrt() * 1.0_f64.max(o.abs()).max(scale);
         assert!(
             (d.to_f64() - o).abs() <= bound,
@@ -94,19 +84,16 @@ fn replay<T: Float>(text: &str) -> usize {
     count
 }
 
-/// Rows per route: 6 points of each problem, `n * (n + 1)` entries each (n = 2, 1, 4, 2, 1).
 const PER_ROUTE: usize = 6 * (6 + 2 + 20 + 6 + 2);
 
 #[test]
 fn replay_f64() {
-    let rows = replay::<f64>(include_str!("data/fd_jacobian.tsv"));
-    assert_eq!(rows, 2 * PER_ROUTE + 1);
+    assert_eq!(replay::<f64>(include_str!("data/fd_jacobian.tsv")), 2 * PER_ROUTE + 1);
 }
 
 #[test]
 fn replay_f32() {
-    let rows = replay::<f32>(include_str!("data/fd_jacobian_f32.tsv"));
-    assert_eq!(rows, PER_ROUTE + 1);
+    assert_eq!(replay::<f32>(include_str!("data/fd_jacobian_f32.tsv")), PER_ROUTE + 1);
 }
 
 #[test]
