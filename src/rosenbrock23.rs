@@ -23,17 +23,16 @@ pub const fn rosenbrock23_work_len(n: usize) -> usize {
     n.saturating_mul(n).saturating_add(n.saturating_mul(9))
 }
 
-
-/// Forward-difference Jacobian: `dfdy` (row-major `n * n`) and `dfdt` at `(t, y)`, with `n + 1`
+/// Forward-difference Jacobian: `jy` (`df/dy`, row-major `n * n`) and `jt` (`df/dt`) at `(t, y)`, with `n + 1`
 /// calls of `f`.
 ///
 /// Column `j` uses `h_j = sqrt(eps) max(|y_j|, 1)`, then `h_j = (y_j + h_j) - y_j`, and
-/// `dfdy[i][j] = (f_i(t, y + h_j e_j) - f0_i) / h_j`. The time column uses
+/// `jy[i][j] = (f_i(t, y + h_j e_j) - f0_i) / h_j`. The time column uses
 /// `h = sqrt(eps) max(|t|, 1)` the same way: `dfdt_i = (f_i(t + h, y) - f0_i) / h`.
 /// `f0 = f(t, y)`; `work` holds `2 n` values.
 ///
 /// # Errors
-/// Nonfinite `t`, empty or nonfinite `y`, or short `f0`, `dfdy`, `dfdt`, `work` return invalid
+/// Nonfinite `t`, empty or nonfinite `y`, or short `f0`, `jy`, `jt`, `work` return invalid
 /// input errors in that order.
 ///
 /// # Examples
@@ -49,16 +48,16 @@ pub fn fd_jacobian<T: Float, F: FnMut(T, &[T], &mut [T])>(
     t: T,
     y: &[T],
     f0: &[T],
-    dfdy: &mut [T],
-    dfdt: &mut [T],
+    jy: &mut [T],
+    jt: &mut [T],
     work: &mut [T],
 ) -> Result<(), Error<T>> {
     check_finite("t", t)?;
     check_state(y)?;
     let n = y.len();
     check_len("f0", f0, n)?;
-    check_len("dfdy", dfdy, n.saturating_mul(n))?;
-    check_len("dfdt", dfdt, n)?;
+    check_len("jy", jy, n.saturating_mul(n))?;
+    check_len("jt", jt, n)?;
     check_len("work", work, n.saturating_mul(2))?;
     let root = T::EPSILON.sqrt();
     let (ys, rest) = work.split_at_mut(n);
@@ -71,7 +70,7 @@ pub fn fd_jacobian<T: Float, F: FnMut(T, &[T], &mut [T])>(
             *v = *yj + h;
         }
         f(t, ys, fp);
-        for (row, (a, b)) in dfdy.chunks_exact_mut(n).zip(fp.iter().zip(f0)) {
+        for (row, (a, b)) in jy.chunks_exact_mut(n).zip(fp.iter().zip(f0)) {
             if let Some(v) = row.get_mut(j) {
                 *v = (*a - *b) / h;
             }
@@ -80,7 +79,7 @@ pub fn fd_jacobian<T: Float, F: FnMut(T, &[T], &mut [T])>(
     let h = root * t.abs().max(T::ONE);
     let h = (t + h) - t;
     f(t + h, y, fp);
-    for (v, (a, b)) in dfdt.iter_mut().zip(fp.iter().zip(f0)) {
+    for (v, (a, b)) in jt.iter_mut().zip(fp.iter().zip(f0)) {
         *v = (*a - *b) / h;
     }
     Ok(())
