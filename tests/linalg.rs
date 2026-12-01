@@ -10,7 +10,10 @@ fn solve_case<T: Float>(c: &Case) -> Result<Outcome<T>, Error<T>> {
     let mut pivots = vec![0; n];
     lu_factor(&mut a, n, &mut pivots)?;
     lu_solve(&a, n, &pivots, &mut b)?;
-    Ok(Outcome { values: b, steps: None })
+    Ok(Outcome {
+        values: b,
+        steps: None,
+    })
 }
 
 #[test]
@@ -42,7 +45,10 @@ fn pivoted_residual() {
 #[test]
 fn singular_column() {
     let mut a = [1.0_f64, 0.0, 2.0, 0.0];
-    assert_eq!(lu_factor(&mut a, 2, &mut [0; 2]), Err(Error::SingularMatrix { column: 1 }));
+    assert_eq!(
+        lu_factor(&mut a, 2, &mut [0; 2]),
+        Err(Error::SingularMatrix { column: 1 })
+    );
 }
 
 #[test]
@@ -51,13 +57,25 @@ fn input_errors() {
     for result in [lu_factor(&mut a, 0, &mut []), lu_solve(&a, 0, &[], &mut [])] {
         assert!(matches!(result, Err(Error::InvalidInput { name: "n", .. })));
     }
-    for result in [lu_factor(&mut [], 2, &mut [0; 2]), lu_solve(&[], 2, &[0; 2], &mut [0.0; 2])] {
+    for result in [
+        lu_factor(&mut [], 2, &mut [0; 2]),
+        lu_solve(&[], 2, &[0; 2], &mut [0.0; 2]),
+    ] {
         assert!(matches!(result, Err(Error::InvalidInput { name: "a", .. })));
     }
-    for result in [lu_factor(&mut a, 2, &mut [0]), lu_solve(&a, 2, &[0], &mut [0.0; 2])] {
-        assert!(matches!(result, Err(Error::InvalidInput { name: "pivots", .. })));
+    for result in [
+        lu_factor(&mut a, 2, &mut [0]),
+        lu_solve(&a, 2, &[0], &mut [0.0; 2]),
+    ] {
+        assert!(matches!(
+            result,
+            Err(Error::InvalidInput { name: "pivots", .. })
+        ));
     }
-    assert!(matches!(lu_solve(&a, 2, &[0, 1], &mut [0.0]), Err(Error::InvalidInput { name: "b", .. })));
+    assert!(matches!(
+        lu_solve(&a, 2, &[0, 1], &mut [0.0]),
+        Err(Error::InvalidInput { name: "b", .. })
+    ));
 }
 
 fn identity<T: Float>() {
