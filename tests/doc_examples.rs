@@ -267,7 +267,8 @@ fn guide_index_covers_readme_task_groups_and_questions() {
         .split("## Install")
         .next()
         .unwrap();
-    for link in groups.split("](docs/guide/").skip(1) {
+    for line in groups.lines().filter(|line| line.starts_with("- [")) {
+        let link = line.split_once("](docs/guide/").unwrap().1;
         let page = link.split(')').next().unwrap();
         assert!(
             root.join("docs/guide").join(page).is_file(),
