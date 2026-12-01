@@ -208,3 +208,49 @@ fn locate_ode_events_block_1() {
     assert!((event.t - 2.0_f64.ln()).abs() < 1e-6);
     assert!((y[0] - 0.5).abs() < 1e-6);
 }
+
+/// Given README and guides, when following links, then every target stays in this repository.
+#[test]
+fn readme_and_guide_links_resolve() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut pages = vec![root.join("README.md")];
+    pages.extend(
+        std::fs::read_dir(root.join("docs/guide"))
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.extension().is_some_and(|ext| ext == "md")),
+    );
+    for page in pages {
+        let text = std::fs::read_to_string(&page).unwrap();
+        for link in text.split("](").skip(1) {
+            let target = link.split(')').next().unwrap();
+            let path = target.split('#').next().unwrap();
+            let resolved = page.parent().unwrap().join(path);
+            assert!(resolved.exists(), "{}: broken link {target}", page.display());
+            assert!(
+                resolved.canonicalize().unwrap().starts_with(root),
+                "{}: link leaves repository: {target}",
+                page.display()
+            );
+        }
+    }
+}
+
+/// Given README task groups, when browsing the guide index, then each has a linked page.
+#[test]
+fn guide_index_covers_readme_task_groups_and_questions() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let index = std::fs::read_to_string(root.join("docs/guide/index.md")).unwrap();
+    let readme = include_str!("../README.md");
+    let groups = readme.split_once("## What you can compute").unwrap().1
+        .split("## Install").next().unwrap();
+    for link in groups.split("](docs/guide/").skip(1) {
+        let page = link.split(')').next().unwrap();
+        assert!(root.join("docs/guide").join(page).is_file(), "missing {page}");
+        assert!(index.contains(&format!("]({page})")), "index misses {page}");
+    }
+    assert!(index.contains("## Which function do I need?"));
+    for term in ["initial value", "RK4", "dense output", "threshold", "stiff", "Ax = b", "tolerance"] {
+        assert!(index.contains(term), "question map misses {term}");
+    }
+}
