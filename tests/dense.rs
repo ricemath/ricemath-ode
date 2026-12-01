@@ -79,7 +79,14 @@ fn sampling<T: Float, const S: usize>(tab: &Tableau<S>, backward: bool) {
     options.rtol = T::from_f64(1e-5);
     options.atol = T::from_f64(1e-7);
     let stats = solve_dense(
-        tab, decay, T::ZERO, &mut y, &times, &mut out, &options, &mut work,
+        tab,
+        decay,
+        T::ZERO,
+        &mut y,
+        &times,
+        &mut out,
+        &options,
+        &mut work,
     )
     .unwrap();
     let direct = solve(tab, decay, T::ZERO, sign, &mut end, &options, &mut work).unwrap();
@@ -130,18 +137,37 @@ fn only_start_times() {
     )
     .unwrap();
     assert_eq!(stats, ricemath_ode::Stats::default());
-    assert_eq!(out.map(f64::to_bits), [-0.0_f64, 2.0, -0.0, 2.0].map(f64::to_bits));
+    assert_eq!(
+        out.map(f64::to_bits),
+        [-0.0_f64, 2.0, -0.0, 2.0].map(f64::to_bits)
+    );
 }
 
 /// Route P: invalid inputs report the first argument that fails.
 #[test]
 fn input_validation() {
-    for times in [vec![], vec![0.5, 0.25], vec![-0.5, -0.25], vec![0.5, 0.0], vec![f64::NAN], vec![f64::INFINITY]] {
+    for times in [
+        vec![],
+        vec![0.5, 0.25],
+        vec![-0.5, -0.25],
+        vec![0.5, 0.0],
+        vec![f64::NAN],
+        vec![f64::INFINITY],
+    ] {
         let result = solve_dense(
-            &BS23, decay, 0.0, &mut [1.0], &times, &mut [0.0; 2],
-            &Options::default(), &mut [],
+            &BS23,
+            decay,
+            0.0,
+            &mut [1.0],
+            &times,
+            &mut [0.0; 2],
+            &Options::default(),
+            &mut [],
         );
-        assert!(matches!(result, Err(Error::InvalidInput { name: "t_out", .. })));
+        assert!(matches!(
+            result,
+            Err(Error::InvalidInput { name: "t_out", .. })
+        ));
     }
     for (t0, initial, times, len, name) in [
         (f64::NAN, vec![], vec![], 0, "t0"),
@@ -151,8 +177,14 @@ fn input_validation() {
         (0.0, vec![1.0], vec![1.0], 1, "work"),
     ] {
         let result = solve_dense(
-            &BS23, decay, t0, &mut initial.clone(), &times, &mut vec![0.0; len],
-            &Options::default(), &mut [],
+            &BS23,
+            decay,
+            t0,
+            &mut initial.clone(),
+            &times,
+            &mut vec![0.0; len],
+            &Options::default(),
+            &mut [],
         );
         assert!(matches!(result, Err(Error::InvalidInput { name: got, .. }) if got == name));
     }
