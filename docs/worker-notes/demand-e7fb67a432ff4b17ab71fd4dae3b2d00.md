@@ -1,2 +1,3 @@
-- check_fn_docs.py now passes for src/linalg.rs after the merge; src/event.rs has 3 public fns without sections: EventOptions::new, with_direction, solve_event_dir.
+- check_fn_docs.py now passes for src/linalg.rs after the merge; src/event.rs had 3 public fns without sections: EventOptions::new, with_direction, solve_event_dir.
 - Plan: add # Usage, # Examples, # See also to each in src/event.rs only (doc text only, no code change), then run the lint and the doc tests.
+- Done: docs added. check_fn_docs.py prints ok; cargo doc tests for event pass (4 passed). tools/gate.sh run was refused (approval), so the full gate was not run here.

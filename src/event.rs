@@ -255,9 +255,8 @@ where
 /// Use it when only a rising or only a falling crossing of `g` must stop the run, for
 /// example a ball that must pass a height downward. Build the options with
 /// [`EventOptions::new`] and [`EventOptions::with_direction`]. With direction `0` it gives
-/// the same result as [`solve_event`]. A common mistake is a direction that does not match
-/// the order of integration: in a backward run a falling `g` in time order is rising in
-/// the direction of travel is not assumed; the direction follows the integration order.
+/// the same result as [`solve_event`]. A common mistake is to read the direction as a time
+/// order: in a backward run it follows the order of integration, not increasing time.
 ///
 /// # Errors
 ///
@@ -276,6 +275,12 @@ where
 ///     &EventOptions::new(&Options::default()).with_direction(-1), &mut work).unwrap();
 /// assert!(result.found);
 /// ```
+///
+/// # See also
+///
+/// - [`solve_event`]: the same search with either crossing direction
+/// - [`EventOptions`]: the options and the direction
+/// - [`solve_with`]: the observer form
 pub fn solve_event_dir<T, F, G, const S: usize>(
     tableau: &Tableau<S>,
     f: F,
