@@ -1,7 +1,7 @@
 # Spec of public items; checked by tools/check_specs.py.
 name: rosenbrock23
 module: rosenbrock23
-status: planned
+status: implemented
 row: ROSENBROCK-2-3
 items: [rosenbrock23_work_len, rosenbrock23_step, rosenbrock23]
 signatures: |
