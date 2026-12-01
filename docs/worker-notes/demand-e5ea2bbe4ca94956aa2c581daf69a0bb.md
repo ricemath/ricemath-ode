@@ -1,0 +1,4 @@
+Implement ODE-EVENT-DIRECTION within the named event, test, spec and oracle paths.
+Read project plan and rules; preserve existing solve_event behavior via a shared implementation.
+Generate independent event reference data, prove tests fail first, then check both float types and no_std.
+Run the project gate and record results; do not change protected shared files or publish.
