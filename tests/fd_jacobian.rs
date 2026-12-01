@@ -111,18 +111,15 @@ fn replay_f32() {
 
 #[test]
 fn linear_matrix_within_bound() {
-    let a = [[-501.0_f64, 500.0], [500.0, -501.0]];
+    let a = [-501.0_f64, 500.0, 500.0, -501.0];
     let y = [2.0, -3.0];
-    let mut f = |_: f64, y: &[f64], d: &mut [f64]| {
-        d[0] = a[0][0] * y[0] + a[0][1] * y[1];
-        d[1] = a[1][0] * y[0] + a[1][1] * y[1];
-    };
+    let mut f = |t: f64, y: &[f64], d: &mut [f64]| rhs("stiff_linear", t, y, d);
     let mut f0 = [0.0; 2];
     f(0.0, &y, &mut f0);
     let (mut jy, mut jt) = ([0.0; 4], [0.0; 2]);
     fd_jacobian(&mut f, 0.0, &y, &f0, &mut jy, &mut jt, &mut [0.0; 4]).unwrap();
-    for (k, v) in jy.iter().enumerate() {
-        assert!((v - a[k / 2][k % 2]).abs() < 4.0 * f64::EPSILON.sqrt() * 1000.0);
+    for (v, w) in jy.iter().zip(a) {
+        assert!((v - w).abs() < 4.0 * f64::EPSILON.sqrt() * 1000.0);
     }
     assert!(jt.iter().all(|v| v.abs() < 1e-5));
 }
@@ -136,8 +133,7 @@ fn solve_with(p: &str, fd: bool) -> f64 {
             let mut f0 = vec![0.0; y.len()];
             rhs(p, t, y, &mut f0);
             let mut g = |tt, yy: &[f64], d: &mut [f64]| rhs(p, tt, yy, d);
-            let mut w = vec![0.0; 2 * y.len()];
-            fd_jacobian(&mut g, t, y, &f0, jy, jt, &mut w).unwrap();
+            fd_jacobian(&mut g, t, y, &f0, jy, jt, &mut vec![0.0; 2 * y.len()]).unwrap();
         } else if p == "stiff_linear" {
             jy.copy_from_slice(&[-501.0, 500.0, 500.0, -501.0]);
             jt.fill(0.0);
