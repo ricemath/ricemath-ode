@@ -29,7 +29,6 @@ fn rhs<T: Float>(p: &str, t: T, y: &[T], dy: &mut [T]) {
 /// Replays every data row of `text` in type `T` and returns the number of rows checked.
 fn replay<T: Float>(text: &str) -> usize {
     let mut count = 0;
-    let mut cache: Option<(String, Vec<T>, Vec<T>)> = None;
     for line in text.lines().filter(|l| !l.starts_with('#')).skip(1) {
         let c: Vec<&str> = line.split('\t').collect();
         assert_eq!(c.len(), 10, "row {line}");
@@ -47,29 +46,24 @@ fn replay<T: Float>(text: &str) -> usize {
             count += 1;
             continue;
         }
-        let key = format!("{}|{}|{}", c[2], c[3], c[4]);
-        if cache.as_ref().is_none_or(|k| k.0 != key) {
-            let mut f0 = vec![T::ZERO; n];
-            rhs(c[2], t, &y, &mut f0);
-            let (mut jy, mut jt) = (vec![T::ZERO; n * n], vec![T::ZERO; n]);
-            let mut calls = 0;
-            fd_jacobian(
-                &mut |tt, yy: &[T], d: &mut [T]| {
-                    calls += 1;
-                    rhs(c[2], tt, yy, d);
-                },
-                t,
-                &y,
-                &f0,
-                &mut jy,
-                &mut jt,
-                &mut vec![T::ZERO; 2 * n],
-            )
-            .unwrap();
-            assert_eq!(calls, n + 1);
-            cache = Some((key, jy, jt));
-        }
-        let (_, jy, jt) = cache.as_ref().unwrap();
+        let mut f0 = vec![T::ZERO; n];
+        rhs(c[2], t, &y, &mut f0);
+        let (mut jy, mut jt) = (vec![T::ZERO; n * n], vec![T::ZERO; n]);
+        let mut calls = 0;
+        fd_jacobian(
+            &mut |tt, yy: &[T], d: &mut [T]| {
+                calls += 1;
+                rhs(c[2], tt, yy, d);
+            },
+            t,
+            &y,
+            &f0,
+            &mut jy,
+            &mut jt,
+            &mut vec![T::ZERO; 2 * n],
+        )
+        .unwrap();
+        assert_eq!(calls, n + 1);
         let (i, j): (usize, usize) = (c[5].parse().unwrap(), c[6].parse().unwrap());
         let d = if j == n { jt[i] } else { jy[i * n + j] };
         let [o, k, scale]: [f64; 3] = [7, 8, 9].map(|x| c[x].parse().unwrap());
@@ -117,7 +111,7 @@ fn linear_matrix_within_bound() {
     assert!(jt.iter().all(|v| v.abs() < 1e-5));
 }
 
-fn solve_with(p: &str, fd: bool) -> f64 {
+fn solve_with(p: &str, fd: bool) -> Vec<f64> {
     let n = if p == "stiff_linear" { 2 } else { 1 };
     let mut y = if n == 2 { vec![2.0, 0.0] } else { vec![0.0] };
     let mut work = vec![0.0; n * n + 9 * n];
@@ -146,18 +140,19 @@ fn solve_with(p: &str, fd: bool) -> f64 {
         &mut vec![0; n],
     )
     .unwrap();
-    y[0]
+    y
 }
 
 #[test]
 fn solver_matches_exact_jacobian() {
     let o = Options::<f64>::default();
-    let tol = o.atol + o.rtol;
     for p in ["stiff_linear", "prothero_robinson"] {
         let (a, b) = (solve_with(p, true), solve_with(p, false));
-        assert!(
-            (a - b).abs() <= 10.0 * tol * (1.0 + b.abs()),
-            "{p}: {a} vs {b}"
-        );
+        for (a, b) in a.iter().zip(b) {
+            assert!(
+                (a - b).abs() <= 10.0 * (o.atol + o.rtol * b.abs()),
+                "{p}: {a} vs {b}"
+            );
+        }
     }
 }

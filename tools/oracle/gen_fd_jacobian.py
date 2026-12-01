@@ -24,10 +24,10 @@ if TYPE_CHECKING:
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 fo = importlib.import_module("formulas")
+pow2ceil = importlib.import_module("gen_fixtures").pow2ceil
 
 VERSION = "1.0"
 OUT = pathlib.Path(__file__).resolve().parents[2] / "tests" / "data"
-PROBLEMS = ["oscillator", "logistic", "kepler", "stiff_linear", "prothero_robinson"]
 _RAW = {
     "oscillator": "0 1 0;0.5 0.3 -0.7;1 -2 1.5;2.5 0.001 0.002;-1 10 -10;4 0.5 0.5",
     "logistic": "0 0.1;0.5 0.5;1 0.9;2 -0.3;3 2;0.25 0.001",
@@ -88,35 +88,24 @@ def row_x(problem: str, t: float, y: list[float], i: int) -> list[float]:
     return list(approx_fprime(np.array([*y, t]), f))
 
 
-def pow2k(unit: float, err: float) -> float:
-    """Return the power of two k >= 4 with k * unit >= 4 * |err|."""
-    k = 4.0
-    while k * unit < 4.0 * abs(err):
-        k *= 2.0
-    return k
-
-
 def build(dtype: type, date: str) -> list[str]:
     """Return the lines of one data file."""
     name = np.dtype(dtype).name
     eps = float(np.sqrt(np.finfo(dtype).eps))
-    versions = (
-        f"python {sys.version.split()[0]}; mpmath {mp.__version__}; numpy {np.__version__}; "
-        f"scipy {scipy.__version__}"
-    )
     rule = (
         "# bound: |d - o| <= k sqrt(eps) max(1, |o|, scale); scale = max |f| / max(1, |y_j|); "
         "k = power of two >= 4 x the error of a numpy float mirror, at least 4"
     )
     lines = [
         (f"# generator: tools/oracle/gen_fd_jacobian.py {VERSION}; "
-         f"{versions}; date {date}; type {name}"),
+         f"python {sys.version.split()[0]}; mpmath {mp.__version__}; numpy {np.__version__}; "
+         f"scipy {scipy.__version__}; date {date}; type {name}"),
         rule,
         "# route O: mpmath.diff at 70 digits; route X: scipy.optimize.approx_fprime (j = n: df/dt)",
         "function\troute\tproblem\tt\ty\ti\tj\to\tk\tscale",
     ]
-    for problem in PROBLEMS:
-        for t, y in POINTS[problem]:
+    for problem, points in POINTS.items():
+        for t, y in points:
             n = len(y)
             ex = exact(problem, t, y)
             mi = mirror(dtype, problem, t, y)
@@ -132,13 +121,13 @@ def build(dtype: type, date: str) -> list[str]:
                     o = ex[i][j]
                     scale = fmax / max(1.0, abs(y[j] if j < n else 1.0))
                     unit = eps * max(1.0, abs(o), scale)
-                    kk = pow2k(unit, mi[i][j] - o)
+                    kk = pow2ceil(max(4.0, 4.0 * abs(mi[i][j] - o) / unit))
                     lines.append(
                         f"fd_jacobian\tO\t{problem}\t{t!r}\t{ys}\t{i}\t{j}\t{o!r}\t{kk!r}\t{scale!r}"
                     )
                     if dtype is np.float64:
                         x = row_x(problem, t, y, i)[j]
-                        kx = pow2k(unit, x - o)
+                        kx = pow2ceil(max(4.0, 4.0 * abs(x - o) / unit))
                         lines.append(
                             f"fd_jacobian\tX\t{problem}\t{t!r}\t{ys}\t{i}\t{j}\t{o!r}\t{kx!r}\t{scale!r}"
                         )
