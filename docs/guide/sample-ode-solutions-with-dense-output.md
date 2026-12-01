@@ -15,9 +15,16 @@ let times = [0.0, 0.5, 1.0];
 let mut samples = [0.0; 3];
 let mut work = [0.0; work_len(7, 1)];
 solve_dense(
-    &DOPRI5, |_, y, dy| dy[0] = -y[0], 0.0, &mut y,
-    &times, &mut samples, &Options::default(), &mut work,
-).unwrap();
+    &DOPRI5,
+    |_, y, dy| dy[0] = -y[0],
+    0.0,
+    &mut y,
+    &times,
+    &mut samples,
+    &Options::default(),
+    &mut work,
+)
+.unwrap();
 for (t, value) in times.iter().zip(samples) {
     println!("y({t}) = {value}");
 }

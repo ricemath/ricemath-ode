@@ -11,13 +11,25 @@ The assertions are the BS23 rustdoc example checks, not guarantees for other eve
 ```rust
 use ricemath_ode::{BS23, Options, solve_event, work_len};
 let mut y = [1.0_f64]; // Dimensionless state and time.
-let options = Options { rtol: 1e-8, atol: 1e-10, ..Options::default() };
+let mut options = Options::default();
+options.rtol = 1e-8;
+options.atol = 1e-10;
 let mut work = [0.0; work_len(4, 1) + 1];
 let event = solve_event(
-    &BS23, |_, y, dy| dy[0] = -y[0], |_, y| y[0] - 0.5,
-    0.0, 2.0, &mut y, &options, &mut work,
-).unwrap();
-println!("found = {}, time = {}, state = {}", event.found, event.t, y[0]);
+    &BS23,
+    |_, y, dy| dy[0] = -y[0],
+    |_, y| y[0] - 0.5,
+    0.0,
+    2.0,
+    &mut y,
+    &options,
+    &mut work,
+)
+.unwrap();
+println!(
+    "found = {}, time = {}, state = {}",
+    event.found, event.t, y[0]
+);
 assert!(event.found);
 assert!((event.t - 2.0_f64.ln()).abs() < 1e-6);
 assert!((y[0] - 0.5).abs() < 1e-6);
