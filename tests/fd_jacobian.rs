@@ -88,12 +88,18 @@ const PER_ROUTE: usize = 6 * (6 + 2 + 20 + 6 + 2);
 
 #[test]
 fn replay_f64() {
-    assert_eq!(replay::<f64>(include_str!("data/fd_jacobian.tsv")), 2 * PER_ROUTE + 1);
+    assert_eq!(
+        replay::<f64>(include_str!("data/fd_jacobian.tsv")),
+        2 * PER_ROUTE + 1
+    );
 }
 
 #[test]
 fn replay_f32() {
-    assert_eq!(replay::<f32>(include_str!("data/fd_jacobian_f32.tsv")), PER_ROUTE + 1);
+    assert_eq!(
+        replay::<f32>(include_str!("data/fd_jacobian_f32.tsv")),
+        PER_ROUTE + 1
+    );
 }
 
 #[test]
