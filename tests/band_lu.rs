@@ -2,10 +2,8 @@
 use ricemath_ode::linalg::{band_len, band_lu_factor, band_lu_solve, lu_factor, lu_solve};
 use ricemath_ode::{Error, Float};
 
-/// Replays a data file and returns the numbers of value rows and error rows.
-///
-/// Columns: function, method, name, n, kl, ku, A (dense, row by row), b, i, o, k, scale. A
-/// singular row has the column of the zero pivot in `i` and `SingularMatrix` in `o`.
+/// Replays a data file (columns in its header; a singular row has the pivot column in `i`)
+/// and returns the numbers of value rows and error rows.
 fn replay<T: Float>(data: &str) -> (usize, usize) {
     let (mut rows, mut error_rows) = (0, 0);
     for line in data.lines().filter(|l| !l.starts_with('#')).skip(1) {
