@@ -83,7 +83,7 @@ fn shrink<T: Float>(en: T, expo: T) -> T {
 /// - [`solve_dense`](crate::solve_dense): output at chosen times
 /// - [`solve_event`](crate::solve_event): stop at an event
 /// - [`solve_fixed`](crate::solve_fixed): fixed step
-/// - [`rosenbrock23`](crate::rosenbrock23): for stiff problems
+/// - [`rosenbrock23`](crate::rosenbrock23()): for stiff problems
 pub fn solve<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
     tableau: &Tableau<S>,
     f: F,
@@ -134,7 +134,7 @@ pub fn solve<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
 /// # Usage
 ///
 /// Use it when you must see each accepted step: to log, to stop early, or to build dense
-/// output ([`hermite`](crate::hermite)). `observe` gets each accepted step as an [`Accepted`] and returns `true`
+/// output ([`hermite`](crate::hermite())). `observe` gets each accepted step as an [`Accepted`] and returns `true`
 /// to stop; `y` then holds the state at that step end. Inputs and tolerances are as for
 /// [`solve`]. A common mistake is to keep the slices of the [`Accepted`] after `observe` returns.
 ///
@@ -155,7 +155,7 @@ pub fn solve<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
 ///
 /// - [`solve`]: no observer
 /// - [`solve_dense`](crate::solve_dense): dense output on top of this function
-/// - [`hermite`](crate::hermite): interpolate inside an observed step
+/// - [`hermite`](crate::hermite()): interpolate inside an observed step
 pub fn solve_with<T, F, O, const S: usize>(
     tableau: &Tableau<S>,
     mut f: F,
