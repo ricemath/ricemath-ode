@@ -12,15 +12,11 @@ import importlib
 import math
 import pathlib
 import sys
-from typing import TYPE_CHECKING
 
 import mpmath as mp  # type: ignore[import-not-found]  # pyright: ignore[reportMissingImports]
 import numpy as np
 import scipy  # type: ignore[import-not-found]  # pyright: ignore[reportMissingImports]
 from scipy.optimize import approx_fprime  # type: ignore[import-not-found]  # pyright: ignore[reportMissingImports]
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 fo = importlib.import_module("formulas")
@@ -48,12 +44,10 @@ def exact(problem: str, t: float, y: list[float]) -> list[list[float]]:
     n = len(y)
     args = [*map(mp.mpf, y), mp.mpf(t)]
 
-    def comp(i: int) -> Callable[..., object]:
-        return lambda *a: fo.rhs(problem, a[n], list(a[:n]), k)[i]
-
     return [
         [
-            float(mp.diff(comp(i), args, tuple(int(c == j) for c in range(n + 1))))
+            float(mp.diff(lambda *a, index=i: fo.rhs(problem, a[n], list(a[:n]), k)[index],
+                          args, tuple(int(c == j) for c in range(n + 1))))
             for j in range(n + 1)
         ]
         for i in range(n)
@@ -89,7 +83,7 @@ def row_x(problem: str, t: float, y: list[float], i: int) -> list[float]:
 
 
 def build(dtype: type, date: str) -> list[str]:
-    """Return the lines of one data file."""
+    """Return generated oracle, mirror and error rows with their bounds."""
     name = np.dtype(dtype).name
     eps = float(np.sqrt(np.finfo(dtype).eps))
     rule = (
