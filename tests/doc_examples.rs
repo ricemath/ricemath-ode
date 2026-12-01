@@ -25,8 +25,14 @@ fn readme_rust_blocks_match_tests() {
     assert_eq!(blocks.len(), 1);
     for block in blocks {
         let body = block.split("```").next().unwrap();
-        let indented = body.lines().map(|line| format!("    {line}\n")).collect::<String>();
-        assert!(source.contains(&indented), "README example differs from its test");
+        let indented = body
+            .lines()
+            .map(|line| format!("    {line}\n"))
+            .collect::<String>();
+        assert!(
+            source.contains(&indented),
+            "README example differs from its test"
+        );
     }
 }
 
@@ -37,7 +43,11 @@ fn readme_indexes_every_root_function() {
     let root = include_str!("../src/lib.rs");
     for export in root.lines().filter(|line| line.starts_with("pub use ")) {
         let (_, names) = export.rsplit_once("::").unwrap();
-        for name in names.trim_matches(['{', '}', ';']).split(',').map(str::trim) {
+        for name in names
+            .trim_matches(['{', '}', ';'])
+            .split(',')
+            .map(str::trim)
+        {
             if name.starts_with(char::is_lowercase) {
                 assert!(readme.contains(&format!("| `{name}` |")), "missing {name}");
             }
