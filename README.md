@@ -1,112 +1,134 @@
 # ricemath-ode
 
-Ordinary differential equation solvers in Rust for `f32` and `f64`: embedded explicit Runge-Kutta pairs
-(Bogacki-Shampine 3(2), Dormand-Prince 5(4), Fehlberg 4(5), Cash-Karp 5(4)) with an adaptive step size,
-fixed-step RK4, dense output, event location and a Rosenbrock 2(3) method for stiff problems. The caller
-gives the right-hand side as a closure and the work memory as slices: no allocation, `no_std`, no unsafe
-code, results bit-identical on every platform (all transcendental math through `libm`).
+Rust ordinary differential equation (ODE) solvers compute initial value problems for engineers and scientists using adaptive Runge-Kutta pairs, fixed-step RK4 and stiff Rosenbrock 2(3) integration in caller-defined units.
 
-## Status: release 0.1 ready for the owner
+## What you can compute
 
-All release 0.1 items are implemented and validated. Nothing is on crates.io yet; the crate has
-`publish = false`. The owner performs the first publish using the
-[release checklist](docs/release-checklist-0.1.md).
+- [Integrate an initial value problem with adaptive Runge-Kutta](docs/guide/initial-value-problems-with-runge-kutta.md): Bogacki-Shampine 3(2), Dormand-Prince 5(4), Fehlberg 4(5) and Cash-Karp 5(4).
+- [Integrate with fixed-step Runge-Kutta and classical RK4](docs/guide/fixed-step-runge-kutta.md).
+- [Sample an ODE solution at output times](docs/guide/sample-ode-solutions-with-dense-output.md): cubic Hermite dense output.
+- [Locate an ODE event](docs/guide/locate-ode-events.md): sign changes and bisection on the Hermite interpolant.
+- [Solve a stiff ODE with Rosenbrock 2(3)](docs/guide/solve-stiff-odes-with-rosenbrock23.md): the Shampine-Reichelt method used by MATLAB ode23s, with a caller-supplied Jacobian.
+- [Factor and solve a linear system with LU](docs/guide/solve-linear-systems-with-lu.md): Doolittle elimination with partial pivoting.
+- [Control ODE error and choose a starting step](docs/guide/control-ode-error-and-step-size.md): scaled RMS error and the initial-step rule.
 
-Every method is checked against an mpmath oracle at 70 digits: one step and the fixed-step solve in exact
-arithmetic (bounds of a few units of rounding), the adaptive solves against the exact solutions of seven
-test problems (bounds in units of the tolerance, measured with a float mirror of the method), and scipy
-`solve_ivp` values as a coarse check. The step counts must agree with the mirror.
+These guide paths are reserved for the forthcoming guide pages; the function index below covers the current API.
+
+## Install and solve an initial value problem
+
+Release 0.1.0 is ready for the owner; it is not published on crates.io. The manifest keeps
+`publish = false`. In this checkout, test examples with `cargo test --offline --locked -j 2 --test doc_examples`.
+For local use, set `path` to this checkout in your application's Cargo.toml:
+
+```toml
+[dependencies]
+ricemath-ode = { path = "../ricemath-ode" }
+```
+
+Solve exponential decay, `y' = -y`, from `y(0) = 1` to `t = 1` with Dormand-Prince 5(4).
+Here `t` and `y` are dimensionless. In a physical model, the derivative must have units of state per time.
 
 ```rust
-use ricemath_ode::{BS23, Options, solve, work_len};
-
-let f = |_t: f64, y: &[f64], dy: &mut [f64]| dy[0] = -y[0];
+use ricemath_ode::{DOPRI5, Options, solve, work_len};
+let f = |_: f64, y: &[f64], dy: &mut [f64]| dy[0] = -y[0];
 let mut y = [1.0];
-let mut work = [0.0; work_len(4, 1)];
-let stats = solve(&BS23, f, 0.0, 1.0, &mut y, &Options::default(), &mut work).unwrap();
-// y[0] is close to exp(-1); stats counts the steps and the calls of f.
-```
-
-Dense output with `DOPRI5` uses the cubic Hermite form of each accepted step:
-
-```rust
-use ricemath_ode::{DOPRI5, Options, solve_dense, work_len};
-
-let mut y = [1.0_f64];
-let times = [0.0, 0.5, 1.0];
-let mut out = [0.0; 3];
 let mut work = [0.0; work_len(7, 1)];
-let mut options = Options::default();
-options.rtol = 1e-8;
-options.atol = 1e-11;
-let stats = solve_dense(
-    &DOPRI5, |_, y, dy| dy[0] = -y[0], 0.0, &mut y,
-    &times, &mut out, &options, &mut work,
-).unwrap();
-assert_eq!(out[0], 1.0);
-assert!((out[1] - (-0.5_f64).exp()).abs() < 1e-6);
-assert_eq!(out[2], y[0]);
+let options = Options::default();
+let stats = solve(&DOPRI5, f, 0.0, 1.0, &mut y, &options, &mut work).unwrap();
 assert!(stats.accepted > 0);
+assert_eq!(stats.steps, stats.accepted + stats.rejected);
+let expected = (-1.0_f64).exp();
+assert!((y[0] - expected).abs() < options.atol + options.rtol);
 ```
 
-The dense interpolant is order 3 even with the fifth-order `DOPRI5` pair.
+The solver overwrites `y` with the final state. `work` is caller-owned scratch memory.
+The assertion checks this example; it is not a global error guarantee.
 
-The crate is unit-neutral: `t` and `y` are in the units of the caller.
+## Find a function
 
-## Functions
+This index follows every function re-export in [src/lib.rs](src/lib.rs).
+All functions are available at `ricemath_ode::<name>`. Let `U_t` denote the caller's time unit,
+`U_y` each state component's unit, `n` the number of components and `S` the tableau's stage count.
+Counts, orders, coefficients and relative tolerances are dimensionless; `atol` has state units.
+The table describes both return values and outputs written into caller slices.
 
-Summaries and shortened ranges below follow `spec/*.yaml`; shared types and namespaces follow their
-API documentation. The last two columns are the largest route O errors from
-[the validation report](docs/validation-report.json), taking the maximum across reported methods.
-Errors are normalized as `|y - o| / (u × scale)`: `u` is machine epsilon for rounding rows and 1 for
-tolerance rows. These are measured errors, not absolute errors or guaranteed bounds; each fixture
-has its own bound `k`. See `tests/common/mod.rs` and design point D12 in `PLAN.md`.
-A tableau's value is its step measurement; `lu_factor` uses the combined LU-solve measurement.
-A dash means no separate numerical measurement (types, namespaces and work-size helpers).
+| Function | Returns or writes (units) | Main inputs (units) | Note |
+|---|---|---|---|
+| `solve` | `Result<Stats, Error<T>>`; final `y` (U_y), counts (dimensionless) | Tableau; `f` (U_y/U_t), `t0`, `t1` (U_t), `y` (U_y), options, work | Adaptive embedded Runge-Kutta; work length `(S + 2)n`. |
+| `solve_with` | `Result<Stats, Error<T>>`; final `y` (U_y), counts | Same as `solve`; accepted-step observer | Observer receives endpoints and derivatives; returning true stops integration. |
+| `work_len` | `usize` scratch element count (dimensionless) | Stage count `S`, state count `n` | `(S + 2)n`, saturating on overflow; not a byte count. |
+| `step` | `Result<(), Error<T>>`; `y_new`, `err` (U_y), stages (U_y/U_t) | Tableau, `f`, `t`, signed `h` (U_t), `y` (U_y), stage/output slices | Caller supplies the first derivative in `k`; one explicit step. |
+| `error_norm` | RMS scaled error (dimensionless) | `err`, `y0`, `y1`, `atol` (U_y); `rtol` (dimensionless) | Scale is `atol + rtol * max(abs(y0), abs(y1))`; empty error gives zero. |
+| `initial_step` | `Result<T, Error<T>>`, positive step magnitude (U_t) | `f`, distinct `t0`, `t1` (U_t), `y0` (U_y), `f0` (U_y/U_t), order, options, work | Supply `f0 = f(t0, y0)` and at least `2n` scratch elements. |
+| `solve_fixed` | `Result<Stats, Error<T>>`; final `y` (U_y), counts | Tableau, `f`, `t0`, `t1` (U_t), `y` (U_y), step count, work | Use `RK4` for classical fourth-order Runge-Kutta; work length `(S + 2)n`. |
+| `hermite` | `()`; interpolated state in `out` (U_y) | `Accepted` endpoints (U_t, U_y, U_y/U_t), sample time (U_t) | Cubic Hermite interpolation; extrapolates outside the step; equal endpoint times give NaN. |
+| `solve_dense` | `Result<Stats, Error<T>>`; `y_out`, final `y` (U_y), counts | Tableau, `f`, `t0`, monotone output times (U_t), `y` (U_y), options, work | Output grouped by time; repeats allowed; cubic Hermite order 3 even with `DOPRI5`. |
+| `solve_event` | `Result<Event<T>, Error<T>>`; event flag, time (U_t), counts; `y` (U_y) | Tableau, `f`, event function `g(t,y)` (any consistent scalar unit), times, state, options, work | First detected sign change; initial zero ignored; work length `(S + 3)n`. |
+| `lu_factor` | `Result<(), Error<T>>`; packed L/U, pivot indices | Row-major matrix `a`, dimension `n`, pivot buffer | In-place Doolittle LU with partial pivoting; for uniform matrix unit U_A, L is dimensionless and U has U_A. |
+| `lu_solve` | `Result<(), Error<T>>`; solution overwrites `b` (U_b/U_A) | Packed LU, dimension `n`, pivots, RHS `b` (U_b) | Solves `Ax = b` after `lu_factor`; units follow the equations for mixed-unit systems. |
+| `rosenbrock23_work_len` | `usize` scratch element count (dimensionless) | State count `n` | `n*n + 9*n`, saturating on overflow; pivots need a separate `n` elements. |
+| `rosenbrock23_step` | `Result<(), Error<T>>`; state and error in `out` (U_y) | `f`, Jacobian, `t`, signed `h` (U_t), `y` (U_y), output, work, pivots | One stiff order-2 step with order-3 error estimate; `out` needs `2n` elements. |
+| `rosenbrock23` | `Result<Stats, Error<T>>`; final `y` (U_y), counts | `f`, Jacobian, `t0`, `t1` (U_t), `y` (U_y), options, work, pivots | Adaptive stiff integration; caller writes row-major `df/dy` and `df/dt`. |
 
-| Item | What it gives | Stated range (short form) | Largest O error, f64 | Largest O error, f32 |
-|---|---|---|---|---|
-| `CASH_KARP` | the CASH_KARP tableau of an embedded 5(4) pair | As step and solve | 1.650e+00 (step) | 2.154e+00 (step) |
-| `error_norm` | the error norm of a step and the start step rule | No error result for norm; start: finite distinct times, state and derivative; work ≥ 2n | 9.377e-01 | 8.023e-01 |
-| `initial_step` | the error norm of a step and the start step rule | No error result for norm; start: finite distinct times, state and derivative; work ≥ 2n | 2.204e+00 | 2.550e+00 |
-| `solve_dense` | the solution at the output times from the cubic Hermite form of each accepted step | Finite t0 and state; nonempty finite monotone output times; output ≥ n × count; options and work | 1.055e+03 | 2.143e+02 |
-| `DOPRI5` | the DOPRI5 tableau of an embedded 5(4) pair | As step and solve | 5.003e+00 (step) | 4.667e+00 (step) |
-| `solve_event` | the first sign change of g(t, y) along the solution, found by bisection on the Hermite form | Finite times and state; options; work ≥ (S + 3)n | 6.431e+00 | 4.462e+00 |
-| `RK4` | the classical RK4 tableau and a fixed-step solve with any tableau | Finite times and state; steps ≥ 1; work ≥ (S + 2)n | 1.201e+00 (step) | 6.507e-01 (step) |
-| `solve_fixed` | the classical RK4 tableau and a fixed-step solve with any tableau | Finite times and state; steps ≥ 1; work ≥ (S + 2)n | 3.853e-01 | 3.000e-01 |
-| `hermite` | the cubic Hermite value of an accepted step | Any t (extrapolates outside step); equal endpoints give NaN | 1.000e+00 | 4.391e-01 |
-| `lu_factor` | the LU factorization with partial pivoting and the solve with it | n ≥ 1; matrix ≥ n², pivots and RHS ≥ n; zero pivot: SingularMatrix | 3.611e-01 (LU solve) | 1.894e-01 (LU solve) |
-| `lu_solve` | the LU factorization with partial pivoting and the solve with it | n ≥ 1; matrix ≥ n², pivots and RHS ≥ n; zero pivot: SingularMatrix | 3.611e-01 | 1.894e-01 |
-| `RKF45` | the RKF45 tableau of an embedded 5(4) pair | As step and solve | 2.430e+00 (step) | 1.784e+00 (step) |
-| `rosenbrock23_work_len` | a Rosenbrock 2(3) method (the method of MATLAB ode23s) for stiff problems, one step and the adaptive solve | n state values; returns n² + 9n | — | — |
-| `rosenbrock23_step` | a Rosenbrock 2(3) method (the method of MATLAB ode23s) for stiff problems, one step and the adaptive solve | Finite times and state; options; work ≥ n² + 9n; pivots ≥ n; singular W is an error | 5.990e+00 | 4.220e+00 |
-| `rosenbrock23` | a Rosenbrock 2(3) method (the method of MATLAB ode23s) for stiff problems, one step and the adaptive solve | Finite times and state; options; work ≥ n² + 9n; pivots ≥ n; singular W is an error | 1.286e+03 | 6.253e+01 |
-| `solve` | the adaptive driver of the embedded pairs, with an observer of the accepted steps | Finite times and nonempty finite state; valid options; work ≥ (S + 2)n; equal times leave state unchanged | 1.404e+02 | 6.569e+01 |
-| `solve_with` | the adaptive driver of the embedded pairs, with an observer of the accepted steps | Finite times and nonempty finite state; valid options; work ≥ (S + 2)n; equal times leave state unchanged | 1.292e+01 | 1.292e+01 |
-| `work_len` | the adaptive driver of the embedded pairs, with an observer of the accepted steps | S stages, n state values; returns (S + 2)n | — | — |
-| `step` | one step of an explicit tableau with its error estimate | Finite t and h; nonempty state; stages ≥ Sn; output and error ≥ n | 5.003e+00 | 4.667e+00 |
-| `BS23` | the Bogacki-Shampine 3(2) pair (4 stages, first same as last) | Any finite step; fixtures: h = 0.001, 0.1, 0.5, −0.25 on six problems | 2.025e+00 (step) | 8.834e-01 (step) |
-| `Float` | Sealed arithmetic trait backed by libm | f32 and f64 | — | — |
-| `Error` | Input and integration errors | Invalid input, small step, step limit, nonfinite value, singular matrix | — | — |
-| `Options` | Tolerances and step limits | rtol 1e-3, atol 1e-6, automatic first step, infinite max step, 100000 steps by default | — | — |
-| `Stats` | Step and evaluation counts | Every solve | — | — |
-| `Accepted` | Borrowed endpoints and derivatives of an accepted step | Slices for one state dimension n | — | — |
-| `Event` | Event flag, time and statistics | First detected sign change | — | — |
-| `Tableau` | Explicit Runge-Kutta coefficients and orders | S stages; f64 coefficients | — | — |
-| `VERSION` | Crate version from Cargo.toml | 0.1.0 | — | — |
-| `cash_karp` (module) | Namespace for the corresponding items above | Same item ranges | — | — |
-| `control` (module) | Namespace for the corresponding items above | Same item ranges | — | — |
-| `dense` (module) | Namespace for the corresponding items above | Same item ranges | — | — |
-| `dopri5` (module) | Namespace for the corresponding items above | Same item ranges | — | — |
-| `event` (module) | Namespace for the corresponding items above | Same item ranges | — | — |
-| `fixed` (module) | Namespace for the corresponding items above | Same item ranges | — | — |
-| `hermite` (module) | Namespace for the corresponding items above | Same item ranges | — | — |
-| `linalg` (module) | Namespace for the corresponding items above | Same item ranges | — | — |
-| `rkf45` (module) | Namespace for the corresponding items above | Same item ranges | — | — |
-| `rosenbrock23` (module) | Namespace for the corresponding items above | Same item ranges | — | — |
-| `solve` (module) | Namespace for the corresponding items above | Same item ranges | — | — |
-| `step` (module) | Namespace for the corresponding items above | Same item ranges | — | — |
+Choose `BS23`, `DOPRI5`, `RKF45` or `CASH_KARP` for adaptive explicit solves.
+`RK4` has no embedded error estimate and is for fixed steps.
+`Tableau<S>` stores the coefficients; `Options<T>` holds tolerances and limits.
+`Stats` counts attempted, accepted and rejected steps, RHS evaluations and Jacobian calls.
+`Accepted` borrows step endpoints; `Event<T>` holds `found`, `t` and `stats`.
+`Float` is sealed for `f32` and `f64`; `VERSION` is the package version.
 
-## Licence
+## Handle errors and choose inputs
 
-MIT OR Apache-2.0. See `NOTICE` for the third-party material used to design and check it.
+Fallible functions return `Error<T>`. Match its variants and include a fallback because the enum is non-exhaustive:
+
+| Error | When it occurs |
+|---|---|
+| `InvalidInput { name, reason }` | Checked inputs fail: nonfinite times or state, empty state, short buffers, invalid options or dimensions. The first failed check names its argument; exact checks are in each function's rustdoc. |
+| `StepSizeTooSmall { t, h }` | An adaptive driver cannot continue at its time resolution: `h <= 16 * EPSILON * abs(t)`. |
+| `TooManySteps { t }` | An adaptive driver reaches `max_steps` attempted steps before completion. |
+| `NonFiniteValue { t }` | An adaptive driver receives a nonfinite initial derivative. Later nonfinite trial steps are rejected and reduced. |
+| `SingularMatrix { column }` | LU factorization/solve, or a Rosenbrock step/solve, encounters a zero pivot. |
+
+Use finite times and a nonempty finite state. Explicit adaptive methods require an embedded error estimate.
+`rtol` and `atol` must be finite and nonnegative with a positive sum. Defaults are `rtol = 1e-3`,
+`atol = 1e-6`, automatic `first_step = 0`, unlimited `max_step` and `max_steps = 100000`.
+A specified `first_step` must be finite and nonnegative; `max_step` must be positive (infinity is allowed).
+Acceptance uses the RMS scaled local error, at most one. A scalar absolute tolerance applies to all components;
+rescale mixed-unit states when needed. Backward integration is supported; equal solve endpoints leave the state unchanged.
+
+`error_norm`, `hermite` and the work-length helpers return no `Result`.
+Give `error_norm` state slices at least as long as `err`, and `hermite` matching endpoint/derivative slices and sufficient output space.
+For Rosenbrock methods, the Jacobian callback writes `dfdy[i,j]` in units `U_y_i/(U_t*U_y_j)`
+and `dfdt[i]` in `U_y_i/U_t²`. Supply the derivatives analytically; no finite-difference Jacobian is provided.
+
+Choose `f32` or `f64` through the state, for example `[1.0_f32]` or `[1.0_f64]`.
+For `no_std`, set `default-features = false` on the dependency. The crate allocates nothing;
+all work memory comes from caller slices. Transcendental operations use `libm` through `Float`.
+
+## Understand accuracy and validation
+
+[The validation report](docs/validation-report.json) has 44 records across `f32` and `f64`: 3,062 fixture rows, including 90 expected-error rows.
+Route O compares against mpmath at 70 digits; route S checks independent formulas where available (see [PLAN.md](PLAN.md)).
+Route X supplies 1,672 scipy/numpy comparisons; adaptive scipy values are coarse checks, not identical solver trajectories.
+Route P checks properties and input errors, including 396 mirror step-count rows; these counts are fixture rows, not unique problems.
+The report's `worst` is the largest normalized route O error, not an absolute error or a global accuracy guarantee; each fixture supplies its own bound (design point D12).
+
+## Citations and licence
+
+The method citations in [spec/](spec/) record `read: none`, with `locator: missing` for the papers and books:
+
+- Bogacki and Shampine, *A 3(2) pair of Runge-Kutta formulas* (1989): `BS23`.
+- Dormand and Prince, *A family of embedded Runge-Kutta formulae* (1980): `DOPRI5`.
+- Fehlberg, *Low-order classical Runge-Kutta formulas with stepsize control and their application to some heat transfer problems* (1969): `RKF45`.
+- Cash and Karp, *A variable order Runge-Kutta method for initial value problems with rapidly varying right-hand sides* (1990): `CASH_KARP`.
+- Kutta, *Beitrag zur naeherungsweisen Integration totaler Differentialgleichungen* (1901): classical `RK4`.
+- Shampine and Reichelt, *The MATLAB ODE Suite* (1997): Rosenbrock 2(3).
+- Hairer, Norsett and Wanner, *Solving Ordinary Differential Equations I: Nonstiff Problems*: explicit steps, step control and Hermite interpolation.
+- Golub and Van Loan, *Matrix Computations*: Gaussian elimination with partial pivoting.
+
+The scipy and numpy spec citations also record `read: none`; their locator records reference-value calls only.
+[PROVENANCE.md](PROVENANCE.md) and [NOTICE](NOTICE) record mpmath, numpy and scipy as oracle/reference tools;
+no upstream solver code was read or copied. The Rust implementation is written from the mathematics.
+
+Licence: `MIT OR Apache-2.0`, as declared in [Cargo.toml](Cargo.toml).
+See [LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE) and [NOTICE](NOTICE).
