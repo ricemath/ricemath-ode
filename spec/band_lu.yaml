@@ -1,0 +1,32 @@
+# Spec of public items; checked by tools/check_specs.py.
+name: band_lu
+module: linalg
+status: implemented
+row: ODE-BANDED-LU-SOLVE
+items: [band_len, band_lu_factor, band_lu_solve]
+signatures: |
+  pub const fn band_len(n: usize, kl: usize, ku: usize) -> usize
+  pub fn band_lu_factor<T: Float>(ab: &mut [T], n: usize, kl: usize, ku: usize, pivots: &mut [usize]) -> Result<(), Error<T>>
+  pub fn band_lu_solve<T: Float>(ab: &[T], n: usize, kl: usize, ku: usize, pivots: &[usize], b: &mut [T]) -> Result<(), Error<T>>
+summary: "the LU factorization with partial pivoting of a banded matrix and the solve with it"
+fixture: ../data/band_lu.tsv band_lu_solve
+formula: "PA = LU in LAPACK band storage, A[i][j] at ab[(kl + ku + i - j) + j (2 kl + ku + 1)]; the first largest pivot of each column; x = A^-1 b"
+range_note: "n >= 1, any kl and ku; ab at least (2 kl + ku + 1) n, pivots and b at least n values; a zero pivot gives SingularMatrix, bad sizes give InvalidInput"
+citations:
+  - source: "Golub, G. H. and Van Loan, C. F., Matrix Computations (book; band Gaussian elimination with partial pivoting; not on this machine)"
+    locator: "missing"
+    read: none
+  - source: "scipy (BSD-3-Clause), scipy.linalg.solve_banded"
+    locator: "route X values only (called, source not read)"
+    read: none
+validation:
+  - route: O
+    what: "mpmath.lu_solve of the dense matrix at 70 digits; bound k * eps * (|A^-1| (|A| |x| + |b|))_i, k from a numpy float mirror (tools/oracle/gen_band_lu.py)"
+    test: tests/band_lu.rs
+  - route: X
+    what: "scipy.linalg.solve_banded float64, checked against route O by the generator when it writes the data"
+    test: tests/band_lu.rs
+  - route: P
+    what: "the residual of A x = b is small; x equals lu_solve of the dense matrix; kl = ku = 0 is a diagonal divide"
+    test: tests/band_lu.rs
+types: [f32, f64]
