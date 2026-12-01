@@ -78,7 +78,7 @@ fn tableau_consistency() {
     assert_eq!(CASH_KARP.stages(), 6);
     assert_eq!(CASH_KARP.order, 5);
     assert_eq!(CASH_KARP.error_order, 4);
-    assert!(!CASH_KARP.fsal);
+    const { assert!(!CASH_KARP.fsal) };
     for (i, (row, c)) in CASH_KARP.a.iter().zip(CASH_KARP.c).enumerate() {
         assert!((row.iter().sum::<f64>() - c).abs() < 1e-15);
         assert!(row.iter().skip(i).all(|a| a.abs() < f64::EPSILON));
