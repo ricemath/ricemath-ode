@@ -27,47 +27,17 @@ fo = importlib.import_module("formulas")
 VERSION = "1.0"
 OUT = pathlib.Path(__file__).resolve().parents[2] / "tests" / "data"
 PROBLEMS = ["oscillator", "logistic", "kepler", "stiff_linear", "prothero_robinson"]
+_RAW = {
+    "oscillator": "0 1 0;0.5 0.3 -0.7;1 -2 1.5;2.5 0.001 0.002;-1 10 -10;4 0.5 0.5",
+    "logistic": "0 0.1;0.5 0.5;1 0.9;2 -0.3;3 2;0.25 0.001",
+    "kepler": "0 0.5 0 0 1.7320508075688772;1 0.4 0.3 -0.5 1.2;2 -0.6 0.2 0.3 -1;"
+    "3 1 1 0.1 0.1;4 2 -1 0.5 0.5;0.5 0.7 -0.1 0 1.5",
+    "stiff_linear": "0 2 0;0.1 1 1;0.5 0.5 -0.5;1 1e-3 2e-3;2 -3 4;5 10 0.1",
+    "prothero_robinson": "0 0;0.5 0.4;1 0.8;2 -1;3 0.1;-1 -0.8",
+}
 POINTS = {
-    "oscillator": [
-        (0.0, [1.0, 0.0]),
-        (0.5, [0.3, -0.7]),
-        (1.0, [-2.0, 1.5]),
-        (2.5, [0.001, 0.002]),
-        (-1.0, [10.0, -10.0]),
-        (4.0, [0.5, 0.5]),
-    ],
-    "logistic": [
-        (0.0, [0.1]),
-        (0.5, [0.5]),
-        (1.0, [0.9]),
-        (2.0, [-0.3]),
-        (3.0, [2.0]),
-        (0.25, [0.001]),
-    ],
-    "kepler": [
-        (0.0, [0.5, 0.0, 0.0, math.sqrt(3.0)]),
-        (1.0, [0.4, 0.3, -0.5, 1.2]),
-        (2.0, [-0.6, 0.2, 0.3, -1.0]),
-        (3.0, [1.0, 1.0, 0.1, 0.1]),
-        (4.0, [2.0, -1.0, 0.5, 0.5]),
-        (0.5, [0.7, -0.1, 0.0, 1.5]),
-    ],
-    "stiff_linear": [
-        (0.0, [2.0, 0.0]),
-        (0.1, [1.0, 1.0]),
-        (0.5, [0.5, -0.5]),
-        (1.0, [1e-3, 2e-3]),
-        (2.0, [-3.0, 4.0]),
-        (5.0, [10.0, 0.1]),
-    ],
-    "prothero_robinson": [
-        (0.0, [0.0]),
-        (0.5, [0.4]),
-        (1.0, [0.8]),
-        (2.0, [-1.0]),
-        (3.0, [0.1]),
-        (-1.0, [-0.8]),
-    ],
+    k: [(float(r[0]), [float(v) for v in r[1:]]) for r in map(str.split, s.split(";"))]
+    for k, s in _RAW.items()
 }
 
 
@@ -120,6 +90,14 @@ def row_x(problem: str, t: float, y: list[float], i: int) -> list[float]:
     return list(approx_fprime(np.array([t, *y]), f))
 
 
+def pow2k(unit: float, err: float) -> float:
+    """Return the power of two k >= 4 with k * unit >= 4 * |err|."""
+    k = 4.0
+    while k * unit < 4.0 * abs(err):
+        k *= 2.0
+    return k
+
+
 def build(dtype: type, date: str) -> list[str]:
     """Return the lines of one data file."""
     name = np.dtype(dtype).name
@@ -155,17 +133,13 @@ def build(dtype: type, date: str) -> list[str]:
                     o = ex[i][j]
                     scale = fmax / max(1.0, abs(y[j] if j < n else 1.0))
                     unit = eps * max(1.0, abs(o), scale)
-                    kk = 4.0
-                    while kk * unit < 4.0 * abs(mi[i][j] - o):
-                        kk *= 2.0
+                    kk = pow2k(unit, mi[i][j] - o)
                     lines.append(
                         f"fd_jacobian\tO\t{problem}\t{t!r}\t{ys}\t{i}\t{j}\t{o!r}\t{kk!r}\t{scale!r}"
                     )
                     if dtype is np.float64:
                         x = row_x(problem, t, y, i)[(j + 1) % (n + 1) if j < n else 0]
-                        kx = 4.0
-                        while kx * unit < 4.0 * abs(x - o):
-                            kx *= 2.0
+                        kx = pow2k(unit, x - o)
                         lines.append(
                             f"fd_jacobian\tX\t{problem}\t{t!r}\t{ys}\t{i}\t{j}\t{o!r}\t{kx!r}\t{scale!r}"
                         )
