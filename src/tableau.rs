@@ -33,6 +33,20 @@ pub struct Tableau<const S: usize> {
 
 impl<const S: usize> Tableau<S> {
     /// A tableau from its parts.
+    ///
+    /// # Usage
+    /// Supply the explicit coefficients, orders and first-same-as-last flag.
+    /// The constructor stores these parts without validation.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_ode::Tableau;
+    /// let euler = Tableau::new("euler", [[0.0]], [1.0], [0.0], [0.0], 1, 0, false);
+    /// assert_eq!(euler.stages(), 1);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::stages`], [`Self::step_order`], [`BS23`].
     #[must_use]
     pub const fn new(
         name: &'static str,
@@ -57,12 +71,36 @@ impl<const S: usize> Tableau<S> {
     }
 
     /// The number of stages `S`.
+    ///
+    /// # Usage
+    /// Use the stage count when sizing solver work memory.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_ode::BS23;
+    /// assert_eq!(BS23.stages(), 4);
+    /// ```
+    ///
+    /// # See also
+    /// [`crate::work_len`], [`Self::step_order`].
     #[must_use]
     pub const fn stages(&self) -> usize {
         S
     }
 
     /// The order `q` of the step size rule: the smaller of `order` and `error_order`.
+    ///
+    /// # Usage
+    /// Read the order used by the adaptive step controller; zero denotes no error estimate.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_ode::BS23;
+    /// assert_eq!(BS23.step_order(), 2);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::stages`], [`crate::solve`].
     #[must_use]
     pub const fn step_order(&self) -> u32 {
         if self.error_order < self.order {

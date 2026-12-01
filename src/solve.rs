@@ -16,6 +16,19 @@ const FAC_MIN: f64 = 0.2;
 const FAC_MAX: f64 = 10.0;
 
 /// The length of the work slice of [`solve`] and [`solve_with`]: `(stages + 2) * n`.
+///
+/// # Usage
+/// Allocate this many values for a tableau's stage count and state dimension `n`.
+/// Arithmetic saturates on overflow.
+///
+/// # Examples
+/// ```
+/// use ricemath_ode::{BS23, work_len};
+/// assert_eq!(work_len(BS23.stages(), 2), 12);
+/// ```
+///
+/// # See also
+/// [`solve`], [`solve_with`], [`Tableau::stages`].
 #[must_use]
 pub const fn work_len(stages: usize, n: usize) -> usize {
     (stages.saturating_add(2)).saturating_mul(n)

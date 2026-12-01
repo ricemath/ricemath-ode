@@ -16,7 +16,6 @@ TOKEN = re.compile(
     r'|[A-Za-z_][A-Za-z_0-9]*|->|[^\s]',
     re.DOTALL,
 )
-FUNCTION = re.compile(r'pub\s+(?:(?:const|async|unsafe|extern|"[^"]*")\s+)*fn\s*$')
 RESULT = re.compile(r"->(?:(?:core|std)::result::)?Result\b")
 HEADINGS = ("# Usage", "# Examples", "# See also")
 
