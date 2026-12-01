@@ -5,7 +5,10 @@ status: implemented
 row: ODE-EVENT-DIRECTION
 items: [solve_event_dir]
 signatures: |
-  pub fn solve_event_dir<T: Float, F: FnMut(T, &[T], &mut [T]), G: FnMut(T, &[T]) -> T, const S: usize>(tableau: &Tableau<S>, f: F, g: G, direction: i8, t0: T, t1: T, y: &mut [T], options: &Options<T>, work: &mut [T]) -> Result<Event<T>, Error<T>>
+  pub struct EventOptions<'a, T> { pub solve: &'a Options<T>, pub direction: i8 }
+  pub const fn new(solve: &'a Options<T>) -> Self
+  pub const fn with_direction(self, direction: i8) -> Self
+  pub fn solve_event_dir<T: Float, F: FnMut(T, &[T], &mut [T]), G: FnMut(T, &[T]) -> T, const S: usize>(tableau: &Tableau<S>, f: F, g: G, t0: T, t1: T, y: &mut [T], event_options: &EventOptions<'_, T>, work: &mut [T]) -> Result<Event<T>, Error<T>>
 summary: first accepted crossing in the requested integration direction
 fixture: ../data/event_dir.tsv solve_event_dir dopri5
 formula: "1: ga < 0 <= gb; -1: ga > 0 >= gb; 0: solve_event; shared Hermite bisection"
