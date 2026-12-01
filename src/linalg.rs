@@ -59,13 +59,21 @@ fn matrix_len<T: Float>(a: &[T], n: usize) -> Result<usize, Error<T>> {
 /// triangle of unit-diagonal L and the upper triangle of U. `pivots` records the swaps.
 /// Only the first `n * n` matrix entries and `n` pivot entries are used.
 ///
+/// # Usage
+///
+/// Use it before [`lu_solve`], once per matrix; solve many right-hand sides with one
+/// factorization. `a` is row-major `n` by `n` and is replaced by the factors; `pivots` holds at
+/// least `n` entries. Partial pivoting is used, with no scaling. Matrices with very different row
+/// sizes may lose accuracy, more in `f32` than in `f64`; use `f64` when the matrix is
+/// ill-conditioned. A common mistake is to pass a column-major matrix or to reuse `a` after the call.
+///
 /// # Errors
 ///
 /// Returns [`Error::InvalidInput`] for zero `n` (`"n"`), an unrepresentable matrix size
 /// or short matrix (`"a"`), or fewer than `n` pivot entries (`"pivots"`), in that order.
 /// Returns [`Error::SingularMatrix`] with the column of a zero pivot.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
 /// use ricemath_ode::linalg::lu_factor;
@@ -74,6 +82,11 @@ fn matrix_len<T: Float>(a: &[T], n: usize) -> Result<usize, Error<T>> {
 /// lu_factor(&mut a, 2, &mut pivots).unwrap();
 /// assert_eq!(pivots, [1, 1]);
 /// ```
+///
+/// # See also
+///
+/// - [`lu_solve`]: use the factors to solve `A x = b`
+/// - [`rosenbrock23`]: a solver that factors a matrix each step
 pub fn lu_factor<T: Float>(a: &mut [T], n: usize, pivots: &mut [usize]) -> Result<(), Error<T>> {
     let size = matrix_len(a, n)?;
     check_len("pivots", pivots, n)?;
@@ -124,6 +137,13 @@ pub fn lu_factor<T: Float>(a: &mut [T], n: usize, pivots: &mut [usize]) -> Resul
 /// products in increasing column order. The first `n` entries of `b` become `x`.
 /// `a` holds at least `n * n` factor entries and `pivots` at least `n` swap entries.
 ///
+/// # Usage
+///
+/// Use it after a successful [`lu_factor`], with the same `n`, and with `a` and `pivots`
+/// unchanged. `b` holds the right-hand side and becomes `x`. It can be called again with new
+/// `b` without a new factorization. A common mistake is to call it on the matrix before
+/// [`lu_factor`], or with `pivots` of a different matrix.
+///
 /// # Errors
 ///
 /// Returns [`Error::InvalidInput`] for zero `n` (`"n"`), an unrepresentable matrix size
@@ -131,7 +151,7 @@ pub fn lu_factor<T: Float>(a: &mut [T], n: usize, pivots: &mut [usize]) -> Resul
 /// A pivot outside `0..n` also gives `"pivots"`. Supply factors from a successful
 /// [`lu_factor`] call, with nonzero diagonal entries.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
 /// use ricemath_ode::linalg::{lu_factor, lu_solve};
@@ -142,6 +162,11 @@ pub fn lu_factor<T: Float>(a: &mut [T], n: usize, pivots: &mut [usize]) -> Resul
 /// lu_solve(&a, 2, &pivots, &mut b).unwrap();
 /// assert!(b.iter().all(|x| (*x - 1.0).abs() < 1e-14));
 /// ```
+///
+/// # See also
+///
+/// - [`lu_factor`]: makes the factors this function needs
+/// - [`rosenbrock23_step`]: uses both for its linear systems
 pub fn lu_solve<T: Float>(
     a: &[T],
     n: usize,

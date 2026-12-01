@@ -26,7 +26,16 @@ fn rms_scaled<T: Float>(v: &[T], s: &[T], atol: T, rtol: T) -> T {
 /// An empty `err` gives 0. The sum is not scaled against overflow: a ratio above about
 /// `1e154` (f64) gives `+infinity`, and a solver rejects that step.
 ///
-/// # Example
+/// # Usage
+///
+/// Use it to judge a step: accept when the result is at most 1 (design point D4). `err` is
+/// the embedded error estimate of one step; `y0` and `y1` are the states before and after it.
+/// `atol` has the unit of `y`; `rtol` has no unit. Both must be at least 0 and give a
+/// nonzero scale, or the result is infinite or NaN. The adaptive solvers call it for you
+/// ([`solve`]); call it yourself only in a custom step loop. A common mistake is to pass
+/// `y0` and `y1` in the place of `err`.
+///
+/// # Examples
 ///
 /// ```
 /// use ricemath_ode::error_norm;
@@ -34,6 +43,12 @@ fn rms_scaled<T: Float>(v: &[T], s: &[T], atol: T, rtol: T) -> T {
 /// let e = error_norm(&[1e-6_f64], &[1.0], &[0.5], 1e-6, 1e-3);
 /// assert!((e - 1e-6 / 1.001e-3).abs() < 1e-18);
 /// ```
+///
+/// # See also
+///
+/// - [`initial_step`]: the first step size from the same scale
+/// - [`solve`]: the driver that applies this norm
+/// - [`Options`]: where `atol` and `rtol` are set
 #[must_use]
 pub fn error_norm<T: Float>(err: &[T], y0: &[T], y1: &[T], atol: T, rtol: T) -> T {
     if err.is_empty() {
@@ -65,13 +80,21 @@ pub fn error_norm<T: Float>(err: &[T], y0: &[T], y1: &[T], atol: T, rtol: T) -> 
 /// `q` is the order of the step size rule ([`Tableau::step_order`](crate::Tableau::step_order)).
 /// `f0` must be `f(t0, y0)`. `work` holds at least `2 * y0.len()` values (scratch).
 ///
+/// # Usage
+///
+/// Use it to choose the first step of a custom loop; [`solve`] already calls it when
+/// `Options::first_step` is 0. `t0` and `t1` are times (same unit), `y0` the state, `f0` is
+/// `f(t0, y0)` (compute it first), `q` the order of the step rule of the tableau. The step is
+/// positive in size; the direction is the sign of `t1 - t0`. It calls `f` once. A common mistake
+/// is to pass `f0` computed at another time, or `t1 == t0`.
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] in the order of the arguments: `t0` not finite (`"t0"`); `t1` not
 /// finite or equal to `t0` (`"t1"`); `y0` empty or not finite (`"y"`); `f0` shorter than `y0`
 /// (`"f0"`); an option ([`Options::validate`]); `work` too short (`"work"`).
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
 /// use ricemath_ode::{Options, initial_step};
@@ -81,6 +104,12 @@ pub fn error_norm<T: Float>(err: &[T], y0: &[T], y1: &[T], atol: T, rtol: T) -> 
 ///     .unwrap();
 /// assert!(h > 0.0 && h <= 5.0);
 /// ```
+///
+/// # See also
+///
+/// - [`error_norm`]: the norm that scales the same way
+/// - [`solve`]: uses this rule when `first_step` is 0
+/// - [`Options`]: set `first_step` to skip the rule
 pub fn initial_step<T: Float, F: FnMut(T, &[T], &mut [T])>(
     f: &mut F,
     t0: T,

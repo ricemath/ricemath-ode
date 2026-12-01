@@ -49,11 +49,20 @@ fn shrink<T: Float>(en: T, expo: T) -> T {
 /// `dy`. `work` holds at least [`work_len`]`(S, y.len())` values. This is [`solve_with`]
 /// with an observer that never stops the run.
 ///
+/// # Usage
+///
+/// Use it as the default adaptive solver when you need the state at `t1`. Use
+/// [`solve_dense`] for output at several times, [`solve_event`] to stop at an event, and
+/// [`solve_fixed`] for a fixed step. `t0`, `t1` are times (`t1 < t0` integrates backwards).
+/// Error control uses `Options::rtol` (no unit) and `Options::atol` (unit of `y`); the result is
+/// within a small multiple of `atol + rtol * |y|`, not exact. Use `f64` for tolerances below
+/// about `1e-5`. A common mistake is `atol = 0` with a state that passes through 0.
+///
 /// # Errors
 ///
 /// As [`solve_with`].
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
 /// use ricemath_ode::{BS23, Options, solve, work_len};
@@ -67,6 +76,14 @@ fn shrink<T: Float>(en: T, expo: T) -> T {
 /// assert!((y[0] - (-1.0_f64).exp()).abs() < 1e-8);
 /// assert_eq!(stats.steps, stats.accepted + stats.rejected);
 /// ```
+///
+/// # See also
+///
+/// - [`solve_with`]: the same with an observer
+/// - [`solve_dense`]: output at chosen times
+/// - [`solve_event`]: stop at an event
+/// - [`solve_fixed`]: fixed step
+/// - [`rosenbrock23`]: for stiff problems
 pub fn solve<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
     tableau: &Tableau<S>,
     f: F,
@@ -114,6 +131,31 @@ pub fn solve<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
     clippy::too_many_lines,
     reason = "the driver loop is one method; the parts are named in the doc"
 )]
+/// # Usage
+///
+/// Use it when you must see each accepted step: to log, to stop early, or to build dense
+/// output ([`hermite`]). `observe` gets each accepted step as an [`Accepted`] and returns `true`
+/// to stop; `y` then holds the state at that step end. Inputs and tolerances are as for
+/// [`solve`]. A common mistake is to keep the slices of the [`Accepted`] after `observe` returns.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_ode::{BS23, Options, solve_with, work_len};
+/// let mut y = [1.0_f64];
+/// let mut work = [0.0; work_len(4, 1)];
+/// let mut seen = 0_u32;
+/// let stats = solve_with(&BS23, |_t, y, dy| dy[0] = -y[0], 0.0, 1.0, &mut y,
+///     &Options::default(), &mut work, |_step| { seen += 1; false }).unwrap();
+/// assert_eq!(seen, stats.accepted);
+/// assert!((y[0] - libm::exp(-1.0)).abs() < 1e-2);
+/// ```
+///
+/// # See also
+///
+/// - [`solve`]: no observer
+/// - [`solve_dense`]: dense output on top of this function
+/// - [`hermite`]: interpolate inside an observed step
 pub fn solve_with<T, F, O, const S: usize>(
     tableau: &Tableau<S>,
     mut f: F,
