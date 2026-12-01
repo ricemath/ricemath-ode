@@ -1,4 +1,6 @@
-"""Write tests/data/fd_jacobian.tsv and _f32.tsv; run: python -I tools/oracle/gen_fd_jacobian.py --date D.
+"""Write tests/data/fd_jacobian.tsv and _f32.tsv.
+
+Run: python -I tools/oracle/gen_fd_jacobian.py --date D.
 
 Route O: mpmath.diff at 70 digits. Route X: scipy approx_fprime. Bound: see the file header.
 """
@@ -10,12 +12,15 @@ import importlib
 import math
 import pathlib
 import sys
-from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 import mpmath as mp  # type: ignore[import-not-found]  # pyright: ignore[reportMissingImports]
 import numpy as np
 import scipy  # type: ignore[import-not-found]  # pyright: ignore[reportMissingImports]
 from scipy.optimize import approx_fprime  # type: ignore[import-not-found]  # pyright: ignore[reportMissingImports]
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 fo = importlib.import_module("formulas")
@@ -104,7 +109,8 @@ def build(dtype: type, date: str) -> list[str]:
         "k = power of two >= 4 x the error of a numpy float mirror, at least 4"
     )
     lines = [
-        f"# generator: tools/oracle/gen_fd_jacobian.py {VERSION}; {versions}; date {date}; type {name}",
+        (f"# generator: tools/oracle/gen_fd_jacobian.py {VERSION}; "
+         f"{versions}; date {date}; type {name}"),
         rule,
         "# route O: mpmath.diff at 70 digits; route X: scipy.optimize.approx_fprime (j = n: df/dt)",
         "function\troute\tproblem\tt\ty\ti\tj\to\tk\tscale",
