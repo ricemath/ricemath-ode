@@ -88,3 +88,29 @@ fn replay_documented_error_norm() {
     });
     assert!(report.rows > 0);
 }
+
+/// Given guide pages, when their Rust blocks change, then matching runnable tests exist.
+#[test]
+fn guide_rust_blocks_match_tests() {
+    let pages = [
+        include_str!("../docs/guide/initial-value-problems-with-runge-kutta.md"),
+        include_str!("../docs/guide/fixed-step-runge-kutta.md"),
+        include_str!("../docs/guide/sample-ode-solutions-with-dense-output.md"),
+        include_str!("../docs/guide/locate-ode-events.md"),
+    ];
+    let source = include_str!("doc_examples.rs");
+    for page in pages {
+        let blocks: Vec<_> = page.split("```rust\n").skip(1).collect();
+        assert_eq!(blocks.len(), 1);
+        for block in blocks {
+            let body = block.split("```").next().unwrap();
+            let mut indented = String::new();
+            for line in body.lines() {
+                indented.push_str("    ");
+                indented.push_str(line);
+                indented.push('\n');
+            }
+            assert!(source.contains(&indented), "guide example differs from its test");
+        }
+    }
+}
