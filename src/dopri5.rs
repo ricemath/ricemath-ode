@@ -1,10 +1,7 @@
 //! The Dormand-Prince 5(4) pair (7 stages, first same as last).
 //!
-//! Status: planned. Row `DORMAND-PRINCE-5-4` writes this module and its test file `tests/dopri5.rs`, and
-//! sets `status: implemented` in `spec/dopri5.yaml`. Nothing else is in this file yet.
-//!
-//! Items to write (keep each signature exactly; the spec file holds the formula, the input
-//! rules, the citations and the routes):
+//! Row `DORMAND-PRINCE-5-4`; validated by `tests/dopri5.rs`. The spec file holds the
+//! formula, input rules, citations and validation routes:
 //!
 //! ```text
 //! pub const DOPRI5: Tableau<7>
@@ -31,3 +28,92 @@
 //! all 17 order conditions of order 5 for `b` and all 8 of order 4 for `b_hat` in exact
 //! rational arithmetic. Fixture rows: `step` and `solve` with method `dopri5` (the driver and
 //! the step are the seed functions `crate::solve::solve` and `crate::step::step`).
+
+use crate::tableau::Tableau;
+
+/// The Dormand-Prince 5(4) pair: seven stages, first same as last, with a solution of order
+/// 5 and an embedded error order of 4.
+///
+/// Dormand, J. R. and Prince, P. J., *A family of embedded Runge-Kutta formulae*, Journal of
+/// Computational and Applied Mathematics (1980). Citation recorded in `spec/dopri5.yaml`;
+/// source text not read.
+///
+/// # Example
+///
+/// ```
+/// use ricemath_ode::dopri5::DOPRI5;
+/// use ricemath_ode::{Options, solve, work_len};
+///
+/// let mut y = [1.0_f64];
+/// let mut work = [0.0; work_len(7, 1)];
+/// let stats = solve(
+///     &DOPRI5,
+///     |_t, y, dy| dy[0] = -y[0],
+///     0.0,
+///     1.0,
+///     &mut y,
+///     &Options::default(),
+///     &mut work,
+/// )?;
+/// assert!(stats.accepted > 0);
+/// assert!((y[0] - libm::exp(-1.0)).abs() < 1e-4);
+/// # Ok::<(), ricemath_ode::Error<f64>>(())
+/// ```
+pub const DOPRI5: Tableau<7> = Tableau {
+    name: "dopri5",
+    a: [
+        [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+        [1.0 / 5.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+        [3.0 / 40.0, 9.0 / 40.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+        [44.0 / 45.0, -56.0 / 15.0, 32.0 / 9.0, 0.0, 0.0, 0.0, 0.0],
+        [
+            19372.0 / 6561.0,
+            -25360.0 / 2187.0,
+            64448.0 / 6561.0,
+            -212.0 / 729.0,
+            0.0,
+            0.0,
+            0.0,
+        ],
+        [
+            9017.0 / 3168.0,
+            -355.0 / 33.0,
+            46732.0 / 5247.0,
+            49.0 / 176.0,
+            -5103.0 / 18656.0,
+            0.0,
+            0.0,
+        ],
+        [
+            35.0 / 384.0,
+            0.0,
+            500.0 / 1113.0,
+            125.0 / 192.0,
+            -2187.0 / 6784.0,
+            11.0 / 84.0,
+            0.0,
+        ],
+    ],
+    b: [
+        35.0 / 384.0,
+        0.0,
+        500.0 / 1113.0,
+        125.0 / 192.0,
+        -2187.0 / 6784.0,
+        11.0 / 84.0,
+        0.0,
+    ],
+    e: [
+        71.0 / 57600.0,
+        0.0,
+        -71.0 / 16695.0,
+        71.0 / 1920.0,
+        -17253.0 / 339200.0,
+        22.0 / 525.0,
+        -1.0 / 40.0,
+    ],
+    c: [0.0, 1.0 / 5.0, 3.0 / 10.0, 4.0 / 5.0, 8.0 / 9.0, 1.0, 1.0],
+    order: 5,
+    error_order: 4,
+    fsal: true,
+};
