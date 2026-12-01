@@ -159,3 +159,37 @@ fn invalid_direction_is_checked_before_inputs_and_callbacks() {
         })
     ));
 }
+
+#[test]
+fn directed_crossings_at_endpoints_and_in_backward_runs() {
+    // Given a linear state, crossing direction follows the integration order.
+    for (start, end, initial, direction, found) in [
+        (0.0, 1.0, -1.0, 1, true),
+        (0.0, 1.0, -1.0, -1, false),
+        (1.0, 0.0, 1.0, -1, true),
+        (1.0, 0.0, 1.0, 1, false),
+        (0.0, 1.0, 0.0, 1, false),
+        (1.0, 0.0, 0.0, -1, false),
+    ] {
+        let mut options = Options::default();
+        options.first_step = 1.0;
+        let mut y = [initial];
+        let mut work = [0.0; work_len(4, 1) + 1];
+        // When one step ends at zero, or starts there, apply the direction filter.
+        let result = solve_event_dir(
+            &BS23,
+            |_, _, dy| dy[0] = 1.0,
+            |_, y| y[0],
+            start,
+            end,
+            &mut y,
+            &EventOptions::new(&options).with_direction(direction),
+            &mut work,
+        )
+        .unwrap();
+        // Then only the permitted endpoint crossings count; all runs reach the end.
+        assert_eq!(result.found, found);
+        assert_eq!(result.t, end);
+        assert_eq!(y[0], initial + end - start);
+    }
+}
