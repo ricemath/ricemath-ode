@@ -129,7 +129,7 @@ fn advance<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T], &m
 ///
 /// - [`rosenbrock23`]: the adaptive driver
 /// - [`rosenbrock23_work_len`]: size of `work`
-/// - [`step`]: one step of an explicit tableau
+/// - [`step`](crate::step()): one step of an explicit tableau
 pub fn rosenbrock23_step<
     T: Float,
     F: FnMut(T, &[T], &mut [T]),
@@ -183,7 +183,7 @@ fn factor<T: Float>(en: T, accepted: bool, rejected_last: bool) -> T {
 /// # Usage
 ///
 /// Use it for stiff problems, where the explicit solvers need very small steps, and
-/// when you can write the Jacobian. For non-stiff problems [`solve`] is cheaper per step. `t0`,
+/// when you can write the Jacobian. For non-stiff problems [`solve`](crate::solve()) is cheaper per step. `t0`,
 /// `t1` are times; `Options` sets `rtol` and `atol`; `work` needs [`rosenbrock23_work_len`]
 /// values and `pivots` needs `y.len()`. The order is 2, so a tight `rtol` costs many steps. A
 /// common mistake is a wrong `df/dt` for a time-dependent `f`.
@@ -207,7 +207,7 @@ fn factor<T: Float>(en: T, accepted: bool, rejected_last: bool) -> T {
 /// # See also
 ///
 /// - [`rosenbrock23_step`]: one step
-/// - [`solve`]: explicit adaptive solver
+/// - [`solve`](crate::solve()): explicit adaptive solver
 /// - [`rosenbrock23_work_len`]: size of `work`
 /// - [`lu_factor`]: the linear algebra it uses
 pub fn rosenbrock23<

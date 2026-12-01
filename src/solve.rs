@@ -52,8 +52,8 @@ fn shrink<T: Float>(en: T, expo: T) -> T {
 /// # Usage
 ///
 /// Use it as the default adaptive solver when you need the state at `t1`. Use
-/// [`solve_dense`] for output at several times, [`solve_event`] to stop at an event, and
-/// [`solve_fixed`] for a fixed step. `t0`, `t1` are times (`t1 < t0` integrates backwards).
+/// [`solve_dense`](crate::solve_dense) for output at several times, [`solve_event`](crate::solve_event) to stop at an event, and
+/// [`solve_fixed`](crate::solve_fixed) for a fixed step. `t0`, `t1` are times (`t1 < t0` integrates backwards).
 /// Error control uses `Options::rtol` (no unit) and `Options::atol` (unit of `y`); the result is
 /// within a small multiple of `atol + rtol * |y|`, not exact. Use `f64` for tolerances below
 /// about `1e-5`. A common mistake is `atol = 0` with a state that passes through 0.
@@ -80,10 +80,10 @@ fn shrink<T: Float>(en: T, expo: T) -> T {
 /// # See also
 ///
 /// - [`solve_with`]: the same with an observer
-/// - [`solve_dense`]: output at chosen times
-/// - [`solve_event`]: stop at an event
-/// - [`solve_fixed`]: fixed step
-/// - [`rosenbrock23`]: for stiff problems
+/// - [`solve_dense`](crate::solve_dense): output at chosen times
+/// - [`solve_event`](crate::solve_event): stop at an event
+/// - [`solve_fixed`](crate::solve_fixed): fixed step
+/// - [`rosenbrock23`](crate::rosenbrock23): for stiff problems
 pub fn solve<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
     tableau: &Tableau<S>,
     f: F,
@@ -134,7 +134,7 @@ pub fn solve<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
 /// # Usage
 ///
 /// Use it when you must see each accepted step: to log, to stop early, or to build dense
-/// output ([`hermite`]). `observe` gets each accepted step as an [`Accepted`] and returns `true`
+/// output ([`hermite`](crate::hermite)). `observe` gets each accepted step as an [`Accepted`] and returns `true`
 /// to stop; `y` then holds the state at that step end. Inputs and tolerances are as for
 /// [`solve`]. A common mistake is to keep the slices of the [`Accepted`] after `observe` returns.
 ///
@@ -154,8 +154,8 @@ pub fn solve<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
 /// # See also
 ///
 /// - [`solve`]: no observer
-/// - [`solve_dense`]: dense output on top of this function
-/// - [`hermite`]: interpolate inside an observed step
+/// - [`solve_dense`](crate::solve_dense): dense output on top of this function
+/// - [`hermite`](crate::hermite): interpolate inside an observed step
 pub fn solve_with<T, F, O, const S: usize>(
     tableau: &Tableau<S>,
     mut f: F,

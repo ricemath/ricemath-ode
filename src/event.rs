@@ -108,12 +108,12 @@ where
 /// # Usage
 ///
 /// Use it to integrate until `g(t, y)` changes sign, for example a threshold or a bounce.
-/// Use [`solve`] when there is no stop condition and [`solve_dense`] for output at set times.
+/// Use [`solve`](crate::solve()) when there is no stop condition and [`solve_dense`](crate::solve_dense) for output at set times.
 /// `t0` and `t1` are times; `y` holds the state and ends at the event, or at `t1` when
 /// `Event::found` is false. The event time is found on the cubic [`hermite`] form of the step, so
 /// its accuracy is that of the cubic. A zero of `g` at `t0` is not an event. A common mistake is a
 /// `g` that touches zero without a sign change; it is not found. `work` needs one more `n` values
-/// than [`solve`].
+/// than [`solve`](crate::solve()).
 ///
 /// # Errors
 ///
@@ -151,8 +151,8 @@ where
 ///
 /// # See also
 ///
-/// - [`solve`]: no stop condition
-/// - [`solve_dense`]: output at chosen times
+/// - [`solve`](crate::solve()): no stop condition
+/// - [`solve_dense`](crate::solve_dense): output at chosen times
 /// - [`hermite`]: the interpolant used to find the zero
 /// - [`solve_with`]: the observer form
 pub fn solve_event<T, F, G, const S: usize>(
