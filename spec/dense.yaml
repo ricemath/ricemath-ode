@@ -1,7 +1,7 @@
 # Spec of public items; checked by tools/check_specs.py.
 name: dense
 module: dense
-status: planned
+status: implemented
 row: HERMITE-DENSE-OUTPUT
 items: [solve_dense]
 signatures: |
