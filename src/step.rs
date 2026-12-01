@@ -32,13 +32,21 @@ fn combine<T: Float>(w: &[f64], k: &[T], n: usize, out: &mut [T]) {
 /// `k` holds the `S` stages afterwards (stage `j` at `j * n .. (j + 1) * n`); for a first same
 /// as last tableau the last stage is `f(t + h, y_new)`.
 ///
+/// # Usage
+///
+/// Use it for one step of a custom loop with any [`Tableau`]; use [`solve`](crate::solve()) for a full run.
+/// `k[..n]` must hold `f(t, y)` on entry. `h` has the unit of time. `y_new` is the new state and
+/// `err` the error estimate (zero for a tableau without one, such as [`RK4`](crate::RK4)). It does not
+/// accept or reject steps: use [`error_norm`](crate::error_norm) to decide. A common mistake is to leave `k` empty
+/// on entry.
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] in the order of the arguments: `t` or `h` not finite (`"t"`,
 /// `"h"`); `y` empty (`"y"`); `k` shorter than `S * n` (`"k"`); `y_new` or `err` shorter than
 /// `n` (`"y_new"`, `"err"`).
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
 /// use ricemath_ode::{BS23, step};
@@ -48,6 +56,12 @@ fn combine<T: Float>(w: &[f64], k: &[T], n: usize, out: &mut [T]) {
 /// step(&BS23, &mut f, 0.0, 0.1, &[1.0], &mut k, &mut y_new, &mut err).unwrap();
 /// assert!((y_new[0] - (-0.1_f64).exp()).abs() < 1e-5);
 /// ```
+///
+/// # See also
+///
+/// - [`solve`](crate::solve()): the adaptive loop built on this function
+/// - [`solve_fixed`](crate::solve_fixed): fixed steps built on it
+/// - [`error_norm`](crate::error_norm): judge the `err` result
 pub fn step<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
     tableau: &Tableau<S>,
     f: &mut F,

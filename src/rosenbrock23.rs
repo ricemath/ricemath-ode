@@ -23,6 +23,68 @@ pub const fn rosenbrock23_work_len(n: usize) -> usize {
     n.saturating_mul(n).saturating_add(n.saturating_mul(9))
 }
 
+/// Forward-difference Jacobian: `jy` (`df/dy`, row-major `n * n`) and `jt` (`df/dt`) at `(t, y)`, with `n + 1`
+/// calls of `f`.
+///
+/// Column `j` uses `h_j = sqrt(eps) max(|y_j|, 1)`, then `h_j = (y_j + h_j) - y_j`, and
+/// `jy[i][j] = (f_i(t, y + h_j e_j) - f0_i) / h_j`. The time column uses
+/// `h = sqrt(eps) max(|t|, 1)` the same way: `dfdt_i = (f_i(t + h, y) - f0_i) / h`.
+/// `f0 = f(t, y)`; `work` holds `2 n` values.
+///
+/// # Errors
+/// Nonfinite `t`, empty or nonfinite `y`, or short `f0`, `jy`, `jt`, `work` return invalid
+/// input errors in that order.
+///
+/// # Examples
+/// ```
+/// use ricemath_ode::rosenbrock23::fd_jacobian;
+/// let mut f = |_: f64, y: &[f64], dy: &mut [f64]| dy[0] = 3.0 * y[0];
+/// let (mut jy, mut jt) = ([0.0], [0.0]);
+/// fd_jacobian(&mut f, 0.0, &[2.0], &[6.0], &mut jy, &mut jt, &mut [0.0; 2]).unwrap();
+/// assert!((jy[0] - 3.0).abs() < 1e-6 && jt[0].abs() < 1e-6);
+/// ```
+pub fn fd_jacobian<T: Float, F: FnMut(T, &[T], &mut [T])>(
+    f: &mut F,
+    t: T,
+    y: &[T],
+    f0: &[T],
+    jy: &mut [T],
+    jt: &mut [T],
+    work: &mut [T],
+) -> Result<(), Error<T>> {
+    check_finite("t", t)?;
+    check_state(y)?;
+    let n = y.len();
+    check_len("f0", f0, n)?;
+    check_len("jy", jy, n.saturating_mul(n))?;
+    check_len("jt", jt, n)?;
+    check_len("work", work, n.saturating_mul(2))?;
+    let root = T::EPSILON.sqrt();
+    let (ys, rest) = work.split_at_mut(n);
+    let (fp, _) = rest.split_at_mut(n);
+    for (j, yj) in y.iter().enumerate() {
+        let h = root * yj.abs().max(T::ONE);
+        let h = (*yj + h) - *yj;
+        ys.copy_from_slice(y);
+        if let Some(v) = ys.get_mut(j) {
+            *v = *yj + h;
+        }
+        f(t, ys, fp);
+        for (row, (a, b)) in jy.chunks_exact_mut(n).zip(fp.iter().zip(f0)) {
+            if let Some(v) = row.get_mut(j) {
+                *v = (*a - *b) / h;
+            }
+        }
+    }
+    let h = root * t.abs().max(T::ONE);
+    let h = (t + h) - t;
+    f(t + h, y, fp);
+    for (v, (a, b)) in jt.iter_mut().zip(fp.iter().zip(f0)) {
+        *v = (*a - *b) / h;
+    }
+    Ok(())
+}
+
 /// A step using the given starting derivative, preserving its endpoint derivative in work.
 fn advance<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T], &mut [T])>(
     f: &mut F,
@@ -103,11 +165,19 @@ fn advance<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T], &m
 /// `jac` writes row-major `df/dy` and `df/dt`. `out` holds the new state then the error,
 /// each of length `y.len()`. Work needs [`rosenbrock23_work_len`] values and pivots `n`.
 ///
+/// # Usage
+///
+/// Use it for one step of a stiff problem in a custom loop; use [`rosenbrock23`] for a whole
+/// run. `t` and `h` are time and step (same unit; negative `h` steps back). `jac` writes the
+/// row-major `df/dy` and `df/dt`. `out` holds `2 * y.len()` values (state, then error);
+/// the order is 2 with an order 3 error estimate. A common mistake is a Jacobian with the wrong
+/// layout or sign, which gives a poor result and no error.
+///
 /// # Errors
 /// Nonfinite `t` or `h`, empty or nonfinite `y`, or short `out`, `work`, `pivots`
 /// return invalid input errors in that order. A zero pivot returns [`Error::SingularMatrix`].
 ///
-/// # Example
+/// # Examples
 /// ```
 /// use ricemath_ode::rosenbrock23::rosenbrock23_step;
 /// let mut out = [0.0; 2];
@@ -116,6 +186,12 @@ fn advance<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T], &m
 ///     0.0, 0.01, &[1.0_f64], &mut out, &mut [0.0; 10], &mut [0]).unwrap();
 /// assert!((out[0] - libm::exp(-0.01)).abs() < 1e-7);
 /// ```
+///
+/// # See also
+///
+/// - [`rosenbrock23`]: the adaptive driver
+/// - [`rosenbrock23_work_len`]: size of `work`
+/// - [`step`](crate::step()): one step of an explicit tableau
 pub fn rosenbrock23_step<
     T: Float,
     F: FnMut(T, &[T], &mut [T]),
@@ -166,13 +242,21 @@ fn factor<T: Float>(en: T, accepted: bool, rejected_last: bool) -> T {
 /// endpoint derivatives are reused. `y` becomes the last accepted state. Work needs
 /// [`rosenbrock23_work_len`] values and pivots `y.len()`; `jac` supplies `df/dy`, `df/dt`.
 ///
+/// # Usage
+///
+/// Use it for stiff problems, where the explicit solvers need very small steps, and
+/// when you can write the Jacobian. For non-stiff problems [`solve`](crate::solve()) is cheaper per step. `t0`,
+/// `t1` are times; `Options` sets `rtol` and `atol`; `work` needs [`rosenbrock23_work_len`]
+/// values and `pivots` needs `y.len()`. The order is 2, so a tight `rtol` costs many steps. A
+/// common mistake is a wrong `df/dt` for a time-dependent `f`.
+///
 /// # Errors
 /// Checks finite `t0`, `t1`, nonempty finite `y`, options, work and pivots in order.
 /// Returns [`Error::NonFiniteValue`] for nonfinite initial derivatives,
 /// [`Error::SingularMatrix`] for zero pivots, [`Error::TooManySteps`] at the step limit,
 /// or [`Error::StepSizeTooSmall`] below `16 EPSILON |t|`.
 ///
-/// # Example
+/// # Examples
 /// ```
 /// use ricemath_ode::{Options, rosenbrock23::rosenbrock23};
 /// let mut y = [1.0_f64];
@@ -181,6 +265,13 @@ fn factor<T: Float>(en: T, accepted: bool, rejected_last: bool) -> T {
 ///     0.0, 1.0, &mut y, &Options::default(), &mut [0.0; 10], &mut [0]).unwrap();
 /// assert!((y[0] - libm::exp(-1.0)).abs() < 0.01);
 /// ```
+///
+/// # See also
+///
+/// - [`rosenbrock23_step`]: one step
+/// - [`solve`](crate::solve()): explicit adaptive solver
+/// - [`rosenbrock23_work_len`]: size of `work`
+/// - [`lu_factor`]: the linear algebra it uses
 pub fn rosenbrock23<
     T: Float,
     F: FnMut(T, &[T], &mut [T]),

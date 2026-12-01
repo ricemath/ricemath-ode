@@ -1,0 +1,27 @@
+# Spec of public items; checked by tools/check_specs.py.
+name: fd_jacobian
+module: rosenbrock23
+status: implemented
+row: ODE-FINITE-DIFFERENCE-JACOBIAN
+items: [fd_jacobian]
+signatures: |
+  pub fn fd_jacobian<T: Float, F: FnMut(T, &[T], &mut [T])>(f: &mut F, t: T, y: &[T], f0: &[T], jy: &mut [T], jt: &mut [T], work: &mut [T]) -> Result<(), Error<T>>
+summary: "forward-difference Jacobian df/dy (row-major n n) and df/dt for the Rosenbrock 2(3) method, n + 1 calls of f"
+fixture: ../data/fd_jacobian.tsv fd_jacobian O
+formula: "h_j = sqrt(eps) max(|y_j|, 1), h_j = (y_j + h_j) - y_j; jy[i][j] = (f_i(t, y + h_j e_j) - f0_i) / h_j; h = sqrt(eps) max(|t|, 1) likewise for jt"
+range_note: "t finite; y nonempty and finite; f0 at least n; jy at least n n; jt at least n; work at least 2 n"
+citations:
+  - source: "scipy (BSD-3-Clause), scipy.optimize.approx_fprime"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "the exact Jacobian: closed forms and mpmath.diff at 70 digits; bound k sqrt(eps) max(1, |o|, scale)"
+    test: tests/fd_jacobian.rs
+  - route: X
+    what: "scipy.optimize.approx_fprime in float64"
+    test: tests/fd_jacobian.rs
+  - route: P
+    what: "a linear f gives its matrix; rosenbrock23 with a jac closure over fd_jacobian ends within 10 tolerance units of the exact-jac run"
+    test: tests/fd_jacobian.rs
+types: [f32, f64]

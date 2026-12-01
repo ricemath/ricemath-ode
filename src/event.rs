@@ -105,6 +105,16 @@ where
 /// `(gm < 0) == (glo < 0)` moves `lo` to `mid`; the other result moves `hi`. The state is
 /// the cubic [`hermite`] value at that time.
 ///
+/// # Usage
+///
+/// Use it to integrate until `g(t, y)` changes sign, for example a threshold or a bounce.
+/// Use [`solve`](crate::solve()) when there is no stop condition and [`solve_dense`](crate::solve_dense) for output at set times.
+/// `t0` and `t1` are times; `y` holds the state and ends at the event, or at `t1` when
+/// `Event::found` is false. The event time is found on the cubic [`hermite`] form of the step, so
+/// its accuracy is that of the cubic. A zero of `g` at `t0` is not an event. A common mistake is a
+/// `g` that touches zero without a sign change; it is not found. `work` needs one more `n` values
+/// than [`solve`](crate::solve()).
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] in this order: `t0` or `t1` not finite (`"t0"`, `"t1"`); `y`
@@ -113,7 +123,7 @@ where
 /// a tableau with no error estimate (`"tableau"`), [`Error::NonFiniteValue`],
 /// [`Error::TooManySteps`] and [`Error::StepSizeTooSmall`].
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
 /// use ricemath_ode::event::solve_event;
@@ -138,6 +148,13 @@ where
 /// assert!((event.t - libm::log(2.0)).abs() < 1e-6);
 /// assert!((y[0] - 0.5).abs() < 1e-6);
 /// ```
+///
+/// # See also
+///
+/// - [`solve`](crate::solve()): no stop condition
+/// - [`solve_dense`](crate::solve_dense): output at chosen times
+/// - [`hermite`]: the interpolant used to find the zero
+/// - [`solve_with`]: the observer form
 pub fn solve_event<T, F, G, const S: usize>(
     tableau: &Tableau<S>,
     f: F,
