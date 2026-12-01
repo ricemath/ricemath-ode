@@ -109,7 +109,11 @@ def build(dtype: type, date: str) -> list[str]:
                     for route, value in routes:
                         error = max(abs(mi[i][j] - value), abs(value - o))
                         kk = pow2ceil(max(4.0, 4.0 * error / unit))
-                        lines.append("fd_jacobian\tE\t-\t0.0\t1.0\t0\t0\tInvalidInput:f0\t0.0\t0.0")
+                        lines.append(
+                            f"fd_jacobian\t{route}\t{problem}\t{t!r}\t{ys}\t{i}\t{j}"
+                            f"\t{value!r}\t{kk!r}\t{scale!r}"
+                        )
+    lines.append("fd_jacobian\tE\t-\t0.0\t1.0\t0\t0\tInvalidInput:f0\t0.0\t0.0")
     return lines
 
 
