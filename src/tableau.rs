@@ -100,7 +100,7 @@ impl<const S: usize> Tableau<S> {
     /// ```
     ///
     /// # See also
-    /// [`Self::stages`], [`crate::solve`].
+    /// [`Self::stages`], [`crate::solve()`].
     #[must_use]
     pub const fn step_order(&self) -> u32 {
         if self.error_order < self.order {

@@ -67,6 +67,13 @@ fn required_sections_and_rust_syntax() {
          pub fn call<F: Fn() -> Result<(), ()>>(f: F) {{}}"
     );
     assert!(check(&source).status.success());
+    // Given nested comments or fenced headings, then neither can hide missing sections.
+    for source in [
+        "/* outer /* nested */ // text */\npub fn missing() {}".to_owned(),
+        format!("/// ```text\n{DOCS}/// ```\npub fn missing() {{}}"),
+    ] {
+        assert!(!check(&source).status.success());
+    }
     // Given the current crate, then the gate's checker passes.
     let output = Command::new("python3")
         .args(["-I", "tools/lint/check_fn_docs.py"])
