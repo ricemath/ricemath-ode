@@ -36,9 +36,7 @@
 //!
 //! Fixture rows: `lu_solve` (`extra` = `n;a row by row;b`, `index` = component of `x`), with
 //! the error rows `SingularMatrix` and `InvalidInput:a`.
-//!
-//! The banded forms [`band_len`], [`band_lu_factor`] and [`band_lu_solve`] are described in
-//! `spec/band_lu.yaml`; validation is in `tests/band_lu.rs`.
+//! Banded forms ([`band_lu_factor`]): `spec/band_lu.yaml` and `tests/band_lu.rs`.
 
 use crate::error::{Error, check_len, invalid};
 use crate::float::Float;
@@ -189,9 +187,7 @@ pub fn lu_solve<T: Float>(
     Ok(())
 }
 
-/// The band storage length `(2 kl + ku + 1) n`, saturating at `usize::MAX`.
-///
-/// `kl` is the number of subdiagonals and `ku` the number of superdiagonals.
+/// Band storage length `(2 kl + ku + 1) n` (`kl` sub-, `ku` superdiagonals), saturating.
 #[must_use]
 pub const fn band_len(n: usize, kl: usize, ku: usize) -> usize {
     kl.saturating_mul(2)
@@ -232,7 +228,7 @@ fn band_shape<T: Float>(
 ///
 /// ```
 /// use ricemath_ode::linalg::band_lu_factor;
-/// // The matrix [[0, 1], [2, 3]] with kl = ku = 1: four entries for each column.
+/// // [[0, 1], [2, 3]] with kl = ku = 1
 /// let mut ab = [0.0_f64, 0.0, 0.0, 2.0, 0.0, 1.0, 3.0, 0.0];
 /// let mut pivots = [0; 2];
 /// band_lu_factor(&mut ab, 2, 1, 1, &mut pivots).unwrap();
@@ -254,10 +250,7 @@ pub fn band_lu_factor<T: Float>(
     for (j, pivot) in pivots.iter_mut().take(n).enumerate() {
         let below = kl.min(n - 1 - j);
         let (done, rest) = ab.split_at_mut((j + 1) * width);
-        let Some(column) = done.chunks_exact_mut(width).next_back() else {
-            continue;
-        };
-        let (_, column) = column.split_at_mut(diagonal);
+        let (_, column) = done.split_at_mut(j * width + diagonal);
         let mut largest = T::ZERO;
         let mut offset = 0;
         for (r, value) in column.iter().take(below + 1).enumerate() {
@@ -305,7 +298,6 @@ pub fn band_lu_factor<T: Float>(
 ///
 /// ```
 /// use ricemath_ode::linalg::{band_lu_factor, band_lu_solve};
-/// // The matrix [[0, 1], [2, 3]] with kl = ku = 1.
 /// let mut ab = [0.0_f64, 0.0, 0.0, 2.0, 0.0, 1.0, 3.0, 0.0];
 /// let mut pivots = [0; 2];
 /// let mut b = [1.0, 5.0];
