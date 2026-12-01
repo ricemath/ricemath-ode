@@ -87,7 +87,7 @@ Fallible functions return `Error<T>`. Match its variants and include a fallback 
 | `StepSizeTooSmall { t, h }` | An adaptive driver cannot continue at its time resolution: `h <= 16 * EPSILON * abs(t)`. |
 | `TooManySteps { t }` | An adaptive driver reaches `max_steps` attempted steps before completion. |
 | `NonFiniteValue { t }` | An adaptive driver receives a nonfinite initial derivative. Later nonfinite trial steps are rejected and reduced. |
-| `SingularMatrix { column }` | LU factorization/solve, or a Rosenbrock step/solve, encounters a zero pivot. |
+| `SingularMatrix { column }` | `lu_factor`, `rosenbrock23_step` or `rosenbrock23` encounters a zero pivot. `lu_solve` requires factors from a successful `lu_factor` call. |
 
 Use finite times and a nonempty finite state. Explicit adaptive methods require an embedded error estimate.
 `rtol` and `atol` must be finite and nonnegative with a positive sum. Defaults are `rtol = 1e-3`,
