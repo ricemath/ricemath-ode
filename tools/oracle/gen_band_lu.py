@@ -143,13 +143,19 @@ def main() -> None:
     DATA.mkdir(exist_ok=True)
     for file, dtype in (("band_lu.tsv", np.float64), ("band_lu_f32.tsv", np.float32)):
         lines = [
-            f"# generator: tools/oracle/gen_band_lu.py {VERSION}; "
-            f"python {platform.python_version()}; mpmath {mp.__version__}; "
-            f"numpy {np.__version__}; scipy {scipy.__version__}; date {date}",
-            f"# route O: mpmath lu_solve of the dense matrix at {DPS} digits; route X: "
-            f"scipy.linalg.solve_banded, checked by the generator; type {dtype.__name__}",
-            "# bound: |x - o| <= k eps (|A^-1| (|A| |x| + |b|))_i; k: the power of two >= 4 x "
-            "the largest error of the numpy float mirror, at least 16; A: dense, row by row",
+            (
+                f"# generator: tools/oracle/gen_band_lu.py {VERSION}; "
+                f"python {platform.python_version()}; mpmath {mp.__version__}; "
+                f"numpy {np.__version__}; scipy {scipy.__version__}; date {date}"
+            ),
+            (
+                f"# route O: mpmath lu_solve of the dense matrix at {DPS} digits; route X: "
+                f"scipy.linalg.solve_banded, checked by the generator; type {dtype.__name__}"
+            ),
+            (
+                "# bound: |x - o| <= k eps (|A^-1| (|A| |x| + |b|))_i; k: the power of two "
+                ">= 4 x the largest error of the numpy float mirror, at least 16; A: dense"
+            ),
             "function\tmethod\tname\tn\tkl\tku\tA\tb\ti\to\tk\tscale",
         ]
         for case in cases():
