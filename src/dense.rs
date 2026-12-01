@@ -49,8 +49,8 @@ use crate::tableau::Tableau;
 /// # Usage
 ///
 /// Use it when you need `y` at many chosen times `t_out` and not only at `t1`; the steps
-/// still follow the error control, not the output times. Use [`solve`] when only the final state
-/// matters, and [`solve_fixed`] for a fixed step. `t_out` must be finite and monotone from `t0`;
+/// still follow the error control, not the output times. Use [`solve`](crate::solve()) when only the final state
+/// matters, and [`solve_fixed`](crate::solve_fixed) for a fixed step. `t_out` must be finite and monotone from `t0`;
 /// `y_out` is grouped by output time (`y.len() * t_out.len()` values). Between steps the value is
 /// a cubic [`hermite`] form (local error `O(h^4)`), so it is less accurate than the step ends.
 /// A common mistake is a `t_out` that goes back past `t0` or a short `y_out`.
@@ -78,10 +78,10 @@ use crate::tableau::Tableau;
 ///
 /// # See also
 ///
-/// - [`solve`]: only the final state
-/// - [`solve_event`]: stops at a zero of a function
+/// - [`solve`](crate::solve()): only the final state
+/// - [`solve_event`](crate::solve_event): stops at a zero of a function
 /// - [`hermite`]: the interpolant used between steps
-/// - [`solve_fixed`]: fixed steps, no output times
+/// - [`solve_fixed`](crate::solve_fixed): fixed steps, no output times
 pub fn solve_dense<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
     tableau: &Tableau<S>,
     f: F,

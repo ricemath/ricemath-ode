@@ -86,7 +86,7 @@ fn matrix_len<T: Float>(a: &[T], n: usize) -> Result<usize, Error<T>> {
 /// # See also
 ///
 /// - [`lu_solve`]: use the factors to solve `A x = b`
-/// - [`rosenbrock23`]: a solver that factors a matrix each step
+/// - [`rosenbrock23`](crate::rosenbrock23): a solver that factors a matrix each step
 pub fn lu_factor<T: Float>(a: &mut [T], n: usize, pivots: &mut [usize]) -> Result<(), Error<T>> {
     let size = matrix_len(a, n)?;
     check_len("pivots", pivots, n)?;
@@ -166,7 +166,7 @@ pub fn lu_factor<T: Float>(a: &mut [T], n: usize, pivots: &mut [usize]) -> Resul
 /// # See also
 ///
 /// - [`lu_factor`]: makes the factors this function needs
-/// - [`rosenbrock23_step`]: uses both for its linear systems
+/// - [`rosenbrock23_step`](crate::rosenbrock23_step): uses both for its linear systems
 pub fn lu_solve<T: Float>(
     a: &[T],
     n: usize,

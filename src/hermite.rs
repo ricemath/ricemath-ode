@@ -21,7 +21,7 @@ use crate::outcome::Accepted;
 /// # Usage
 ///
 /// Use it to read the state inside an accepted step, for example in an observer of
-/// [`solve_with`]. `t` should be in `[t0, t1]` of the step (units of time); outside it the cubic
+/// [`solve_with`](crate::solve_with). `t` should be in `[t0, t1]` of the step (units of time); outside it the cubic
 /// extrapolates and the error grows fast. The local error is `O(h^4)`, one order below a 5(4)
 /// pair, so do not use it to check a 5th order result. `t0 == t1` gives NaN or infinite values.
 /// `out` gets `min(out.len(), y0.len())` values. A common mistake is a `step` whose `f1` is not
@@ -40,9 +40,9 @@ use crate::outcome::Accepted;
 ///
 /// # See also
 ///
-/// - [`solve_dense`]: output at chosen times, built on this function
-/// - [`solve_event`]: finds a zero on this cubic
-/// - [`solve_with`]: gives the accepted steps
+/// - [`solve_dense`](crate::solve_dense): output at chosen times, built on this function
+/// - [`solve_event`](crate::solve_event): finds a zero on this cubic
+/// - [`solve_with`](crate::solve_with): gives the accepted steps
 pub fn hermite<T: Float>(step: &Accepted<'_, T>, t: T, out: &mut [T]) {
     let h = step.t1 - step.t0;
     let th = (t - step.t0) / h;

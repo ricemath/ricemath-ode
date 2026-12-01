@@ -62,7 +62,7 @@ pub const RK4: Tableau<4> = Tableau {
 /// # Usage
 ///
 /// Use it when the step count must be exact and the result must be the same on every run,
-/// for example with [`RK4`]. Use [`solve`] when you want the step size set by a tolerance. `t0` and
+/// for example with [`RK4`]. Use [`solve`](crate::solve()) when you want the step size set by a tolerance. `t0` and
 /// `t1` are times; `steps` is at least 1; `h = (t1 - t0) / steps` has the unit of time. There is
 /// no error control: halve `h` and compare to check the result. A common mistake is a step
 /// count too small for a stiff problem; the result is then wrong without any error.
@@ -88,7 +88,7 @@ pub const RK4: Tableau<4> = Tableau {
 ///
 /// # See also
 ///
-/// - [`solve`]: adaptive step size with an error estimate
+/// - [`solve`](crate::solve()): adaptive step size with an error estimate
 /// - [`step`]: one fixed step
 /// - [`RK4`]: the usual tableau for this function
 pub fn solve_fixed<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(

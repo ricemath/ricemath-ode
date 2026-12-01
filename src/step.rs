@@ -34,10 +34,10 @@ fn combine<T: Float>(w: &[f64], k: &[T], n: usize, out: &mut [T]) {
 ///
 /// # Usage
 ///
-/// Use it for one step of a custom loop with any [`Tableau`]; use [`solve`] for a full run.
+/// Use it for one step of a custom loop with any [`Tableau`]; use [`solve`](crate::solve()) for a full run.
 /// `k[..n]` must hold `f(t, y)` on entry. `h` has the unit of time. `y_new` is the new state and
-/// `err` the error estimate (zero for a tableau without one, such as [`RK4`]). It does not
-/// accept or reject steps: use [`error_norm`] to decide. A common mistake is to leave `k` empty
+/// `err` the error estimate (zero for a tableau without one, such as [`RK4`](crate::RK4)). It does not
+/// accept or reject steps: use [`error_norm`](crate::error_norm) to decide. A common mistake is to leave `k` empty
 /// on entry.
 ///
 /// # Errors
@@ -59,9 +59,9 @@ fn combine<T: Float>(w: &[f64], k: &[T], n: usize, out: &mut [T]) {
 ///
 /// # See also
 ///
-/// - [`solve`]: the adaptive loop built on this function
-/// - [`solve_fixed`]: fixed steps built on it
-/// - [`error_norm`]: judge the `err` result
+/// - [`solve`](crate::solve()): the adaptive loop built on this function
+/// - [`solve_fixed`](crate::solve_fixed): fixed steps built on it
+/// - [`error_norm`](crate::error_norm): judge the `err` result
 pub fn step<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
     tableau: &Tableau<S>,
     f: &mut F,
