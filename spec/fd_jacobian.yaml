@@ -16,7 +16,7 @@ citations:
     read: none
 validation:
   - route: O
-    what: "the exact Jacobian: closed form with mpmath.diff at 70 digits; bound k sqrt(eps) max(1, |o|, scale)"
+    what: "the exact Jacobian: closed forms and mpmath.diff at 70 digits; bound k sqrt(eps) max(1, |o|, scale)"
     test: tests/fd_jacobian.rs
   - route: X
     what: "scipy.optimize.approx_fprime in float64"
