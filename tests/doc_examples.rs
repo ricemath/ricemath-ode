@@ -110,7 +110,103 @@ fn guide_rust_blocks_match_tests() {
                 indented.push_str(line);
                 indented.push('\n');
             }
-            assert!(source.contains(&indented), "guide example differs from its test");
+            assert!(
+                source.contains(&indented),
+                "guide example differs from its test"
+            );
         }
     }
+}
+
+/// Given the guide problem, when solved, then its documented example checks hold.
+#[test]
+fn initial_value_problems_with_runge_kutta_block_1() {
+    use ricemath_ode::{DOPRI5, Options, solve, work_len};
+    let f = |_: f64, y: &[f64], dy: &mut [f64]| dy[0] = -y[0];
+    let mut y = [1.0]; // Dimensionless state; time is dimensionless too.
+    let options = Options::default();
+    let mut work = [0.0; work_len(7, 1)];
+    let stats = solve(&DOPRI5, f, 0.0, 1.0, &mut y, &options, &mut work).unwrap();
+    println!("y(1) = {}, accepted steps = {}", y[0], stats.accepted);
+    assert!(stats.accepted > 0);
+    assert_eq!(stats.steps, stats.accepted + stats.rejected);
+    assert!((y[0] - (-1.0_f64).exp()).abs() < options.atol + options.rtol);
+}
+
+/// Given the guide problem, when solved, then its documented example checks hold.
+#[test]
+fn fixed_step_runge_kutta_block_1() {
+    use ricemath_ode::{RK4, solve_fixed, work_len};
+    let mut y = [1.0_f64]; // Dimensionless state and time.
+    let mut work = [0.0; work_len(4, 1)];
+    let stats = solve_fixed(
+        &RK4,
+        |_, y, dy| dy[0] = -y[0],
+        0.0,
+        1.0,
+        20,
+        &mut y,
+        &mut work,
+    )
+    .unwrap();
+    println!("y(1) = {}, fixed steps = {}", y[0], stats.steps);
+    assert_eq!(stats.steps, 20);
+    assert!((y[0] - (-1.0_f64).exp()).abs() < 1e-7);
+}
+
+/// Given the guide problem, when solved, then its documented example checks hold.
+#[test]
+fn sample_ode_solutions_with_dense_output_block_1() {
+    use ricemath_ode::{DOPRI5, Options, solve_dense, work_len};
+    let mut y = [1.0_f64]; // Dimensionless state and time.
+    let times = [0.0, 0.5, 1.0];
+    let mut samples = [0.0; 3];
+    let mut work = [0.0; work_len(7, 1)];
+    solve_dense(
+        &DOPRI5,
+        |_, y, dy| dy[0] = -y[0],
+        0.0,
+        &mut y,
+        &times,
+        &mut samples,
+        &Options::default(),
+        &mut work,
+    )
+    .unwrap();
+    for (t, value) in times.iter().zip(samples) {
+        println!("y({t}) = {value}");
+    }
+    assert_eq!(samples[0].to_bits(), 1.0_f64.to_bits());
+    assert_eq!(samples[2].to_bits(), y[0].to_bits());
+}
+
+/// Given the guide problem, when solved, then its documented example checks hold.
+#[test]
+fn locate_ode_events_block_1() {
+    use ricemath_ode::{BS23, Options, solve_event, work_len};
+    let mut y = [1.0_f64]; // Dimensionless state and time.
+    let options = Options {
+        rtol: 1e-8,
+        atol: 1e-10,
+        ..Options::default()
+    };
+    let mut work = [0.0; work_len(4, 1) + 1];
+    let event = solve_event(
+        &BS23,
+        |_, y, dy| dy[0] = -y[0],
+        |_, y| y[0] - 0.5,
+        0.0,
+        2.0,
+        &mut y,
+        &options,
+        &mut work,
+    )
+    .unwrap();
+    println!(
+        "found = {}, time = {}, state = {}",
+        event.found, event.t, y[0]
+    );
+    assert!(event.found);
+    assert!((event.t - 2.0_f64.ln()).abs() < 1e-6);
+    assert!((y[0] - 0.5).abs() < 1e-6);
 }
