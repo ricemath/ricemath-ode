@@ -92,17 +92,19 @@ fn replay_documented_error_norm() {
 /// Given guide pages, when their Rust blocks change, then matching runnable tests exist.
 #[test]
 fn guide_rust_blocks_match_tests() {
-    let pages = [
-        include_str!("../docs/guide/initial-value-problems-with-runge-kutta.md"),
-        include_str!("../docs/guide/fixed-step-runge-kutta.md"),
-        include_str!("../docs/guide/sample-ode-solutions-with-dense-output.md"),
-        include_str!("../docs/guide/locate-ode-events.md"),
-    ];
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let source = include_str!("doc_examples.rs");
-    for page in pages {
-        let blocks: Vec<_> = page.split("```rust\n").skip(1).collect();
-        assert_eq!(blocks.len(), 1);
-        for block in blocks {
+    for entry in std::fs::read_dir(root.join("docs/guide")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_none_or(|ext| ext != "md") {
+            continue;
+        }
+        let page = std::fs::read_to_string(&path).unwrap();
+        let stem = path.file_stem().unwrap().to_str().unwrap().replace('-', "_");
+        for (number, block) in page.split("```rust\n").skip(1).enumerate() {
+            let name = format!("fn {stem}_block_{}() {{\n", number + 1);
+            let test = source.split_once(&name).expect("named example test").1
+                .split("\n}").next().unwrap();
             let body = block.split("```").next().unwrap();
             let mut indented = String::new();
             for line in body.lines() {
@@ -110,10 +112,7 @@ fn guide_rust_blocks_match_tests() {
                 indented.push_str(line);
                 indented.push('\n');
             }
-            assert!(
-                source.contains(&indented),
-                "guide example differs from its test"
-            );
+            assert_eq!(test.trim_end(), indented.trim_end(), "{} example differs from its test", path.display());
         }
     }
 }
