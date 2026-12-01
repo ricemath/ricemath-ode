@@ -1,7 +1,7 @@
 # Spec of public items; checked by tools/check_specs.py.
 name: rkf45
 module: rkf45
-status: planned
+status: implemented
 row: FEHLBERG-4-5
 items: [RKF45]
 signatures: |
