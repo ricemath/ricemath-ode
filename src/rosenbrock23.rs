@@ -10,6 +10,9 @@ use crate::outcome::Stats;
 
 /// Work length `n * n + 9 * n`, saturating on overflow; no input restrictions or errors.
 ///
+/// # Errors
+/// None.
+///
 /// # Example
 /// ```
 /// use ricemath_ode::rosenbrock23::rosenbrock23_work_len;
@@ -24,21 +27,22 @@ pub const fn rosenbrock23_work_len(n: usize) -> usize {
 fn advance<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T], &mut [T])>(
     f: &mut F,
     jac: &mut J,
-    t: T,
-    h: T,
+    time: (T, T),
     y: &[T],
-    f0: &[T],
+    f0: Option<&[T]>,
     out: &mut [T],
     work: &mut [T],
     pivots: &mut [usize],
 ) -> Result<(), Error<T>> {
+    let (t, h) = time;
     let n = y.len();
     let (w, rest) = work.split_at_mut(n * n);
     let (jt, rest) = rest.split_at_mut(n);
     let (k1, rest) = rest.split_at_mut(n);
     let (k2, rest) = rest.split_at_mut(n);
     let (f1, rest) = rest.split_at_mut(n);
-    let (f2, _) = rest.split_at_mut(n);
+    let (f2, rest) = rest.split_at_mut(n);
+    let (start, _) = rest.split_at_mut(n);
     let (yn, rest) = out.split_at_mut(n);
     let (err, _) = rest.split_at_mut(n);
     let hd = h * (T::ONE / (T::TWO + T::TWO.sqrt()));
@@ -50,6 +54,12 @@ fn advance<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T], &m
         }
     }
     lu_factor(w, n, pivots)?;
+    let f0 = if let Some(given) = f0 {
+        given
+    } else {
+        f(t, y, start);
+        start
+    };
     for ((v, a), b) in k1.iter_mut().zip(f0).zip(jt.iter()) {
         *v = *a + hd * *b;
     }
@@ -127,9 +137,7 @@ pub fn rosenbrock23_step<
     check_len("out", out, n.saturating_mul(2))?;
     check_len("work", work, rosenbrock23_work_len(n))?;
     check_len("pivots", pivots, n)?;
-    let (f0, work) = work.split_at_mut(n);
-    f(t, y, f0);
-    advance(f, jac, t, h, y, f0, out, work, pivots)
+    advance(f, jac, (t, h), y, None, out, work, pivots)
 }
 
 /// Step control with exponent `-1/3`, limiting growth after a rejected step.
@@ -230,7 +238,7 @@ pub fn rosenbrock23<
             t - h
         };
         let hs = tn - t;
-        advance(&mut f, &mut jac, t, hs, y, f0, out, work, pivots)?;
+        advance(&mut f, &mut jac, (t, hs), y, Some(f0), out, work, pivots)?;
         stats.steps += 1;
         stats.jacobians += 1;
         stats.evaluations = stats.evaluations.saturating_add(2);
