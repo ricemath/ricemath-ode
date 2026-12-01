@@ -36,6 +36,9 @@
 //!
 //! Fixture rows: `lu_solve` (`extra` = `n;a row by row;b`, `index` = component of `x`), with
 //! the error rows `SingularMatrix` and `InvalidInput:a`.
+//!
+//! The banded forms [`band_len`], [`band_lu_factor`] and [`band_lu_solve`] are described in
+//! `spec/band_lu.yaml`; validation is in `tests/band_lu.rs`.
 
 use crate::error::{Error, check_len, invalid};
 use crate::float::Float;
