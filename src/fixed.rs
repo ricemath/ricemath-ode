@@ -59,13 +59,21 @@ pub const RK4: Tableau<4> = Tableau {
 /// The returned counters have `steps = accepted`, `rejected = jacobians = 0` and
 /// `evaluations = steps * S`.
 ///
+/// # Usage
+///
+/// Use it when the step count must be exact and the result must be the same on every run,
+/// for example with [`RK4`]. Use [`solve`](crate::solve()) when you want the step size set by a tolerance. `t0` and
+/// `t1` are times; `steps` is at least 1; `h = (t1 - t0) / steps` has the unit of time. There is
+/// no error control: halve `h` and compare to check the result. A common mistake is a step
+/// count too small for a stiff problem; the result is then wrong without any error.
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] in argument order: `t0` or `t1` not finite; `steps` zero;
 /// `y` empty or not finite; `work` shorter than `(S + 2) * y.len()`.
 /// Errors from [`step`] are propagated, including a nonfinite computed `t` or `h`.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
 /// use ricemath_ode::fixed::{RK4, solve_fixed};
@@ -77,6 +85,12 @@ pub const RK4: Tableau<4> = Tableau {
 /// assert!((y[0] - libm::exp(-1.0)).abs() < 1e-7);
 /// assert_eq!(stats.steps, 20);
 /// ```
+///
+/// # See also
+///
+/// - [`solve`](crate::solve()): adaptive step size with an error estimate
+/// - [`step`]: one fixed step
+/// - [`RK4`]: the usual tableau for this function
 pub fn solve_fixed<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
     tableau: &Tableau<S>,
     mut f: F,
