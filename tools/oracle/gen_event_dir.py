@@ -12,8 +12,8 @@ import scipy
 from scipy.integrate import solve_ivp
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from formulas import PROBLEMS, exact, rhs  # noqa: E402
-from mirror import Mirror  # noqa: E402
+from formulas import PROBLEMS, exact, rhs
+from mirror import Mirror
 
 
 def value(problem: str, y: list) -> object:
@@ -112,9 +112,8 @@ def rows(dtype: type) -> list[str]:
                                       0, end, float(tol[0]), float(tol[1]), max(0, i - 2),
                                       mp.nstr(o, 75), k, 1, float(xv)]
                             output.append("\t".join(map(str, fields)))
-        for direction in (2, -2):
-            output.append(f"solve_event_dir\t{method}\tdecay\t{direction}\terror\tInvalidInput:direction"
-                          "\t0\t2\t0.001\t0.00001\t0\t0\t1\t1\t0")
+        output.extend(f"solve_event_dir\t{method}\tdecay\t{direction}\terror\tInvalidInput:direction"
+                      "\t0\t2\t0.001\t0.00001\t0\t0\t1\t1\t0" for direction in (2, -2))
     return output
 
 
@@ -127,7 +126,8 @@ def main() -> None:
     root = Path(__file__).resolve().parents[2] / "tests" / "data"
     root.mkdir(exist_ok=True)
     header = (f"# gen_event_dir.py v1; date {args.date}; Python {platform.python_version()}; "
-              f"mpmath {mp.__version__}; numpy {np.__version__}; scipy {scipy.__version__}; dps 70\n"
+              f"mpmath {mp.__version__}; numpy {np.__version__}; "
+              f"scipy {scipy.__version__}; dps 70\n"
               "# Bound: k*(atol+rtol*abs(o))*scale; k=max(1,4*mirror_error/unit).\n"
               "# O: exact state and mpmath.findroot; X: scipy terminal directed event.\n"
               "function\tmethod\tproblem\tdirection\tvariant\terror\tt0\tt1\trtol\tatol\tindex\to\tk\tscale\tx\n")
