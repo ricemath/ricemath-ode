@@ -1,0 +1,30 @@
+# Direction-aware extension of event location.
+name: event_dir
+module: event
+status: implemented
+row: ODE-EVENT-DIRECTION
+items: [solve_event_dir]
+signatures: |
+  pub struct EventOptions<'a, T> { pub solve: &'a Options<T>, pub direction: i8 }
+  pub const fn new(solve: &'a Options<T>) -> Self
+  pub const fn with_direction(self, direction: i8) -> Self
+  pub fn solve_event_dir<T: Float, F: FnMut(T, &[T], &mut [T]), G: FnMut(T, &[T]) -> T, const S: usize>(tableau: &Tableau<S>, f: F, g: G, t0: T, t1: T, y: &mut [T], event_options: &EventOptions<'_, T>, work: &mut [T]) -> Result<Event<T>, Error<T>>
+summary: first accepted crossing in the requested integration direction
+fixture: ../data/event_dir.tsv solve_event_dir dopri5
+formula: "1: ga < 0 <= gb; -1: ga > 0 >= gb; 0: solve_event; shared Hermite bisection"
+range_note: "direction -1, 0 or 1 checked first; remaining inputs and workspace as solve_event"
+citations:
+  - source: published cubic Hermite interpolation
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "Given generated exact references, when replay_f64 and replay_f32 run, then all rows meet k*(atol+rtol*abs(o))*scale."
+    test: tests/event_dir.rs
+  - route: X
+    what: "Given scipy directed terminal events, when replay runs, then route X agrees within 100 oracle bounds."
+    test: tests/event_dir.rs
+  - route: P
+    what: "Given direction zero, when direction_zero_matches_original runs, then time, state and stats match solve_event bit for bit; absent directed crossings return the final state."
+    test: tests/event_dir.rs
+types: [f32, f64]

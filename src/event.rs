@@ -39,6 +39,34 @@ use crate::outcome::{Accepted, Event};
 use crate::solve::{solve_with, work_len};
 use crate::tableau::Tableau;
 
+/// Solver options and the permitted event crossing direction.
+#[non_exhaustive]
+#[derive(Debug, Clone, Copy)]
+pub struct EventOptions<'a, T> {
+    /// Integration tolerances and step limits.
+    pub solve: &'a Options<T>,
+    /// Crossing direction in integration order: -1 falling, 0 any, 1 rising.
+    pub direction: i8,
+}
+
+impl<'a, T> EventOptions<'a, T> {
+    /// Uses the solver options and accepts crossings in either direction.
+    #[must_use]
+    pub const fn new(solve: &'a Options<T>) -> Self {
+        Self {
+            solve,
+            direction: 0,
+        }
+    }
+
+    /// Selects a crossing direction, validated when solving.
+    #[must_use]
+    pub const fn with_direction(mut self, direction: i8) -> Self {
+        self.direction = direction;
+        self
+    }
+}
+
 /// The most bisection steps on one accepted step.
 ///
 /// The search also stops when the two times are adjacent floating-point values.
@@ -158,7 +186,7 @@ where
 pub fn solve_event<T, F, G, const S: usize>(
     tableau: &Tableau<S>,
     f: F,
-    mut g: G,
+    g: G,
     t0: T,
     t1: T,
     y: &mut [T],
@@ -170,6 +198,56 @@ where
     F: FnMut(T, &[T], &mut [T]),
     G: FnMut(T, &[T]) -> T,
 {
+    solve_event_dir(tableau, f, g, t0, t1, y, &EventOptions::new(options), work)
+}
+
+/// Integrates until the first crossing in the requested direction.
+///
+/// [`EventOptions::direction`] `1` requires `ga < 0 <= gb`, `-1` requires `ga > 0 >= gb`,
+/// and `0` uses [`solve_event`] behavior. Direction follows the order of
+/// integration, including backward runs. A zero at the start does not count.
+/// State, bisection and workspace requirements are those of [`solve_event`].
+///
+/// # Errors
+///
+/// An invalid direction returns [`Error::InvalidInput`] with name `"direction"`
+/// before any other input check or callback. Other errors follow [`solve_event`].
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_ode::{BS23, Options, work_len};
+/// use ricemath_ode::event::{EventOptions, solve_event_dir};
+/// let mut y = [1.0_f64];
+/// let mut work = [0.0; work_len(4, 1) + 1];
+/// let result = solve_event_dir(&BS23, |_, y, dy| dy[0] = -y[0],
+///     |_, y| y[0] - 0.5, 0.0, 2.0, &mut y,
+///     &EventOptions::new(&Options::default()).with_direction(-1), &mut work).unwrap();
+/// assert!(result.found);
+/// ```
+pub fn solve_event_dir<T, F, G, const S: usize>(
+    tableau: &Tableau<S>,
+    f: F,
+    mut g: G,
+    t0: T,
+    t1: T,
+    y: &mut [T],
+    event_options: &EventOptions<'_, T>,
+    work: &mut [T],
+) -> Result<Event<T>, Error<T>>
+where
+    T: Float,
+    F: FnMut(T, &[T], &mut [T]),
+    G: FnMut(T, &[T]) -> T,
+{
+    let direction = event_options.direction;
+    if !(-1..=1).contains(&direction) {
+        return Err(Error::InvalidInput {
+            name: "direction",
+            reason: "must be -1, 0 or 1",
+        });
+    }
+    let options = event_options.solve;
     check_finite("t0", t0)?;
     check_finite("t1", t1)?;
     check_state(y)?;
@@ -184,7 +262,16 @@ where
         let at_end = g(step.t1, step.y1);
         let at_start = previous;
         previous = at_end;
-        found_at = event_in_step(step, &mut g, at_start, at_end, buffer);
+        let crossing = match direction {
+            1 => at_start < T::ZERO && at_end >= T::ZERO,
+            -1 => at_start > T::ZERO && at_end <= T::ZERO,
+            _ => true,
+        };
+        found_at = if crossing {
+            event_in_step(step, &mut g, at_start, at_end, buffer)
+        } else {
+            None
+        };
         found_at.is_some()
     })?;
     if let Some(t_hit) = found_at {
