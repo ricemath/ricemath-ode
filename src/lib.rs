@@ -1,21 +1,18 @@
 //! Ordinary differential equation solvers for `f32` and `f64`.
 //!
 //! Initial value problems `y' = f(t, y)`, `y(t0) = y0`, for a state `y` of `n` values:
-//! embedded explicit Runge-Kutta pairs with an adaptive step size (the Bogacki-Shampine 3(2)
-//! pair [`BS23`] now; the Dormand-Prince 5(4), Fehlberg 4(5) and Cash-Karp 5(4) pairs by the
-//! rows of `PLAN.md`), one step of any tableau ([`step`](fn@step)), the start step rule and the error
-//! norm ([`initial_step`], [`error_norm`]), and the cubic Hermite form of an accepted step
-//! ([`hermite`](fn@hermite)). The rows of `PLAN.md` add fixed-step RK4, dense output, event location, an
-//! LU solve and a Rosenbrock 2(3) method for stiff problems.
+//! embedded explicit Runge-Kutta pairs with adaptive steps ([`BS23`], [`DOPRI5`], [`RKF45`],
+//! [`CASH_KARP`]), one [`step`](fn@step) of any tableau, the start step rule and error norm
+//! ([`initial_step`], [`error_norm`]), and the cubic [`hermite`](fn@hermite) form.
+//! Fixed steps use [`solve_fixed`] and [`RK4`]; [`solve_dense`] samples accepted steps and
+//! [`solve_event`] locates events. Stiff problems use [`rosenbrock23`](fn@rosenbrock23),
+//! [`rosenbrock23_step`] and [`rosenbrock23_work_len`], with [`lu_factor`] and [`lu_solve`].
 //!
 //! The caller gives the right-hand side as a closure `f(t, y, dy)` that writes `f(t, y)` into
 //! `dy`, and the work memory as a slice ([`work_len`]). The crate allocates nothing. It is
 //! `no_std` without the default feature `std`. All transcendental math goes through `libm`,
 //! so results are the same bits on every platform. The crate is unit-neutral: `t` and `y` are
 //! in the units of the caller.
-//!
-//! This crate is at its start: `PLAN.md` in the repository lists the rows that build it. The
-//! modules of the rows hold the description of what a row writes.
 //!
 //! ```
 //! use ricemath_ode::{
@@ -70,10 +67,17 @@ pub use options::Options;
 pub use outcome::{Accepted, Event, Stats};
 pub use tableau::{BS23, Tableau};
 
-// Root-level re-exports of the functions. A function row adds nothing here: the report row of
-// release 0.1 adds the re-exports of the items that the other rows wrote.
+// Root-level solver, tableau and linear algebra exports.
+pub use cash_karp::CASH_KARP;
 pub use control::{error_norm, initial_step};
+pub use dense::solve_dense;
+pub use dopri5::DOPRI5;
+pub use event::solve_event;
+pub use fixed::{RK4, solve_fixed};
 pub use hermite::hermite;
+pub use linalg::{lu_factor, lu_solve};
+pub use rkf45::RKF45;
+pub use rosenbrock23::{rosenbrock23, rosenbrock23_step, rosenbrock23_work_len};
 pub use solve::{solve, solve_with, work_len};
 pub use step::step;
 
