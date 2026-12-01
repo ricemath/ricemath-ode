@@ -1,0 +1,27 @@
+# Spec of public items; checked by tools/check_specs.py.
+name: step
+module: step
+status: implemented
+row: seed
+items: [step]
+signatures: |
+  pub fn step<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(tableau: &Tableau<S>, f: &mut F, t: T, h: T, y: &[T], k: &mut [T], y_new: &mut [T], err: &mut [T]) -> Result<(), Error<T>>
+summary: "one step of an explicit tableau with its error estimate"
+fixture: cases.tsv step bs23
+formula: "Y_i = y + h sum_{j<i} a_ij k_j, k_i = f(t + c_i h, Y_i); y_new = y + h sum b_j k_j; err = h sum e_j k_j"
+range_note: "t and h finite (InvalidInput t, h); y not empty; k at least S n, y_new and err at least n values"
+citations:
+  - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I: Nonstiff Problems (book; the plan row NUM-4 names the Hairer codes; not on this machine)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 70 digits of the step with the exact rational coefficients (route S: the stage vector as a fixed point, agreement 1e-40); the generator checks every order condition of the tableau exactly; bound k * eps * (|y| + |h| sum |w_j k_j|), k from a float mirror"
+    test: tests/step.rs
+  - route: X
+    what: "none (single step)"
+    test: tests/step.rs
+  - route: P
+    what: "local error order of BS23; the input errors"
+    test: tests/step.rs
+types: [f32, f64]

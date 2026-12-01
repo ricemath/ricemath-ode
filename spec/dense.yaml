@@ -1,0 +1,30 @@
+# Spec of public items; checked by tools/check_specs.py.
+name: dense
+module: dense
+status: planned
+row: HERMITE-DENSE-OUTPUT
+items: [solve_dense]
+signatures: |
+  pub fn solve_dense<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(tableau: &Tableau<S>, f: F, t0: T, y: &mut [T], t_out: &[T], y_out: &mut [T], options: &Options<T>, work: &mut [T]) -> Result<Stats, Error<T>>
+summary: "the solution at the output times from the cubic Hermite form of each accepted step"
+fixture: cases.tsv solve_dense bs23
+formula: "y_out[j] = hermite(step that holds t_out[j], t_out[j])"
+range_note: "t0 finite; y; t_out not empty, finite, monotone in one direction from t0 (InvalidInput t_out); y_out at least n len(t_out); options; work"
+citations:
+  - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I: Nonstiff Problems (book; the plan row NUM-4 names the Hairer codes; not on this machine)"
+    locator: "missing"
+    read: none
+  - source: "scipy (BSD-3-Clause), scipy 1.18.1, scipy.integrate.solve_ivp"
+    locator: "route X values only (called, source not read)"
+    read: none
+validation:
+  - route: O
+    what: "the exact solution at each output time of the test problem (closed form in mpmath at 70 digits; route S mpmath.odefun for the small problems); bound k * (atol + rtol |o|), k = 4 times the error of a float mirror of the driver, at least 1"
+    test: tests/dense.rs
+  - route: X
+    what: "scipy.integrate.solve_ivp with t_eval at the output times"
+    test: tests/dense.rs
+  - route: P
+    what: "an output time at t0 gives y0 exactly; the last output equals the end state of solve"
+    test: tests/dense.rs
+types: [f32, f64]

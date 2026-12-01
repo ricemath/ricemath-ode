@@ -1,0 +1,31 @@
+# Spec of public items; checked by tools/check_specs.py.
+name: fixed
+module: fixed
+status: planned
+row: FIXED-STEP-RK4
+items: [RK4, solve_fixed]
+signatures: |
+  pub const RK4: Tableau<4>
+  pub fn solve_fixed<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(tableau: &Tableau<S>, f: F, t0: T, t1: T, steps: u32, y: &mut [T], work: &mut [T]) -> Result<Stats, Error<T>>
+summary: "the classical RK4 tableau and a fixed-step solve with any tableau"
+fixture: cases.tsv solve_fixed rk4
+formula: "h = (t1 - t0) / steps; t_i = t0 + i h; y_{i+1} = y_i + h sum b_j k_j"
+range_note: "t0, t1 finite; steps >= 1 (InvalidInput steps); y; work at least (S + 2) n"
+citations:
+  - source: "Kutta, W., Beitrag zur naeherungsweisen Integration totaler Differentialgleichungen, Zeitschrift fuer Mathematik und Physik (1901)"
+    locator: "missing"
+    read: none
+  - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I: Nonstiff Problems (book; the plan row NUM-4 names the Hairer codes; not on this machine)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 70 digits of the same steps with the exact coefficients; bound k * eps * (accumulated |y| + |h| sum |b_j k_j|), k from a float mirror"
+    test: tests/fixed.rs
+  - route: X
+    what: "none (the x column is empty: no package gives this fixed-step sum)"
+    test: tests/fixed.rs
+  - route: P
+    what: "the global error of RK4 falls as h^4 on y' = -y; steps and evaluations of Stats"
+    test: tests/fixed.rs
+types: [f32, f64]

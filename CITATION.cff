@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "ricemath-ode"
+version: 0.0.0
+license: "MIT OR Apache-2.0"
+authors:
+  - family-names: "Rice"
+    given-names: "Kevin J."
+abstract: "Ordinary differential equation solvers for f32 and f64: embedded explicit Runge-Kutta pairs with adaptive steps, fixed-step RK4, dense output, event location and a Rosenbrock 2(3) method for stiff problems; no allocation, no_std."

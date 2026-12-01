@@ -1,0 +1,10 @@
+# ricemath lint standard v1: tools/lint/clippy.toml of a crate (plan file 29, section 1.3); .cargo/config.toml sets
+# CLIPPY_CONF_DIR to tools/lint. No msrv line: clippy reads rust-version from Cargo.toml.
+cognitive-complexity-threshold = 20
+too-many-lines-threshold = 80
+too-many-arguments-threshold = 8
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true
+allow-print-in-tests = true
