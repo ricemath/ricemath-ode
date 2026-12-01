@@ -37,15 +37,7 @@ fn dopri5_solve<T: Float>(c: &Case) -> Result<Outcome<T>, Error<T>> {
     };
     let mut work = vec![T::ZERO; len];
     let f = |t: T, y: &[T], dy: &mut [T]| p.rhs(t, y, dy);
-    let stats = solve(
-        &DOPRI5,
-        f,
-        c.t0(),
-        c.t1(),
-        &mut y,
-        &c.options(),
-        &mut work,
-    )?;
+    let stats = solve(&DOPRI5, f, c.t0(), c.t1(), &mut y, &c.options(), &mut work)?;
     assert_eq!(stats.steps, stats.accepted + stats.rejected);
     Ok(Outcome {
         values: y,
@@ -83,7 +75,7 @@ fn tableau_consistency() {
     assert_eq!(DOPRI5.order, 5);
     assert_eq!(DOPRI5.error_order, 4);
     assert_eq!(DOPRI5.step_order(), 4);
-    assert!(DOPRI5.fsal);
+    const { assert!(DOPRI5.fsal) };
     for (i, (row, c)) in DOPRI5.a.iter().zip(DOPRI5.c).enumerate() {
         assert!((row.iter().sum::<f64>() - c).abs() <= 1e-15);
         assert!(row.iter().skip(i).all(|a| a.abs() <= f64::EPSILON));
