@@ -33,7 +33,7 @@ fn event<T: Float>(problem: &str, _: T, y: &[T]) -> T {
 fn replay<T: Float, const S: usize>(text: &str, tableau: &Tableau<S>, method: &str) -> usize {
     let mut count = 0;
     for line in text.lines().filter(|l| l.starts_with("solve_event_dir\t")) {
-        let c: Vec<_> = line.split("\t").collect();
+        let c: Vec<_> = line.split('\t').collect();
         if c[1] != method {
             continue;
         }
@@ -139,4 +139,26 @@ fn direction_zero_matches_original() {
         assert_eq!(a.stats, b.stats);
         assert!(y.iter().zip(z).all(|(a, b)| a.to_bits() == b.to_bits()));
     }
+}
+
+#[test]
+fn invalid_direction_is_checked_before_inputs_and_callbacks() {
+    let result = solve_event_dir(
+        &BS23,
+        |_: f64, _, _| panic!("invalid direction must not call f"),
+        |_, _| panic!("invalid direction must not call g"),
+        2,
+        f64::NAN,
+        f64::NAN,
+        &mut [],
+        &Options::default(),
+        &mut [],
+    );
+    assert!(matches!(
+        result,
+        Err(Error::InvalidInput {
+            name: "direction",
+            ..
+        })
+    ));
 }

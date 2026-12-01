@@ -4,3 +4,5 @@ Generate independent event reference data, prove tests fail first, then check bo
 Run the project gate and record results; do not change protected shared files or publish.
 Existing event bisection can be shared; CodeGraph index has zero files, so direct checkout reads are needed. New fixtures stay outside protected tests/fixtures.
 Fail-first compilation confirms solve_event_dir is absent on the base. Added shared directed event path, independent generator and replay tests; checking generated references and lint requirements next.
+All focused tests pass (316 rows per float type plus bitwise compatibility). Required nine-argument API hits the existing eight-argument clippy limit; no lint exception or protected config was changed. Checking no_std and other diagnostics before documenting owner decision.
+Focused std and no_std suites pass. Gate run requested; remaining blocker is required API versus lint standard. Preparing the concrete owner question without modifying protected lint files.
