@@ -117,10 +117,7 @@ fn fixed_stats() {
 #[test]
 fn zero_steps() {
     let e = solve_fixed(&RK4, |_, _, _| {}, 0.0_f64, 1.0, 0, &mut [], &mut []);
-    assert!(matches!(
-        e,
-        Err(Error::InvalidInput { name: "steps", .. })
-    ));
+    assert!(matches!(e, Err(Error::InvalidInput { name: "steps", .. })));
 }
 
 /// Given equal endpoints, when five steps run, then the state stays unchanged.

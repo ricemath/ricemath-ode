@@ -1,7 +1,7 @@
 # Spec of public items; checked by tools/check_specs.py.
 name: fixed
 module: fixed
-status: planned
+status: implemented
 row: FIXED-STEP-RK4
 items: [RK4, solve_fixed]
 signatures: |
