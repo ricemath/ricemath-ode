@@ -1,10 +1,6 @@
-"""Write tests/data/fd_jacobian.tsv and fd_jacobian_f32.tsv (forward-difference Jacobian rows).
+"""Write tests/data/fd_jacobian.tsv and _f32.tsv; run: python -I tools/oracle/gen_fd_jacobian.py --date D.
 
-Run from the repository root with the oracle Python (mpmath, numpy, scipy):
-    nice -n 10 python -I tools/oracle/gen_fd_jacobian.py --date YYYY-MM-DD
-Route O: mpmath.diff of the right-hand side at 70 digits. Route X: scipy.optimize.approx_fprime.
-Bound: |d - o| <= k sqrt(eps) max(1, |o|, scale), k a power of two >= 4 times the error of a
-numpy float mirror, at least 4.
+Route O: mpmath.diff at 70 digits. Route X: scipy approx_fprime. Bound: see the file header.
 """
 
 from __future__ import annotations
