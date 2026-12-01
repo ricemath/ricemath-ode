@@ -1,9 +1,9 @@
 //! Dense output: the solution at the caller's output times, from the cubic Hermite form of each accepted step.
 //!
-//! Status: planned. Row `HERMITE-DENSE-OUTPUT` writes this module and its test file `tests/dense.rs`, and
-//! sets `status: implemented` in `spec/dense.yaml`. Nothing else is in this file yet.
+//! Row `HERMITE-DENSE-OUTPUT`; replay and property tests are in `tests/dense.rs`,
+//! and the method specification is in `spec/dense.yaml`.
 //!
-//! Items to write (keep each signature exactly; the spec file holds the formula, the input
+//! Public signature (the spec file holds the formula, the input
 //! rules, the citations and the routes):
 //!
 //! ```text
@@ -27,3 +27,96 @@
 //! the fixture bounds were measured with a float mirror of exactly this method. Fixture rows:
 //! `solve_dense` with methods `bs23` and `dopri5` (`extra` = the output time; the times of a
 //! group are all its rows).
+
+use crate::error::{Error, check_finite, check_len, check_state, invalid};
+use crate::float::Float;
+use crate::hermite::hermite;
+use crate::options::Options;
+use crate::outcome::{Accepted, Stats};
+use crate::solve::solve_with;
+use crate::tableau::Tableau;
+
+/// Samples an adaptive solve using the cubic Hermite form of each accepted step.
+///
+/// `y` starts at `t0` and ends at the last output time. `t_out` must be nonempty,
+/// finite and monotone in one direction from `t0`; repeated times are permitted.
+/// `y_out` holds at least `y.len() * t_out.len()` values, grouped by output time.
+/// Leading times equal to `t0` receive the initial state exactly. If all times
+/// equal `t0`, no steps are taken. Otherwise [`solve_with`] supplies accepted
+/// steps and [`hermite`] fills each pending output within that step. This cubic
+/// form has local error `O(h^4)`, including when used with a fifth-order pair.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] for nonfinite `t0`, empty or nonfinite `y`, invalid
+/// `t_out`, or short `y_out`, checked in that order. For a nonzero interval,
+/// tableau, options and work checks and integration errors are as in [`solve_with`].
+/// `work` needs [`crate::solve::work_len`]`(S, y.len())` entries.
+///
+/// # Example
+///
+/// ```
+/// use ricemath_ode::{BS23, Options, work_len};
+/// use ricemath_ode::dense::solve_dense;
+/// let mut y = [1.0_f64];
+/// let mut out = [0.0; 3];
+/// let mut work = [0.0; work_len(4, 1)];
+/// solve_dense(&BS23, |_, y, dy| dy[0] = -y[0], 0.0, &mut y,
+///     &[0.0, 0.5, 1.0], &mut out, &Options::default(), &mut work).unwrap();
+/// assert_eq!(out[0].to_bits(), 1.0_f64.to_bits());
+/// assert_eq!(out[2].to_bits(), y[0].to_bits());
+/// ```
+pub fn solve_dense<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
+    tableau: &Tableau<S>,
+    f: F,
+    t0: T,
+    y: &mut [T],
+    t_out: &[T],
+    y_out: &mut [T],
+    options: &Options<T>,
+    work: &mut [T],
+) -> Result<Stats, Error<T>> {
+    check_finite("t0", t0)?;
+    check_state(y)?;
+    let Some(&t_last) = t_out.last() else {
+        return Err(invalid("t_out", "must not be empty"));
+    };
+    let mut previous = t0;
+    for &t in t_out {
+        if !t.is_finite() || (t_last >= t0 && t < previous) || (t_last <= t0 && t > previous) {
+            return Err(invalid("t_out", "must be finite and monotone from t0"));
+        }
+        previous = t;
+    }
+    let n = y.len();
+    check_len("y_out", y_out, n.saturating_mul(t_out.len()))?;
+    let mut pending = t_out.iter().zip(y_out.chunks_exact_mut(n)).peekable();
+    while pending.peek().is_some_and(|(t, _)| **t == t0) {
+        if let Some((_, out)) = pending.next() {
+            out.copy_from_slice(y);
+        }
+    }
+    if t_last == t0 {
+        return Ok(Stats::default());
+    }
+    solve_with(
+        tableau,
+        f,
+        t0,
+        t_last,
+        y,
+        options,
+        work,
+        |s: &Accepted<'_, T>| {
+            while pending
+                .peek()
+                .is_some_and(|(t, _)| (**t - s.t1) * (s.t1 - s.t0) <= T::ZERO)
+            {
+                if let Some((&t, out)) = pending.next() {
+                    hermite(s, t, out);
+                }
+            }
+            false
+        },
+    )
+}
