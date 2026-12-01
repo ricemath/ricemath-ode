@@ -18,6 +18,14 @@
 //! modules of the rows hold the description of what a row writes.
 //!
 //! ```
+//! use ricemath_ode::{
+//!     DOPRI5, RKF45, CASH_KARP, RK4, BS23, solve, solve_fixed, solve_dense,
+//!     solve_event, lu_factor, lu_solve, rosenbrock23, rosenbrock23_step,
+//!     rosenbrock23_work_len,
+//! };
+//! ```
+//!
+//! ```
 //! use ricemath_ode::{BS23, Options, solve, work_len};
 //! // The harmonic oscillator y0' = y1, y1' = -y0 from (1, 0) over one period.
 //! let f = |_t: f64, y: &[f64], dy: &mut [f64]| {
