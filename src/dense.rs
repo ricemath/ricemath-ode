@@ -1,9 +1,9 @@
 //! Dense output: the solution at the caller's output times, from the cubic Hermite form of each accepted step.
 //!
-//! Status: planned. Row `HERMITE-DENSE-OUTPUT` writes this module and its test file `tests/dense.rs`, and
-//! sets `status: implemented` in `spec/dense.yaml`. Nothing else is in this file yet.
+//! Row `HERMITE-DENSE-OUTPUT`; replay and property tests are in `tests/dense.rs`,
+//! and the method specification is in `spec/dense.yaml`.
 //!
-//! Items to write (keep each signature exactly; the spec file holds the formula, the input
+//! Public signature (the spec file holds the formula, the input
 //! rules, the citations and the routes):
 //!
 //! ```text
