@@ -100,11 +100,21 @@ fn guide_rust_blocks_match_tests() {
             continue;
         }
         let page = std::fs::read_to_string(&path).unwrap();
-        let stem = path.file_stem().unwrap().to_str().unwrap().replace('-', "_");
+        let stem = path
+            .file_stem()
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .replace('-', "_");
         for (number, block) in page.split("```rust\n").skip(1).enumerate() {
             let name = format!("fn {stem}_block_{}() {{\n", number + 1);
-            let test = source.split_once(&name).expect("named example test").1
-                .split("\n}").next().unwrap();
+            let test = source
+                .split_once(&name)
+                .expect("named example test")
+                .1
+                .split("\n}")
+                .next()
+                .unwrap();
             let body = block.split("```").next().unwrap();
             let mut indented = String::new();
             for line in body.lines() {
@@ -112,7 +122,12 @@ fn guide_rust_blocks_match_tests() {
                 indented.push_str(line);
                 indented.push('\n');
             }
-            assert_eq!(test.trim_end(), indented.trim_end(), "{} example differs from its test", path.display());
+            assert_eq!(
+                test.trim_end(),
+                indented.trim_end(),
+                "{} example differs from its test",
+                path.display()
+            );
         }
     }
 }
@@ -225,7 +240,11 @@ fn readme_and_guide_links_resolve() {
             let target = link.split(')').next().unwrap();
             let path = target.split('#').next().unwrap();
             let resolved = page.parent().unwrap().join(path);
-            assert!(resolved.exists(), "{}: broken link {target}", page.display());
+            assert!(
+                resolved.exists(),
+                "{}: broken link {target}",
+                page.display()
+            );
             assert!(
                 resolved.canonicalize().unwrap().starts_with(root),
                 "{}: link leaves repository: {target}",
@@ -241,15 +260,99 @@ fn guide_index_covers_readme_task_groups_and_questions() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let index = std::fs::read_to_string(root.join("docs/guide/index.md")).unwrap();
     let readme = include_str!("../README.md");
-    let groups = readme.split_once("## What you can compute").unwrap().1
-        .split("## Install").next().unwrap();
+    let groups = readme
+        .split_once("## What you can compute")
+        .unwrap()
+        .1
+        .split("## Install")
+        .next()
+        .unwrap();
     for link in groups.split("](docs/guide/").skip(1) {
         let page = link.split(')').next().unwrap();
-        assert!(root.join("docs/guide").join(page).is_file(), "missing {page}");
+        assert!(
+            root.join("docs/guide").join(page).is_file(),
+            "missing {page}"
+        );
         assert!(index.contains(&format!("]({page})")), "index misses {page}");
     }
     assert!(index.contains("## Which function do I need?"));
-    for term in ["initial value", "RK4", "dense output", "threshold", "stiff", "Ax = b", "tolerance"] {
+    for term in [
+        "initial value",
+        "RK4",
+        "dense output",
+        "threshold",
+        "stiff",
+        "Ax = b",
+        "tolerance",
+    ] {
         assert!(index.contains(term), "question map misses {term}");
     }
+}
+
+/// Given the guide inputs, when its example runs, then its documented checks hold.
+#[test]
+fn solve_stiff_odes_with_rosenbrock23_block_1() {
+    use ricemath_ode::{Options, rosenbrock23, rosenbrock23_work_len};
+    let mut y = [1.0_f64, 1.0]; // Dimensionless state and time.
+    let mut work = [0.0; rosenbrock23_work_len(2)];
+    let mut pivots = [0; 2];
+    let stats = rosenbrock23(
+        |_, y, dy| {
+            dy[0] = -y[0];
+            dy[1] = -1001.0 * y[1];
+        },
+        |_, _, dfdy, dfdt| {
+            dfdy.copy_from_slice(&[-1.0, 0.0, 0.0, -1001.0]);
+            dfdt.fill(0.0); // Partial time derivative at fixed state.
+        },
+        0.0,
+        1.0,
+        &mut y,
+        &Options::default(),
+        &mut work,
+        &mut pivots,
+    )
+    .unwrap();
+    println!("final state = {y:?}, Jacobian calls = {}", stats.jacobians);
+    assert!(y.iter().all(|value| value.is_finite() && value.abs() < 1.0));
+    assert!(stats.accepted > 0);
+    assert_eq!(stats.steps, stats.accepted + stats.rejected);
+}
+
+/// Given the guide inputs, when its example runs, then its documented checks hold.
+#[test]
+fn solve_linear_systems_with_lu_block_1() {
+    use ricemath_ode::{lu_factor, lu_solve};
+    let mut a = [0.0_f64, 1.0, 2.0, 3.0]; // Rows [0, 1] and [2, 3].
+    let mut pivots = [0; 2];
+    let mut b = [1.0, 5.0];
+    lu_factor(&mut a, 2, &mut pivots).unwrap();
+    lu_solve(&a, 2, &pivots, &mut b).unwrap();
+    println!("solution x = {b:?}");
+    assert_eq!(pivots, [1, 1]);
+    assert!(b.iter().all(|x| (*x - 1.0).abs() < 1e-14));
+}
+
+/// Given the guide inputs, when its example runs, then its documented checks hold.
+#[test]
+fn control_ode_error_and_step_size_block_1() {
+    use ricemath_ode::{DOPRI5, Options, error_norm, initial_step};
+    let options = Options::default();
+    let norm = error_norm(&[1e-6_f64], &[1.0], &[0.5], options.atol, options.rtol);
+    assert!((norm - 1e-6 / 1.001e-3).abs() < 1e-18);
+    let mut f = |_: f64, y: &[f64], dy: &mut [f64]| dy[0] = -y[0];
+    let mut work = [0.0; 2];
+    let h = initial_step(
+        &mut f,
+        0.0,
+        5.0,
+        &[1.0],
+        &[-1.0], // f(0, y0), not the error estimate.
+        DOPRI5.step_order(),
+        &options,
+        &mut work,
+    )
+    .unwrap();
+    println!("scaled error = {norm}, first step magnitude = {h}");
+    assert!(h > 0.0 && h <= 5.0);
 }
