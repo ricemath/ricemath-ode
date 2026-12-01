@@ -1,4 +1,3 @@
-# Spec of public items; checked by tools/check_specs.py.
 name: band_lu
 module: linalg
 status: implemented

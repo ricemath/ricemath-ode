@@ -206,7 +206,7 @@ fn band_shape<T: Float>(
     if n == 0 {
         return Err(invalid("n", "must be positive"));
     }
-    // A saturated length is longer than any slice of floats, so this also rejects overflow.
+    // No slice is as long as a saturated length, so this also rejects overflow.
     let size = band_len(n, kl, ku);
     check_len("ab", ab, size)?;
     Ok((size, size / n))
@@ -286,7 +286,7 @@ pub fn band_lu_factor<T: Float>(
 
 /// Solves `A x = b` using the factors and swaps produced by [`band_lu_factor`].
 ///
-/// The first `n` entries of `b` become `x`. Use the sizes and factors of a successful call.
+/// The first `n` entries of `b` become `x`; use the sizes and factors of a successful call.
 ///
 /// # Errors
 ///
@@ -330,13 +330,12 @@ pub fn band_lu_solve<T: Float>(
     for (j, (column, p)) in ab.chunks_exact(width).zip(pivots).enumerate() {
         b.swap(j, *p);
         let (done, rest) = b.split_at_mut(j + 1);
-        if let Some(x) = done.last() {
-            for (value, l) in rest
-                .iter_mut()
-                .zip(column.iter().skip(diagonal + 1).take(kl))
-            {
-                *value = *value - *l * *x;
-            }
+        let x = done.last().copied().unwrap_or(T::ZERO);
+        for (value, l) in rest
+            .iter_mut()
+            .zip(column.iter().skip(diagonal + 1).take(kl))
+        {
+            *value = *value - *l * x;
         }
     }
     for i in (0..n).rev() {
@@ -345,13 +344,9 @@ pub fn band_lu_solve<T: Float>(
         if let (Some((value, after)), Some(own)) = (rest.split_first_mut(), columns.next()) {
             let mut s = *value;
             for (shift, (column, x)) in (1..=diagonal).zip(columns.zip(after)) {
-                if let Some(u) = column.get(diagonal - shift) {
-                    s = s - *u * *x;
-                }
+                s = column.get(diagonal - shift).map_or(s, |u| s - *u * *x);
             }
-            if let Some(d) = own.get(diagonal) {
-                *value = s / *d;
-            }
+            *value = own.get(diagonal).map_or(s, |d| s / *d);
         }
     }
     Ok(())

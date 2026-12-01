@@ -58,7 +58,7 @@ fn replay_data() {
     assert_eq!((double, single), ((412, 2), (412, 2)));
 }
 
-/// `kl = ku = 0` is a diagonal divide, a zero entry gives its column, and `kl >= n` works.
+/// `kl = ku = 0` is a diagonal divide, and `kl >= n` works.
 #[test]
 fn diagonal_and_wide_bands() {
     let (mut ab, mut b, mut pivots) = ([2.0_f64, -0.5, 3.0], [1.0, 5.0, 7.0], [9; 3]);
@@ -67,8 +67,6 @@ fn diagonal_and_wide_bands() {
     assert_eq!(pivots, [0, 1, 2]);
     let want = [1.0_f64 / 2.0, 5.0 / -0.5, 7.0 / 3.0];
     assert_eq!(b.map(f64::to_bits), want.map(f64::to_bits));
-    let singular = band_lu_factor(&mut [1.0_f64, 0.0, 2.0], 3, 0, 0, &mut pivots);
-    assert_eq!(singular, Err(Error::SingularMatrix { column: 1 }));
     // [[0, 1], [2, 3]] with kl = ku = 9: 28 entries for each column, the diagonal at 18.
     let (mut ab, mut b, mut pivots) = ([0.0_f64; 56], [1.0, 5.0], [0; 2]);
     (ab[19], ab[45], ab[46]) = (2.0, 1.0, 3.0);

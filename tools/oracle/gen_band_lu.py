@@ -1,8 +1,4 @@
-"""Write the oracle data tests/data/band_lu*.tsv: python -I <this file> --date YYYY-MM-DD.
-
-Route O is formulas.lu_solve (mpmath); route X is scipy.linalg.solve_banded; the float mirror is
-mirror.py's dense LU (the banded arithmetic plus operations on zeros).
-"""
+"""Write the oracle data tests/data/band_lu*.tsv: python -I <this file> --date YYYY-MM-DD."""
 
 from __future__ import annotations
 
@@ -63,7 +59,7 @@ def case_rows(case: tuple, dtype: type) -> list[str]:
     a, b = a.astype(dtype), b.astype(dtype)
     head = ["band_lu_solve", "-", name, *map(str, band),
             ",".join(map(repr, a.ravel().tolist())), ",".join(map(repr, b.tolist()))]
-    try:
+    try:  # The float mirror: dense LU, the banded arithmetic plus operations on zeros.
         got = mi.Mirror(dtype).lu_solve([list(row) for row in a], list(b))
     except ZeroDivisionError as err:
         return ["\t".join([*head, str(err).split()[-1], "SingularMatrix", "-", "-"])]
@@ -85,14 +81,13 @@ def main() -> None:
     """Write the two data files."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--date", required=True)
-    date = parser.parse_args().date
+    stamp = (f"python {platform.python_version()}; mpmath {mp.__version__}; numpy "
+             f"{np.__version__}; scipy {scipy.__version__}; date {parser.parse_args().date}")
     data = pathlib.Path(__file__).resolve().parents[2] / "tests" / "data"
     data.mkdir(exist_ok=True)
     for file, dtype in (("band_lu.tsv", np.float64), ("band_lu_f32.tsv", np.float32)):
         lines = [
-            f"# generator: tools/oracle/gen_band_lu.py 1.0; python {platform.python_version()}; "
-            f"mpmath {mp.__version__}; numpy {np.__version__}; scipy {scipy.__version__}; "
-            f"date {date}",
+            f"# generator: tools/oracle/gen_band_lu.py 1.0; {stamp}",
             f"# route O: mpmath lu_solve of the dense matrix at {fo.DPS} digits; route X: "
             f"scipy.linalg.solve_banded, checked by the generator; type {dtype.__name__}",
             "# bound: |x - o| <= k eps (|A^-1| (|A| |x| + |b|))_i; k: the power of two "
@@ -102,7 +97,6 @@ def main() -> None:
         for case in cases():
             lines += case_rows(case, dtype)
         (data / file).write_text("\n".join(lines) + "\n", encoding="utf-8")
-        print(f"{file}: {len(lines) - 4} rows")
 
 
 if __name__ == "__main__":
