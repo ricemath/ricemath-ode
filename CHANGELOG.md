@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- C library `capi/` (static, shared and no_std static library, generated header `capi/include/ricemath_ode.h`, error details, every solver in f64 and f32 with C callbacks, not published).
+
 ## 0.1.0 (not yet published)
 
 - Allocation-free solvers for `f32` and `f64`, with `no_std` support, `libm` as the only dependency,

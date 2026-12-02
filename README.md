@@ -113,6 +113,12 @@ Route X supplies 1,672 scipy/numpy comparisons; adaptive scipy values are coarse
 Route P checks properties and input errors, including 396 mirror step-count rows; these counts are fixture rows, not unique problems.
 The report's `worst` is the largest normalized route O error, not an absolute error or a global accuracy guarantee; each fixture supplies its own bound (design point D12).
 
+## C library
+
+The C library `capi/` gives every solver to C with C callbacks and the bits of the Rust result,
+for f64 and f32, also as a no_std static library. It uses `unsafe` only at the C boundary;
+the Rust crate has no unsafe code. It is not published; see [docs/c-api.md](docs/c-api.md).
+
 ## Citations and licence
 
 The method citations in [spec/](spec/) record `read: none`, with `locator: missing` for the papers and books:
