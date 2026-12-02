@@ -1,9 +1,7 @@
 //! Thin C layer over `ricemath-ode`, with no formulas of its own.
-//! Status is zero on success, otherwise kind + 256 * (argument position + 1),
-//! or just kind when no argument is named. Error payloads are not retained.
-//! Callers own every slice: pointers must be aligned, valid for their lengths,
-//! and writable outputs must not overlap any borrowed input. Null is rejected even
-//! for empty slices. No state or allocation; `no_std` without feature `std`.
+//! Status is zero, kind + 256 * (argument position + 1), or kind alone; no error record.
+//! Callers own every aligned slice; writable outputs must not overlap borrowed inputs.
+//! Null is rejected even for empty slices. No state or allocation; `no_std` without `std`.
 #![cfg_attr(not(feature = "std"), no_std)]
 use core::ffi::{c_char, c_void};
 use ricemath_ode::{Accepted, BS23, CASH_KARP, DOPRI5, Error, Float, Options, RK4, RKF45, Stats};
@@ -16,41 +14,31 @@ macro_rules! codes {
     ($($name:ident = $value:expr, $doc:literal;)*) => { $(#[doc = $doc] pub const $name: i32 = $value;)* };
 }
 codes! {
-    RM_ODE_OK = 0, "Success."; RM_ODE_INVALID_INPUT = 1, "Invalid input.";
-    RM_ODE_STEP_SIZE_TOO_SMALL = 2, "Step size below time resolution."; RM_ODE_TOO_MANY_STEPS = 3, "Step limit reached.";
-    RM_ODE_NON_FINITE_VALUE = 4, "Non-finite derivative."; RM_ODE_SINGULAR_MATRIX = 5, "Singular matrix.";
-    RM_ODE_NULL_POINTER = 6, "Null pointer or callback."; RM_ODE_PANIC = 7, "Caught Rust panic.";
-    RM_ODE_UNKNOWN_ERROR = 8, "Unrecognized core error variant."; RM_ODE_METHOD_BS23 = 0, "Bogacki-Shampine 3(2).";
-    RM_ODE_METHOD_DOPRI5 = 1, "Dormand-Prince 5(4)."; RM_ODE_METHOD_RKF45 = 2, "Fehlberg 4(5).";
+    RM_ODE_OK = 0, "Success."; RM_ODE_INVALID_INPUT = 1, "Invalid input."; RM_ODE_STEP_SIZE_TOO_SMALL = 2, "Step size below time resolution."; RM_ODE_TOO_MANY_STEPS = 3, "Step limit reached.";
+    RM_ODE_NON_FINITE_VALUE = 4, "Non-finite derivative."; RM_ODE_SINGULAR_MATRIX = 5, "Singular matrix."; RM_ODE_NULL_POINTER = 6, "Null pointer or callback."; RM_ODE_PANIC = 7, "Caught Rust panic.";
+    RM_ODE_UNKNOWN_ERROR = 8, "Unrecognized core error variant."; RM_ODE_METHOD_BS23 = 0, "Bogacki-Shampine 3(2)."; RM_ODE_METHOD_DOPRI5 = 1, "Dormand-Prince 5(4)."; RM_ODE_METHOD_RKF45 = 2, "Fehlberg 4(5).";
     RM_ODE_METHOD_CASH_KARP = 3, "Cash-Karp 5(4)."; RM_ODE_METHOD_RK4 = 4, "Classical Runge-Kutta 4.";
 }
 macro_rules! c_struct {
     ($doc:literal, $name:ident $(<$t:ident>)?, [$($derive:ident),*], {$($field:ident: $ty:ty => $help:literal),*}) => {
-        #[doc = $doc]
-        #[repr(C)]
-        #[derive(Clone, Copy, Debug, $($derive),*)]
+        #[doc = $doc] #[repr(C)] #[derive(Clone, Copy, Debug, $($derive),*)]
         pub struct $name $(<$t>)? { $(#[doc = $help] pub $field: $ty),* }
     };
 }
 c_struct!("C options with the core defaults.", RmOdeOptions<T>, [PartialEq], {
     rtol: T => "Relative tolerance.", atol: T => "Absolute tolerance.",
-    first_step: T => "Initial step magnitude; zero selects automatic estimation.",
-    max_step: T => "Maximum step magnitude.", max_steps: u32 => "Maximum attempted steps."
+    first_step: T => "Initial step magnitude; zero selects automatic estimation.", max_step: T => "Maximum step magnitude.", max_steps: u32 => "Maximum attempted steps."
 });
 c_struct!("Solver counters.", RmOdeStats, [PartialEq, Eq, Default], {
     steps: u32 => "Attempted steps.", accepted: u32 => "Accepted steps.",
-    rejected: u32 => "Rejected steps.", evaluations: u32 => "Right-hand-side calls.",
-    jacobians: u32 => "Jacobian calls."
+    rejected: u32 => "Rejected steps.", evaluations: u32 => "Right-hand-side calls.", jacobians: u32 => "Jacobian calls."
 });
 c_struct!("Event result.", RmOdeEvent<T>, [PartialEq], {
-    t: T => "Event time or integration endpoint.", found: i32 => "Nonzero when an event was found.",
-    stats: RmOdeStats => "Solver counters."
+    t: T => "Event time or integration endpoint.", found: i32 => "Nonzero when an event was found.", stats: RmOdeStats => "Solver counters."
 });
 c_struct!("Borrowed accepted step; each array has n entries.", RmOdeAccepted<T>, [], {
-    t0: T => "Start time.", t1: T => "End time.",
-    y0: *const T => "Initial state.", y1: *const T => "Final state.",
-    f0: *const T => "Initial derivative.", f1: *const T => "Final derivative.",
-    n: usize => "Array length."
+    t0: T => "Start time.", t1: T => "End time.", y0: *const T => "Initial state.", y1: *const T => "Final state.",
+    f0: *const T => "Initial derivative.", f1: *const T => "Final derivative.", n: usize => "Array length."
 });
 /// RHS callback: must not unwind or keep pointers. `ctx` passes unchanged and may be null.
 pub type RmOdeRhs<T> =
@@ -67,8 +55,7 @@ pub type RmOdeEventFn<T> =
 pub type RmOdeObserver<T> =
     Option<unsafe extern "C" fn(step: *const RmOdeAccepted<T>, ctx: *mut c_void) -> i32>;
 /// Converts core errors to status codes, mapping option fields and tableau names.
-#[must_use]
-#[rustfmt::skip]
+#[must_use] #[rustfmt::skip]
 pub fn error_code<T>(e: &Error<T>, inputs: &[&str]) -> i32 {
     match e {
         Error::InvalidInput { name, .. } => {
@@ -100,8 +87,7 @@ macro_rules! options_conversion {
 }
 options_conversion!(rtol, atol, first_step, max_step, max_steps);
 /// Copies core solver counters.
-#[must_use]
-#[rustfmt::skip]
+#[must_use] #[rustfmt::skip]
 pub fn stats_to(s: &Stats) -> RmOdeStats {
     RmOdeStats { steps: s.steps, accepted: s.accepted, rejected: s.rejected,
         evaluations: s.evaluations, jacobians: s.jacobians }
@@ -268,8 +254,7 @@ pub extern "C" fn rm_ode_error_kind_name(code: i32) -> *const c_char {
 #[rustfmt::skip]
 static VERSION: [u8; ricemath_ode::VERSION.len() + 1] = const {
     let mut bytes = [0; ricemath_ode::VERSION.len() + 1];
-    let mut source = ricemath_ode::VERSION.as_bytes();
-    let mut target: &mut [u8] = &mut bytes;
+    let (mut source, mut target): (_, &mut [u8]) = (ricemath_ode::VERSION.as_bytes(), &mut bytes);
     while let ([value, rest @ ..], [slot, tail @ ..]) = (source, target) {
         *slot = *value; source = rest; target = tail;
     }
@@ -294,8 +279,7 @@ mod tests {
     }
     macro_rules! precision_tests {
         ($module:ident, $t:ty, $default:ident, $validate:ident, $norm:ident, $hermite:ident, $os:expr, $oo:expr, $es:expr, $eo:expr, $as:expr, $ao:expr) => {
-            mod $module {
-                use super::*;
+            mod $module { use super::*;
                 #[test]
                 fn options_and_errors() {
                     let original = Options::<$t>::default(); let mut out = options_to(&original);
@@ -325,13 +309,11 @@ mod tests {
                         call!($hermite(&raw const step, t, &raw mut out, 1), 0);
                         assert_eq!(out.to_bits(), expected[0].to_bits());
                     }
-                    let saved = out.to_bits();
-                    call!($hermite(&raw const step, 0.0, &raw mut out, 0), 0);
+                    let saved = out.to_bits(); call!($hermite(&raw const step, 0.0, &raw mut out, 0), 0);
                     assert_eq!(out.to_bits(), saved);
                     call!($hermite(ptr::null(), 0.0, &raw mut out, 1), 262);
                     call!($hermite(&raw const step, 0.0, ptr::null_mut(), 0), 774);
-                    step.y1 = ptr::null();
-                    call!($hermite(&raw const step, 0.0, &raw mut out, 1), 262);
+                    step.y1 = ptr::null(); call!($hermite(&raw const step, 0.0, &raw mut out, 1), 262);
                     assert_eq!(out.to_bits(), saved);
                 }
                 #[test]
@@ -350,13 +332,10 @@ mod tests {
     fn codes_lengths_and_text() {
         let mut out = 99;
         for (method, stages) in [4, 7, 6, 6, 4].into_iter().enumerate() {
-            call!(rm_ode_method_stages(i32::try_from(method).unwrap(), &raw mut out), 0);
-            assert_eq!(out, stages);
+            call!(rm_ode_method_stages(i32::try_from(method).unwrap(), &raw mut out), 0); assert_eq!(out, stages);
         }
         for method in [5, -1] {
-            out = 99;
-            call!(rm_ode_method_stages(method, &raw mut out), 257);
-            assert_eq!(out, 99);
+            out = 99; call!(rm_ode_method_stages(method, &raw mut out), 257); assert_eq!(out, 99);
         }
         call!(rm_ode_work_len(4, 3, &raw mut out), 0); assert_eq!(out, ricemath_ode::work_len(4, 3));
         call!(rm_ode_rosenbrock23_work_len(2, &raw mut out), 0); assert_eq!(out, 22);
