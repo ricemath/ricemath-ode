@@ -92,30 +92,29 @@ fn validation_and_trailing_storage() {
     assert_eq!(band_lu_det(&a, 1, 0, 0, &p).unwrap(), 2.0);
     lu_solve_transpose(&a, 1, &p, &mut b).unwrap();
     assert_eq!(b, [2.0, 99.0]);
-    for (result, wanted) in [
-        (lu_det(&a, 0, &p), "n"),
-        (lu_det(&a, usize::MAX, &p), "a"),
-        (lu_det(&[], 1, &p), "a"),
-        (lu_det(&a, 1, &[]), "pivots"),
-        (lu_det(&a, 1, &[1]), "pivots"),
-        (band_lu_det(&a, 0, 0, 0, &p), "n"),
-        (band_lu_det(&a, 2, usize::MAX, 0, &p), "ab"),
-        (band_lu_det(&a, 2, 0, 0, &[1, 1]), "pivots"),
-        (band_lu_det(&a, 2, 0, 0, &[0]), "pivots"),
-        (band_lu_det(&a, 2, 0, 0, &[0, 0]), "pivots"),
+    for (n, factors, pivots, wanted) in [
+        (0, &a[..], &p[..], "n"),
+        (usize::MAX, &a, &p, "a"),
+        (2, &a, &p, "a"),
+        (1, &a, &[][..], "pivots"),
+        (1, &a, &[1][..], "pivots"),
     ] {
-        assert!(matches!(result, Err(Error::InvalidInput { name, .. }) if name == wanted));
+        let det = lu_det(factors, n, pivots);
+        let solve = lu_solve_transpose(factors, n, pivots, &mut b);
+        assert!(matches!(det, Err(Error::InvalidInput { name, .. }) if name == wanted));
+        assert!(matches!(solve, Err(Error::InvalidInput { name, .. }) if name == wanted));
     }
-    for (n, factors, pivots, len, wanted) in [
-        (0, &a[..], &p[..], 1, "n"),
-        (2, &a, &p, 1, "a"),
-        (1, &a, &[][..], 1, "pivots"),
-        (1, &a, &[1][..], 1, "pivots"),
-        (1, &a, &p, 0, "b"),
+    let short = lu_solve_transpose(&a, 1, &p, &mut []);
+    assert!(matches!(short, Err(Error::InvalidInput { name: "b", .. })));
+    for (n, kl, pivots, wanted) in [
+        (0, 0, &p[..], "n"),
+        (2, usize::MAX, &p, "ab"),
+        (2, 0, &[1, 1][..], "pivots"),
+        (2, 0, &[0][..], "pivots"),
+        (2, 0, &[0, 0][..], "pivots"),
     ] {
-        assert!(
-            matches!(lu_solve_transpose(factors, n, pivots, &mut b[..len]), Err(Error::InvalidInput { name, .. }) if name == wanted)
-        );
+        let det = band_lu_det(&a, n, kl, 0, pivots);
+        assert!(matches!(det, Err(Error::InvalidInput { name, .. }) if name == wanted));
     }
     assert_eq!(lu_det(&[0.0_f64], 1, &[0]).unwrap(), 0.0);
     assert_eq!(band_lu_det(&[0.0_f64], 1, 0, 0, &[0]).unwrap(), 0.0);
