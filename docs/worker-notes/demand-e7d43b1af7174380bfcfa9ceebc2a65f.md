@@ -32,3 +32,5 @@ The gate stopped at staticcheck because its default cache is read-only. Re-runni
 Reused pure Go input validation only for slices whose lengths the C ABI omits, so invalid input names retain Go validation order; valid numerical work still calls Rust.
 Added a permanent callback-panic regression test; the package remains at the 800-line cap. The gate has reached Go checks with its writable cache.
 Go staticcheck and golangci-lint passed with zero issues; all Go race tests and four benchmarks passed. Updated the document with the gate benchmark run; cross builds remain.
+Only the five CGO_ENABLED=0 cross builds remain; all code, documentation and fixtures are within scope, with 799 package lines and no new lint exceptions.
+Finished: full tools/gate.sh exited 0 with final line GATE GREEN using temporary lint caches. All 3062 fixture rows pass; bit-equal counts are 979 f64 and 1381 f32. Four package files total 799 lines; documentation includes measured benchmarks. No git writes, push or publish were run.
