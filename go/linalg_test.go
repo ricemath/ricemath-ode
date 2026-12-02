@@ -41,6 +41,9 @@ func luReplay[T Float](t *testing.T) {
 				report.ErrorRows++
 				continue
 			}
+			if name == "lu_rcond" {
+				part3Check(t, float64(out.Values[0])+c.num("k")*float64(epsilon[T]())*c.num("scale") >= c.num("x"), c, out)
+			}
 			c["unit"], c["steps"], c["x"] = "eps", "-", "-"
 			replayValue(&report, c, out.Values[int(c.num("i"))], nil, name+" "+c["case"]+c["name"], &failures)
 		}
@@ -114,27 +117,17 @@ func TestLuFactorValidation(t *testing.T) {
 }
 
 func luCondition[T Float](t *testing.T, c replayCase, a []T, p []int) (T, error) {
-	n := len(p)
-	var value T
-	var err error
-	work := make([]T, 2*n)
-	if set := map[string]func(){"work": func() { work = nil }, "pivots": func() {
-		for i := range p {
-			p[i] = n
-		}
-	}}[c["o"]]; set != nil {
-		set()
+	n, work := len(p), make([]T, 2*len(p))
+	if c["o"] == "work" {
+		work = nil
+	}
+	if c["o"] == "pivots" {
+		p[0] = n
 	}
 	if c["x"] != "-" {
 		norm, e := MatrixNorm1(a, n)
 		part3Check(t, e == nil && abs(norm-T(c.num("anorm"))) <= 8*epsilon[T]()*norm, c, e)
-		err = LuFactor(a, n, p)
+		part3Check(t, LuFactor(a, n, p) == nil, c)
 	}
-	if err == nil {
-		value, err = LuRcond1(a, n, p, T(c.num("anorm")), work)
-	}
-	if err == nil {
-		part3Check(t, float64(value)+c.num("k")*float64(epsilon[T]())*c.num("scale") >= c.num("x"), c, value)
-	}
-	return value, err
+	return LuRcond1(a, n, p, T(c.num("anorm")), work)
 }
