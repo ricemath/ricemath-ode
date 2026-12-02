@@ -17,7 +17,9 @@ import (
 type row map[string]string
 
 func (c row) num(key string) float64 {
-	v, e := strconv.ParseFloat(c[key], 64)
+	token := c[key]
+ if token=="-" { token="NaN" }
+ v, e := strconv.ParseFloat(token, 64)
 	if e != nil {
 		panic(e)
 	}
