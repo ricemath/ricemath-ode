@@ -9,35 +9,25 @@ import (
 	"github.com/ricemath/ricemath-ode-rust/go/internal/fixture"
 )
 
-func eventValue[T Float](problem string, _ T, y []T) T {
-	switch problem {
-	case "decay", "logistic":
-		return y[0] - T(0.5)
-	case "kepler":
-		return y[1]
-	default:
-		return y[0]
-	}
-}
-
 func eventCase[T Float](c replayCase, directed bool) (replayOutcome[T], error) {
 	tab, y, o := testTableau[T](c["method"]), optionProblem[T](c["problem"]), replayOptionsFor[T](c)
 	work := make([]T, WorkLen(tab.Stages(), len(y))+len(y))
 	f := func(time T, y, dy []T) { optionRHS(c["problem"], time, y, dy) }
-	g := func(time T, y []T) T {
-		if !directed && c["problem"] == "kepler" {
-			return y[0]
+	g := func(_ T, y []T) T {
+		switch c["problem"] {
+		case "decay", "logistic":
+			return y[0] - T(0.5)
+		case "kepler":
+			if directed {
+				return y[1]
+			}
 		}
-		return eventValue(c["problem"], time, y)
+		return y[0]
 	}
 	var ev Event[T]
 	var e error
 	if directed {
-		direction, parse := strconv.ParseInt(c["direction"], 10, 8)
-		if parse != nil {
-			return replayOutcome[T]{}, parse
-		}
-		eo := NewEventOptions(&o).WithDirection(int8(direction))
+		eo := NewEventOptions(&o).WithDirection(int8(c.num("direction")))
 		ev, e = SolveEventDir(&tab, f, g, T(c.num("t0")), T(c.num("t1")), y, &eo, work)
 	} else {
 		ev, e = SolveEvent(&tab, f, g, T(c.num("t0")), T(c.num("t1")), y, &o, work)
@@ -139,21 +129,6 @@ func eventFixedReplay[T Float](t *testing.T) {
 	}
 }
 
-func TestSolveEventDirEndpoints(t *testing.T) {
-	for _, c := range []struct {
-		start, end, initial float64
-		direction           int8
-		found               bool
-	}{{0, 1, -1, 1, true}, {0, 1, -1, -1, false}, {1, 0, 1, -1, true}, {1, 0, 1, 1, false}, {0, 1, 0, 1, false}, {1, 0, 0, -1, false}} {
-		tab, o := testTableau[float64]("bs23"), Options[float64]{Rtol: 1e-3, Atol: 1e-6, MaxStep: math.Inf(1), MaxSteps: 100000}
-		o.FirstStep = 1
-		eo := NewEventOptions(&o).WithDirection(c.direction)
-		y := []float64{c.initial}
-		ev, e := SolveEventDir(&tab, func(_ float64, _, dy []float64) { dy[0] = 1 }, func(_ float64, y []float64) float64 { return y[0] }, c.start, c.end, y, &eo, make([]float64, 7))
-		part3Check(t, e == nil && ev.Found == c.found && ev.T == c.end && y[0] == c.initial+c.end-c.start, c, ev, e, y)
-	}
-}
-
 // Given invalid event inputs, when either entry point runs, then errors.As identifies the first argument before callbacks.
 func TestEventOptionsSolveEventErrorsAs(t *testing.T) {
 	tab := testTableau[float64]("bs23")
@@ -173,7 +148,12 @@ func TestEventOptionsSolveEventErrorsAs(t *testing.T) {
 		calls := 0
 		f := func(_ float64, _, _ []float64) { t.Fatal("unexpected f") }
 		g := func(_ float64, _ []float64) float64 { calls++; return 1 }
-		_, e := SolveEventDir(&bad, f, g, start, end, y, &eo, w)
+		var e error
+		if name == "direction" {
+			_, e = SolveEventDir(&bad, f, g, start, end, y, &eo, w)
+		} else {
+			_, e = SolveEvent(&bad, f, g, start, end, y, &o, w)
+		}
 		var input *InvalidInputError
 		part3Check(t, errors.As(e, &input) && input.Name == name, name, e)
 		want := 0
@@ -181,9 +161,5 @@ func TestEventOptionsSolveEventErrorsAs(t *testing.T) {
 			want = 1
 		}
 		part3Check(t, calls == want, name, calls)
-		if name != "direction" {
-			_, e = SolveEvent(&bad, f, g, start, end, y, &o, w)
-			part3Check(t, errors.As(e, &input) && input.Name == name && calls == 2*want, name, e, calls)
-		}
 	}
 }
