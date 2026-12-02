@@ -10,10 +10,9 @@ func fixedInputs[T Float](t0, t1 T, steps uint32, y []T) error {
 	return checkState(y)
 }
 
-// SolveFixed integrates y′=f(t,y) with h=(t1-t0)/steps and t=t0+i*h,
-// updating state y. Time has caller units; evaluations=steps*stages.
-// Equal endpoints still perform all steps. InvalidInputError checks finite
-// t0/t1, positive steps, finite nonempty y, then WorkLen entries; Step errors propagate.
+// SolveFixed integrates y′=f(t,y), h=(t1-t0)/steps, t=t0+i*h, in caller time/state units.
+// All steps run even at equal endpoints; evaluations=steps*stages. InvalidInputError checks
+// finite t0/t1, steps>0, finite nonempty y, WorkLen work; Step errors propagate.
 func SolveFixed[T Float](tab *Tableau[T], f func(T, []T, []T), t0, t1 T, steps uint32, y, work []T) (Stats, error) {
 	if e := fixedInputs(t0, t1, steps, y); e != nil {
 		return Stats{}, e

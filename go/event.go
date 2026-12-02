@@ -1,7 +1,6 @@
 package ode
 
-// EventOptions combines solver tolerances with a dimensionless crossing Direction:
-// -1 falling, 0 either, 1 rising in integration order. SolveEventDir validates it.
+// EventOptions pairs solve tolerances with dimensionless Direction (-1 falling, 0 either, 1 rising); SolveEventDir validates it.
 type EventOptions[T Float] struct {
 	// Solve supplies state tolerances and time step limits.
 	Solve *Options[T]

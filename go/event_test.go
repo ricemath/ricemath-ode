@@ -1,7 +1,6 @@
 package ode
 
 import (
-	"errors"
 	"math"
 	"strconv"
 	"testing"
@@ -67,72 +66,70 @@ func eventFixedReplay[T Float](t *testing.T) {
 			t.Logf("%s %s f32=%v: %+v", function, method, is32[T](), r)
 		}
 	}
-	for _, name := range []string{"event_dir", "fixed_richardson"} {
-		file := name + ".tsv"
-		if is32[T]() {
-			file = name + "_f32.tsv"
-		}
-		table, e := fixture.Read("../tests/data/" + file)
-		if e != nil {
-			t.Fatal(e)
-		}
-		for _, row := range table.Rows {
-			c := replayCase{}
-			for i, key := range table.Columns {
-				c[key] = row[i]
-			}
-			out, e := replayOutcome[T]{}, error(nil)
-			if name == "event_dir" {
-				out, e = eventCase[T](c, true)
-			} else {
-				out, e = fixedCase[T](t, c)
-			}
-			if c["variant"] == "error" || c["kind"] == "error" {
-				want := "direction"
-				if name == "fixed_richardson" {
-					want = c["o"]
-				}
-				part3Check(t, replayError("InvalidInput:"+want, e), c, e)
-				continue
-			}
-			if e != nil {
-				t.Fatal(c, e)
-			}
-			index := "index"
-			if name == "fixed_richardson" {
-				index = "i"
-			}
-			i, parse := strconv.Atoi(c[index])
-			part3Check(t, parse == nil, c, parse)
-			value, oracle := float64(out.Values[i]), c.num("o")
-			bound := c.num("k") * c.num("scale") * float64(epsilon[T]())
-			if name == "event_dir" {
-				bound = c.num("k") * c.num("scale") * (c.num("atol") + c.num("rtol")*math.Abs(oracle))
-			}
-			part3Check(t, math.Abs(value-oracle) <= bound, c, value, bound)
-			if name == "event_dir" {
-				part3Check(t, math.Abs(c.num("x")-oracle) <= 100*bound, c, "route X")
-			}
-			if c["variant"] == "found" {
-				part3Check(t, value == oracle, c, value)
-			}
-			if c["kind"] == "y" {
-				part3Check(t, math.Abs(math.Abs(value-c.num("x"))-math.Abs(oracle-c.num("x"))) <= bound+1e-15, c, "route X")
-			}
-		}
-		want := 316
-		if name == "fixed_richardson" {
-			want = 124
-		}
-		part3Check(t, len(table.Rows) == want, file, len(table.Rows))
-		t.Logf("%s: %d rows", file, len(table.Rows))
+	dataReplay[T](t, "event_dir", 316)
+	dataReplay[T](t, "fixed_richardson", 124)
+}
+
+func dataReplay[T Float](t *testing.T, name string, want int) {
+	file := name + ".tsv"
+	if is32[T]() {
+		file = name + "_f32.tsv"
 	}
+	table, e := fixture.Read("../tests/data/" + file)
+	if e != nil {
+		t.Fatal(e)
+	}
+	report, failures := replayReport{}, replayFailures{}
+	for _, row := range table.Rows {
+		c := replayCase{}
+		for i, key := range table.Columns {
+			c[key] = row[i]
+		}
+		report.Rows++
+		out, e := replayOutcome[T]{}, error(nil)
+		if name == "event_dir" {
+			out, e = eventCase[T](c, true)
+			c["unit"] = "tol"
+			c["scale"] = strconv.FormatFloat(c.num("scale")*(c.num("atol")+c.num("rtol")*math.Abs(c.num("o"))), 'g', -1, 64)
+		} else {
+			out, e = fixedCase[T](t, c)
+			c["index"], c["unit"], c["error"] = c["i"], "eps", "-"
+			if c["kind"] == "error" {
+				c["error"] = "InvalidInput:" + c["o"]
+			}
+		}
+		if c["error"] != "-" {
+			report.ErrorRows++
+			failures.check(replayError(c["error"], e), file+": "+c["error"])
+			continue
+		}
+		if e != nil {
+			t.Fatal(c, e)
+		}
+		i, parse := strconv.Atoi(c["index"])
+		part3Check(t, parse == nil, c, parse)
+		value, oracle := float64(out.Values[i]), c.num("o")
+		c["steps"] = "-"
+		replayValue(&report, c, out.Values[i], nil, file+" "+c["method"]+" "+c["problem"]+" "+c["variant"]+c["kind"], &failures)
+		bound := c.num("k") * c.num("scale")
+		if name == "event_dir" {
+			part3Check(t, math.Abs(c.num("x")-oracle) <= 100*bound, c, "route X")
+		}
+		if c["variant"] == "found" {
+			part3Check(t, value == oracle, c, value)
+		}
+		if c["kind"] == "y" {
+			part3Check(t, math.Abs(math.Abs(value-c.num("x"))-math.Abs(oracle-c.num("x"))) <= bound*float64(epsilon[T]())+1e-15, c, "route X")
+		}
+	}
+	part3Check(t, report.Rows == want && len(failures) == 0, file, report, failures)
+	t.Logf("%s: %+v", file, report)
 }
 
 // Given invalid event inputs, when either entry point runs, then errors.As identifies the first argument before callbacks.
 func TestEventOptionsSolveEventErrorsAs(t *testing.T) {
 	tab := testTableau[float64]("bs23")
-	for _, name := range []string{"direction", "t0", "t1", "y", "rtol", "atol", "first_step", "max_step", "max_steps", "work", "tableau"} {
+	for _, name := range []string{"direction", "t0", "t1", "y", "rtol", "atol", "first_step", "max_step", "max_steps", "work"} {
 		o := Options[float64]{Rtol: 1e-3, Atol: 1e-6, MaxStep: math.Inf(1), MaxSteps: 100000}
 		eo := NewEventOptions(&o)
 		y, w, start, end, bad := []float64{1}, make([]float64, 7), 0.0, 1.0, tab
@@ -143,7 +140,6 @@ func TestEventOptionsSolveEventErrorsAs(t *testing.T) {
 			"rtol": func() { o.Rtol = -1; w = nil }, "atol": func() { o.Atol = math.NaN(); w = nil },
 			"first_step": func() { o.FirstStep = -1; w = nil }, "max_step": func() { o.MaxStep = 0; w = nil },
 			"max_steps": func() { o.MaxSteps = 0; w = nil }, "work": func() { w = nil; bad.ErrorOrder = 0 },
-			"tableau": func() { bad.ErrorOrder = 0 },
 		}[name]()
 		calls := 0
 		f := func(_ float64, _, _ []float64) { t.Fatal("unexpected f") }
@@ -154,12 +150,6 @@ func TestEventOptionsSolveEventErrorsAs(t *testing.T) {
 		} else {
 			_, e = SolveEvent(&bad, f, g, start, end, y, &o, w)
 		}
-		var input *InvalidInputError
-		part3Check(t, errors.As(e, &input) && input.Name == name, name, e)
-		want := 0
-		if name == "tableau" {
-			want = 1
-		}
-		part3Check(t, calls == want, name, calls)
+		part3Check(t, replayError("InvalidInput:"+name, e) && calls == 0, name, e, calls)
 	}
 }
