@@ -4,6 +4,8 @@ import importlib
 import pathlib
 import platform
 import sys
+from collections.abc import Callable, Sized
+from typing import Any
 
 import numpy as np
 
@@ -12,7 +14,7 @@ mp, scipy, mirror, extras = map(importlib.import_module,
                               ("mpmath", "scipy", "mirror", "gen_lu_extras"))
 
 
-def estimate(a: object, solve: object, scalar: object) -> object:
+def estimate(a: Sized, solve: Callable[..., Any], scalar: Callable[[int], Any]) -> Any:
     """Apply the stated five-round method with first-maximum tie breaking."""
     n, previous, est = len(a), None, scalar(0)
     for round_ in range(5):
@@ -49,7 +51,7 @@ def rows(name: str, original: np.ndarray, dtype: type) -> str:
     a = original.astype(dtype)
     m = mp.matrix(a.tolist())
     exact = max(sum(abs(v) for v in col) for col in (m**-1).T.tolist())
-    def high(a: object, x: list, *, trans: bool) -> list:
+    def high(a: Any, x: list, *, trans: bool) -> list:
         a = mp.matrix(a)
         return list(mp.lu_solve(a.T if trans else a, mp.matrix(x)))
     def low(a: np.ndarray, x: list, *, trans: bool) -> list:
