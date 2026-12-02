@@ -518,12 +518,8 @@ pub fn band_lu_det<T: Float>(
 ) -> Result<T, Error<T>> {
     let (size, width) = band_shape(ab, n, kl, ku)?;
     check_len("pivots", pivots, n)?;
-    if pivots
-        .iter()
-        .take(n)
-        .enumerate()
-        .any(|(j, p)| *p < j || *p >= n || *p - j > kl)
-    {
+    let valid = |(j, p): (usize, &usize)| *p >= j && *p < n && *p - j <= kl;
+    if !pivots.iter().take(n).enumerate().all(valid) {
         return Err(invalid("pivots", "each pivot must be in its column band"));
     }
     let ab = ab.split_at(size).0;
