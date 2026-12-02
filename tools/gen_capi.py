@@ -13,7 +13,9 @@ SOURCE = ROOT / "capi" / "src" / "lib.rs"
 HEADER = ROOT / "capi" / "include" / "ricemath_ode.h"
 NO_DETAIL = {"rm_ode_error_kind", "rm_ode_error_kind_name", "rm_ode_version"}
 DETAIL = "detail: *mut RmOdeErrorDetail"
-SCALARS = {"i32": "int32_t", "u32": "uint32_t", "u64": "uint64_t", "usize": "size_t", "f64": "double"}
+SCALARS = {
+    "i32": "int32_t", "u32": "uint32_t", "u64": "uint64_t", "usize": "size_t", "f64": "double",
+}
 GROUPS = [
     ("options", ("default_options", "validate_options")),
     ("work lengths", ("method_stages", "work_len", "rosenbrock23_work_len")),
@@ -155,16 +157,19 @@ def types(src: str) -> list[str]:
     out = [f"#define {m[1]} {m[2]} /* {m[3]} */" for m in re.finditer(code, src)]
     bit = r"/// ([^\n]*)\npub const (RM_ODE_DETAIL_\w+): u32 = (\d+);"
     out += [f"#define {m[2]} {m[3]}u /* {m[1]} */" for m in re.finditer(bit, src)]
-    for m in re.finditer(r'c_struct!\("[^"]*", (\w+)(<T>)?, \[[^\]]*\], \{(.*?)\}\);', src, re.DOTALL):
+    struct = r'c_struct!\("[^"]*", (\w+)(<T>)?, \[[^\]]*\], \{(.*?)\}\);'
+    for m in re.finditer(struct, src, re.DOTALL):
         fields = re.findall(r'(\w+): ([^=]*?) => "([^"]*)"', m[3])
         for suffix in ("", "_f32") if m[2] else ("",):
             body = "".join(f"    {declare(t, n, suffix)}; /* {h} */\n" for n, t, h in fields)
             out.append(f"typedef struct {{\n{body}}} {snake(m[1]) + suffix};")
-    callback = r'pub type (\w+)<T> =\s*Option<\s*unsafe extern "C" fn\(([^)]*)\)(?: -> (\w+))?,?\s*>;'
+    callback = (r'pub type (\w+)<T> =\s*Option<\s*unsafe extern "C" fn\(([^)]*)\)'
+                r"(?: -> (\w+))?,?\s*>;")
     for m in re.finditer(callback, src):
         for suffix in ("", "_f32"):
             ret = ctype(m[3], suffix) if m[3] else "void"
-            out.append(f"typedef {ret} (*{snake(m[1]) + suffix})({args_of(m[2], suffix)});")
+            name = snake(m[1]) + suffix
+            out.append(f"typedef {ret} (*{name})({args_of(m[2], suffix)});")
     return out
 
 
@@ -193,7 +198,9 @@ def main(argv: list[str]) -> int:
         return 1
     if "--check" in argv:
         if not HEADER.exists() or HEADER.read_text(encoding="utf-8") != text:
-            sys.stderr.write("capi/include/ricemath_ode.h is stale: run python3 -I tools/gen_capi.py\n")
+            sys.stderr.write(
+                "capi/include/ricemath_ode.h is stale: run python3 -I tools/gen_capi.py\n",
+            )
             return 1
         return 0
     HEADER.parent.mkdir(parents=True, exist_ok=True)
