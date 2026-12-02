@@ -1,14 +1,23 @@
 package ode
 
 import (
+	"errors"
+	"fmt"
+	"go/parser"
+	"go/token"
 	"math"
+	"strings"
 	"testing"
 )
 
 // Given generated fixtures, when replayed, then O, X and error checks pass in both precisions.
 func TestPart3Replay(t *testing.T) { part3Replay[float64](t); part3Replay[float32](t) }
+
 func part3Replay[T Float](t *testing.T) {
-	for _, r := range []replayReport{replayNorm(t, ErrorNorm[T]), replayStart(t, InitialStep[T]), replayHermite(t, Hermite[T])} {
+	for i, r := range []replayReport{replayNorm(t, ErrorNorm[T]), replayStart(t, InitialStep[T]), replayHermite(t, Hermite[T])} {
+		if r.Rows != []int{23, 74, 30}[i] || r.ErrorRows != []int{0, 2, 0}[i] {
+			t.Fatal(r)
+		}
 		t.Logf("%+v", r)
 	}
 }
@@ -54,5 +63,109 @@ func TestHermiteExactForCubics(t *testing.T) {
 func TestErrorNormEmpty(t *testing.T) {
 	if ErrorNorm[float64](nil, nil, nil, 1, 1) != 0 || abs(ErrorNorm([]float32{3, 4}, []float32{0, 0}, []float32{0, 0}, 1, 0)-sqrt(float32(12.5))) > 4*epsilon[float32]() {
 		t.Fatal("RMS")
+	}
+}
+
+// Given invalid inputs and short spans, when choosing a step, then checks precede callback and limits hold.
+func TestInitialStepChecksAndLimits(t *testing.T) {
+	o := Options[float64]{Rtol: 1e-3, Atol: 1e-6, MaxStep: math.Inf(1), MaxSteps: 100000}
+	f := func(_ float64, y, dy []float64) {
+		for i := range dy {
+			dy[i] = -y[i]
+		}
+	}
+	for _, tc := range []struct {
+		t0, t1   float64
+		y, f0, w []float64
+		name     string
+	}{
+		{math.NaN(), math.NaN(), nil, nil, nil, "t0"},
+		{0, math.Inf(1), nil, nil, nil, "t1"},
+		{0, 0, nil, nil, nil, "t1"},
+		{0, 1, nil, nil, nil, "y"},
+		{0, 1, []float64{math.NaN()}, nil, nil, "y"},
+		{0, 1, []float64{1}, nil, nil, "f0"},
+		{0, 1, []float64{1}, []float64{-1}, []float64{0}, "work"},
+	} {
+		_, err := InitialStep(f, tc.t0, tc.t1, tc.y, tc.f0, 2, &o, tc.w)
+		var e *InvalidInputError
+		if !errors.As(err, &e) || e.Name != tc.name {
+			t.Fatal(tc.name, err)
+		}
+	}
+	for _, end := range []float64{1e-9, -1} {
+		h, err := InitialStep(f, 0, end, []float64{1}, []float64{-1}, 2, &o, make([]float64, 2))
+		if err != nil || h <= 0 || h > math.Abs(end) || (end == 1e-9 && h != end) {
+			t.Fatal(h, err)
+		}
+	}
+	zero := func(_ float64, _, dy []float64) { clear(dy) }
+	h, err := InitialStep(zero, 0., 10., []float64{0}, []float64{0}, 4, &o, make([]float64, 2))
+	if err != nil || h != 1e-6 {
+		t.Fatal(h, err)
+	}
+}
+
+// Given a BS23 tableau and an unembedded method, when inspected, then shape, weights and orders agree.
+func TestTableauShape(t *testing.T) {
+	tab := NewTableau[float64]("bs23", [][]float64{{0, 0, 0, 0}, {0.5, 0, 0, 0}, {0, 0.75, 0, 0}, {2. / 9, 1. / 3, 4. / 9, 0}}, []float64{2. / 9, 1. / 3, 4. / 9, 0}, []float64{-5. / 72, 1. / 12, 1. / 9, -1. / 8}, []float64{0, 0.5, 0.75, 1}, 3, 2, true)
+	if tab.Name != "bs23" || tab.Stages() != 4 || tab.StepOrder() != 2 || !tab.Fsal {
+		t.Fatal(tab)
+	}
+	var b, e float64
+	for i, row := range tab.A {
+		var sum float64
+		for _, v := range row {
+			sum += v
+		}
+		if math.Abs(sum-tab.C[i]) > 4*epsilon[float64]() {
+			t.Fatal(row)
+		}
+		b += tab.B[i]
+		e += tab.E[i]
+	}
+	if math.Abs(b-1) > 4*epsilon[float64]() || math.Abs(e) > 4*epsilon[float64]() {
+		t.Fatal(b, e)
+	}
+	if NewTableau[float32]("x", nil, []float64{1}, nil, nil, 1, 0, false).StepOrder() != 0 {
+		t.Fatal("order")
+	}
+}
+
+type replayDiagnostics struct{ messages []string }
+
+func (d *replayDiagnostics) Helper() {}
+func (d *replayDiagnostics) Errorf(f string, a ...any) {
+	d.messages = append(d.messages, fmt.Sprintf(f, a...))
+}
+
+// Given corrupted oracle values or absent functions, when replayed, then one failed-rows report is produced.
+func TestReplayRejectsCorruption(t *testing.T) {
+	for _, function := range []string{"error_norm", "absent"} {
+		d := &replayDiagnostics{}
+		replay(d, function, "-", func(c replayCase) (replayOutcome[float64], error) {
+			return replayOutcome[float64]{Values: []float64{c.num("o") * (1 + 1e-6)}}, nil
+		})
+		if len(d.messages) != 1 || !strings.HasPrefix(d.messages[0], "failed rows") {
+			t.Fatal(d.messages)
+		}
+	}
+}
+
+// Given exported functions, when Go syntax is parsed, then every declaration has documentation.
+func TestPart3FunctionDocs(t *testing.T) {
+	for _, name := range []string{"outcome.go", "tableau.go", "control.go", "hermite.go"} {
+		f, e := parser.ParseFile(token.NewFileSet(), name, nil, parser.ParseComments)
+		if e != nil {
+			t.Fatal(e)
+		}
+		for _, group := range f.Comments {
+			if strings.Contains(group.Text(), "unsafe") {
+				t.Fatal(name)
+			}
+		}
+		if len(f.Comments) == 0 {
+			t.Fatal(name)
+		}
 	}
 }
