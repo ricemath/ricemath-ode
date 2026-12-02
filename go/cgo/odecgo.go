@@ -6,16 +6,14 @@ package odecgo
 #cgo CFLAGS: -I${SRCDIR}/../../capi/include
 #cgo LDFLAGS: ${SRCDIR}/../../target/release/libricemath_ode_capi.a -ldl -lpthread -lm
 #include "ricemath_ode.h"
-extern void goRHS64(double, void*, void*, size_t, uintptr_t);
-extern void goJac64(double, void*, void*, void*, size_t, uintptr_t);
+extern void goRHS64(double, void*, void*, size_t, uintptr_t); extern void goJac64(double, void*, void*, void*, size_t, uintptr_t);
 extern double goEvent64(double, void*, size_t, uintptr_t);
 extern int32_t goObserve64(void*, uintptr_t);
 static void rhs64(double t, const double *y, double *d, size_t n, void *h) { goRHS64(t,(void*)y,d,n,(uintptr_t)h); }
 static void jac64(double t, const double *y, double *a, double *b, size_t n, void *h) { goJac64(t,(void*)y,a,b,n,(uintptr_t)h); }
 static double event64(double t, const double *y, size_t n, void *h) { return goEvent64(t,(void*)y,n,(uintptr_t)h); }
 static int32_t observe64(const rm_ode_accepted *s, void *h) { return goObserve64((void*)s,(uintptr_t)h); }
-extern void goRHS32(float, void*, void*, size_t, uintptr_t);
-extern void goJac32(float, void*, void*, void*, size_t, uintptr_t);
+extern void goRHS32(float, void*, void*, size_t, uintptr_t); extern void goJac32(float, void*, void*, void*, size_t, uintptr_t);
 extern float goEvent32(float, void*, size_t, uintptr_t);
 extern int32_t goObserve32(void*, uintptr_t);
 static void rhs32(float t, const float *y, float *d, size_t n, void *h) { goRHS32(t,(void*)y,d,n,(uintptr_t)h); }
@@ -26,25 +24,15 @@ typedef struct { double value; rm_ode_stats stats; int32_t found; } result;
 #define JOIN(a,b) a##b
 #define NAME(a,b) JOIN(a,b)
 #define RUN(REAL,SUFFIX,BITS) NAME(rm_ode_options,SUFFIX) o={(REAL)opt.rtol,(REAL)opt.atol,(REAL)opt.first_step,(REAL)opt.max_step,opt.max_steps}; \
- REAL value=0; NAME(rm_ode_event,SUFFIX) ev={0}; \
- NAME(rm_ode_accepted,SUFFIX) accepted={(REAL)t,(REAL)end,y,a,b,w,n}; \
- int32_t status; \
- switch(op) { \
- case 0: status=NAME(rm_ode_error_norm,SUFFIX)(y,a,b,n,(REAL)t,(REAL)end,&value,detail); break; \
- case 1: status=NAME(rm_ode_hermite,SUFFIX)(&accepted,(REAL)opt.first_step,v,nv,detail); break; \
- case 2: status=NAME(rm_ode_lu_factor,SUFFIX)(y,na,n,p,np,detail); break; \
- case 3: status=NAME(rm_ode_lu_solve,SUFFIX)(y,na,n,p,np,b,nb,detail); break; \
- case 4: status=NAME(rm_ode_step,SUFFIX)(method,NAME(rhs,BITS),ctx,t,end,y,n,a,na,b,v,detail); break; \
- case 5: status=NAME(rm_ode_initial_step,SUFFIX)(NAME(rhs,BITS),ctx,t,end,y,a,n,count,&o,w,nw,&value,detail); break; \
- case 6: status=NAME(rm_ode_solve,SUFFIX)(method,NAME(rhs,BITS),ctx,t,end,y,n,&o,w,nw,&out->stats,detail); break; \
- case 7: status=NAME(rm_ode_solve_with,SUFFIX)(method,NAME(rhs,BITS),NAME(observe,BITS),ctx,t,end,y,n,&o,w,nw,&out->stats,detail); break; \
- case 8: status=NAME(rm_ode_solve_fixed,SUFFIX)(method,NAME(rhs,BITS),ctx,t,end,count,y,n,w,nw,&out->stats,detail); break; \
- case 9: status=NAME(rm_ode_solve_dense,SUFFIX)(method,NAME(rhs,BITS),ctx,t,y,n,a,na,b,nb,&o,w,nw,&out->stats,detail); break; \
- case 10: status=NAME(rm_ode_solve_event,SUFFIX)(method,NAME(rhs,BITS),NAME(event,BITS),ctx,t,end,y,n,&o,w,nw,&ev,detail); break; \
- case 11: status=NAME(rm_ode_rosenbrock23_step,SUFFIX)(NAME(rhs,BITS),NAME(jac,BITS),ctx,t,end,y,n,b,nb,w,nw,p,np,detail); break; \
- case 12: status=NAME(rm_ode_rosenbrock23,SUFFIX)(NAME(rhs,BITS),NAME(jac,BITS),ctx,t,end,y,n,&o,w,nw,p,np,&out->stats,detail); break; \
- case 13: status=NAME(rm_ode_validate_options,SUFFIX)(&o,detail); break; \
- case 14: status=NAME(rm_ode_default_options,SUFFIX)(&o,detail); break; \
+ REAL value=0; NAME(rm_ode_event,SUFFIX) ev={0}; NAME(rm_ode_accepted,SUFFIX) accepted={(REAL)t,(REAL)end,y,a,b,w,n}; \
+ int32_t status; switch(op) { \
+ case 0: status=NAME(rm_ode_error_norm,SUFFIX)(y,a,b,n,(REAL)t,(REAL)end,&value,detail); break; case 1: status=NAME(rm_ode_hermite,SUFFIX)(&accepted,(REAL)opt.first_step,v,nv,detail); break; \
+ case 2: status=NAME(rm_ode_lu_factor,SUFFIX)(y,na,n,p,np,detail); break; case 3: status=NAME(rm_ode_lu_solve,SUFFIX)(y,na,n,p,np,b,nb,detail); break; \
+ case 4: status=NAME(rm_ode_step,SUFFIX)(method,NAME(rhs,BITS),ctx,t,end,y,n,a,na,b,v,detail); break; case 5: status=NAME(rm_ode_initial_step,SUFFIX)(NAME(rhs,BITS),ctx,t,end,y,a,n,count,&o,w,nw,&value,detail); break; \
+ case 6: status=NAME(rm_ode_solve,SUFFIX)(method,NAME(rhs,BITS),ctx,t,end,y,n,&o,w,nw,&out->stats,detail); break; case 7: status=NAME(rm_ode_solve_with,SUFFIX)(method,NAME(rhs,BITS),NAME(observe,BITS),ctx,t,end,y,n,&o,w,nw,&out->stats,detail); break; \
+ case 8: status=NAME(rm_ode_solve_fixed,SUFFIX)(method,NAME(rhs,BITS),ctx,t,end,count,y,n,w,nw,&out->stats,detail); break; case 9: status=NAME(rm_ode_solve_dense,SUFFIX)(method,NAME(rhs,BITS),ctx,t,y,n,a,na,b,nb,&o,w,nw,&out->stats,detail); break; \
+ case 10: status=NAME(rm_ode_solve_event,SUFFIX)(method,NAME(rhs,BITS),NAME(event,BITS),ctx,t,end,y,n,&o,w,nw,&ev,detail); break; case 11: status=NAME(rm_ode_rosenbrock23_step,SUFFIX)(NAME(rhs,BITS),NAME(jac,BITS),ctx,t,end,y,n,b,nb,w,nw,p,np,detail); break; \
+ case 12: status=NAME(rm_ode_rosenbrock23,SUFFIX)(NAME(rhs,BITS),NAME(jac,BITS),ctx,t,end,y,n,&o,w,nw,p,np,&out->stats,detail); break; case 13: status=NAME(rm_ode_validate_options,SUFFIX)(&o,detail); break; \
  default: return RM_ODE_UNKNOWN_ERROR; \
  } \
  if (op==10) { out->value=ev.t; out->found=ev.found; out->stats=ev.stats; } else out->value=value; \
@@ -145,24 +133,22 @@ func call[T ode.Float](op int, tab *ode.Tableau[T], cb *callbacks[T], t, end T, 
 }
 
 // WorkLen returns the saturated work length, in elements.
-func WorkLen(stages, n int) int {
+func WorkLen(stages, n int) int { return workLen(stages, n, false) }
+
+// Rosenbrock23WorkLen returns the saturated Rosenbrock work length, in elements.
+func Rosenbrock23WorkLen(n int) int { return workLen(0, n, true) }
+
+func workLen(stages, n int, rosen bool) int {
 	if stages < 0 || n < 0 {
 		return 0
 	}
 	var out C.size_t
 	var d C.rm_ode_error_detail
-	C.rm_ode_work_len(C.size_t(stages), C.size_t(n), &out, &d)
-	return int(min(uint64(out), uint64(^uint(0)>>1)))
-}
-
-// Rosenbrock23WorkLen returns the saturated Rosenbrock work length, in elements.
-func Rosenbrock23WorkLen(n int) int {
-	if n < 0 {
-		return 0
+	if rosen {
+		C.rm_ode_rosenbrock23_work_len(C.size_t(n), &out, &d)
+	} else {
+		C.rm_ode_work_len(C.size_t(stages), C.size_t(n), &out, &d)
 	}
-	var out C.size_t
-	var d C.rm_ode_error_detail
-	C.rm_ode_rosenbrock23_work_len(C.size_t(n), &out, &d)
 	return int(min(uint64(out), uint64(^uint(0)>>1)))
 }
 
