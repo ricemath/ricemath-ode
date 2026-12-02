@@ -67,7 +67,7 @@ func TestInitialStepChecksAndLimits(t *testing.T) {
 
 func TestTableauShape(t *testing.T) {
 	tab := NewTableau[float64]("bs23", [][]float64{{0, 0, 0, 0}, {0.5, 0, 0, 0}, {0, 0.75, 0, 0}, {2. / 9, 1. / 3, 4. / 9, 0}}, []float64{2. / 9, 1. / 3, 4. / 9, 0}, []float64{-5. / 72, 1. / 12, 1. / 9, -1. / 8}, []float64{0, 0.5, 0.75, 1}, 3, 2, true)
-	part3Check(t, !(tab.Name != "bs23" || tab.Stages() != 4 || tab.StepOrder() != 2 || !tab.Fsal), tab)
+	part3Check(t, tab.Name == "bs23" && tab.Stages() == 4 && tab.StepOrder() == 2 && tab.Fsal, tab)
 	var b, e float64
 	for i, row := range tab.A {
 		var sum float64
@@ -95,7 +95,7 @@ func TestReplayRejectsCorruption(t *testing.T) {
 		replay(d, function, "-", func(c replayCase) (replayOutcome[float64], error) {
 			return replayOutcome[float64]{Values: []float64{c.num("o") * (1 + 1e-6)}}, nil
 		})
-		part3Check(t, !(len(d.messages) != 1 || !strings.HasPrefix(d.messages[0], "failed rows")), d.messages)
+		part3Check(t, len(d.messages) == 1 && strings.HasPrefix(d.messages[0], "failed rows"), d.messages)
 	}
 }
 

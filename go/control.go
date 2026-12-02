@@ -9,19 +9,12 @@ func ErrorNorm[T Float](err, y0, y1 []T, atol, rtol T) T {
 	var total T
 	for i := range min(len(err), len(y0), len(y1)) {
 		r := err[i] / (atol + T(rtol*fmax(abs(y0[i]), abs(y1[i]))))
-		total = total + T(r*r)
+		total += T(r * r)
 	}
 	return sqrt(total / fromLen[T](len(err)))
 }
 
-func rmsScaled[T Float](v, s []T, atol, rtol T) T {
-	var total T
-	for i := range min(len(v), len(s)) {
-		r := v[i] / (atol + T(rtol*abs(s[i])))
-		total = total + T(r*r)
-	}
-	return sqrt(total / fromLen[T](len(v)))
-}
+func rmsScaled[T Float](v, s []T, atol, rtol T) T { return ErrorNorm(v, s, s, atol, rtol) }
 
 // InitialStep returns min(100*h0,h1,abs(t1-t0)) in time units using one probe of f.
 // InvalidInputError checks t0, t1 (finite, distinct), y0 (named y), f0 length, options, then work.
@@ -66,7 +59,7 @@ func InitialStep[T Float](f func(T, []T, []T), t0, t1 T, y0, f0 []T, q uint32, o
 	}
 	f(t0+hs, y1, f1)
 	for i := range f1 {
-		f1[i] = f1[i] - f0[i]
+		f1[i] -= f0[i]
 	}
 	big := fmax(d1, rmsScaled(f1, y0, options.Atol, options.Rtol)/h0)
 	h1 := fmax(T(1e-6), T(h0*T(1e-3)))
