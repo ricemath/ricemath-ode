@@ -1,6 +1,7 @@
 package ode
 
 import (
+	"errors"
 	"math"
 	"slices"
 	"strconv"
@@ -151,7 +152,8 @@ func luValueRow[T Float](t *testing.T, c replayCase, original []T, p []int) T {
 			err = LuSolveTranspose(a, n, p, b)
 		}
 		luWantError(t, err, "SingularMatrix")
-		if err.Error() != (&SingularMatrixError{Column: i}).Error() {
+		var singular *SingularMatrixError
+		if !errors.As(err, &singular) || singular.Column != i {
 			t.Fatal(err)
 		}
 		return 0
@@ -283,7 +285,8 @@ func TestLuFactorValidation(t *testing.T) {
 	}
 	err := LuFactor([]float64{1, 0, 2, 0}, 2, p)
 	luWantError(t, err, "SingularMatrix")
-	if err.Error() != (&SingularMatrixError{Column: 1}).Error() {
+	var singular *SingularMatrixError
+	if !errors.As(err, &singular) || singular.Column != 1 {
 		t.Fatal(err)
 	}
 }
@@ -318,6 +321,10 @@ func TestBandLenAndBandLuValidation(t *testing.T) {
 		{1, []int{0, 0}, b, "pivots"}, {0, []int{1, 1}, b, "pivots"}, {1, []int{-1, 1}, b, "pivots"}, {1, p, b[:1], "b"},
 	} {
 		luWantError(t, BandLuSolve(ab, 2, c.kl, 1, c.p, c.b), "InvalidInput:"+c.want)
+		if c.want == "pivots" {
+			_, err := BandLuDet(ab, 2, c.kl, 1, c.p)
+			luWantError(t, err, "InvalidInput:pivots")
+		}
 	}
 	if !slices.Equal(b, []float64{1, 1}) {
 		t.Fatal(b)
