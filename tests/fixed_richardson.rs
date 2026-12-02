@@ -1,7 +1,5 @@
 //! Replay and convergence checks for the fixed-step Richardson solve.
 
-mod common;
-
 use ricemath_ode::fixed::{EULER, HEUN, RK4, RK38, richardson_work_len, solve_fixed_richardson};
 use ricemath_ode::{BS23, Error, Float, Tableau, work_len};
 
