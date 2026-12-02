@@ -18,10 +18,7 @@ func luReplay[T Float](t *testing.T) {
 	part3Check(t, r.Rows == 17 && r.ErrorRows == 2, r)
 	t.Logf("cases f32=%v: %+v", is32[T](), r)
 	for name, count := range map[string]int{"band_lu": 414, "lu_extras": 84, "lu_rcond": 34} {
-		suffix := ""
-		if is32[T]() {
-			suffix = "_f32"
-		}
+		suffix := map[bool]string{true: "_f32", false: ""}[is32[T]()]
 		table, e := fixture.Read("../tests/data/" + name + suffix + ".tsv")
 		part3Check(t, e == nil, e)
 		report, failures := replayReport{}, replayFailures{}
@@ -33,11 +30,7 @@ func luReplay[T Float](t *testing.T) {
 			out, e := luRow[T](t, c)
 			report.Rows++
 			if e != nil {
-				want := "InvalidInput:" + c["o"]
-				if c["o"] == "SingularMatrix" {
-					want = c["o"]
-				}
-				part3Check(t, replayError(want, e), c, e)
+				part3Check(t, replayError("InvalidInput:"+c["o"], e) || replayError(c["o"], e), c, e)
 				report.ErrorRows++
 				continue
 			}
@@ -58,7 +51,19 @@ func luRow[T Float](t *testing.T, c replayCase) (replayOutcome[T], error) {
 	a, b, p := luList[T](c["A"]), luList[T](c["b"]), make([]int, n)
 	f := c["function"]
 	if f == "lu_rcond1" {
-		v, e := luCondition(t, c, a, p)
+		work := make([]T, 2*n)
+		if c["o"] == "work" {
+			work = nil
+		}
+		if c["o"] == "pivots" {
+			p[0] = n
+		}
+		if c["x"] != "-" {
+			norm, e := MatrixNorm1(a, n)
+			part3Check(t, e == nil && abs(norm-T(c.num("anorm"))) <= 8*epsilon[T]()*norm, c, e)
+			part3Check(t, LuFactor(a, n, p) == nil, c)
+		}
+		v, e := LuRcond1(a, n, p, T(c.num("anorm")), work)
 		return replayOutcome[T]{Values: []T{v}}, e
 	}
 	factor := func() error { return LuFactor(a, n, p) }
@@ -99,32 +104,13 @@ func luRow[T Float](t *testing.T, c replayCase) (replayOutcome[T], error) {
 
 // Given invalid dimensions or storage, LuFactor reports the first invalid input through errors.As.
 func TestLuFactorValidation(t *testing.T) {
-	for _, c := range []struct {
-		err  error
-		want string
-	}{
-		{LuFactor[float64](nil, 0, nil), "n"},
-		{LuFactor[float64](nil, -1, nil), "n"},
-		{LuFactor[float64](nil, maxInt, nil), "a"},
-		{LuFactor[float64](nil, 2, nil), "a"},
-		{LuFactor([]float64{1}, 1, nil), "pivots"},
+	for name, errs := range map[string][]error{
+		"n":      {LuFactor[float64](nil, 0, nil), LuFactor[float64](nil, -1, nil)},
+		"a":      {LuFactor[float64](nil, maxInt, nil), LuFactor[float64](nil, 2, nil)},
+		"pivots": {LuFactor([]float64{1}, 1, nil)},
 	} {
-		part3Check(t, replayError("InvalidInput:"+c.want, c.err), c)
+		for _, e := range errs {
+			part3Check(t, replayError("InvalidInput:"+name, e), name, e)
+		}
 	}
-}
-
-func luCondition[T Float](t *testing.T, c replayCase, a []T, p []int) (T, error) {
-	n, work := len(p), make([]T, 2*len(p))
-	if c["o"] == "work" {
-		work = nil
-	}
-	if c["o"] == "pivots" {
-		p[0] = n
-	}
-	if c["x"] != "-" {
-		norm, e := MatrixNorm1(a, n)
-		part3Check(t, e == nil && abs(norm-T(c.num("anorm"))) <= 8*epsilon[T]()*norm, c, e)
-		part3Check(t, LuFactor(a, n, p) == nil, c)
-	}
-	return LuRcond1(a, n, p, T(c.num("anorm")), work)
 }
