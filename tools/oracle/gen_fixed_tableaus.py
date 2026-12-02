@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import importlib
 import math
 import pathlib
 import platform
@@ -11,11 +12,12 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import formulas as fo
-import mpmath as mp
 import numpy as np
-import scipy
 from mirror import Mirror
-from scipy.integrate import solve_ivp
+
+mp = importlib.import_module("mpmath")
+scipy = importlib.import_module("scipy")
+solve_ivp = importlib.import_module("scipy.integrate").solve_ivp
 
 TABLEAUX = {
     "euler": fo.tableau("euler", ["0"], [], ["1"], None, (1, 0)),
@@ -44,8 +46,8 @@ def generate(date: str, dtype: type) -> str:
              "function\tmethod\tproblem\tsteps\ti\to\tk\tscale\tx"]
     constants = fo.MpK(mp.sqrt(3))
     for name, tab in TABLEAUX.items():
-        for problem, initial in [("decay", [1.0]), ("oscillator", [1.0, 0.0]),
-                                 ("logistic", [0.25])]:
+        for problem, initial in (("decay", [1.0]), ("oscillator", [1.0, 0.0]),
+                                 ("logistic", [0.25])):
             x = solve_ivp(lambda t, y, p=problem: fo.rhs(p, t, y, float),
                           (0, 1), initial, method="DOP853", rtol=1e-13, atol=1e-15).y[:, -1]
             for steps in (8, 16, 32, 64):
@@ -65,14 +67,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
     args = parser.parse_args()
-    mp.mp.dps = 70
-    fo.TABLEAUX.update(TABLEAUX)
-    fo.check_tableaux()
-    root = pathlib.Path(__file__).resolve().parents[2] / "tests" / "data"
-    root.mkdir(parents=True, exist_ok=True)
-    for suffix, dtype in [("", np.float64), ("_f32", np.float32)]:
-        path = root / f"fixed_tableaus{suffix}.tsv"
-        path.write_text(generate(args.date, dtype), encoding="utf-8")
+    with mp.workdps(70):
+        fo.TABLEAUX.update(TABLEAUX)
+        fo.check_tableaux()
+        root = pathlib.Path(__file__).resolve().parents[2] / "tests" / "data"
+        root.mkdir(parents=True, exist_ok=True)
+        for suffix, dtype in (("", np.float64), ("_f32", np.float32)):
+            path = root / f"fixed_tableaus{suffix}.tsv"
+            path.write_text(generate(args.date, dtype), encoding="utf-8")
 
 
 if __name__ == "__main__":
