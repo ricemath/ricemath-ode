@@ -25,6 +25,7 @@ type callbacks[T ode.Float] struct {
 }
 
 func borrowed[T ode.Float](p unsafe.Pointer, n C.size_t) []T { return unsafe.Slice((*T)(p), int(n)) }
+
 func context[T ode.Float](h C.uintptr_t) *callbacks[T] { return cgo.Handle(h).Value().(*callbacks[T]) }
 
 // protect keeps panics on the Go side of the C boundary and poisons outputs.
