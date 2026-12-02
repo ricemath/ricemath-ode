@@ -326,6 +326,7 @@ func check(t testing.TB, ok bool, details ...any) {
 		t.Error(fmt.Sprint(details...))
 	}
 }
+
 func pick[T any](yes bool, a, b T) T {
 	if yes {
 		return a

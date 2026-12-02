@@ -18,3 +18,4 @@ Replays pass after introducing a shared C dispatcher; callback handles now suppo
 - 2026-12-02T22:42:22Z launcher: no commit for 60 s; 892 s elapsed. Files changed so far: docs/worker-notes/demand-e7d43b1af7174380bfcfa9ceebc2a65f.md, go/cgo/callbacks.go, go/cgo/doc.go, go/cgo/odecgo.go, go/cgo/odecgo_test.go.
 - 2026-12-02T22:43:22Z launcher: no commit for 60 s; 952 s elapsed. Files changed so far: docs/worker-notes/demand-e7d43b1af7174380bfcfa9ceebc2a65f.md, go/cgo/callbacks.go, go/cgo/doc.go, go/cgo/odecgo.go, go/cgo/odecgo_test.go.
 - 2026-12-02T22:44:22Z launcher: no commit for 60 s; 1012 s elapsed. Files changed so far: docs/worker-notes/demand-e7d43b1af7174380bfcfa9ceebc2a65f.md, go/cgo/callbacks.go, go/cgo/doc.go, go/cgo/odecgo.go, go/cgo/odecgo_test.go.
+Race-enabled fixture replay and package lint are being checked; compressed shared return handling to stay within the authorized line budget.

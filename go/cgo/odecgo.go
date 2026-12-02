@@ -6,16 +6,12 @@ package odecgo
 #cgo CFLAGS: -I${SRCDIR}/../../capi/include
 #cgo LDFLAGS: ${SRCDIR}/../../target/release/libricemath_ode_capi.a -ldl -lpthread -lm
 #include "ricemath_ode.h"
-extern void goRHS64(double, void*, void*, size_t, uintptr_t); extern void goJac64(double, void*, void*, void*, size_t, uintptr_t);
-extern double goEvent64(double, void*, size_t, uintptr_t);
-extern int32_t goObserve64(void*, uintptr_t);
+extern void goRHS64(double, void*, void*, size_t, uintptr_t); extern void goJac64(double, void*, void*, void*, size_t, uintptr_t); extern double goEvent64(double, void*, size_t, uintptr_t); extern int32_t goObserve64(void*, uintptr_t);
 static void rhs64(double t, const double *y, double *d, size_t n, void *h) { goRHS64(t,(void*)y,d,n,(uintptr_t)h); }
 static void jac64(double t, const double *y, double *a, double *b, size_t n, void *h) { goJac64(t,(void*)y,a,b,n,(uintptr_t)h); }
 static double event64(double t, const double *y, size_t n, void *h) { return goEvent64(t,(void*)y,n,(uintptr_t)h); }
 static int32_t observe64(const rm_ode_accepted *s, void *h) { return goObserve64((void*)s,(uintptr_t)h); }
-extern void goRHS32(float, void*, void*, size_t, uintptr_t); extern void goJac32(float, void*, void*, void*, size_t, uintptr_t);
-extern float goEvent32(float, void*, size_t, uintptr_t);
-extern int32_t goObserve32(void*, uintptr_t);
+extern void goRHS32(float, void*, void*, size_t, uintptr_t); extern void goJac32(float, void*, void*, void*, size_t, uintptr_t); extern float goEvent32(float, void*, size_t, uintptr_t); extern int32_t goObserve32(void*, uintptr_t);
 static void rhs32(float t, const float *y, float *d, size_t n, void *h) { goRHS32(t,(void*)y,d,n,(uintptr_t)h); }
 static void jac32(float t, const float *y, float *a, float *b, size_t n, void *h) { goJac32(t,(void*)y,a,b,n,(uintptr_t)h); }
 static float event32(float t, const float *y, size_t n, void *h) { return goEvent32(t,(void*)y,n,(uintptr_t)h); }
@@ -25,8 +21,7 @@ typedef struct { double value; rm_ode_stats stats; int32_t found; } result;
 #define NAME(a,b) JOIN(a,b)
 #define RUN(REAL,SUFFIX,BITS) NAME(rm_ode_options,SUFFIX) o={(REAL)opt.rtol,(REAL)opt.atol,(REAL)opt.first_step,(REAL)opt.max_step,opt.max_steps}; \
  REAL value=0; NAME(rm_ode_event,SUFFIX) ev={0}; NAME(rm_ode_accepted,SUFFIX) accepted={(REAL)t,(REAL)end,y,a,b,w,n}; \
- int32_t status; switch(op) { \
- case 0: status=NAME(rm_ode_error_norm,SUFFIX)(y,a,b,n,(REAL)t,(REAL)end,&value,detail); break; case 1: status=NAME(rm_ode_hermite,SUFFIX)(&accepted,(REAL)opt.first_step,v,nv,detail); break; \
+ int32_t status; switch(op) {  case 0: status=NAME(rm_ode_error_norm,SUFFIX)(y,a,b,n,(REAL)t,(REAL)end,&value,detail); break; case 1: status=NAME(rm_ode_hermite,SUFFIX)(&accepted,(REAL)opt.first_step,v,nv,detail); break; \
  case 2: status=NAME(rm_ode_lu_factor,SUFFIX)(y,na,n,p,np,detail); break; case 3: status=NAME(rm_ode_lu_solve,SUFFIX)(y,na,n,p,np,b,nb,detail); break; \
  case 4: status=NAME(rm_ode_step,SUFFIX)(method,NAME(rhs,BITS),ctx,t,end,y,n,a,na,b,v,detail); break; case 5: status=NAME(rm_ode_initial_step,SUFFIX)(NAME(rhs,BITS),ctx,t,end,y,a,n,count,&o,w,nw,&value,detail); break; \
  case 6: status=NAME(rm_ode_solve,SUFFIX)(method,NAME(rhs,BITS),ctx,t,end,y,n,&o,w,nw,&out->stats,detail); break; case 7: status=NAME(rm_ode_solve_with,SUFFIX)(method,NAME(rhs,BITS),NAME(observe,BITS),ctx,t,end,y,n,&o,w,nw,&out->stats,detail); break; \
@@ -37,11 +32,7 @@ typedef struct { double value; rm_ode_stats stats; int32_t found; } result;
  } \
  if (op==10) { out->value=ev.t; out->found=ev.found; out->stats=ev.stats; } else out->value=value; \
  return status;
-static int32_t invoke(int op, int single, int method, uintptr_t handle,
- double t, double end, void *y, size_t n, void *a, size_t na,
- void *b, size_t nb, void *w, size_t nw, void *v, size_t nv,
- size_t *p, size_t np, uint32_t count, rm_ode_options opt,
- result *out, rm_ode_error_detail *detail) {
+static int32_t invoke(int op,int single,int method,uintptr_t handle,double t,double end,void *y,size_t n,void *a,size_t na,void *b,size_t nb,void *w,size_t nw,void *v,size_t nv,size_t *p,size_t np,uint32_t count,rm_ode_options opt,result *out,rm_ode_error_detail *detail) {
  void *ctx=(void*)handle;
  if (single) { RUN(float,_f32,32) } else { RUN(double,,64) }
 }
@@ -56,6 +47,8 @@ import (
 
 	ode "github.com/ricemath/ricemath-ode-rust/go"
 )
+
+type f32 = float32
 
 func statusError[T ode.Float](code C.int32_t, d *C.rm_ode_error_detail) error {
 	switch C.rm_ode_error_kind(code) {
@@ -98,7 +91,16 @@ func method[T ode.Float](tab *ode.Tableau[T]) C.int {
 	return C.int(map[string]int{"bs23": 1, "dopri5": 2, "rkf45": 3, "cash_karp": 4, "rk4": 5}[tab.Name] - 1)
 }
 
-func call[T ode.Float](op int, tab *ode.Tableau[T], cb *callbacks[T], t, end T, y, a, b, w, v []T, pivots []int, count uint32, options *ode.Options[T], dimension int) (T, ode.Stats, bool, error) {
+type outcome[T ode.Float] struct {
+	value T
+	stats ode.Stats
+	found bool
+	err   error
+}
+
+func (r outcome[T]) state() (ode.Stats, error) { return r.stats, r.err }
+func (r outcome[T]) scalar() (T, error)        { return r.value, r.err }
+func call[T ode.Float](op int, tab *ode.Tableau[T], cb *callbacks[T], t, end T, y, a, b, w, v []T, pivots []int, count uint32, options *ode.Options[T], dimension int) outcome[T] {
 	var d C.rm_ode_error_detail
 	var r C.result
 	var o C.rm_ode_options
@@ -129,7 +131,7 @@ func call[T ode.Float](op int, tab *ode.Tableau[T], cb *callbacks[T], t, end T, 
 		pivots[i] = int(x)
 	}
 	s := r.stats
-	return T(r.value), ode.Stats{Steps: uint32(s.steps), Accepted: uint32(s.accepted), Rejected: uint32(s.rejected), Evaluations: uint32(s.evaluations), Jacobians: uint32(s.jacobians)}, r.found != 0, statusError[T](code, &d)
+	return outcome[T]{T(r.value), ode.Stats{Steps: uint32(s.steps), Accepted: uint32(s.accepted), Rejected: uint32(s.rejected), Evaluations: uint32(s.evaluations), Jacobians: uint32(s.jacobians)}, r.found != 0, statusError[T](code, &d)}
 }
 
 // WorkLen returns the saturated work length, in elements.
@@ -174,15 +176,15 @@ func DefaultOptions[T ode.Float]() ode.Options[T] {
 	return ode.Options[T]{Rtol: T(o.rtol), Atol: T(o.atol), FirstStep: T(o.first_step), MaxStep: T(o.max_step), MaxSteps: uint32(o.max_steps)}
 }
 
-// DefaultOptionsF32 returns default float32 options.
-func DefaultOptionsF32() ode.Options[float32] {
+// DefaultOptionsF32 returns default f32 options.
+func DefaultOptionsF32() ode.Options[f32] {
 	var o C.rm_ode_options_f32
 	var d C.rm_ode_error_detail
 	code := C.rm_ode_default_options_f32(&o, &d)
-	if e := statusError[float32](code, &d); e != nil {
+	if e := statusError[f32](code, &d); e != nil {
 		panic(e)
 	}
-	return ode.Options[float32]{Rtol: float32(o.rtol), Atol: float32(o.atol), FirstStep: float32(o.first_step), MaxStep: float32(o.max_step), MaxSteps: uint32(o.max_steps)}
+	return ode.Options[f32]{Rtol: f32(o.rtol), Atol: f32(o.atol), FirstStep: f32(o.first_step), MaxStep: f32(o.max_step), MaxSteps: uint32(o.max_steps)}
 }
 
 // ErrorKind extracts a C status kind.
@@ -191,13 +193,12 @@ func ErrorKind(code int32) int32 { return int32(C.rm_ode_error_kind(C.int32_t(co
 // ErrorKindName returns the C name of a status kind.
 func ErrorKindName(code int32) string { return C.GoString(C.rm_ode_error_kind_name(C.int32_t(code))) }
 
-// ValidateOptionsF32 validates float32 options.
-func ValidateOptionsF32(o *ode.Options[float32]) error { return ValidateOptions(o) }
+// ValidateOptionsF32 validates f32 options.
+func ValidateOptionsF32(o *ode.Options[f32]) error { return ValidateOptions(o) }
 
 // ValidateOptions validates options through Rust.
 func ValidateOptions[T ode.Float](o *ode.Options[T]) error {
-	_, _, _, e := call(13, nil, nil, T(0), T(0), nil, nil, nil, nil, nil, nil, 0, o, 0)
-	return e
+	return call(13, nil, nil, T(0), T(0), nil, nil, nil, nil, nil, nil, 0, o, 0).err
 }
 
 // ErrorNorm calls the corresponding Rust function; units and buffers follow ode.ErrorNorm.
@@ -205,55 +206,53 @@ func ErrorNorm[T ode.Float](err, y0, y1 []T, atol, rtol T) T {
 	if len(y0) < len(err) || len(y1) < len(err) {
 		return T(math.NaN())
 	}
-	v, _, _, e := call(0, nil, nil, atol, rtol, err, y0, y1, nil, nil, nil, 0, nil, len(err))
-	if e != nil {
-		panic(e)
+	r := call(0, nil, nil, atol, rtol, err, y0, y1, nil, nil, nil, 0, nil, len(err))
+	if r.err != nil {
+		panic(r.err)
 	}
-	return v
+	return r.value
 }
 
-// ErrorNormF32 is the float32 entry point of ErrorNorm.
-func ErrorNormF32(err, y0, y1 []float32, atol, rtol float32) float32 {
-	return ErrorNorm[float32](err, y0, y1, atol, rtol)
+// ErrorNormF32 is the f32 entry point of ErrorNorm.
+func ErrorNormF32(err, y0, y1 []f32, atol, rtol f32) f32 {
+	return ErrorNorm[f32](err, y0, y1, atol, rtol)
 }
 
 // Hermite calls the corresponding Rust function; units and buffers follow ode.Hermite.
 func Hermite[T ode.Float](s *ode.Accepted[T], t T, out []T) {
 	n := min(len(out), len(s.Y0), len(s.Y1), len(s.F0), len(s.F1))
 	o := ode.Options[T]{FirstStep: t}
-	_, _, _, e := call(1, nil, nil, s.T0, s.T1, s.Y0[:n], s.Y1[:n], s.F0[:n], s.F1[:n], out[:n], nil, 0, &o, n)
-	if e != nil {
-		panic(e)
+	r := call(1, nil, nil, s.T0, s.T1, s.Y0[:n], s.Y1[:n], s.F0[:n], s.F1[:n], out[:n], nil, 0, &o, n)
+	if r.err != nil {
+		panic(r.err)
 	}
 }
 
-// HermiteF32 is the float32 entry point of Hermite.
-func HermiteF32(s *ode.Accepted[float32], t float32, out []float32) { Hermite[float32](s, t, out) }
+// HermiteF32 is the f32 entry point of Hermite.
+func HermiteF32(s *ode.Accepted[f32], t f32, out []f32) { Hermite[f32](s, t, out) }
 
 // LuFactor calls the corresponding Rust function; units and buffers follow ode.LuFactor.
 func LuFactor[T ode.Float](a []T, n int, pivots []int) error {
 	if n < 0 {
 		return &ode.InvalidInputError{Name: "n", Reason: "must be greater than 0"}
 	}
-	_, _, _, e := call(2, nil, nil, T(0), T(0), a, a, nil, nil, nil, pivots, 0, nil, n)
-	return e
+	return call(2, nil, nil, T(0), T(0), a, a, nil, nil, nil, pivots, 0, nil, n).err
 }
 
-// LuFactorF32 is the float32 entry point of LuFactor.
-func LuFactorF32(a []float32, n int, pivots []int) error { return LuFactor[float32](a, n, pivots) }
+// LuFactorF32 is the f32 entry point of LuFactor.
+func LuFactorF32(a []f32, n int, pivots []int) error { return LuFactor[f32](a, n, pivots) }
 
 // LuSolve calls the corresponding Rust function; units and buffers follow ode.LuSolve.
 func LuSolve[T ode.Float](a []T, n int, pivots []int, b []T) error {
 	if n < 0 {
 		return &ode.InvalidInputError{Name: "n", Reason: "must be greater than 0"}
 	}
-	_, _, _, e := call(3, nil, nil, T(0), T(0), a, a, b, nil, nil, pivots, 0, nil, n)
-	return e
+	return call(3, nil, nil, T(0), T(0), a, a, b, nil, nil, pivots, 0, nil, n).err
 }
 
-// LuSolveF32 is the float32 entry point of LuSolve.
-func LuSolveF32(a []float32, n int, pivots []int, b []float32) error {
-	return LuSolve[float32](a, n, pivots, b)
+// LuSolveF32 is the f32 entry point of LuSolve.
+func LuSolveF32(a []f32, n int, pivots []int, b []f32) error {
+	return LuSolve[f32](a, n, pivots, b)
 }
 
 // Step calls the corresponding Rust function; units and buffers follow ode.Step.
@@ -264,13 +263,12 @@ func Step[T ode.Float](tab *ode.Tableau[T], f func(T, []T, []T), t, h T, y, k, y
 	if e := length("err", len(estimate), len(y)); e != nil {
 		return e
 	}
-	_, _, _, e := call(4, tab, &callbacks[T]{rhs: f}, t, h, y, k, yNew, nil, estimate, nil, 0, nil, len(y))
-	return e
+	return call(4, tab, &callbacks[T]{rhs: f}, t, h, y, k, yNew, nil, estimate, nil, 0, nil, len(y)).err
 }
 
-// StepF32 is the float32 entry point of Step.
-func StepF32(tab *ode.Tableau[float32], f func(float32, []float32, []float32), t, h float32, y, k, yNew, estimate []float32) error {
-	return Step[float32](tab, f, t, h, y, k, yNew, estimate)
+// StepF32 is the f32 entry point of Step.
+func StepF32(tab *ode.Tableau[f32], f func(f32, []f32, []f32), t, h f32, y, k, yNew, estimate []f32) error {
+	return Step[f32](tab, f, t, h, y, k, yNew, estimate)
 }
 
 // InitialStep calls the corresponding Rust function; units and buffers follow ode.InitialStep.
@@ -278,88 +276,81 @@ func InitialStep[T ode.Float](f func(T, []T, []T), t0, t1 T, y, f0 []T, q uint32
 	if e := length("f0", len(f0), len(y)); e != nil {
 		return 0, e
 	}
-	v, _, _, e := call(5, nil, &callbacks[T]{rhs: f}, t0, t1, y, f0, nil, work, nil, nil, q, o, len(y))
-	return v, e
+	return call(5, nil, &callbacks[T]{rhs: f}, t0, t1, y, f0, nil, work, nil, nil, q, o, len(y)).scalar()
 }
 
-// InitialStepF32 is the float32 entry point of InitialStep.
-func InitialStepF32(f func(float32, []float32, []float32), t0, t1 float32, y, f0 []float32, q uint32, o *ode.Options[float32], work []float32) (float32, error) {
-	return InitialStep[float32](f, t0, t1, y, f0, q, o, work)
+// InitialStepF32 is the f32 entry point of InitialStep.
+func InitialStepF32(f func(f32, []f32, []f32), t0, t1 f32, y, f0 []f32, q uint32, o *ode.Options[f32], work []f32) (f32, error) {
+	return InitialStep[f32](f, t0, t1, y, f0, q, o, work)
 }
 
 // Solve calls the corresponding Rust function; units and buffers follow ode.Solve.
 func Solve[T ode.Float](tab *ode.Tableau[T], f func(T, []T, []T), t0, t1 T, y []T, o *ode.Options[T], work []T) (ode.Stats, error) {
-	_, s, _, e := call(6, tab, &callbacks[T]{rhs: f}, t0, t1, y, nil, nil, work, nil, nil, 0, o, len(y))
-	return s, e
+	return call(6, tab, &callbacks[T]{rhs: f}, t0, t1, y, nil, nil, work, nil, nil, 0, o, len(y)).state()
 }
 
-// SolveF32 is the float32 entry point of Solve.
-func SolveF32(tab *ode.Tableau[float32], f func(float32, []float32, []float32), t0, t1 float32, y []float32, o *ode.Options[float32], work []float32) (ode.Stats, error) {
-	return Solve[float32](tab, f, t0, t1, y, o, work)
+// SolveF32 is the f32 entry point of Solve.
+func SolveF32(tab *ode.Tableau[f32], f func(f32, []f32, []f32), t0, t1 f32, y []f32, o *ode.Options[f32], work []f32) (ode.Stats, error) {
+	return Solve[f32](tab, f, t0, t1, y, o, work)
 }
 
 // SolveWith calls the corresponding Rust function; units and buffers follow ode.SolveWith.
 func SolveWith[T ode.Float](tab *ode.Tableau[T], f func(T, []T, []T), t0, t1 T, y []T, o *ode.Options[T], work []T, observe func(*ode.Accepted[T]) bool) (ode.Stats, error) {
-	_, s, _, e := call(7, tab, &callbacks[T]{rhs: f, observe: observe}, t0, t1, y, nil, nil, work, nil, nil, 0, o, len(y))
-	return s, e
+	return call(7, tab, &callbacks[T]{rhs: f, observe: observe}, t0, t1, y, nil, nil, work, nil, nil, 0, o, len(y)).state()
 }
 
-// SolveWithF32 is the float32 entry point of SolveWith.
-func SolveWithF32(tab *ode.Tableau[float32], f func(float32, []float32, []float32), t0, t1 float32, y []float32, o *ode.Options[float32], work []float32, observe func(*ode.Accepted[float32]) bool) (ode.Stats, error) {
-	return SolveWith[float32](tab, f, t0, t1, y, o, work, observe)
+// SolveWithF32 is the f32 entry point of SolveWith.
+func SolveWithF32(tab *ode.Tableau[f32], f func(f32, []f32, []f32), t0, t1 f32, y []f32, o *ode.Options[f32], work []f32, observe func(*ode.Accepted[f32]) bool) (ode.Stats, error) {
+	return SolveWith[f32](tab, f, t0, t1, y, o, work, observe)
 }
 
 // SolveFixed calls the corresponding Rust function; units and buffers follow ode.SolveFixed.
 func SolveFixed[T ode.Float](tab *ode.Tableau[T], f func(T, []T, []T), t0, t1 T, steps uint32, y, work []T) (ode.Stats, error) {
-	_, s, _, e := call(8, tab, &callbacks[T]{rhs: f}, t0, t1, y, nil, nil, work, nil, nil, steps, nil, len(y))
-	return s, e
+	return call(8, tab, &callbacks[T]{rhs: f}, t0, t1, y, nil, nil, work, nil, nil, steps, nil, len(y)).state()
 }
 
-// SolveFixedF32 is the float32 entry point of SolveFixed.
-func SolveFixedF32(tab *ode.Tableau[float32], f func(float32, []float32, []float32), t0, t1 float32, steps uint32, y, work []float32) (ode.Stats, error) {
-	return SolveFixed[float32](tab, f, t0, t1, steps, y, work)
+// SolveFixedF32 is the f32 entry point of SolveFixed.
+func SolveFixedF32(tab *ode.Tableau[f32], f func(f32, []f32, []f32), t0, t1 f32, steps uint32, y, work []f32) (ode.Stats, error) {
+	return SolveFixed[f32](tab, f, t0, t1, steps, y, work)
 }
 
 // SolveDense calls the corresponding Rust function; units and buffers follow ode.SolveDense.
 func SolveDense[T ode.Float](tab *ode.Tableau[T], f func(T, []T, []T), t0 T, y, tOut, yOut []T, o *ode.Options[T], work []T) (ode.Stats, error) {
-	_, s, _, e := call(9, tab, &callbacks[T]{rhs: f}, t0, T(0), y, tOut, yOut, work, nil, nil, 0, o, len(y))
-	return s, e
+	return call(9, tab, &callbacks[T]{rhs: f}, t0, T(0), y, tOut, yOut, work, nil, nil, 0, o, len(y)).state()
 }
 
-// SolveDenseF32 is the float32 entry point of SolveDense.
-func SolveDenseF32(tab *ode.Tableau[float32], f func(float32, []float32, []float32), t0 float32, y, tOut, yOut []float32, o *ode.Options[float32], work []float32) (ode.Stats, error) {
-	return SolveDense[float32](tab, f, t0, y, tOut, yOut, o, work)
+// SolveDenseF32 is the f32 entry point of SolveDense.
+func SolveDenseF32(tab *ode.Tableau[f32], f func(f32, []f32, []f32), t0 f32, y, tOut, yOut []f32, o *ode.Options[f32], work []f32) (ode.Stats, error) {
+	return SolveDense[f32](tab, f, t0, y, tOut, yOut, o, work)
 }
 
 // SolveEvent calls the corresponding Rust function; units and buffers follow ode.SolveEvent.
 func SolveEvent[T ode.Float](tab *ode.Tableau[T], f func(T, []T, []T), g func(T, []T) T, t0, t1 T, y []T, o *ode.Options[T], work []T) (ode.Event[T], error) {
-	v, s, found, e := call(10, tab, &callbacks[T]{rhs: f, event: g}, t0, t1, y, nil, nil, work, nil, nil, 0, o, len(y))
-	return ode.Event[T]{Found: found, T: v, Stats: s}, e
+	r := call(10, tab, &callbacks[T]{rhs: f, event: g}, t0, t1, y, nil, nil, work, nil, nil, 0, o, len(y))
+	return ode.Event[T]{Found: r.found, T: r.value, Stats: r.stats}, r.err
 }
 
-// SolveEventF32 is the float32 entry point of SolveEvent.
-func SolveEventF32(tab *ode.Tableau[float32], f func(float32, []float32, []float32), g func(float32, []float32) float32, t0, t1 float32, y []float32, o *ode.Options[float32], work []float32) (ode.Event[float32], error) {
-	return SolveEvent[float32](tab, f, g, t0, t1, y, o, work)
+// SolveEventF32 is the f32 entry point of SolveEvent.
+func SolveEventF32(tab *ode.Tableau[f32], f func(f32, []f32, []f32), g func(f32, []f32) f32, t0, t1 f32, y []f32, o *ode.Options[f32], work []f32) (ode.Event[f32], error) {
+	return SolveEvent[f32](tab, f, g, t0, t1, y, o, work)
 }
 
 // Rosenbrock23Step calls the corresponding Rust function; units and buffers follow ode.Rosenbrock23Step.
 func Rosenbrock23Step[T ode.Float](f func(T, []T, []T), jac func(T, []T, []T, []T), t, h T, y, out, work []T, pivots []int) error {
-	_, _, _, e := call(11, nil, &callbacks[T]{rhs: f, jac: jac}, t, h, y, nil, out, work, nil, pivots, 0, nil, len(y))
-	return e
+	return call(11, nil, &callbacks[T]{rhs: f, jac: jac}, t, h, y, nil, out, work, nil, pivots, 0, nil, len(y)).err
 }
 
-// Rosenbrock23StepF32 is the float32 entry point of Rosenbrock23Step.
-func Rosenbrock23StepF32(f func(float32, []float32, []float32), jac func(float32, []float32, []float32, []float32), t, h float32, y, out, work []float32, pivots []int) error {
-	return Rosenbrock23Step[float32](f, jac, t, h, y, out, work, pivots)
+// Rosenbrock23StepF32 is the f32 entry point of Rosenbrock23Step.
+func Rosenbrock23StepF32(f func(f32, []f32, []f32), jac func(f32, []f32, []f32, []f32), t, h f32, y, out, work []f32, pivots []int) error {
+	return Rosenbrock23Step[f32](f, jac, t, h, y, out, work, pivots)
 }
 
 // Rosenbrock23 calls the corresponding Rust function; units and buffers follow ode.Rosenbrock23.
 func Rosenbrock23[T ode.Float](f func(T, []T, []T), jac func(T, []T, []T, []T), t0, t1 T, y []T, o *ode.Options[T], work []T, pivots []int) (ode.Stats, error) {
-	_, s, _, e := call(12, nil, &callbacks[T]{rhs: f, jac: jac}, t0, t1, y, nil, nil, work, nil, pivots, 0, o, len(y))
-	return s, e
+	return call(12, nil, &callbacks[T]{rhs: f, jac: jac}, t0, t1, y, nil, nil, work, nil, pivots, 0, o, len(y)).state()
 }
 
-// Rosenbrock23F32 is the float32 entry point of Rosenbrock23.
-func Rosenbrock23F32(f func(float32, []float32, []float32), jac func(float32, []float32, []float32, []float32), t0, t1 float32, y []float32, o *ode.Options[float32], work []float32, pivots []int) (ode.Stats, error) {
-	return Rosenbrock23[float32](f, jac, t0, t1, y, o, work, pivots)
+// Rosenbrock23F32 is the f32 entry point of Rosenbrock23.
+func Rosenbrock23F32(f func(f32, []f32, []f32), jac func(f32, []f32, []f32, []f32), t0, t1 f32, y []f32, o *ode.Options[f32], work []f32, pivots []int) (ode.Stats, error) {
+	return Rosenbrock23[f32](f, jac, t0, t1, y, o, work, pivots)
 }
