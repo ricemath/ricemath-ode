@@ -6,7 +6,7 @@ mod problems;
 use core::ffi::{c_char, c_void};
 use problems::Problem;
 use ricemath_ode::{BS23, CASH_KARP, DOPRI5, Error, Float, Options, RK4, RKF45, Accepted};
-use ricemath_ode_capi::{RmOdeAccepted, RmOdeErrorDetail, RmOdeEvent, RmOdeOptions, RmOdeStats};
+use ricemath_ode_capi::{RmOdeAccepted, RmOdeErrorDetail, RmOdeEvent, RmOdeStats};
 use ricemath_ode_capi::{error_code, fault_of, method_stages, options_to, stats_to};
 use std::collections::BTreeMap;
 use std::{ptr, slice};
@@ -296,7 +296,7 @@ macro_rules! body {
                 let code = unsafe { c_norm(v[0..2].as_ptr(), v[2..4].as_ptr(), v[4..6].as_ptr(), 2, o.atol, o.rtol, &raw mut out, d) };
                 (code, vec![], bits(&[out]), vec![])
             };
-            check(r, &[], core, call)
+            check::<T>(r, &[], core, call)
         }
         fn row_hermite(r: &Row) -> Vec<String> {
             let (v, t0, t1) = (r.list::<T>(), r.t0::<T>(), r.t1::<T>());
@@ -312,7 +312,7 @@ macro_rules! body {
                 let code = unsafe { c_hermite(&raw const step, v[4], out.as_mut_ptr(), 1, d) };
                 (code, bits(&out), vec![], vec![])
             };
-            check(r, &[], core, call)
+            check::<T>(r, &[], core, call)
         }
         fn row_lu(r: &Row) -> Vec<String> {
             let (n, a0, b0) = r.lu::<T>();
@@ -333,7 +333,7 @@ macro_rules! body {
             };
             check(r, &["a", "a_len", "n", "pivots", "pivots_len", "b", "b_len"], core, call)
         }
-        pub fn run(r: &Row) -> Vec<String> {
+        pub(crate) fn run(r: &Row) -> Vec<String> {
             match r.function.as_str() {
                 "step" => row_step(r), "solve" | "solve_with" => row_solve(r), "solve_fixed" => row_fixed(r), "solve_dense" => row_dense(r), "solve_event" => row_event(r),
                 "rosenbrock23_step" => row_ros_step(r), "rosenbrock23" => row_ros(r), "initial_step" => row_initial(r), "error_norm" => row_norm(r),
