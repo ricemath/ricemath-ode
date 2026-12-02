@@ -127,7 +127,7 @@ func luData[T Float](t *testing.T, name string, rows, errors int) {
 			got = luValueRow[T](t, c, a, p)
 		}
 		report.Rows++
-		if c["o"] == "SingularMatrix" || c["o"] == "anorm" || c["o"] == "work" || c["o"] == "pivots" {
+		if c["o"] == "SingularMatrix" || c["o"] == "n" || c["o"] == "anorm" || c["o"] == "work" || c["o"] == "pivots" {
 			report.ErrorRows++
 			continue
 		}
@@ -202,7 +202,7 @@ func luConditionRow[T Float](t *testing.T, c replayCase, a []T, p []int) T {
 				p[i] = n
 			}
 		}
-		if c["o"] == "anorm" || c["o"] == "work" || c["o"] == "pivots" {
+		if c["o"] == "n" || c["o"] == "anorm" || c["o"] == "work" || c["o"] == "pivots" {
 			_, err := LuRcond1(a, n, p, norm, work)
 			luWantError(t, err, "InvalidInput:"+c["o"])
 			return 0
@@ -213,7 +213,7 @@ func luConditionRow[T Float](t *testing.T, c replayCase, a []T, p []int) T {
 	if abs(measured-norm) > 8*epsilon[T]()*norm {
 		t.Fatal("matrix norm")
 	}
-	if slices.ContainsFunc(a, func(v T) bool { return math.Trunc(float64(v)) != float64(v) }) == false && measured != norm {
+	if !slices.ContainsFunc(a, func(v T) bool { return math.Trunc(float64(v)) != float64(v) }) && measured != norm {
 		t.Fatal("integer matrix norm")
 	}
 	luOK(t, LuFactor(a, n, p))

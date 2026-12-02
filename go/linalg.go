@@ -63,7 +63,7 @@ func LuFactor[T Float](a []T, n int, pivots []int) error {
 			lower := a[r*n+col] / a[col*n+col]
 			a[r*n+col] = lower
 			for c := col + 1; c < n; c++ {
-				a[r*n+c] = a[r*n+c] - T(lower*a[col*n+c])
+				a[r*n+c] -= T(lower * a[col*n+c])
 			}
 		}
 	}
@@ -86,14 +86,14 @@ func LuSolve[T Float](a []T, n int, pivots []int, b []T) error {
 	for i := range n {
 		s := b[i]
 		for j := 0; j < i; j++ {
-			s = s - T(a[i*n+j]*b[j])
+			s -= T(a[i*n+j] * b[j])
 		}
 		b[i] = s
 	}
 	for i := n - 1; i >= 0; i-- {
 		s := b[i]
 		for j := i + 1; j < n; j++ {
-			s = s - T(a[i*n+j]*b[j])
+			s -= T(a[i*n+j] * b[j])
 		}
 		b[i] = s / a[i*n+i]
 	}
@@ -162,13 +162,13 @@ func BandLuFactor[T Float](ab []T, n, kl, ku int, pivots []int) error {
 		}
 		ab[start], ab[start+offset] = ab[start+offset], ab[start]
 		for r := 1; r <= below; r++ {
-			ab[start+r] = ab[start+r] / ab[start]
+			ab[start+r] /= ab[start]
 		}
 		for shift := 1; shift <= min(d, n-1-j); shift++ {
 			other := (j+shift)*w + d - shift
 			ab[other], ab[other+offset] = ab[other+offset], ab[other]
 			for r := 1; r <= below; r++ {
-				ab[other+r] = ab[other+r] - T(ab[start+r]*ab[other])
+				ab[other+r] -= T(ab[start+r] * ab[other])
 			}
 		}
 	}
@@ -198,13 +198,13 @@ func BandLuSolve[T Float](ab []T, n, kl, ku int, pivots []int, b []T) error {
 	for j, p := range pivots[:n] {
 		b[j], b[p] = b[p], b[j]
 		for r := 1; r <= min(kl, n-1-j); r++ {
-			b[j+r] = b[j+r] - T(ab[j*w+d+r]*b[j])
+			b[j+r] -= T(ab[j*w+d+r] * b[j])
 		}
 	}
 	for i := n - 1; i >= 0; i-- {
 		s := b[i]
 		for shift := 1; shift <= min(d, n-1-i); shift++ {
-			s = s - T(ab[(i+shift)*w+d-shift]*b[i+shift])
+			s -= T(ab[(i+shift)*w+d-shift] * b[i+shift])
 		}
 		b[i] = s / ab[i*w+d]
 	}
@@ -219,7 +219,7 @@ func LuDet[T Float](a []T, n int, pivots []int) (T, error) {
 	}
 	det := T(1)
 	for i, p := range pivots[:n] {
-		det = det * a[i*n+i]
+		det *= a[i*n+i]
 		if p != i {
 			det = -det
 		}
@@ -242,14 +242,14 @@ func LuSolveTranspose[T Float](a []T, n int, pivots []int, b []T) error {
 		if d == 0 {
 			return &SingularMatrixError{Column: i}
 		}
-		b[i] = b[i] / d
+		b[i] /= d
 		for j := i + 1; j < n; j++ {
-			b[j] = b[j] - T(a[i*n+j]*b[i])
+			b[j] -= T(a[i*n+j] * b[i])
 		}
 	}
 	for i := n - 1; i >= 0; i-- {
 		for j := 0; j < i; j++ {
-			b[j] = b[j] - T(a[i*n+j]*b[i])
+			b[j] -= T(a[i*n+j] * b[i])
 		}
 	}
 	for i := n - 1; i >= 0; i-- {
@@ -268,7 +268,7 @@ func BandLuDet[T Float](ab []T, n, kl, ku int, pivots []int) (T, error) {
 	}
 	det := T(1)
 	for i, p := range pivots[:n] {
-		det = det * ab[i*w+kl+ku]
+		det *= ab[i*w+kl+ku]
 		if p != i {
 			det = -det
 		}
