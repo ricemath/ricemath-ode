@@ -343,6 +343,91 @@ macro_rules! hermite {
 }
 #[rustfmt::skip]
 hermite!("Writes Hermite interpolation.", rm_ode_hermite, rm_ode_hermite_f32);
+// Callback adapters are used only after the export checks the callback is present.
+fn rhs<T>(f: RmOdeRhs<T>, ctx: *mut c_void) -> impl FnMut(T, &[T], &mut [T]) {
+    move |t, y, dy| {
+        if let Some(f) = f {
+            // SAFETY: the checked callback receives live, disjoint slices for this call only.
+            unsafe {
+                f(t, y.as_ptr(), dy.as_mut_ptr(), y.len(), ctx);
+            }
+        }
+    }
+}
+fn observer<T: Copy>(
+    observe: RmOdeObserver<T>,
+    ctx: *mut c_void,
+) -> impl FnMut(&Accepted<'_, T>) -> bool {
+    move |step| {
+        let accepted = RmOdeAccepted {
+            t0: step.t0,
+            t1: step.t1,
+            y0: step.y0.as_ptr(),
+            y1: step.y1.as_ptr(),
+            f0: step.f0.as_ptr(),
+            f1: step.f1.as_ptr(),
+            n: step.y0.len(),
+        };
+        observe.is_some_and(|observe| {
+            // SAFETY: the checked observer borrows the live step and its slices only during this call.
+            unsafe { observe(&raw const accepted, ctx) != 0 }
+        })
+    }
+}
+// Each shape checks all pointers before conversion, and writes detail only through finish.
+macro_rules! solver_export {
+    ($doc:literal, $name:ident, ($($arg:ident: $ty:ty),*), [$($null:expr => $position:expr => $field:literal),*], |$fault:ident| $body:expr) => {
+        #[doc = $doc]
+        #[doc = "Times and states use the caller's units. Core errors preserve the state reached; scalar and stats outputs are written only on success."]
+        #[doc = "# Safety\nEvery pointer except ctx and detail must be non-null, aligned and valid for its declared length (slice sizes fit isize). Writable storage must be exclusive and disjoint from all other arguments. y, y_new, err and f0 hold n entries; options and out hold one value. Callbacks must not unwind or retain pointers; f must write n derivative values. ctx must meet the callbacks' requirements. detail is null or valid for one disjoint struct write; concurrent and nested calls use separate details."]
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name($($arg: $ty,)* detail: *mut RmOdeErrorDetail) -> i32 {
+            finish(run(|| {
+                $(if $null { return Err(Fault { code: RM_ODE_NULL_POINTER + 256 * ($position + 1),
+                    field: $field, reason: "the pointer is null", index: None, found_value: None }); })*
+                let $fault = |e| fault_of(&e, &[$(stringify!($arg)),*]);
+                $body
+            }), detail)
+        }
+    };
+}
+#[rustfmt::skip]
+macro_rules! solver_exports {
+    ($t:ty, $factor:ident, $linear:ident, $step:ident, $initial:ident, $solve:ident, $with:ident, $fixed:ident) => {
+        solver_export!("Factors a row-major n by n matrix in place; a_len matrix entries and pivots_len pivot entries are available.", $factor,
+            (a: *mut $t, a_len: usize, n: usize, pivots: *mut usize, pivots_len: usize),
+            [a.is_null() => 0 => "a", pivots.is_null() => 3 => "pivots"], |fault|
+            ricemath_ode::linalg::lu_factor(slice_mut(a, a_len), n, slice_mut(pivots, pivots_len)).map_err(fault));
+        solver_export!("Solves LU factors with a_len matrix entries and pivots_len pivot entries, replacing b (b_len entries).", $linear,
+            (a: *const $t, a_len: usize, n: usize, pivots: *const usize, pivots_len: usize, b: *mut $t, b_len: usize),
+            [a.is_null() => 0 => "a", pivots.is_null() => 3 => "pivots", b.is_null() => 5 => "b"], |fault|
+            ricemath_ode::linalg::lu_solve(slice(a, a_len), n, slice(pivots, pivots_len), slice_mut(b, b_len)).map_err(fault));
+        solver_export!("Computes one explicit step. k holds k_len entries, initially f(t,y) in its first n entries; y_new and err each hold n outputs.", $step,
+            (method: i32, f: RmOdeRhs<$t>, ctx: *mut c_void, t: $t, h: $t, y: *const $t, n: usize, k: *mut $t, k_len: usize, y_new: *mut $t, err: *mut $t),
+            [f.is_none() => 1 => "f", y.is_null() => 5 => "y", k.is_null() => 7 => "k", y_new.is_null() => 9 => "y_new", err.is_null() => 10 => "err"], |fault|
+            with_method!(method, |tableau| ricemath_ode::step::step(tableau, &mut rhs(f, ctx), t, h, slice(y, n), slice_mut(k, k_len), slice_mut(y_new, n), slice_mut(err, n))).map_err(fault));
+        solver_export!("Writes a positive initial step size. f0 holds f(t0,y); work has work_len entries (at least 2*n). q is the step rule order.", $initial,
+            (f: RmOdeRhs<$t>, ctx: *mut c_void, t0: $t, t1: $t, y: *const $t, f0: *const $t, n: usize, q: u32, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, out: *mut $t),
+            [f.is_none() => 0 => "f", y.is_null() => 4 => "y", f0.is_null() => 5 => "f0", options.is_null() => 8 => "options", work.is_null() => 9 => "work", out.is_null() => 11 => "out"], |fault|
+            output(out, || ricemath_ode::control::initial_step(&mut rhs(f, ctx), t0, t1, slice(y, n), slice(f0, n), q, &options_of(&read(options)), slice_mut(work, work_len)).map_err(fault)));
+        solver_export!("Integrates adaptively in place and writes counters. work holds work_len entries (at least (stages+2)*n).", $solve,
+            (method: i32, f: RmOdeRhs<$t>, ctx: *mut c_void, t0: $t, t1: $t, y: *mut $t, n: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, out: *mut RmOdeStats),
+            [f.is_none() => 1 => "f", y.is_null() => 5 => "y", options.is_null() => 7 => "options", work.is_null() => 8 => "work", out.is_null() => 10 => "out"], |fault|
+            output(out, || with_method!(method, |tableau| ricemath_ode::solve::solve(tableau, rhs(f, ctx), t0, t1, slice_mut(y, n), &options_of(&read(options)), slice_mut(work, work_len))).map(|stats| stats_to(&stats)).map_err(fault)));
+        solver_export!("Integrates adaptively with an observer of each accepted step; nonzero stops. Both callbacks receive ctx. work holds work_len entries (at least (stages+2)*n).", $with,
+            (method: i32, f: RmOdeRhs<$t>, observe: RmOdeObserver<$t>, ctx: *mut c_void, t0: $t, t1: $t, y: *mut $t, n: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, out: *mut RmOdeStats),
+            [f.is_none() => 1 => "f", observe.is_none() => 2 => "observe", y.is_null() => 6 => "y", options.is_null() => 8 => "options", work.is_null() => 9 => "work", out.is_null() => 11 => "out"], |fault|
+            output(out, || with_method!(method, |tableau| ricemath_ode::solve::solve_with(tableau, rhs(f, ctx), t0, t1, slice_mut(y, n), &options_of(&read(options)), slice_mut(work, work_len), observer(observe, ctx))).map(|stats| stats_to(&stats)).map_err(fault)));
+        solver_export!("Integrates in place with exactly steps fixed steps, including RK4, and writes counters. work holds work_len entries (at least (stages+2)*n).", $fixed,
+            (method: i32, f: RmOdeRhs<$t>, ctx: *mut c_void, t0: $t, t1: $t, steps: u32, y: *mut $t, n: usize, work: *mut $t, work_len: usize, out: *mut RmOdeStats),
+            [f.is_none() => 1 => "f", y.is_null() => 6 => "y", work.is_null() => 8 => "work", out.is_null() => 10 => "out"], |fault|
+            output(out, || with_method!(method, |tableau| ricemath_ode::fixed::solve_fixed(tableau, rhs(f, ctx), t0, t1, steps, slice_mut(y, n), slice_mut(work, work_len))).map(|stats| stats_to(&stats)).map_err(fault)));
+    };
+}
+#[rustfmt::skip]
+solver_exports!(f64, rm_ode_lu_factor, rm_ode_lu_solve, rm_ode_step, rm_ode_initial_step, rm_ode_solve, rm_ode_solve_with, rm_ode_solve_fixed);
+#[rustfmt::skip]
+solver_exports!(f32, rm_ode_lu_factor_f32, rm_ode_lu_solve_f32, rm_ode_step_f32, rm_ode_initial_step_f32, rm_ode_solve_f32, rm_ode_solve_with_f32, rm_ode_solve_fixed_f32);
 /// Extracts the low-byte error kind.
 #[must_use]
 #[unsafe(no_mangle)]
