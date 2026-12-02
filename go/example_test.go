@@ -4,8 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-
-	"github.com/ricemath/ricemath-ode-rust/go"
 )
 
 func exampleBS23() ode.Tableau[float64] {
@@ -26,7 +24,7 @@ func ExampleErrorNorm() {
 	// docs:end
 
 	// Output:
-	// error norm: pending
+	// error norm: 6.509313385e-05
 }
 
 func ExampleStep() {
