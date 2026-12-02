@@ -61,7 +61,8 @@ def rows(name: str, original: np.ndarray, dtype: type) -> str:
     if np.equal(a, np.trunc(a)).all():
         assert float(norm) == np.linalg.norm(a.astype(np.float64), 1)
     o, x = 1 / (norm * est), 1 / np.linalg.cond(a.astype(np.float64), 1)
-    got = 1 / (dtype(float(norm)) * rounded)
+    rounded_norm = max(sum((abs(v) for v in col), dtype(0)) for col in a.T)
+    got = dtype(1) / (rounded_norm * rounded)
     scale = abs(o)
     worst = abs(float(got) - o) / (float(np.finfo(dtype).eps) * scale)
     k = 2 ** int(mp.ceil(mp.log(max(16, 4 * worst), 2)))

@@ -1,4 +1,4 @@
-# generator: tools/oracle/gen_lu_rcond.py 1.0; date 2026-12-01; 60 digits; Python 3.14.4; mpmath 1.4.1; numpy 2.5.5; scipy 1.18.1; O: Hager; S: inverse norm; X: numpy cond; bound: k eps scale
+# generator: tools/oracle/gen_lu_rcond.py 1.0; date 2026-12-01; 60 digits; Python 3.14.4; mpmath 1.4.1; numpy 2.5.5; scipy 1.18.1; O: Hager; S: inverse norm; X: numpy cond; bound: k eps scale; scale=abs(o); k=pow2ceil(max(16,4*mirror_error/(eps*scale)))
 function	method	case	n	A	anorm	o	x	k	scale
 lu_rcond1	-	identity_1	1	1.0	1.0	1.0	1.0	16	1.0
 lu_rcond1	-	diagonal_1	1	1.0	1.0	1.0	1.0	16	1.0

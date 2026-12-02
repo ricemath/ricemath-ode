@@ -9,3 +9,5 @@ Generated 30 numeric and four error rows per precision; running focused oracle a
 Focused tests pass (2 tests, 0.01 s); clippy passes. Fixing five generator lint findings and checking the 400-line limit.
 Focused oracle replay and reciprocal inequality pass in both precisions; reducing redundant lines to meet the row limit.
 NumPy exact norm assertion needed the specified integer-only restriction; fixed it and regenerated both tables.
+Gate has passed std and no_std suites; fixture provenance, bounds, and integer NumPy norm checks are complete.
+Final: GATE GREEN, including no_std and microcontroller build; focused tests pass after regenerating with row-order rounded norm; 398 added lines including this note.
