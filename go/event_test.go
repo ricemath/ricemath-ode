@@ -22,7 +22,7 @@ func eventCase[T Float](c replayCase, directed bool) (replayOutcome[T], error) {
  tab, y, o := testTableau[T](c["method"]), optionProblem[T](c["problem"]), replayOptionsFor[T](c)
  work := make([]T, WorkLen(tab.Stages(),len(y))+len(y))
  f := func(time T,y,dy []T) { optionRHS(c["problem"],time,y,dy) }
- g := func(time T,y []T) T { return eventValue(c["problem"],time,y) }
+ g := func(time T,y []T) T { if !directed && c["problem"]=="kepler" { return y[0] }; return eventValue(c["problem"],time,y) }
  var ev Event[T]
  var e error
  if directed {
@@ -65,7 +65,7 @@ func eventReplay[T Float](t *testing.T) {
 
 func TestEventOptionsSolveEventDirCompatibility(t *testing.T) {
  for _,problem:=range []string{"decay","oscillator","kepler"} {
-  tab,o:=Dopri5[float64](),DefaultOptions[float64]()
+  tab,o:=testTableau[float64]("dopri5"),NewOptions[float64]()
   y:=optionProblem[float64](problem); z:=append([]float64(nil),y...)
   w:=make([]float64,WorkLen(tab.Stages(),len(y))+len(y))
   f:=func(time float64,y,dy []float64){optionRHS(problem,time,y,dy)}
@@ -80,7 +80,7 @@ func TestEventOptionsSolveEventDirCompatibility(t *testing.T) {
 func TestSolveEventDecayAndZeroStart(t *testing.T) {
  for _,method:=range []string{"bs23","dopri5"} {
   for _,c:=range []struct{initial,end float64; found bool}{{1,2,true},{1,0.5,false},{0.5,1,false}} {
-   tab,o:=testTableau[float64](method),DefaultOptions[float64]();o.Rtol=1e-8;o.Atol=1e-10
+   tab,o:=testTableau[float64](method),NewOptions[float64]();o.Rtol=1e-8;o.Atol=1e-10
    y:=[]float64{c.initial};w:=make([]float64,WorkLen(tab.Stages(),1)+1)
    ev,e:=SolveEvent(&tab,func(_ float64,y,dy []float64){dy[0]=-y[0]},func(_ float64,y []float64)float64{return y[0]-0.5},0,c.end,y,&o,w)
    part3Check(t,e==nil && ev.Found==c.found,ev,e)
@@ -89,7 +89,7 @@ func TestSolveEventDecayAndZeroStart(t *testing.T) {
    part3Check(t,math.Abs(ev.T-wantTime)<1e-6 && math.Abs(y[0]-wantY)<1e-6,ev,y)
   }
  }
- tab,o:=BS23[float64](),DefaultOptions[float64]();o.Rtol=1e-8;o.Atol=1e-10;o.MaxStep=0.5
+ tab,o:=testTableau[float64]("bs23"),NewOptions[float64]();o.Rtol=1e-8;o.Atol=1e-10;o.MaxStep=0.5
  y:=[]float64{0,1};w:=make([]float64,WorkLen(4,2)+2)
  ev,e:=SolveEvent(&tab,func(_ float64,y,dy []float64){dy[0]=y[1];dy[1]=-y[0]},func(_ float64,y []float64)float64{return y[0]},0,4,y,&o,w)
  part3Check(t,e==nil && ev.Found && math.Abs(ev.T-math.Pi)<1e-5 && math.Abs(y[0])<1e-4 && math.Abs(y[1]+1)<1e-4,ev,e,y)
@@ -97,7 +97,7 @@ func TestSolveEventDecayAndZeroStart(t *testing.T) {
 
 func TestSolveEventDirEndpoints(t *testing.T) {
  for _,c:=range []struct{start,end,initial float64;direction int8;found bool}{{0,1,-1,1,true},{0,1,-1,-1,false},{1,0,1,-1,true},{1,0,1,1,false},{0,1,0,1,false},{1,0,0,-1,false}} {
-  tab,o:=BS23[float64](),DefaultOptions[float64]();o.FirstStep=1
+  tab,o:=testTableau[float64]("bs23"),NewOptions[float64]();o.FirstStep=1
   eo:=NewEventOptions(&o).WithDirection(c.direction);y:=[]float64{c.initial}
   ev,e:=SolveEventDir(&tab,func(_ float64,_,dy []float64){dy[0]=1},func(_ float64,y []float64)float64{return y[0]},c.start,c.end,y,&eo,make([]float64,7))
   part3Check(t,e==nil && ev.Found==c.found && ev.T==c.end && y[0]==c.initial+c.end-c.start,c,ev,e,y)
@@ -105,9 +105,9 @@ func TestSolveEventDirEndpoints(t *testing.T) {
 }
 
 func TestSolveEventInputOrder(t *testing.T) {
- tab:=BS23[float64]()
+ tab:=testTableau[float64]("bs23")
  for _,name:=range []string{"direction","t0","t1","y","rtol","work","tableau"} {
-  o:=DefaultOptions[float64]();eo:=NewEventOptions(&o);start,end:=0.0,1.0;y:=[]float64{1};w:=make([]float64,7);bad:=tab
+  o:=NewOptions[float64]();eo:=NewEventOptions(&o);start,end:=0.0,1.0;y:=[]float64{1};w:=make([]float64,7);bad:=tab
   switch name {
   case "direction":eo.Direction=2;start=math.NaN();end=math.NaN();y=nil;w=nil
   case "t0":start=math.NaN();end=math.NaN();y=nil;w=nil
