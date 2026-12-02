@@ -58,6 +58,8 @@ def rows(name: str, original: np.ndarray, dtype: type) -> str:
     est = estimate(m.tolist(), high, mp.mpf)
     rounded = estimate(a, low, dtype)
     norm = max(sum(abs(v) for v in col) for col in m.T.tolist())
+    if np.equal(a, np.trunc(a)).all():
+        assert float(norm) == np.linalg.norm(a.astype(np.float64), 1)
     o, x = 1 / (norm * est), 1 / np.linalg.cond(a.astype(np.float64), 1)
     got = 1 / (dtype(float(norm)) * rounded)
     scale = abs(o)
@@ -77,7 +79,10 @@ def main() -> None:
     parser.add_argument("--date", required=True)
     date = parser.parse_args().date
     for suffix, dtype in (("", np.float64), ("_f32", np.float32)):
-        lines = [f"# generator: tools/oracle/gen_lu_rcond.py 1.0; date {date}; 60 digits",
+        lines = [(f"# generator: tools/oracle/gen_lu_rcond.py 1.0; date {date}; 60 digits; "
+                  f"Python {platform.python_version()}; mpmath {mp.__version__}; "
+                  f"numpy {np.__version__}; scipy {scipy.__version__}; "
+                  "O: Hager; S: inverse norm; X: numpy cond; bound: k eps scale"),
                  "function\tmethod\tcase\tn\tA\tanorm\to\tx\tk\tscale"]
         lines.extend(rows(name, a, dtype) for name, a in cases())
         lines.extend(f"lu_rcond1\t-\t{error}\t{n}\t1.0\t{norm}\t{error}\t-\t-\t-"
