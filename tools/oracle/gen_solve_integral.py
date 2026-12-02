@@ -25,7 +25,7 @@ class IntegralMirror(Mirror):
 
 
 def measured(mirror: Mirror, case: tuple, y: list, tol: tuple) -> tuple:
-    """Sum exact Hermite integrals in the float mirror, checking the polynomial by quad."""
+    """Sum exact Hermite integrals in the float mirror."""
     tt = mirror.t
     total = [tt(0) for _ in y]
 
@@ -42,6 +42,7 @@ def measured(mirror: Mirror, case: tuple, y: list, tol: tuple) -> tuple:
 def rows(dtype: type) -> list[str]:
     """Generate both pairs, four problems, three spans and two tolerances."""
     mirror = IntegralMirror(dtype)
+    coarse = IntegralMirror(np.float64)
     output = []
     for method, problem, end, rt in product(("bs23", "dopri5"),
                                           ("decay", "oscillator", "cubic", "logistic"),
@@ -56,7 +57,7 @@ def rows(dtype: type) -> list[str]:
                   [mp.log(1 - a + a * mp.exp(end))])
         result, steps = measured(mirror, (method, problem, end), y, tol)
         n = len(y)
-        x = solve_ivp(lambda t, z: [*mirror.rhs(problem, t, z[:n]), *z[:n]],
+        x = solve_ivp(lambda t, z, problem=problem, n=n: [*coarse.rhs(problem, t, z[:n]), *z[:n]],
                       (0, end), [*map(float, y), *([0] * n)], method="DOP853",
                       rtol=1e-12, atol=1e-14).y[n:, -1]
         k = [max(1, 4 * abs(float(m) - float(o)) / (float(tol[1]) + float(tol[0]) *
@@ -64,8 +65,8 @@ def rows(dtype: type) -> list[str]:
         vectors = [",".join(mp.nstr(v, 75) for v in values) for values in (oracle, k, x)]
         output.append("\t".join(map(str, ["solve_integral", method, problem, "-", end,
                                        *map(float, tol), *vectors, steps])))
-    for variant in ("t0", "t1", "empty", "nonfinite", "integral", "rtol", "work", "steps"):
-        output.append(f"solve_integral\tbs23\tdecay\t{variant}\t1\t1e-6\t1e-8\t0\t1\t0\t0")
+    output.extend(f"solve_integral\tbs23\tdecay\t{v}\t1\t1e-6\t1e-8\t0\t1\t0\t0"
+                  for v in ("t0", "t1", "empty", "nonfinite", "integral", "rtol", "work", "steps"))
     grouped = []
     for _, group in groupby(output, key=lambda row: row.split("\t")[:3]):
         columns = list(zip(*(row.split("\t") for row in group), strict=True))
@@ -81,13 +82,16 @@ def main() -> None:
     args = parser.parse_args()
     mp.mp.dps = 70
     for h, a, b, fa, fb in ((mp.mpf(-2), 1, 3, 4, -5), (mp.mpf("0.3"), -2, 7, 9, 1)):
-        quad = h * mp.quad(lambda u: (2*u**3-3*u**2+1)*a + (-2*u**3+3*u**2)*b +
+        quad = h * mp.quad(lambda u, a=a, b=b, h=h, fa=fa, fb=fb:
+                           (2*u**3-3*u**2+1)*a + (-2*u**3+3*u**2)*b +
                            h*((u**3-2*u**2+u)*fa + (u**3-u**2)*fb), [0, 1])
         assert mp.almosteq(quad, h*(a+b)/2 + h*h*(fa-fb)/12)
     header = (f"# gen_solve_integral.py v1; date {args.date}; Python {platform.python_version()}; "
-              f"mpmath {mp.__version__}; numpy {np.__version__}; scipy {scipy.__version__}; dps 70\n"
+              f"mpmath {mp.__version__}; numpy {np.__version__}; "
+              f"scipy {scipy.__version__}; dps 70\n"
               "# Bound: k*(atol+rtol*abs(o)); k=max(1,4*mirror_error/unit); scale=1.\n"
-              "# Fields after problem are semicolon-separated runs; comma-separated components. O: exact integrals; X: augmented scipy DOP853; steps within max(3,steps/5).\n"
+              "# Fields after problem: semicolon-separated runs; comma-separated components.\n"
+              "# O: exact integrals; X: augmented DOP853; steps within max(3,steps/5).\n"
               "function\tmethod\tproblem\tvariant\tt1\trtol\tatol\to\tk\tx\tsteps\n")
     root = Path(__file__).resolve().parents[2] / "tests" / "data"
     for dtype, suffix in ((np.float64, ""), (np.float32, "_f32")):
