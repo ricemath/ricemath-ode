@@ -515,6 +515,25 @@ mod tests {
                 detail_is(&d, 0, "", ""); d = used_detail();
                 assert_eq!(invoke!($validate(&raw const options, &raw mut d)), 0);
                 detail_is(&d, 0, "", "");
+                for detail in [&raw mut d, ptr::null_mut()] {
+                    assert_eq!(invoke!($default(ptr::null_mut(), detail)), 262);
+                    assert_eq!(invoke!($validate(ptr::null(), detail)), 262);
+                }
+                detail_is(&d, 262, "options", "the pointer is null");
+                for (err, y0, y1, field, code) in [(ptr::null(), y.as_ptr(), y.as_ptr(), "err", 262), (y.as_ptr(), ptr::null(), y.as_ptr(), "y0", 518), (y.as_ptr(), y.as_ptr(), ptr::null(), "y1", 774)] {
+                    d = used_detail();
+                    for detail in [&raw mut d, ptr::null_mut()] {
+                        assert_eq!(invoke!($norm(err, y0, y1, 1, 0.0, 1.0, &raw mut out, detail)), code);
+                        assert_eq!(out.to_bits(), <$t>::from_f64(91.0).to_bits());
+                    }
+                    detail_is(&d, code, field, "the pointer is null");
+                }
+                d = used_detail();
+                assert_eq!(invoke!($norm(y.as_ptr(), y.as_ptr(), y.as_ptr(), 1, 0.0, 1.0, &raw mut out, &raw mut d)), 0);
+                detail_is(&d, 0, "", ""); assert_eq!(out.to_bits(), <$t>::ONE.to_bits());
+                let step = RmOdeAccepted { y1: y.as_ptr(), ..step }; d = used_detail();
+                assert_eq!(invoke!($hermite(&raw const step, 0.0, &raw mut out, 1, &raw mut d)), 0);
+                detail_is(&d, 0, "", ""); assert_eq!(out.to_bits(), <$t>::ONE.to_bits());
             }
         };
     }
@@ -528,8 +547,21 @@ mod tests {
         for detail in [&raw mut d, ptr::null_mut()] {
             assert_eq!(invoke!(rm_ode_method_stages(5, &raw mut out, detail)), 257); assert_eq!(out, 91);
         }
-        assert_eq!(d.code, 257); text_is(&d.field, "method");
-        text_is(&d.reason, "must be 0 (bs23), 1 (dopri5), 2 (rkf45), 3 (cash_karp) or 4 (rk4)");
+        detail_is(&d, 257, "method", "must be 0 (bs23), 1 (dopri5), 2 (rkf45), 3 (cash_karp) or 4 (rk4)");
+        for detail in [&raw mut d, ptr::null_mut()] {
+            assert_eq!(invoke!(rm_ode_method_stages(0, ptr::null_mut(), detail)), 518);
+            assert_eq!(invoke!(rm_ode_work_len(4, 1, ptr::null_mut(), detail)), 774);
+            assert_eq!(invoke!(rm_ode_rosenbrock23_work_len(1, ptr::null_mut(), detail)), 518);
+        }
+        for operation in 0..3 {
+            d = used_detail();
+            let code = match operation {
+                0 => invoke!(rm_ode_method_stages(0, &raw mut out, &raw mut d)),
+                1 => invoke!(rm_ode_work_len(4, 1, &raw mut out, &raw mut d)),
+                _ => invoke!(rm_ode_rosenbrock23_work_len(1, &raw mut out, &raw mut d)),
+            };
+            assert_eq!(code, 0); detail_is(&d, 0, "", "");
+        }
     }
     #[test]
     fn core_details_and_utf8() {
@@ -552,6 +584,10 @@ mod tests {
             text_is(&field, &"a".repeat(len));
             f.field = "abcdefghijklmnopqrstuvwxyzabcdef";
             text_is(&f.detail().field, "abcdefghijklmnopqrstuvwxyzabcde");
+        }
+        for text in ["a".repeat(127), "a".repeat(128), "a".repeat(136), std::format!("{}é", "a".repeat(126))] {
+            let mut reason = [1; 128]; copy_text(&mut reason, &text);
+            text_is(&reason, &"a".repeat(if text.ends_with('é') { 126 } else { 127 }));
         }
     }
     #[cfg(feature = "std")]
