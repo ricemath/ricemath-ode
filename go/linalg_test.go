@@ -56,27 +56,10 @@ func luRow[T Float](t *testing.T, c replayCase) (replayOutcome[T], error) {
 	f := c["function"]
 	var value T
 	var err error
-	if f == "lu_rcond1" {
-		work := make([]T, 2*n)
-		if set := map[string]func(){"work": func() { work = nil }, "pivots": func() {
-			for i := range p {
-				p[i] = n
-			}
-		}}[c["o"]]; set != nil {
-			set()
-		}
-		if c["x"] != "-" {
-			norm, e := MatrixNorm1(a, n)
-			part3Check(t, e == nil && abs(norm-T(c.num("anorm"))) <= 8*epsilon[T]()*norm, c, e)
-			err = LuFactor(a, n, p)
-		}
-		if err == nil {
-			value, err = LuRcond1(a, n, p, T(c.num("anorm")), work)
-		}
-		if err == nil {
-			part3Check(t, float64(value)+c.num("k")*float64(epsilon[T]())*c.num("scale") >= c.num("x"), c, value)
-		}
-	} else if strings.HasPrefix(f, "band_") {
+	switch {
+	case f == "lu_rcond1":
+		value, err = luCondition(t, c, a, p)
+	case strings.HasPrefix(f, "band_"):
 		kl, ku := int(c.num("kl")), int(c.num("ku"))
 		w, d := 2*kl+ku+1, kl+ku
 		ab := make([]T, BandLen(n, kl, ku))
@@ -95,7 +78,7 @@ func luRow[T Float](t *testing.T, c replayCase) (replayOutcome[T], error) {
 		if err == nil && f == "band_lu_solve" {
 			err = BandLuSolve(ab, n, kl, ku, p, b)
 		}
-	} else {
+	default:
 		if c["o"] != "SingularMatrix" || f == "lu_solve" {
 			err = LuFactor(a, n, p)
 		}
@@ -111,8 +94,7 @@ func luRow[T Float](t *testing.T, c replayCase) (replayOutcome[T], error) {
 		}
 	}
 	if f == "lu_det" || f == "band_lu_det" || f == "lu_rcond1" {
-		b = make([]T, n)
-		b[0] = value
+		b = []T{value}
 	}
 	return replayOutcome[T]{Values: b}, err
 }
@@ -129,4 +111,30 @@ func TestLuFactorValidation(t *testing.T) {
 	} {
 		part3Check(t, replayError("InvalidInput:"+c.want, LuFactor(c.a, c.n, c.p)), c)
 	}
+}
+
+func luCondition[T Float](t *testing.T, c replayCase, a []T, p []int) (T, error) {
+	n := len(p)
+	var value T
+	var err error
+	work := make([]T, 2*n)
+	if set := map[string]func(){"work": func() { work = nil }, "pivots": func() {
+		for i := range p {
+			p[i] = n
+		}
+	}}[c["o"]]; set != nil {
+		set()
+	}
+	if c["x"] != "-" {
+		norm, e := MatrixNorm1(a, n)
+		part3Check(t, e == nil && abs(norm-T(c.num("anorm"))) <= 8*epsilon[T]()*norm, c, e)
+		err = LuFactor(a, n, p)
+	}
+	if err == nil {
+		value, err = LuRcond1(a, n, p, T(c.num("anorm")), work)
+	}
+	if err == nil {
+		part3Check(t, float64(value)+c.num("k")*float64(epsilon[T]())*c.num("scale") >= c.num("x"), c, value)
+	}
+	return value, err
 }

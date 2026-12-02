@@ -32,8 +32,7 @@ func checkPivots(pivots []int, n, kl int) error {
 	return nil
 }
 
-// LuFactor stores P A = L U row-major, with dimensionless L and matrix-unit U.
-// Errors: InvalidInputError for n, a, pivots in order; SingularMatrixError for a zero pivot.
+// LuFactor stores P A = L U row-major, with dimensionless L and matrix-unit U. Errors: InvalidInputError for n, a, pivots in order; SingularMatrixError for a zero pivot.
 func LuFactor[T Float](a []T, n int, pivots []int) error {
 	if err := firstError(matrixLen(a, n), checkLen("pivots", pivots, n)); err != nil {
 		return err
@@ -41,8 +40,7 @@ func LuFactor[T Float](a []T, n int, pivots []int) error {
 	return factor(a, n, n-1, n-1, pivots, n, 1, 0, false)
 }
 
-// LuSolve solves A x = b in place, in b/A units, using LuFactor factors.
-// InvalidInputError checks n, a, pivots, b in order; U must have nonzero diagonal.
+// LuSolve solves A x = b in place, in b/A units, using LuFactor factors. InvalidInputError checks n, a, pivots, b in order; U must have nonzero diagonal.
 func LuSolve[T Float](a []T, n int, pivots []int, b []T) error {
 	if err := firstError(checkFactors(a, n, pivots), checkLen("b", b, n)); err != nil {
 		return err
@@ -61,8 +59,7 @@ func LuSolve[T Float](a []T, n int, pivots []int, b []T) error {
 	return nil
 }
 
-// BandLen returns (2 kl + ku + 1) n unitless entries, saturating at maxInt.
-// No errors; negative sizes saturate, and n = 0 always returns zero.
+// BandLen returns (2 kl + ku + 1) n unitless entries, saturating at maxInt. No errors; negative sizes saturate, and n = 0 always returns zero.
 func BandLen(n, kl, ku int) int {
 	if n == 0 {
 		return 0
@@ -84,9 +81,7 @@ func bandShape[T Float](ab []T, n, kl, ku int) (int, error) {
 	return size / n, nil
 }
 
-// BandLuFactor stores P A = L U, with dimensionless L and matrix-unit U.
-// A[i,j] is ab[j*(2 kl+ku+1)+kl+ku+i-j]; first kl slots hold fill.
-// Errors: InvalidInputError for n, ab, pivots; SingularMatrixError for a zero pivot.
+// BandLuFactor stores P A = L U, with dimensionless L and matrix-unit U. A[i,j] is ab[j*(2 kl+ku+1)+kl+ku+i-j]; first kl slots hold fill. Errors: InvalidInputError for n, ab, pivots; SingularMatrixError for a zero pivot.
 func BandLuFactor[T Float](ab []T, n, kl, ku int, pivots []int) error {
 	w, err := bandShape(ab, n, kl, ku)
 	if err = firstError(err, checkLen("pivots", pivots, n)); err != nil {
@@ -103,8 +98,7 @@ func bandFactors[T Float](ab []T, n, kl, ku int, pivots []int) (int, error) {
 	return w, firstError(err, checkPivots(pivots, n, kl))
 }
 
-// BandLuSolve solves A x = b in place, in b/A units, from BandLuFactor factors.
-// InvalidInputError checks n, ab, pivots, b in order before changing b.
+// BandLuSolve solves A x = b in place, in b/A units, from BandLuFactor factors. InvalidInputError checks n, ab, pivots, b in order before changing b.
 func BandLuSolve[T Float](ab []T, n, kl, ku int, pivots []int, b []T) error {
 	w, err := bandFactors(ab, n, kl, ku, pivots)
 	if err = firstError(err, checkLen("b", b, n)); err != nil {
@@ -121,17 +115,12 @@ func BandLuSolve[T Float](ab []T, n, kl, ku int, pivots []int, b []T) error {
 	return nil
 }
 
-// LuDet returns det(A) = product(U[i,i]) times the swap signs, in matrix units to power n.
-// InvalidInputError checks n, a, then pivots; trailing storage is ignored.
+// LuDet returns det(A) = product(U[i,i]) times the swap signs, in matrix units to power n. InvalidInputError checks n, a, then pivots; trailing storage is ignored.
 func LuDet[T Float](a []T, n int, pivots []int) (T, error) {
-	if err := checkFactors(a, n, pivots); err != nil {
-		return 0, err
-	}
-	return determinant(a, pivots[:n], n+1, 0), nil
+	return determinant(a, n, pivots, n+1, 0, checkFactors(a, n, pivots))
 }
 
-// LuSolveTranspose solves A^T x = b in place, in b/A units.
-// Errors: InvalidInputError for n, a, pivots, b; SingularMatrixError for a zero U diagonal.
+// LuSolveTranspose solves A^T x = b in place, in b/A units. Errors: InvalidInputError for n, a, pivots, b; SingularMatrixError for a zero U diagonal.
 func LuSolveTranspose[T Float](a []T, n int, pivots []int, b []T) error {
 	if err := firstError(checkFactors(a, n, pivots), checkLen("b", b, n)); err != nil {
 		return err
@@ -158,18 +147,13 @@ func LuSolveTranspose[T Float](a []T, n int, pivots []int, b []T) error {
 	return nil
 }
 
-// BandLuDet returns det(A) = product(U[i,i]) times the swap signs, in matrix units to power n.
-// InvalidInputError checks n, ab, then pivots and their column bands; trailing storage is ignored.
+// BandLuDet returns det(A) = product(U[i,i]) times the swap signs, in matrix units to power n. InvalidInputError checks n, ab, then pivots and their column bands; trailing storage is ignored.
 func BandLuDet[T Float](ab []T, n, kl, ku int, pivots []int) (T, error) {
 	w, err := bandFactors(ab, n, kl, ku, pivots)
-	if err != nil {
-		return 0, err
-	}
-	return determinant(ab, pivots[:n], w, kl+ku), nil
+	return determinant(ab, n, pivots, w, kl+ku, err)
 }
 
-// MatrixNorm1 returns max_j sum_i |A[i,j]| in matrix units, summing in row order.
-// InvalidInputError checks n and a. Trailing entries are ignored.
+// MatrixNorm1 returns max_j sum_i |A[i,j]| in matrix units, summing in row order. InvalidInputError checks n and a. Trailing entries are ignored.
 func MatrixNorm1[T Float](a []T, n int) (T, error) {
 	if err := matrixLen(a, n); err != nil {
 		return 0, err
@@ -185,9 +169,7 @@ func MatrixNorm1[T Float](a []T, n int) (T, error) {
 	return norm, nil
 }
 
-// LuRcond1 estimates dimensionless 1/(anorm * norm1(inv(A))) in five Hager rounds.
-// Errors: InvalidInputError for n, a, pivots, finite nonnegative anorm, 2 n work entries;
-// SingularMatrixError for a zero diagonal. Zero anorm returns zero after validation.
+// LuRcond1 estimates dimensionless 1/(anorm * norm1(inv(A))) in five Hager rounds. Errors: InvalidInputError for n, a, pivots, finite nonnegative anorm, 2 n work entries; SingularMatrixError for a zero diagonal. Zero anorm returns zero after validation.
 func LuRcond1[T Float](a []T, n int, pivots []int, anorm T, work []T) (T, error) {
 	if err := checkFactors(a, n, pivots); err != nil {
 		return 0, err
@@ -202,16 +184,11 @@ func LuRcond1[T Float](a []T, n int, pivots []int, anorm T, work []T) (T, error)
 		return 0, nil
 	}
 	y, z := work[:n], work[n:2*n]
+	for i := range y {
+		y[i] = 1 / fromLen[T](n)
+	}
 	previous, est := n, T(0)
 	for round := 0; round < 5; round++ {
-		clear(y)
-		if previous == n {
-			for i := range y {
-				y[i] = 1 / fromLen[T](n)
-			}
-		} else {
-			y[previous] = 1
-		}
 		if err := LuSolve(a, n, pivots, y); err != nil {
 			return 0, err
 		}
@@ -236,6 +213,8 @@ func LuRcond1[T Float](a []T, n int, pivots []int, anorm T, work []T) (T, error)
 			break
 		}
 		previous = j
+		clear(y)
+		y[j] = 1
 	}
 	if est == 0 {
 		return 0, nil
@@ -277,15 +256,18 @@ func factor[T Float](a []T, n, lower, upper int, pivots []int, rs, cs, offset in
 	return nil
 }
 
-func determinant[T Float](a []T, pivots []int, stride, offset int) T {
+func determinant[T Float](a []T, n int, pivots []int, stride, offset int, err error) (T, error) {
+	if err != nil {
+		return 0, err
+	}
 	det := T(1)
-	for i, p := range pivots {
+	for i, p := range pivots[:n] {
 		det *= a[i*stride+offset]
 		if p != i {
 			det = -det
 		}
 	}
-	return det
+	return det, nil
 }
 
 func backSubstitute[T Float](a, b []T, rs, cs, offset, upper int) {
