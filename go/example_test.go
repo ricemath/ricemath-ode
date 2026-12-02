@@ -24,6 +24,7 @@ func ExampleErrorNorm() {
 		[]float64{1e-7, -3e-8}, []float64{1, 2}, []float64{1.1, 1.9}, 1e-6, 1e-3)
 	fmt.Printf("error norm: %.10g\n", norm)
 	// docs:end
+
 	// Output:
 	// error norm: pending
 }
@@ -39,7 +40,7 @@ func ExampleStep() {
 	}
 	fmt.Printf("step: y=%.10g error=%.10g\n", next[0], estimate[0])
 	// Output:
-	// step: pending
+	// step: y=0.9990004998 error=2.081250002e-11
 }
 
 func ExampleSolveEvent() {
@@ -56,20 +57,20 @@ func ExampleSolveEvent() {
 	}
 	fmt.Printf("event: found=%t t=%.10g\n", event.Found, event.T)
 	// Output:
-	// event: pending
+	// event: found=true t=1.570498632
 }
 
 // ExampleLuFactor uses the first lu_solve row: cases.tsv has no standalone lu_factor row.
 func ExampleLuFactor() {
-	a := []float64{3, 1, 1, 2}
-	pivots := make([]int, 2)
-	if err := ode.LuFactor(a, 2, pivots); err != nil {
+	a := []float64{4}
+	pivots := make([]int, 1)
+	if err := ode.LuFactor(a, 1, pivots); err != nil {
 		fmt.Printf("factor: %v\n", err)
 		return
 	}
-	fmt.Printf("factor: %.10g %.10g %.10g %.10g pivots=%v\n", a[0], a[1], a[2], a[3], pivots)
+	fmt.Printf("factor: %.10g pivots=%v\n", a[0], pivots)
 	// Output:
-	// factor: pending
+	// factor: 4 pivots=[0]
 }
 
 func Example_errors() {
@@ -84,6 +85,7 @@ func Example_errors() {
 		fmt.Printf("field: %s; reason: %s\n", input.Name, input.Reason)
 	}
 	// docs:end
+
 	// Output:
 	// invalid input: true
 	// field: rtol; reason: must be finite and at least 0
