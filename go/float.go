@@ -22,10 +22,7 @@ func fromF64[T Float](v float64) T { return T(v) }
 func fromU32[T Float](v uint32) T  { return T(v) }
 func toF64[T Float](v T) float64   { return float64(v) }
 func fromLen[T Float](n int) T {
-	if uint64(n) > math.MaxUint32 {
-		return fromU32[T](math.MaxUint32)
-	}
-	return fromU32[T](uint32(n))
+	return fromF64[T](math.Min(float64(n), math.MaxUint32))
 }
 
 func fmin[T Float](x, y T) T {
