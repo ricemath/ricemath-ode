@@ -28,8 +28,7 @@ def cases() -> list:
 def mirror(a: np.ndarray, b: np.ndarray) -> tuple:
     """Factor and evaluate using explicitly rounded numpy scalar operations."""
     a, b = a.copy(), b.copy()
-    n, dtype = len(b), a.dtype.type
-    pivots, det = [], dtype(1)
+    n, pivots, det = len(b), [], a.dtype.type(1)
     for j in range(n):
         p = j + int(np.argmax(np.abs(a[j:, j])))
         pivots.append(p)
@@ -56,7 +55,7 @@ def rows(case: tuple, dtype: type) -> list[str]:
     a = original.astype(dtype)
     n = len(a)
     b = np.arange(1, n + 1, dtype=dtype)
-    m, rhs = mp.matrix(a.tolist()), mp.matrix(b.tolist())
+    m, rhs = map(mp.matrix, (a.tolist(), b.tolist()))
     determinant, solution = mp.det(m), list(mp.lu_solve(m.T, rhs))
     det, x = mirror(a, b)
     other = linalg.lu_solve(linalg.lu_factor(a.astype(np.float64)), b.astype(np.float64), trans=1)
@@ -84,10 +83,9 @@ def main() -> None:
     """Write both precision files with version, date, and bound metadata."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--date", required=True)
-    date = parser.parse_args().date
     mp.mp.dps = 70
     for suffix, dtype in (("", np.float64), ("_f32", np.float32)):
-        lines = [f"# generator: tools/oracle/gen_lu_extras.py 1.0; date {date}; precision 70",
+        lines = [f"# generator: tools/oracle/gen_lu_extras.py 1.0; date {parser.parse_args().date}; 70 digits",
                  (f"# Python {platform.python_version()}; mpmath {mp.__version__}; "
                   f"numpy {np.__version__}; scipy {scipy.__version__}"),
                  "# O: mpmath det and transpose solve; X: numpy det and scipy lu_solve(trans=1)",
@@ -101,8 +99,7 @@ def main() -> None:
                                     ",".join(["0"] * (n * n)), ",".join(["1"] * n),
                                     "0", "SingularMatrix", "-", "-"]))
         data = pathlib.Path(__file__).resolve().parents[2] / "tests" / "data"
-        path = data / f"lu_extras{suffix}.tsv"
-        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        (data / f"lu_extras{suffix}.tsv").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

@@ -431,7 +431,6 @@ fn dense_factors<'a, T: Float>(
     }
     Ok(a.split_at(size).0)
 }
-
 /// Returns the determinant from [`lu_factor`], multiplying U's diagonal and swap signs.
 /// # Usage
 /// Pass factors and swaps from a successful factorization; overflow follows scalar arithmetic.
@@ -454,7 +453,6 @@ pub fn lu_det<T: Float>(a: &[T], n: usize, pivots: &[usize]) -> Result<T, Error<
     }
     Ok(det)
 }
-
 /// Solves `A^T x = b` from [`lu_factor`]: U transpose, L transpose, then reversed swaps.
 /// # Usage
 /// Pass factors and swaps from a successful factorization; only the first `n` entries of `b` change.
@@ -504,7 +502,6 @@ pub fn lu_solve_transpose<T: Float>(
     }
     Ok(())
 }
-
 /// Returns the determinant from [`band_lu_factor`] using U's diagonal and the swap signs.
 /// # Usage
 /// Pass factors from a successful band factorization with the same bandwidths; trailing entries are ignored.
