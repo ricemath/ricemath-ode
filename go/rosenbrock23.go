@@ -1,24 +1,19 @@
 package ode
 
-// Rosenbrock23WorkLen returns n*n+9*n dimensionless scalar entries, saturating at maxInt.
-// Negative dimensions return zero; there are no errors.
+// Rosenbrock23WorkLen returns n*n+9*n dimensionless scalar entries, saturating at maxInt. Negative dimensions return zero; there are no errors.
 func Rosenbrock23WorkLen(n int) int { return rosenWorkLen(n, 9) }
 
-// Rosenbrock23FdWorkLen returns n*n+12*n dimensionless scalar entries, saturating at maxInt.
-// Negative dimensions return zero; there are no errors.
+// Rosenbrock23FdWorkLen returns n*n+12*n dimensionless scalar entries, saturating at maxInt. Negative dimensions return zero; there are no errors.
 func Rosenbrock23FdWorkLen(n int) int { return rosenWorkLen(n, 12) }
 
 func rosenWorkLen(n, linear int) int {
 	if n < 0 {
 		return 0
 	}
-	square := saturatedProduct(n, n)
-	return square + min(saturatedProduct(n, linear), maxInt-square)
+	return saturatedProduct(n, n+min(linear, maxInt-n))
 }
 
-// FdJacobian writes row-major df/dy (inverse time) and df/dt (state/time squared).
-// Each forward difference uses h=sqrt(eps)*max(abs(x),1), rounded as (x+h)-x; f0=f(t,y).
-// InvalidInputError checks finite t, nonempty finite y, then lengths f0, jy, jt, work (2*n), in order.
+// FdJacobian writes row-major df/dy (inverse time) and df/dt (state/time squared). Each forward difference uses h=sqrt(eps)*max(abs(x),1), rounded as (x+h)-x; f0=f(t,y). InvalidInputError checks finite t, nonempty finite y, then lengths f0, jy, jt, work (2*n), in order.
 func FdJacobian[T Float](f func(T, []T, []T), t T, y, f0, jy, jt, work []T) error {
 	n := len(y)
 	if e := firstError(checkFinite("t", t), checkState(y), checkLen("f0", f0, n), checkLen("jy", jy, saturatedProduct(n, n)), checkLen("jt", jt, n), checkLen("work", work, saturatedProduct(n, 2))); e != nil {
@@ -51,9 +46,7 @@ func rosenExact[T Float](jac func(T, []T, []T, []T)) rosenJacobian[T] {
 	return func(_ func(T, []T, []T), t T, y, _, w, jt []T) error { jac(t, y, w, jt); return nil }
 }
 
-// Rosenbrock23Step takes an order-2 step with W=I-h*J/(2+sqrt(2)) and order-3 error estimate.
-// t and h have time units; out holds n state values followed by n errors in state units.
-// InvalidInputError checks t, h, y, out, work, pivots in order; zero pivots return SingularMatrixError.
+// Rosenbrock23Step takes an order-2 step with W=I-h*J/(2+sqrt(2)) and order-3 error estimate. t and h have time units; out holds n state values followed by n errors in state units. InvalidInputError checks t, h, y, out, work, pivots in order; zero pivots return SingularMatrixError.
 func Rosenbrock23Step[T Float](f func(T, []T, []T), jac func(T, []T, []T, []T), t, h T, y, out, work []T, pivots []int) error {
 	n := len(y)
 	if e := firstError(checkFinite("t", t), checkFinite("h", h), checkState(y), checkLen("out", out, saturatedProduct(n, 2)), checkLen("work", work, Rosenbrock23WorkLen(n)), checkLen("pivots", pivots, n)); e != nil {
@@ -63,14 +56,12 @@ func Rosenbrock23Step[T Float](f func(T, []T, []T), jac func(T, []T, []T, []T), 
 }
 
 func rosenAdvance[T Float](f func(T, []T, []T), jac rosenJacobian[T], t, h T, y, f0, out, work []T, pivots []int) error {
-	n := len(y)
-	nn := n * n
+	n, nn := len(y), len(y)*len(y)
 	w, jt := work[:nn], work[nn:nn+n]
 	k1, k2 := work[nn+n:nn+2*n], work[nn+2*n:nn+3*n]
 	f1, f2 := work[nn+3*n:nn+4*n], work[nn+4*n:nn+5*n]
 	yn, err := out[:n], out[n:2*n]
-	hd := h * (T(1) / (T(2) + sqrt(T(2))))
-	e32 := T(6) + sqrt(T(2))
+	hd, e32 := h*(T(1)/(T(2)+sqrt(T(2)))), T(6)+sqrt(T(2))
 	if f0 == nil {
 		f0 = work[nn+5*n : nn+6*n]
 		f(t, y, f0)
@@ -115,17 +106,12 @@ func rosenAdvance[T Float](f func(T, []T, []T), jac rosenJacobian[T], t, h T, y,
 	return nil
 }
 
-// Rosenbrock23 integrates y with RMS error <=1 and step factor clamp(0.9*error^(-1/3),0.2,10).
-// t0,t1 and step limits have time units; y has state units; jac supplies df/dy and df/dt.
-// InvalidInputError checks t0,t1,y,options,work,pivots in order. Runtime errors are NonFiniteValueError,
-// SingularMatrixError, TooManyStepsError and StepSizeTooSmallError. Accepted states remain in y on failure.
+// Rosenbrock23 integrates y with RMS error <=1 and step factor clamp(0.9*error^(-1/3),0.2,10). t0,t1 and step limits have time units; y has state units; jac supplies df/dy and df/dt. InvalidInputError checks t0,t1,y,options,work,pivots in order. Runtime errors are NonFiniteValueError, SingularMatrixError, TooManyStepsError and StepSizeTooSmallError. Accepted states remain in y on failure.
 func Rosenbrock23[T Float](f func(T, []T, []T), jac func(T, []T, []T, []T), t0, t1 T, y []T, options *Options[T], work []T, pivots []int) (Stats, error) {
 	return rosenDrive(f, rosenExact(jac), t0, t1, y, options, work, pivots, 0)
 }
 
-// Rosenbrock23Fd integrates with Rosenbrock23 and forward differences h=sqrt(eps)*max(abs(x),1).
-// Times have time units and y has state units; each attempt counts n+1 extra f evaluations.
-// InvalidInputError checks t0,t1,y,options,work,pivots in order; runtime errors are those of Rosenbrock23.
+// Rosenbrock23Fd integrates with Rosenbrock23 and forward differences h=sqrt(eps)*max(abs(x),1). Times have time units and y has state units; each attempt counts n+1 extra f evaluations. InvalidInputError checks t0,t1,y,options,work,pivots in order; runtime errors are those of Rosenbrock23.
 func Rosenbrock23Fd[T Float](f func(T, []T, []T), t0, t1 T, y []T, options *Options[T], work []T, pivots []int) (Stats, error) {
 	n := len(y)
 	if e := rosenInputs(t0, t1, y, options, work, pivots, Rosenbrock23FdWorkLen(n)); e != nil {
