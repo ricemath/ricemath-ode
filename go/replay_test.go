@@ -42,8 +42,7 @@ func (c replayCase) num(key string) float64 {
 }
 
 func replayOptionsFor[T Float](c replayCase) Options[T] {
-	o := Options[T]{Rtol: T(c.num("rtol")), Atol: T(c.num("atol")), MaxStep: T(math.Inf(1)), MaxSteps: 100000}
-	return o
+	return Options[T]{Rtol: T(c.num("rtol")), Atol: T(c.num("atol")), MaxStep: T(math.Inf(1)), MaxSteps: 100000}
 }
 
 func replayList[T Float](c replayCase) []T {
@@ -106,26 +105,7 @@ func replay[T Float](t interface {
 			failures = append(failures, fmt.Sprintf("%s: missing value or error %v", at, err))
 			continue
 		}
-		y, o, u := float64(out.Values[index]), c.num("o"), 1.0
-		if c["unit"] == "eps" {
-			u = float64(epsilon[T]())
-		}
-		scale, k := c.num("scale"), c.num("k")
-		bound := k * u * scale
-		if u*scale > 0 {
-			report.Worst = math.Max(report.Worst, math.Abs(y-o)/(u*scale))
-		}
-		failures.check(!math.IsNaN(y) && math.Abs(y-o) <= bound, fmt.Sprintf("%s: route O got %g oracle %g bound %g", at, y, o, bound))
-		if c["x"] != "-" {
-			report.XRows++
-			x := c.num("x")
-			failures.check(math.Abs(y-x) <= bound+math.Abs(x-o), at+": route X")
-		}
-		if c["steps"] != "-" && out.Steps != nil {
-			report.StepRows++
-			want := c.num("steps")
-			failures.check(math.Abs(float64(*out.Steps)-want) <= math.Max(3, math.Floor(want/5)), at+": route P")
-		}
+		replayValue(&report, c, out.Values[index], out.Steps, at, &failures)
 	}
 	failures.check(report.Rows > 0, "no rows of "+function+" "+method)
 	if len(failures) > 0 {
@@ -138,9 +118,6 @@ func replayNorm[T Float](t *testing.T, f func([]T, []T, []T, T, T) T) replayRepo
 	return replay(t, "error_norm", "-", func(c replayCase) (replayOutcome[T], error) {
 		v := replayList[T](c)
 		o := replayOptionsFor[T](c)
-		if len(v) != 6 {
-			return replayOutcome[T]{}, &InvalidInputError{Name: "extra", Reason: "an error_norm row holds 6 numbers"}
-		}
 		return replayOutcome[T]{Values: []T{f(v[:2], v[2:4], v[4:], o.Atol, o.Rtol)}}, nil
 	})
 }
@@ -168,12 +145,32 @@ func replayStart[T Float](t *testing.T, f func(func(T, []T, []T), T, T, []T, []T
 func replayHermite[T Float](t *testing.T, f func(*Accepted[T], T, []T)) replayReport {
 	return replay(t, "hermite", "-", func(c replayCase) (replayOutcome[T], error) {
 		v := replayList[T](c)
-		if len(v) != 5 {
-			return replayOutcome[T]{}, &InvalidInputError{Name: "extra", Reason: "a hermite row holds 5 numbers"}
-		}
 		s := Accepted[T]{T(c.num("t0")), T(c.num("t1")), v[:1], v[1:2], v[2:3], v[3:4]}
 		out := make([]T, 1)
 		f(&s, v[4], out)
 		return replayOutcome[T]{Values: out}, nil
 	})
+}
+
+func replayValue[T Float](report *replayReport, c replayCase, value T, steps *uint32, at string, failures *replayFailures) {
+	y, o, u := float64(value), c.num("o"), 1.0
+	if c["unit"] == "eps" {
+		u = float64(epsilon[T]())
+	}
+	scale, k := c.num("scale"), c.num("k")
+	bound := k * u * scale
+	if u*scale > 0 {
+		report.Worst = math.Max(report.Worst, math.Abs(y-o)/(u*scale))
+	}
+	failures.check(!math.IsNaN(y) && math.Abs(y-o) <= bound, fmt.Sprintf("%s: route O got %g oracle %g bound %g", at, y, o, bound))
+	if c["x"] != "-" {
+		report.XRows++
+		x := c.num("x")
+		failures.check(math.Abs(y-x) <= bound+math.Abs(x-o), at+": route X")
+	}
+	if c["steps"] != "-" && steps != nil {
+		report.StepRows++
+		want := c.num("steps")
+		failures.check(math.Abs(float64(*steps)-want) <= math.Max(3, math.Floor(want/5)), at+": route P")
+	}
 }

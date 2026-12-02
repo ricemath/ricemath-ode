@@ -1,8 +1,7 @@
 package ode
 
-// Tableau holds dimensionless explicit Runge-Kutta coefficients A, B, E = B-Bhat, C,
-// solution/error orders and the FSAL flag. Construction performs no validation.
-// Coefficients remain float64, as in Rust, and are rounded to T when used.
+// Tableau stores dimensionless RK coefficients A, B, E=B-Bhat, C and orders without errors.
+// Coefficients remain float64 and are rounded to T when used.
 type Tableau[T Float] struct {
 	Name              string
 	A                 [][]float64
