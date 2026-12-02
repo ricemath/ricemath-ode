@@ -27,3 +27,5 @@ Full gate is in progress; race replay passed in under 8 seconds, and all eight c
 The gate passed fixture checks, Rust/C lint, and shell/Python checks; Rust tests are running. Documented the C ABI zero outputs on errors.
 All Rust workspace tests, C fixture replay, and C thread tests passed. The gate is checking no_std and documentation before Go and cross builds.
 No_std tests are passing and the working tree has no whitespace errors. Waiting for the remaining gate checks.
+Rust and C checks, no_std tests and the microcontroller build passed. The remaining gate steps are Go lint, race tests, benchmarks and cross builds.
+The gate stopped at staticcheck because its default cache is read-only. Re-running with XDG_CACHE_HOME under /tmp; no repository settings changed.
