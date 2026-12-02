@@ -1,21 +1,17 @@
 //! Four threads call the exported C functions on the `solve`, `solve_event`, `rosenbrock23` and `lu_solve` rows of the
 //! fixtures; every call gives the code, the bits and the detail of the single-thread run.
 #![cfg(test)]
-
 #[path = "../../tests/common/problems.rs"]
 mod problems;
 #[rustfmt::skip]
 mod suite {
-
 use core::ffi::c_void;
 use crate::problems::Problem;
 use ricemath_ode::{Float, Options};
 use ricemath_ode_capi::{RmOdeErrorDetail, RmOdeEvent, RmOdeStats, options_to};
 use core::{ptr, slice};
-
 type Sig = (i32, Vec<u64>, RmOdeErrorDetail);
 struct Row { function: String, method: String, problem: String, t0: f64, t1: f64, rtol: f64, atol: f64, extra: String }
-
 #[rustfmt::skip]
 fn rows(text: &str) -> Vec<Row> {
     let mut lines = text.lines().filter(|l| !l.starts_with('#'));
@@ -41,7 +37,6 @@ impl Row {
         match self.extra.split(';').collect::<Vec<_>>().as_slice() { [n, a, b] => (n.parse().unwrap_or(0), parse(a), parse(b)), _ => (0, vec![], vec![]) }
     }
 }
-
 fn prob(ctx: *mut c_void) -> Problem {
     // SAFETY: ctx is the address of a live Problem of the calling thread.
     unsafe { *ctx.cast::<Problem>() }
@@ -57,14 +52,12 @@ fn view_mut<'a, T>(p: *mut T, n: usize) -> &'a mut [T] {
 unsafe extern "C" fn rhs<T: Float>(t: T, y: *const T, dy: *mut T, n: usize, c: *mut c_void) { prob(c).rhs(t, view(y, n), view_mut(dy, n)); }
 unsafe extern "C" fn jac<T: Float>(t: T, y: *const T, jy: *mut T, jt: *mut T, n: usize, c: *mut c_void) { prob(c).jac(t, view(y, n), view_mut(jy, n * n), view_mut(jt, n)); }
 unsafe extern "C" fn event<T: Float>(t: T, y: *const T, n: usize, c: *mut c_void) -> T { prob(c).event(t, view(y, n)) }
-
 fn bits<T: Float>(v: &[T]) -> Vec<u64> { v.iter().map(|x| x.to_f64().to_bits()).collect() }
 fn sb(s: &RmOdeStats) -> Vec<u64> { [s.steps, s.accepted, s.rejected, s.evaluations, s.jacobians].map(u64::from).to_vec() }
 fn pb(p: &[usize]) -> Vec<u64> { p.iter().map(|x| u64::try_from(*x).unwrap()).collect() }
 fn empty() -> RmOdeErrorDetail {
     RmOdeErrorDetail { code: 99, set: 31, expected: 9, found: 9, index: 9, expected_value: 9.0, found_value: 9.0, field: [1; 32], reason: [1; 128] }
 }
-
 macro_rules! body {
     ($t:ty) => {
         type T = $t;
@@ -115,7 +108,6 @@ mod single {
     use ricemath_ode_capi::{rm_ode_lu_factor_f32 as c_factor, rm_ode_lu_solve_f32 as c_lu, rm_ode_rosenbrock23_f32 as c_ros, rm_ode_solve_event_f32 as c_event, rm_ode_solve_f32 as c_solve};
     body!(f32);
 }
-
 fn run(name: &str, text: &str, job: fn(&Row) -> Sig) {
     let all = rows(text);
     let n = all.len();
@@ -136,7 +128,6 @@ fn run(name: &str, text: &str, job: fn(&Row) -> Sig) {
     });
     println!("{name}: {n} rows, 4 threads, 3 rounds");
 }
-
 #[test]
 fn threads_f64() { run("cases.tsv", include_str!("../../tests/fixtures/cases.tsv"), double::job); }
 #[test]
