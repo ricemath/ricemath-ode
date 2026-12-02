@@ -255,3 +255,180 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		part3Check(t, found[name], name)
 	}
 }
+
+// Given a linear matrix, when differenced, then every entry lies within the Rust property bound.
+func TestFdJacobianLinearMatrixWithinBound(t *testing.T) {
+	y := []float64{2, -3}
+	f0, a, b := make([]float64, 2), make([]float64, 4), make([]float64, 2)
+	f := func(time float64, y, d []float64) { optionRHS("stiff_linear", time, y, d) }
+	f(0, y, f0)
+	part3Check(t, FdJacobian(f, 0, y, f0, a, b, make([]float64, 4)) == nil, a, b)
+	for i, v := range []float64{-501, 500, 500, -501} {
+		part3Check(t, math.Abs(a[i]-v) < 4*math.Sqrt(epsilon[float64]())*1000, a)
+	}
+	for _, v := range b {
+		part3Check(t, math.Abs(v) < 1e-5, b)
+	}
+}
+
+// Given decay, when the step halves, then the local solution error has order three.
+func TestRosenbrock23StepLocalErrorOrder(t *testing.T) {
+	run := func(h float64) float64 {
+		out := make([]float64, 2)
+		e := Rosenbrock23Step(func(_ float64, y, d []float64) { d[0] = -y[0] }, func(_ float64, _, a, b []float64) { a[0], b[0] = -1, 0 }, 0, h, []float64{1}, out, make([]float64, 10), make([]int, 1))
+		part3Check(t, e == nil, e)
+		return math.Abs(out[0] - math.Exp(-h))
+	}
+	part3Check(t, math.Abs(math.Log2(run(0.04)/run(0.02))-3) < 0.3, "local error order")
+}
+
+// Given a zero W pivot, when stepping, then the singular error identifies column zero.
+func TestRosenbrock23StepSingularMatrix(t *testing.T) {
+	d := 1 / (2 + math.Sqrt(2))
+	e := Rosenbrock23Step(func(_ float64, _, dy []float64) { dy[0] = 1 }, func(_ float64, _, a, b []float64) { a[0], b[0] = 1/d, 0 }, 0, 1, []float64{1}, make([]float64, 2), make([]float64, 10), make([]int, 1))
+	var singular *SingularMatrixError
+	part3Check(t, errors.As(e, &singular) && singular.Column == 0, e)
+}
+
+func rosenRun(t *testing.T, p string, end float64, mode int) ([]float64, Stats) {
+	t.Helper()
+	y := optionProblem[float64](p)
+	n := len(y)
+	o := Options[float64]{Rtol: 1e-3, Atol: 1e-6, MaxStep: math.Inf(1), MaxSteps: 100000}
+	f := func(time float64, y, d []float64) { optionRHS(p, time, y, d) }
+	j := func(time float64, y, a, b []float64) {
+		if mode == 1 {
+			f0 := make([]float64, n)
+			f(time, y, f0)
+			part3Check(t, FdJacobian(f, time, y, f0, a, b, make([]float64, 2*n)) == nil, "fd jacobian")
+		} else {
+			rosenJac(p, time, y, a, b)
+		}
+	}
+	var s Stats
+	var e error
+	if mode == 2 {
+		s, e = Rosenbrock23Fd(f, 0, end, y, &o, make([]float64, Rosenbrock23FdWorkLen(n)), make([]int, n))
+	} else {
+		s, e = Rosenbrock23(f, j, 0, end, y, &o, make([]float64, Rosenbrock23WorkLen(n)), make([]int, n))
+	}
+	part3Check(t, e == nil, p, e)
+	return y, s
+}
+
+// Given exact and numerical Jacobians, when solving, then endpoint states agree within ten tolerances.
+func TestFdJacobianSolverMatchesExactJacobian(t *testing.T) {
+	for _, p := range []string{"stiff_linear", "prothero_robinson"} {
+		a, _ := rosenRun(t, p, 1, 1)
+		b, _ := rosenRun(t, p, 1, 0)
+		for i := range a {
+			part3Check(t, math.Abs(a[i]-b[i]) <= 10*(1e-6+1e-3*math.Abs(b[i])), p, a, b)
+		}
+	}
+}
+
+// Given both drivers, when solving four problems, then states agree and evaluation counts include differences.
+func TestRosenbrock23FdMatchesExactJacobianDriver(t *testing.T) {
+	for _, c := range []struct {
+		p   string
+		end float64
+	}{{"stiff_linear", 1}, {"prothero_robinson", 2}, {"logistic", 10}, {"oscillator", 10}} {
+		a, sa := rosenRun(t, c.p, c.end, 2)
+		b, sb := rosenRun(t, c.p, c.end, 0)
+		for i := range a {
+			part3Check(t, math.Abs(a[i]-b[i]) <= 10*(1e-6+1e-3*math.Abs(b[i])), c, a, b)
+		}
+		part3Check(t, sa.Evaluations >= sa.Steps*uint32(len(a)+3), sa)
+		if c.p == "stiff_linear" {
+			part3Check(t, sa.Accepted == sb.Accepted, sa, sb)
+		}
+	}
+}
+
+// Given a stiff system, when solved, then Rosenbrock uses fewer steps and reuses accepted derivatives.
+func TestRosenbrock23StiffEfficiencyAndReuse(t *testing.T) {
+	y := optionProblem[float64]("stiff_linear")
+	explicit := append([]float64(nil), y...)
+	o := Options[float64]{Rtol: 1e-6, Atol: 1e-8, MaxStep: math.Inf(1), MaxSteps: 100000}
+	var calls uint32
+	f := func(time float64, y, d []float64) { calls++; optionRHS("stiff_linear", time, y, d) }
+	j := func(time float64, y, a, b []float64) { rosenJac("stiff_linear", time, y, a, b) }
+	s, e := Rosenbrock23(f, j, 0, 10, y, &o, make([]float64, Rosenbrock23WorkLen(2)), make([]int, 2))
+	part3Check(t, e == nil, e)
+	tab := testTableau[float64]("bs23")
+	ex, e := Solve(&tab, func(time float64, y, d []float64) { optionRHS("stiff_linear", time, y, d) }, 0, 10, explicit, &o, make([]float64, WorkLen(4, 2)))
+	part3Check(t, e == nil && s.Steps*4 < ex.Steps && s.Jacobians == s.Steps, e, s, ex)
+	part3Check(t, s.Evaluations == calls && calls == 2+2*s.Steps, s, calls)
+	for _, v := range y {
+		part3Check(t, math.Abs(v-math.Exp(-10)) < 1e-4, y)
+	}
+}
+
+// Given invalid step inputs, when stepping, then validation precedes all callbacks.
+func TestRosenbrock23StepValidation(t *testing.T) {
+	f := func(_ float64, _, _ []float64) { t.Fatal("unexpected RHS") }
+	j := func(_ float64, _, _, _ []float64) { t.Fatal("unexpected Jacobian") }
+	for _, name := range []string{"t", "h", "y", "out", "work", "pivots"} {
+		time, h := 0.0, 0.1
+		y, out, w, p := []float64{1}, make([]float64, 2), make([]float64, 10), make([]int, 1)
+		switch name {
+		case "t":
+			time, h = math.NaN(), math.NaN()
+		case "h":
+			h = math.Inf(1)
+			y = nil
+		case "y":
+			y = nil
+			out = nil
+		case "out":
+			out = out[:1]
+			w = nil
+		case "work":
+			w = w[:9]
+			p = nil
+		case "pivots":
+			p = nil
+		}
+		part3Check(t, replayError("InvalidInput:"+name, Rosenbrock23Step(f, j, time, h, y, out, w, p)), name)
+	}
+}
+
+// Given zero span or runtime failures, when either driver runs, then callbacks and error kinds match Rust.
+func TestRosenbrock23DriverEdges(t *testing.T) {
+	for _, fd := range []bool{false, true} {
+		for _, kind := range []string{"zero", "NonFiniteValue", "TooManySteps", "StepSizeTooSmall"} {
+			y := []float64{1}
+			calls := 0
+			f := func(_ float64, y, d []float64) {
+				calls++
+				d[0] = -y[0]
+				if kind == "NonFiniteValue" {
+					d[0] = math.NaN()
+				}
+			}
+			j := func(_ float64, _, a, b []float64) { a[0], b[0] = -1, 0 }
+			o := Options[float64]{Rtol: 1e-3, Atol: 1e-6, MaxStep: math.Inf(1), MaxSteps: 100000}
+			start, end := 0.0, 1.0
+			switch kind {
+			case "zero":
+				end = 0
+			case "TooManySteps":
+				o.FirstStep, o.MaxSteps = 0.001, 1
+			case "StepSizeTooSmall":
+				start, end, o.FirstStep = 1, 2, epsilon[float64]()
+			}
+			var s Stats
+			var e error
+			if fd {
+				s, e = Rosenbrock23Fd(f, start, end, y, &o, make([]float64, 13), make([]int, 1))
+			} else {
+				s, e = Rosenbrock23(f, j, start, end, y, &o, make([]float64, 10), make([]int, 1))
+			}
+			if kind == "zero" {
+				part3Check(t, e == nil && calls == 0 && s == (Stats{}), s, e, calls)
+			} else {
+				part3Check(t, replayError(kind, e), fd, kind, e)
+			}
+		}
+	}
+}

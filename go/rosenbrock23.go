@@ -142,7 +142,7 @@ func Rosenbrock23Fd[T Float](f func(T, []T, []T), t0, t1 T, y []T, options *Opti
 	}
 	scratch, base := work[:3*n], work[3*n:]
 	jac := func(f func(T, []T, []T), t T, y, f0, w, jt []T) error { return FdJacobian(f, t, y, f0, w, jt, scratch) }
-	return rosenDrive(f, jac, t0, t1, y, options, base, pivots, addCalls(uint32(min(n, int(^uint32(0)>>1))), 1))
+	return rosenDrive(f, jac, t0, t1, y, options, base, pivots, addCalls(uint32(min(uint64(n), uint64(^uint32(0)))), 1))
 }
 
 func rosenInputs[T Float](t0, t1 T, y []T, o *Options[T], w []T, p []int, needed int) error {
