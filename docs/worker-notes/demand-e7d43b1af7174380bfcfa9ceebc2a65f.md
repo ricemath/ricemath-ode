@@ -9,3 +9,4 @@ Wrote the precision-dispatch C boundary and all eight callback trampolines; next
 Added table-driven agreement replay for both fixture precisions, concurrent calls, and four benchmarks; compiling next.
 First replay found a test setup error: the RK4 test tableau used Euler coefficients; corrected it and split the replay helper for lint complexity.
 Both fixture replays pass: f64 1559 rows / 979 bit matches; f32 1503 rows / 1381 bit matches. Tightening edge checks and line budget next.
+Fixture replays remain green; refactoring the dispatch and test helpers to meet the line cap without omitting coverage.
