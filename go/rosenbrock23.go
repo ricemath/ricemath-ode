@@ -180,12 +180,8 @@ func rosenLoop[T Float](f func(T, []T, []T), jac rosenJacobian[T], t, end T, y [
 		yn, err := out[:n], out[n:2*n]
 		en := ErrorNorm(err, y, yn, o.Atol, o.Rtol)
 		accepted := en <= 1 && checkState(yn) == nil
-		fac := shrink(en, -T(1)/T(3))
+		fac := fmin(T(10), shrink(en, -T(1)/T(3)))
 		if accepted {
-			fac = fmin(T(10), fac)
-			if en == 0 {
-				fac = 10
-			}
 			if rejected {
 				fac = fmin(fac, T(1))
 			}
