@@ -1,0 +1,279 @@
+package ode
+
+const maxInt = int(^uint(0) >> 1)
+
+func matrixLen[T Float](a []T, n int) error {
+	if n <= 0 {
+		return &InvalidInputError{Name: "n", Reason: "must be positive"}
+	}
+	if n > maxInt/n {
+		return &InvalidInputError{Name: "a", Reason: "matrix size overflows int"}
+	}
+	return checkLen("a", a, n*n)
+}
+
+func checkFactors[T Float](a []T, n int, pivots []int) error {
+	return firstError(matrixLen(a, n), checkPivots(pivots, n, -1))
+}
+
+func checkPivots(pivots []int, n, kl int) error {
+	if err := checkLen("pivots", pivots, n); err != nil {
+		return err
+	}
+	for j, p := range pivots[:max(0, n)] {
+		if p < 0 || p >= n || (kl >= 0 && (p < j || p-j > kl)) {
+			reason := "each pivot must be less than n"
+			if kl >= 0 {
+				reason = "each pivot must be in its column band"
+			}
+			return &InvalidInputError{Name: "pivots", Reason: reason}
+		}
+	}
+	return nil
+}
+
+// LuFactor stores P A = L U row-major, with dimensionless L and matrix-unit U. Errors: InvalidInputError for n, a, pivots in order; SingularMatrixError for a zero pivot.
+func LuFactor[T Float](a []T, n int, pivots []int) error {
+	if err := firstError(matrixLen(a, n), checkLen("pivots", pivots, n)); err != nil {
+		return err
+	}
+	return factor(a, n, n-1, n-1, pivots, n, 1, 0, false)
+}
+
+// LuSolve solves A x = b in place, in b/A units, using LuFactor factors. InvalidInputError checks n, a, pivots, b in order; U must have nonzero diagonal.
+func LuSolve[T Float](a []T, n int, pivots []int, b []T) error {
+	if err := firstError(checkFactors(a, n, pivots), checkLen("b", b, n)); err != nil {
+		return err
+	}
+	for i, p := range pivots[:n] {
+		b[i], b[p] = b[p], b[i]
+	}
+	for i := range n {
+		s := b[i]
+		for j := 0; j < i; j++ {
+			s -= T(a[i*n+j] * b[j])
+		}
+		b[i] = s
+	}
+	backSubstitute(a, b[:n], n, 1, 0, n-1)
+	return nil
+}
+
+// BandLen returns (2 kl + ku + 1) n unitless entries, saturating at maxInt. No errors; negative sizes saturate, and n = 0 always returns zero.
+func BandLen(n, kl, ku int) int {
+	if n == 0 {
+		return 0
+	}
+	if n < 0 || kl < 0 || ku < 0 || kl > (maxInt-1)/2 || ku > maxInt-1-2*kl {
+		return maxInt
+	}
+	return saturatedProduct(n, 2*kl+ku+1)
+}
+
+func bandShape[T Float](ab []T, n, kl, ku int) (int, error) {
+	if n <= 0 {
+		return 0, &InvalidInputError{Name: "n", Reason: "must be positive"}
+	}
+	size := BandLen(n, kl, ku)
+	return size / n, checkLen("ab", ab, size)
+}
+
+// BandLuFactor stores P A = L U, with dimensionless L and matrix-unit U. A[i,j] is ab[j*(2 kl+ku+1)+kl+ku+i-j]; first kl slots hold fill. Errors: InvalidInputError for n, ab, pivots; SingularMatrixError for a zero pivot.
+func BandLuFactor[T Float](ab []T, n, kl, ku int, pivots []int) error {
+	w, err := bandShape(ab, n, kl, ku)
+	if err = firstError(err, checkLen("pivots", pivots, n)); err != nil {
+		return err
+	}
+	for j := range n {
+		clear(ab[j*w : j*w+kl])
+	}
+	return factor(ab, n, kl, kl+ku, pivots, 1, w-1, kl+ku, true)
+}
+
+func bandFactors[T Float](ab []T, n, kl, ku int, pivots []int) (int, error) {
+	w, err := bandShape(ab, n, kl, ku)
+	return w, firstError(err, checkPivots(pivots, n, kl))
+}
+
+// BandLuSolve solves A x = b in place, in b/A units, from BandLuFactor factors. InvalidInputError checks n, ab, pivots, b in order before changing b.
+func BandLuSolve[T Float](ab []T, n, kl, ku int, pivots []int, b []T) error {
+	w, err := bandFactors(ab, n, kl, ku, pivots)
+	if err = firstError(err, checkLen("b", b, n)); err != nil {
+		return err
+	}
+	d := kl + ku
+	for j, p := range pivots[:n] {
+		b[j], b[p] = b[p], b[j]
+		for r := 1; r <= min(kl, n-1-j); r++ {
+			b[j+r] -= T(ab[j*w+d+r] * b[j])
+		}
+	}
+	backSubstitute(ab, b[:n], 1, w-1, d, d)
+	return nil
+}
+
+// LuDet returns det(A) = product(U[i,i]) times the swap signs, in matrix units to power n. InvalidInputError checks n, a, then pivots; trailing storage is ignored.
+func LuDet[T Float](a []T, n int, pivots []int) (T, error) {
+	return determinant(a, n, pivots, n+1, 0, checkFactors(a, n, pivots))
+}
+
+// LuSolveTranspose solves A^T x = b in place, in b/A units. Errors: InvalidInputError for n, a, pivots, b; SingularMatrixError for a zero U diagonal.
+func LuSolveTranspose[T Float](a []T, n int, pivots []int, b []T) error {
+	if err := firstError(checkFactors(a, n, pivots), checkLen("b", b, n)); err != nil {
+		return err
+	}
+	for i := range n {
+		d := a[i*n+i]
+		if d == 0 {
+			return &SingularMatrixError{Column: i}
+		}
+		b[i] /= d
+		for j := i + 1; j < n; j++ {
+			b[j] -= T(a[i*n+j] * b[i])
+		}
+	}
+	for i := n - 1; i >= 0; i-- {
+		for j := 0; j < i; j++ {
+			b[j] -= T(a[i*n+j] * b[i])
+		}
+	}
+	for i := n - 1; i >= 0; i-- {
+		p := pivots[i]
+		b[i], b[p] = b[p], b[i]
+	}
+	return nil
+}
+
+// BandLuDet returns det(A) = product(U[i,i]) times the swap signs, in matrix units to power n. InvalidInputError checks n, ab, then pivots and their column bands; trailing storage is ignored.
+func BandLuDet[T Float](ab []T, n, kl, ku int, pivots []int) (T, error) {
+	w, err := bandFactors(ab, n, kl, ku, pivots)
+	return determinant(ab, n, pivots, w, kl+ku, err)
+}
+
+// MatrixNorm1 returns max_j sum_i |A[i,j]| in matrix units, summing in row order. InvalidInputError checks n and a. Trailing entries are ignored.
+func MatrixNorm1[T Float](a []T, n int) (T, error) {
+	if err := matrixLen(a, n); err != nil {
+		return 0, err
+	}
+	norm := T(0)
+	for j := range n {
+		sum := T(0)
+		for i := range n {
+			sum += abs(a[i*n+j])
+		}
+		norm = fmax(sum, norm)
+	}
+	return norm, nil
+}
+
+// LuRcond1 estimates dimensionless 1/(anorm * norm1(inv(A))) in five Hager rounds. Errors: InvalidInputError for n, a, pivots, finite nonnegative anorm, 2 n work entries; SingularMatrixError for a zero diagonal. Zero anorm returns zero after validation.
+func LuRcond1[T Float](a []T, n int, pivots []int, anorm T, work []T) (T, error) {
+	if err := checkFactors(a, n, pivots); err != nil {
+		return 0, err
+	}
+	if !isFinite(anorm) || anorm < 0 {
+		return 0, &InvalidInputError{Name: "anorm", Reason: "must be finite and nonnegative"}
+	}
+	if err := checkLen("work", work, 2*n); err != nil {
+		return 0, err
+	}
+	if anorm == 0 {
+		return 0, nil
+	}
+	y, z := work[:n], work[n:2*n]
+	for i := range y {
+		y[i] = 1 / fromLen[T](n)
+	}
+	previous, est := n, T(0)
+	for round := 0; round < 5; round++ {
+		if err := LuSolve(a, n, pivots, y); err != nil {
+			return 0, err
+		}
+		est = 0
+		for i, v := range y {
+			est += abs(v)
+			z[i] = -1
+			if v >= 0 {
+				z[i] = 1
+			}
+		}
+		if err := LuSolveTranspose(a, n, pivots, z); err != nil {
+			return 0, err
+		}
+		j, largest := 0, T(0)
+		for i, v := range z {
+			if abs(v) > largest {
+				j, largest = i, abs(v)
+			}
+		}
+		if round > 0 && largest <= z[previous] {
+			break
+		}
+		previous = j
+		clear(y)
+		y[j] = 1
+	}
+	if est == 0 {
+		return 0, nil
+	}
+	return 1 / T(anorm*est), nil
+}
+
+// factor uses affine storage indices: dense row-major or band column-major.
+func factor[T Float](a []T, n, lower, upper int, pivots []int, rs, cs, offset int, band bool) error {
+	at := func(r, c int) int { return r*rs + c*cs + offset }
+	for col := range n {
+		last := col + min(lower, n-1-col)
+		p, largest := col, T(0)
+		for r := col; r <= last; r++ {
+			if v := abs(a[at(r, col)]); v > largest {
+				p, largest = r, v
+			}
+		}
+		pivots[col] = p
+		if largest == 0 {
+			return &SingularMatrixError{Column: col}
+		}
+		first, end := 0, col+min(upper, n-1-col)
+		if band {
+			first = col
+		}
+		for c := first; c <= end; c++ {
+			i, j := at(col, c), at(p, c)
+			a[i], a[j] = a[j], a[i]
+		}
+		for r := col + 1; r <= last; r++ {
+			a[at(r, col)] /= a[at(col, col)]
+		}
+		for c := col + 1; c <= end; c++ {
+			for r := col + 1; r <= last; r++ {
+				a[at(r, c)] -= T(a[at(r, col)] * a[at(col, c)])
+			}
+		}
+	}
+	return nil
+}
+
+func determinant[T Float](a []T, n int, pivots []int, stride, offset int, err error) (T, error) {
+	if err != nil {
+		return 0, err
+	}
+	det := T(1)
+	for i, p := range pivots[:n] {
+		det *= a[i*stride+offset]
+		if p != i {
+			det = -det
+		}
+	}
+	return det, nil
+}
+
+func backSubstitute[T Float](a, b []T, rs, cs, offset, upper int) {
+	for i := len(b) - 1; i >= 0; i-- {
+		s := b[i]
+		for j := i + 1; j <= i+min(upper, len(b)-1-i); j++ {
+			s -= T(a[i*rs+j*cs+offset] * b[j])
+		}
+		b[i] = s / a[i*(rs+cs)+offset]
+	}
+}
