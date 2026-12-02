@@ -22,3 +22,5 @@ Race-enabled fixture replay and package lint are being checked; compressed share
 Agreement and concurrent-call tests pass; benchmarking Rust-via-cgo against pure Go and preparing the documentation and full gate.
 Split the fixture driver to satisfy funlen without a lint exception; preparing the final benchmark run and full gate.
 Package lint now passes with zero exceptions; all 3062 fixture rows pass. Verifying callback panic payloads separately before the gate.
+Recorded the four measured benchmarks and cgo usage in docs/go.md. The four package files total 800 lines; running the full gate next.
+Full gate is in progress; race replay passed in under 8 seconds, and all eight callback trampolines preserved panic payloads in the separate check.
