@@ -30,3 +30,5 @@ No_std tests are passing and the working tree has no whitespace errors. Waiting 
 Rust and C checks, no_std tests and the microcontroller build passed. The remaining gate steps are Go lint, race tests, benchmarks and cross builds.
 The gate stopped at staticcheck because its default cache is read-only. Re-running with XDG_CACHE_HOME under /tmp; no repository settings changed.
 Reused pure Go input validation only for slices whose lengths the C ABI omits, so invalid input names retain Go validation order; valid numerical work still calls Rust.
+Added a permanent callback-panic regression test; the package remains at the 800-line cap. The gate has reached Go checks with its writable cache.
+Go staticcheck and golangci-lint passed with zero issues; all Go race tests and four benchmarks passed. Updated the document with the gate benchmark run; cross builds remain.

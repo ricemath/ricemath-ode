@@ -323,3 +323,10 @@ func pick[T any](yes bool, a, b T) T {
 	}
 	return b
 }
+
+// Given a callback panic, when C returns, then Go resumes with its original payload.
+func TestCallbackPanic(t *testing.T) {
+	defer func() { check(t, recover() == "callback") }()
+	tab, o := tableau[float64]("bs23"), DefaultOptions[float64]()
+	_, _ = Solve(&tab, func(_ float64, _, _ []float64) { panic("callback") }, 0, 1, []float64{1}, &o, make([]float64, 6))
+}

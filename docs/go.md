@@ -178,10 +178,10 @@ One run of the command above on an Intel Xeon E5-2650 v4 produced:
 
 | Benchmark | ns/op |
 |---|---:|
-| Rosenbrock23WorkLenGo | 1421 |
-| Rosenbrock23WorkLenCgo | 5095 |
-| ErrorNormGo | 1909 |
-| ErrorNormCgo | 27929 |
+| Rosenbrock23WorkLenGo | 1034 |
+| Rosenbrock23WorkLenCgo | 11220 |
+| ErrorNormGo | 2589 |
+| ErrorNormCgo | 31637 |
 
 These are single-iteration measurements, including the first-call overhead; they do not estimate steady-state throughput. Both benchmarks use the first good corresponding fixture row. The agreement test replays both precision tables, checks each implementation against the generated oracle bound and compares their results within twice that bound; it reports the number of rows with equal bits.
 
