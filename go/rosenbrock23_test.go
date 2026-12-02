@@ -11,13 +11,19 @@ import (
 )
 
 // Given generated cases, when replayed in both precisions, then all O, X and P bounds hold.
-func TestRosenbrock23Replays(t *testing.T) { rosenReplay[float64](t); rosenReplay[float32](t) }
+func TestRosenbrock23Replays(t *testing.T) {
+	rosenReplay[float64](t)
+	rosenReplay[float32](t)
+	for _, c := range [][3]int{{-1, 0, 0}, {0, 0, 0}, {1, 10, 13}, {2, 22, 28}, {maxInt, maxInt, maxInt}, {maxInt / 9, maxInt, maxInt}} {
+		part3Check(t, Rosenbrock23WorkLen(c[0]) == c[1] && Rosenbrock23FdWorkLen(c[0]) == c[2], c)
+	}
+}
 
 func rosenReplay[T Float](t *testing.T) {
 	rows, errorRows := 0, 0
 	for _, fn := range []string{"rosenbrock23_step", "rosenbrock23"} {
 		r := replay(t, fn, "rosenbrock23", func(c replayCase) (replayOutcome[T], error) {
-			y := optionProblem[T](c["problem"])
+			y, o := optionProblem[T](c["problem"]), replayOptionsFor[T](c)
 			n := len(y)
 			f := func(time T, y, d []T) { optionRHS(c["problem"], time, y, d) }
 			j := func(time T, y, a, b []T) { rosenJac(c["problem"], time, y, a, b) }
@@ -28,12 +34,9 @@ func rosenReplay[T Float](t *testing.T) {
 			if fn == "rosenbrock23_step" {
 				out := make([]T, 2*n)
 				e := Rosenbrock23Step(f, j, T(c.num("t0")), T(c.num("t1"))-T(c.num("t0")), y, out, w, p)
-				if c["variant"] == "err" {
-					out = out[n:]
-				}
+				out = out[n*map[string]int{"err": 1}[c["variant"]]:]
 				return replayOutcome[T]{Values: out[:n]}, e
 			}
-			o := replayOptionsFor[T](c)
 			if c["extra"] != "-" {
 				o.MaxSteps = uint32(c.num("extra"))
 			}
@@ -151,13 +154,6 @@ func TestFdJacobianValidation(t *testing.T) {
 	}
 }
 
-// Given dimensions, when work lengths are calculated, then counts saturate without overflow.
-func TestRosenbrock23WorkLen(t *testing.T) {
-	for _, c := range [][3]int{{-1, 0, 0}, {0, 0, 0}, {1, 10, 13}, {2, 22, 28}, {maxInt, maxInt, maxInt}, {maxInt / 9, maxInt, maxInt}} {
-		part3Check(t, Rosenbrock23WorkLen(c[0]) == c[1] && Rosenbrock23FdWorkLen(c[0]) == c[2], c)
-	}
-}
-
 // Given the public Rust modules, when scanned, then their function set equals the Go port map.
 func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	ports := map[string]any{
@@ -173,8 +169,18 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	}
 	found := map[string]bool{}
 	pattern := regexp.MustCompile(`(?m)^pub (?:const )?fn ([a-z0-9_]+)`)
-	for _, module := range strings.Fields("control dense event fixed hermite linalg step solve rosenbrock23") {
-		data, e := os.ReadFile("../src/" + module + ".rs")
+	for _, read := range []func() ([]byte, error){
+		func() ([]byte, error) { return os.ReadFile("../src/control.rs") },
+		func() ([]byte, error) { return os.ReadFile("../src/dense.rs") },
+		func() ([]byte, error) { return os.ReadFile("../src/event.rs") },
+		func() ([]byte, error) { return os.ReadFile("../src/fixed.rs") },
+		func() ([]byte, error) { return os.ReadFile("../src/hermite.rs") },
+		func() ([]byte, error) { return os.ReadFile("../src/linalg.rs") },
+		func() ([]byte, error) { return os.ReadFile("../src/step.rs") },
+		func() ([]byte, error) { return os.ReadFile("../src/solve.rs") },
+		func() ([]byte, error) { return os.ReadFile("../src/rosenbrock23.rs") },
+	} {
+		data, e := read()
 		part3Check(t, e == nil, e)
 		text := strings.SplitN(string(data), "#[cfg(test)]", 2)[0]
 		for _, match := range pattern.FindAllStringSubmatch(text, -1) {
