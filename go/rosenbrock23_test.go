@@ -239,8 +239,18 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	}
 	found := map[string]bool{}
 	pattern := regexp.MustCompile(`(?m)^pub (?:const )?fn ([a-z0-9_]+)`)
-	for _, file := range []string{"control", "dense", "event", "fixed", "hermite", "linalg", "step", "solve", "rosenbrock23"} {
-		data, e := os.ReadFile("../src/" + file + ".rs")
+	for _, read := range []func() ([]byte, error){
+		func() ([]byte, error) { return os.ReadFile("../src/control.rs") },
+		func() ([]byte, error) { return os.ReadFile("../src/dense.rs") },
+		func() ([]byte, error) { return os.ReadFile("../src/event.rs") },
+		func() ([]byte, error) { return os.ReadFile("../src/fixed.rs") },
+		func() ([]byte, error) { return os.ReadFile("../src/hermite.rs") },
+		func() ([]byte, error) { return os.ReadFile("../src/linalg.rs") },
+		func() ([]byte, error) { return os.ReadFile("../src/step.rs") },
+		func() ([]byte, error) { return os.ReadFile("../src/solve.rs") },
+		func() ([]byte, error) { return os.ReadFile("../src/rosenbrock23.rs") },
+	} {
+		data, e := read()
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -250,7 +260,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 			part3Check(t, ports[match[1]] != nil, match[1])
 		}
 	}
-	part3Check(t, len(found) == len(ports), len(found), len(ports))
+	part3Check(t, len(found) == 30 && len(found) == len(ports), len(found), len(ports))
 	for name := range ports {
 		part3Check(t, found[name], name)
 	}
@@ -429,6 +439,50 @@ func TestRosenbrock23DriverEdges(t *testing.T) {
 			} else {
 				part3Check(t, replayError(kind, e), fd, kind, e)
 			}
+		}
+	}
+}
+
+// Given invalid driver inputs, when either driver runs, then the first Rust input name is returned.
+func TestRosenbrock23DriverValidation(t *testing.T) {
+	for _, fd := range []bool{false, true} {
+		for _, name := range []string{"t0", "t1", "y", "rtol", "work", "pivots"} {
+			start, end := 0.0, 0.0
+			y := []float64{1}
+			o := Options[float64]{Rtol: 1e-3, Atol: 1e-6, MaxStep: math.Inf(1), MaxSteps: 100000}
+			nw := Rosenbrock23WorkLen(1)
+			if fd {
+				nw = Rosenbrock23FdWorkLen(1)
+			}
+			w, p := make([]float64, nw), make([]int, 1)
+			switch name {
+			case "t0":
+				start, end = math.NaN(), math.NaN()
+			case "t1":
+				end = math.Inf(1)
+				y = nil
+			case "y":
+				y[0] = math.NaN()
+				o.Rtol = -1
+			case "rtol":
+				o.Rtol = -1
+				w = nil
+			case "work":
+				w = w[:nw-1]
+				p = nil
+			case "pivots":
+				p = nil
+			}
+			f := func(_ float64, _, _ []float64) { t.Fatal("unexpected RHS") }
+			j := func(_ float64, _, _, _ []float64) { t.Fatal("unexpected Jacobian") }
+			var e error
+			if fd {
+				_, e = Rosenbrock23Fd(f, start, end, y, &o, w, p)
+			} else {
+				_, e = Rosenbrock23(f, j, start, end, y, &o, w, p)
+			}
+			var got *InvalidInputError
+			part3Check(t, errors.As(e, &got) && got.Name == name, fd, name, e)
 		}
 	}
 }
