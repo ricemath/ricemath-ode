@@ -417,3 +417,130 @@ pub fn band_lu_solve<T: Float>(
     }
     Ok(())
 }
+
+/// Checks the dense factor storage and swap indices.
+fn dense_factors<'a, T: Float>(
+    a: &'a [T],
+    n: usize,
+    pivots: &[usize],
+) -> Result<&'a [T], Error<T>> {
+    let size = matrix_len(a, n)?;
+    check_len("pivots", pivots, n)?;
+    if pivots.iter().take(n).any(|p| *p >= n) {
+        return Err(invalid("pivots", "each pivot must be less than n"));
+    }
+    Ok(a.split_at(size).0)
+}
+
+/// Returns the determinant from [`lu_factor`], multiplying U's diagonal and swap signs.
+/// Only the first `n * n` factors and `n` swaps are used; overflow follows scalar arithmetic.
+///
+/// # Errors
+/// Returns [`Error::InvalidInput`] for invalid dimensions, short storage, or pivots outside `0..n`.
+/// # Examples
+/// ```
+/// assert_eq!(ricemath_ode::linalg::lu_det(&[2.0_f64], 1, &[0]).unwrap(), 2.0);
+/// ```
+/// # See also
+/// [`band_lu_det`], [`lu_solve_transpose`].
+pub fn lu_det<T: Float>(a: &[T], n: usize, pivots: &[usize]) -> Result<T, Error<T>> {
+    let a = dense_factors(a, n, pivots)?;
+    Ok(a.chunks_exact(n)
+        .zip(pivots)
+        .enumerate()
+        .fold(T::ONE, |d, (i, (row, p))| {
+            let d = d * row.get(i).copied().unwrap_or(T::ZERO);
+            if *p == i { d } else { -d }
+        }))
+}
+
+/// Solves `A^T x = b` from [`lu_factor`]: U transpose, L transpose, then reversed swaps.
+/// Only the first `n` entries of `b` are replaced. The factors are read without modification.
+///
+/// # Errors
+/// Returns [`Error::InvalidInput`] for invalid dimensions, short factors, invalid pivots,
+/// or short `b`, in that order; [`Error::SingularMatrix`] for a zero U diagonal.
+/// # Examples
+/// ```
+/// let mut b = [4.0_f64];
+/// ricemath_ode::linalg::lu_solve_transpose(&[2.0], 1, &[0], &mut b).unwrap();
+/// assert_eq!(b, [2.0]);
+/// ```
+/// # See also
+/// [`lu_solve`], [`lu_det`].
+pub fn lu_solve_transpose<T: Float>(
+    a: &[T],
+    n: usize,
+    pivots: &[usize],
+    b: &mut [T],
+) -> Result<(), Error<T>> {
+    let a = dense_factors(a, n, pivots)?;
+    check_len("b", b, n)?;
+    let (b, _) = b.split_at_mut(n);
+    for i in 0..n {
+        let (done, rest) = b.split_at_mut(i);
+        if let Some(value) = rest.first_mut() {
+            for (row, x) in a.chunks_exact(n).zip(done) {
+                *value = *value - row.get(i).copied().unwrap_or(T::ZERO) * *x;
+            }
+            let diagonal = a.get(i * n + i).copied().unwrap_or(T::ZERO);
+            if diagonal == T::ZERO {
+                return Err(Error::SingularMatrix { column: i });
+            }
+            *value = *value / diagonal;
+        }
+    }
+    for i in (0..n).rev() {
+        let (_, rest) = b.split_at_mut(i);
+        if let Some((value, done)) = rest.split_first_mut() {
+            for (row, x) in a.chunks_exact(n).skip(i + 1).zip(done) {
+                *value = *value - row.get(i).copied().unwrap_or(T::ZERO) * *x;
+            }
+        }
+    }
+    for (i, p) in pivots.iter().take(n).enumerate().rev() {
+        b.swap(i, *p);
+    }
+    Ok(())
+}
+
+/// Returns the determinant from [`band_lu_factor`] using U's diagonal and the swap signs.
+/// Storage and bandwidths are those of [`band_len`]; trailing entries are ignored.
+///
+/// # Errors
+/// Returns [`Error::InvalidInput`] for zero `n`, short or overflowing band storage,
+/// short pivots, or pivots outside their column band, in that order.
+/// # Examples
+/// ```
+/// assert_eq!(ricemath_ode::linalg::band_lu_det(&[2.0_f64], 1, 0, 0, &[0]).unwrap(), 2.0);
+/// ```
+/// # See also
+/// [`lu_det`], [`band_lu_solve`].
+pub fn band_lu_det<T: Float>(
+    ab: &[T],
+    n: usize,
+    kl: usize,
+    ku: usize,
+    pivots: &[usize],
+) -> Result<T, Error<T>> {
+    let (size, width) = band_shape(ab, n, kl, ku)?;
+    check_len("pivots", pivots, n)?;
+    if pivots
+        .iter()
+        .take(n)
+        .enumerate()
+        .any(|(j, p)| *p < j || *p >= n || *p - j > kl)
+    {
+        return Err(invalid("pivots", "each pivot must be in its column band"));
+    }
+    Ok(ab
+        .split_at(size)
+        .0
+        .chunks_exact(width)
+        .zip(pivots)
+        .enumerate()
+        .fold(T::ONE, |d, (i, (column, p))| {
+            let d = d * column.get(kl + ku).copied().unwrap_or(T::ZERO);
+            if *p == i { d } else { -d }
+        }))
+}
