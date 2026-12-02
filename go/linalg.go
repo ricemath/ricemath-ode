@@ -288,7 +288,9 @@ func MatrixNorm1[T Float](a []T, n int) (T, error) {
 		for i := range n {
 			sum += abs(a[i*n+j])
 		}
-		if sum > norm { norm = sum }
+		if sum > norm {
+			norm = sum
+		}
 	}
 	return norm, nil
 }
