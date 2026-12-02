@@ -27,7 +27,7 @@ func checkError[E error](t *testing.T, value E, sentinel error, text string) {
 	t.Helper()
 	wrapped := fmt.Errorf("wrapped: %w", value)
 	for _, target := range []error{ErrInvalidInput, ErrStepSizeTooSmall, ErrTooManySteps, ErrNonFiniteValue, ErrSingularMatrix, errors.New("unrelated")} {
-		if errors.Is(wrapped, target) != (target == sentinel) {
+		if errors.Is(wrapped, target) != errors.Is(target, sentinel) {
 			t.Fatalf("Is(%v, %v)", wrapped, target)
 		}
 	}
