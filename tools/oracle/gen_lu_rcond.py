@@ -5,7 +5,7 @@ import pathlib
 import platform
 import sys
 from collections.abc import Callable, Sized
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 
@@ -14,7 +14,7 @@ mp, scipy, mirror, extras = map(importlib.import_module,
                               ("mpmath", "scipy", "mirror", "gen_lu_extras"))
 
 
-def estimate(a: Sized, solve: Callable[..., Any], scalar: Callable[[int], Any]) -> Any:
+def estimate(a: Sized, solve: Callable[..., Any], scalar: Callable[[int], Any]) -> object:
     """Apply the stated five-round method with first-maximum tie breaking."""
     n, previous, est = len(a), None, scalar(0)
     for round_ in range(5):
@@ -51,14 +51,14 @@ def rows(name: str, original: np.ndarray, dtype: type) -> str:
     a = original.astype(dtype)
     m = mp.matrix(a.tolist())
     exact = max(sum(abs(v) for v in col) for col in (m**-1).T.tolist())
-    def high(a: Any, x: list, *, trans: bool) -> list:
-        a = mp.matrix(a)
-        return list(mp.lu_solve(a.T if trans else a, mp.matrix(x)))
+    def high(a: Sized, x: list, *, trans: bool) -> list:
+        matrix = mp.matrix(a)
+        return list(mp.lu_solve(matrix.T if trans else matrix, mp.matrix(x)))
     def low(a: np.ndarray, x: list, *, trans: bool) -> list:
         return (extras.mirror(a, np.array(x, dtype=dtype))[1] if trans
                 else mirror.Mirror(dtype).lu_solve(list(a), x))
     est = estimate(m.tolist(), high, mp.mpf)
-    rounded = estimate(a, low, dtype)
+    rounded = cast("np.floating", estimate(a, low, dtype))
     norm = max(sum(abs(v) for v in col) for col in m.T.tolist())
     if np.equal(a, np.trunc(a)).all():
         assert float(norm) == np.linalg.norm(a.astype(np.float64), 1)
