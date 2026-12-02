@@ -1,26 +1,21 @@
 //! Replays every row of the fixtures through the exported C functions with C callbacks and compares
 //! the codes, the details and the bits with the Rust core.
 #![cfg(test)]
-
 #[path = "../../tests/common/problems.rs"]
 mod problems;
 #[rustfmt::skip]
 mod suite {
-
 use core::ffi::{c_char, c_void};
 use crate::problems::Problem;
 use ricemath_ode::{BS23, CASH_KARP, DOPRI5, Error, Float, Options, RK4, RKF45, Accepted};
-use ricemath_ode_capi::{RmOdeAccepted, RmOdeErrorDetail, RmOdeEvent, RmOdeStats};
-use ricemath_ode_capi::{error_code, fault_of, method_stages, options_to, stats_to};
+use ricemath_ode_capi::{RmOdeAccepted, RmOdeErrorDetail, RmOdeEvent, RmOdeStats, error_code, fault_of, method_stages, options_to, stats_to};
 use std::collections::BTreeMap;
 use core::{ptr, slice};
-
 const COLUMNS: &str = "function\tmethod\tproblem\tvariant\tt0\tt1\trtol\tatol\textra\tindex\terror\to\to_dec\tunit\tscale\tk\tx\tsteps";
 type Bits = Vec<u64>;
 type CRes = (i32, Bits, Bits, Bits);
 const MARK: RmOdeStats = RmOdeStats { steps: 7_777, accepted: 7_777, rejected: 7_777, evaluations: 7_777, jacobians: 7_777 };
 const MARK_T: f64 = 12_345.0;
-
 struct Row { function: String, method: String, problem: String, variant: String, t0: f64, t1: f64, rtol: f64, atol: f64, extra: String, error: String, times: Vec<f64> }
 fn num(s: &str) -> f64 { if s == "-" { f64::NAN } else { s.parse().unwrap() } }
 fn rows(text: &str) -> Vec<Row> {
@@ -70,7 +65,6 @@ impl Row {
     fn code(&self) -> i32 { ["bs23", "dopri5", "rkf45", "cash_karp", "rk4"].iter().position(|m| *m == self.method).map_or(0, |k| i32::try_from(k).unwrap()) }
     fn short(&self, what: &str) -> usize { usize::from(self.variant == what) }
 }
-
 // The C callbacks: ctx points to the Problem of the row.
 fn prob(ctx: *mut c_void) -> Problem {
     // SAFETY: ctx is the address of a live Problem of the calling test.
@@ -89,7 +83,6 @@ unsafe extern "C" fn rhs<T: Float>(t: T, y: *const T, dy: *mut T, n: usize, c: *
 unsafe extern "C" fn jac<T: Float>(t: T, y: *const T, jy: *mut T, jt: *mut T, n: usize, c: *mut c_void) { prob(c).jac(t, view(y, n), view_mut(jy, n * n), view_mut(jt, n)); }
 unsafe extern "C" fn event<T: Float>(t: T, y: *const T, n: usize, c: *mut c_void) -> T { prob(c).event(t, view(y, n)) }
 unsafe extern "C" fn observe<T>(_step: *const RmOdeAccepted<T>, _c: *mut c_void) -> i32 { 0 }
-
 fn bits<T: Float>(v: &[T]) -> Bits { v.iter().map(|x| x.to_f64().to_bits()).collect() }
 fn sb(s: &RmOdeStats) -> Bits { [s.steps, s.accepted, s.rejected, s.evaluations, s.jacobians].map(u64::from).to_vec() }
 fn eb<T: Float>(t: T, found: i32, s: &RmOdeStats) -> Bits { [vec![t.to_f64().to_bits(), u64::from(found.unsigned_abs())], sb(s)].concat() }
@@ -98,7 +91,6 @@ fn detail_of(code: i32, set: u32, byte: c_char) -> RmOdeErrorDetail {
     RmOdeErrorDetail { code, set, expected: 9, found: 9, index: 9, expected_value: 9.0, found_value: 9.0, field: [byte; 32], reason: [byte; 128] }
 }
 fn zero_detail() -> RmOdeErrorDetail { RmOdeErrorDetail { expected: 0, found: 0, index: 0, expected_value: 0.0, found_value: 0.0, ..detail_of(0, 0, 0) } }
-
 fn expected_code(want: &str, names: &[&str]) -> Option<i32> {
     match want.strip_prefix("InvalidInput:") {
         Some(n) => {
@@ -108,7 +100,6 @@ fn expected_code(want: &str, names: &[&str]) -> Option<i32> {
         None => match want { "StepSizeTooSmall" => Some(2), "TooManySteps" => Some(3), "NonFiniteValue" => Some(4), "SingularMatrix" => Some(5), _ => None },
     }
 }
-
 /// Runs the core and the C function (with a filled and with a null detail) and lists the differences.
 fn check<T: Float>(r: &Row, names: &[&str], rust: impl Fn() -> (Result<Bits, Error<T>>, Bits), call: impl Fn(*mut RmOdeErrorDetail) -> CRes) -> Vec<String> {
     let (res, want) = rust();
@@ -131,13 +122,11 @@ fn check<T: Float>(r: &Row, names: &[&str], rust: impl Fn() -> (Result<Bits, Err
     }
     bad
 }
-
 macro_rules! with_tab {
     ($m:expr, |$tb:ident| $body:expr) => {
         match $m { 0 => { let $tb = &BS23; $body } 1 => { let $tb = &DOPRI5; $body } 2 => { let $tb = &RKF45; $body } 3 => { let $tb = &CASH_KARP; $body } _ => { let $tb = &RK4; $body } }
     };
 }
-
 macro_rules! body {
     ($t:ty) => {
         type T = $t;
@@ -346,24 +335,17 @@ macro_rules! body {
         }
     };
 }
-
 mod double {
     use super::*;
-    use ricemath_ode_capi::{rm_ode_error_norm as c_norm, rm_ode_hermite as c_hermite, rm_ode_initial_step as c_init, rm_ode_lu_factor as c_factor, rm_ode_lu_solve as c_lu};
-    use ricemath_ode_capi::{rm_ode_rosenbrock23 as c_ros, rm_ode_rosenbrock23_step as c_rstep, rm_ode_solve as c_solve, rm_ode_solve_dense as c_dense, rm_ode_solve_event as c_event};
-    use ricemath_ode_capi::{rm_ode_solve_fixed as c_fixed, rm_ode_solve_with as c_with, rm_ode_step as c_step};
+    use ricemath_ode_capi::{rm_ode_error_norm as c_norm, rm_ode_hermite as c_hermite, rm_ode_initial_step as c_init, rm_ode_lu_factor as c_factor, rm_ode_lu_solve as c_lu}; use ricemath_ode_capi::{rm_ode_rosenbrock23 as c_ros, rm_ode_rosenbrock23_step as c_rstep, rm_ode_solve as c_solve, rm_ode_solve_dense as c_dense, rm_ode_solve_event as c_event}; use ricemath_ode_capi::{rm_ode_solve_fixed as c_fixed, rm_ode_solve_with as c_with, rm_ode_step as c_step};
     body!(f64);
 }
 mod single {
     use super::*;
-    use ricemath_ode_capi::{rm_ode_error_norm_f32 as c_norm, rm_ode_hermite_f32 as c_hermite, rm_ode_initial_step_f32 as c_init, rm_ode_lu_factor_f32 as c_factor, rm_ode_lu_solve_f32 as c_lu};
-    use ricemath_ode_capi::{rm_ode_rosenbrock23_f32 as c_ros, rm_ode_rosenbrock23_step_f32 as c_rstep, rm_ode_solve_dense_f32 as c_dense, rm_ode_solve_event_f32 as c_event, rm_ode_solve_f32 as c_solve};
-    use ricemath_ode_capi::{rm_ode_solve_fixed_f32 as c_fixed, rm_ode_solve_with_f32 as c_with, rm_ode_step_f32 as c_step};
+    use ricemath_ode_capi::{rm_ode_error_norm_f32 as c_norm, rm_ode_hermite_f32 as c_hermite, rm_ode_initial_step_f32 as c_init, rm_ode_lu_factor_f32 as c_factor, rm_ode_lu_solve_f32 as c_lu}; use ricemath_ode_capi::{rm_ode_rosenbrock23_f32 as c_ros, rm_ode_rosenbrock23_step_f32 as c_rstep, rm_ode_solve_dense_f32 as c_dense, rm_ode_solve_event_f32 as c_event, rm_ode_solve_f32 as c_solve}; use ricemath_ode_capi::{rm_ode_solve_fixed_f32 as c_fixed, rm_ode_solve_with_f32 as c_with, rm_ode_step_f32 as c_step};
     body!(f32);
 }
-
 const NAMES: [&str; 12] = ["step", "solve", "solve_with", "solve_dense", "solve_event", "solve_fixed", "rosenbrock23", "rosenbrock23_step", "initial_step", "error_norm", "hermite", "lu_solve"];
-
 fn replay(file: &str, text: &str, run: fn(&Row) -> Vec<String>, total: usize, want: [usize; 12]) {
     let all = rows(text);
     let (mut count, mut kinds, mut bad) = (BTreeMap::new(), BTreeMap::new(), Vec::new());
@@ -378,7 +360,6 @@ fn replay(file: &str, text: &str, run: fn(&Row) -> Vec<String>, total: usize, wa
     assert_eq!((kinds.get("InvalidInput"), kinds.get("TooManySteps"), kinds.get("SingularMatrix"), kinds.values().sum::<usize>()), (Some(&40), Some(&4), Some(&1), 45));
     assert!(bad.is_empty(), "{} differences:\n{}", bad.len(), bad.iter().take(20).cloned().collect::<Vec<_>>().join("\n"));
 }
-
 #[test]
 fn replay_f64() { replay("cases.tsv", include_str!("../../tests/fixtures/cases.tsv"), double::run, 1559, [396, 164, 9, 615, 76, 60, 31, 64, 74, 23, 30, 17]); }
 #[test]
