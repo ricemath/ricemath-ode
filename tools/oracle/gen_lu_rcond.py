@@ -18,9 +18,9 @@ def estimate(a: object, solve: object, scalar: object) -> object:
     for round_ in range(5):
         x = [scalar(1) / scalar(n) if previous is None else scalar(i == previous)
              for i in range(n)]
-        y = solve(a, x, False)
+        y = solve(a, x, trans=False)
         est = sum((abs(v) for v in y), scalar(0))
-        z = solve(a, [scalar(1 if v >= 0 else -1) for v in y], True)
+        z = solve(a, [scalar(1 if v >= 0 else -1) for v in y], trans=True)
         j = max(range(n), key=lambda i: abs(z[i]))
         dot = sum(z, scalar(0)) / scalar(n) if previous is None else z[previous]
         if round_ > 0 and abs(z[j]) <= dot:
@@ -49,10 +49,13 @@ def rows(name: str, original: np.ndarray, dtype: type) -> str:
     a = original.astype(dtype)
     m = mp.matrix(a.tolist())
     exact = max(sum(abs(v) for v in col) for col in (m**-1).T.tolist())
-    high = lambda a, x, trans: list(mp.lu_solve(a.T if trans else a, mp.matrix(x)))
-    low = lambda a, x, trans: (extras.mirror(a, np.array(x, dtype=dtype))[1] if trans
-                             else mirror.Mirror(dtype).lu_solve(list(a), x))
-    est = estimate(m.tolist(), lambda a, x, t: high(mp.matrix(a), x, t), mp.mpf)
+    def high(a: object, x: list, *, trans: bool) -> list:
+        a = mp.matrix(a)
+        return list(mp.lu_solve(a.T if trans else a, mp.matrix(x)))
+    def low(a: np.ndarray, x: list, *, trans: bool) -> list:
+        return (extras.mirror(a, np.array(x, dtype=dtype))[1] if trans
+                else mirror.Mirror(dtype).lu_solve(list(a), x))
+    est = estimate(m.tolist(), high, mp.mpf)
     rounded = estimate(a, low, dtype)
     norm = max(sum(abs(v) for v in col) for col in m.T.tolist())
     o, x = 1 / (norm * est), 1 / np.linalg.cond(a.astype(np.float64), 1)
@@ -75,8 +78,8 @@ def main() -> None:
     date = parser.parse_args().date
     for suffix, dtype in (("", np.float64), ("_f32", np.float32)):
         lines = [f"# generator: tools/oracle/gen_lu_rcond.py 1.0; date {date}; 60 digits",
-                 f"# Python {platform.python_version()}; mpmath {mp.__version__}; "
-                 f"numpy {np.__version__}; scipy {scipy.__version__}",
+                 (f"# Python {platform.python_version()}; mpmath {mp.__version__}; "
+                  f"numpy {np.__version__}; scipy {scipy.__version__}"),
                  "# O: Hager; S: exact inverse norm; X: numpy cond; bound: k eps scale",
                  "function\tmethod\tcase\tn\tA\tanorm\to\tx\tk\tscale"]
         lines.extend(rows(name, a, dtype) for name, a in cases())

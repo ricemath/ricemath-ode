@@ -6,3 +6,4 @@ Read project rules and existing LU tests; CodeGraph index is empty, so used dire
 Initial focused test fails with unresolved matrix_norm1 and lu_rcond1 imports, proving the base lacks this row.
 Implemented row-order matrix norm and bounded Hager iteration using existing LU solves and validation.
 Generated 30 numeric and four error rows per precision; running focused oracle and property tests.
+Focused tests pass (2 tests, 0.01 s); clippy passes. Fixing five generator lint findings and checking the 400-line limit.
