@@ -26,11 +26,7 @@ require github.com/ricemath/ricemath-ode-rust/go v0.0.0
 replace github.com/ricemath/ricemath-ode-rust/go => /path/to/clone/go
 ```
 
-Import the package with:
-
-```go
-import ode "github.com/ricemath/ricemath-ode-rust/go"
-```
+Import as `ode "github.com/ricemath/ricemath-ode-rust/go"`.
 
 ## API
 
@@ -86,10 +82,6 @@ The type set `Float` is `~float32 | ~float64`, so named types with either underl
 
 Use consistent caller-defined units. Times and step sizes have time units, states and absolute tolerances have state units, and RHS derivatives have state/time units. Relative tolerances, tableau coefficients, error norms and reciprocal condition estimates are dimensionless. State integrals have state*time units. Jacobian entries have state_i/(time*state_j) units; partial time derivatives have state/time squared units. Matrix norms and U have matrix units, L is dimensionless, determinants have matrix units to power n, and a solved x has b/A units. Lengths and counters count entries or calls, never bytes.
 
-Solvers overwrite `y`. `Step` needs `stages*n` entries in `k`, with its first `n` entries already holding `f(t,y)`, plus `n` entries each for state and error. `InitialStep` needs `2*n` work entries and supplied `f0=f(t0,y)`. `Solve`, `SolveWith`, `SolveFixed`, `SolveDense` and `SolveIntegral` use `WorkLen`; event solves need `WorkLen+n`. Richardson and stiff solves use their named length helpers; stiff solves additionally need `n` integer pivots. `Rosenbrock23Step` writes state then error into `2*n` entries. Length helpers saturate on overflow; choose representable dimensions before allocating slices.
-
-Callbacks fill every requested derivative or Jacobian entry. An observer returns true to stop after an accepted step; its endpoint slices are borrowed for that call. Supply valid tableau shapes and disjoint writable buffers. Dense output uses monotone times, permits repeats and groups states by time in `yOut`. Events bisect cubic Hermite output; a zero at the start does not count. Dense matrices are row-major. Banded storage places A[i,j] at `ab[j*(2*kl+ku+1)+kl+ku+i-j]`, with the first `kl` slots per column reserved for fill. LU overwrites the matrix, and solves overwrite the right-hand side.
-
 ## Errors
 
 A nil error means success. Use `errors.Is(err, ode.ErrInvalidInput)` to test a kind, including through wrapping. Use `errors.As` with a pointer to the concrete error pointer to read its fields. For generic error types, use the scalar type of the call, such as `*ode.StepSizeTooSmallError[float64]`.
@@ -101,8 +93,6 @@ A nil error means success. Use `errors.Is(err, ode.ErrInvalidInput)` to test a k
 | `TooManySteps` | `ErrTooManySteps` | `*TooManyStepsError[T]`: T | `too many steps, stopped at t = {t}` |
 | `NonFiniteValue` | `ErrNonFiniteValue` | `*NonFiniteValueError[T]`: T | `non-finite value of f at t = {t}` |
 | `SingularMatrix` | `ErrSingularMatrix` | `*SingularMatrixError`: Column | `singular matrix at column {column}` |
-
-The text patterns match Rust's `Display`; input field names remain Rust names, for example `rtol`. Singular columns count from zero. A failed call can leave state or work buffers modified; errors do not imply rollback.
 
 ## Results and bits
 
@@ -142,31 +132,9 @@ The gate checks that `go/go.sum` is absent and `go/go.mod` has no `require`. It 
 
 [go/example_test.go](../go/example_test.go) contains five checked examples: `ExampleErrorNorm`, `ExampleStep`, `ExampleSolveEvent`, `ExampleLuFactor` and `Example_errors`. They use the first successful fixture arguments for their functions. Since `cases.tsv` has no separate `lu_factor` row, that example uses the matrix of its first successful `lu_solve` row. The errors example uses the first failing `solve` row, `InvalidInput:rtol`. Numeric output uses 10 significant digits. Run the examples and documentation checks with:
 
-```sh
-(cd go && go test -race -run 'Example|Docs' -v ./...)
-```
+`(cd go && go test -race -run 'Example|Docs' -v ./...)`
 
-The following marked bodies are checked against the test source. They use these imports and helper functions from the example file:
-
-```go
-import (
-	"errors"
-	"fmt"
-	"math"
-
-	ode "github.com/ricemath/ricemath-ode-rust/go"
-)
-
-func exampleBS23() ode.Tableau[float64] {
-	return ode.NewTableau[float64]("bs23",
-		[][]float64{{0, 0, 0, 0}, {0.5, 0, 0, 0}, {0, 0.75, 0, 0}, {2. / 9, 1. / 3, 4. / 9, 0}},
-		[]float64{2. / 9, 1. / 3, 4. / 9, 0},
-		[]float64{-5. / 72, 1. / 12, 1. / 9, -1. / 8},
-		[]float64{0, 0.5, 0.75, 1}, 3, 2, true)
-}
-
-func exampleDecay(_ float64, y, dy []float64) { dy[0] = -y[0] }
-```
+The checked snippets use `errors`, `fmt`, `math` and the `ode` import above. Copy `exampleBS23` (the BS23 tableau) and `exampleDecay` from [go/example_test.go](../go/example_test.go) to run the solve snippet.
 
 Compute the scaled error norm:
 
