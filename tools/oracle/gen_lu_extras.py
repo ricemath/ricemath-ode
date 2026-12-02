@@ -1,6 +1,4 @@
 """Generate determinant and transpose-solve data; run with --date YYYY-MM-DD."""
-from __future__ import annotations
-
 import argparse
 import pathlib
 import platform
@@ -36,20 +34,16 @@ def mirror(a: np.ndarray, b: np.ndarray) -> tuple:
         p = j + int(np.argmax(np.abs(a[j:, j])))
         pivots.append(p)
         a[[j, p]] = a[[p, j]]
-        for r in range(j + 1, n):
-            a[r, j] = a[r, j] / a[j, j]
-            for c in range(j + 1, n):
-                a[r, c] = a[r, c] - a[r, j] * a[j, c]
+        a[j + 1:, j] /= a[j, j]
+        a[j + 1:, j + 1:] -= a[j + 1:, j, None] * a[j, None, j + 1:]
         det = det * a[j, j]
         if p != j:
             det = -det
     for i in range(n):
-        for j in range(i):
-            b[i] = b[i] - a[j, i] * b[j]
-        b[i] = b[i] / a[i, i]
+        b[i] /= a[i, i]
+        b[i + 1:] -= a[i, i + 1:] * b[i]
     for i in reversed(range(n)):
-        for j in range(i + 1, n):
-            b[i] = b[i] - a[j, i] * b[j]
+        b[:i] -= a[i, :i] * b[i]
     for i in reversed(range(n)):
         p = pivots[i]
         b[i], b[p] = b[p], b[i]

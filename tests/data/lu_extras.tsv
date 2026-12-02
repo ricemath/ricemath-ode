@@ -1,4 +1,4 @@
-# generator: tools/oracle/gen_lu_extras.py 1.0; date 2026-12-01; precision 70 digits
+# generator: tools/oracle/gen_lu_extras.py 1.0; date 2026-12-01; precision 70
 # Python 3.14.4; mpmath 1.4.1; numpy 2.5.5; scipy 1.18.1
 # O: mpmath det and transpose solve; X: numpy det and scipy lu_solve(trans=1)
 # bound: k eps scale; k power of two >= max(16, 4 mirror/X error units)
