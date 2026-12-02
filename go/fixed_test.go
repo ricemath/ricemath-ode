@@ -152,3 +152,38 @@ func richardsonInvalid[T Float](c replayCase, tab *Tableau[T], steps uint32, est
 	}
 	return steps, estimate, work
 }
+
+// Given several invalid arguments, when either fixed solver runs, then the first Rust check wins without callbacks.
+func TestSolveFixedInputOrder(t *testing.T) {
+	tab := fixedTableau[float64]("rk4")
+	for _, c := range []struct {
+		start, end float64
+		steps      uint32
+		y          []float64
+		want       string
+	}{
+		{math.NaN(), math.Inf(1), 0, nil, "t0"},
+		{0, math.Inf(1), 0, nil, "t1"},
+		{0, 1, 0, nil, "steps"},
+		{0, 1, 1, nil, "y"},
+		{0, 1, 1, []float64{math.NaN()}, "y"},
+		{0, 1, 1, []float64{1}, "work"},
+	} {
+		f := func(_ float64, _, _ []float64) { t.Fatal("unexpected callback") }
+		_, e := SolveFixed(&tab, f, c.start, c.end, c.steps, c.y, nil)
+		part3Check(t, replayError("InvalidInput:"+c.want, e), c, e)
+		_, e = SolveFixedRichardson(&tab, f, c.start, c.end, c.steps, c.y, make([]float64, len(c.y)), nil)
+		part3Check(t, replayError("InvalidInput:"+c.want, e), c, e)
+	}
+}
+
+// Given oversized buffers and equal times, when Richardson runs, then only the state-sized error prefix changes.
+func TestSolveFixedRichardsonBuffers(t *testing.T) {
+	tab := fixedTableau[float64]("rk4")
+	y, estimate := []float64{1}, []float64{9, 7}
+	w := make([]float64, 10)
+	w[8] = 3
+	w[9] = 4
+	s, e := SolveFixedRichardson(&tab, func(_ float64, y, dy []float64) { dy[0] = -y[0] }, 0.5, 0.5, 5, y, estimate, w)
+	part3Check(t, e == nil && y[0] == 1 && estimate[0] == 0 && estimate[1] == 7 && w[8] == 3 && w[9] == 4 && s.Steps == 15 && s.Evaluations == 60, y, estimate, w, s, e)
+}

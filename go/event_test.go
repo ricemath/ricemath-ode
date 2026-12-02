@@ -212,3 +212,27 @@ func eventInvalidInputs(name string, eo *EventOptions[float64], bad *Tableau[flo
 	}
 	return start, end, y, w
 }
+
+// Given invalid event inputs, when SolveEvent runs, then errors.As identifies the Rust argument before callbacks.
+func TestSolveEventErrorsAs(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		change func(*Options[float64], []float64)
+	}{
+		{"y", func(_ *Options[float64], y []float64) { y[0] = math.NaN() }},
+		{"rtol", func(o *Options[float64], _ []float64) { o.Rtol = -1 }},
+		{"atol", func(o *Options[float64], _ []float64) { o.Atol = math.NaN() }},
+		{"first_step", func(o *Options[float64], _ []float64) { o.FirstStep = -1 }},
+		{"max_step", func(o *Options[float64], _ []float64) { o.MaxStep = 0 }},
+		{"max_steps", func(o *Options[float64], _ []float64) { o.MaxSteps = 0 }},
+		{"work", func(_ *Options[float64], _ []float64) {}},
+	} {
+		tab := testTableau[float64]("bs23")
+		o := Options[float64]{Rtol: 1e-3, Atol: 1e-6, MaxStep: math.Inf(1), MaxSteps: 100000}
+		y, w := []float64{1}, make([]float64, 6)
+		c.change(&o, y)
+		_, e := SolveEvent(&tab, func(_ float64, _, _ []float64) { t.Fatal("unexpected f") }, func(_ float64, _ []float64) float64 { t.Fatal("unexpected g"); return 0 }, 0, 1, y, &o, w)
+		var input *InvalidInputError
+		part3Check(t, errors.As(e, &input) && input.Name == c.name, c.name, e)
+	}
+}
