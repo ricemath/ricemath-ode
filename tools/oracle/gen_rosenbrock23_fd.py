@@ -22,7 +22,7 @@ class FdMirror(Mirror):
     """Reuse the adaptive loop with forward-difference Rosenbrock steps."""
 
     def rosenbrock_step(self, problem: str, t: object, y: list, h: object,
-                f0: list | None = None) -> tuple[list, list, list]:
+                        f0: list | None = None) -> tuple[list, list, list]:
         """Form difference columns and solve the three published stage equations."""
         tt, n = self.t, len(y)
         t = cast("np.float32 | np.float64", t)
@@ -50,6 +50,7 @@ class FdMirror(Mirror):
         k3 = self.lu_solve(w, [f2[i] - e32 * (k2[i] - f1[i])
                                - tt(2) * (k1[i] - f0[i]) + hd * jt[i] for i in range(n)])
         return yn, [h / tt(6) * ((k1[i] - tt(2) * k2[i]) + k3[i]) for i in range(n)], f2
+
 
 def rows(dtype: type) -> list[str]:
     """Generate three tolerances for four problems, both routes and input errors."""
