@@ -34,66 +34,34 @@ codes! {
     RM_ODE_METHOD_CASH_KARP = 3, "Cash-Karp 5(4).";
     RM_ODE_METHOD_RK4 = 4, "Classical Runge-Kutta 4.";
 }
-/// C options, with the same defaults and meanings as [`Options`].
-#[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct RmOdeOptions<T> {
-    /// Relative tolerance.
-    pub rtol: T,
-    /// Absolute tolerance.
-    pub atol: T,
-    /// Initial step magnitude; zero selects automatic estimation.
-    pub first_step: T,
-    /// Maximum step magnitude.
-    pub max_step: T,
-    /// Maximum number of attempted steps.
-    pub max_steps: u32,
+macro_rules! c_struct {
+    ($doc:literal, $name:ident $(<$t:ident>)?, [$($derive:ident),*], {$($field:ident: $ty:ty => $help:literal),*}) => {
+        #[doc = $doc]
+        #[repr(C)]
+        #[derive(Clone, Copy, Debug, $($derive),*)]
+        pub struct $name $(<$t>)? { $(#[doc = $help] pub $field: $ty),* }
+    };
 }
-/// Solver counters.
-#[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct RmOdeStats {
-    /// Attempted steps.
-    pub steps: u32,
-    /// Accepted steps.
-    pub accepted: u32,
-    /// Rejected steps.
-    pub rejected: u32,
-    /// Right-hand-side calls.
-    pub evaluations: u32,
-    /// Jacobian calls.
-    pub jacobians: u32,
-}
-/// Event result.
-#[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct RmOdeEvent<T> {
-    /// Event time or integration endpoint.
-    pub t: T,
-    /// Nonzero when an event was found.
-    pub found: i32,
-    /// Solver counters.
-    pub stats: RmOdeStats,
-}
-/// Borrowed accepted step; all four arrays have `n` elements.
-#[repr(C)]
-#[derive(Clone, Copy, Debug)]
-pub struct RmOdeAccepted<T> {
-    /// Start time.
-    pub t0: T,
-    /// End time.
-    pub t1: T,
-    /// Initial state.
-    pub y0: *const T,
-    /// Final state.
-    pub y1: *const T,
-    /// Initial derivative.
-    pub f0: *const T,
-    /// Final derivative.
-    pub f1: *const T,
-    /// Array length.
-    pub n: usize,
-}
+c_struct!("C options with the core defaults.", RmOdeOptions<T>, [PartialEq], {
+    rtol: T => "Relative tolerance.", atol: T => "Absolute tolerance.",
+    first_step: T => "Initial step magnitude; zero selects automatic estimation.",
+    max_step: T => "Maximum step magnitude.", max_steps: u32 => "Maximum attempted steps."
+});
+c_struct!("Solver counters.", RmOdeStats, [PartialEq, Eq, Default], {
+    steps: u32 => "Attempted steps.", accepted: u32 => "Accepted steps.",
+    rejected: u32 => "Rejected steps.", evaluations: u32 => "Right-hand-side calls.",
+    jacobians: u32 => "Jacobian calls."
+});
+c_struct!("Event result.", RmOdeEvent<T>, [PartialEq], {
+    t: T => "Event time or integration endpoint.", found: i32 => "Nonzero when an event was found.",
+    stats: RmOdeStats => "Solver counters."
+});
+c_struct!("Borrowed accepted step; each array has n entries.", RmOdeAccepted<T>, [], {
+    t0: T => "Start time.", t1: T => "End time.",
+    y0: *const T => "Initial state.", y1: *const T => "Final state.",
+    f0: *const T => "Initial derivative.", f1: *const T => "Final derivative.",
+    n: usize => "Array length."
+});
 /// RHS callback: must not unwind or keep pointers. `ctx` passes unchanged and may be null.
 pub type RmOdeRhs<T> =
     Option<unsafe extern "C" fn(t: T, y: *const T, dy: *mut T, n: usize, ctx: *mut c_void)>;
@@ -215,14 +183,31 @@ fn run(f: impl FnOnce() -> i32) -> i32 {
 macro_rules! nulls {
     ($($pointer:expr => $position:expr),+ $(,)?) => { $(if $pointer.is_null() { return RM_ODE_NULL_POINTER + 256 * ($position + 1); })+ };
 }
+// Private boundary helpers: exports establish non-null pointers and the caller
+// guarantees alignment, lifetime, length and exclusive access for writable memory.
+fn read<T: Copy>(pointer: *const T) -> T {
+    // SAFETY: used only after export null checks, with caller-guaranteed readable storage.
+    unsafe { pointer.read() }
+}
+fn write<T>(pointer: *mut T, value: T) {
+    // SAFETY: used only after export null checks, with caller-guaranteed writable storage.
+    unsafe {
+        pointer.write(value);
+    }
+}
+fn slice<'a, T>(pointer: *const T, len: usize) -> &'a [T] {
+    // SAFETY: boundary callers guarantee readable storage and a valid slice size and lifetime.
+    unsafe { core::slice::from_raw_parts(pointer, len) }
+}
+fn slice_mut<'a, T>(pointer: *mut T, len: usize) -> &'a mut [T] {
+    // SAFETY: boundary callers guarantee exclusive storage and a valid slice size and lifetime.
+    unsafe { core::slice::from_raw_parts_mut(pointer, len) }
+}
 fn default_options_impl<T: Float>(out: *mut RmOdeOptions<T>) -> i32 {
     nulls!(out => 0);
     run(|| {
         let value = options_to(&Options::default());
-        // SAFETY: the export requires a writable, aligned out object; null was rejected.
-        unsafe {
-            out.write(value);
-        }
+        write(out, value);
         RM_ODE_OK
     })
 }
@@ -237,15 +222,14 @@ macro_rules! default_options {
     ($doc:literal, $f64:ident, $f32:ident) => { default_options!(@one $doc, $f64, f64); default_options!(@one $doc, $f32, f32); };
 }
 default_options!(
-    "Writes the core default options.",
+    "Writes default options.",
     rm_ode_default_options,
     rm_ode_default_options_f32
 );
 fn validate_options_impl<T: Float>(options: *const RmOdeOptions<T>) -> i32 {
     nulls!(options => 0);
     run(|| {
-        // SAFETY: the export requires a readable aligned options object; null was rejected.
-        let options = unsafe { &*options };
+        let options = read(options);
         options_of(options)
             .validate()
             .map_or_else(|e| error_code(&e, &["options"]), |()| RM_ODE_OK)
@@ -262,7 +246,7 @@ macro_rules! validate_options {
     ($doc:literal, $f64:ident, $f32:ident) => { validate_options!(@one $doc, $f64, f64); validate_options!(@one $doc, $f32, f32); };
 }
 validate_options!(
-    "Validates the C options with the core validator.",
+    "Validates options.",
     rm_ode_validate_options,
     rm_ode_validate_options_f32
 );
@@ -274,10 +258,7 @@ pub unsafe extern "C" fn rm_ode_method_stages(method: i32, out: *mut usize) -> i
     nulls!(out => 1);
     run(|| match method_stages(method) {
         Ok(value) => {
-            // SAFETY: out is writable and aligned by the caller contract, and non-null.
-            unsafe {
-                out.write(value);
-            }
+            write(out, value);
             RM_ODE_OK
         }
         Err(e) => error_code(&e, &["method", "out"]),
@@ -291,10 +272,7 @@ pub unsafe extern "C" fn rm_ode_work_len(stages: usize, n: usize, out: *mut usiz
     nulls!(out => 2);
     run(|| {
         let value = ricemath_ode::work_len(stages, n);
-        // SAFETY: out is writable and aligned by the caller contract, and non-null.
-        unsafe {
-            out.write(value);
-        }
+        write(out, value);
         RM_ODE_OK
     })
 }
@@ -306,10 +284,7 @@ pub unsafe extern "C" fn rm_ode_rosenbrock23_work_len(n: usize, out: *mut usize)
     nulls!(out => 1);
     run(|| {
         let value = ricemath_ode::rosenbrock23_work_len(n);
-        // SAFETY: out is writable and aligned by the caller contract, and non-null.
-        unsafe {
-            out.write(value);
-        }
+        write(out, value);
         RM_ODE_OK
     })
 }
@@ -324,17 +299,11 @@ fn error_norm_impl<T: Float>(
 ) -> i32 {
     nulls!(err => 0, y0 => 1, y1 => 2, out => 6);
     run(|| {
-        // SAFETY: caller provides n readable aligned entries at err; null was rejected.
-        let err = unsafe { core::slice::from_raw_parts(err, n) };
-        // SAFETY: caller provides n readable aligned entries at y0; null was rejected.
-        let y0 = unsafe { core::slice::from_raw_parts(y0, n) };
-        // SAFETY: caller provides n readable aligned entries at y1; null was rejected.
-        let y1 = unsafe { core::slice::from_raw_parts(y1, n) };
+        let err = slice(err, n);
+        let y0 = slice(y0, n);
+        let y1 = slice(y1, n);
         let value = ricemath_ode::error_norm(err, y0, y1, atol, rtol);
-        // SAFETY: caller provides a distinct writable aligned out; null was rejected.
-        unsafe {
-            out.write(value);
-        }
+        write(out, value);
         RM_ODE_OK
     })
 }
@@ -350,24 +319,19 @@ macro_rules! error_norm {
     ($doc:literal, $f64:ident, $f32:ident) => { error_norm!(@one $doc, $f64, f64); error_norm!(@one $doc, $f32, f32); };
 }
 error_norm!(
-    "Writes the core scaled error norm.",
+    "Writes the error norm.",
     rm_ode_error_norm,
     rm_ode_error_norm_f32
 );
 fn hermite_impl<T: Float>(step: *const RmOdeAccepted<T>, t: T, out: *mut T, out_len: usize) -> i32 {
     nulls!(step => 0);
-    // SAFETY: caller provides a readable aligned step; null was rejected.
-    let step = unsafe { &*step };
+    let step = read(step);
     nulls!(step.y0 => 0, step.y1 => 0, step.f0 => 0, step.f1 => 0, out => 2);
     run(|| {
-        // SAFETY: caller provides step.n readable aligned y0 entries; null was rejected.
-        let y0 = unsafe { core::slice::from_raw_parts(step.y0, step.n) };
-        // SAFETY: caller provides step.n readable aligned y1 entries; null was rejected.
-        let y1 = unsafe { core::slice::from_raw_parts(step.y1, step.n) };
-        // SAFETY: caller provides step.n readable aligned f0 entries; null was rejected.
-        let f0 = unsafe { core::slice::from_raw_parts(step.f0, step.n) };
-        // SAFETY: caller provides step.n readable aligned f1 entries; null was rejected.
-        let f1 = unsafe { core::slice::from_raw_parts(step.f1, step.n) };
+        let y0 = slice(step.y0, step.n);
+        let y1 = slice(step.y1, step.n);
+        let f0 = slice(step.f0, step.n);
+        let f1 = slice(step.f1, step.n);
         let accepted = Accepted {
             t0: step.t0,
             t1: step.t1,
@@ -376,8 +340,7 @@ fn hermite_impl<T: Float>(step: *const RmOdeAccepted<T>, t: T, out: *mut T, out_
             f0,
             f1,
         };
-        // SAFETY: caller provides out_len distinct writable aligned entries; null was rejected.
-        let out = unsafe { core::slice::from_raw_parts_mut(out, out_len) };
+        let out = slice_mut(out, out_len);
         ricemath_ode::hermite(&accepted, t, out);
         RM_ODE_OK
     })
@@ -395,7 +358,7 @@ macro_rules! hermite {
     ($doc:literal, $f64:ident, $f32:ident) => { hermite!(@one $doc, $f64, f64); hermite!(@one $doc, $f32, f32); };
 }
 hermite!(
-    "Writes the core Hermite interpolation, up to `min(out_len, n)` values.",
+    "Writes Hermite interpolation.",
     rm_ode_hermite,
     rm_ode_hermite_f32
 );
