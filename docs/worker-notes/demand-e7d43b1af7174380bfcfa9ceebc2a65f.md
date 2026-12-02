@@ -3,3 +3,4 @@ Read the repository plan, API signatures, fixture replay, and error ownership ru
 Keep changes within the four package files, Go documentation, and this required work record.
 Run focused tests, benchmark once, and finish with the project gate.
 Initial package test confirms the absent implementation; corrected the test path before implementing.
+- 2026-12-02T22:30:31Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: docs/worker-notes/demand-e7d43b1af7174380bfcfa9ceebc2a65f.md, go/cgo/odecgo_test.go.
