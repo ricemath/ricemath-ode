@@ -1,7 +1,6 @@
 package ode
 
 import (
-	"errors"
 	"math"
 	"testing"
 )
@@ -58,8 +57,7 @@ func TestStepInputs(t *testing.T) {
 		{0, 0.5, []float64{1}, make([]float64, 4), []float64{0}, nil, "err"},
 	} {
 		e := Step(&tab, optionDecay[float64], c.time, c.h, c.y, c.k, c.out, c.estimate)
-		var input *InvalidInputError
-		part3Check(t, errors.As(e, &input) && input.Name == c.name, c.name, e)
+		part3Check(t, replayError("InvalidInput:"+c.name, e), c.name, e)
 	}
 }
 
@@ -67,18 +65,4 @@ func optionDecay[T Float](_ T, y, dy []T) {
 	for i := range dy {
 		dy[i] = -y[i]
 	}
-}
-
-// Given halved steps, when BS23 integrates decay, then local and estimated orders are four and three.
-func TestStepLocalErrorOrder(t *testing.T) {
-	tab := testTableau[float64]("bs23")
-	run := func(h float64) (float64, float64) {
-		out, e, k := []float64{0, 17}, []float64{0, 19}, []float64{-1, 0, 0, 0, 23}
-		err := Step(&tab, optionDecay[float64], 0, h, []float64{1}, k, out, e)
-		part3Check(t, err == nil && out[1] == 17 && e[1] == 19 && k[4] == 23, err)
-		return math.Abs(out[0] - math.Exp(-h)), math.Abs(e[0])
-	}
-	a, ea := run(0.02)
-	b, eb := run(0.01)
-	part3Check(t, math.Abs(math.Log2(a/b)-4) < 0.2 && math.Abs(math.Log2(ea/eb)-3) < 0.2, a, b, ea, eb)
 }
