@@ -1,7 +1,6 @@
 package ode
 
 import (
-	"errors"
 	"math"
 	"os"
 	"regexp"
@@ -138,22 +137,17 @@ func rosenData[T Float](t *testing.T) {
 func TestFdJacobianValidation(t *testing.T) {
 	f := func(_ float64, _, _ []float64) { t.Fatal("unexpected callback") }
 	y, w := []float64{1}, make([]float64, 2)
-	for _, c := range []struct {
-		name           string
-		time           float64
-		y, f0, a, b, w []float64
-	}{
-		{"t", math.NaN(), nil, nil, nil, nil, nil},
-		{"y", 0, nil, nil, nil, nil, nil},
-		{"y", 0, []float64{math.Inf(1)}, nil, nil, nil, nil},
-		{"f0", 0, y, nil, nil, nil, nil},
-		{"jy", 0, y, y, nil, nil, nil},
-		{"jt", 0, y, y, y, nil, nil},
-		{"work", 0, y, y, y, y, w[:1]},
+	for name, cases := range map[string][]error{
+		"t":    {FdJacobian(f, math.NaN(), nil, nil, nil, nil, nil)},
+		"y":    {FdJacobian(f, 0, nil, nil, nil, nil, nil), FdJacobian(f, 0, []float64{math.Inf(1)}, nil, nil, nil, nil)},
+		"f0":   {FdJacobian(f, 0, y, nil, nil, nil, nil)},
+		"jy":   {FdJacobian(f, 0, y, y, nil, nil, nil)},
+		"jt":   {FdJacobian(f, 0, y, y, y, nil, nil)},
+		"work": {FdJacobian(f, 0, y, y, y, y, w[:1])},
 	} {
-		var got *InvalidInputError
-		e := FdJacobian(f, c.time, c.y, c.f0, c.a, c.b, c.w)
-		part3Check(t, errors.As(e, &got) && got.Name == c.name, c.name, e)
+		for _, e := range cases {
+			part3Check(t, replayError("InvalidInput:"+name, e), name, e)
+		}
 	}
 }
 
