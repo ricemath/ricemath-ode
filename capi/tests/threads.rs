@@ -1,13 +1,17 @@
 //! Four threads call the exported C functions on the `solve`, `solve_event`, `rosenbrock23` and `lu_solve` rows of the
 //! fixtures; every call gives the code, the bits and the detail of the single-thread run.
+#![cfg(test)]
+
 #[path = "../../tests/common/problems.rs"]
 mod problems;
+#[rustfmt::skip]
+mod suite {
 
 use core::ffi::c_void;
-use problems::Problem;
+use crate::problems::Problem;
 use ricemath_ode::{Float, Options};
 use ricemath_ode_capi::{RmOdeErrorDetail, RmOdeEvent, RmOdeStats, options_to};
-use std::{ptr, slice};
+use core::{ptr, slice};
 
 type Sig = (i32, Vec<u64>, RmOdeErrorDetail);
 struct Row { function: String, method: String, problem: String, t0: f64, t1: f64, rtol: f64, atol: f64, extra: String }
@@ -137,3 +141,4 @@ fn run(name: &str, text: &str, job: fn(&Row) -> Sig) {
 fn threads_f64() { run("cases.tsv", include_str!("../../tests/fixtures/cases.tsv"), double::job); }
 #[test]
 fn threads_f32() { run("cases_f32.tsv", include_str!("../../tests/fixtures/cases_f32.tsv"), single::job); }
+}
