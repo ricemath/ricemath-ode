@@ -50,17 +50,14 @@ func eventInStep[T Float](s *Accepted[T], g func(T, []T) T, start, end T, state 
 
 // SolveEvent integrates y′=f(t,y) until g changes sign on (t0,t1], using
 // cubic Hermite bisection to adjacent times. T has time units and y state units.
-// InvalidInputError checks t0, t1, y, options and work (WorkLen+n) before
-// SolveWith checks tableau; its numerical errors propagate. A starting zero is ignored.
+// InvalidInputError checks t0, t1, y, options and WorkLen+n work; SolveWith errors propagate. A starting zero is ignored.
 func SolveEvent[T Float](tab *Tableau[T], f func(T, []T, []T), g func(T, []T) T, t0, t1 T, y []T, o *Options[T], work []T) (Event[T], error) {
 	eo := NewEventOptions(o)
 	return SolveEventDir(tab, f, g, t0, t1, y, &eo, work)
 }
 
 // SolveEventDir applies direction 1: ga<0<=gb, -1: ga>0>=gb, 0: either,
-// following integration order, including backward time. Time/state units and
-// Hermite bisection match SolveEvent. InvalidInputError named direction precedes
-// all checks and callbacks; other errors are those of SolveEvent.
+// in integration order. Units/errors match SolveEvent; invalid direction precedes all checks and callbacks.
 func SolveEventDir[T Float](tab *Tableau[T], f func(T, []T, []T), g func(T, []T) T, t0, t1 T, y []T, eo *EventOptions[T], work []T) (Event[T], error) {
 	direction := eo.Direction
 	if direction < -1 || direction > 1 {

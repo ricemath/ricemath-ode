@@ -52,9 +52,8 @@ func RichardsonWorkLen(stages, n int) int {
 
 // SolveFixedRichardson runs steps and 2*steps, then computes
 // estimate=(fine-coarse)/(2^order-1), y=fine+estimate, both in state units.
-// Stats sum both runs; work needs RichardsonWorkLen entries. InvalidInputError
-// checks t0/t1, steps, y, doubled-step overflow, tableau order, err, then work;
-// SolveFixed errors propagate. Extra estimate and work entries are untouched.
+// Stats sum both runs. InvalidInputError checks t0/t1, steps, y, doubled-step overflow,
+// tableau order, err, RichardsonWorkLen work; SolveFixed errors propagate.
 func SolveFixedRichardson[T Float](tab *Tableau[T], f func(T, []T, []T), t0, t1 T, steps uint32, y, estimate, work []T) (Stats, error) {
 	if e := fixedInputs(t0, t1, steps, y); e != nil {
 		return Stats{}, e
