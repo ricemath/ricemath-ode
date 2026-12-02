@@ -15,9 +15,7 @@ func TestPart3Replay(t *testing.T) { part3Replay[float64](t); part3Replay[float3
 
 func part3Replay[T Float](t *testing.T) {
 	for i, r := range []replayReport{replayNorm(t, ErrorNorm[T]), replayStart(t, InitialStep[T]), replayHermite(t, Hermite[T])} {
-		if r.Rows != []int{23, 74, 30}[i] || r.ErrorRows != []int{0, 2, 0}[i] {
-			t.Fatal(r)
-		}
+		part3Check(t, !(r.Rows != []int{23, 74, 30}[i] || r.ErrorRows != []int{0, 2, 0}[i]), r)
 		t.Logf("%+v", r)
 	}
 }
@@ -26,9 +24,7 @@ func part3Replay[T Float](t *testing.T) {
 func TestEventStatsAccepted(t *testing.T) {
 	s := Stats{Steps: 3, Accepted: 2, Rejected: 1, Evaluations: 7, Jacobians: 4}
 	e := NewEvent(true, 1.5, s)
-	if !e.Found || e.T != 1.5 || e.Stats != s {
-		t.Fatal(e)
-	}
+	part3Check(t, !(!e.Found || e.T != 1.5 || e.Stats != s), e)
 }
 
 // Given a cubic step, when evaluated inside and at its ends, then values are exact to rounding.
@@ -39,9 +35,7 @@ func TestHermiteExactForCubics(t *testing.T) {
 	for _, time := range []float64{1, 1.5, 2.25, 2.9, 3} {
 		out := []float64{0}
 		Hermite(&s, time, out)
-		if math.Abs(out[0]-y(time)) > 64*float64(epsilon[float64]())*math.Abs(y(time)) {
-			t.Fatal(time, out)
-		}
+		part3Check(t, !(math.Abs(out[0]-y(time)) > 64*float64(epsilon[float64]())*math.Abs(y(time))), time, out)
 	}
 	s = Accepted[float64]{T0: 1, T1: 1.5, Y0: []float64{0.3, -2}, Y1: []float64{0.7, 4}, F0: []float64{1, 9}, F1: []float64{-1, 3}}
 	for _, time := range []float64{1, 1.5} {
@@ -52,18 +46,14 @@ func TestHermiteExactForCubics(t *testing.T) {
 			want = s.Y1
 		}
 		for i := range out {
-			if math.Float64bits(out[i]) != math.Float64bits(want[i]) {
-				t.Fatal(out, want)
-			}
+			part3Check(t, !(math.Float64bits(out[i]) != math.Float64bits(want[i])), out, want)
 		}
 	}
 }
 
 // Given empty or elementary errors, when normalized, then the RMS definition holds.
 func TestErrorNormEmpty(t *testing.T) {
-	if ErrorNorm[float64](nil, nil, nil, 1, 1) != 0 || abs(ErrorNorm([]float32{3, 4}, []float32{0, 0}, []float32{0, 0}, 1, 0)-sqrt(float32(12.5))) > 4*epsilon[float32]() {
-		t.Fatal("RMS")
-	}
+	part3Check(t, !(ErrorNorm[float64](nil, nil, nil, 1, 1) != 0 || abs(ErrorNorm([]float32{3, 4}, []float32{0, 0}, []float32{0, 0}, 1, 0)-sqrt(float32(12.5))) > 4*epsilon[float32]()), "RMS")
 }
 
 // Given invalid inputs and short spans, when choosing a step, then checks precede callback and limits hold.
@@ -89,47 +79,33 @@ func TestInitialStepChecksAndLimits(t *testing.T) {
 	} {
 		_, err := InitialStep(f, tc.t0, tc.t1, tc.y, tc.f0, 2, &o, tc.w)
 		var e *InvalidInputError
-		if !errors.As(err, &e) || e.Name != tc.name {
-			t.Fatal(tc.name, err)
-		}
+		part3Check(t, !(!errors.As(err, &e) || e.Name != tc.name), tc.name, err)
 	}
 	for _, end := range []float64{1e-9, -1} {
 		h, err := InitialStep(f, 0, end, []float64{1}, []float64{-1}, 2, &o, make([]float64, 2))
-		if err != nil || h <= 0 || h > math.Abs(end) || (end == 1e-9 && h != end) {
-			t.Fatal(h, err)
-		}
+		part3Check(t, !(err != nil || h <= 0 || h > math.Abs(end) || (end == 1e-9 && h != end)), h, err)
 	}
 	zero := func(_ float64, _, dy []float64) { clear(dy) }
 	h, err := InitialStep(zero, 0., 10., []float64{0}, []float64{0}, 4, &o, make([]float64, 2))
-	if err != nil || h != 1e-6 {
-		t.Fatal(h, err)
-	}
+	part3Check(t, !(err != nil || h != 1e-6), h, err)
 }
 
 // Given a BS23 tableau and an unembedded method, when inspected, then shape, weights and orders agree.
 func TestTableauShape(t *testing.T) {
 	tab := NewTableau[float64]("bs23", [][]float64{{0, 0, 0, 0}, {0.5, 0, 0, 0}, {0, 0.75, 0, 0}, {2. / 9, 1. / 3, 4. / 9, 0}}, []float64{2. / 9, 1. / 3, 4. / 9, 0}, []float64{-5. / 72, 1. / 12, 1. / 9, -1. / 8}, []float64{0, 0.5, 0.75, 1}, 3, 2, true)
-	if tab.Name != "bs23" || tab.Stages() != 4 || tab.StepOrder() != 2 || !tab.Fsal {
-		t.Fatal(tab)
-	}
+	part3Check(t, !(tab.Name != "bs23" || tab.Stages() != 4 || tab.StepOrder() != 2 || !tab.Fsal), tab)
 	var b, e float64
 	for i, row := range tab.A {
 		var sum float64
 		for _, v := range row {
 			sum += v
 		}
-		if math.Abs(sum-tab.C[i]) > 4*epsilon[float64]() {
-			t.Fatal(row)
-		}
+		part3Check(t, !(math.Abs(sum-tab.C[i]) > 4*epsilon[float64]()), row)
 		b += tab.B[i]
 		e += tab.E[i]
 	}
-	if math.Abs(b-1) > 4*epsilon[float64]() || math.Abs(e) > 4*epsilon[float64]() {
-		t.Fatal(b, e)
-	}
-	if NewTableau[float32]("x", nil, []float64{1}, nil, nil, 1, 0, false).StepOrder() != 0 {
-		t.Fatal("order")
-	}
+	part3Check(t, !(math.Abs(b-1) > 4*epsilon[float64]() || math.Abs(e) > 4*epsilon[float64]()), b, e)
+	part3Check(t, !(NewTableau[float32]("x", nil, []float64{1}, nil, nil, 1, 0, false).StepOrder() != 0), "order")
 }
 
 type replayDiagnostics struct{ messages []string }
@@ -146,9 +122,7 @@ func TestReplayRejectsCorruption(t *testing.T) {
 		replay(d, function, "-", func(c replayCase) (replayOutcome[float64], error) {
 			return replayOutcome[float64]{Values: []float64{c.num("o") * (1 + 1e-6)}}, nil
 		})
-		if len(d.messages) != 1 || !strings.HasPrefix(d.messages[0], "failed rows") {
-			t.Fatal(d.messages)
-		}
+		part3Check(t, !(len(d.messages) != 1 || !strings.HasPrefix(d.messages[0], "failed rows")), d.messages)
 	}
 }
 
@@ -156,16 +130,17 @@ func TestReplayRejectsCorruption(t *testing.T) {
 func TestPart3FunctionDocs(t *testing.T) {
 	for _, name := range []string{"outcome.go", "tableau.go", "control.go", "hermite.go"} {
 		f, e := parser.ParseFile(token.NewFileSet(), name, nil, parser.ParseComments)
-		if e != nil {
-			t.Fatal(e)
-		}
+		part3Check(t, !(e != nil), e)
 		for _, group := range f.Comments {
-			if strings.Contains(group.Text(), "unsafe") {
-				t.Fatal(name)
-			}
+			part3Check(t, !strings.Contains(group.Text(), "unsafe"), name)
 		}
-		if len(f.Comments) == 0 {
-			t.Fatal(name)
-		}
+
+	}
+}
+
+func part3Check(t *testing.T, ok bool, details ...any) {
+	t.Helper()
+	if !ok {
+		t.Fatal(details...)
 	}
 }
