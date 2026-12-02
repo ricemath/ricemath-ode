@@ -1,0 +1,21 @@
+[package]
+name = "ricemath-ode-capi"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+publish = false
+description = "Stateless C ABI over the ricemath ODE solvers."
+
+[lib]
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[dependencies]
+ricemath-ode = { path = "..", default-features = false }
+
+[features]
+default = ["std"]
+std = ["ricemath-ode/std"]
+
+[lints]
+workspace = true
