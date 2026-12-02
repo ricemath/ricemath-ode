@@ -114,7 +114,11 @@ func SolveWith[T Float](tab *Tableau[T], f func(T, []T, []T), t0, t1 T, y []T, o
 
 func (d *adaptive[T]) run() (Stats, error) {
 	n := len(d.y)
-	calls := uint32(min(uint64(d.tab.Stages()), uint64(^uint32(0)))) - 1
+	var calls uint32
+	for range d.tab.B {
+		calls = addCalls(calls, 1)
+	}
+	calls -= min(calls, 1)
 	for {
 		if d.stats.Steps >= d.o.MaxSteps {
 			return d.stats, &TooManyStepsError[T]{T: d.t}
