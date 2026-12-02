@@ -5,7 +5,7 @@ use ricemath_ode::{BS23, Options, Stats, solve, work_len};
 
 #[test]
 fn cubic_integral_and_stats() {
-    common::replay::<f64, _>("solve", "bs23", |c| {
+    common::replay::<f64, _>("solve_with", "bs23", |c| {
         let p = c.problem().unwrap();
         let mut y = p.y0();
         let mut integral = vec![0.0; y.len()];
@@ -67,12 +67,7 @@ fn rhs<T: ricemath_ode::Float>(problem: &str, t: T, y: &[T], dy: &mut [T]) {
         _ => dy[0] = y[0] * (T::ONE - y[0]),
     }
 }
-fn replay<T: ricemath_ode::Float, const S: usize>(
-    text: &str,
-    tab: &ricemath_ode::Tableau<S>,
-    method: &str,
-) {
-    let mut count = 0;
+fn records(text: &str) -> Vec<Vec<&str>> {
     let mut records = Vec::new();
     for line in text.lines().filter(|l| l.starts_with("solve_integral\t")) {
         let columns: Vec<_> = line
@@ -89,6 +84,15 @@ fn replay<T: ricemath_ode::Float, const S: usize>(
             );
         }
     }
+    records
+}
+fn replay<T: ricemath_ode::Float, const S: usize>(
+    text: &str,
+    tab: &ricemath_ode::Tableau<S>,
+    method: &str,
+) {
+    let mut count = 0;
+    let records = records(text);
     for c in records {
         let line = c.join("\t");
         if c[1] != method {
@@ -130,19 +134,7 @@ fn replay<T: ricemath_ode::Float, const S: usize>(
             &options,
             &mut work,
         );
-        if c[3] != "-" {
-            let name = if matches!(c[3], "empty" | "nonfinite") {
-                "y"
-            } else {
-                c[3]
-            };
-            assert!(
-                matches!(result, Err(ricemath_ode::Error::InvalidInput { name: got, .. }) if got == name)
-                    || (name == "steps"
-                        && matches!(result, Err(ricemath_ode::Error::TooManySteps { .. }))),
-                "{line}: {result:?}"
-            );
-        } else {
+        if c[3] == "-" {
             let stats = result.unwrap();
             let numbers = |i: usize| {
                 c[i].split(',')
@@ -163,6 +155,18 @@ fn replay<T: ricemath_ode::Float, const S: usize>(
             assert!(
                 stats.steps.abs_diff(steps) <= 3.max(steps / 5),
                 "{line}: {stats:?}"
+            );
+        } else {
+            let name = if matches!(c[3], "empty" | "nonfinite") {
+                "y"
+            } else {
+                c[3]
+            };
+            assert!(
+                matches!(result, Err(ricemath_ode::Error::InvalidInput { name: got, .. }) if got == name)
+                    || (name == "steps"
+                        && matches!(result, Err(ricemath_ode::Error::TooManySteps { .. }))),
+                "{line}: {result:?}"
             );
         }
         count += 1;
