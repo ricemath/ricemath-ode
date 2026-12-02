@@ -12,7 +12,7 @@
 | 6 | Dense and banded LU operations | Done |
 | 7 | Rosenbrock 2(3), finite-difference Jacobians and API coverage | Done |
 | 8 | This document, checked examples and README link | Done |
-| 9 | cgo package | Planned |
+| 9 | cgo package | Done |
 
 ## Use
 
@@ -158,3 +158,31 @@ error norm: 6.509313385e-05
 invalid input: true
 field: rtol; reason: must be finite and at least 0
 ```
+
+## cgo package
+
+The optional package `github.com/ricemath/ricemath-ode-rust/go/cgo` (package name `odecgo`) calls the Rust implementation through the C library. Build the static library from the repository root before building or testing Go:
+
+```sh
+cargo build --release -p ricemath-ode-capi
+cd go
+go test -race ./cgo
+go test -run '^$' -bench . -benchtime 1x ./cgo/
+```
+
+It needs cgo, a C compiler and the static library at `target/release/libricemath_ode_capi.a`. It uses only the Go standard library. The package accepts the types of `ode`; unsuffixed numeric functions infer the float precision, and the `F32` entry points fix `float32`. The C ABI selects the built-in `bs23`, `dopri5`, `rkf45`, `cash_karp` or `rk4` method by tableau name; supply the corresponding built-in coefficients. Custom tableaux and the functions without a C entry point stay in pure Go (listed in the package documentation). With `CGO_ENABLED=0`, the package builds its documentation alone, so the pure Go package remains available on all five cross targets.
+
+Each call owns its error record and callback handle, including nested and concurrent calls. C errors map to the error types of `ode`. The C record omits the step size for `StepSizeTooSmallError`, so its `H` field is zero. Callbacks borrow state slices only during the callback; they must not retain or concurrently modify them. A callback panic is recovered at the boundary, stops the C computation, and resumes with its original payload after the C call returns. Returned scalar, statistics and event outputs are zero on error, following the C ABI. Work and state buffers can be changed before an error or panic.
+
+One run of the command above on an Intel Xeon E5-2650 v4 produced:
+
+| Benchmark | ns/op |
+|---|---:|
+| Rosenbrock23WorkLenGo | 1034 |
+| Rosenbrock23WorkLenCgo | 11220 |
+| ErrorNormGo | 2589 |
+| ErrorNormCgo | 31637 |
+
+These are single-iteration measurements, including the first-call overhead; they do not estimate steady-state throughput. Both benchmarks use the first good corresponding fixture row. The agreement test replays both precision tables, checks each implementation against the generated oracle bound and compares their results within twice that bound; it reports the number of rows with equal bits.
+
+Choose pure Go by default for easy builds, cross compilation and small calls. Choose `odecgo` when you need the Rust numerical implementation through the C library and can provide its build dependencies. Identical callback values and inputs produce the Rust results; Go callback math still determines the derivative and event values supplied to Rust.
