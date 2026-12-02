@@ -13,8 +13,7 @@ func NewEventOptions[T Float](solve *Options[T]) EventOptions[T] {
 	return EventOptions[T]{Solve: solve}
 }
 
-// WithDirection returns options with dimensionless direction -1, 0 or 1;
-// other values are stored unchanged and rejected by SolveEventDir.
+// WithDirection stores dimensionless direction -1, 0 or 1; SolveEventDir rejects other values.
 func (o EventOptions[T]) WithDirection(direction int8) EventOptions[T] {
 	o.Direction = direction
 	return o
@@ -47,12 +46,10 @@ func eventInStep[T Float](s *Accepted[T], g func(T, []T) T, start, end T, state 
 	return left, true
 }
 
-// SolveEvent integrates y′=f(t,y) until g changes sign on (t0,t1], using
-// cubic Hermite bisection to adjacent times. T has time units and y state units.
+// SolveEvent integrates y′=f(t,y) to a sign change on (t0,t1] by cubic Hermite bisection; t has time units, y state units.
 // InvalidInputError checks t0, t1, y, options and WorkLen+n work; SolveWith errors propagate. A starting zero is ignored.
 func SolveEvent[T Float](tab *Tableau[T], f func(T, []T, []T), g func(T, []T) T, t0, t1 T, y []T, o *Options[T], work []T) (Event[T], error) {
-	eo := NewEventOptions(o)
-	return SolveEventDir(tab, f, g, t0, t1, y, &eo, work)
+	return SolveEventDir(tab, f, g, t0, t1, y, &EventOptions[T]{Solve: o}, work)
 }
 
 // SolveEventDir applies direction 1: ga<0<=gb, -1: ga>0>=gb, 0: either,
@@ -62,14 +59,12 @@ func SolveEventDir[T Float](tab *Tableau[T], f func(T, []T, []T), g func(T, []T)
 	if direction < -1 || direction > 1 {
 		return Event[T]{}, &InvalidInputError{Name: "direction", Reason: "must be -1, 0 or 1"}
 	}
-	n := len(y)
-	required := WorkLen(tab.Stages(), n)
+	n, required := len(y), WorkLen(tab.Stages(), len(y))
 	required += min(n, int(^uint(0)>>1)-required)
 	if e := firstError(checkFinite("t0", t0), checkFinite("t1", t1), checkState(y), eo.Solve.Validate(), checkLen("work", work, required)); e != nil {
 		return Event[T]{}, e
 	}
-	previous := g(t0, y)
-	bufferAt := len(work) - n
+	previous, bufferAt := g(t0, y), len(work)-n
 	buffer := work[bufferAt:]
 	found, at := false, t1
 	stats, e := SolveWith(tab, f, t0, t1, y, eo.Solve, work[:bufferAt], func(s *Accepted[T]) bool {

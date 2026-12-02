@@ -141,15 +141,14 @@ func TestEventOptionsSolveEventErrorsAs(t *testing.T) {
 			"first_step": func() { o.FirstStep = -1; w = nil }, "max_step": func() { o.MaxStep = 0; w = nil },
 			"max_steps": func() { o.MaxSteps = 0; w = nil }, "work": func() { w = nil; bad.ErrorOrder = 0 },
 		}[name]()
-		calls := 0
 		f := func(_ float64, _, _ []float64) { t.Fatal("unexpected f") }
-		g := func(_ float64, _ []float64) float64 { calls++; return 1 }
+		g := func(_ float64, _ []float64) float64 { t.Fatal("unexpected g"); return 1 }
 		var e error
 		if name == "direction" {
 			_, e = SolveEventDir(&bad, f, g, start, end, y, &eo, w)
 		} else {
 			_, e = SolveEvent(&bad, f, g, start, end, y, &o, w)
 		}
-		part3Check(t, replayError("InvalidInput:"+name, e) && calls == 0, name, e, calls)
+		part3Check(t, replayError("InvalidInput:"+name, e), name, e)
 	}
 }

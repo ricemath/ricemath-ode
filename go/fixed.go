@@ -39,8 +39,7 @@ func SolveFixed[T Float](tab *Tableau[T], f func(T, []T, []T), t0, t1 T, steps u
 	return Stats{Steps: steps, Accepted: steps, Evaluations: steps * stages}, nil
 }
 
-// RichardsonWorkLen returns WorkLen(stages,n)+2*n dimensionless entries,
-// saturating at max int. Negative counts return zero; no errors.
+// RichardsonWorkLen returns WorkLen(stages,n)+2*n scalar entries, saturated at max int; negative counts give zero, without errors.
 func RichardsonWorkLen(stages, n int) int {
 	if stages < 0 || n < 0 {
 		return 0
@@ -49,8 +48,7 @@ func RichardsonWorkLen(stages, n int) int {
 	return base + min(saturatedProduct(2, n), int(^uint(0)>>1)-base)
 }
 
-// SolveFixedRichardson runs steps and 2*steps, then computes
-// estimate=(fine-coarse)/(2^order-1), y=fine+estimate, both in state units.
+// SolveFixedRichardson runs steps and 2*steps: estimate=(fine-coarse)/(2^order-1), y=fine+estimate, in state units.
 // Stats sum both runs. InvalidInputError checks t0/t1, steps, y, doubled-step overflow,
 // tableau order, err, RichardsonWorkLen work; SolveFixed errors propagate.
 func SolveFixedRichardson[T Float](tab *Tableau[T], f func(T, []T, []T), t0, t1 T, steps uint32, y, estimate, work []T) (Stats, error) {
