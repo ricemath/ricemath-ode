@@ -18,8 +18,10 @@ type row map[string]string
 
 func (c row) num(key string) float64 {
 	token := c[key]
- if token=="-" { token="NaN" }
- v, e := strconv.ParseFloat(token, 64)
+	if token == "-" {
+		token = "NaN"
+	}
+	v, e := strconv.ParseFloat(token, 64)
 	if e != nil {
 		panic(e)
 	}
@@ -91,7 +93,7 @@ func tableau[T ode.Float](name string) ode.Tableau[T] {
 	case "bs23":
 		return ode.NewTableau[T](name, [][]float64{{0, 0, 0, 0}, {0.5, 0, 0, 0}, {0, 0.75, 0, 0}, {2. / 9, 1. / 3, 4. / 9, 0}}, []float64{2. / 9, 1. / 3, 4. / 9, 0}, []float64{-5. / 72, 1. / 12, 1. / 9, -1. / 8}, []float64{0, 0.5, 0.75, 1}, 3, 2, true)
 	case "rk4":
-		return ode.NewTableau[T](name, [][]float64{{0}}, []float64{1}, []float64{0}, []float64{0}, 1, 0, false)
+		return ode.NewTableau[T](name, [][]float64{{0, 0, 0, 0}, {0.5, 0, 0, 0}, {0, 0.5, 0, 0}, {0, 0, 1, 0}}, []float64{1. / 6, 1. / 3, 1. / 3, 1. / 6}, []float64{0, 0, 0, 0}, []float64{0, 0.5, 0.5, 1}, 4, 0, false)
 	case "dopri5":
 		return ode.NewTableau[T](name, [][]float64{{0, 0, 0, 0, 0, 0, 0}, {1.0 / 5, 0, 0, 0, 0, 0, 0}, {3.0 / 40, 9.0 / 40, 0, 0, 0, 0, 0}, {44.0 / 45, -56.0 / 15, 32.0 / 9, 0, 0, 0, 0}, {19372.0 / 6561, -25360.0 / 2187, 64448.0 / 6561, -212.0 / 729, 0, 0, 0}, {9017.0 / 3168, -355.0 / 33, 46732.0 / 5247, 49.0 / 176, -5103.0 / 18656, 0, 0}, {35.0 / 384, 0, 500.0 / 1113, 125.0 / 192, -2187.0 / 6784, 11.0 / 84, 0}}, []float64{35.0 / 384, 0, 500.0 / 1113, 125.0 / 192, -2187.0 / 6784, 11.0 / 84, 0}, []float64{71.0 / 57600, 0, -71.0 / 16695, 71.0 / 1920, -17253.0 / 339200, 22.0 / 525, -1.0 / 40}, []float64{0, 1.0 / 5, 3.0 / 10, 4.0 / 5, 8.0 / 9, 1, 1}, 5, 4, true)
 	case "rkf45":
@@ -103,11 +105,9 @@ func tableau[T ode.Float](name string) ode.Tableau[T] {
 }
 
 func evaluate[T ode.Float](c row, native bool) ([]T, error) {
-	norm, start, hermite, factor, solveLU := ode.ErrorNorm[T], ode.InitialStep[T], ode.Hermite[T], ode.LuFactor[T], ode.LuSolve[T]
-	step, solve, with, fixed, dense, event, rs, rosen := ode.Step[T], ode.Solve[T], ode.SolveWith[T], ode.SolveFixed[T], ode.SolveDense[T], ode.SolveEvent[T], ode.Rosenbrock23Step[T], ode.Rosenbrock23[T]
+	norm, hermite, factor, solveLU := ode.ErrorNorm[T], ode.Hermite[T], ode.LuFactor[T], ode.LuSolve[T]
 	if native {
-		norm, start, hermite, factor, solveLU = ErrorNorm[T], InitialStep[T], Hermite[T], LuFactor[T], LuSolve[T]
-		step, solve, with, fixed, dense, event, rs, rosen = Step[T], Solve[T], SolveWith[T], SolveFixed[T], SolveDense[T], SolveEvent[T], Rosenbrock23Step[T], Rosenbrock23[T]
+		norm, hermite, factor, solveLU = ErrorNorm[T], Hermite[T], LuFactor[T], LuSolve[T]
 	}
 	fName := c["function"]
 	v := list[T](c["extra"])
@@ -130,6 +130,19 @@ func evaluate[T ode.Float](c row, native bool) ([]T, error) {
 		}
 		return b, e
 	}
+	return drivers[T](c, native, t0, t1)
+}
+
+func drivers[T ode.Float](c row, native bool, t0, t1 T) ([]T, error) {
+	step, solve, with, fixed, dense, event, rs, rosen := ode.Step[T], ode.Solve[T], ode.SolveWith[T], ode.SolveFixed[T], ode.SolveDense[T], ode.SolveEvent[T], ode.Rosenbrock23Step[T], ode.Rosenbrock23[T]
+	if native {
+		step, solve, with, fixed, dense, event, rs, rosen = Step[T], Solve[T], SolveWith[T], SolveFixed[T], SolveDense[T], SolveEvent[T], Rosenbrock23Step[T], Rosenbrock23[T]
+	}
+	start := ode.InitialStep[T]
+	if native {
+		start = InitialStep[T]
+	}
+	fName := c["function"]
 	y := optionProblem[T](c["problem"])
 	if c["variant"] == "empty_y" {
 		y = nil
@@ -195,7 +208,7 @@ func evaluate[T ode.Float](c row, native bool) ([]T, error) {
 		_, e := fixed(&tab, f, t0, t1, uint32(c.num("extra")), y, w)
 		return y, e
 	case "solve_dense":
-		times := v
+		times := list[T](c["extra"])
 		if c["error"] == "-" {
 			times = []T{T(c.num("extra")), t1}
 		}
@@ -347,16 +360,19 @@ func firstNorm(b *testing.B) ([]float64, float64, float64) {
 	b.Fatal("no norm row")
 	return nil, 0, 0
 }
+
 func BenchmarkRosenbrock23WorkLenGo(b *testing.B) {
 	for b.Loop() {
 		ode.Rosenbrock23WorkLen(1)
 	}
 }
+
 func BenchmarkRosenbrock23WorkLenCgo(b *testing.B) {
 	for b.Loop() {
 		Rosenbrock23WorkLen(1)
 	}
 }
+
 func BenchmarkErrorNormGo(b *testing.B) {
 	v, a, r := firstNorm(b)
 	b.ResetTimer()

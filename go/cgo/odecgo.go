@@ -204,8 +204,19 @@ func Version() string { return C.GoString(C.rm_ode_version()) }
 
 // DefaultOptions returns the Rust default solver options.
 func DefaultOptions[T ode.Float]() ode.Options[T] {
-	return ode.Options[T]{Rtol: T(1e-3), Atol: T(1e-6), MaxStep: T(math.Inf(1)), MaxSteps: 100000}
+ var o C.rm_ode_options; var d C.rm_ode_error_detail
+ code:=C.rm_ode_default_options(&o,&d)
+ if e:=statusError[T](code,&d); e!=nil { panic(e) }
+ return ode.Options[T]{Rtol:T(o.rtol),Atol:T(o.atol),FirstStep:T(o.first_step),MaxStep:T(o.max_step),MaxSteps:uint32(o.max_steps)}
 }
+// DefaultOptionsF32 returns default float32 options.
+func DefaultOptionsF32() ode.Options[float32] { var o C.rm_ode_options_f32; var d C.rm_ode_error_detail; code:=C.rm_ode_default_options_f32(&o,&d); if e:=statusError[float32](code,&d); e!=nil { panic(e) }; return ode.Options[float32]{Rtol:float32(o.rtol),Atol:float32(o.atol),FirstStep:float32(o.first_step),MaxStep:float32(o.max_step),MaxSteps:uint32(o.max_steps)} }
+// ErrorKind extracts a C status kind.
+func ErrorKind(code int32) int32 { return int32(C.rm_ode_error_kind(C.int32_t(code))) }
+// ErrorKindName returns the C name of a status kind.
+func ErrorKindName(code int32) string { return C.GoString(C.rm_ode_error_kind_name(C.int32_t(code))) }
+// ValidateOptionsF32 validates float32 options.
+func ValidateOptionsF32(o *ode.Options[float32]) error { return ValidateOptions(o) }
 
 // ValidateOptions validates options through Rust.
 func ValidateOptions[T ode.Float](o *ode.Options[T]) error {
