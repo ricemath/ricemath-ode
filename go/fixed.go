@@ -33,7 +33,10 @@ func SolveFixed[T Float](tab *Tableau[T], f func(T, []T, []T), t0, t1 T, steps u
 		}
 		copy(y, next)
 	}
-	stages := uint32(min(uint64(tab.Stages()), uint64(^uint32(0))))
+	stages := uint32(0)
+	for range tab.B {
+		stages = addCalls(stages, 1)
+	}
 	return Stats{Steps: steps, Accepted: steps, Evaluations: steps * stages}, nil
 }
 

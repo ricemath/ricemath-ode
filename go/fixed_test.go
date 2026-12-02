@@ -75,25 +75,14 @@ func richardsonReplay[T Float](t *testing.T) {
 		}
 		estimate, w := make([]T, len(y)), make([]T, RichardsonWorkLen(tab.Stages(), len(y)))
 		steps := uint32(c.num("steps"))
-		if c["kind"] == "error" {
-			switch c["o"] {
-			case "steps":
-				steps = ^uint32(0)
-			case "tableau":
-				tab.Order = 0
-			case "err":
-				estimate = nil
-			case "work":
-				w = w[:len(w)-1]
-			}
-		}
+		steps, estimate, w = richardsonInvalid(c, &tab, steps, estimate, w)
 		calls := uint32(0)
 		s, e := SolveFixedRichardson(&tab, func(time T, y, dy []T) { calls++; optionRHS(c["problem"], time, y, dy) }, 0, 1, steps, y, estimate, w)
 		if c["kind"] == "error" {
 			part3Check(t, replayError("InvalidInput:"+c["o"], e) && calls == 0, c, e)
 			continue
 		}
-		part3Check(t, e == nil && s.Steps == 3*steps && s.Accepted == s.Steps && s.Evaluations == calls && calls == 3*steps*uint32(tab.Stages()) && s.Rejected == 0 && s.Jacobians == 0, c, s, e)
+		part3Check(t, e == nil && s.Steps == 3*steps && s.Accepted == s.Steps && s.Evaluations == calls && int(calls) == 3*int(steps)*tab.Stages() && s.Rejected == 0 && s.Jacobians == 0, c, s, e)
 		index, parse := strconv.Atoi(c["i"])
 		part3Check(t, parse == nil, parse)
 		value := float64(y[index])
@@ -146,4 +135,20 @@ func TestSolveFixedRichardsonDecay(t *testing.T) {
 	part3Check(t, e == nil, e)
 	trueError := exact - fine[0]
 	part3Check(t, math.Abs(y-exact) < math.Abs(trueError) && math.Abs(e1-trueError) <= 0.2*math.Abs(trueError) && e1/e2 > 8 && e1/e2 < 32, y, e1, e2)
+}
+
+func richardsonInvalid[T Float](c replayCase, tab *Tableau[T], steps uint32, estimate, work []T) (uint32, []T, []T) {
+	if c["kind"] == "error" {
+		switch c["o"] {
+		case "steps":
+			steps = ^uint32(0)
+		case "tableau":
+			tab.Order = 0
+		case "err":
+			estimate = nil
+		case "work":
+			work = work[:len(work)-1]
+		}
+	}
+	return steps, estimate, work
 }
