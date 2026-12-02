@@ -546,7 +546,11 @@ pub fn matrix_norm1<T: Float>(a: &[T], n: usize) -> Result<T, Error<T>> {
     let a = a.split_at(size).0;
     let mut norm = T::ZERO;
     for j in 0..n {
-        let sum = a.iter().skip(j).step_by(n).fold(T::ZERO, |s, v| s + v.abs());
+        let sum = a
+            .iter()
+            .skip(j)
+            .step_by(n)
+            .fold(T::ZERO, |s, v| s + v.abs());
         norm = norm.max(sum);
     }
     Ok(norm)
@@ -570,7 +574,11 @@ pub fn matrix_norm1<T: Float>(a: &[T], n: usize) -> Result<T, Error<T>> {
 /// # See also
 /// [`lu_solve`], [`lu_solve_transpose`].
 pub fn lu_rcond1<T: Float>(
-    a: &[T], n: usize, pivots: &[usize], anorm: T, work: &mut [T],
+    a: &[T],
+    n: usize,
+    pivots: &[usize],
+    anorm: T,
+    work: &mut [T],
 ) -> Result<T, Error<T>> {
     check_factors(a, n, pivots)?;
     if !anorm.is_finite() || anorm < T::ZERO {
@@ -587,7 +595,9 @@ pub fn lu_rcond1<T: Float>(
     for round in 0..5 {
         y.fill(T::ZERO);
         if let Some(j) = previous {
-            if let Some(value) = y.get_mut(j) { *value = T::ONE; }
+            if let Some(value) = y.get_mut(j) {
+                *value = T::ONE;
+            }
         } else {
             y.fill(T::ONE / crate::float::from_len(n));
         }
@@ -599,14 +609,23 @@ pub fn lu_rcond1<T: Float>(
         lu_solve_transpose(a, n, pivots, z)?;
         let (mut j, mut largest) = (0, T::ZERO);
         for (i, value) in z.iter().enumerate() {
-            if value.abs() > largest { j = i; largest = value.abs(); }
+            if value.abs() > largest {
+                j = i;
+                largest = value.abs();
+            }
         }
         let dot = previous.map_or_else(
             || z.iter().fold(T::ZERO, |s, v| s + *v) / crate::float::from_len(n),
             |i| z.get(i).copied().unwrap_or(T::ZERO),
         );
-        if round > 0 && largest <= dot { break; }
+        if round > 0 && largest <= dot {
+            break;
+        }
         previous = Some(j);
     }
-    Ok(if est == T::ZERO { T::ZERO } else { T::ONE / (anorm * est) })
+    Ok(if est == T::ZERO {
+        T::ZERO
+    } else {
+        T::ONE / (anorm * est)
+    })
 }
