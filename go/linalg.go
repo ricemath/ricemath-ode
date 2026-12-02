@@ -203,12 +203,7 @@ func LuRcond1[T Float](a []T, n int, pivots []int, anorm T, work []T) (T, error)
 		if err := LuSolveTranspose(a, n, pivots, z); err != nil {
 			return 0, err
 		}
-		j, largest := 0, T(0)
-		for i, v := range z {
-			if abs(v) > largest {
-				j, largest = i, abs(v)
-			}
-		}
+		j, largest := largestAbs(z, 0, 1, n)
 		if round > 0 && largest <= z[previous] {
 			break
 		}
@@ -226,17 +221,14 @@ func LuRcond1[T Float](a []T, n int, pivots []int, anorm T, work []T) (T, error)
 func factor[T Float](a []T, n, lower, upper int, pivots []int, rs, cs, offset int, band bool) error {
 	at := func(r, c int) int { return r*rs + c*cs + offset }
 	for col := range n {
-		last, p, largest := min(n-1, col+min(lower, n-1-col)), col, T(0)
-		for r := col; r <= last; r++ {
-			if v := abs(a[at(r, col)]); v > largest {
-				largest, p = v, r
-			}
-		}
+		last := col + min(lower, n-1-col)
+		p, largest := largestAbs(a, at(col, col), rs, last-col+1)
+		p += col
 		pivots[col] = p
 		if largest == 0 {
 			return &SingularMatrixError{Column: col}
 		}
-		first, end := 0, min(n-1, col+min(upper, n-1-col))
+		first, end := 0, col+min(upper, n-1-col)
 		if band {
 			first = col
 		}
@@ -278,4 +270,14 @@ func backSubstitute[T Float](a, b []T, rs, cs, offset, upper int) {
 		}
 		b[i] = s / a[i*(rs+cs)+offset]
 	}
+}
+
+func largestAbs[T Float](a []T, start, stride, count int) (int, T) {
+	p, largest := 0, T(0)
+	for i := range count {
+		if v := abs(a[start+i*stride]); v > largest {
+			p, largest = i, v
+		}
+	}
+	return p, largest
 }
