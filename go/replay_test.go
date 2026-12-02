@@ -30,12 +30,13 @@ func (d *replayFailures) check(ok bool, at string) {
 type replayCase map[string]string
 
 func (c replayCase) num(key string) float64 {
-	v, ok, e := fixture.Float(c[key])
+	token := c[key]
+	if token == "-" {
+		token = "NaN"
+	}
+	v, e := strconv.ParseFloat(token, 64)
 	if e != nil {
 		panic(e)
-	}
-	if !ok {
-		return math.NaN()
 	}
 	return v
 }
