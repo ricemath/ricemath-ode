@@ -1,9 +1,8 @@
 package ode
 
-// SolveDense samples accepted cubic Hermite steps (local error O(h^4)) into yOut.
-// Times have time units; yOut has state units in len(y)-entry groups; repeated times are allowed.
-// InvalidInputError checks t0, y, monotone finite nonempty t_out, then y_out length.
-// Nonzero intervals also have SolveWith errors. All-start times copy y without RHS calls.
+// SolveDense samples cubic Hermite steps, error O(h^4), at time-unit tOut into state-unit yOut groups.
+// InvalidInputError checks t0, y, finite monotone nonempty t_out, y_out length; nonzero intervals also have SolveWith errors.
+// Repeated times are allowed; all-start times copy y without RHS calls.
 func SolveDense[T Float](tab *Tableau[T], f func(T, []T, []T), t0 T, y, tOut, yOut []T, o *Options[T], work []T) (Stats, error) {
 	if e := firstError(checkFinite("t0", t0), checkState(y)); e != nil {
 		return Stats{}, e
@@ -39,10 +38,9 @@ func SolveDense[T Float](tab *Tableau[T], f func(T, []T, []T), t0 T, y, tOut, yO
 	})
 }
 
-// SolveIntegral sums h*(y0+y1)/2+h*h*(f0-f1)/12 over accepted Hermite steps.
-// The result has state*time units. Leading len(y) integral entries are reset; extras stay unchanged.
-// InvalidInputError checks t0, t1, y and integral length, then SolveWith checks nonzero intervals.
-// Integration errors retain accepted contributions; equal times return zero without RHS calls.
+// SolveIntegral sums h*(y0+y1)/2+h*h*(f0-f1)/12 in state*time units; resets leading integral entries.
+// InvalidInputError checks t0/t1, y, integral length; nonzero intervals also have SolveWith errors.
+// Equal times return zero without RHS calls; errors retain accepted contributions and extra entries stay unchanged.
 func SolveIntegral[T Float](tab *Tableau[T], f func(T, []T, []T), t0, t1 T, y, integral []T, o *Options[T], work []T) (Stats, error) {
 	if e := firstError(checkFinite("t0", t0), checkFinite("t1", t1), checkState(y), checkLen("integral", integral, len(y))); e != nil {
 		return Stats{}, e

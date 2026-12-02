@@ -17,25 +17,13 @@ func saturatedProduct(a, b int) int {
 	return a * b
 }
 
-// WorkLen returns (stages+2)*n scalar work entries, saturating at the largest int.
-// Counts are nonnegative and dimensionless; negative counts return zero, with no errors.
+// WorkLen returns (stages+2)*n dimensionless scalar entries, saturating at max int; negative counts give zero, without errors.
 func WorkLen(stages, n int) int {
 	if stages < 0 || n < 0 {
 		return 0
 	}
 	largest := int(^uint(0) >> 1)
 	return saturatedProduct(stages+min(2, largest-stages), n)
-}
-
-func grow[T Float](en, expo T, rejected bool) T {
-	fac := T(10)
-	if en != 0 {
-		fac = fmin(T(10), fmax(T(0.2), T(T(0.9)*powf(en, expo))))
-	}
-	if rejected {
-		return fmin(fac, T(1))
-	}
-	return fac
 }
 
 func shrink[T Float](en, expo T) T {
@@ -46,29 +34,15 @@ func shrink[T Float](en, expo T) T {
 }
 func addCalls(a, b uint32) uint32 { return a + min(b, ^uint32(0)-a) }
 
-// Solve integrates y'=f(t,y) from t0 to t1, updating y in state units.
-// Times and steps use time units; RMS control uses Atol+Rtol*max(abs(y),abs(yNew)).
-// Errors and argument checks are those of SolveWith; the observer never stops.
+// Solve integrates y'=f(t,y) over time t0..t1, updating state y with RMS control; errors are those of SolveWith.
 func Solve[T Float](tab *Tableau[T], f func(T, []T, []T), t0, t1 T, y []T, o *Options[T], work []T) (Stats, error) {
 	return SolveWith(tab, f, t0, t1, y, o, work, func(_ *Accepted[T]) bool { return false })
 }
 
-type adaptive[T Float] struct {
-	tab                 *Tableau[T]
-	f                   func(T, []T, []T)
-	observe             func(*Accepted[T]) bool
-	o                   *Options[T]
-	y, k, next, scratch []T
-	t, end, h, expo     T
-	stats               Stats
-	rejected            bool
-}
-
-// SolveWith integrates y'=f(t,y), observing each accepted step; true stops at its end.
-// Accepts RMS<=1; next h uses clamp(0.9*RMS^(-1/(q+1)),0.2,10), with q=StepOrder.
-// Times have time units; y has state units. Observed slices are valid only during the call.
-// InvalidInputError checks tableau error estimate, finite t0/t1, y, options, then work.
-// NonFiniteValueError rejects the initial RHS; TooManyStepsError and StepSizeTooSmallError stop retries.
+// SolveWith integrates y'=f(t,y) in state/time units; observer true stops at the accepted endpoint.
+// Accepts RMS<=1; h scales by clamp(0.9*RMS^(-1/(q+1)),0.2,10), capped at 1 after rejection.
+// InvalidInputError checks tableau, t0/t1, y, options, work; NonFiniteValueError checks the initial RHS.
+// TooManyStepsError and StepSizeTooSmallError stop retries. Observed slices last only during the callback.
 func SolveWith[T Float](tab *Tableau[T], f func(T, []T, []T), t0, t1 T, y []T, o *Options[T], work []T, observe func(*Accepted[T]) bool) (Stats, error) {
 	if tab.ErrorOrder == 0 {
 		return Stats{}, &InvalidInputError{Name: "tableau", Reason: "has no error estimate"}
@@ -96,59 +70,63 @@ func SolveWith[T Float](tab *Tableau[T], f func(T, []T, []T), t0, t1 T, y []T, o
 		stats.Evaluations++
 	}
 	q := tab.StepOrder()
-	driver := adaptive[T]{tab: tab, f: f, observe: observe, o: o, y: y, k: k, next: tail[:n], scratch: tail[n : 2*n], t: t0, end: t1, h: fmin(h, o.MaxStep), expo: -(T(1) / fromU32[T](q+min(1, ^uint32(0)-q))), stats: stats}
-	return driver.run()
+	return runAdaptive(tab, f, observe, o, y, k, tail[:n], tail[n:2*n], t0, t1, fmin(h, o.MaxStep), -(T(1) / fromU32[T](q+min(1, ^uint32(0)-q))), stats)
 }
 
-func (d *adaptive[T]) run() (Stats, error) {
-	n := len(d.y)
+func runAdaptive[T Float](tab *Tableau[T], f func(T, []T, []T), observe func(*Accepted[T]) bool, o *Options[T], y, k, next, scratch []T, t, end, h, expo T, stats Stats) (Stats, error) {
+	rejected := false
+	n := len(y)
 	var calls uint32
-	for range d.tab.B[1:] {
+	for range tab.B[1:] {
 		calls = addCalls(calls, 1)
 	}
 	for {
-		if d.stats.Steps >= d.o.MaxSteps {
-			return d.stats, &TooManyStepsError[T]{T: d.t}
+		if stats.Steps >= o.MaxSteps {
+			return stats, &TooManyStepsError[T]{T: t}
 		}
-		if d.h <= T(T(16*epsilon[T]())*abs(d.t)) {
-			return d.stats, &StepSizeTooSmallError[T]{T: d.t, H: d.h}
+		if h <= T(T(16*epsilon[T]())*abs(t)) {
+			return stats, &StepSizeTooSmallError[T]{T: t, H: h}
 		}
-		last := d.h >= abs(d.end-d.t)
-		nextTime := d.t + d.h
-		if d.end < d.t {
-			nextTime = d.t - d.h
+		last := h >= abs(end-t)
+		nextTime := t + h
+		if end < t {
+			nextTime = t - h
 		}
 		if last {
-			nextTime = d.end
+			nextTime = end
 		}
-		hs := nextTime - d.t
-		if e := Step(d.tab, d.f, d.t, hs, d.y, d.k, d.next, d.scratch); e != nil {
-			return d.stats, e
+		hs := nextTime - t
+		if e := Step(tab, f, t, hs, y, k, next, scratch); e != nil {
+			return stats, e
 		}
-		d.stats.Evaluations = addCalls(d.stats.Evaluations, calls)
-		d.stats.Steps++
-		en := ErrorNorm(d.scratch, d.y, d.next, d.o.Atol, d.o.Rtol)
-		if en <= 1 && checkState(d.next) == nil {
-			d.stats.Accepted++
-			if d.tab.Fsal {
-				copy(d.scratch, d.k[len(d.k)-n:])
+		stats.Evaluations = addCalls(stats.Evaluations, calls)
+		stats.Steps++
+		en := ErrorNorm(scratch, y, next, o.Atol, o.Rtol)
+		if en <= 1 && checkState(next) == nil {
+			stats.Accepted++
+			if tab.Fsal {
+				copy(scratch, k[len(k)-n:])
 			} else {
-				d.f(nextTime, d.next, d.scratch)
-				d.stats.Evaluations = addCalls(d.stats.Evaluations, 1)
+				f(nextTime, next, scratch)
+				stats.Evaluations = addCalls(stats.Evaluations, 1)
 			}
-			stop := d.observe(&Accepted[T]{T0: d.t, T1: nextTime, Y0: d.y, Y1: d.next, F0: d.k[:n], F1: d.scratch})
-			copy(d.y, d.next)
-			copy(d.k[:n], d.scratch)
-			d.t = nextTime
+			stop := observe(&Accepted[T]{T0: t, T1: nextTime, Y0: y, Y1: next, F0: k[:n], F1: scratch})
+			copy(y, next)
+			copy(k[:n], scratch)
+			t = nextTime
 			if stop || last {
-				return d.stats, nil
+				return stats, nil
 			}
-			d.h = fmin(T(abs(hs)*grow(en, d.expo, d.rejected)), d.o.MaxStep)
-			d.rejected = false
+			fac := fmin(T(10), shrink(en, expo))
+			if rejected {
+				fac = fmin(fac, T(1))
+			}
+			h = fmin(T(abs(hs)*fac), o.MaxStep)
+			rejected = false
 		} else {
-			d.stats.Rejected++
-			d.h = abs(hs) * shrink(en, d.expo)
-			d.rejected = true
+			stats.Rejected++
+			h = abs(hs) * shrink(en, expo)
+			rejected = true
 		}
 	}
 }

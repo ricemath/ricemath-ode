@@ -9,10 +9,8 @@ func combine[T Float](weights []float64, k []T, n int, out []T) {
 	}
 }
 
-// Step computes yNew=y+h*sum(B*k) and estimate=h*sum(E*k) in state units.
-// The caller supplies f(t,y) in the first len(y) entries of k; h has time units.
-// InvalidInputError checks finite t, finite h, nonempty y, then k, y_new and err lengths.
-// Stage sums run in tableau order; only the required leading slice entries are written.
+// Step computes yNew=y+h*sum(B*k), estimate=h*sum(E*k) in state units; h has time units, k starts with f(t,y).
+// InvalidInputError checks finite t/h, nonempty y, then k, y_new and err lengths in order.
 func Step[T Float](tab *Tableau[T], f func(T, []T, []T), t, h T, y, k, yNew, estimate []T) error {
 	if e := firstError(checkFinite("t", t), checkFinite("h", h)); e != nil {
 		return e
