@@ -98,7 +98,8 @@ def main() -> None:
     header = (f"# gen_solve_integral.py v1; date {args.date}; Python {platform.python_version()}; "
               f"mpmath {mp.__version__}; numpy {np.__version__}; "
               f"scipy {scipy.__version__}; dps 70\n"
-              "# Bound: k*(atol+rtol*abs(o)); k=pow2ceil(max(1,4*worst_mirror_error/unit)) per method/type; scale=1.\n"
+              "# Bound: k*(atol+rtol*abs(o)); scale=1.\n"
+              "# k=pow2ceil(max(1,4*worst_mirror_error/unit)), grouped by method/type.\n"
               "# Fields after problem: semicolon-separated runs; comma-separated components.\n"
               "# O: exact integrals; X: augmented DOP853; steps within max(3,steps/5).\n"
               "function\tmethod\tproblem\tvariant\tt1\trtol\tatol\to\tk\tx\tsteps\n")

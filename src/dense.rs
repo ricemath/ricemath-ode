@@ -137,28 +137,18 @@ pub fn solve_dense<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
     )
 }
 
-/// Integrates the solution over the run using each accepted step's cubic Hermite form.
-///
+/// Integrates the accepted-step cubic Hermite solution without extra RHS calls.
 /// # Usage
-///
-/// Supply `integral` with at least `y.len()` entries and the usual solver workspace.
-/// Its leading entries are reset to zero; extra entries are untouched. `y` ends at
-/// `t1`. The observer adds `h*(y0+y1)/2 + h*h*(f0-f1)/12`, without extra RHS calls.
-/// Cubic interpolation can be less accurate than the step endpoints of a fifth-order pair.
-/// On solver failure, the integral contains contributions from accepted steps so far.
-///
+/// Leading `y.len()` entries of `integral` are reset; extra entries are untouched.
+/// `y` ends at `t1`. Adds `h*(y0+y1)/2 + h*h*(f0-f1)/12` per accepted step.
+/// Cubic interpolation can be less accurate than fifth-order step endpoints.
 /// # Errors
-///
-/// Checks finite `t0`, finite `t1`, valid `y`, then the length of `integral`.
-/// For a nonzero interval, remaining checks and errors follow [`solve_with`].
-/// A zero interval returns zero integrals and default statistics without calling `f`.
-///
+/// Checks finite `t0`, finite `t1`, valid `y`, then `integral` length.
+/// Nonzero intervals follow [`solve_with`] checks; errors retain accepted contributions.
+/// Equal endpoints return zero integrals and default stats without calling `f`.
 /// # Examples
-///
-/// See `tests/solve_integral.rs` for cubic integrals, backward runs and zero intervals.
-///
+/// See `tests/solve_integral.rs` for cubic, backward and zero-interval cases.
 /// # See also
-///
 /// [`solve_dense`] and [`solve_with`].
 pub fn solve_integral<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
     tableau: &Tableau<S>,
