@@ -78,21 +78,16 @@ pub type RmOdeObserver<T> =
     Option<unsafe extern "C" fn(step: *const RmOdeAccepted<T>, ctx: *mut c_void) -> i32>;
 /// Converts core errors to status codes, mapping option fields and tableau names.
 #[must_use]
+#[rustfmt::skip]
 pub fn error_code<T>(e: &Error<T>, inputs: &[&str]) -> i32 {
     match e {
         Error::InvalidInput { name, .. } => {
             let name = match *name {
                 "rtol" | "atol" | "first_step" | "max_step" | "max_steps" => "options",
-                "tableau" => "method",
-                other => other,
+                "tableau" => "method", other => other,
             };
-            let position = inputs
-                .iter()
-                .position(|v| *v == name)
-                .and_then(|k| i32::try_from(k).ok());
-            position
-                .and_then(|k| k.checked_add(1)?.checked_mul(256)?.checked_add(1))
-                .unwrap_or(RM_ODE_INVALID_INPUT)
+            inputs.iter().position(|v| *v == name).and_then(|k| i32::try_from(k).ok())
+                .and_then(|k| k.checked_add(1)?.checked_mul(256)?.checked_add(1)).unwrap_or(1)
         }
         Error::StepSizeTooSmall { .. } => RM_ODE_STEP_SIZE_TOO_SMALL,
         Error::TooManySteps { .. } => RM_ODE_TOO_MANY_STEPS,
@@ -118,14 +113,10 @@ macro_rules! options_conversion {
 options_conversion!(rtol, atol, first_step, max_step, max_steps);
 /// Copies core solver counters.
 #[must_use]
+#[rustfmt::skip]
 pub fn stats_to(s: &Stats) -> RmOdeStats {
-    RmOdeStats {
-        steps: s.steps,
-        accepted: s.accepted,
-        rejected: s.rejected,
-        evaluations: s.evaluations,
-        jacobians: s.jacobians,
-    }
+    RmOdeStats { steps: s.steps, accepted: s.accepted, rejected: s.rejected,
+        evaluations: s.evaluations, jacobians: s.jacobians }
 }
 #[rustfmt::skip]
 macro_rules! with_method {
@@ -146,15 +137,12 @@ macro_rules! with_method {
 pub fn method_stages(method: i32) -> Result<usize, Error<f64>> {
     with_method!(method, |tableau| Ok(tableau.stages()))
 }
+#[rustfmt::skip]
 fn run(f: impl FnOnce() -> i32) -> i32 {
     #[cfg(feature = "std")]
-    {
-        std::panic::catch_unwind(core::panic::AssertUnwindSafe(f)).unwrap_or(RM_ODE_PANIC)
-    }
+    { std::panic::catch_unwind(core::panic::AssertUnwindSafe(f)).unwrap_or(RM_ODE_PANIC) }
     #[cfg(not(feature = "std"))]
-    {
-        f()
-    }
+    { f() }
 }
 macro_rules! nulls {
     ($($pointer:expr => $position:expr),+ $(,)?) => { $(if $pointer.is_null() { return RM_ODE_NULL_POINTER + 256 * ($position + 1); })+ };
@@ -201,14 +189,10 @@ macro_rules! default_options {
 }
 #[rustfmt::skip]
 default_options!("Writes default options.", rm_ode_default_options, rm_ode_default_options_f32);
+#[rustfmt::skip]
 fn validate_options_impl<T: Float>(options: *const RmOdeOptions<T>) -> i32 {
     nulls!(options => 0);
-    run(|| {
-        let options = read(options);
-        options_of(&options)
-            .validate()
-            .map_or_else(|e| error_code(&e, &["options"]), |()| RM_ODE_OK)
-    })
+    run(|| options_of(&read(options)).validate().map_or_else(|e| error_code(&e, &["options"]), |()| RM_ODE_OK))
 }
 macro_rules! validate_options {
     (@one $doc:literal, $name:ident, $t:ty) => {
@@ -248,25 +232,10 @@ pub unsafe extern "C" fn rm_ode_rosenbrock23_work_len(n: usize, out: *mut usize)
     nulls!(out => 1);
     output(out, || Ok(ricemath_ode::rosenbrock23_work_len(n)))
 }
-fn error_norm_impl<T: Float>(
-    err: *const T,
-    y0: *const T,
-    y1: *const T,
-    n: usize,
-    atol: T,
-    rtol: T,
-    out: *mut T,
-) -> i32 {
+#[rustfmt::skip]
+fn error_norm_impl<T: Float>(err: *const T, y0: *const T, y1: *const T, n: usize, atol: T, rtol: T, out: *mut T) -> i32 {
     nulls!(err => 0, y0 => 1, y1 => 2, out => 6);
-    output(out, || {
-        Ok(ricemath_ode::error_norm(
-            slice(err, n),
-            slice(y0, n),
-            slice(y1, n),
-            atol,
-            rtol,
-        ))
-    })
+    output(out, || Ok(ricemath_ode::error_norm(slice(err, n), slice(y0, n), slice(y1, n), atol, rtol)))
 }
 macro_rules! error_norm {
     (@one $doc:literal, $name:ident, $t:ty) => {
@@ -281,25 +250,16 @@ macro_rules! error_norm {
 }
 #[rustfmt::skip]
 error_norm!("Writes the error norm.", rm_ode_error_norm, rm_ode_error_norm_f32);
+#[rustfmt::skip]
 fn hermite_impl<T: Float>(step: *const RmOdeAccepted<T>, t: T, out: *mut T, out_len: usize) -> i32 {
     nulls!(step => 0);
     let step = read(step);
     nulls!(step.y0 => 0, step.y1 => 0, step.f0 => 0, step.f1 => 0, out => 2);
     run(|| {
-        let y0 = slice(step.y0, step.n);
-        let y1 = slice(step.y1, step.n);
-        let f0 = slice(step.f0, step.n);
-        let f1 = slice(step.f1, step.n);
-        let accepted = Accepted {
-            t0: step.t0,
-            t1: step.t1,
-            y0,
-            y1,
-            f0,
-            f1,
-        };
-        let out = slice_mut(out, out_len);
-        ricemath_ode::hermite(&accepted, t, out);
+        let accepted = Accepted { t0: step.t0, t1: step.t1,
+            y0: slice(step.y0, step.n), y1: slice(step.y1, step.n),
+            f0: slice(step.f0, step.n), f1: slice(step.f1, step.n) };
+        ricemath_ode::hermite(&accepted, t, slice_mut(out, out_len));
         RM_ODE_OK
     })
 }
@@ -326,20 +286,13 @@ pub extern "C" fn rm_ode_error_kind(code: i32) -> i32 {
 /// Returns a static NUL-terminated name of the error kind.
 #[must_use]
 #[unsafe(no_mangle)]
+#[rustfmt::skip]
 pub extern "C" fn rm_ode_error_kind_name(code: i32) -> *const c_char {
     match rm_ode_error_kind(code) {
-        0 => c"ok",
-        1 => c"invalid_input",
-        2 => c"step_size_too_small",
-        3 => c"too_many_steps",
-        4 => c"non_finite_value",
-        5 => c"singular_matrix",
-        6 => c"null_pointer",
-        7 => c"panic",
-        8 => c"unknown_error",
-        _ => c"unknown",
-    }
-    .as_ptr()
+        0 => c"ok", 1 => c"invalid_input", 2 => c"step_size_too_small", 3 => c"too_many_steps",
+        4 => c"non_finite_value", 5 => c"singular_matrix", 6 => c"null_pointer", 7 => c"panic",
+        8 => c"unknown_error", _ => c"unknown",
+    }.as_ptr()
 }
 static VERSION: [u8; ricemath_ode::VERSION.len() + 1] = const {
     let mut bytes = [0; ricemath_ode::VERSION.len() + 1];
