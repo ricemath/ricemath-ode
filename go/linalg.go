@@ -45,29 +45,7 @@ func LuFactor[T Float](a []T, n int, pivots []int) error {
 	if err := checkLen("pivots", pivots, n); err != nil {
 		return err
 	}
-	for col := range n {
-		largest, p := T(0), col
-		for r := col; r < n; r++ {
-			if abs(a[r*n+col]) > largest {
-				largest, p = abs(a[r*n+col]), r
-			}
-		}
-		pivots[col] = p
-		if largest == 0 {
-			return &SingularMatrixError{Column: col}
-		}
-		for c := range n {
-			a[col*n+c], a[p*n+c] = a[p*n+c], a[col*n+c]
-		}
-		for r := col + 1; r < n; r++ {
-			lower := a[r*n+col] / a[col*n+col]
-			a[r*n+col] = lower
-			for c := col + 1; c < n; c++ {
-				a[r*n+c] -= T(lower * a[col*n+c])
-			}
-		}
-	}
-	return nil
+	return factor(a, n, n-1, n-1, pivots, n, 1, 0, false)
 }
 
 // LuSolve replaces b with x in A x = b using LuFactor factors and swaps.
@@ -146,33 +124,7 @@ func BandLuFactor[T Float](ab []T, n, kl, ku int, pivots []int) error {
 	for j := range n {
 		clear(ab[j*w : j*w+kl])
 	}
-	d := kl + ku
-	for j := range n {
-		below := min(kl, n-1-j)
-		start := j*w + d
-		largest, offset := T(0), 0
-		for r := 0; r <= below; r++ {
-			if abs(ab[start+r]) > largest {
-				largest, offset = abs(ab[start+r]), r
-			}
-		}
-		pivots[j] = j + offset
-		if largest == 0 {
-			return &SingularMatrixError{Column: j}
-		}
-		ab[start], ab[start+offset] = ab[start+offset], ab[start]
-		for r := 1; r <= below; r++ {
-			ab[start+r] /= ab[start]
-		}
-		for shift := 1; shift <= min(d, n-1-j); shift++ {
-			other := (j+shift)*w + d - shift
-			ab[other], ab[other+offset] = ab[other+offset], ab[other]
-			for r := 1; r <= below; r++ {
-				ab[other+r] -= T(ab[start+r] * ab[other])
-			}
-		}
-	}
-	return nil
+	return factor(ab, n, kl, kl+ku, pivots, 1, w-1, kl+ku, true)
 }
 
 func bandFactors[T Float](ab []T, n, kl, ku int, pivots []int) (int, error) {
@@ -217,14 +169,7 @@ func LuDet[T Float](a []T, n int, pivots []int) (T, error) {
 	if err := checkFactors(a, n, pivots); err != nil {
 		return 0, err
 	}
-	det := T(1)
-	for i, p := range pivots[:n] {
-		det *= a[i*n+i]
-		if p != i {
-			det = -det
-		}
-	}
-	return det, nil
+	return determinant(a, pivots[:n], n+1, 0), nil
 }
 
 // LuSolveTranspose replaces b with x in A^T x = b, solving U^T then L^T and reversing swaps.
@@ -266,14 +211,7 @@ func BandLuDet[T Float](ab []T, n, kl, ku int, pivots []int) (T, error) {
 	if err != nil {
 		return 0, err
 	}
-	det := T(1)
-	for i, p := range pivots[:n] {
-		det *= ab[i*w+kl+ku]
-		if p != i {
-			det = -det
-		}
-	}
-	return det, nil
+	return determinant(ab, pivots[:n], w, kl+ku), nil
 }
 
 // MatrixNorm1 returns max_j sum_i |A[i,j]| in matrix units, summing in row order.
@@ -352,4 +290,49 @@ func LuRcond1[T Float](a []T, n int, pivots []int, anorm T, work []T) (T, error)
 		return 0, nil
 	}
 	return 1 / T(anorm*est), nil
+}
+
+// factor uses affine storage indices: dense row-major or band column-major.
+func factor[T Float](a []T, n, lower, upper int, pivots []int, rs, cs, offset int, band bool) error {
+	at := func(r, c int) int { return r*rs + c*cs + offset }
+	for col := range n {
+		last, p, largest := min(n-1, col+min(lower, n-1-col)), col, T(0)
+		for r := col; r <= last; r++ {
+			if v := abs(a[at(r, col)]); v > largest {
+				largest, p = v, r
+			}
+		}
+		pivots[col] = p
+		if largest == 0 {
+			return &SingularMatrixError{Column: col}
+		}
+		first, end := 0, min(n-1, col+min(upper, n-1-col))
+		if band {
+			first = col
+		}
+		for c := first; c <= end; c++ {
+			i, j := at(col, c), at(p, c)
+			a[i], a[j] = a[j], a[i]
+		}
+		for r := col + 1; r <= last; r++ {
+			a[at(r, col)] /= a[at(col, col)]
+		}
+		for c := col + 1; c <= end; c++ {
+			for r := col + 1; r <= last; r++ {
+				a[at(r, c)] -= T(a[at(r, col)] * a[at(col, c)])
+			}
+		}
+	}
+	return nil
+}
+
+func determinant[T Float](a []T, pivots []int, stride, offset int) T {
+	det := T(1)
+	for i, p := range pivots {
+		det *= a[i*stride+offset]
+		if p != i {
+			det = -det
+		}
+	}
+	return det
 }
