@@ -3,14 +3,20 @@ from __future__ import annotations
 
 import argparse
 import importlib
+import importlib
 import sys
 from pathlib import Path
+from typing import cast
 
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from formulas import PROBLEMS, exact
 from mirror import Mirror
+
+mp = importlib.import_module("mpmath")
+scipy = importlib.import_module("scipy")
+solve_ivp = importlib.import_module("scipy.integrate").solve_ivp
 
 mp = importlib.import_module("mpmath")
 scipy = importlib.import_module("scipy")
@@ -101,6 +107,7 @@ def main() -> None:
     for dtype, name in ((np.float64, "rosenbrock23_fd.tsv"),
                         (np.float32, "rosenbrock23_fd_f32.tsv")):
         with mp.workdps(70):
+            with mp.workdps(70):
             (root / name).write_text(header + "\n".join(rows(dtype)) + "\n", encoding="utf-8")
 
 
