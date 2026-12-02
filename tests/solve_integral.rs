@@ -2,7 +2,6 @@
 mod common;
 use ricemath_ode::dense::solve_integral;
 use ricemath_ode::{BS23, Options, Stats, solve, work_len};
-
 #[test]
 fn cubic_integral_and_stats() {
     common::replay::<f64, _>("solve_with", "bs23", |c| {
@@ -55,7 +54,6 @@ fn cubic_integral_and_stats() {
         }
     }
 }
-
 fn rhs<T: ricemath_ode::Float>(problem: &str, t: T, y: &[T], dy: &mut [T]) {
     match problem {
         "decay" => dy[0] = -y[0],
@@ -123,7 +121,6 @@ fn replay<T: ricemath_ode::Float, const S: usize>(
             "steps" => options.max_steps = 1,
             _ => (),
         }
-
         let result = solve_integral(
             tab,
             |t, y, dy| rhs(c[2], t, y, dy),
