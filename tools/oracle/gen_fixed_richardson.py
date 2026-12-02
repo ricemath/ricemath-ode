@@ -31,6 +31,14 @@ def exact(problem: str) -> list:
     return [1 / (1 + 3 * mp.exp(-1))]
 
 
+def row(head: tuple, at: tuple, val: tuple, bound: tuple) -> str:
+    """Return one data row; k is derived from the mirror value."""
+    (name, problem, x), (steps, i), (kind, o, m), (eps, sc) = head, at, val, bound
+    k = max(8, math.ceil(4 * abs(mp.mpf(float(m)) - o) / (eps * sc)))
+    return (f"solve_fixed_richardson\t{name}\t{problem}\t{steps}\t{i}\t{mp.nstr(o, 62)}\t{k}\t"
+            f"{mp.nstr(sc, 62)}\t{mp.nstr(x, 20)}\t{kind}")
+
+
 def generate(date: str, dtype: type) -> str:
     """Return the rows: y and err (kind) with 60-digit O values and mirror-derived k."""
     mirror = Mirror(dtype)
@@ -63,11 +71,9 @@ def generate(date: str, dtype: type) -> str:
                     sc = s1[i] + s2[i]
                     merr = (m2[i] - m1[i]) / dtype(float(d))
                     my = m2[i] + merr
-                    for kind, o, m in (("y", y2[i] + err, my), ("err", err, merr)):
-                        k = max(8, math.ceil(4 * abs(mp.mpf(float(m)) - o) / (eps * sc)))
-                        lines.append(f"solve_fixed_richardson\t{name}\t{problem}\t{steps}\t{i}\t"
-                                     f"{mp.nstr(o, 62)}\t{k}\t{mp.nstr(sc, 62)}\t"
-                                     f"{mp.nstr(xs[i], 20)}\t{kind}")
+                    lines.extend(
+                        row((name, problem, xs[i]), (steps, i), (kind, o, m), (eps, sc))
+                        for kind, o, m in (("y", y2[i] + err, my), ("err", err, merr)))
     for what in ("steps", "tableau", "err", "work"):
         lines.append(f"solve_fixed_richardson\trk4\tdecay\t4\t0\t{what}\t0\t0\t0\terror")
     return "\n".join(lines) + "\n"
