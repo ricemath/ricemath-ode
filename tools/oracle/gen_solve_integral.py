@@ -29,13 +29,11 @@ def measured(mirror: Mirror, case: tuple, y: list, tol: tuple) -> tuple:
     """Sum exact Hermite integrals in the float mirror."""
     tt = mirror.t
     total = [tt(0) for _ in y]
-
     def observe(step: tuple) -> bool:
         h = step[1] - step[0]
         for i, (a, b, fa, fb) in enumerate(zip(*step[2:], strict=True)):
             total[i] += tt(0.5) * h * (a + b) + (h * h / tt(12)) * (fa - fb)
         return False
-
     _, stats = mirror.drive(*case[:2], (tt(0), tt(case[2])), y, tol, observe)
     return total, stats["steps"]
 
