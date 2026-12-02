@@ -88,13 +88,11 @@ pub fn error_code<T>(e: &Error<T>, inputs: &[&str]) -> i32 {
 }
 macro_rules! options_conversion {
     ($($field:ident),*) => {
-        /// Copies C options into core options.
-        #[must_use]
+        #[doc = "Copies C options into core options."] #[must_use]
         pub fn options_of<T: Float>(o: &RmOdeOptions<T>) -> Options<T> {
             let mut result = Options::default(); $(result.$field = o.$field;)* result
         }
-        /// Copies core options into C options.
-        #[must_use]
+        #[doc = "Copies core options into C options."] #[must_use]
         pub fn options_to<T: Float>(o: &Options<T>) -> RmOdeOptions<T> {
             RmOdeOptions { $($field: o.$field),* }
         }
@@ -143,13 +141,12 @@ fn read<T: Copy>(pointer: *const T) -> T {
     // SAFETY: used only after export null checks, with caller-guaranteed readable storage.
     unsafe { pointer.read() }
 }
+#[rustfmt::skip]
 fn output<T>(out: *mut T, f: impl FnOnce() -> Result<T, i32>) -> i32 {
     run(|| match f() {
         Ok(value) => {
             // SAFETY: exports checked null and require writable, aligned output storage.
-            unsafe {
-                out.write(value);
-            }
+            unsafe { out.write(value); }
             RM_ODE_OK
         }
         Err(code) => code,
@@ -170,8 +167,7 @@ fn default_options_impl<T: Float>(out: *mut RmOdeOptions<T>) -> i32 {
 macro_rules! default_options {
     (@one $doc:literal, $name:ident, $t:ty) => {
         #[doc = $doc]
-        /// # Safety
-        /// `out` must point to a writable aligned options object, or be null.
+        #[doc = "# Safety\n`out` must point to a writable aligned options object, or be null."]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name(out: *mut RmOdeOptions<$t>) -> i32 { default_options_impl(out) }
     };
@@ -187,8 +183,7 @@ fn validate_options_impl<T: Float>(options: *const RmOdeOptions<T>) -> i32 {
 macro_rules! validate_options {
     (@one $doc:literal, $name:ident, $t:ty) => {
         #[doc = $doc]
-        /// # Safety
-        /// `options` must point to a readable aligned options object, or be null.
+        #[doc = "# Safety\n`options` must point to a readable aligned options object, or be null."]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name(options: *const RmOdeOptions<$t>) -> i32 { validate_options_impl(options) }
     };
@@ -222,9 +217,7 @@ fn error_norm_impl<T: Float>(err: *const T, y0: *const T, y1: *const T, n: usize
 macro_rules! error_norm {
     (@one $doc:literal, $name:ident, $t:ty) => {
         #[doc = $doc]
-        /// # Safety
-        /// Inputs must each hold n readable aligned values; out must be a distinct
-        /// writable aligned value. Slice sizes must fit isize. Null pointers are rejected.
+        #[doc = "# Safety\nInputs must each hold n readable aligned values; out must be a distinct\nwritable aligned value. Slice sizes must fit isize. Null pointers are rejected."]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name(err: *const $t, y0: *const $t, y1: *const $t, n: usize, atol: $t, rtol: $t, out: *mut $t) -> i32 { error_norm_impl(err, y0, y1, n, atol, rtol, out) }
     };
@@ -248,10 +241,7 @@ fn hermite_impl<T: Float>(step: *const RmOdeAccepted<T>, t: T, out: *mut T, out_
 macro_rules! hermite {
     (@one $doc:literal, $name:ident, $t:ty) => {
         #[doc = $doc]
-        /// # Safety
-        /// step and its n-element fields must be readable and aligned. out must hold
-        /// `out_len` writable aligned values, disjoint from step and its fields.
-        /// Slice sizes must fit isize. Null pointers are rejected even at length zero.
+        #[doc = "# Safety\nstep and its n-element fields must be readable and aligned. out must hold\n`out_len` writable aligned values, disjoint from step and its fields.\nSlice sizes must fit isize. Null pointers are rejected even at length zero."]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name(step: *const RmOdeAccepted<$t>, t: $t, out: *mut $t, out_len: usize) -> i32 { hermite_impl(step, t, out, out_len) }
     };
@@ -312,8 +302,7 @@ mod tests {
                     call!($default(&raw mut out), 0);
                     assert_eq!([out.rtol.to_bits(), out.atol.to_bits()], [original.rtol.to_bits(), original.atol.to_bits()]);
                     assert_eq!([out.first_step.to_bits(), out.max_step.to_bits()], [original.first_step.to_bits(), original.max_step.to_bits()]);
-                    assert_eq!(out.max_steps, 100_000);
-                    assert_eq!(options_of(&out), original);
+                    assert_eq!(out.max_steps, 100_000); assert_eq!(options_of(&out), original);
                     call!($validate(&raw const out), 0);
                     for field in 0..3 {
                         out = options_to(&original);
@@ -369,10 +358,8 @@ mod tests {
             call!(rm_ode_method_stages(method, &raw mut out), 257);
             assert_eq!(out, 99);
         }
-        call!(rm_ode_work_len(4, 3, &raw mut out), 0);
-        assert_eq!(out, ricemath_ode::work_len(4, 3));
-        call!(rm_ode_rosenbrock23_work_len(2, &raw mut out), 0);
-        assert_eq!(out, 22);
+        call!(rm_ode_work_len(4, 3, &raw mut out), 0); assert_eq!(out, ricemath_ode::work_len(4, 3));
+        call!(rm_ode_rosenbrock23_work_len(2, &raw mut out), 0); assert_eq!(out, 22);
         let inputs = ["method", "f", "ctx", "t0", "t1", "y", "n", "options"];
         for (name, expected) in [("atol", 2049), ("tableau", 257)] {
             assert_eq!(error_code(&Error::<f64>::InvalidInput { name, reason: "bad" }, &inputs), expected);
