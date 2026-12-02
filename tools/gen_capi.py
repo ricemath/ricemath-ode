@@ -86,35 +86,51 @@ def args_of(text: str, suffix: str) -> str:
     return ", ".join(declare(t, n, suffix) for n, t in (p.split(": ", 1) for p in parts)) or "void"
 
 
-def exports(src: str) -> list[tuple[str, str]]:
-    """Return (group name, C declaration) per exported function in source order."""
-    src = src.split("#[cfg(test)]")[0]
+def macro_templates(src: str) -> tuple[dict[str, list[tuple[str, str]]], dict[str, list[str]]]:
+    """Return the solver_export! templates and the parameter names of each macro."""
     macros: dict[str, list[tuple[str, str]]] = {}
     params: dict[str, list[str]] = {}
-    for m in re.finditer(r"solver_export!\(\"(?:[^\"\\]|\\.)*\",\s*\$(\w+),\s*\(([^()]*)\),", src):
+    export = r"solver_export!\(\"(?:[^\"\\]|\\.)*\",\s*\$(\w+),\s*\(([^()]*)\),"
+    for m in re.finditer(export, src):
         macro = src.rfind("macro_rules!", 0, m.start())
         key = src[macro:].split()[1]
         macros.setdefault(key, []).append((m[1], m[2]))
         head = re.search(r"\(\$t:ty,([^)]*)\) =>", src[macro:])
-        params[key] = [p.split(":")[0].strip().lstrip("$") for p in head[1].split(",")] if head else []
+        names = head[1].split(",") if head else []
+        params[key] = [p.split(":")[0].strip().lstrip("$") for p in names]
     if "detail: *mut RmOdeErrorDetail) -> i32" not in src:
         message = "solver_export! has no last argument detail"
         raise GenError(message)
-    simple = {m[1]: m[2] for m in re.finditer(
-        r"macro_rules! (\w+) \{\s*\(@one[^\n]*\n.*?fn \$name\(([^\n]*?)\) -> i32", src, re.S)}
+    return macros, params
+
+
+def instances(src: str) -> list[tuple[int, str, str, str, str]]:
+    """Return (position, name, Rust args, suffix, C return type) of macro-made exports."""
+    macros, params = macro_templates(src)
+    one = r"macro_rules! (\w+) \{\s*\(@one[^\n]*\n.*?fn \$name\(([^\n]*?)\) -> i32"
+    simple = {m[1]: m[2] for m in re.finditer(one, src, re.DOTALL)}
     found: list[tuple[int, str, str, str, str]] = []
-    for m in re.finditer(r"^(\w+)!\(([^\n]*)\);$", src, re.M):
+    for m in re.finditer(r"^(\w+)!\(([^\n]*)\);$", src, re.MULTILINE):
         key, body = m[1], m[2]
         if key in simple:
             names = [x.strip() for x in body.rsplit(",", 2)[-2:]]
-            for name, suffix in zip(names, ("", "_f32"), strict=True):
-                found.append((m.start(), name, simple[key], suffix, "int32_t"))
+            found += [(m.start(), n, simple[key], x, "int32_t")
+                      for n, x in zip(names, ("", "_f32"), strict=True)]
         elif key in macros:
-            names = dict(zip(params[key], [x.strip() for x in body.split(",")[1:]], strict=True))
+            values = [x.strip() for x in body.split(",")[1:]]
+            names = dict(zip(params[key], values, strict=True))
             suffix = "_f32" if body.startswith("f32") else ""
-            for tail, args in macros[key]:
-                found.append((m.start(), names[tail], args + ", " + DETAIL, suffix, "int32_t"))
-    for m in re.finditer(r'^pub (?:unsafe )?extern "C" fn (rm_ode_\w+)\(([^\n]*?)\)(?: -> ([^\n{]+?))? \{', src, re.M):
+            found += [(m.start(), names[t], f"{a}, {DETAIL}", suffix, "int32_t")
+                      for t, a in macros[key]]
+    return found
+
+
+def exports(src: str) -> list[tuple[str, str]]:
+    """Return (group name, C declaration) per exported function in source order."""
+    src = src.split("#[cfg(test)]", maxsplit=1)[0]
+    found = instances(src)
+    direct = r'^pub (?:unsafe )?extern "C" fn (rm_ode_\w+)\(([^\n]*?)\)(?: -> ([^\n{]+?))? \{'
+    for m in re.finditer(direct, src, re.MULTILINE):
         ret = "int32_t" if m[3] and m[3].strip() == "i32" else ctype(m[3] or "c_void", "")
         if m[1] not in NO_DETAIL and not m[2].endswith(DETAIL):
             message = f"{m[1]} has no last argument detail: {m[0][:60]}"
@@ -123,7 +139,8 @@ def exports(src: str) -> list[tuple[str, str]]:
     found.sort(key=lambda x: x[0])
     result = []
     for _, name, args, suffix, ret in found:
-        group = next((g for g, names in GROUPS if name.removeprefix("rm_ode_").removesuffix("_f32") in names), None)
+        base = name.removeprefix("rm_ode_").removesuffix("_f32")
+        group = next((g for g, names in GROUPS if base in names), None)
         if group is None:
             message = f"no group for {name}"
             raise GenError(message)
@@ -134,12 +151,11 @@ def exports(src: str) -> list[tuple[str, str]]:
 
 def types(src: str) -> list[str]:
     """Return the constants, struct typedefs and callback typedefs as C lines."""
-    out = []
-    for m in re.finditer(r'(RM_ODE_\w+) = (\d+), "([^"]*)";', src):
-        out.append(f"#define {m[1]} {m[2]} /* {m[3]} */")
-    for m in re.finditer(r'/// ([^\n]*)\npub const (RM_ODE_DETAIL_\w+): u32 = (\d+);', src):
-        out.append(f"#define {m[2]} {m[3]}u /* {m[1]} */")
-    for m in re.finditer(r'c_struct!\("[^"]*", (\w+)(<T>)?, \[[^\]]*\], \{(.*?)\}\);', src, re.S):
+    code = r'(RM_ODE_\w+) = (\d+), "([^"]*)";'
+    out = [f"#define {m[1]} {m[2]} /* {m[3]} */" for m in re.finditer(code, src)]
+    bit = r"/// ([^\n]*)\npub const (RM_ODE_DETAIL_\w+): u32 = (\d+);"
+    out += [f"#define {m[2]} {m[3]}u /* {m[1]} */" for m in re.finditer(bit, src)]
+    for m in re.finditer(r'c_struct!\("[^"]*", (\w+)(<T>)?, \[[^\]]*\], \{(.*?)\}\);', src, re.DOTALL):
         fields = re.findall(r'(\w+): ([^=]*?) => "([^"]*)"', m[3])
         for suffix in ("", "_f32") if m[2] else ("",):
             body = "".join(f"    {declare(t, n, suffix)}; /* {h} */\n" for n, t, h in fields)
