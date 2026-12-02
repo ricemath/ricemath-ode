@@ -21,18 +21,11 @@ func integralReplay[T Float](t *testing.T) {
 	}
 	count := 0
 	for _, row := range table.Rows {
-		columns := make([][]string, len(row))
-		for j, v := range row {
-			columns[j] = strings.Split(v, ";")
-		}
-		for run := range columns[3] {
+		for run := range strings.Split(row[3], ";") {
 			c := replayCase{}
 			for j, key := range table.Columns {
-				index := run
-				if j < 3 {
-					index = 0
-				}
-				c[key] = columns[j][index]
+				values := strings.Split(row[j], ";")
+				c[key] = values[min(run, len(values)-1)]
 			}
 			integralRun[T](t, c)
 			count++
@@ -50,23 +43,13 @@ func integralRun[T Float](t *testing.T, c replayCase) {
 	o := replayOptionsFor[T](c)
 	start, end := T(0), T(c.num("t1"))
 	variant := c["variant"]
-	switch variant {
-	case "t0":
-		start = T(math.NaN())
-	case "t1":
-		end = T(math.Inf(1))
-	case "empty":
-		y = nil
-	case "nonfinite":
-		y[0] = T(math.NaN())
-	case "integral":
-		z = nil
-	case "rtol":
-		o.Rtol = -1
-	case "work":
-		w = nil
-	case "steps":
-		o.MaxSteps = 1
+	if set := map[string]func(){
+		"t0": func() { start = T(math.NaN()) }, "t1": func() { end = T(math.Inf(1)) },
+		"empty": func() { y = nil }, "nonfinite": func() { y[0] = T(math.NaN()) },
+		"integral": func() { z = nil }, "rtol": func() { o.Rtol = -1 },
+		"work": func() { w = nil }, "steps": func() { o.MaxSteps = 1 },
+	}[variant]; set != nil {
+		set()
 	}
 	s, e := SolveIntegral(&tab, func(time T, y, dy []T) {
 		if c["problem"] == "cubic" {
@@ -76,11 +59,10 @@ func integralRun[T Float](t *testing.T, c replayCase) {
 		}
 	}, start, end, y, z, &o, w)
 	if variant != "-" {
-		name := map[string]string{"empty": "y", "nonfinite": "y"}[variant]
-		if name == "" {
-			name = variant
+		want := "InvalidInput:" + variant
+		if variant == "empty" || variant == "nonfinite" {
+			want = "InvalidInput:y"
 		}
-		want := "InvalidInput:" + name
 		if variant == "steps" {
 			want = "TooManySteps"
 		}
@@ -92,14 +74,12 @@ func integralRun[T Float](t *testing.T, c replayCase) {
 }
 
 func checkIntegralValues[T Float](t *testing.T, c replayCase, z []T, o *Options[T], s Stats) {
-	values := func(key string) []float64 {
-		v, err := fixture.Floats(c[key], ",")
-		if err != nil {
-			t.Fatal(err)
-		}
-		return v
-	}
-	oracle, k, x := values("o"), values("k"), values("x")
+	oracle, e := fixture.Floats(c["o"], ",")
+	part3Check(t, e == nil, e)
+	k, e := fixture.Floats(c["k"], ",")
+	part3Check(t, e == nil, e)
+	x, e := fixture.Floats(c["x"], ",")
+	part3Check(t, e == nil, e)
 	for i, v := range z {
 		bound := k[i] * (float64(o.Atol) + float64(o.Rtol)*math.Abs(oracle[i]))
 		part3Check(t, math.Abs(float64(v)-oracle[i]) <= bound && math.Abs(float64(v)-x[i]) <= bound+math.Abs(x[i]-oracle[i]), c, v, bound)

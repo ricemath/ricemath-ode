@@ -45,14 +45,6 @@ func shrink[T Float](en, expo T) T {
 	return fmax(T(0.2), T(T(0.9)*powf(en, expo)))
 }
 
-func finiteState[T Float](y []T) bool {
-	for _, v := range y {
-		if !isFinite(v) {
-			return false
-		}
-	}
-	return true
-}
 func addCalls(a, b uint32) uint32 { return a + min(b, ^uint32(0)-a) }
 
 // Solve integrates y'=f(t,y) from t0 to t1, updating y in state units.
@@ -82,19 +74,16 @@ func SolveWith[T Float](tab *Tableau[T], f func(T, []T, []T), t0, t1 T, y []T, o
 	if tab.ErrorOrder == 0 {
 		return Stats{}, &InvalidInputError{Name: "tableau", Reason: "has no error estimate"}
 	}
-	if e := firstError(checkFinite("t0", t0), checkFinite("t1", t1), checkState(y), o.Validate()); e != nil {
+	if e := firstError(checkFinite("t0", t0), checkFinite("t1", t1), checkState(y), o.Validate(), checkLen("work", work, WorkLen(tab.Stages(), len(y)))); e != nil {
 		return Stats{}, e
 	}
 	n := len(y)
-	if e := checkLen("work", work, WorkLen(tab.Stages(), n)); e != nil {
-		return Stats{}, e
-	}
 	if t0 == t1 {
 		return Stats{}, nil
 	}
 	k, tail := work[:tab.Stages()*n], work[tab.Stages()*n:]
 	f(t0, y, k[:n])
-	if !finiteState(k[:n]) {
+	if checkState(k[:n]) != nil {
 		return Stats{}, &NonFiniteValueError[T]{T: t0}
 	}
 	h := o.FirstStep
@@ -115,10 +104,9 @@ func SolveWith[T Float](tab *Tableau[T], f func(T, []T, []T), t0, t1 T, y []T, o
 func (d *adaptive[T]) run() (Stats, error) {
 	n := len(d.y)
 	var calls uint32
-	for range d.tab.B {
+	for range d.tab.B[1:] {
 		calls = addCalls(calls, 1)
 	}
-	calls -= min(calls, 1)
 	for {
 		if d.stats.Steps >= d.o.MaxSteps {
 			return d.stats, &TooManyStepsError[T]{T: d.t}
@@ -141,7 +129,7 @@ func (d *adaptive[T]) run() (Stats, error) {
 		d.stats.Evaluations = addCalls(d.stats.Evaluations, calls)
 		d.stats.Steps++
 		en := ErrorNorm(d.scratch, d.y, d.next, d.o.Atol, d.o.Rtol)
-		if en <= 1 && finiteState(d.next) {
+		if en <= 1 && checkState(d.next) == nil {
 			d.stats.Accepted++
 			if d.tab.Fsal {
 				copy(d.scratch, d.k[len(d.k)-n:])
