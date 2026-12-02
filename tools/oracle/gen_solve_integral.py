@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import math
 import platform
 import sys
 from itertools import groupby, product
@@ -67,6 +68,14 @@ def rows(dtype: type) -> list[str]:
                                        *map(float, tol), *vectors, steps])))
     output.extend(f"solve_integral\tbs23\tdecay\t{v}\t1\t1e-6\t1e-8\t0\t1\t0\t0"
                   for v in ("t0", "t1", "empty", "nonfinite", "integral", "rtol", "work", "steps"))
+    worst = {}
+    for row in output[:48]:
+        c = row.split("\t")
+        worst[c[1]] = max(worst.get(c[1], 1), *map(float, c[8].split(",")))
+    for i, row in enumerate(output[:48]):
+        c = row.split("\t")
+        c[8] = ",".join([str(2 ** math.ceil(math.log2(worst[c[1]])))] * len(c[8].split(",")))
+        output[i] = "\t".join(c)
     grouped = []
     for _, group in groupby(output, key=lambda row: row.split("\t")[:3]):
         columns = list(zip(*(row.split("\t") for row in group), strict=True))
@@ -89,7 +98,7 @@ def main() -> None:
     header = (f"# gen_solve_integral.py v1; date {args.date}; Python {platform.python_version()}; "
               f"mpmath {mp.__version__}; numpy {np.__version__}; "
               f"scipy {scipy.__version__}; dps 70\n"
-              "# Bound: k*(atol+rtol*abs(o)); k=max(1,4*mirror_error/unit); scale=1.\n"
+              "# Bound: k*(atol+rtol*abs(o)); k=pow2ceil(max(1,4*worst_mirror_error/unit)) per method/type; scale=1.\n"
               "# Fields after problem: semicolon-separated runs; comma-separated components.\n"
               "# O: exact integrals; X: augmented DOP853; steps within max(3,steps/5).\n"
               "function\tmethod\tproblem\tvariant\tt1\trtol\tatol\to\tk\tx\tsteps\n")
