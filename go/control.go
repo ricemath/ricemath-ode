@@ -1,8 +1,7 @@
 package ode
 
-// ErrorNorm returns sqrt(sum((err/(atol+rtol*max(abs(y0),abs(y1))))^2)/n),
-// a dimensionless RMS, or zero for empty err. No errors are returned: invalid scales
-// yield NaN/infinity. States must cover err; extra values are ignored as in Rust.
+// ErrorNorm returns the dimensionless RMS sqrt(sum((err/(atol+rtol*max(abs(y0),abs(y1))))^2)/n).
+// Empty err gives zero; invalid scales yield NaN/infinity, with no errors. Extra states are ignored.
 func ErrorNorm[T Float](err, y0, y1 []T, atol, rtol T) T {
 	if len(err) == 0 {
 		return 0
@@ -24,11 +23,9 @@ func rmsScaled[T Float](v, s []T, atol, rtol T) T {
 	return sqrt(total / fromLen[T](len(v)))
 }
 
-// InitialStep chooses min(100*h0,h1,abs(t1-t0)), a positive time increment,
-// using scaled RMS derivatives and one probe call of f; q is the dimensionless error order.
-// f0 must equal f(t0,y0). InvalidInputError checks t0, t1 (finite and distinct),
-// y0 (named y), f0 length, options, then work length >= 2*len(y0), in that order.
-// Options.FirstStep and MaxStep do not cap this estimate. Scratch work is caller-owned.
+// InitialStep returns min(100*h0,h1,abs(t1-t0)) in time units using one probe of f.
+// InvalidInputError checks t0, t1 (finite, distinct), y0 (named y), f0 length, options, then work.
+// f0 must equal f(t0,y0); work needs 2*len(y0). FirstStep/MaxStep do not cap this estimate.
 func InitialStep[T Float](f func(T, []T, []T), t0, t1 T, y0, f0 []T, q uint32, options *Options[T], work []T) (T, error) {
 	if e := checkFinite("t0", t0); e != nil {
 		return 0, e
