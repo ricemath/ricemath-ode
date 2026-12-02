@@ -25,3 +25,5 @@ Package lint now passes with zero exceptions; all 3062 fixture rows pass. Verify
 Recorded the four measured benchmarks and cgo usage in docs/go.md. The four package files total 800 lines; running the full gate next.
 Full gate is in progress; race replay passed in under 8 seconds, and all eight callback trampolines preserved panic payloads in the separate check.
 The gate passed fixture checks, Rust/C lint, and shell/Python checks; Rust tests are running. Documented the C ABI zero outputs on errors.
+All Rust workspace tests, C fixture replay, and C thread tests passed. The gate is checking no_std and documentation before Go and cross builds.
+No_std tests are passing and the working tree has no whitespace errors. Waiting for the remaining gate checks.
