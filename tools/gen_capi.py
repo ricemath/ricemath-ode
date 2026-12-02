@@ -6,6 +6,7 @@ exit code is 1 when the committed header differs from the generated one.
 
 import re
 import sys
+from operator import itemgetter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -138,7 +139,7 @@ def exports(src: str) -> list[tuple[str, str]]:
             message = f"{m[1]} has no last argument detail: {m[0][:60]}"
             raise GenError(message)
         found.append((m.start(), m[1], m[2], "", ret))
-    found.sort(key=lambda x: x[0])
+    found.sort(key=itemgetter(0))
     result = []
     for _, name, args, suffix, ret in found:
         base = name.removeprefix("rm_ode_").removesuffix("_f32")
