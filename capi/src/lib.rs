@@ -1,5 +1,4 @@
-//! Thin C layer over `ricemath-ode`, with no formulas of its own.
-//! Status is zero, kind + 256 * (argument position + 1), or kind alone; no error record.
+//! Thin C layer over `ricemath-ode`: no formulas. Status is zero, kind + 256 * (argument position + 1), or kind alone; no error record.
 //! Callers own every aligned slice; writable outputs must not overlap borrowed inputs.
 //! Null is rejected even for empty slices. No state or allocation; `no_std` without `std`.
 #![cfg_attr(not(feature = "std"), no_std)]
@@ -89,8 +88,7 @@ options_conversion!(rtol, atol, first_step, max_step, max_steps);
 /// Copies core solver counters.
 #[must_use] #[rustfmt::skip]
 pub fn stats_to(s: &Stats) -> RmOdeStats {
-    RmOdeStats { steps: s.steps, accepted: s.accepted, rejected: s.rejected,
-        evaluations: s.evaluations, jacobians: s.jacobians }
+    RmOdeStats { steps: s.steps, accepted: s.accepted, rejected: s.rejected, evaluations: s.evaluations, jacobians: s.jacobians }
 }
 #[rustfmt::skip]
 macro_rules! with_method {
@@ -121,8 +119,7 @@ fn run(f: impl FnOnce() -> i32) -> i32 {
 macro_rules! nulls {
     ($($pointer:expr => $position:expr),+ $(,)?) => { $(if $pointer.is_null() { return RM_ODE_NULL_POINTER + 256 * ($position + 1); })+ };
 }
-// Private boundary helpers: exports establish non-null pointers and the caller
-// guarantees alignment, lifetime, length and exclusive access for writable memory.
+// Boundary helpers require checked non-null pointers and caller-guaranteed alignment, lifetime, length and exclusive writable access.
 fn read<T: Copy>(pointer: *const T) -> T {
     // SAFETY: used only after export null checks, with caller-guaranteed readable storage.
     unsafe { pointer.read() }
