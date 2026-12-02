@@ -41,41 +41,21 @@ func list[T ode.Float](s string) []T {
 }
 
 func optionProblem[T ode.Float](name string) []T {
-	switch name {
-	case "decay", "gaussian":
-		return []T{1}
-	case "oscillator":
-		return []T{1, 0}
-	case "logistic":
-		return []T{T(0.1)}
-	case "kepler":
-		return []T{0.5, 0, 0, T(math.Sqrt(3))}
-	case "stiff_linear":
-		return []T{2, 0}
-	default:
-		return []T{0}
-	}
+	y := map[string][]T{"decay": {1}, "gaussian": {1}, "oscillator": {1, 0}, "logistic": {T(0.1)}, "kepler": {0.5, 0, 0, T(math.Sqrt(3))}, "stiff_linear": {2, 0}, "prothero_robinson": {0}}[name]
+	return y
 }
 
 func optionRHS[T ode.Float](name string, time T, y, dy []T) {
-	switch name {
-	case "decay":
-		dy[0] = -y[0]
-	case "oscillator":
-		dy[0], dy[1] = y[1], -y[0]
-	case "logistic":
-		dy[0] = y[0] * (1 - y[0])
-	case "gaussian":
-		dy[0] = -(2 * time) * y[0]
-	case "kepler":
-		r2 := T(y[0]*y[0]) + T(y[1]*y[1])
-		r3 := r2 * T(math.Sqrt(float64(r2)))
-		dy[0], dy[1], dy[2], dy[3] = y[2], y[3], -y[0]/r3, -y[1]/r3
-	case "stiff_linear":
-		dy[0], dy[1] = T(-501*y[0])+T(500*y[1]), T(500*y[0])+T(-501*y[1])
-	case "prothero_robinson":
-		dy[0] = T(-10000*(y[0]-T(math.Sin(float64(time))))) + T(math.Cos(float64(time)))
-	}
+	map[string]func(){
+		"decay": func() { dy[0] = -y[0] }, "oscillator": func() { dy[0], dy[1] = y[1], -y[0] }, "logistic": func() { dy[0] = y[0] * (1 - y[0]) }, "gaussian": func() { dy[0] = -(2 * time) * y[0] },
+		"kepler": func() {
+			r2 := T(y[0]*y[0]) + T(y[1]*y[1])
+			r3 := r2 * T(math.Sqrt(float64(r2)))
+			dy[0], dy[1], dy[2], dy[3] = y[2], y[3], -y[0]/r3, -y[1]/r3
+		},
+		"stiff_linear":      func() { dy[0], dy[1] = T(-501*y[0])+T(500*y[1]), T(500*y[0])+T(-501*y[1]) },
+		"prothero_robinson": func() { dy[0] = T(-10000*(y[0]-T(math.Sin(float64(time))))) + T(math.Cos(float64(time))) },
+	}[name]()
 }
 
 func rosenJac[T ode.Float](p string, time T, y, a, b []T) {
@@ -151,49 +131,11 @@ func drivers[T ode.Float](c row, native bool, t0, t1 T) ([]T, error) {
 	f := func(t T, y, d []T) { optionRHS(c["problem"], t, y, d) }
 	jac := func(t T, y, a, b []T) { rosenJac(c["problem"], t, y, a, b) }
 	o := ode.Options[T]{Rtol: T(c.num("rtol")), Atol: T(c.num("atol")), MaxStep: T(math.Inf(1)), MaxSteps: 100000}
-	if fName == "initial_step" {
-		f0 := make([]T, n)
-		f(t0, y, f0)
-		size, q := 2*n, uint32(2)
-		if c["variant"] == "short_work" {
-			size--
-		} else {
-			q = uint32(c.num("variant"))
-		}
-		h, e := start(f, t0, t1, y, f0, q, &o, make([]T, size))
-		return []T{h}, e
-	}
-	if fName == "rosenbrock23" || fName == "rosenbrock23_step" {
-		nw, np := ode.Rosenbrock23WorkLen(n), n
-		if c["variant"] == "short_work" {
-			nw--
-		}
-		if c["variant"] == "short_pivots" {
-			np--
-		}
-		w, p := make([]T, nw), make([]int, np)
-		if fName == "rosenbrock23_step" {
-			out := make([]T, 2*n)
-			e := rs(f, jac, t0, t1-t0, y, out, w, p)
-			if c["variant"] == "err" {
-				out = out[n:]
-			}
-			return out, e
-		}
-		if c["extra"] != "-" {
-			o.MaxSteps = uint32(c.num("extra"))
-		}
-		_, e := rosen(f, jac, t0, t1, y, &o, w, p)
-		return y, e
+	if fName == "initial_step" || fName == "rosenbrock23" || fName == "rosenbrock23_step" {
+		return stiff(c, t0, t1, y, &o, f, jac, start, rs, rosen)
 	}
 	tab := tableau[T](c["method"])
-	size := ode.WorkLen(tab.Stages(), n)
-	if fName == "solve_event" {
-		size += n
-	}
-	if c["variant"] == "short_work" {
-		size--
-	}
+	size := ode.WorkLen(tab.Stages(), n) + map[string]int{"solve_event": n}[fName] - map[string]int{"short_work": 1}[c["variant"]]
 	w := make([]T, size)
 	switch fName {
 	case "step":
@@ -212,10 +154,7 @@ func drivers[T ode.Float](c row, native bool, t0, t1 T) ([]T, error) {
 		if c["error"] == "-" {
 			times = []T{T(c.num("extra")), t1}
 		}
-		size = n * len(times)
-		if c["variant"] == "short_y_out" {
-			size--
-		}
+		size = n*len(times) - map[string]int{"short_y_out": 1}[c["variant"]]
 		out := make([]T, size)
 		_, e := dense(&tab, f, t0, y, times, out, &o, w)
 		if e != nil {
@@ -252,6 +191,36 @@ func drivers[T ode.Float](c row, native bool, t0, t1 T) ([]T, error) {
 		}
 		return y, e
 	}
+}
+
+func stiff[T ode.Float](c row, t0, t1 T, y []T, o *ode.Options[T], f func(T, []T, []T), jac func(T, []T, []T, []T), start func(func(T, []T, []T), T, T, []T, []T, uint32, *ode.Options[T], []T) (T, error), rs func(func(T, []T, []T), func(T, []T, []T, []T), T, T, []T, []T, []T, []int) error, rosen func(func(T, []T, []T), func(T, []T, []T, []T), T, T, []T, *ode.Options[T], []T, []int) (ode.Stats, error)) ([]T, error) {
+	fName, n := c["function"], len(y)
+	if fName == "initial_step" {
+		f0 := make([]T, n)
+		f(t0, y, f0)
+		size, q := 2*n-map[string]int{"short_work": 1}[c["variant"]], uint32(2)
+		if c["variant"] != "short_work" {
+			q = uint32(c.num("variant"))
+		}
+		h, e := start(f, t0, t1, y, f0, q, o, make([]T, size))
+		return []T{h}, e
+	}
+	if fName == "rosenbrock23" || fName == "rosenbrock23_step" {
+		nw, np := ode.Rosenbrock23WorkLen(n)-map[string]int{"short_work": 1}[c["variant"]], n-map[string]int{"short_pivots": 1}[c["variant"]]
+		w, p := make([]T, nw), make([]int, np)
+		if fName == "rosenbrock23_step" {
+			out := make([]T, 2*n)
+			e := rs(f, jac, t0, t1-t0, y, out, w, p)
+			out = out[n*map[string]int{"err": 1}[c["variant"]]:]
+			return out, e
+		}
+		if c["extra"] != "-" {
+			o.MaxSteps = uint32(c.num("extra"))
+		}
+		_, e := rosen(f, jac, t0, t1, y, o, w, p)
+		return y, e
+	}
+	panic("missing stiff function")
 }
 
 func sameError(a, b error) bool {
