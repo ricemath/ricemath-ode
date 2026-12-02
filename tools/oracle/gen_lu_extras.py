@@ -1,12 +1,12 @@
 """Generate determinant and transpose-solve data; run with --date YYYY-MM-DD."""
 import argparse
+import importlib
 import pathlib
 import platform
 
-import mpmath as mp
 import numpy as np
-import scipy
-from scipy import linalg
+
+mp, scipy, linalg = map(importlib.import_module, ("mpmath", "scipy", "scipy.linalg"))
 
 
 def cases() -> list:
@@ -77,12 +77,12 @@ def rows(case: tuple, dtype: type) -> list[str]:
     return out
 
 
+@mp.workdps(70)
 def main() -> None:
     """Write both precision files with version, date, and bound metadata."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--date", required=True)
     date = parser.parse_args().date
-    mp.mp.dps = 70
     for suffix, dtype in (("", np.float64), ("_f32", np.float32)):
         lines = [f"# generator: tools/oracle/gen_lu_extras.py 1.0; date {date}; 70 digits",
                  (f"# Python {platform.python_version()}; mpmath {mp.__version__}; "
