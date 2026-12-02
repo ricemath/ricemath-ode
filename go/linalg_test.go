@@ -113,7 +113,8 @@ func luData[T Float](t *testing.T, name string, rows, errors int) {
 		for i, key := range table.Columns {
 			c[key] = row[i]
 		}
-		c["unit"], c["x"], c["steps"] = "eps", "-", "-"
+		c["unit"], c["steps"] = "eps", "-"
+        if name != "lu_rcond" { c["x"] = "-" }
 		n := luInt(t, c["n"])
 		a := luNumbers[T](t, c["A"])
 		p := make([]int, n)
@@ -172,7 +173,6 @@ func luValueRow[T Float](t *testing.T, c replayCase, original []T, p []int) T {
 			luOK(t, BandLuSolve(ab, n, kl, ku, p, b))
 			luResidual(t, original, b, luNumbers[T](t, c["b"]), false)
 			got = b[i]
-			luOK(t, LuFactor(aCopy(original), n, p))
 			a = slices.Clone(original)
 			luOK(t, LuFactor(a, n, p))
 			y := luNumbers[T](t, c["b"])
@@ -186,14 +186,13 @@ func luValueRow[T Float](t *testing.T, c replayCase, original []T, p []int) T {
 	}
 }
 
-func aCopy[T Float](a []T) []T { return slices.Clone(a) }
 
 func luConditionRow[T Float](t *testing.T, c replayCase, a []T, p []int) T {
 	t.Helper()
 	n := luInt(t, c["n"])
 	work := make([]T, 2*n)
 	norm := T(c.num("anorm"))
-	if c["x"] == "-" { // The caller replaces x for uniform replay; identify errors by o.
+	if c["x"] == "-" {
 		if c["o"] == "work" {
 			work = nil
 		}
@@ -213,10 +212,13 @@ func luConditionRow[T Float](t *testing.T, c replayCase, a []T, p []int) T {
 	if abs(measured-norm) > 8*epsilon[T]()*norm {
 		t.Fatal("matrix norm")
 	}
-	luOK(t, LuFactor(a, n, p))
+	if slices.ContainsFunc(a, func(v T) bool { return math.Trunc(float64(v)) != float64(v) }) == false && measured != norm { t.Fatal("integer matrix norm") }
+ luOK(t, LuFactor(a, n, p))
 	got, err := LuRcond1(a, n, p, measured, work)
 	luOK(t, err)
-	if strings.HasPrefix(c["case"], "identity") && got != 1 {
+	if float64(got)+c.num("k")*float64(epsilon[T]())*c.num("scale") < c.num("x") { t.Fatal("reciprocal bound") }
+ c["x"] = "-"
+ if strings.HasPrefix(c["case"], "identity") && got != 1 {
 		t.Fatal(got)
 	}
 	return got
