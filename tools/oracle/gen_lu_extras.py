@@ -81,7 +81,8 @@ def rows(case: tuple, dtype: type) -> list[str]:
         worst = max(abs(float(got) - o) / (float(np.finfo(dtype).eps) * scale),
                     abs(float(cross) - o) / (float(np.finfo(np.float64).eps) * scale))
         k = 2 ** int(mp.ceil(mp.log(max(16, 4 * worst), 2)))
-        out.append("\t".join([function, "-", *head, str(i), repr(float(o)), str(k), repr(float(scale))]))
+        out.append("\t".join([function, "-", *head, str(i),
+                              repr(float(o)), str(k), repr(float(scale))]))
     return out
 
 
@@ -92,8 +93,9 @@ def main() -> None:
     date = parser.parse_args().date
     mp.mp.dps = 70
     for suffix, dtype in (("", np.float64), ("_f32", np.float32)):
-        lines = [f"# generator: tools/oracle/gen_lu_extras.py 1.0; date {date}; precision 70 digits",
-                 f"# Python {platform.python_version()}; mpmath {mp.__version__}; numpy {np.__version__}; scipy {scipy.__version__}",
+        lines = [f"# generator: tools/oracle/gen_lu_extras.py 1.0; date {date}; precision 70",
+                 (f"# Python {platform.python_version()}; mpmath {mp.__version__}; "
+                  f"numpy {np.__version__}; scipy {scipy.__version__}"),
                  "# O: mpmath det and transpose solve; X: numpy det and scipy lu_solve(trans=1)",
                  "# bound: k eps scale; k power of two >= max(16, 4 mirror/X error units)",
                  "# scale: |det| for determinants; |A^-T| (|A^T| |x| + |b|) for solves",
@@ -104,7 +106,8 @@ def main() -> None:
             lines.append("\t".join(["lu_solve_transpose", "-", "zero", str(n), "0", "0",
                                     ",".join(["0"] * (n * n)), ",".join(["1"] * n),
                                     "0", "SingularMatrix", "-", "-"]))
-        path = pathlib.Path(__file__).resolve().parents[2] / "tests" / "data" / f"lu_extras{suffix}.tsv"
+        data = pathlib.Path(__file__).resolve().parents[2] / "tests" / "data"
+        path = data / f"lu_extras{suffix}.tsv"
         path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 

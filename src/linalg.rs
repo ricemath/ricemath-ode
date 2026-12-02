@@ -433,7 +433,8 @@ fn dense_factors<'a, T: Float>(
 }
 
 /// Returns the determinant from [`lu_factor`], multiplying U's diagonal and swap signs.
-/// Only the first `n * n` factors and `n` swaps are used; overflow follows scalar arithmetic.
+/// # Usage
+/// Pass factors and swaps from a successful factorization; overflow follows scalar arithmetic.
 ///
 /// # Errors
 /// Returns [`Error::InvalidInput`] for invalid dimensions, short storage, or pivots outside `0..n`.
@@ -445,17 +446,19 @@ fn dense_factors<'a, T: Float>(
 /// [`band_lu_det`], [`lu_solve_transpose`].
 pub fn lu_det<T: Float>(a: &[T], n: usize, pivots: &[usize]) -> Result<T, Error<T>> {
     let a = dense_factors(a, n, pivots)?;
-    Ok(a.chunks_exact(n)
-        .zip(pivots)
-        .enumerate()
-        .fold(T::ONE, |d, (i, (row, p))| {
-            let d = d * row.get(i).copied().unwrap_or(T::ZERO);
-            if *p == i { d } else { -d }
-        }))
+    let mut det = T::ONE;
+    for (i, (row, p)) in a.chunks_exact(n).zip(pivots).enumerate() {
+        det = det * row.get(i).copied().unwrap_or(T::ZERO);
+        if *p != i {
+            det = -det;
+        }
+    }
+    Ok(det)
 }
 
 /// Solves `A^T x = b` from [`lu_factor`]: U transpose, L transpose, then reversed swaps.
-/// Only the first `n` entries of `b` are replaced. The factors are read without modification.
+/// # Usage
+/// Pass factors and swaps from a successful factorization; only the first `n` entries of `b` change.
 ///
 /// # Errors
 /// Returns [`Error::InvalidInput`] for invalid dimensions, short factors, invalid pivots,
@@ -505,7 +508,8 @@ pub fn lu_solve_transpose<T: Float>(
 }
 
 /// Returns the determinant from [`band_lu_factor`] using U's diagonal and the swap signs.
-/// Storage and bandwidths are those of [`band_len`]; trailing entries are ignored.
+/// # Usage
+/// Pass factors from a successful band factorization with the same bandwidths; trailing entries are ignored.
 ///
 /// # Errors
 /// Returns [`Error::InvalidInput`] for zero `n`, short or overflowing band storage,
@@ -533,14 +537,13 @@ pub fn band_lu_det<T: Float>(
     {
         return Err(invalid("pivots", "each pivot must be in its column band"));
     }
-    Ok(ab
-        .split_at(size)
-        .0
-        .chunks_exact(width)
-        .zip(pivots)
-        .enumerate()
-        .fold(T::ONE, |d, (i, (column, p))| {
-            let d = d * column.get(kl + ku).copied().unwrap_or(T::ZERO);
-            if *p == i { d } else { -d }
-        }))
+    let ab = ab.split_at(size).0;
+    let mut det = T::ONE;
+    for (i, (column, p)) in ab.chunks_exact(width).zip(pivots).enumerate() {
+        det = det * column.get(kl + ku).copied().unwrap_or(T::ZERO);
+        if *p != i {
+            det = -det;
+        }
+    }
+    Ok(det)
 }
