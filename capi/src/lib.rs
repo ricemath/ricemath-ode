@@ -610,4 +610,111 @@ mod tests {
         for thread in threads { thread.join().unwrap(); }
     }
 
+    macro_rules! solver_tests {
+        ($module:ident, $t:ty, $factor:ident, $linear:ident, $step:ident, $initial:ident, $solve:ident, $observe:ident, $fixed:ident) => {
+            mod $module {
+                use super::*;
+                fn decay_core(_: $t, y: &[$t], dy: &mut [$t]) { dy[0] = -y[0]; }
+                fn oscillator_core(_: $t, y: &[$t], dy: &mut [$t]) { dy[0] = y[1]; dy[1] = -y[0]; }
+                unsafe extern "C" fn decay(_: $t, y: *const $t, dy: *mut $t, n: usize, _: *mut c_void) {
+                    decay_core(0.0, slice(y, n), slice_mut(dy, n));
+                }
+                unsafe extern "C" fn oscillator(_: $t, y: *const $t, dy: *mut $t, n: usize, ctx: *mut c_void) {
+                    oscillator_core(0.0, slice(y, n), slice_mut(dy, n));
+                    if !ctx.is_null() { slice_mut(ctx.cast::<u32>(), 2)[0] += 1; }
+                }
+                unsafe extern "C" fn observe(step: *const RmOdeAccepted<$t>, ctx: *mut c_void) -> i32 {
+                    let step = read(step); assert_eq!(step.n, 2); assert!(step.t1 > step.t0);
+                    let counts = slice_mut(ctx.cast::<u32>(), 2); counts[1] += 1; 0
+                }
+                unsafe extern "C" fn stop(step: *const RmOdeAccepted<$t>, ctx: *mut c_void) -> i32 {
+                    // SAFETY: the solver supplies a live step and the test supplies two counters.
+                    unsafe { observe(step, ctx) }; 1
+                }
+                fn bits(a: &[$t], b: &[$t]) {
+                    assert_eq!(a.len(), b.len());
+                    for (a, b) in a.iter().zip(b) { assert_eq!(a.to_bits(), b.to_bits()); }
+                }
+                #[test]
+                fn solvers_match_core() {
+                    let mut options = Options::<$t>::default(); options.rtol = 1e-6; options.atol = 1e-9;
+                    let c_options = options_to(&options);
+                    for method in 0..5 {
+                        let (mut y, mut expected) = ([1.0, 0.0], [1.0, 0.0]);
+                        let (mut work, mut core_work) = ([0.0; 18], [0.0; 18]); let mut out = RmOdeStats::default();
+                        let mut counts = [0_u32; 2]; let ctx = counts.as_mut_ptr().cast();
+                        let core = with_method!(method, |tableau| ricemath_ode::fixed::solve_fixed(tableau, oscillator_core, 0.0, 10.0, 10, &mut expected, &mut core_work)).unwrap();
+                        call!($fixed(method, Some(oscillator), ctx, 0.0, 10.0, 10, y.as_mut_ptr(), 2, work.as_mut_ptr(), 18, &raw mut out), 0);
+                        bits(&y, &expected); assert_eq!(out, stats_to(&core)); assert_eq!(counts[0], out.evaluations);
+                        if method == 4 { continue; }
+                        for mode in 0..3 {
+                            y = [1.0, 0.0]; expected = y; counts = [0; 2];
+                            let mut accepted = 0;
+                            let core = with_method!(method, |tableau| ricemath_ode::solve::solve_with(tableau, oscillator_core, 0.0, 10.0, &mut expected, &options, &mut core_work, |_: &Accepted<'_, $t>| { accepted += 1; mode == 2 })).unwrap();
+                            if mode == 0 {
+                                call!($solve(method, Some(oscillator), ctx, 0.0, 10.0, y.as_mut_ptr(), 2, &raw const c_options, work.as_mut_ptr(), 18, &raw mut out), 0);
+                            } else {
+                                let observer: RmOdeObserver<$t> = Some(if mode == 2 { stop } else { observe });
+                                call!($observe(method, Some(oscillator), observer, ctx, 0.0, 10.0, y.as_mut_ptr(), 2, &raw const c_options, work.as_mut_ptr(), 18, &raw mut out), 0);
+                                assert_eq!(counts[1], accepted); if mode == 2 { assert_eq!(accepted, 1); }
+                            }
+                            bits(&y, &expected); assert_eq!(out, stats_to(&core)); assert_eq!(counts[0], out.evaluations);
+                        }
+                    }
+                }
+                #[test]
+                fn step_initial_and_lu() {
+                    let (mut k, mut core_k) = ([-1.0, 0.0, 0.0, 0.0], [-1.0, 0.0, 0.0, 0.0]);
+                    let (mut y, mut err, mut cy, mut ce) = ([0.0], [0.0], [0.0], [0.0]);
+                    ricemath_ode::step::step(&BS23, &mut decay_core, 0.0, 0.1, &[1.0], &mut core_k, &mut cy, &mut ce).unwrap();
+                    call!($step(0, Some(decay), ptr::null_mut(), 0.0, 0.1, [1.0].as_ptr(), 1, k.as_mut_ptr(), 4, y.as_mut_ptr(), err.as_mut_ptr()), 0);
+                    bits(&k, &core_k); bits(&y, &cy); bits(&err, &ce);
+                    let options = Options::<$t>::default(); let c_options = options_to(&options); let mut work = [0.0; 2]; let mut out = 91.0;
+                    let expected = ricemath_ode::control::initial_step(&mut decay_core, 0.0, 5.0, &[1.0], &[-1.0], 4, &options, &mut work).unwrap();
+                    call!($initial(Some(decay), ptr::null_mut(), 0.0, 5.0, [1.0].as_ptr(), [-1.0].as_ptr(), 1, 4, &raw const c_options, work.as_mut_ptr(), 2, &raw mut out), 0);
+                    bits(&[out], &[expected]);
+                    let (mut a, mut ca, mut pivots, mut cp) = ([0.0, 1.0, 2.0, 3.0], [0.0, 1.0, 2.0, 3.0], [0; 2], [0; 2]);
+                    ricemath_ode::linalg::lu_factor(&mut ca, 2, &mut cp).unwrap();
+                    call!($factor(a.as_mut_ptr(), 4, 2, pivots.as_mut_ptr(), 2), 0); bits(&a, &ca); assert_eq!(pivots, cp);
+                    let (mut b, mut cb) = ([1.0, 5.0], [1.0, 5.0]); ricemath_ode::linalg::lu_solve(&ca, 2, &cp, &mut cb).unwrap();
+                    call!($linear(a.as_ptr(), 4, 2, pivots.as_ptr(), 2, b.as_mut_ptr(), 2), 0); bits(&b, &cb);
+                    call!($factor(a.as_mut_ptr(), 4, 0, pivots.as_mut_ptr(), 2), 769);
+                }
+                #[test]
+                fn errors_and_details() {
+                    let mut d = used_detail();
+                    for case in 0..9 {
+                        for detail in [&raw mut d, ptr::null_mut()] {
+                            let mut y = [1.0, 0.0]; let mut work = [0.0; 18]; let mut options = Options::<$t>::default();
+                            if case == 3 { options.rtol = -1.0; } if case == 5 { options.max_steps = 1; }
+                            let core = ricemath_ode::solve::solve(&BS23, oscillator_core, 0.0, 10.0, &mut y, &options, &mut work);
+                            let mut y = [1.0, 0.0]; let options = options_to(&options);
+                            let marker = RmOdeStats { steps: 91, ..RmOdeStats::default() }; let mut out = marker;
+                            let code = invoke!($solve(if case == 0 { 4 } else if case == 8 { 99 } else { 0 }, if case == 6 { None } else { Some(oscillator) }, ptr::null_mut(), 0.0, if case == 1 { <$t>::NAN } else { 10.0 }, y.as_mut_ptr(), if case == 2 { 0 } else { 2 }, &raw const options, work.as_mut_ptr(), if case == 4 { 0 } else { 18 }, if case == 7 { ptr::null_mut() } else { &raw mut out }, detail));
+                            assert_eq!(code, [257, 1281, 1537, 2049, 2305, 3, 518, 2822, 257][case]); assert_eq!(out, marker);
+                            if !detail.is_null() {
+                                if case == 0 { detail_is(&d, 257, "tableau", "has no error estimate"); }
+                                if case == 1 { detail_is(&d, 1281, "t1", "must be finite"); }
+                                if case == 8 { text_is(&d.field, "method"); }
+                                if case == 5 {
+                                    let Error::TooManySteps { t } = core.unwrap_err() else { panic!("wrong core error"); };
+                                    assert_eq!(d, fault_of(&Error::TooManySteps { t }, &[]).detail());
+                                    assert_eq!(d.set, RM_ODE_DETAIL_FOUND_VALUE);
+                                }
+                            }
+                        }
+                    }
+                    for detail in [&raw mut d, ptr::null_mut()] {
+                        let mut a = [1.0, 2.0, 2.0, 4.0]; let mut pivots = [0; 2];
+                        assert_eq!(invoke!($factor(a.as_mut_ptr(), 4, 2, pivots.as_mut_ptr(), 2, detail)), 5);
+                    }
+                    assert_eq!(d, fault_of(&Error::<$t>::SingularMatrix { column: 1 }, &[]).detail());
+                    assert_eq!((d.set, d.index), (RM_ODE_DETAIL_INDEX, 1));
+                }
+            }
+        };
+    }
+    solver_tests!(solvers_f64, f64, rm_ode_lu_factor, rm_ode_lu_solve, rm_ode_step, rm_ode_initial_step, rm_ode_solve, rm_ode_solve_with, rm_ode_solve_fixed);
+    solver_tests!(solvers_f32, f32, rm_ode_lu_factor_f32, rm_ode_lu_solve_f32, rm_ode_step_f32, rm_ode_initial_step_f32, rm_ode_solve_f32, rm_ode_solve_with_f32, rm_ode_solve_fixed_f32);
+
 }
