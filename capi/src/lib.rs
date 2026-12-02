@@ -354,6 +354,31 @@ fn rhs<T>(f: RmOdeRhs<T>, ctx: *mut c_void) -> impl FnMut(T, &[T], &mut [T]) {
         }
     }
 }
+fn event_fn<T: Float>(g: RmOdeEventFn<T>, ctx: *mut c_void) -> impl FnMut(T, &[T]) -> T {
+    move |t, y| {
+        g.map_or(T::ZERO, |g| {
+            // SAFETY: the checked callback borrows the live state only during this call.
+            unsafe { g(t, y.as_ptr(), y.len(), ctx) }
+        })
+    }
+}
+fn jacobian<T>(jac: RmOdeJac<T>, ctx: *mut c_void) -> impl FnMut(T, &[T], &mut [T], &mut [T]) {
+    move |t, y, dfdy, dfdt| {
+        if let Some(jac) = jac {
+            // SAFETY: the checked callback receives live state and disjoint writable Jacobian slices.
+            unsafe {
+                jac(
+                    t,
+                    y.as_ptr(),
+                    dfdy.as_mut_ptr(),
+                    dfdt.as_mut_ptr(),
+                    y.len(),
+                    ctx,
+                );
+            }
+        }
+    }
+}
 fn observer<T: Copy>(
     observe: RmOdeObserver<T>,
     ctx: *mut c_void,
@@ -428,6 +453,31 @@ macro_rules! solver_exports {
 solver_exports!(f64, rm_ode_lu_factor, rm_ode_lu_solve, rm_ode_step, rm_ode_initial_step, rm_ode_solve, rm_ode_solve_with, rm_ode_solve_fixed);
 #[rustfmt::skip]
 solver_exports!(f32, rm_ode_lu_factor_f32, rm_ode_lu_solve_f32, rm_ode_step_f32, rm_ode_initial_step_f32, rm_ode_solve_f32, rm_ode_solve_with_f32, rm_ode_solve_fixed_f32);
+#[rustfmt::skip]
+macro_rules! advanced_exports {
+    ($t:ty, $dense:ident, $event:ident, $step:ident, $solve:ident) => {
+        solver_export!("Samples an adaptive solve at `t_out_len` times; `y_out_len` entries hold states grouped by output time. work needs (stages+2)*n entries.", $dense,
+            (method: i32, f: RmOdeRhs<$t>, ctx: *mut c_void, t0: $t, y: *mut $t, n: usize, t_out: *const $t, t_out_len: usize, y_out: *mut $t, y_out_len: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, out: *mut RmOdeStats),
+            [f.is_none() => 1 => "f", y.is_null() => 4 => "y", t_out.is_null() => 6 => "t_out", y_out.is_null() => 8 => "y_out", options.is_null() => 10 => "options", work.is_null() => 11 => "work", out.is_null() => 13 => "out"], |fault|
+            output(out, || with_method!(method, |tableau| ricemath_ode::dense::solve_dense(tableau, rhs(f, ctx), t0, slice_mut(y, n), slice(t_out, t_out_len), slice_mut(y_out, y_out_len), &options_of(&read(options)), slice_mut(work, work_len))).map(|stats| stats_to(&stats)).map_err(fault)));
+        solver_export!("Locates the first event crossing and writes its time, found flag and counters. Both callbacks receive ctx. work needs (stages+3)*n entries.", $event,
+            (method: i32, f: RmOdeRhs<$t>, g: RmOdeEventFn<$t>, ctx: *mut c_void, t0: $t, t1: $t, y: *mut $t, n: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, out: *mut RmOdeEvent<$t>),
+            [f.is_none() => 1 => "f", g.is_none() => 2 => "g", y.is_null() => 6 => "y", options.is_null() => 8 => "options", work.is_null() => 9 => "work", out.is_null() => 11 => "out"], |fault|
+            output(out, || with_method!(method, |tableau| ricemath_ode::event::solve_event(tableau, rhs(f, ctx), event_fn(g, ctx), t0, t1, slice_mut(y, n), &options_of(&read(options)), slice_mut(work, work_len))).map(|event| RmOdeEvent { t: event.t, found: i32::from(event.found), stats: stats_to(&event.stats) }).map_err(fault)));
+        solver_export!("Takes one Rosenbrock step; out holds `out_len` entries (new state then error, each n). work needs n*n+9*n entries, pivots needs n. Both callbacks receive ctx.", $step,
+            (f: RmOdeRhs<$t>, jac: RmOdeJac<$t>, ctx: *mut c_void, t: $t, h: $t, y: *const $t, n: usize, out: *mut $t, out_len: usize, work: *mut $t, work_len: usize, pivots: *mut usize, pivots_len: usize),
+            [f.is_none() => 0 => "f", jac.is_none() => 1 => "jac", y.is_null() => 5 => "y", out.is_null() => 7 => "out", work.is_null() => 9 => "work", pivots.is_null() => 11 => "pivots"], |fault|
+            ricemath_ode::rosenbrock23::rosenbrock23_step(&mut rhs(f, ctx), &mut jacobian(jac, ctx), t, h, slice(y, n), slice_mut(out, out_len), slice_mut(work, work_len), slice_mut(pivots, pivots_len)).map_err(fault));
+        solver_export!("Integrates with Rosenbrock and writes counters; y is updated in place. work needs n*n+9*n entries, pivots needs n. Both callbacks receive ctx; a zero pivot returns 5.", $solve,
+            (f: RmOdeRhs<$t>, jac: RmOdeJac<$t>, ctx: *mut c_void, t0: $t, t1: $t, y: *mut $t, n: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, pivots: *mut usize, pivots_len: usize, out: *mut RmOdeStats),
+            [f.is_none() => 0 => "f", jac.is_none() => 1 => "jac", y.is_null() => 5 => "y", options.is_null() => 7 => "options", work.is_null() => 8 => "work", pivots.is_null() => 10 => "pivots", out.is_null() => 12 => "out"], |fault|
+            output(out, || ricemath_ode::rosenbrock23::rosenbrock23(rhs(f, ctx), jacobian(jac, ctx), t0, t1, slice_mut(y, n), &options_of(&read(options)), slice_mut(work, work_len), slice_mut(pivots, pivots_len)).map(|stats| stats_to(&stats)).map_err(fault)));
+    };
+}
+#[rustfmt::skip]
+advanced_exports!(f64, rm_ode_solve_dense, rm_ode_solve_event, rm_ode_rosenbrock23_step, rm_ode_rosenbrock23);
+#[rustfmt::skip]
+advanced_exports!(f32, rm_ode_solve_dense_f32, rm_ode_solve_event_f32, rm_ode_rosenbrock23_step_f32, rm_ode_rosenbrock23_f32);
 /// Extracts the low-byte error kind.
 #[must_use]
 #[unsafe(no_mangle)]
