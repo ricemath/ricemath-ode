@@ -211,6 +211,10 @@ func integralRun[T Float](t *testing.T, c replayCase) {
 		return
 	}
 	part3Check(t, e == nil, c, e)
+	checkIntegralValues(t, c, z, &o, s)
+}
+
+func checkIntegralValues[T Float](t *testing.T, c replayCase, z []T, o *Options[T], s Stats) {
 	values := func(key string) []float64 {
 		v, err := fixture.Floats(c[key], ",")
 		if err != nil {
@@ -224,4 +228,24 @@ func integralRun[T Float](t *testing.T, c replayCase) {
 		part3Check(t, math.Abs(float64(v)-oracle[i]) <= bound && math.Abs(float64(v)-x[i]) <= bound+math.Abs(x[i]-oracle[i]), c, v, bound)
 	}
 	part3Check(t, math.Abs(float64(s.Steps)-c.num("steps")) <= math.Max(3, math.Floor(c.num("steps")/5)), c, s)
+}
+
+// Given cubic solutions, when integrated forward, backward or at zero duration, then integrals and counters agree.
+func TestSolveIntegralCubicAndStats(t *testing.T) {
+	tab := testTableau[float64]("bs23")
+	o := Options[float64]{Rtol: 1e-3, Atol: 1e-6, MaxStep: math.Inf(1), MaxSteps: 100000}
+	for _, end := range []float64{0.5, 2, -1, 0} {
+		y, z, integral := []float64{0}, []float64{0}, []float64{99, 17}
+		var calls uint32
+		f := func(time float64, _, dy []float64) { calls++; dy[0] = 3 * time * time }
+		w := make([]float64, WorkLen(4, 1))
+		s, e := SolveIntegral(&tab, f, 0, end, y, integral, &o, w)
+		part3Check(t, e == nil && calls == s.Evaluations && integral[1] == 17, s, e, integral)
+		direct, err := Solve(&tab, f, 0, end, z, &o, w)
+		exact := end * end * end * end / 4
+		part3Check(t, err == nil && s == direct && y[0] == z[0] && math.Abs(integral[0]-exact) < 1e-12, s, direct, integral)
+	}
+	integral := []float64{99}
+	s, e := SolveIntegral(&tab, func(_ float64, _, _ []float64) { t.Fatal("zero duration RHS") }, 1, 1, []float64{1}, integral, &Options[float64]{}, nil)
+	part3Check(t, e == nil && s == (Stats{}) && integral[0] == 0, s, e, integral)
 }

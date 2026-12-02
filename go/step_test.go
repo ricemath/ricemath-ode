@@ -15,7 +15,7 @@ func testTableau[T Float](name string) Tableau[T] {
 	for i := range a {
 		a[i] = tab.a[i][:tab.stages]
 	}
-	return NewTableau[T](name, a, tab.b[:tab.stages], tab.e[:tab.stages], tab.c[:tab.stages], uint32(tab.order), uint32(tab.errorOrder), tab.fsal)
+	return NewTableau[T](name, a, tab.b[:tab.stages], tab.e[:tab.stages], tab.c[:tab.stages], 5, 4, tab.fsal)
 }
 
 // Given generated step rows, when Step runs, then both precisions meet route O bounds.
@@ -62,6 +62,7 @@ func TestStepInputs(t *testing.T) {
 		part3Check(t, errors.As(e, &input) && input.Name == c.name, c.name, e)
 	}
 }
+
 func optionDecay[T Float](_ T, y, dy []T) {
 	for i := range dy {
 		dy[i] = -y[i]

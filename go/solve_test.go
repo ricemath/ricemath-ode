@@ -45,6 +45,19 @@ func solveReplay[T Float](t *testing.T) {
 				part3Check(t, s.Steps == s.Accepted+s.Rejected, s)
 				return replayOutcome[T]{Values: y, Steps: &s.Steps}, e
 			})
+			want := 41
+			if is32[T]() {
+				want = 30
+			}
+			errorRows := 7
+			if function == "solve_with" {
+				want = 9
+				if is32[T]() {
+					want = 6
+				}
+				errorRows = 0
+			}
+			part3Check(t, r.Rows == want && r.ErrorRows == errorRows, r)
 			t.Logf("%s %s f32=%v: %+v", function, method, is32[T](), r)
 		}
 	}
@@ -99,22 +112,26 @@ func TestSolveInputErrorsAndStops(t *testing.T) {
 		}
 		var count uint32
 		s, e := SolveWith(&pair, f, start, end, y, &opts, w, func(a *Accepted[float64]) bool { count++; return kind == "stop" && a.T1 >= 1 })
-		switch kind {
-		case "tableau", "work":
-			var input *InvalidInputError
-			part3Check(t, errors.As(e, &input) && input.Name == kind, e)
-		case "nonfinite":
-			var fault *NonFiniteValueError[float64]
-			part3Check(t, errors.As(e, &fault) && fault.T == start, e)
-		case "tiny":
-			var fault *StepSizeTooSmallError[float64]
-			part3Check(t, errors.As(e, &fault) && fault.T == start, e)
-		case "limit":
-			part3Check(t, errors.Is(e, ErrTooManySteps), e)
-		case "zero":
-			part3Check(t, e == nil && s == (Stats{}) && y[0] == 1, s, e)
-		case "stop":
-			part3Check(t, e == nil && s.Accepted == count && y[0] < math.Exp(-1), s, e)
-		}
+		checkSolveStop(t, kind, start, y[0], count, s, e)
+	}
+}
+
+func checkSolveStop(t *testing.T, kind string, start, value float64, count uint32, s Stats, e error) {
+	switch kind {
+	case "tableau", "work":
+		var input *InvalidInputError
+		part3Check(t, errors.As(e, &input) && input.Name == kind, e)
+	case "nonfinite":
+		var fault *NonFiniteValueError[float64]
+		part3Check(t, errors.As(e, &fault) && fault.T == start, e)
+	case "tiny":
+		var fault *StepSizeTooSmallError[float64]
+		part3Check(t, errors.As(e, &fault) && fault.T == start, e)
+	case "limit":
+		part3Check(t, errors.Is(e, ErrTooManySteps), e)
+	case "zero":
+		part3Check(t, e == nil && s == (Stats{}) && value == 1, s, e)
+	case "stop":
+		part3Check(t, e == nil && s.Accepted == count && value < math.Exp(-1), s, e)
 	}
 }
