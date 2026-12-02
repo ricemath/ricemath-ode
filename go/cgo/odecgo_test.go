@@ -5,6 +5,7 @@ package odecgo
 import (
 	"errors"
 	"math"
+	"reflect"
 	"strconv"
 	"strings"
 	"sync"
@@ -163,7 +164,7 @@ func drivers[T ode.Float](c row, native bool, t0, t1 T) ([]T, error) {
 		return out[:n], e
 	case "solve_event":
 		g := func(_ T, y []T) T {
-			if c["problem"] == "decay" || c["problem"] == "logistic" {
+			if map[string]bool{"decay": true, "logistic": true}[c["problem"]] {
 				return y[0] - T(0.5)
 			}
 			return y[0]
@@ -231,12 +232,7 @@ func sameError(a, b error) bool {
 	if errors.As(a, &x) {
 		return errors.As(b, &y) && x.Name == y.Name
 	}
-	for _, kind := range []error{ode.ErrStepSizeTooSmall, ode.ErrTooManySteps, ode.ErrNonFiniteValue, ode.ErrSingularMatrix} {
-		if errors.Is(a, kind) {
-			return errors.Is(b, kind)
-		}
-	}
-	return false
+	return reflect.TypeOf(a) == reflect.TypeOf(b)
 }
 
 // Given every C-covered fixture row, when both implementations run, then both meet the oracle bound and agree.
@@ -246,16 +242,8 @@ func TestAgreement(t *testing.T) {
 }
 
 func agreement[T ode.Float](t *testing.T, file string, eps float64) {
-	table, e := fixture.Read("../../tests/fixtures/" + file)
-	if e != nil {
-		t.Fatal(e)
-	}
 	equal, count := 0, 0
-	for _, r := range table.Rows {
-		c := row{}
-		for i, key := range table.Columns {
-			c[key] = r[i]
-		}
+	for _, c := range fixtureRows(t, file) {
 		count++
 		a, ea := evaluate[T](c, false)
 		b, eb := evaluate[T](c, true)
@@ -311,39 +299,52 @@ func TestConcurrent(t *testing.T) {
 	wg.Wait()
 }
 
-func firstNorm(b *testing.B) ([]float64, float64, float64) {
-	b.Helper()
-	table, e := fixture.Read("../../tests/fixtures/cases.tsv")
+func fixtureRows(t testing.TB, file string) []row {
+	t.Helper()
+	table, e := fixture.Read("../../tests/fixtures/" + file)
 	if e != nil {
-		b.Fatal(e)
+		t.Fatal(e)
 	}
-	for _, r := range table.Rows {
-		if r[table.Col("function")] == "error_norm" && r[table.Col("error")] == "-" {
-			c := row{}
-			for i, k := range table.Columns {
-				c[k] = r[i]
-			}
-			return list[float64](c["extra"]), c.num("atol"), c.num("rtol")
+	rows := make([]row, len(table.Rows))
+	for i, r := range table.Rows {
+		rows[i] = row{}
+		for j, k := range table.Columns {
+			rows[i][k] = r[j]
 		}
 	}
-	b.Fatal("no norm row")
-	return nil, 0, 0
+	return rows
+}
+
+func firstRow(b *testing.B, function string) row {
+	b.Helper()
+	for _, c := range fixtureRows(b, "cases.tsv") {
+		if c["function"] == function && c["error"] == "-" {
+			return c
+		}
+	}
+	b.Fatal("missing fixture")
+	return nil
 }
 
 func BenchmarkRosenbrock23WorkLenGo(b *testing.B) {
+	n := len(optionProblem[float64](firstRow(b, "rosenbrock23")["problem"]))
+	b.ResetTimer()
 	for b.Loop() {
-		ode.Rosenbrock23WorkLen(1)
+		ode.Rosenbrock23WorkLen(n)
 	}
 }
 
 func BenchmarkRosenbrock23WorkLenCgo(b *testing.B) {
+	n := len(optionProblem[float64](firstRow(b, "rosenbrock23")["problem"]))
+	b.ResetTimer()
 	for b.Loop() {
-		Rosenbrock23WorkLen(1)
+		Rosenbrock23WorkLen(n)
 	}
 }
 
 func BenchmarkErrorNormGo(b *testing.B) {
-	v, a, r := firstNorm(b)
+	c := firstRow(b, "error_norm")
+	v, a, r := list[float64](c["extra"]), c.num("atol"), c.num("rtol")
 	b.ResetTimer()
 	for b.Loop() {
 		ode.ErrorNorm(v[:2], v[2:4], v[4:], a, r)
@@ -351,7 +352,8 @@ func BenchmarkErrorNormGo(b *testing.B) {
 }
 
 func BenchmarkErrorNormCgo(b *testing.B) {
-	v, a, r := firstNorm(b)
+	c := firstRow(b, "error_norm")
+	v, a, r := list[float64](c["extra"]), c.num("atol"), c.num("rtol")
 	b.ResetTimer()
 	for b.Loop() {
 		ErrorNorm(v[:2], v[2:4], v[4:], a, r)
