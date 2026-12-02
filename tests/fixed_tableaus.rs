@@ -26,19 +26,11 @@ fn run<T: Float, const S: usize>(tab: &Tableau<S>, problem: &str, steps: u32) ->
     };
     let mut work = vec![T::ZERO; work_len(S, y.len())];
     let mut calls = 0;
-    let stats = solve_fixed(
-        tab,
-        |_, y, dy| {
-            calls += 1;
-            rhs(problem, y, dy);
-        },
-        T::ZERO,
-        T::ONE,
-        steps,
-        &mut y,
-        &mut work,
-    )
-    .unwrap();
+    let f = |_, y: &[T], dy: &mut [T]| {
+        calls += 1;
+        rhs(problem, y, dy);
+    };
+    let stats = solve_fixed(tab, f, T::ZERO, T::ONE, steps, &mut y, &mut work).unwrap();
     assert_eq!(
         (stats.steps, stats.accepted, stats.rejected, stats.jacobians),
         (steps, steps, 0, 0)

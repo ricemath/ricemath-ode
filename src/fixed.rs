@@ -1,4 +1,6 @@
 //! Fixed-step explicit Runge-Kutta tableaus and a solve with any tableau.
+//! The tableaus below have zero error weights: use [`step`] or [`solve_fixed`].
+//! The adaptive driver rejects them because they have no error estimate.
 
 use crate::error::{Error, check_finite, check_len, check_state, invalid};
 use crate::float::Float;
@@ -49,14 +51,9 @@ pub const RK4: Tableau<4> = Tableau {
 
 /// The 1-stage Euler tableau, with solution of order 1.
 ///
-/// Use with [`step`] or [`solve_fixed`], supplying their required work slices.
-/// It has no error estimate; the adaptive driver rejects it as `"tableau"`.
-///
 /// ```text
-/// c = 0.0
+/// c = 0.0; b = 1.0
 /// A = 0.0
-/// b = 1.0
-/// e = 0 (all 1 stages)
 /// ```
 pub const EULER: Tableau<1> = Tableau {
     name: "euler",
@@ -71,14 +68,9 @@ pub const EULER: Tableau<1> = Tableau {
 
 /// The 2-stage explicit midpoint tableau, with solution of order 2.
 ///
-/// Use with [`step`] or [`solve_fixed`], supplying their required work slices.
-/// It has no error estimate; the adaptive driver rejects it as `"tableau"`.
-///
 /// ```text
-/// c = 0.0, 1.0 / 2.0
+/// c = 0.0, 1.0 / 2.0; b = 0.0, 1.0
 /// A = 0.0, 0.0; 1.0 / 2.0, 0.0
-/// b = 0.0, 1.0
-/// e = 0 (all 2 stages)
 /// ```
 pub const MIDPOINT: Tableau<2> = Tableau {
     name: "midpoint",
@@ -93,14 +85,9 @@ pub const MIDPOINT: Tableau<2> = Tableau {
 
 /// The 2-stage Heun tableau, with solution of order 2.
 ///
-/// Use with [`step`] or [`solve_fixed`], supplying their required work slices.
-/// It has no error estimate; the adaptive driver rejects it as `"tableau"`.
-///
 /// ```text
-/// c = 0.0, 1.0
+/// c = 0.0, 1.0; b = 1.0 / 2.0, 1.0 / 2.0
 /// A = 0.0, 0.0; 1.0, 0.0
-/// b = 1.0 / 2.0, 1.0 / 2.0
-/// e = 0 (all 2 stages)
 /// ```
 pub const HEUN: Tableau<2> = Tableau {
     name: "heun",
@@ -115,14 +102,9 @@ pub const HEUN: Tableau<2> = Tableau {
 
 /// The 2-stage Ralston tableau, with solution of order 2.
 ///
-/// Use with [`step`] or [`solve_fixed`], supplying their required work slices.
-/// It has no error estimate; the adaptive driver rejects it as `"tableau"`.
-///
 /// ```text
-/// c = 0.0, 2.0 / 3.0
+/// c = 0.0, 2.0 / 3.0; b = 1.0 / 4.0, 3.0 / 4.0
 /// A = 0.0, 0.0; 2.0 / 3.0, 0.0
-/// b = 1.0 / 4.0, 3.0 / 4.0
-/// e = 0 (all 2 stages)
 /// ```
 pub const RALSTON: Tableau<2> = Tableau {
     name: "ralston",
@@ -137,14 +119,9 @@ pub const RALSTON: Tableau<2> = Tableau {
 
 /// The 3-stage strong stability preserving Runge-Kutta tableau, with solution of order 3.
 ///
-/// Use with [`step`] or [`solve_fixed`], supplying their required work slices.
-/// It has no error estimate; the adaptive driver rejects it as `"tableau"`.
-///
 /// ```text
-/// c = 0.0, 1.0, 1.0 / 2.0
+/// c = 0.0, 1.0, 1.0 / 2.0; b = 1.0 / 6.0, 1.0 / 6.0, 2.0 / 3.0
 /// A = 0.0, 0.0, 0.0; 1.0, 0.0, 0.0; 1.0 / 4.0, 1.0 / 4.0, 0.0
-/// b = 1.0 / 6.0, 1.0 / 6.0, 2.0 / 3.0
-/// e = 0 (all 3 stages)
 /// ```
 pub const SSPRK3: Tableau<3> = Tableau {
     name: "ssprk3",
@@ -163,14 +140,9 @@ pub const SSPRK3: Tableau<3> = Tableau {
 
 /// The 4-stage Runge-Kutta 3/8 rule tableau, with solution of order 4.
 ///
-/// Use with [`step`] or [`solve_fixed`], supplying their required work slices.
-/// It has no error estimate; the adaptive driver rejects it as `"tableau"`.
-///
 /// ```text
-/// c = 0.0, 1.0 / 3.0, 2.0 / 3.0, 1.0
+/// c = 0.0, 1.0 / 3.0, 2.0 / 3.0, 1.0; b = 1.0 / 8.0, 3.0 / 8.0, 3.0 / 8.0, 1.0 / 8.0
 /// A = 0.0, 0.0, 0.0, 0.0; 1.0 / 3.0, 0.0, 0.0, 0.0; -1.0 / 3.0, 1.0, 0.0, 0.0; 1.0, -1.0, 1.0, 0.0
-/// b = 1.0 / 8.0, 3.0 / 8.0, 3.0 / 8.0, 1.0 / 8.0
-/// e = 0 (all 4 stages)
 /// ```
 pub const RK38: Tableau<4> = Tableau {
     name: "rk38",

@@ -35,8 +35,8 @@ def generate(date: str, dtype: type) -> str:
     mirror = Mirror(dtype)
     eps = mp.mpf(float(np.finfo(dtype).eps))
     lines = ["# generator tools/oracle/gen_fixed_tableaus.py version 1",
-             f"# Python {platform.python_version()}; mpmath {mp.__version__}; "
-             f"numpy {np.__version__}; scipy {scipy.__version__}",
+             (f"# Python {platform.python_version()}; mpmath {mp.__version__}; "
+             f"numpy {np.__version__}; scipy {scipy.__version__}"),
              f"# date {date}; precision 70 decimal digits; type {dtype.__name__}",
              "# O: exact rational tableau in mpmath; X: DOP853 rtol=1e-13 atol=1e-15",
              "# |y-o| <= k*eps*scale; scale accumulates |y|+|h|*sum|b*k|.",
@@ -71,7 +71,8 @@ def main() -> None:
     root = pathlib.Path(__file__).resolve().parents[2] / "tests" / "data"
     root.mkdir(parents=True, exist_ok=True)
     for suffix, dtype in [("", np.float64), ("_f32", np.float32)]:
-        (root / f"fixed_tableaus{suffix}.tsv").write_text(generate(args.date, dtype), encoding="utf-8")
+        path = root / f"fixed_tableaus{suffix}.tsv"
+        path.write_text(generate(args.date, dtype), encoding="utf-8")
 
 
 if __name__ == "__main__":
