@@ -35,66 +35,14 @@ extern "C" {
 #define RM_ODE_DETAIL_INDEX 4u /* The index is present. */
 #define RM_ODE_DETAIL_EXPECTED_VALUE 8u /* The expected value is present. */
 #define RM_ODE_DETAIL_FOUND_VALUE 16u /* The found value is present. */
-typedef struct {
-    double rtol; /* Relative tolerance. */
-    double atol; /* Absolute tolerance. */
-    double first_step; /* Initial step magnitude; zero selects automatic estimation. */
-    double max_step; /* Maximum step magnitude. */
-    uint32_t max_steps; /* Maximum attempted steps. */
-} rm_ode_options;
-typedef struct {
-    float rtol; /* Relative tolerance. */
-    float atol; /* Absolute tolerance. */
-    float first_step; /* Initial step magnitude; zero selects automatic estimation. */
-    float max_step; /* Maximum step magnitude. */
-    uint32_t max_steps; /* Maximum attempted steps. */
-} rm_ode_options_f32;
-typedef struct {
-    uint32_t steps; /* Attempted steps. */
-    uint32_t accepted; /* Accepted steps. */
-    uint32_t rejected; /* Rejected steps. */
-    uint32_t evaluations; /* Right-hand-side calls. */
-    uint32_t jacobians; /* Jacobian calls. */
-} rm_ode_stats;
-typedef struct {
-    double t; /* Event time or integration endpoint. */
-    int32_t found; /* Nonzero when an event was found. */
-    rm_ode_stats stats; /* Solver counters. */
-} rm_ode_event;
-typedef struct {
-    float t; /* Event time or integration endpoint. */
-    int32_t found; /* Nonzero when an event was found. */
-    rm_ode_stats stats; /* Solver counters. */
-} rm_ode_event_f32;
-typedef struct {
-    double t0; /* Start time. */
-    double t1; /* End time. */
-    const double *y0; /* Initial state. */
-    const double *y1; /* Final state. */
-    const double *f0; /* Initial derivative. */
-    const double *f1; /* Final derivative. */
-    size_t n; /* Array length. */
-} rm_ode_accepted;
-typedef struct {
-    float t0; /* Start time. */
-    float t1; /* End time. */
-    const float *y0; /* Initial state. */
-    const float *y1; /* Final state. */
-    const float *f0; /* Initial derivative. */
-    const float *f1; /* Final derivative. */
-    size_t n; /* Array length. */
-} rm_ode_accepted_f32;
-typedef struct {
-    int32_t code; /* Returned status code. */
-    uint32_t set; /* Presence bits for numeric fields. */
-    uint64_t expected; /* Expected count when its bit is set. */
-    uint64_t found; /* Found count when its bit is set. */
-    uint64_t index; /* Zero-based index when its bit is set. */
-    double expected_value; /* Expected value when its bit is set. */
-    double found_value; /* Found value, including solver time, when its bit is set. */
-    char field[32]; /* NUL-terminated UTF-8 core field name. */
-    char reason[128]; /* NUL-terminated UTF-8 reason. */
-} rm_ode_error_detail;
+typedef struct { double rtol; double atol; double first_step; double max_step; uint32_t max_steps; } rm_ode_options;
+typedef struct { float rtol; float atol; float first_step; float max_step; uint32_t max_steps; } rm_ode_options_f32;
+typedef struct { uint32_t steps; uint32_t accepted; uint32_t rejected; uint32_t evaluations; uint32_t jacobians; } rm_ode_stats;
+typedef struct { double t; int32_t found; rm_ode_stats stats; } rm_ode_event;
+typedef struct { float t; int32_t found; rm_ode_stats stats; } rm_ode_event_f32;
+typedef struct { double t0; double t1; const double *y0; const double *y1; const double *f0; const double *f1; size_t n; } rm_ode_accepted;
+typedef struct { float t0; float t1; const float *y0; const float *y1; const float *f0; const float *f1; size_t n; } rm_ode_accepted_f32;
+typedef struct { int32_t code; uint32_t set; uint64_t expected; uint64_t found; uint64_t index; double expected_value; double found_value; char field[32]; char reason[128]; } rm_ode_error_detail;
 typedef void (*rm_ode_rhs)(double t, const double *y, double *dy, size_t n, void *ctx);
 typedef void (*rm_ode_rhs_f32)(float t, const float *y, float *dy, size_t n, void *ctx);
 typedef void (*rm_ode_jac)(double t, const double *y, double *dfdy, double *dfdt, size_t n, void *ctx);

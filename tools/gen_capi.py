@@ -162,8 +162,8 @@ def types(src: str) -> list[str]:
     for m in re.finditer(struct, src, re.DOTALL):
         fields = re.findall(r'(\w+): ([^=]*?) => "([^"]*)"', m[3])
         for suffix in ("", "_f32") if m[2] else ("",):
-            body = "".join(f"    {declare(t, n, suffix)}; /* {h} */\n" for n, t, h in fields)
-            out.append(f"typedef struct {{\n{body}}} {snake(m[1]) + suffix};")
+            body = " ".join(f"{declare(t, n, suffix)};" for n, t, _ in fields)
+            out.append(f"typedef struct {{ {body} }} {snake(m[1]) + suffix};")
     callback = (r'pub type (\w+)<T> =\s*Option<\s*unsafe extern "C" fn\(([^)]*)\)'
                 r"(?: -> (\w+))?,?\s*>;")
     for m in re.finditer(callback, src):
