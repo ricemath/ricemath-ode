@@ -5,30 +5,33 @@ import pathlib
 import platform
 import sys
 from collections.abc import Callable, Sized
-from typing import Any, cast
+from typing import Any, TypeVar, cast
 
 import numpy as np
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 mp, scipy, mirror, extras = map(importlib.import_module,
                               ("mpmath", "scipy", "mirror", "gen_lu_extras"))
+Scalar = TypeVar("Scalar")
 
 
-def estimate(a: Sized, solve: Callable[..., Any], scalar: Callable[[int], Any]) -> object:
+def estimate(a: Sized, solve: Callable[..., Any], scalar: Callable[[int], Scalar]) -> Scalar:
     """Apply the stated five-round method with first-maximum tie breaking."""
-    n, previous, est = len(a), None, scalar(0)
+    # Arithmetic follows the runtime scalar backend (mpmath or numpy).
+    number: Callable[[int], Any] = scalar
+    n, previous, est = len(a), None, number(0)
     for round_ in range(5):
-        x = [scalar(1) / scalar(n) if previous is None else scalar(i == previous)
+        x = [number(1) / number(n) if previous is None else number(i == previous)
              for i in range(n)]
         y = solve(a, x, trans=False)
-        est = sum((abs(v) for v in y), scalar(0))
-        z = solve(a, [scalar(1 if v >= 0 else -1) for v in y], trans=True)
+        est = sum((abs(v) for v in y), number(0))
+        z = solve(a, [number(1 if v >= 0 else -1) for v in y], trans=True)
         j = max(range(n), key=lambda i: abs(z[i]))
-        dot = sum(z, scalar(0)) / scalar(n) if previous is None else z[previous]
+        dot = sum(z, number(0)) / number(n) if previous is None else z[previous]
         if round_ > 0 and abs(z[j]) <= dot:
             break
         previous = j
-    return est
+    return cast("Scalar", est)
 
 
 def cases() -> list:
@@ -58,7 +61,7 @@ def rows(name: str, original: np.ndarray, dtype: type) -> str:
         return (extras.mirror(a, np.array(x, dtype=dtype))[1] if trans
                 else mirror.Mirror(dtype).lu_solve(list(a), x))
     est = estimate(m.tolist(), high, mp.mpf)
-    rounded = cast("np.floating", estimate(a, low, dtype))
+    rounded = estimate(a, low, dtype)
     norm = max(sum(abs(v) for v in col) for col in m.T.tolist())
     if np.equal(a, np.trunc(a)).all():
         assert float(norm) == np.linalg.norm(a.astype(np.float64), 1)
