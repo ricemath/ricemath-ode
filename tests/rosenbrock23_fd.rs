@@ -1,4 +1,4 @@
-//! Replay of the rosenbrock23_fd rows and the routes P against rosenbrock23 with the exact jac.
+//! Replay of the `rosenbrock23_fd` rows and route P against the exact-Jacobian driver.
 use ricemath_ode::rosenbrock23::{rosenbrock23, rosenbrock23_fd, rosenbrock23_fd_work_len};
 use ricemath_ode::{Error, Float, Options, Stats};
 
@@ -93,17 +93,23 @@ fn replay<T: Float>(text: &str) -> usize {
     count
 }
 
-/// 4 problems, 3 tolerances, 6 components in all (route O), and 4 error rows.
-const MIN_ROWS: usize = 3 * 6 + 4;
+/// 4 problems, 3 tolerances, 6 components in all, routes O and X, and 4 error rows.
+const ROWS: usize = 2 * 3 * 6 + 4;
 
 #[test]
 fn replay_f64() {
-    assert!(replay::<f64>(include_str!("data/rosenbrock23_fd.tsv")) >= MIN_ROWS);
+    assert_eq!(
+        replay::<f64>(include_str!("data/rosenbrock23_fd.tsv")),
+        ROWS
+    );
 }
 
 #[test]
 fn replay_f32() {
-    assert!(replay::<f32>(include_str!("data/rosenbrock23_fd_f32.tsv")) >= MIN_ROWS);
+    assert_eq!(
+        replay::<f32>(include_str!("data/rosenbrock23_fd_f32.tsv")),
+        ROWS
+    );
 }
 
 /// Runs the fd driver or the exact-jac driver; returns the state and the stats.
