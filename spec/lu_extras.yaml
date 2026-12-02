@@ -1,0 +1,28 @@
+name: lu_extras
+module: linalg
+status: implemented
+row: ODE-LU-DET-AND-TRANSPOSE-SOLVE
+items: [lu_det, lu_solve_transpose, band_lu_det]
+signatures: |
+  pub fn lu_det<T: Float>(a: &[T], n: usize, pivots: &[usize]) -> Result<T, Error<T>>
+  pub fn lu_solve_transpose<T: Float>(a: &[T], n: usize, pivots: &[usize], b: &mut [T]) -> Result<(), Error<T>>
+  pub fn band_lu_det<T: Float>(ab: &[T], n: usize, kl: usize, ku: usize, pivots: &[usize]) -> Result<T, Error<T>>
+summary: "Determinants and transpose solves from existing LU factors"
+fixture: ../data/lu_extras.tsv lu_det
+formula: "det(A) = product(U_ii) times (-1) per swap; A^T x = b via U^T z = b, L^T w = z, reversed swaps"
+range_note: "n >= 1; sizes and pivots checked as for the existing solves; zero U diagonal in transpose solve gives SingularMatrix; determinant may be zero"
+citations:
+  - source: "Algebra from PA = LU; no source text read"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "mpmath det and A^T solve at 70 digits for f32 and f64 inputs; generated bounds from numpy mirror"
+    test: tests/lu_extras.rs
+  - route: X
+    what: "numpy.linalg.det and scipy.linalg.lu_solve(trans=1), checked against O by generator"
+    test: tests/lu_extras.rs
+  - route: P
+    what: "small transpose residual; band determinant equals dense determinant; error and trailing storage checks"
+    test: tests/lu_extras.rs
+types: [f32, f64]
