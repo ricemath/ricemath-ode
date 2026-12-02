@@ -10,29 +10,19 @@ use ricemath_ode::{Accepted, BS23, CASH_KARP, DOPRI5, Error, Float, Options, RK4
 // The core functions return errors and do not panic. A static library is the last Rust artifact of a firmware image, so it must hold the handler. Firmware links one Rust static library only.
 #[cfg(all(not(feature = "std"), target_os = "none"))]
 #[panic_handler]
-fn panic(_info: &core::panic::PanicInfo<'_>) -> ! {
-    loop {
-        core::hint::spin_loop();
-    }
-}
+#[rustfmt::skip]
+fn panic(_info: &core::panic::PanicInfo<'_>) -> ! { loop { core::hint::spin_loop(); } }
 macro_rules! codes {
     ($($name:ident = $value:expr, $doc:literal;)*) => { $(#[doc = $doc] pub const $name: i32 = $value;)* };
 }
 codes! {
-    RM_ODE_OK = 0, "Success.";
-    RM_ODE_INVALID_INPUT = 1, "Invalid input.";
-    RM_ODE_STEP_SIZE_TOO_SMALL = 2, "Step size below time resolution.";
-    RM_ODE_TOO_MANY_STEPS = 3, "Step limit reached.";
-    RM_ODE_NON_FINITE_VALUE = 4, "Non-finite derivative.";
-    RM_ODE_SINGULAR_MATRIX = 5, "Singular matrix.";
-    RM_ODE_NULL_POINTER = 6, "Null pointer or callback.";
-    RM_ODE_PANIC = 7, "Caught Rust panic.";
-    RM_ODE_UNKNOWN_ERROR = 8, "Unrecognized core error variant.";
-    RM_ODE_METHOD_BS23 = 0, "Bogacki-Shampine 3(2).";
-    RM_ODE_METHOD_DOPRI5 = 1, "Dormand-Prince 5(4).";
-    RM_ODE_METHOD_RKF45 = 2, "Fehlberg 4(5).";
-    RM_ODE_METHOD_CASH_KARP = 3, "Cash-Karp 5(4).";
-    RM_ODE_METHOD_RK4 = 4, "Classical Runge-Kutta 4.";
+    RM_ODE_OK = 0, "Success."; RM_ODE_INVALID_INPUT = 1, "Invalid input.";
+    RM_ODE_STEP_SIZE_TOO_SMALL = 2, "Step size below time resolution."; RM_ODE_TOO_MANY_STEPS = 3, "Step limit reached.";
+    RM_ODE_NON_FINITE_VALUE = 4, "Non-finite derivative."; RM_ODE_SINGULAR_MATRIX = 5, "Singular matrix.";
+    RM_ODE_NULL_POINTER = 6, "Null pointer or callback."; RM_ODE_PANIC = 7, "Caught Rust panic.";
+    RM_ODE_UNKNOWN_ERROR = 8, "Unrecognized core error variant."; RM_ODE_METHOD_BS23 = 0, "Bogacki-Shampine 3(2).";
+    RM_ODE_METHOD_DOPRI5 = 1, "Dormand-Prince 5(4)."; RM_ODE_METHOD_RKF45 = 2, "Fehlberg 4(5).";
+    RM_ODE_METHOD_CASH_KARP = 3, "Cash-Karp 5(4)."; RM_ODE_METHOD_RK4 = 4, "Classical Runge-Kutta 4.";
 }
 macro_rules! c_struct {
     ($doc:literal, $name:ident $(<$t:ident>)?, [$($derive:ident),*], {$($field:ident: $ty:ty => $help:literal),*}) => {
@@ -210,28 +200,20 @@ validate_options!("Validates options.", rm_ode_validate_options, rm_ode_validate
 /// # Safety
 /// `out` must point to a writable aligned usize, or be null.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_ode_method_stages(method: i32, out: *mut usize) -> i32 {
-    nulls!(out => 1);
-    output(out, || {
-        method_stages(method).map_err(|e| error_code(&e, &["method", "out"]))
-    })
-}
+#[rustfmt::skip]
+pub unsafe extern "C" fn rm_ode_method_stages(method: i32, out: *mut usize) -> i32 { nulls!(out => 1); output(out, || { method_stages(method).map_err(|e| error_code(&e, &["method", "out"])) }) }
 /// Writes the core explicit solver workspace length.
 /// # Safety
 /// `out` must point to a writable aligned usize, or be null.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_ode_work_len(stages: usize, n: usize, out: *mut usize) -> i32 {
-    nulls!(out => 2);
-    output(out, || Ok(ricemath_ode::work_len(stages, n)))
-}
+#[rustfmt::skip]
+pub unsafe extern "C" fn rm_ode_work_len(stages: usize, n: usize, out: *mut usize) -> i32 { nulls!(out => 2); output(out, || Ok(ricemath_ode::work_len(stages, n))) }
 /// Writes the core Rosenbrock workspace length.
 /// # Safety
 /// `out` must point to a writable aligned usize, or be null.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_ode_rosenbrock23_work_len(n: usize, out: *mut usize) -> i32 {
-    nulls!(out => 1);
-    output(out, || Ok(ricemath_ode::rosenbrock23_work_len(n)))
-}
+#[rustfmt::skip]
+pub unsafe extern "C" fn rm_ode_rosenbrock23_work_len(n: usize, out: *mut usize) -> i32 { nulls!(out => 1); output(out, || Ok(ricemath_ode::rosenbrock23_work_len(n))) }
 #[rustfmt::skip]
 fn error_norm_impl<T: Float>(err: *const T, y0: *const T, y1: *const T, n: usize, atol: T, rtol: T, out: *mut T) -> i32 {
     nulls!(err => 0, y0 => 1, y1 => 2, out => 6);
@@ -280,9 +262,8 @@ hermite!("Writes Hermite interpolation.", rm_ode_hermite, rm_ode_hermite_f32);
 /// Extracts the low-byte error kind.
 #[must_use]
 #[unsafe(no_mangle)]
-pub extern "C" fn rm_ode_error_kind(code: i32) -> i32 {
-    code & 255
-}
+#[rustfmt::skip]
+pub extern "C" fn rm_ode_error_kind(code: i32) -> i32 { code & 255 }
 /// Returns a static NUL-terminated name of the error kind.
 #[must_use]
 #[unsafe(no_mangle)]
@@ -294,23 +275,21 @@ pub extern "C" fn rm_ode_error_kind_name(code: i32) -> *const c_char {
         8 => c"unknown_error", _ => c"unknown",
     }.as_ptr()
 }
+#[rustfmt::skip]
 static VERSION: [u8; ricemath_ode::VERSION.len() + 1] = const {
     let mut bytes = [0; ricemath_ode::VERSION.len() + 1];
     let mut source = ricemath_ode::VERSION.as_bytes();
     let mut target: &mut [u8] = &mut bytes;
     while let ([value, rest @ ..], [slot, tail @ ..]) = (source, target) {
-        *slot = *value;
-        source = rest;
-        target = tail;
+        *slot = *value; source = rest; target = tail;
     }
     bytes
 };
 /// Returns the static NUL-terminated core version.
 #[must_use]
 #[unsafe(no_mangle)]
-pub extern "C" fn rm_ode_version() -> *const c_char {
-    VERSION.as_ptr().cast()
-}
+#[rustfmt::skip]
+pub extern "C" fn rm_ode_version() -> *const c_char { VERSION.as_ptr().cast() }
 #[cfg(test)]
 #[rustfmt::skip]
 mod tests {
@@ -329,13 +308,10 @@ mod tests {
                 use super::*;
                 #[test]
                 fn options_and_errors() {
-                    let original = Options::<$t>::default();
-                    let mut out = options_to(&original);
+                    let original = Options::<$t>::default(); let mut out = options_to(&original);
                     call!($default(&raw mut out), 0);
-                    assert_eq!(out.rtol.to_bits(), original.rtol.to_bits());
-                    assert_eq!(out.atol.to_bits(), original.atol.to_bits());
-                    assert_eq!(out.first_step.to_bits(), original.first_step.to_bits());
-                    assert_eq!(out.max_step.to_bits(), original.max_step.to_bits());
+                    assert_eq!([out.rtol.to_bits(), out.atol.to_bits()], [original.rtol.to_bits(), original.atol.to_bits()]);
+                    assert_eq!([out.first_step.to_bits(), out.max_step.to_bits()], [original.first_step.to_bits(), original.max_step.to_bits()]);
                     assert_eq!(out.max_steps, 100_000);
                     assert_eq!(options_of(&out), original);
                     call!($validate(&raw const out), 0);
@@ -344,8 +320,7 @@ mod tests {
                         match field { 0 => out.rtol = -1.0, 1 => out.atol = <$t>::NAN, _ => out.max_steps = 0 }
                         call!($validate(&raw const out), 257);
                     }
-                    call!($validate(ptr::null()), 262);
-                    call!($default(ptr::null_mut()), 262);
+                    call!($validate(ptr::null()), 262); call!($default(ptr::null_mut()), 262);
                 }
                 #[test]
                 fn norm_and_hermite_bits() {
@@ -357,8 +332,7 @@ mod tests {
                     let mut step = RmOdeAccepted { t0: 0.0, t1: 1.0, y0: y0.as_ptr(), y1: y1.as_ptr(), f0: f0.as_ptr(), f1: f1.as_ptr(), n: 1 };
                     let accepted = Accepted { t0: 0.0, t1: 1.0, y0: &y0, y1: &y1, f0: &f0, f1: &f1 };
                     for t in [0.0, 0.25, 1.0] {
-                        let mut expected = [0.0];
-                        ricemath_ode::hermite(&accepted, t, &mut expected);
+                        let mut expected = [0.0]; ricemath_ode::hermite(&accepted, t, &mut expected);
                         call!($hermite(&raw const step, t, &raw mut out, 1), 0);
                         assert_eq!(out.to_bits(), expected[0].to_bits());
                     }
@@ -410,8 +384,7 @@ mod tests {
             let text = unsafe { CStr::from_ptr(rm_ode_error_kind_name(code)) };
             assert_eq!(text.to_str().unwrap(), name);
         }
-        assert_eq!(rm_ode_error_kind(2049), 1);
-        assert_eq!(size_of::<RmOdeStats>(), 20);
+        assert_eq!(rm_ode_error_kind(2049), 1); assert_eq!(size_of::<RmOdeStats>(), 20);
         // SAFETY: the export returns a static NUL-terminated version string.
         let text = unsafe { CStr::from_ptr(rm_ode_version()) };
         assert_eq!(text.to_str().unwrap(), ricemath_ode::VERSION);
