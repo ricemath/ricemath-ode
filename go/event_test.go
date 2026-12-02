@@ -112,12 +112,8 @@ func dataReplay[T Float](t *testing.T, name string, want int) {
 		c["steps"] = "-"
 		replayValue(&report, c, out.Values[i], nil, file+" "+c["method"]+" "+c["problem"]+" "+c["variant"]+c["kind"], &failures)
 		bound := c.num("k") * c.num("scale")
-		if name == "event_dir" {
-			part3Check(t, math.Abs(c.num("x")-oracle) <= 100*bound, c, "route X")
-		}
-		if c["variant"] == "found" {
-			part3Check(t, value == oracle, c, value)
-		}
+		part3Check(t, name != "event_dir" || math.Abs(c.num("x")-oracle) <= 100*bound, c, "route X")
+		part3Check(t, c["variant"] != "found" || value == oracle, c, value)
 		if c["kind"] == "y" {
 			part3Check(t, math.Abs(math.Abs(value-c.num("x"))-math.Abs(oracle-c.num("x"))) <= bound*float64(epsilon[T]())+1e-15, c, "route X")
 		}

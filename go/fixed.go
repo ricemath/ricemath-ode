@@ -44,8 +44,7 @@ func RichardsonWorkLen(stages, n int) int {
 	if stages < 0 || n < 0 {
 		return 0
 	}
-	base := WorkLen(stages, n)
-	return base + min(saturatedProduct(2, n), int(^uint(0)>>1)-base)
+	return WorkLen(stages+min(2, int(^uint(0)>>1)-stages), n)
 }
 
 // SolveFixedRichardson runs steps and 2*steps: estimate=(fine-coarse)/(2^order-1), y=fine+estimate, in state units.
