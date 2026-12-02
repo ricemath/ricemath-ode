@@ -6,3 +6,5 @@ Focused Rust tests pass (2 tests); Ruff passes after typing callable inputs and 
 Next: Pyright, exact generator reproducibility, and the full project gate.
 Full gate reached GATE GREEN. Refined the estimator signature to preserve the scalar callback return type without changing arithmetic.
 Ruff passes; checking Pyright and byte-identical regeneration before final gate verification.
+Final validation: focused Rust tests passed; full gate ended GATE GREEN; Ruff passed; generator reproduced both data files byte for byte.
+Complete: Pyright reports 0 errors and 0 warnings; all reported post-check findings are fixed. No numerical data changed.
