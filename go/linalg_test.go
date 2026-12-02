@@ -57,47 +57,42 @@ func luRow[T Float](t *testing.T, c replayCase) (replayOutcome[T], error) {
 	n := int(c.num("n"))
 	a, b, p := luList[T](c["A"]), luList[T](c["b"]), make([]int, n)
 	f := c["function"]
-	var value T
-	var err error
-	switch {
-	case f == "lu_rcond1":
-		value, err = luCondition(t, c, a, p)
-	case strings.HasPrefix(f, "band_"):
+	if f == "lu_rcond1" {
+		v, e := luCondition(t, c, a, p)
+		return replayOutcome[T]{Values: []T{v}}, e
+	}
+	factor := func() error { return LuFactor(a, n, p) }
+	solve := func() error { return LuSolve(a, n, p, b) }
+	det := func() (T, error) { return LuDet(a, n, p) }
+	if f == "lu_solve_transpose" {
+		solve = func() error { return LuSolveTranspose(a, n, p, b) }
+	}
+	if strings.HasPrefix(f, "band_") {
 		kl, ku := int(c.num("kl")), int(c.num("ku"))
-		w, d := 2*kl+ku+1, kl+ku
-		ab := make([]T, BandLen(n, kl, ku))
-		for i := range ab {
-			ab[i] = T(math.NaN())
+		w, d, original := 2*kl+ku+1, kl+ku, a
+		a = make([]T, BandLen(n, kl, ku))
+		for i := range a {
+			a[i] = T(math.NaN())
 		}
 		for r := range n {
 			for col := max(0, r-kl); col < min(n, r+ku+1); col++ {
-				ab[col*w+d+r-col] = a[r*n+col]
+				a[col*w+d+r-col] = original[r*n+col]
 			}
 		}
-		err = BandLuFactor(ab, n, kl, ku, p)
-		if err == nil && f == "band_lu_det" {
-			value, err = BandLuDet(ab, n, kl, ku, p)
-		}
-		if err == nil && f == "band_lu_solve" {
-			err = BandLuSolve(ab, n, kl, ku, p, b)
-		}
-	default:
-		if c["o"] != "SingularMatrix" || f == "lu_solve" {
-			err = LuFactor(a, n, p)
-		}
-		if err == nil {
-			switch f {
-			case "lu_det":
-				value, err = LuDet(a, n, p)
-			case "lu_solve_transpose":
-				err = LuSolveTranspose(a, n, p, b)
-			default:
-				err = LuSolve(a, n, p, b)
-			}
-		}
+		factor = func() error { return BandLuFactor(a, n, kl, ku, p) }
+		solve = func() error { return BandLuSolve(a, n, kl, ku, p, b) }
+		det = func() (T, error) { return BandLuDet(a, n, kl, ku, p) }
 	}
-	if f == "lu_det" || f == "band_lu_det" || f == "lu_rcond1" {
-		b = []T{value}
+	var err error
+	if c["o"] != "SingularMatrix" || f != "lu_solve_transpose" {
+		err = factor()
+	}
+	if err == nil {
+		if strings.HasSuffix(f, "_det") {
+			v, e := det()
+			return replayOutcome[T]{Values: []T{v}}, e
+		}
+		err = solve()
 	}
 	return replayOutcome[T]{Values: b}, err
 }
@@ -105,14 +100,16 @@ func luRow[T Float](t *testing.T, c replayCase) (replayOutcome[T], error) {
 // Given invalid dimensions or storage, LuFactor reports the first invalid input through errors.As.
 func TestLuFactorValidation(t *testing.T) {
 	for _, c := range []struct {
-		n    int
-		a    []float64
-		p    []int
+		err  error
 		want string
 	}{
-		{0, nil, nil, "n"}, {-1, nil, nil, "n"}, {maxInt, nil, nil, "a"}, {2, nil, nil, "a"}, {1, []float64{1}, nil, "pivots"},
+		{LuFactor[float64](nil, 0, nil), "n"},
+		{LuFactor[float64](nil, -1, nil), "n"},
+		{LuFactor[float64](nil, maxInt, nil), "a"},
+		{LuFactor[float64](nil, 2, nil), "a"},
+		{LuFactor([]float64{1}, 1, nil), "pivots"},
 	} {
-		part3Check(t, replayError("InvalidInput:"+c.want, LuFactor(c.a, c.n, c.p)), c)
+		part3Check(t, replayError("InvalidInput:"+c.want, c.err), c)
 	}
 }
 
