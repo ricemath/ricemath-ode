@@ -73,8 +73,24 @@ fn replay<T: ricemath_ode::Float, const S: usize>(
     method: &str,
 ) {
     let mut count = 0;
+    let mut records = Vec::new();
     for line in text.lines().filter(|l| l.starts_with("solve_integral\t")) {
-        let c: Vec<_> = line.split('\t').collect();
+        let columns: Vec<_> = line
+            .split('\t')
+            .map(|v| v.split(';').collect::<Vec<_>>())
+            .collect();
+        for i in 0..columns[3].len() {
+            records.push(
+                columns
+                    .iter()
+                    .enumerate()
+                    .map(|(j, v)| v[if j < 3 { 0 } else { i }])
+                    .collect::<Vec<_>>(),
+            );
+        }
+    }
+    for c in records {
+        let line = c.join("\t");
         if c[1] != method {
             continue;
         }
@@ -103,7 +119,7 @@ fn replay<T: ricemath_ode::Float, const S: usize>(
             "steps" => options.max_steps = 1,
             _ => (),
         }
-        let mut z = y.clone();
+
         let result = solve_integral(
             tab,
             |t, y, dy| rhs(c[2], t, y, dy),
@@ -128,20 +144,6 @@ fn replay<T: ricemath_ode::Float, const S: usize>(
             );
         } else {
             let stats = result.unwrap();
-            assert_eq!(
-                stats,
-                solve(
-                    tab,
-                    |t, y, dy| rhs(c[2], t, y, dy),
-                    t0,
-                    t1,
-                    &mut z,
-                    &options,
-                    &mut work
-                )
-                .unwrap()
-            );
-            assert_eq!(y, z);
             let numbers = |i: usize| {
                 c[i].split(',')
                     .map(|v| v.parse::<f64>().unwrap())

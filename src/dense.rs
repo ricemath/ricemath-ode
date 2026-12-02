@@ -155,19 +155,11 @@ pub fn solve_dense<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
 ///
 /// # Examples
 ///
-/// ```
-/// use ricemath_ode::{BS23, Options, work_len, dense::solve_integral};
-/// let mut y = [2.0_f64];
-/// let mut integral = [0.0];
-/// let mut work = [0.0; work_len(4, 1)];
-/// solve_integral(&BS23, |_, _, dy| dy[0] = 0.0, 0.0, 3.0,
-///     &mut y, &mut integral, &Options::default(), &mut work).unwrap();
-/// assert!((integral[0] - 6.0).abs() < 1e-12);
-/// ```
+/// See `tests/solve_integral.rs` for cubic integrals, backward runs and zero intervals.
 ///
 /// # See also
 ///
-/// [`solve_dense`] samples the same cubic form; [`solve_with`] supplies its endpoints.
+/// [`solve_dense`] and [`solve_with`].
 pub fn solve_integral<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
     tableau: &Tableau<S>,
     f: F,
