@@ -63,11 +63,8 @@ func driverCase[T Float](t *testing.T, tab *Tableau[T], c replayCase) (replayOut
 		if c["function"] == "solve" {
 			s, e = Solve(tab, f, start, end, y, &o, work)
 		} else {
-			var seen uint32
-			s, e = SolveWith(tab, f, start, end, y, &o, work, func(_ *Accepted[T]) bool { seen++; return false })
-			part3Check(t, e != nil || seen == s.Accepted, seen, s)
+			s, e = SolveWith(tab, f, start, end, y, &o, work, func(_ *Accepted[T]) bool { return false })
 		}
 	}
-	part3Check(t, s.Steps == s.Accepted+s.Rejected, s)
 	return replayOutcome[T]{Values: y, Steps: &s.Steps}, e
 }

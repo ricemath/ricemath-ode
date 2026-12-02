@@ -39,10 +39,7 @@ func Solve[T Float](tab *Tableau[T], f func(T, []T, []T), t0, t1 T, y []T, o *Op
 	return SolveWith(tab, f, t0, t1, y, o, work, func(_ *Accepted[T]) bool { return false })
 }
 
-// SolveWith integrates y'=f(t,y) in state/time units; observer true stops at the accepted endpoint.
-// Accepts RMS<=1; h scales by clamp(0.9*RMS^(-1/(q+1)),0.2,10), capped at 1 after rejection.
-// InvalidInputError checks tableau, t0/t1, y, options, work; NonFiniteValueError checks the initial RHS.
-// TooManyStepsError and StepSizeTooSmallError stop retries. Observed slices last only during the callback.
+// SolveWith integrates y'=f(t,y) in state/time units; observer true stops at the accepted endpoint. Accepts RMS<=1; h scales by clamp(0.9*RMS^(-1/(q+1)),0.2,10), capped at 1 after rejection. InvalidInputError checks tableau, t0/t1, y, options, work; NonFiniteValueError checks the initial RHS. TooManyStepsError/StepSizeTooSmallError stop retries; observed slices last only during the callback.
 func SolveWith[T Float](tab *Tableau[T], f func(T, []T, []T), t0, t1 T, y []T, o *Options[T], work []T, observe func(*Accepted[T]) bool) (Stats, error) {
 	if tab.ErrorOrder == 0 {
 		return Stats{}, &InvalidInputError{Name: "tableau", Reason: "has no error estimate"}
