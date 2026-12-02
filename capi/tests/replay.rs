@@ -110,10 +110,10 @@ fn expected_code(want: &str, names: &[&str]) -> Option<i32> {
 }
 
 /// Runs the core and the C function (with a filled and with a null detail) and lists the differences.
-fn check<T: Float>(r: &Row, names: &[&str], core: impl Fn() -> (Result<Bits, Error<T>>, Bits), call: impl Fn(*mut RmOdeErrorDetail) -> CRes) -> Vec<String> {
-    let (res, want) = core();
+fn check<T: Float>(r: &Row, names: &[&str], rust: impl Fn() -> (Result<Bits, Error<T>>, Bits), call: impl Fn(*mut RmOdeErrorDetail) -> CRes) -> Vec<String> {
+    let (res, want) = rust();
     let mut d = detail_of(99, 31, 1);
-    let (code, bufs, out, mark) = call(&raw mut d);
+    let (code, bufs, out, untouched) = call(&raw mut d);
     let mut bad = Vec::new();
     let mut note = |s: String| bad.push(format!("{} {} {} {} t1={}: {s}", r.function, r.method, r.problem, r.variant, r.t1));
     if bufs != want { note("buffer bits differ".into()); }
@@ -123,7 +123,7 @@ fn check<T: Float>(r: &Row, names: &[&str], core: impl Fn() -> (Result<Bits, Err
             if r.error != "-" { note(format!("the core gave no {}", r.error)); }
         }
         Err(e) => {
-            if code != error_code(e, names) || out != mark || d != fault_of(e, names).detail() { note(format!("error differs: code {code}, {e:?}")); }
+            if code != error_code(e, names) || out != untouched || d != fault_of(e, names).detail() { note(format!("error differs: code {code}, {e:?}")); }
             let again = call(ptr::null_mut());
             if again.0 != code || again.1 != bufs { note(format!("null detail gives code {}", again.0)); }
             if expected_code(&r.error, names) != Some(code) { note(format!("column error {} but code {code}", r.error)); }
