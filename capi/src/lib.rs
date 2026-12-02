@@ -131,11 +131,11 @@ pub fn stats_to(s: &Stats) -> RmOdeStats {
 macro_rules! with_method {
     ($method:expr, |$tableau:ident| $body:expr) => {
         match $method {
-            RM_ODE_METHOD_BS23 => (|$tableau| $body)(&BS23),
-            RM_ODE_METHOD_DOPRI5 => (|$tableau| $body)(&DOPRI5),
-            RM_ODE_METHOD_RKF45 => (|$tableau| $body)(&RKF45),
-            RM_ODE_METHOD_CASH_KARP => (|$tableau| $body)(&CASH_KARP),
-            RM_ODE_METHOD_RK4 => (|$tableau| $body)(&RK4),
+            RM_ODE_METHOD_BS23 => { let $tableau = &BS23; $body },
+            RM_ODE_METHOD_DOPRI5 => { let $tableau = &DOPRI5; $body },
+            RM_ODE_METHOD_RKF45 => { let $tableau = &RKF45; $body },
+            RM_ODE_METHOD_CASH_KARP => { let $tableau = &CASH_KARP; $body },
+            RM_ODE_METHOD_RK4 => { let $tableau = &RK4; $body },
             _ => Err(Error::InvalidInput { name: "method", reason: "must be 0 (bs23), 1 (dopri5), 2 (rkf45), 3 (cash_karp) or 4 (rk4)" }),
         }
     };
@@ -368,275 +368,108 @@ pub extern "C" fn rm_ode_version() -> *const c_char {
     VERSION.as_ptr().cast()
 }
 #[cfg(test)]
+#[rustfmt::skip]
 mod tests {
     use super::*;
-    use core::{
-        ffi::CStr,
-        mem::{offset_of, size_of},
-        ptr,
-    };
-    use ricemath_ode::{Accepted, Error, Options, error_norm, hermite};
+    use core::{ffi::CStr, mem::{size_of, offset_of}, ptr};
+    macro_rules! call {
+        ($call:expr, $expected:expr) => {
+            // SAFETY: tests supply live, disjoint objects, or null pointers rejected by the export.
+            let code = unsafe { $call };
+            assert_eq!(code, $expected);
+        };
+    }
     macro_rules! precision_tests {
-        ($module:ident, $t:ty, $default:ident, $validate:ident, $norm:ident, $hermite:ident) => {
+        ($module:ident, $t:ty, $default:ident, $validate:ident, $norm:ident, $hermite:ident, $os:expr, $oo:expr, $es:expr, $eo:expr, $as:expr, $ao:expr) => {
             mod $module {
                 use super::*;
                 #[test]
                 fn options_and_errors() {
                     let original = Options::<$t>::default();
                     let mut out = options_to(&original);
-                    // SAFETY: out is a valid writable options object.
-                    assert_eq!(unsafe { $default(&raw mut out) }, 0);
+                    call!($default(&raw mut out), 0);
                     assert_eq!(out.rtol.to_bits(), original.rtol.to_bits());
                     assert_eq!(out.atol.to_bits(), original.atol.to_bits());
                     assert_eq!(out.first_step.to_bits(), original.first_step.to_bits());
                     assert_eq!(out.max_step.to_bits(), original.max_step.to_bits());
                     assert_eq!(out.max_steps, 100_000);
                     assert_eq!(options_of(&out), original);
-                    // SAFETY: out is a live options object.
-                    assert_eq!(unsafe { $validate(&raw const out) }, 0);
+                    call!($validate(&raw const out), 0);
                     for field in 0..3 {
                         out = options_to(&original);
-                        match field {
-                            0 => out.rtol = -1.0,
-                            1 => out.atol = <$t>::NAN,
-                            _ => out.max_steps = 0,
-                        }
-                        // SAFETY: out is a live options object.
-                        assert_eq!(unsafe { $validate(&raw const out) }, 257);
+                        match field { 0 => out.rtol = -1.0, 1 => out.atol = <$t>::NAN, _ => out.max_steps = 0 }
+                        call!($validate(&raw const out), 257);
                     }
-                    // SAFETY: null is rejected before dereference.
-                    assert_eq!(unsafe { $validate(ptr::null()) }, 262);
-                    // SAFETY: null is rejected before dereference.
-                    assert_eq!(unsafe { $default(ptr::null_mut()) }, 262);
+                    call!($validate(ptr::null()), 262);
+                    call!($default(ptr::null_mut()), 262);
                 }
                 #[test]
                 fn norm_and_hermite_bits() {
                     let (err, y0, y1) = ([<$t>::from_f64(1e-7), -3e-8], [1.0, 2.0], [1.1, 1.9]);
                     let mut out: $t = 9.0;
-                    // SAFETY: inputs contain two values and out is distinct writable memory.
-                    assert_eq!(
-                        // SAFETY: inputs contain two values and out is distinct writable memory.
-                        unsafe {
-                            $norm(
-                                err.as_ptr(),
-                                y0.as_ptr(),
-                                y1.as_ptr(),
-                                2,
-                                1e-6,
-                                1e-3,
-                                &raw mut out,
-                            )
-                        },
-                        0
-                    );
-                    assert_eq!(
-                        out.to_bits(),
-                        error_norm(&err, &y0, &y1, 1e-6, 1e-3).to_bits()
-                    );
+                    call!($norm(err.as_ptr(), y0.as_ptr(), y1.as_ptr(), 2, 1e-6, 1e-3, &raw mut out), 0);
+                    assert_eq!(out.to_bits(), ricemath_ode::error_norm(&err, &y0, &y1, 1e-6, 1e-3).to_bits());
                     let (y0, y1, f0, f1) = ([<$t>::ONE], [0.5], [-1.0], [-0.25]);
-                    let mut step = RmOdeAccepted {
-                        t0: 0.0,
-                        t1: 1.0,
-                        y0: y0.as_ptr(),
-                        y1: y1.as_ptr(),
-                        f0: f0.as_ptr(),
-                        f1: f1.as_ptr(),
-                        n: 1,
-                    };
-                    let accepted = Accepted {
-                        t0: 0.0,
-                        t1: 1.0,
-                        y0: &y0,
-                        y1: &y1,
-                        f0: &f0,
-                        f1: &f1,
-                    };
+                    let mut step = RmOdeAccepted { t0: 0.0, t1: 1.0, y0: y0.as_ptr(), y1: y1.as_ptr(), f0: f0.as_ptr(), f1: f1.as_ptr(), n: 1 };
+                    let accepted = Accepted { t0: 0.0, t1: 1.0, y0: &y0, y1: &y1, f0: &f0, f1: &f1 };
                     for t in [0.0, 0.25, 1.0] {
                         let mut expected = [0.0];
-                        hermite(&accepted, t, &mut expected);
-                        // SAFETY: step and its slices are live, out is distinct writable memory.
-                        assert_eq!(unsafe { $hermite(&raw const step, t, &raw mut out, 1) }, 0);
+                        ricemath_ode::hermite(&accepted, t, &mut expected);
+                        call!($hermite(&raw const step, t, &raw mut out, 1), 0);
                         assert_eq!(out.to_bits(), expected[0].to_bits());
                     }
                     let saved = out.to_bits();
-                    // SAFETY: non-null out is valid; zero length writes nothing.
-                    assert_eq!(
-                        // SAFETY: non-null out is valid; zero length writes nothing.
-                        unsafe { $hermite(&raw const step, 0.0, &raw mut out, 0) },
-                        0
-                    );
+                    call!($hermite(&raw const step, 0.0, &raw mut out, 0), 0);
                     assert_eq!(out.to_bits(), saved);
-                    // SAFETY: null step is rejected before dereference.
-                    assert_eq!(unsafe { $hermite(ptr::null(), 0.0, &raw mut out, 1) }, 262);
-                    // SAFETY: null out is rejected before dereference.
-                    assert_eq!(
-                        // SAFETY: null out is rejected before dereference.
-                        unsafe { $hermite(&raw const step, 0.0, ptr::null_mut(), 0) },
-                        774
-                    );
+                    call!($hermite(ptr::null(), 0.0, &raw mut out, 1), 262);
+                    call!($hermite(&raw const step, 0.0, ptr::null_mut(), 0), 774);
                     step.y1 = ptr::null();
-                    // SAFETY: the null field is rejected before slice creation.
-                    assert_eq!(
-                        // SAFETY: the null field is rejected before slice creation.
-                        unsafe { $hermite(&raw const step, 0.0, &raw mut out, 1) },
-                        262
-                    );
+                    call!($hermite(&raw const step, 0.0, &raw mut out, 1), 262);
                     assert_eq!(out.to_bits(), saved);
+                }
+                #[test]
+                fn layouts() {
+                    assert_eq!((size_of::<RmOdeOptions<$t>>(), offset_of!(RmOdeOptions<$t>, max_steps)), ($os, $oo));
+                    assert_eq!((size_of::<RmOdeEvent<$t>>(), offset_of!(RmOdeEvent<$t>, found), offset_of!(RmOdeEvent<$t>, stats)), ($es, size_of::<$t>(), $eo));
+                    #[cfg(target_pointer_width = "64")]
+                    assert_eq!((size_of::<RmOdeAccepted<$t>>(), offset_of!(RmOdeAccepted<$t>, y0), offset_of!(RmOdeAccepted<$t>, f1), offset_of!(RmOdeAccepted<$t>, n)), ($as, $ao, $ao + 24, $ao + 32));
                 }
             }
         };
     }
-    precision_tests!(
-        double,
-        f64,
-        rm_ode_default_options,
-        rm_ode_validate_options,
-        rm_ode_error_norm,
-        rm_ode_hermite
-    );
-    precision_tests!(
-        single,
-        f32,
-        rm_ode_default_options_f32,
-        rm_ode_validate_options_f32,
-        rm_ode_error_norm_f32,
-        rm_ode_hermite_f32
-    );
+    precision_tests!(double, f64, rm_ode_default_options, rm_ode_validate_options, rm_ode_error_norm, rm_ode_hermite, 40, 32, 32, 12, 56, 16);
+    precision_tests!(single, f32, rm_ode_default_options_f32, rm_ode_validate_options_f32, rm_ode_error_norm_f32, rm_ode_hermite_f32, 20, 16, 28, 8, 48, 8);
     #[test]
     fn codes_lengths_and_text() {
         let mut out = 99;
         for (method, stages) in [4, 7, 6, 6, 4].into_iter().enumerate() {
-            // SAFETY: out is valid writable memory.
-            assert_eq!(
-                // SAFETY: out is valid writable memory.
-                unsafe { rm_ode_method_stages(i32::try_from(method).unwrap(), &raw mut out) },
-                0
-            );
+            call!(rm_ode_method_stages(i32::try_from(method).unwrap(), &raw mut out), 0);
             assert_eq!(out, stages);
         }
         for method in [5, -1] {
             out = 99;
-            // SAFETY: out is valid writable memory.
-            assert_eq!(unsafe { rm_ode_method_stages(method, &raw mut out) }, 257);
+            call!(rm_ode_method_stages(method, &raw mut out), 257);
             assert_eq!(out, 99);
         }
-        // SAFETY: out is valid writable memory.
-        assert_eq!(unsafe { rm_ode_work_len(4, 3, &raw mut out) }, 0);
+        call!(rm_ode_work_len(4, 3, &raw mut out), 0);
         assert_eq!(out, ricemath_ode::work_len(4, 3));
-        // SAFETY: out is valid writable memory.
-        assert_eq!(unsafe { rm_ode_rosenbrock23_work_len(2, &raw mut out) }, 0);
+        call!(rm_ode_rosenbrock23_work_len(2, &raw mut out), 0);
         assert_eq!(out, 22);
         let inputs = ["method", "f", "ctx", "t0", "t1", "y", "n", "options"];
-        assert_eq!(
-            error_code(
-                &Error::<f64>::InvalidInput {
-                    name: "atol",
-                    reason: "bad"
-                },
-                &inputs
-            ),
-            2049
-        );
-        assert_eq!(
-            error_code(
-                &Error::<f64>::InvalidInput {
-                    name: "tableau",
-                    reason: "bad"
-                },
-                &inputs
-            ),
-            257
-        );
+        for (name, expected) in [("atol", 2049), ("tableau", 257)] {
+            assert_eq!(error_code(&Error::<f64>::InvalidInput { name, reason: "bad" }, &inputs), expected);
+        }
         assert_eq!(error_code(&Error::TooManySteps { t: 1.0 }, &inputs), 3);
-        assert_eq!(
-            error_code(&Error::<f64>::SingularMatrix { column: 2 }, &inputs),
-            5
-        );
-        for (code, name) in [
-            (0, "ok"),
-            (1, "invalid_input"),
-            (2, "step_size_too_small"),
-            (3, "too_many_steps"),
-            (4, "non_finite_value"),
-            (5, "singular_matrix"),
-            (6, "null_pointer"),
-            (7, "panic"),
-            (8, "unknown_error"),
-            (2049, "invalid_input"),
-            (99, "unknown"),
-        ] {
+        assert_eq!(error_code(&Error::<f64>::SingularMatrix { column: 2 }, &inputs), 5);
+        for (code, name) in [(0, "ok"), (1, "invalid_input"), (2, "step_size_too_small"), (3, "too_many_steps"), (4, "non_finite_value"), (5, "singular_matrix"), (6, "null_pointer"), (7, "panic"), (8, "unknown_error"), (2049, "invalid_input"), (99, "unknown")] {
             // SAFETY: the export returns a static NUL-terminated string.
-            assert_eq!(
-                // SAFETY: the export returns a static NUL-terminated string.
-                unsafe { CStr::from_ptr(rm_ode_error_kind_name(code)) }
-                    .to_str()
-                    .unwrap(),
-                name
-            );
+            let text = unsafe { CStr::from_ptr(rm_ode_error_kind_name(code)) };
+            assert_eq!(text.to_str().unwrap(), name);
         }
         assert_eq!(rm_ode_error_kind(2049), 1);
-        // SAFETY: the export returns a static NUL-terminated version string.
-        assert_eq!(
-            // SAFETY: the export returns a static NUL-terminated version string.
-            unsafe { CStr::from_ptr(rm_ode_version()) }
-                .to_str()
-                .unwrap(),
-            ricemath_ode::VERSION
-        );
-    }
-    #[test]
-    fn layouts() {
-        assert_eq!(
-            (
-                size_of::<RmOdeOptions<f64>>(),
-                offset_of!(RmOdeOptions<f64>, max_steps)
-            ),
-            (40, 32)
-        );
-        assert_eq!(
-            (
-                size_of::<RmOdeOptions<f32>>(),
-                offset_of!(RmOdeOptions<f32>, max_steps)
-            ),
-            (20, 16)
-        );
         assert_eq!(size_of::<RmOdeStats>(), 20);
-        assert_eq!(
-            (
-                size_of::<RmOdeEvent<f64>>(),
-                offset_of!(RmOdeEvent<f64>, found),
-                offset_of!(RmOdeEvent<f64>, stats)
-            ),
-            (32, 8, 12)
-        );
-        assert_eq!(
-            (
-                size_of::<RmOdeEvent<f32>>(),
-                offset_of!(RmOdeEvent<f32>, found),
-                offset_of!(RmOdeEvent<f32>, stats)
-            ),
-            (28, 4, 8)
-        );
-        #[cfg(target_pointer_width = "64")]
-        {
-            assert_eq!(
-                (
-                    size_of::<RmOdeAccepted<f64>>(),
-                    offset_of!(RmOdeAccepted<f64>, y0),
-                    offset_of!(RmOdeAccepted<f64>, f1),
-                    offset_of!(RmOdeAccepted<f64>, n)
-                ),
-                (56, 16, 40, 48)
-            );
-            assert_eq!(
-                (
-                    size_of::<RmOdeAccepted<f32>>(),
-                    offset_of!(RmOdeAccepted<f32>, y0),
-                    offset_of!(RmOdeAccepted<f32>, f1),
-                    offset_of!(RmOdeAccepted<f32>, n)
-                ),
-                (48, 8, 32, 40)
-            );
-        }
+        // SAFETY: the export returns a static NUL-terminated version string.
+        let text = unsafe { CStr::from_ptr(rm_ode_version()) };
+        assert_eq!(text.to_str().unwrap(), ricemath_ode::VERSION);
     }
 }
