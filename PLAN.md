@@ -104,6 +104,7 @@ units of the fixture bound, and the method used. The owner then decides on a new
 | ROSENBROCK-2-3 | `rosenbrock23`: 3 items | LU row |
 | ROOT-RE-EXPORTS-AND-VALIDATION-REPORT | Root re-exports, `examples/validation_report.rs`, `docs/validation-report.json`, gate step | all rows above |
 | RELEASE-0-1-DRY-RUN | README table, CHANGELOG, PLAN status, version 0.1.0, `docs/release-checklist-0.1.md` (the owner publishes) | report row |
+| C-LIBRARY-1 to -7 | C library `capi/`: C functions for all 15 functions in f64 and f32 with C callbacks, error details, generated header, C test, fixture replay through C, thread test, docs/c-api.md | RELEASE-0-1-DRY-RUN |
 
 Each function row edits only its own module file and spec file and creates its own test file, so the five
 rows without a dependency run in parallel without conflicts.
