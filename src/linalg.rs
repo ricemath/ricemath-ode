@@ -529,3 +529,97 @@ pub fn band_lu_det<T: Float>(
     }
     Ok(det)
 }
+
+/// Returns the largest absolute column sum, summing each column in row order.
+/// # Usage
+/// Pass the original row-major matrix before factorization; trailing entries are ignored.
+/// # Errors
+/// Returns [`Error::InvalidInput`] for zero `n` or short or overflowing matrix storage.
+/// # Examples
+/// ```
+/// assert_eq!(ricemath_ode::linalg::matrix_norm1(&[1.0_f64, -2.0, 3.0, 4.0], 2).unwrap(), 6.0);
+/// ```
+/// # See also
+/// [`lu_rcond1`], [`lu_factor`].
+pub fn matrix_norm1<T: Float>(a: &[T], n: usize) -> Result<T, Error<T>> {
+    let size = matrix_len(a, n)?;
+    let a = a.split_at(size).0;
+    let mut norm = T::ZERO;
+    for j in 0..n {
+        let sum = a
+            .iter()
+            .skip(j)
+            .step_by(n)
+            .fold(T::ZERO, |s, v| s + v.abs());
+        norm = norm.max(sum);
+    }
+    Ok(norm)
+}
+
+/// Estimates the reciprocal 1-norm condition number using five Hager rounds at most.
+/// # Usage
+/// Pass successful LU factors and the original matrix's [`matrix_norm1`] as `anorm`.
+/// Supply at least `2 * n` work entries; trailing work and inputs are untouched.
+/// This reciprocal is an upper estimate; unscaled arithmetic can overflow.
+/// # Errors
+/// Returns [`Error::InvalidInput`] for invalid factors as in [`lu_det`], nonfinite or
+/// negative `anorm`, or short `work`, in that order; [`Error::SingularMatrix`] for a zero U diagonal.
+/// # Examples
+/// ```
+/// let r = ricemath_ode::linalg::lu_rcond1(&[2.0_f64], 1, &[0], 2.0, &mut [0.0; 2]);
+/// assert_eq!(r.unwrap(), 1.0);
+/// ```
+/// # See also
+/// [`lu_solve`], [`lu_solve_transpose`].
+pub fn lu_rcond1<T: Float>(
+    a: &[T],
+    n: usize,
+    pivots: &[usize],
+    anorm: T,
+    work: &mut [T],
+) -> Result<T, Error<T>> {
+    check_factors(a, n, pivots)?;
+    if !anorm.is_finite() || anorm < T::ZERO {
+        return Err(invalid("anorm", "must be finite and nonnegative"));
+    }
+    check_len("work", work, n.saturating_mul(2))?;
+    if anorm == T::ZERO {
+        return Ok(T::ZERO);
+    }
+    let (y, rest) = work.split_at_mut(n);
+    let z = rest.split_at_mut(n).0;
+    let mut previous = n;
+    let mut est = T::ZERO;
+    for round in 0..5 {
+        y.fill(if previous == n {
+            T::ONE / crate::float::from_len(n)
+        } else {
+            T::ZERO
+        });
+        if let Some(value) = y.get_mut(previous) {
+            *value = T::ONE;
+        }
+        lu_solve(a, n, pivots, y)?;
+        est = y.iter().fold(T::ZERO, |s, v| s + v.abs());
+        for (s, v) in z.iter_mut().zip(y.iter()) {
+            *s = if *v >= T::ZERO { T::ONE } else { -T::ONE };
+        }
+        lu_solve_transpose(a, n, pivots, z)?;
+        let (mut j, mut largest) = (0, T::ZERO);
+        for (i, value) in z.iter().enumerate() {
+            if value.abs() > largest {
+                j = i;
+                largest = value.abs();
+            }
+        }
+        if round > 0 && largest <= z.get(previous).copied().unwrap_or(T::ZERO) {
+            break;
+        }
+        previous = j;
+    }
+    Ok(if est == T::ZERO {
+        T::ZERO
+    } else {
+        T::ONE / (anorm * est)
+    })
+}
