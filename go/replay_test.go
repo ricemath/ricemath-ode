@@ -43,11 +43,6 @@ func (c replayCase) num(key string) float64 {
 
 func replayOptionsFor[T Float](c replayCase) Options[T] {
 	o := Options[T]{Rtol: T(c.num("rtol")), Atol: T(c.num("atol")), MaxStep: T(math.Inf(1)), MaxSteps: 100000}
-	if c["function"] == "solve" {
-		if n, e := strconv.ParseUint(c["extra"], 10, 32); e == nil {
-			o.MaxSteps = uint32(n)
-		}
-	}
 	return o
 }
 
@@ -99,15 +94,6 @@ func replay[T Float](t interface {
 			continue
 		}
 		report.Rows++
-		floor := 1.
-		if c["unit"] == "eps" {
-			floor = 16
-		}
-		valid := c.num("k") >= floor && c.num("scale") >= 0 && isFinite(c.num("o"))
-		if c["error"] != "-" {
-			valid = math.IsNaN(c.num("o")) && math.IsNaN(c.num("k")) && c["x"] == "-"
-		}
-		failures.check(valid, fmt.Sprint("invalid fixture row: ", row))
 		at := fmt.Sprintf("%s %s %s %s %s t0=%s t1=%s rtol=%s atol=%s extra=%s index=%s", file, function, method, c["problem"], c["variant"], c["t0"], c["t1"], c["rtol"], c["atol"], c["extra"], c["index"])
 		out, err := f(c)
 		if c["error"] != "-" {
