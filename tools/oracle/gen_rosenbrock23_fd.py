@@ -4,14 +4,14 @@ from __future__ import annotations
 import argparse
 import importlib
 import sys
-from functools import partial
 from pathlib import Path
 from typing import cast
+from unittest.mock import patch
 
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from formulas import PROBLEMS, exact
+from formulas import PROBLEMS, NpK, exact, rhs
 from mirror import Mirror
 
 mp = importlib.import_module("mpmath")
@@ -19,41 +19,24 @@ scipy = importlib.import_module("scipy")
 solve_ivp = importlib.import_module("scipy.integrate").solve_ivp
 
 
-def fd_step(mirror: Mirror, problem: str, t: object, y: list, h: object,
-                    f0: list | None = None) -> tuple[list, list, list]:
-    """Form difference columns and solve the three published stage equations."""
-    tt, n = mirror.t, len(y)
+def fd_jacobian(problem: str, t: object, y: list, k: NpK) -> tuple[list, list]:
+    """Supply forward differences to the existing mirror stages and adaptive loop."""
     t = cast("np.float32 | np.float64", t)
-    h = cast("np.float32 | np.float64", h)
-    f0 = mirror.rhs(problem, t, y) if f0 is None else f0
+    f0 = [k.dtype(v) for v in rhs(problem, t, y, k)]
     columns = []
     for j, base in enumerate([*y, t]):
-        delta = np.sqrt(mirror.eps) * max(abs(base), tt(1))
+        delta = np.sqrt(k.dtype(np.finfo(k.dtype).eps)) * max(abs(base), k(1))
         delta = (base + delta) - base
         shifted = [*y, t]
         shifted[j] += delta
-        fp = mirror.rhs(problem, shifted[n], shifted[:n])
+        fp = [k.dtype(v) for v in rhs(problem, shifted[-1], shifted[:-1], k)]
         columns.append([(a - b) / delta for a, b in zip(fp, f0, strict=True)])
-    hd = h * (tt(1) / (tt(2) + np.sqrt(tt(2))))
-    w = [[tt(i == j) - hd * columns[j][i] for j in range(n)] for i in range(n)]
-    jt = columns[n]
-    k1 = mirror.lu_solve(w, [f0[i] + hd * jt[i] for i in range(n)])
-    hh = h * tt(0.5)
-    f1 = mirror.rhs(problem, t + hh, [y[i] + hh * k1[i] for i in range(n)])
-    k2 = mirror.lu_solve(w, [f1[i] - k1[i] for i in range(n)])
-    k2 = [k2[i] + k1[i] for i in range(n)]
-    yn = [y[i] + h * k2[i] for i in range(n)]
-    f2 = mirror.rhs(problem, t + h, yn)
-    e32 = tt(6) + np.sqrt(tt(2))
-    k3 = mirror.lu_solve(w, [f2[i] - e32 * (k2[i] - f1[i])
-                           - tt(2) * (k1[i] - f0[i]) + hd * jt[i] for i in range(n)])
-    return yn, [h / tt(6) * ((k1[i] - tt(2) * k2[i]) + k3[i]) for i in range(n)], f2
+    return [v for row in zip(*columns[:-1], strict=True) for v in row], columns[-1]
 
 
 def rows(dtype: type) -> list[str]:
     """Generate three tolerances for four problems, both routes and input errors."""
     mirror, output = Mirror(dtype), []
-    mirror.rosenbrock_step = partial(fd_step, mirror)
     reference = Mirror(np.float64)
     for problem, end in (("stiff_linear", 1), ("prothero_robinson", 2),
                          ("logistic", 10), ("oscillator", 10)):
@@ -61,7 +44,8 @@ def rows(dtype: type) -> list[str]:
             rtol, atol = dtype(tolerance), dtype(tolerance / 100)
             y = PROBLEMS[problem]["y0"](mirror.k)
             oracle = exact(problem, list(map(mp.mpf, map(float, y))), mp.mpf(end))
-            measured, _ = mirror.rosenbrock(problem, (dtype(0), dtype(end)), y, (rtol, atol))
+            with patch("mirror.jacobian", fd_jacobian):
+                measured, _ = mirror.rosenbrock(problem, (dtype(0), dtype(end)), y, (rtol, atol))
             coarse = solve_ivp(lambda t, y, p=problem: reference.rhs(p, t, y), (0, end),
                                list(map(float, y)), method="Radau",
                                rtol=float(rtol), atol=float(atol))
