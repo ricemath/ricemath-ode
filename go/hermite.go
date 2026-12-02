@@ -1,7 +1,6 @@
 package ode
 
-// Hermite evaluates the endpoint cubic in state units, with h=T1-T0, th=(t-T0)/h:
-// inner=(1-2*th)*(Y1-Y0)+(th-1)*h*F0+th*h*F1; out=(1-th)*Y0+th*Y1+th*(th-1)*inner.
+// Hermite uses h=T1-T0, th=(t-T0)/h, inner=(1-2*th)*(Y1-Y0)+(th-1)*h*F0+th*h*F1; out=(1-th)*Y0+th*Y1+th*(th-1)*inner in state units.
 // No errors: equal times give NaN/infinity; extrapolation is allowed. Only the shortest slice is written.
 func Hermite[T Float](step *Accepted[T], t T, out []T) {
 	h := step.T1 - step.T0

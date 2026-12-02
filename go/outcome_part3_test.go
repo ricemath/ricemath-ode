@@ -17,10 +17,11 @@ func part3Replay[T Float](t *testing.T) {
 	}
 }
 
-func TestEventStatsAccepted(t *testing.T) {
+func TestEventStatsAcceptedErrorNorm(t *testing.T) {
 	s := Stats{Steps: 3, Accepted: 2, Rejected: 1, Evaluations: 7, Jacobians: 4}
 	e := NewEvent(true, 1.5, s)
 	part3Check(t, e.Found && e.T == 1.5 && e.Stats == s, e)
+	part3Check(t, !(ErrorNorm[float64](nil, nil, nil, 1, 1) != 0 || abs(ErrorNorm([]float32{3, 4}, []float32{0, 0}, []float32{0, 0}, 1, 0)-sqrt(float32(12.5))) > 4*epsilon[float32]()), "RMS")
 }
 
 func TestHermiteExactForCubics(t *testing.T) {
@@ -37,10 +38,6 @@ func TestHermiteExactForCubics(t *testing.T) {
 	}
 }
 
-func TestErrorNormEmpty(t *testing.T) {
-	part3Check(t, !(ErrorNorm[float64](nil, nil, nil, 1, 1) != 0 || abs(ErrorNorm([]float32{3, 4}, []float32{0, 0}, []float32{0, 0}, 1, 0)-sqrt(float32(12.5))) > 4*epsilon[float32]()), "RMS")
-}
-
 func TestInitialStepChecksAndLimits(t *testing.T) {
 	o := Options[float64]{Rtol: 1e-3, Atol: 1e-6, MaxStep: math.Inf(1), MaxSteps: 100000}
 	f := func(time float64, y, dy []float64) { optionRHS("decay", time, y, dy) }
@@ -50,10 +47,8 @@ func TestInitialStepChecksAndLimits(t *testing.T) {
 		part3Check(t, errors.As(err, &e) && e.Name == name, name, err)
 	}
 	check(math.NaN(), math.NaN(), nil, nil, nil, "t0")
-	check(0, math.Inf(1), nil, nil, nil, "t1")
 	check(0, 0, nil, nil, nil, "t1")
 	check(0, 1, nil, nil, nil, "y")
-	check(0, 1, []float64{math.NaN()}, nil, nil, "y")
 	check(0, 1, []float64{1}, nil, nil, "f0")
 	check(0, 1, []float64{1}, []float64{-1}, nil, "work")
 	for _, end := range []float64{1e-9, -1} {

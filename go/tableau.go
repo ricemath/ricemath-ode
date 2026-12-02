@@ -1,7 +1,6 @@
 package ode
 
-// Tableau stores dimensionless RK coefficients A, B, E=B-Bhat, C and orders without errors.
-// Coefficients remain float64 and are rounded to T when used.
+// Tableau stores dimensionless RK coefficients A, B, E=B-Bhat, C and orders without errors; float64 coefficients round to T on use.
 type Tableau[T Float] struct {
 	Name              string
 	A                 [][]float64
