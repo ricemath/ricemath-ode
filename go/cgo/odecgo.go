@@ -57,13 +57,6 @@ func pointer[T any](s []T) unsafe.Pointer {
 	return unsafe.Pointer(&s[0])
 }
 
-func length(name string, found, needed int) error {
-	if found < needed {
-		return &ode.InvalidInputError{Name: name, Reason: "is shorter than the length that the function needs"}
-	}
-	return nil
-}
-
 func method[T ode.Float](tab *ode.Tableau[T]) C.int {
 	if tab == nil {
 		return -1
@@ -237,11 +230,9 @@ func LuSolveF32(a []f32, n int, pivots []int, b []f32) error {
 
 // Step calls the corresponding Rust function; units and buffers follow ode.Step.
 func Step[T ode.Float](tab *ode.Tableau[T], f func(T, []T, []T), t, h T, y, k, yNew, estimate []T) error {
-	if e := length("y_new", len(yNew), len(y)); e != nil {
-		return e
-	}
-	if e := length("err", len(estimate), len(y)); e != nil {
-		return e
+	// The C ABI omits output lengths; reuse input validation before crossing it.
+	if len(yNew) < len(y) || len(estimate) < len(y) {
+		return ode.Step(tab, f, t, h, y, k, yNew, estimate)
 	}
 	return call(4, tab, &callbacks[T]{rhs: f}, t, h, y, k, yNew, nil, estimate, nil, 0, nil, len(y)).err
 }
@@ -253,8 +244,9 @@ func StepF32(tab *ode.Tableau[f32], f func(f32, []f32, []f32), t, h f32, y, k, y
 
 // InitialStep calls the corresponding Rust function; units and buffers follow ode.InitialStep.
 func InitialStep[T ode.Float](f func(T, []T, []T), t0, t1 T, y, f0 []T, q uint32, o *ode.Options[T], work []T) (T, error) {
-	if e := length("f0", len(f0), len(y)); e != nil {
-		return 0, e
+	// With a short f0, validation returns before evaluating the right-hand side.
+	if len(f0) < len(y) {
+		return ode.InitialStep(f, t0, t1, y, f0, q, o, work)
 	}
 	return call(5, nil, &callbacks[T]{rhs: f}, t0, t1, y, f0, nil, work, nil, nil, q, o, len(y)).scalar()
 }

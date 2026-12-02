@@ -29,3 +29,4 @@ All Rust workspace tests, C fixture replay, and C thread tests passed. The gate 
 No_std tests are passing and the working tree has no whitespace errors. Waiting for the remaining gate checks.
 Rust and C checks, no_std tests and the microcontroller build passed. The remaining gate steps are Go lint, race tests, benchmarks and cross builds.
 The gate stopped at staticcheck because its default cache is read-only. Re-running with XDG_CACHE_HOME under /tmp; no repository settings changed.
+Reused pure Go input validation only for slices whose lengths the C ABI omits, so invalid input names retain Go validation order; valid numerical work still calls Rust.
