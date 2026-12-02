@@ -74,8 +74,8 @@ def generate(date: str, dtype: type) -> str:
                     lines.extend(
                         row((name, problem, xs[i]), (steps, i), (kind, o, m), (eps, sc))
                         for kind, o, m in (("y", y2[i] + err, my), ("err", err, merr)))
-    for what in ("steps", "tableau", "err", "work"):
-        lines.append(f"solve_fixed_richardson\trk4\tdecay\t4\t0\t{what}\t0\t0\t0\terror")
+    lines.extend(f"solve_fixed_richardson\trk4\tdecay\t4\t0\t{what}\t0\t0\t0\terror"
+                 for what in ("steps", "tableau", "err", "work"))
     return "\n".join(lines) + "\n"
 
 
