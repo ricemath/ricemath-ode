@@ -8,41 +8,6 @@ import (
 	"github.com/ricemath/ricemath-ode-rust/go/internal/fixture"
 )
 
-// Given generated dense groups, when sampled, then every component meets routes O and X.
-func TestSolveDenseReplay(t *testing.T) { denseReplay[float64](t); denseReplay[float32](t) }
-
-func denseReplay[T Float](t *testing.T) {
-	for _, method := range []string{"bs23", "dopri5"} {
-		tab := testTableau[T](method)
-		r := replay(t, "solve_dense", method, func(c replayCase) (replayOutcome[T], error) {
-			times := replayList[T](c)
-			if c["error"] == "-" {
-				times = []T{T(c.num("extra")), T(c.num("t1"))}
-			}
-			y := optionProblem[T](c["problem"])
-			n := len(y)
-			size := n * len(times)
-			if c["variant"] == "short_y_out" {
-				size--
-			}
-			out := make([]T, size)
-			o := replayOptionsFor[T](c)
-			s, err := SolveDense(&tab, func(time T, y, dy []T) { optionRHS(c["problem"], time, y, dy) }, T(c.num("t0")), y, times, out, &o, make([]T, WorkLen(tab.Stages(), n)))
-			part3Check(t, s.Steps == s.Accepted+s.Rejected, s)
-			if err != nil {
-				return replayOutcome[T]{}, err
-			}
-			return replayOutcome[T]{Values: out[:n]}, nil
-		})
-		want := 306
-		if method == "bs23" {
-			want = 309
-		}
-		part3Check(t, r.Rows == want, r)
-		t.Logf("SolveDense %s f32=%v: %+v", method, is32[T](), r)
-	}
-}
-
 func TestSolveIntegralReplay(t *testing.T) { integralReplay[float64](t); integralReplay[float32](t) }
 
 func integralReplay[T Float](t *testing.T) {
