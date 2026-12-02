@@ -44,7 +44,6 @@ func shrink[T Float](en, expo T) T {
 	}
 	return fmax(T(0.2), T(T(0.9)*powf(en, expo)))
 }
-
 func addCalls(a, b uint32) uint32 { return a + min(b, ^uint32(0)-a) }
 
 // Solve integrates y'=f(t,y) from t0 to t1, updating y in state units.
