@@ -4,7 +4,6 @@ package odecgo
 
 import (
 	"errors"
-	"fmt"
 	"math"
 	"reflect"
 	"strconv"
@@ -155,17 +154,9 @@ func drivers[T ode.Float](c row, native bool, t0, t1 T) ([]T, error) {
 		size = n*len(times) - map[string]int{"short_y_out": 1}[c["variant"]]
 		out := make([]T, size)
 		_, e := dense(&tab, f, t0, y, times, out, &o, w)
-		if e != nil {
-			return nil, e
-		}
-		return out[:n], e
+		return out[:min(n, len(out))], e
 	case "solve_event":
-		g := func(_ T, y []T) T {
-			if map[string]bool{"decay": true, "logistic": true}[c["problem"]] {
-				return y[0] - T(0.5)
-			}
-			return y[0]
-		}
+		g := func(_ T, y []T) T { return y[0] - T(map[string]float64{"decay": 0.5, "logistic": 0.5}[c["problem"]]) }
 		ev, e := event(&tab, f, g, t0, t1, y, &o, w)
 		y = pick(c["variant"] == "t", []T{ev.T}, y)
 		y = pick(c["variant"] == "found", []T{pick(ev.Found, T(1), T(0))}, y)
@@ -190,10 +181,10 @@ func stiff[T ode.Float](c row, t0, t1 T, y []T, o *ode.Options[T], f func(T, []T
 		size := 2*n - map[string]int{"short_work": 1}[c["variant"]]
 		q, _ := strconv.ParseUint(c["variant"], 10, 32)
 		q = max(q, 2)
-		h, e := start(f, t0, t1, y, f0, q, o, make([]T, size))
+		h, e := start(f, t0, t1, y, f0, uint32(q), o, make([]T, size))
 		return []T{h}, e
 	}
-	if fName == "rosenbrock23" || fName == "rosenbrock23_step" {
+	{
 		nw, np := ode.Rosenbrock23WorkLen(n)-map[string]int{"short_work": 1}[c["variant"]], n-map[string]int{"short_pivots": 1}[c["variant"]]
 		w, p := make([]T, nw), make([]int, np)
 		if fName == "rosenbrock23_step" {
@@ -206,18 +197,11 @@ func stiff[T ode.Float](c row, t0, t1 T, y []T, o *ode.Options[T], f func(T, []T
 		_, e := rosen(f, jac, t0, t1, y, o, w, p)
 		return y, e
 	}
-	panic("missing stiff function")
 }
 
 func sameError(a, b error) bool {
-	if a == nil || b == nil {
-		return a == nil && b == nil
-	}
 	var x, y *ode.InvalidInputError
-	if errors.As(a, &x) {
-		return errors.As(b, &y) && x.Name == y.Name
-	}
-	return reflect.TypeOf(a) == reflect.TypeOf(b)
+	return reflect.TypeOf(a) == reflect.TypeOf(b) && (!errors.As(a, &x) || errors.As(b, &y) && x.Name == y.Name)
 }
 
 // Given every C-covered fixture row, when both implementations run, then both meet the oracle bound and agree.
@@ -323,7 +307,7 @@ func benchNorm(b *testing.B, f func([]float64, []float64, []float64, float64, fl
 func check(t testing.TB, ok bool, details ...any) {
 	t.Helper()
 	if !ok {
-		t.Error(fmt.Sprint(details...))
+		t.Error(details...)
 	}
 }
 
