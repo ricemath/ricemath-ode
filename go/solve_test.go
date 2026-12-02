@@ -2,7 +2,6 @@ package ode
 
 import "testing"
 
-// Given generated cases, when Step and the adaptive drivers run, then all O/X/P bounds and errors pass.
 func TestStepSolveDenseReplay(t *testing.T) { driversReplay[float64](t); driversReplay[float32](t) }
 
 func driversReplay[T Float](t *testing.T) {
