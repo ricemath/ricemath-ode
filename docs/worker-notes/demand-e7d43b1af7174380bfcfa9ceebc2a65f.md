@@ -13,3 +13,4 @@ Fixture replays remain green; refactoring the dispatch and test helpers to meet 
 - 2026-12-02T22:37:15Z launcher: no commit for 61 s; 585 s elapsed. Files changed so far: docs/worker-notes/demand-e7d43b1af7174380bfcfa9ceebc2a65f.md, go/cgo/callbacks.go, go/cgo/doc.go, go/cgo/odecgo.go, go/cgo/odecgo_test.go.
 Replays pass after introducing a shared C dispatcher; callback handles now support named Go float types as well as float32/float64.
 - 2026-12-02T22:39:20Z launcher: no commit for 63 s; 709 s elapsed. Files changed so far: docs/worker-notes/demand-e7d43b1af7174380bfcfa9ceebc2a65f.md, go/cgo/callbacks.go, go/cgo/doc.go, go/cgo/odecgo.go, go/cgo/odecgo_test.go.
+- 2026-12-02T22:40:20Z launcher: no commit for 60 s; 770 s elapsed. Files changed so far: docs/worker-notes/demand-e7d43b1af7174380bfcfa9ceebc2a65f.md, go/cgo/callbacks.go, go/cgo/doc.go, go/cgo/odecgo.go, go/cgo/odecgo_test.go.
