@@ -55,20 +55,11 @@ func rosenReplay[T Float](t *testing.T) {
 func rosenJac[T Float](p string, time T, y, a, b []T) {
 	clear(a)
 	clear(b)
-	switch p {
-	case "decay":
-		a[0] = -1
-	case "oscillator":
-		a[1], a[2] = 1, -1
-	case "logistic":
-		a[0] = 1 - T(2*y[0])
-	case "gaussian":
-		a[0], b[0] = -2*time, -2*y[0]
-	case "stiff_linear":
-		copy(a, []T{-501, 500, 500, -501})
-	case "prothero_robinson":
-		a[0], b[0] = -10000, T(10000*cos(time))-sin(time)
-	}
+	copy(a, map[string][]T{
+		"decay": {-1}, "oscillator": {0, 1, -1, 0}, "stiff_linear": {-501, 500, 500, -501},
+		"logistic": {1 - T(2*y[0])}, "gaussian": {-2 * time}, "prothero_robinson": {-10000},
+	}[p])
+	b[0] = map[string]T{"gaussian": -2 * y[0], "prothero_robinson": T(10000*cos(time)) - sin(time)}[p]
 }
 
 // Given generated data, when both precisions replay, then derivative and solver bounds hold.
