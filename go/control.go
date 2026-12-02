@@ -14,8 +14,6 @@ func ErrorNorm[T Float](err, y0, y1 []T, atol, rtol T) T {
 	return sqrt(total / fromLen[T](len(err)))
 }
 
-func rmsScaled[T Float](v, s []T, atol, rtol T) T { return ErrorNorm(v, s, s, atol, rtol) }
-
 // InitialStep returns min(100*h0,h1,abs(t1-t0)) in time units using one probe of f.
 // InvalidInputError checks t0, t1 (finite, distinct), y0 (named y), f0 length, options, then work.
 // f0 must equal f(t0,y0); work needs 2*len(y0). FirstStep/MaxStep do not cap this estimate.
@@ -43,7 +41,7 @@ func InitialStep[T Float](f func(T, []T, []T), t0, t1 T, y0, f0 []T, q uint32, o
 		return 0, &InvalidInputError{Name: "work", Reason: "is shorter than the length that the function needs"}
 	}
 	y1, f1 := work[:n], work[n:2*n]
-	d0, d1 := rmsScaled(y0, y0, options.Atol, options.Rtol), rmsScaled(f0, y0, options.Atol, options.Rtol)
+	d0, d1 := ErrorNorm(y0, y0, y0, options.Atol, options.Rtol), ErrorNorm(f0, y0, y0, options.Atol, options.Rtol)
 	h0 := T(T(0.01)*d0) / d1
 	if d0 < T(1e-5) || d1 < T(1e-5) {
 		h0 = T(1e-6)
@@ -61,7 +59,7 @@ func InitialStep[T Float](f func(T, []T, []T), t0, t1 T, y0, f0 []T, q uint32, o
 	for i := range f1 {
 		f1[i] -= f0[i]
 	}
-	big := fmax(d1, rmsScaled(f1, y0, options.Atol, options.Rtol)/h0)
+	big := fmax(d1, ErrorNorm(f1, y0, y0, options.Atol, options.Rtol)/h0)
 	h1 := fmax(T(1e-6), T(h0*T(1e-3)))
 	if !(big <= T(1e-15)) {
 		h1 = powf(T(0.01)/big, T(1)/fromU32[T](q+min(^uint32(0)-q, 1)))
