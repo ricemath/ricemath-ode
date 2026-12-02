@@ -78,16 +78,7 @@ func rosenAdvance[T Float](f func(T, []T, []T), jac rosenJacobian[T], t, h T, y,
 	if e := jac(f, t, y, f0, w, jt); e != nil {
 		return e
 	}
-	for i := range n {
-		for j := range n {
-			var identity T
-			if i == j {
-				identity = 1
-			}
-			w[i*n+j] = identity - T(hd*w[i*n+j])
-		}
-	}
-	if e := LuFactor(w, n, pivots); e != nil {
+	if e := rosenFactor(w, n, hd, pivots); e != nil {
 		return e
 	}
 	for i := range n {
@@ -226,4 +217,17 @@ func rosenLoop[T Float](f func(T, []T, []T), jac rosenJacobian[T], t, end T, y [
 		}
 		rejected = !accepted
 	}
+}
+
+func rosenFactor[T Float](w []T, n int, hd T, pivots []int) error {
+	for i := range n {
+		for j := range n {
+			var identity T
+			if i == j {
+				identity = 1
+			}
+			w[i*n+j] = identity - T(hd*w[i*n+j])
+		}
+	}
+	return LuFactor(w, n, pivots)
 }
