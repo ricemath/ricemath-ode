@@ -7,3 +7,4 @@ Initial package test confirms the absent implementation; corrected the test path
 Wrote the precision-dispatch C boundary and all eight callback trampolines; next compile and replay fixtures.
 - 2026-12-02T22:32:36Z launcher: no commit for 61 s; 306 s elapsed. Files changed so far: docs/worker-notes/demand-e7d43b1af7174380bfcfa9ceebc2a65f.md, go/cgo/callbacks.go, go/cgo/doc.go, go/cgo/odecgo.go, go/cgo/odecgo_test.go.
 Added table-driven agreement replay for both fixture precisions, concurrent calls, and four benchmarks; compiling next.
+First replay found a test setup error: the RK4 test tableau used Euler coefficients; corrected it and split the replay helper for lint complexity.
