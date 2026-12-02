@@ -136,3 +136,45 @@ pub fn solve_dense<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
         },
     )
 }
+
+/// Integrates the accepted-step cubic Hermite solution without extra RHS calls.
+/// # Usage
+/// Leading `y.len()` entries of `integral` are reset; extra entries are untouched.
+/// `y` ends at `t1`. Adds `h*(y0+y1)/2 + h*h*(f0-f1)/12` per accepted step.
+/// Cubic interpolation can be less accurate than fifth-order step endpoints.
+/// # Errors
+/// Checks finite `t0`, finite `t1`, valid `y`, then `integral` length.
+/// Nonzero intervals follow [`solve_with`] checks; errors retain accepted contributions.
+/// Equal endpoints return zero integrals and default stats without calling `f`.
+/// # Examples
+/// See `tests/solve_integral.rs` for cubic, backward and zero-interval cases.
+/// # See also
+/// [`solve_dense`] and [`solve_with`].
+pub fn solve_integral<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
+    tableau: &Tableau<S>,
+    f: F,
+    t0: T,
+    t1: T,
+    y: &mut [T],
+    integral: &mut [T],
+    options: &Options<T>,
+    work: &mut [T],
+) -> Result<Stats, Error<T>> {
+    check_finite("t0", t0)?;
+    check_finite("t1", t1)?;
+    check_state(y)?;
+    check_len("integral", integral, y.len())?;
+    let (integral, _) = integral.split_at_mut(y.len());
+    integral.fill(T::ZERO);
+    if t0 == t1 {
+        return Ok(Stats::default());
+    }
+    solve_with(tableau, f, t0, t1, y, options, work, |s| {
+        let h = s.t1 - s.t0;
+        for ((((sum, a), b), fa), fb) in integral.iter_mut().zip(s.y0).zip(s.y1).zip(s.f0).zip(s.f1)
+        {
+            *sum = *sum + (T::HALF * h * (*a + *b) + (h * h / T::from_f64(12.0)) * (*fa - *fb));
+        }
+        false
+    })
+}
