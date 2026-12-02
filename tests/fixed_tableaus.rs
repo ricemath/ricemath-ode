@@ -2,13 +2,16 @@
 
 mod common;
 
-use ricemath_ode::fixed::{EULER, HEUN, MIDPOINT, RALSTON, RK38, RK4, SSPRK3, solve_fixed};
+use ricemath_ode::fixed::{EULER, HEUN, MIDPOINT, RALSTON, RK4, RK38, SSPRK3, solve_fixed};
 use ricemath_ode::{Float, Tableau, work_len};
 
 fn rhs<T: Float>(problem: &str, y: &[T], dy: &mut [T]) {
     match problem {
         "decay" => dy[0] = -y[0],
-        "oscillator" => { dy[0] = y[1]; dy[1] = -y[0]; }
+        "oscillator" => {
+            dy[0] = y[1];
+            dy[1] = -y[0];
+        }
         "logistic" => dy[0] = y[0] * (T::ONE - y[0]),
         _ => panic!("unknown problem {problem}"),
     }
@@ -23,9 +26,23 @@ fn run<T: Float, const S: usize>(tab: &Tableau<S>, problem: &str, steps: u32) ->
     };
     let mut work = vec![T::ZERO; work_len(S, y.len())];
     let mut calls = 0;
-    let stats = solve_fixed(tab, |_, y, dy| { calls += 1; rhs(problem, y, dy); },
-        T::ZERO, T::ONE, steps, &mut y, &mut work).unwrap();
-    assert_eq!((stats.steps, stats.accepted, stats.rejected, stats.jacobians), (steps, steps, 0, 0));
+    let stats = solve_fixed(
+        tab,
+        |_, y, dy| {
+            calls += 1;
+            rhs(problem, y, dy);
+        },
+        T::ZERO,
+        T::ONE,
+        steps,
+        &mut y,
+        &mut work,
+    )
+    .unwrap();
+    assert_eq!(
+        (stats.steps, stats.accepted, stats.rejected, stats.jacobians),
+        (steps, steps, 0, 0)
+    );
     assert_eq!(stats.evaluations, steps * u32::try_from(S).unwrap());
     assert_eq!(calls, stats.evaluations);
     y
@@ -37,7 +54,9 @@ fn check<T: Float, const S: usize>(tab: &Tableau<S>, data: &str) {
         let f: Vec<_> = line.split('\t').collect();
         assert_eq!(f.len(), 9);
         assert_eq!(f[0], "solve_fixed");
-        if f[1] != tab.name { continue; }
+        if f[1] != tab.name {
+            continue;
+        }
         let steps: u32 = f[3].parse().unwrap();
         let i: usize = f[4].parse().unwrap();
         let number = |j: usize| f[j].parse::<f64>().unwrap();
@@ -57,12 +76,16 @@ fn check<T: Float, const S: usize>(tab: &Tableau<S>, data: &str) {
         assert!((row.iter().sum::<f64>() - c).abs() < 4.0 * f64::EPSILON);
         assert!(row.iter().skip(i).all(|v| v.abs() < f64::EPSILON));
     }
-    let errors: Vec<_> = [8, 16, 32, 64].map(|n| {
-        (run::<f64, S>(tab, "decay", n)[0] - libm::exp(-1.0)).abs()
-    }).into();
+    let errors: Vec<_> = [8, 16, 32, 64]
+        .map(|n| (run::<f64, S>(tab, "decay", n)[0] - libm::exp(-1.0)).abs())
+        .into();
     for pair in errors.windows(2) {
         let order = (pair[0] / pair[1]).log2();
-        assert!((order - f64::from(tab.order)).abs() < 0.3, "{}: {order}", tab.name);
+        assert!(
+            (order - f64::from(tab.order)).abs() < 0.3,
+            "{}: {order}",
+            tab.name
+        );
     }
 }
 
@@ -78,17 +101,31 @@ fn replay<T: Float>(data: &str) {
         let p = c.problem().unwrap();
         let mut y = p.y0::<T>();
         let len = work_len(4, y.len()) - usize::from(c.variant == "short_work");
-        let stats = solve_fixed(&RK4, |t, y, dy| p.rhs(t, y, dy), c.t0(), c.t1(),
-            c.count(), &mut y, &mut vec![T::ZERO; len])?;
-        Ok(common::Outcome { values: y, steps: Some(stats.steps) })
+        let stats = solve_fixed(
+            &RK4,
+            |t, y, dy| p.rhs(t, y, dy),
+            c.t0(),
+            c.t1(),
+            c.count(),
+            &mut y,
+            &mut vec![T::ZERO; len],
+        )?;
+        Ok(common::Outcome {
+            values: y,
+            steps: Some(stats.steps),
+        })
     });
     assert_eq!((r.rows, r.error_rows), (30, 3));
 }
 
 /// Given generated rows, when f64 solves run, then O/X bounds, counts and P orders hold.
 #[test]
-fn replay_f64() { replay::<f64>(include_str!("data/fixed_tableaus.tsv")); }
+fn replay_f64() {
+    replay::<f64>(include_str!("data/fixed_tableaus.tsv"));
+}
 
 /// Given generated rows, when f32 solves run, then O/X bounds and counts hold.
 #[test]
-fn replay_f32() { replay::<f32>(include_str!("data/fixed_tableaus_f32.tsv")); }
+fn replay_f32() {
+    replay::<f32>(include_str!("data/fixed_tableaus_f32.tsv"));
+}
