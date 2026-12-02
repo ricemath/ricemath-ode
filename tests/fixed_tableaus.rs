@@ -82,6 +82,7 @@ fn check<T: Float, const S: usize>(tab: &Tableau<S>, data: &str) {
 }
 
 fn replay<T: Float>(data: &str) {
+    assert_eq!(data.lines().filter(|s| !s.starts_with('#')).count(), 97);
     check::<T, 1>(&EULER, data);
     check::<T, 2>(&MIDPOINT, data);
     check::<T, 2>(&HEUN, data);
