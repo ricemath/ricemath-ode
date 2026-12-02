@@ -3,14 +3,370 @@
 package odecgo
 
 import (
+	"errors"
+	"math"
+	"strconv"
+	"strings"
+	"sync"
 	"testing"
 
 	ode "github.com/ricemath/ricemath-ode-rust/go"
+	"github.com/ricemath/ricemath-ode-rust/go/internal/fixture"
 )
 
-// Given the C work-length entry point, when called, then it agrees with Go.
-func TestWorkLen(t *testing.T) {
-	if Rosenbrock23WorkLen(2) != ode.Rosenbrock23WorkLen(2) {
-		t.Fatal("work length")
+type row map[string]string
+
+func (c row) num(key string) float64 {
+	v, e := strconv.ParseFloat(c[key], 64)
+	if e != nil {
+		panic(e)
+	}
+	return v
+}
+
+func list[T ode.Float](s string) []T {
+	v, e := fixture.Floats(s, ",")
+	if e != nil {
+		return nil
+	}
+	out := make([]T, len(v))
+	for i, x := range v {
+		out[i] = T(x)
+	}
+	return out
+}
+
+func optionProblem[T ode.Float](name string) []T {
+	switch name {
+	case "decay", "gaussian":
+		return []T{1}
+	case "oscillator":
+		return []T{1, 0}
+	case "logistic":
+		return []T{T(0.1)}
+	case "kepler":
+		return []T{0.5, 0, 0, T(math.Sqrt(3))}
+	case "stiff_linear":
+		return []T{2, 0}
+	default:
+		return []T{0}
+	}
+}
+
+func optionRHS[T ode.Float](name string, time T, y, dy []T) {
+	switch name {
+	case "decay":
+		dy[0] = -y[0]
+	case "oscillator":
+		dy[0], dy[1] = y[1], -y[0]
+	case "logistic":
+		dy[0] = y[0] * (1 - y[0])
+	case "gaussian":
+		dy[0] = -(2 * time) * y[0]
+	case "kepler":
+		r2 := T(y[0]*y[0]) + T(y[1]*y[1])
+		r3 := r2 * T(math.Sqrt(float64(r2)))
+		dy[0], dy[1], dy[2], dy[3] = y[2], y[3], -y[0]/r3, -y[1]/r3
+	case "stiff_linear":
+		dy[0], dy[1] = T(-501*y[0])+T(500*y[1]), T(500*y[0])+T(-501*y[1])
+	case "prothero_robinson":
+		dy[0] = T(-10000*(y[0]-T(math.Sin(float64(time))))) + T(math.Cos(float64(time)))
+	}
+}
+
+func rosenJac[T ode.Float](p string, time T, y, a, b []T) {
+	clear(a)
+	clear(b)
+	copy(a, map[string][]T{
+		"decay": {-1}, "oscillator": {0, 1, -1, 0}, "stiff_linear": {-501, 500, 500, -501},
+		"logistic": {1 - T(2*y[0])}, "gaussian": {-2 * time}, "prothero_robinson": {-10000},
+	}[p])
+	b[0] = map[string]T{"gaussian": -2 * y[0], "prothero_robinson": T(10000*T(math.Cos(float64(time)))) - T(math.Sin(float64(time)))}[p]
+}
+
+func tableau[T ode.Float](name string) ode.Tableau[T] {
+	switch name {
+	case "bs23":
+		return ode.NewTableau[T](name, [][]float64{{0, 0, 0, 0}, {0.5, 0, 0, 0}, {0, 0.75, 0, 0}, {2. / 9, 1. / 3, 4. / 9, 0}}, []float64{2. / 9, 1. / 3, 4. / 9, 0}, []float64{-5. / 72, 1. / 12, 1. / 9, -1. / 8}, []float64{0, 0.5, 0.75, 1}, 3, 2, true)
+	case "rk4":
+		return ode.NewTableau[T](name, [][]float64{{0}}, []float64{1}, []float64{0}, []float64{0}, 1, 0, false)
+	case "dopri5":
+		return ode.NewTableau[T](name, [][]float64{{0, 0, 0, 0, 0, 0, 0}, {1.0 / 5, 0, 0, 0, 0, 0, 0}, {3.0 / 40, 9.0 / 40, 0, 0, 0, 0, 0}, {44.0 / 45, -56.0 / 15, 32.0 / 9, 0, 0, 0, 0}, {19372.0 / 6561, -25360.0 / 2187, 64448.0 / 6561, -212.0 / 729, 0, 0, 0}, {9017.0 / 3168, -355.0 / 33, 46732.0 / 5247, 49.0 / 176, -5103.0 / 18656, 0, 0}, {35.0 / 384, 0, 500.0 / 1113, 125.0 / 192, -2187.0 / 6784, 11.0 / 84, 0}}, []float64{35.0 / 384, 0, 500.0 / 1113, 125.0 / 192, -2187.0 / 6784, 11.0 / 84, 0}, []float64{71.0 / 57600, 0, -71.0 / 16695, 71.0 / 1920, -17253.0 / 339200, 22.0 / 525, -1.0 / 40}, []float64{0, 1.0 / 5, 3.0 / 10, 4.0 / 5, 8.0 / 9, 1, 1}, 5, 4, true)
+	case "rkf45":
+		return ode.NewTableau[T](name, [][]float64{{0, 0, 0, 0, 0, 0}, {1.0 / 4, 0, 0, 0, 0, 0}, {3.0 / 32, 9.0 / 32, 0, 0, 0, 0}, {1932.0 / 2197, -7200.0 / 2197, 7296.0 / 2197, 0, 0, 0}, {439.0 / 216, -8, 3680.0 / 513, -845.0 / 4104, 0, 0}, {-8.0 / 27, 2, -3544.0 / 2565, 1859.0 / 4104, -11.0 / 40, 0}}, []float64{16.0 / 135, 0, 6656.0 / 12825, 28561.0 / 56430, -9.0 / 50, 2.0 / 55}, []float64{1.0 / 360, 0, -128.0 / 4275, -2197.0 / 75240, 1.0 / 50, 2.0 / 55}, []float64{0, 1.0 / 4, 3.0 / 8, 12.0 / 13, 1, 1.0 / 2}, 5, 4, false)
+	case "cash_karp":
+		return ode.NewTableau[T](name, [][]float64{{0, 0, 0, 0, 0, 0}, {1.0 / 5, 0, 0, 0, 0, 0}, {3.0 / 40, 9.0 / 40, 0, 0, 0, 0}, {3.0 / 10, -9.0 / 10, 6.0 / 5, 0, 0, 0}, {-11.0 / 54, 5.0 / 2, -70.0 / 27, 35.0 / 27, 0, 0}, {1631.0 / 55296, 175.0 / 512, 575.0 / 13824, 44275.0 / 110592, 253.0 / 4096, 0}}, []float64{37.0 / 378, 0, 250.0 / 621, 125.0 / 594, 0, 512.0 / 1771}, []float64{-277.0 / 64512, 0, 6925.0 / 370944, -6925.0 / 202752, -277.0 / 14336, 277.0 / 7084}, []float64{0, 1.0 / 5, 3.0 / 10, 3.0 / 5, 1, 7.0 / 8}, 5, 4, false)
+	}
+	panic(name)
+}
+
+func evaluate[T ode.Float](c row, native bool) ([]T, error) {
+	norm, start, hermite, factor, solveLU := ode.ErrorNorm[T], ode.InitialStep[T], ode.Hermite[T], ode.LuFactor[T], ode.LuSolve[T]
+	step, solve, with, fixed, dense, event, rs, rosen := ode.Step[T], ode.Solve[T], ode.SolveWith[T], ode.SolveFixed[T], ode.SolveDense[T], ode.SolveEvent[T], ode.Rosenbrock23Step[T], ode.Rosenbrock23[T]
+	if native {
+		norm, start, hermite, factor, solveLU = ErrorNorm[T], InitialStep[T], Hermite[T], LuFactor[T], LuSolve[T]
+		step, solve, with, fixed, dense, event, rs, rosen = Step[T], Solve[T], SolveWith[T], SolveFixed[T], SolveDense[T], SolveEvent[T], Rosenbrock23Step[T], Rosenbrock23[T]
+	}
+	fName := c["function"]
+	v := list[T](c["extra"])
+	if fName == "error_norm" {
+		return []T{norm(v[:2], v[2:4], v[4:], T(c.num("atol")), T(c.num("rtol")))}, nil
+	}
+	t0, t1 := T(c.num("t0")), T(c.num("t1"))
+	if fName == "hermite" {
+		out := make([]T, 1)
+		hermite(&ode.Accepted[T]{T0: t0, T1: t1, Y0: v[:1], Y1: v[1:2], F0: v[2:3], F1: v[3:4]}, v[4], out)
+		return out, nil
+	}
+	if fName == "lu_solve" {
+		parts := strings.Split(c["extra"], ";")
+		n, _ := strconv.Atoi(parts[0])
+		a, b, p := list[T](parts[1]), list[T](parts[2]), make([]int, n)
+		e := factor(a, n, p)
+		if e == nil {
+			e = solveLU(a, n, p, b)
+		}
+		return b, e
+	}
+	y := optionProblem[T](c["problem"])
+	if c["variant"] == "empty_y" {
+		y = nil
+	}
+	n := len(y)
+	f := func(t T, y, d []T) { optionRHS(c["problem"], t, y, d) }
+	jac := func(t T, y, a, b []T) { rosenJac(c["problem"], t, y, a, b) }
+	o := ode.Options[T]{Rtol: T(c.num("rtol")), Atol: T(c.num("atol")), MaxStep: T(math.Inf(1)), MaxSteps: 100000}
+	if fName == "initial_step" {
+		f0 := make([]T, n)
+		f(t0, y, f0)
+		size, q := 2*n, uint32(2)
+		if c["variant"] == "short_work" {
+			size--
+		} else {
+			q = uint32(c.num("variant"))
+		}
+		h, e := start(f, t0, t1, y, f0, q, &o, make([]T, size))
+		return []T{h}, e
+	}
+	if fName == "rosenbrock23" || fName == "rosenbrock23_step" {
+		nw, np := ode.Rosenbrock23WorkLen(n), n
+		if c["variant"] == "short_work" {
+			nw--
+		}
+		if c["variant"] == "short_pivots" {
+			np--
+		}
+		w, p := make([]T, nw), make([]int, np)
+		if fName == "rosenbrock23_step" {
+			out := make([]T, 2*n)
+			e := rs(f, jac, t0, t1-t0, y, out, w, p)
+			if c["variant"] == "err" {
+				out = out[n:]
+			}
+			return out, e
+		}
+		if c["extra"] != "-" {
+			o.MaxSteps = uint32(c.num("extra"))
+		}
+		_, e := rosen(f, jac, t0, t1, y, &o, w, p)
+		return y, e
+	}
+	tab := tableau[T](c["method"])
+	size := ode.WorkLen(tab.Stages(), n)
+	if fName == "solve_event" {
+		size += n
+	}
+	if c["variant"] == "short_work" {
+		size--
+	}
+	w := make([]T, size)
+	switch fName {
+	case "step":
+		out, err := make([]T, n), make([]T, n)
+		f(t0, y, w[:n])
+		e := step(&tab, f, t0, t1-t0, y, w, out, err)
+		if c["variant"] == "err" {
+			out = err
+		}
+		return out, e
+	case "solve_fixed":
+		_, e := fixed(&tab, f, t0, t1, uint32(c.num("extra")), y, w)
+		return y, e
+	case "solve_dense":
+		times := v
+		if c["error"] == "-" {
+			times = []T{T(c.num("extra")), t1}
+		}
+		size = n * len(times)
+		if c["variant"] == "short_y_out" {
+			size--
+		}
+		out := make([]T, size)
+		_, e := dense(&tab, f, t0, y, times, out, &o, w)
+		if e != nil {
+			return nil, e
+		}
+		return out[:n], e
+	case "solve_event":
+		g := func(_ T, y []T) T {
+			if c["problem"] == "decay" || c["problem"] == "logistic" {
+				return y[0] - T(0.5)
+			}
+			return y[0]
+		}
+		ev, e := event(&tab, f, g, t0, t1, y, &o, w)
+		if c["variant"] == "t" {
+			y = []T{ev.T}
+		}
+		if c["variant"] == "found" {
+			y = []T{0}
+			if ev.Found {
+				y[0] = 1
+			}
+		}
+		return y, e
+	default:
+		if c["extra"] != "-" {
+			o.MaxSteps = uint32(c.num("extra"))
+		}
+		var e error
+		if fName == "solve" {
+			_, e = solve(&tab, f, t0, t1, y, &o, w)
+		} else {
+			_, e = with(&tab, f, t0, t1, y, &o, w, func(*ode.Accepted[T]) bool { return false })
+		}
+		return y, e
+	}
+}
+
+func sameError(a, b error) bool {
+	if a == nil || b == nil {
+		return a == nil && b == nil
+	}
+	var x, y *ode.InvalidInputError
+	if errors.As(a, &x) {
+		return errors.As(b, &y) && x.Name == y.Name
+	}
+	for _, kind := range []error{ode.ErrStepSizeTooSmall, ode.ErrTooManySteps, ode.ErrNonFiniteValue, ode.ErrSingularMatrix} {
+		if errors.Is(a, kind) {
+			return errors.Is(b, kind)
+		}
+	}
+	return false
+}
+
+// Given every C-covered fixture row, when both implementations run, then both meet the oracle bound and agree.
+func TestAgreement(t *testing.T) {
+	agreement[float64](t, "cases.tsv", 0x1p-52)
+	agreement[float32](t, "cases_f32.tsv", 0x1p-23)
+}
+
+func agreement[T ode.Float](t *testing.T, file string, eps float64) {
+	table, e := fixture.Read("../../tests/fixtures/" + file)
+	if e != nil {
+		t.Fatal(e)
+	}
+	equal, count := 0, 0
+	for _, r := range table.Rows {
+		c := row{}
+		for i, key := range table.Columns {
+			c[key] = r[i]
+		}
+		count++
+		a, ea := evaluate[T](c, false)
+		b, eb := evaluate[T](c, true)
+		if !sameError(ea, eb) {
+			t.Fatalf("%s %v: Go %v C %v", file, c, ea, eb)
+		}
+		if ea != nil {
+			continue
+		}
+		i := int(c.num("index"))
+		x, y, o := float64(a[i]), float64(b[i]), c.num("o")
+		unit := 1.
+		if c["unit"] == "eps" {
+			unit = eps
+		}
+		bound := c.num("k") * unit * c.num("scale")
+		if math.IsNaN(x) || math.IsNaN(y) || math.Abs(x-o) > bound || math.Abs(y-o) > bound || math.Abs(x-y) > 2*bound {
+			t.Fatalf("%s %v: Go %g C %g oracle %g bound %g", file, c, x, y, o, bound)
+		}
+		if math.Float64bits(x) == math.Float64bits(y) {
+			equal++
+		}
+	}
+	t.Logf("%s: %d rows; %d equal bits", file, count, equal)
+}
+
+// Given eight simultaneous calls with distinct inputs, when they run, then each receives its own value and error details.
+func TestConcurrent(t *testing.T) {
+	var wg sync.WaitGroup
+	for i := range 8 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for range 20 {
+				n := i + 1
+				if Rosenbrock23WorkLen(n) != ode.Rosenbrock23WorkLen(n) {
+					t.Error(n)
+				}
+				o := DefaultOptions[float64]()
+				o.Rtol = -float64(n)
+				e := ValidateOptions(&o)
+				var bad *ode.InvalidInputError
+				if !errors.As(e, &bad) || bad.Name != "rtol" {
+					t.Error(e)
+				}
+				x := float64(n)
+				if ErrorNorm([]float64{x}, []float64{0}, []float64{0}, 1., 0.) != x {
+					t.Error(n)
+				}
+			}
+		}()
+	}
+	wg.Wait()
+}
+
+func firstNorm(b *testing.B) ([]float64, float64, float64) {
+	b.Helper()
+	table, e := fixture.Read("../../tests/fixtures/cases.tsv")
+	if e != nil {
+		b.Fatal(e)
+	}
+	for _, r := range table.Rows {
+		if r[table.Col("function")] == "error_norm" && r[table.Col("error")] == "-" {
+			c := row{}
+			for i, k := range table.Columns {
+				c[k] = r[i]
+			}
+			return list[float64](c["extra"]), c.num("atol"), c.num("rtol")
+		}
+	}
+	b.Fatal("no norm row")
+	return nil, 0, 0
+}
+func BenchmarkRosenbrock23WorkLenGo(b *testing.B) {
+	for b.Loop() {
+		ode.Rosenbrock23WorkLen(1)
+	}
+}
+func BenchmarkRosenbrock23WorkLenCgo(b *testing.B) {
+	for b.Loop() {
+		Rosenbrock23WorkLen(1)
+	}
+}
+func BenchmarkErrorNormGo(b *testing.B) {
+	v, a, r := firstNorm(b)
+	b.ResetTimer()
+	for b.Loop() {
+		ode.ErrorNorm(v[:2], v[2:4], v[4:], a, r)
+	}
+}
+
+func BenchmarkErrorNormCgo(b *testing.B) {
+	v, a, r := firstNorm(b)
+	b.ResetTimer()
+	for b.Loop() {
+		ErrorNorm(v[:2], v[2:4], v[4:], a, r)
 	}
 }
