@@ -560,12 +560,10 @@ pub fn matrix_norm1<T: Float>(a: &[T], n: usize) -> Result<T, Error<T>> {
 /// # Usage
 /// Pass successful LU factors and the original matrix's [`matrix_norm1`] as `anorm`.
 /// Supply at least `2 * n` work entries; trailing work and inputs are untouched.
-/// The inverse norm estimate is a lower bound, so this reciprocal can exceed the exact
-/// reciprocal condition number. Arithmetic is unscaled and can overflow on extreme inputs.
+/// This reciprocal is an upper estimate; unscaled arithmetic can overflow.
 /// # Errors
 /// Returns [`Error::InvalidInput`] for invalid factors as in [`lu_det`], nonfinite or
-/// negative `anorm`, or short `work`, in that order. A zero U diagonal gives
-/// [`Error::SingularMatrix`] unless `anorm` is zero, which returns zero after validation.
+/// negative `anorm`, or short `work`, in that order; [`Error::SingularMatrix`] for a zero U diagonal.
 /// # Examples
 /// ```
 /// let r = ricemath_ode::linalg::lu_rcond1(&[2.0_f64], 1, &[0], 2.0, &mut [0.0; 2]);
@@ -590,16 +588,16 @@ pub fn lu_rcond1<T: Float>(
     }
     let (y, rest) = work.split_at_mut(n);
     let z = rest.split_at_mut(n).0;
-    let mut previous = None;
+    let mut previous = n;
     let mut est = T::ZERO;
     for round in 0..5 {
-        y.fill(T::ZERO);
-        if let Some(j) = previous {
-            if let Some(value) = y.get_mut(j) {
-                *value = T::ONE;
-            }
+        y.fill(if previous == n {
+            T::ONE / crate::float::from_len(n)
         } else {
-            y.fill(T::ONE / crate::float::from_len(n));
+            T::ZERO
+        });
+        if let Some(value) = y.get_mut(previous) {
+            *value = T::ONE;
         }
         lu_solve(a, n, pivots, y)?;
         est = y.iter().fold(T::ZERO, |s, v| s + v.abs());
@@ -614,14 +612,10 @@ pub fn lu_rcond1<T: Float>(
                 largest = value.abs();
             }
         }
-        let dot = previous.map_or_else(
-            || z.iter().fold(T::ZERO, |s, v| s + *v) / crate::float::from_len(n),
-            |i| z.get(i).copied().unwrap_or(T::ZERO),
-        );
-        if round > 0 && largest <= dot {
+        if round > 0 && largest <= z.get(previous).copied().unwrap_or(T::ZERO) {
             break;
         }
-        previous = Some(j);
+        previous = j;
     }
     Ok(if est == T::ZERO {
         T::ZERO

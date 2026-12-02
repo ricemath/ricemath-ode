@@ -78,9 +78,6 @@ def main() -> None:
     date = parser.parse_args().date
     for suffix, dtype in (("", np.float64), ("_f32", np.float32)):
         lines = [f"# generator: tools/oracle/gen_lu_rcond.py 1.0; date {date}; 60 digits",
-                 (f"# Python {platform.python_version()}; mpmath {mp.__version__}; "
-                  f"numpy {np.__version__}; scipy {scipy.__version__}"),
-                 "# O: Hager; S: exact inverse norm; X: numpy cond; bound: k eps scale",
                  "function\tmethod\tcase\tn\tA\tanorm\to\tx\tk\tscale"]
         lines.extend(rows(name, a, dtype) for name, a in cases())
         lines.extend(f"lu_rcond1\t-\t{error}\t{n}\t1.0\t{norm}\t{error}\t-\t-\t-"

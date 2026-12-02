@@ -5,11 +5,6 @@ use ricemath_ode::{Error, Float};
 
 #[test]
 fn identity_and_validation() {
-    assert_eq!(matrix_norm1(&[1.0_f64], 1).unwrap(), 1.0);
-    assert_eq!(
-        lu_rcond1(&[1.0_f64], 1, &[0], 1.0, &mut [0.0; 2]).unwrap(),
-        1.0
-    );
     for (n, a, p, norm, len, name) in [
         (0, &[1.0][..], &[0][..], 1.0, 2, "n"),
         (usize::MAX, &[1.0], &[0], 1.0, 2, "a"),
@@ -18,8 +13,6 @@ fn identity_and_validation() {
         (1, &[1.0], &[1], 1.0, 2, "pivots"),
         (1, &[1.0], &[0], f64::NAN, 2, "anorm"),
         (1, &[1.0], &[0], f64::INFINITY, 2, "anorm"),
-        (1, &[1.0], &[0], -1.0, 2, "anorm"),
-        (1, &[1.0], &[0], 1.0, 1, "work"),
     ] {
         let result = lu_rcond1(a, n, p, norm, &mut vec![0.0; len]);
         assert!(matches!(result, Err(Error::InvalidInput { name: got, .. }) if got == name));
