@@ -23,7 +23,7 @@ int main(void)
     size_t len = 0;
     double y[2] = {1, 0};
     double work[20];
-    double times[3] = {1, 2, 3};
+    const double times[3] = {1, 2, 3};
     double samples[6];
     float y_f32[2] = {1, 0};
     float work_f32[18];
