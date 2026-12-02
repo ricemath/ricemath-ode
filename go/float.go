@@ -27,12 +27,14 @@ func fromLen[T Float](n int) T {
 	}
 	return fromU32[T](uint32(n))
 }
+
 func fmin[T Float](x, y T) T {
 	if x < y {
 		return x
 	}
 	return y
 }
+
 func fmax[T Float](x, y T) T {
 	if x > y {
 		return x
