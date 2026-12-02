@@ -181,3 +181,35 @@ func TestOptionsFloatHelpers(t *testing.T) {
 		t.Fatal("valid checks")
 	}
 }
+
+// Given each tableau, when its weights are summed, then consistency and local orders hold.
+func TestOptionsTableaux(t *testing.T) {
+	for _, tab := range []tableau{cashKarp, dopri5, rkf45} {
+		if tab.order != 5 || tab.errorOrder != 4 || tab.fsal != (tab.stages == 7) {
+			t.Fatal("metadata")
+		}
+		var b, e float64
+		for i := range tab.stages {
+			var sum float64
+			for j, a := range tab.a[i] {
+				sum += a
+				if j >= i && a != 0 {
+					t.Fatal("not explicit")
+				}
+			}
+			if math.Abs(sum-tab.c[i]) > 1e-15 {
+				t.Fatal("stage node")
+			}
+			b += tab.b[i]
+			e += tab.e[i]
+		}
+		if math.Abs(b-1) > 1e-15 || math.Abs(e) > 1e-15 || (tab.fsal && tab.a[6] != tab.b) {
+			t.Fatal("weights")
+		}
+		y1, e1 := optionStep(tab, "decay", 0.0, 0.1, []float64{1})
+		y2, e2 := optionStep(tab, "decay", 0.0, 0.05, []float64{1})
+		if math.Abs(math.Log2(math.Abs((y1[0]-math.Exp(-0.1))/(y2[0]-math.Exp(-0.05))))-6) > 0.3 || math.Abs(math.Log2(math.Abs(e1[0]/e2[0]))-5) > 0.3 {
+			t.Fatal("local order")
+		}
+	}
+}
