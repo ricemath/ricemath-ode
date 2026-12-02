@@ -43,8 +43,7 @@ def mirror(a: np.ndarray, b: np.ndarray) -> tuple:
         b[i + 1:] -= a[i, i + 1:] * b[i]
     for i in reversed(range(n)):
         b[:i] -= a[i, :i] * b[i]
-    for i in reversed(range(n)):
-        p = pivots[i]
+    for i, p in reversed(list(enumerate(pivots))):
         b[i], b[p] = b[p], b[i]
     return det, b
 
@@ -60,7 +59,8 @@ def rows(case: tuple, dtype: type) -> list[str]:
     other = linalg.lu_solve(linalg.lu_factor(a.astype(np.float64)), b.astype(np.float64), trans=1)
     scales = list((m.T**-1).apply(abs) *
                   (m.T.apply(abs) * mp.matrix(solution).apply(abs) + rhs.apply(abs)))
-    entries = [("lu_det", 0, determinant, det, np.linalg.det(a.astype(np.float64)), abs(determinant))]
+    entries = [("lu_det", 0, determinant, det,
+                np.linalg.det(a.astype(np.float64)), abs(determinant))]
     entries += [("lu_solve_transpose", i, o, x[i], other[i], scales[i])
                 for i, o in enumerate(solution)]
     if kl:
@@ -91,12 +91,11 @@ def main() -> None:
                  "# bound: k eps scale; k power of two >= max(16, 4 mirror/X error units)",
                  "# scale: |det| for determinants; |A^-T| (|A^T| |x| + |b|) for solves",
                  "function\tmethod\tcase\tn\tkl\tku\tA\tb\ti\to\tk\tscale"]
-        for case in cases():
-            lines += rows(case, dtype)
-        for n in (1, 2):
-            lines.append("\t".join(["lu_solve_transpose", "-", "zero", str(n), "0", "0",
+        lines.extend(row for case in cases() for row in rows(case, dtype))
+        lines.extend("\t".join(["lu_solve_transpose", "-", "zero", str(n), "0", "0",
                                     ",".join(str(int(i == 0 and n == 2)) for i in range(n * n)),
-                                    ",".join(["1"] * n), str(n - 1), "SingularMatrix", "-", "-"]))
+                                    ",".join(["1"] * n), str(n - 1), "SingularMatrix", "-", "-"])
+                     for n in (1, 2))
         data = pathlib.Path(__file__).resolve().parents[2] / "tests" / "data"
         (data / f"lu_extras{suffix}.tsv").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
