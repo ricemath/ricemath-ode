@@ -6,3 +6,4 @@ Tests first failed because no Go module existed. Added module, errors, reader an
 Focused race tests pass, including both fixture row counts and wrapped error identity. Full gate is running; next resolve any lint findings and measure the added Go steps.
 Lint found a direct sentinel comparison in the test and flagged the required caller-selected reader path. Replaced the comparison with errors.Is and documented a local gosec exception. Using a writable temporary lint cache for this sandbox.
 Added reader coverage for CRLF, comments between rows, trailing empty fields and no final newline. Adjusted scanner capacity to accommodate a final line without a newline. Existing Rust and C tests pass so far.
+Go lint now reports zero issues. Verified the missing-Go branch emits five SKIPPED lines and GATE GREEN. First full gate passed existing steps, then staticcheck failed on its read-only default cache; rerunning with temporary writable tool caches and Go-step timing.
