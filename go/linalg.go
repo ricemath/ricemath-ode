@@ -75,10 +75,7 @@ func bandShape[T Float](ab []T, n, kl, ku int) (int, error) {
 		return 0, &InvalidInputError{Name: "n", Reason: "must be positive"}
 	}
 	size := BandLen(n, kl, ku)
-	if err := checkLen("ab", ab, size); err != nil {
-		return 0, err
-	}
-	return size / n, nil
+	return size / n, checkLen("ab", ab, size)
 }
 
 // BandLuFactor stores P A = L U, with dimensionless L and matrix-unit U. A[i,j] is ab[j*(2 kl+ku+1)+kl+ku+i-j]; first kl slots hold fill. Errors: InvalidInputError for n, ab, pivots; SingularMatrixError for a zero pivot.
