@@ -11,13 +11,13 @@ func driversReplay[T Float](t *testing.T) {
 				continue
 			}
 			tab := testTableau[T](method)
-			r := replay(t, function, method, func(c replayCase) (replayOutcome[T], error) { return driverCase[T](t, &tab, c) })
+			r := replay(t, function, method, func(c replayCase) (replayOutcome[T], error) { return driverCase[T](&tab, c) })
 			t.Logf("%s %s f32=%v: %+v", function, method, is32[T](), r)
 		}
 	}
 }
 
-func driverCase[T Float](t *testing.T, tab *Tableau[T], c replayCase) (replayOutcome[T], error) {
+func driverCase[T Float](tab *Tableau[T], c replayCase) (replayOutcome[T], error) {
 	y := optionProblem[T](c["problem"])
 	if c["variant"] == "empty_y" {
 		y = nil
@@ -66,4 +66,8 @@ func driverCase[T Float](t *testing.T, tab *Tableau[T], c replayCase) (replayOut
 		}
 	}
 	return replayOutcome[T]{Values: y, Steps: &s.Steps}, e
+}
+
+func TestWorkLen(t *testing.T) {
+	part3Check(t, WorkLen(4, 2) == 12 && WorkLen(4, 0) == 0 && WorkLen(4, int(^uint(0)>>1)) == int(^uint(0)>>1), "work length")
 }

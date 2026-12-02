@@ -29,9 +29,7 @@ func integralReplay[T Float](t *testing.T) {
 			}
 			tab := testTableau[T](c["method"])
 			y := optionProblem[T](c["problem"])
-			z := make([]T, len(y))
-			w := make([]T, WorkLen(tab.Stages(), len(y)))
-			o := replayOptionsFor[T](c)
+			z, w, o := make([]T, len(y)), make([]T, WorkLen(tab.Stages(), len(y))), replayOptionsFor[T](c)
 			start, end := T(0), T(c.num("t1"))
 			variant := c["variant"]
 			if set := map[string]func(){
