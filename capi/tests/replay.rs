@@ -1,15 +1,19 @@
 //! Replays every row of the fixtures through the exported C functions with C callbacks and compares
 //! the codes, the details and the bits with the Rust core.
+#![cfg(test)]
+
 #[path = "../../tests/common/problems.rs"]
 mod problems;
+#[rustfmt::skip]
+mod suite {
 
 use core::ffi::{c_char, c_void};
-use problems::Problem;
+use crate::problems::Problem;
 use ricemath_ode::{BS23, CASH_KARP, DOPRI5, Error, Float, Options, RK4, RKF45, Accepted};
 use ricemath_ode_capi::{RmOdeAccepted, RmOdeErrorDetail, RmOdeEvent, RmOdeStats};
 use ricemath_ode_capi::{error_code, fault_of, method_stages, options_to, stats_to};
 use std::collections::BTreeMap;
-use std::{ptr, slice};
+use core::{ptr, slice};
 
 const COLUMNS: &str = "function\tmethod\tproblem\tvariant\tt0\tt1\trtol\tatol\textra\tindex\terror\to\to_dec\tunit\tscale\tk\tx\tsteps";
 type Bits = Vec<u64>;
@@ -109,7 +113,7 @@ fn expected_code(want: &str, names: &[&str]) -> Option<i32> {
 fn check<T: Float>(r: &Row, names: &[&str], core: impl Fn() -> (Result<Bits, Error<T>>, Bits), call: impl Fn(*mut RmOdeErrorDetail) -> CRes) -> Vec<String> {
     let (res, want) = core();
     let mut d = detail_of(99, 31, 1);
-    let (code, bufs, out, marker) = call(&raw mut d);
+    let (code, bufs, out, mark) = call(&raw mut d);
     let mut bad = Vec::new();
     let mut note = |s: String| bad.push(format!("{} {} {} {} t1={}: {s}", r.function, r.method, r.problem, r.variant, r.t1));
     if bufs != want { note("buffer bits differ".into()); }
@@ -119,7 +123,7 @@ fn check<T: Float>(r: &Row, names: &[&str], core: impl Fn() -> (Result<Bits, Err
             if r.error != "-" { note(format!("the core gave no {}", r.error)); }
         }
         Err(e) => {
-            if code != error_code(e, names) || out != marker || d != fault_of(e, names).detail() { note(format!("error differs: code {code}, {e:?}")); }
+            if code != error_code(e, names) || out != mark || d != fault_of(e, names).detail() { note(format!("error differs: code {code}, {e:?}")); }
             let again = call(ptr::null_mut());
             if again.0 != code || again.1 != bufs { note(format!("null detail gives code {}", again.0)); }
             if expected_code(&r.error, names) != Some(code) { note(format!("column error {} but code {code}", r.error)); }
@@ -379,3 +383,4 @@ fn replay(file: &str, text: &str, run: fn(&Row) -> Vec<String>, total: usize, wa
 fn replay_f64() { replay("cases.tsv", include_str!("../../tests/fixtures/cases.tsv"), double::run, 1559, [396, 164, 9, 615, 76, 60, 31, 64, 74, 23, 30, 17]); }
 #[test]
 fn replay_f32() { replay("cases_f32.tsv", include_str!("../../tests/fixtures/cases_f32.tsv"), single::run, 1503, [396, 120, 6, 615, 76, 60, 22, 64, 74, 23, 30, 17]); }
+}
