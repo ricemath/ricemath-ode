@@ -237,12 +237,20 @@ pub fn solve_fixed<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
 
 /// The work length of [`solve_fixed_richardson`]: `work_len(stages, n) + 2 n`, saturating.
 ///
+/// # Usage
+///
+/// Size the `work` slice of [`solve_fixed_richardson`] with it.
+///
 /// # Examples
 ///
 /// ```
 /// use ricemath_ode::fixed::richardson_work_len;
 /// assert_eq!(richardson_work_len(4, 1), 8);
 /// ```
+///
+/// # See also
+///
+/// - [`solve_fixed_richardson`]: the function that needs this length
 #[must_use]
 pub const fn richardson_work_len(stages: usize, n: usize) -> usize {
     work_len(stages, n).saturating_add(n.saturating_mul(2))
@@ -254,6 +262,11 @@ pub const fn richardson_work_len(stages: usize, n: usize) -> usize {
 /// result of `2 * steps` steps: `err = (y2 - y1) / d` and `y = y2 + err`. `err` estimates the
 /// global error of `y2`; `y` has one order more. `y` holds the initial state on entry. The
 /// counters of both runs are added. `work` must hold [`richardson_work_len`]`(S, y.len())`.
+///
+/// # Usage
+///
+/// Use it when a fixed step count is required and you also want a global error estimate.
+/// It costs three times the evaluations of [`solve_fixed`] with `steps` steps.
 ///
 /// # Errors
 ///
@@ -270,6 +283,11 @@ pub const fn richardson_work_len(stages: usize, n: usize) -> usize {
 ///     &mut work).unwrap();
 /// assert!((y[0] - libm::exp(-1.0)).abs() < 1e-8);
 /// ```
+///
+/// # See also
+///
+/// - [`solve_fixed`]: one run without an error estimate
+/// - [`richardson_work_len`]: the work length
 pub fn solve_fixed_richardson<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
     tableau: &Tableau<S>,
     mut f: F,
