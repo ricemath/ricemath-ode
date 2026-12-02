@@ -21,20 +21,10 @@ func testTableau[T Float](name string) Tableau[T] {
 func TestStepInputs(t *testing.T) {
 	tab := testTableau[float64]("bs23")
 	for i, name := range []string{"t", "h", "y", "k", "y_new", "err"} {
-		v := make([]float64, 9)
-		v[0], v[1] = math.NaN(), math.NaN()
+		v := []float64{math.NaN(), math.NaN(), 1, 0, 0, 0, 0, 0, 0}
 		clear(v[:i])
-		y, k, out, estimate := v[2:2], v[3:3], v[7:7], v[8:8]
-		if i > 2 {
-			y = v[2:3]
-		}
-		if i > 3 {
-			k = v[3:7]
-		}
-		if i > 4 {
-			out = v[7:8]
-		}
-		e := Step(&tab, func(_ float64, _, _ []float64) { t.Fatal("unexpected RHS") }, v[0], v[1], y, k, out, estimate)
+		sizes := [][4]int{{0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {1, 3, 0, 0}, {1, 4, 0, 0}, {1, 4, 1, 0}}[i]
+		e := Step(&tab, func(_ float64, _, _ []float64) { t.Fatal("unexpected RHS") }, v[0], v[1], v[:sizes[0]], v[:sizes[1]], v[:sizes[2]], v[:sizes[3]])
 		part3Check(t, replayError("InvalidInput:"+name, e), name, e)
 	}
 }

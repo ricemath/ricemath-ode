@@ -59,13 +59,7 @@ func integralRun[T Float](t *testing.T, c replayCase) {
 		}
 	}, start, end, y, z, &o, w)
 	if variant != "-" {
-		want := "InvalidInput:" + variant
-		if variant == "empty" || variant == "nonfinite" {
-			want = "InvalidInput:y"
-		}
-		if variant == "steps" {
-			want = "TooManySteps"
-		}
+		want := map[string]string{"t0": "InvalidInput:t0", "t1": "InvalidInput:t1", "empty": "InvalidInput:y", "nonfinite": "InvalidInput:y", "integral": "InvalidInput:integral", "rtol": "InvalidInput:rtol", "work": "InvalidInput:work", "steps": "TooManySteps"}[variant]
 		part3Check(t, replayError(want, e), c, e)
 		return
 	}
