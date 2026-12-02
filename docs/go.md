@@ -35,7 +35,7 @@ replace github.com/ricemath/ricemath-ode-rust/go => /path/to/clone/go
 Import the package with:
 
 ```go
-import "github.com/ricemath/ricemath-ode-rust/go"
+import ode "github.com/ricemath/ricemath-ode-rust/go"
 ```
 
 ## API
@@ -163,7 +163,7 @@ The tests replay `tests/fixtures/cases.tsv` and `cases_f32.tsv`, including oracl
 values, coarse independent comparisons, step counts and input errors. Additional
 paired float64/float32 tables in `tests/data/` cover `band_lu`, `lu_extras`,
 `lu_rcond`, `event_dir`, `fixed_richardson`, `solve_integral`, `fd_jacobian` and
-`rosenbrock23_fd` (the float32 files have suffix `_f32.tsv`).
+`rosenbrock23_fd` and `fixed_tableaus` (the float32 files have suffix `_f32.tsv`).
 Fixtures come from the repository generators; never edit their values manually.
 
 Run the full gate from the repository root:
@@ -217,7 +217,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/ricemath/ricemath-ode-rust/go"
+	ode "github.com/ricemath/ricemath-ode-rust/go"
 )
 
 func exampleBS23() ode.Tableau[float64] {
