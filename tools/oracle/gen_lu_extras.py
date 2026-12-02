@@ -59,9 +59,9 @@ def rows(case: tuple, dtype: type) -> list[str]:
     determinant, solution = mp.det(m), list(mp.lu_solve(m.T, rhs))
     det, x = mirror(a, b)
     other = linalg.lu_solve(linalg.lu_factor(a.astype(np.float64)), b.astype(np.float64), trans=1)
-    inv = (m.T**-1).apply(abs)
-    scales = list(inv * (m.T.apply(abs) * mp.matrix(solution).apply(abs) + rhs.apply(abs)))
-    scale_det = max(abs(determinant), mp.mpf("1e-30"))
+    scales = list((m.T**-1).apply(abs) *
+                  (m.T.apply(abs) * mp.matrix(solution).apply(abs) + rhs.apply(abs)))
+    scale_det = abs(determinant)
     entries = [("lu_det", 0, determinant, det, np.linalg.det(a.astype(np.float64)), scale_det)]
     entries += [("lu_solve_transpose", i, o, x[i], other[i], scales[i])
                 for i, o in enumerate(solution)]
@@ -83,9 +83,10 @@ def main() -> None:
     """Write both precision files with version, date, and bound metadata."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--date", required=True)
+    date = parser.parse_args().date
     mp.mp.dps = 70
     for suffix, dtype in (("", np.float64), ("_f32", np.float32)):
-        lines = [f"# generator: tools/oracle/gen_lu_extras.py 1.0; date {parser.parse_args().date}; 70 digits",
+        lines = [f"# generator: tools/oracle/gen_lu_extras.py 1.0; date {date}; 70 digits",
                  (f"# Python {platform.python_version()}; mpmath {mp.__version__}; "
                   f"numpy {np.__version__}; scipy {scipy.__version__}"),
                  "# O: mpmath det and transpose solve; X: numpy det and scipy lu_solve(trans=1)",

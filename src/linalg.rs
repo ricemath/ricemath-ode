@@ -418,18 +418,13 @@ pub fn band_lu_solve<T: Float>(
     Ok(())
 }
 
-/// Checks the dense factor storage and swap indices.
-fn dense_factors<'a, T: Float>(
-    a: &'a [T],
-    n: usize,
-    pivots: &[usize],
-) -> Result<&'a [T], Error<T>> {
+fn check_factors<T: Float>(a: &[T], n: usize, pivots: &[usize]) -> Result<usize, Error<T>> {
     let size = matrix_len(a, n)?;
     check_len("pivots", pivots, n)?;
     if pivots.iter().take(n).any(|p| *p >= n) {
         return Err(invalid("pivots", "each pivot must be less than n"));
     }
-    Ok(a.split_at(size).0)
+    Ok(size)
 }
 /// Returns the determinant from [`lu_factor`], multiplying U's diagonal and swap signs.
 /// # Usage
@@ -443,13 +438,12 @@ fn dense_factors<'a, T: Float>(
 /// # See also
 /// [`band_lu_det`], [`lu_solve_transpose`].
 pub fn lu_det<T: Float>(a: &[T], n: usize, pivots: &[usize]) -> Result<T, Error<T>> {
-    let a = dense_factors(a, n, pivots)?;
+    let size = check_factors(a, n, pivots)?;
+    let a = a.split_at(size).0;
     let mut det = T::ONE;
     for (i, (row, p)) in a.chunks_exact(n).zip(pivots).enumerate() {
         det = det * row.get(i).copied().unwrap_or(T::ZERO);
-        if *p != i {
-            det = -det;
-        }
+        det = if *p == i { det } else { -det };
     }
     Ok(det)
 }
@@ -473,7 +467,8 @@ pub fn lu_solve_transpose<T: Float>(
     pivots: &[usize],
     b: &mut [T],
 ) -> Result<(), Error<T>> {
-    let a = dense_factors(a, n, pivots)?;
+    let size = check_factors(a, n, pivots)?;
+    let a = a.split_at(size).0;
     check_len("b", b, n)?;
     let (b, _) = b.split_at_mut(n);
     for (i, row) in a.chunks_exact(n).enumerate() {
@@ -535,9 +530,7 @@ pub fn band_lu_det<T: Float>(
     let mut det = T::ONE;
     for (i, (column, p)) in ab.chunks_exact(width).zip(pivots).enumerate() {
         det = det * column.get(kl + ku).copied().unwrap_or(T::ZERO);
-        if *p != i {
-            det = -det;
-        }
+        det = if *p == i { det } else { -det };
     }
     Ok(det)
 }

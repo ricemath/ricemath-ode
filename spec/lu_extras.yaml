@@ -3,10 +3,7 @@ module: linalg
 status: implemented
 row: ODE-LU-DET-AND-TRANSPOSE-SOLVE
 items: [lu_det, lu_solve_transpose, band_lu_det]
-signatures: |
-  pub fn lu_det<T: Float>(a: &[T], n: usize, pivots: &[usize]) -> Result<T, Error<T>>
-  pub fn lu_solve_transpose<T: Float>(a: &[T], n: usize, pivots: &[usize], b: &mut [T]) -> Result<(), Error<T>>
-  pub fn band_lu_det<T: Float>(ab: &[T], n: usize, kl: usize, ku: usize, pivots: &[usize]) -> Result<T, Error<T>>
+signatures: "pub fn lu_det<T: Float>(a: &[T], n: usize, pivots: &[usize]) -> Result<T, Error<T>>; pub fn lu_solve_transpose<T: Float>(a: &[T], n: usize, pivots: &[usize], b: &mut [T]) -> Result<(), Error<T>>; pub fn band_lu_det<T: Float>(ab: &[T], n: usize, kl: usize, ku: usize, pivots: &[usize]) -> Result<T, Error<T>>"
 summary: "Determinants and transpose solves from existing LU factors"
 fixture: ../data/lu_extras.tsv lu_det
 formula: "det(A) = product(U_ii) times (-1) per swap; A^T x = b via U^T z = b, L^T w = z, reversed swaps"
