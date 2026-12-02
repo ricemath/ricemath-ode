@@ -827,4 +827,107 @@ mod tests {
     solver_tests!(solvers_f64, f64, rm_ode_lu_factor, rm_ode_lu_solve, rm_ode_step, rm_ode_initial_step, rm_ode_solve, rm_ode_solve_with, rm_ode_solve_fixed);
     solver_tests!(solvers_f32, f32, rm_ode_lu_factor_f32, rm_ode_lu_solve_f32, rm_ode_step_f32, rm_ode_initial_step_f32, rm_ode_solve_f32, rm_ode_solve_with_f32, rm_ode_solve_fixed_f32);
 
+    macro_rules! advanced_tests {
+        ($module:ident, $t:ty, $dense:ident, $event:ident, $step:ident, $solve:ident) => {
+            mod $module {
+                use super::*;
+                fn decay_core(_: $t, y: &[$t], dy: &mut [$t]) { dy[0] = -y[0]; }
+                fn oscillator_core(_: $t, y: &[$t], dy: &mut [$t]) { dy[0] = y[1]; dy[1] = -y[0]; }
+                fn stiff_core(t: $t, y: &[$t], dy: &mut [$t]) { dy[0] = -1000.0 * (y[0] - Float::cos(t)); }
+                fn jac_core(t: $t, _: &[$t], j: &mut [$t], jt: &mut [$t]) { j[0] = -1000.0; jt[0] = -1000.0 * Float::sin(t); }
+                fn decay_jac(_: $t, _: &[$t], j: &mut [$t], jt: &mut [$t]) { j[0] = -1.0; jt[0] = 0.0; }
+                unsafe extern "C" fn decay(t: $t, y: *const $t, dy: *mut $t, n: usize, _: *mut c_void) {
+                    decay_core(t, slice(y, n), slice_mut(dy, n));
+                }
+                unsafe extern "C" fn oscillator(t: $t, y: *const $t, dy: *mut $t, n: usize, _: *mut c_void) {
+                    oscillator_core(t, slice(y, n), slice_mut(dy, n));
+                }
+                unsafe extern "C" fn stiff(t: $t, y: *const $t, dy: *mut $t, n: usize, ctx: *mut c_void) {
+                    stiff_core(t, slice(y, n), slice_mut(dy, n)); slice_mut(ctx.cast::<u32>(), 2)[0] += 1;
+                }
+                unsafe extern "C" fn jac(t: $t, y: *const $t, j: *mut $t, jt: *mut $t, n: usize, ctx: *mut c_void) {
+                    jac_core(t, slice(y, n), slice_mut(j, n * n), slice_mut(jt, n)); slice_mut(ctx.cast::<u32>(), 2)[1] += 1;
+                }
+                unsafe extern "C" fn dj(t: $t, y: *const $t, j: *mut $t, jt: *mut $t, n: usize, _: *mut c_void) {
+                    decay_jac(t, slice(y, n), slice_mut(j, n * n), slice_mut(jt, n));
+                }
+                unsafe extern "C" fn crossing(_: $t, y: *const $t, n: usize, ctx: *mut c_void) -> $t {
+                    slice_mut(ctx.cast::<u32>(), 1)[0] += 1; slice(y, n)[0] - 0.5
+                }
+                unsafe extern "C" fn no_crossing(_: $t, y: *const $t, n: usize, _: *mut c_void) -> $t { slice(y, n)[0] + 1.0 }
+                fn bits(a: &[$t], b: &[$t]) {
+                    assert_eq!(a.len(), b.len());
+                    for (a, b) in a.iter().zip(b) { assert_eq!(a.to_bits(), b.to_bits()); }
+                }
+                #[test]
+                fn dense_matches_core() {
+                    let mut options = Options::<$t>::default(); options.rtol = 1e-6; options.atol = 1e-9;
+                    let c_options = options_to(&options); let times = [0.0, 0.5, 1.0, 2.5];
+                    for method in 0..2 {
+                        let (mut y, mut cy) = ([1.0, 0.0], [1.0, 0.0]);
+                        let (mut samples, mut cs) = ([0.0; 8], [0.0; 8]);
+                        let (mut work, mut cw) = ([0.0; 18], [0.0; 18]); let mut stats = RmOdeStats::default(); let mut d = used_detail();
+                        let core = with_method!(method, |tableau| ricemath_ode::dense::solve_dense(tableau, oscillator_core, 0.0, &mut cy, &times, &mut cs, &options, &mut cw)).unwrap();
+                        assert_eq!(invoke!($dense(method, Some(oscillator), ptr::null_mut(), 0.0, y.as_mut_ptr(), 2, times.as_ptr(), 4, samples.as_mut_ptr(), 8, &raw const c_options, work.as_mut_ptr(), 18, &raw mut stats, &raw mut d)), 0);
+                        bits(&y, &cy); bits(&samples, &cs); assert_eq!(stats, stats_to(&core)); detail_is(&d, 0, "", "");
+                    }
+                }
+                #[test]
+                fn event_matches_core() {
+                    let mut options = Options::<$t>::default(); options.rtol = 1e-8; options.atol = 1e-10;
+                    let c_options = options_to(&options);
+                    for method in 0..2 {
+                        for found in [false, true] {
+                            let (mut y, mut cy) = ([1.0], [1.0]); let (mut work, mut cw) = ([0.0; 10], [0.0; 10]);
+                            let mut core_calls = 0;
+                            let core = with_method!(method, |tableau| ricemath_ode::event::solve_event(tableau, decay_core, |_, y| { core_calls += 1; if found { y[0] - 0.5 } else { y[0] + 1.0 } }, 0.0, 2.0, &mut cy, &options, &mut cw)).unwrap();
+                            let mut out = RmOdeEvent { t: 91.0, found: -1, stats: RmOdeStats::default() }; let mut calls = [0_u32];
+                            let callback: RmOdeEventFn<$t> = Some(if found { crossing } else { no_crossing });
+                            call!($event(method, Some(decay), callback, calls.as_mut_ptr().cast(), 0.0, 2.0, y.as_mut_ptr(), 1, &raw const c_options, work.as_mut_ptr(), 10, &raw mut out), 0);
+                            bits(&y, &cy); bits(&[out.t], &[core.t]); assert_eq!(out.found, i32::from(found)); assert_eq!(core.found, found); assert_eq!(out.stats, stats_to(&core.stats));
+                            if found { assert_eq!(calls[0], core_calls); } else { bits(&[out.t], &[2.0]); }
+                        }
+                    }
+                }
+                #[test]
+                fn rosenbrock_matches_core() {
+                    let (mut out, mut expected) = ([0.0; 2], [0.0; 2]); let (mut work, mut cw) = ([0.0; 10], [0.0; 10]); let mut pivots = [0];
+                    ricemath_ode::rosenbrock23::rosenbrock23_step(&mut decay_core, &mut decay_jac, 0.0, 0.01, &[1.0], &mut expected, &mut cw, &mut pivots).unwrap();
+                    call!($step(Some(decay), Some(dj), ptr::null_mut(), 0.0, 0.01, [1.0].as_ptr(), 1, out.as_mut_ptr(), 2, work.as_mut_ptr(), 10, pivots.as_mut_ptr(), 1), 0); bits(&out, &expected);
+                    let options = Options::<$t>::default(); let c_options = options_to(&options); let (mut y, mut cy) = ([0.0], [0.0]);
+                    let core = ricemath_ode::rosenbrock23::rosenbrock23(stiff_core, jac_core, 0.0, 1.0, &mut cy, &options, &mut cw, &mut pivots).unwrap();
+                    let mut counts = [0_u32; 2]; let mut stats = RmOdeStats::default();
+                    call!($solve(Some(stiff), Some(jac), counts.as_mut_ptr().cast(), 0.0, 1.0, y.as_mut_ptr(), 1, &raw const c_options, work.as_mut_ptr(), 10, pivots.as_mut_ptr(), 1, &raw mut stats), 0);
+                    bits(&y, &cy); assert_eq!(stats, stats_to(&core)); assert!(stats.jacobians > 0); assert_eq!(counts, [stats.evaluations, stats.jacobians]);
+                }
+                #[test]
+                fn errors_preserve_outputs_and_details() {
+                    let options = options_to(&Options::<$t>::default()); let mut work = [0.0; 10]; let mut pivots = [0];
+                    let marker = RmOdeStats { steps: 91, ..RmOdeStats::default() }; let mut d = used_detail();
+                    for case in 0..6 {
+                        for detail in [&raw mut d, ptr::null_mut()] {
+                            let mut y = [1.0]; let mut samples = [91.0; 2]; let mut stats = marker;
+                            let event_marker = RmOdeEvent { t: 91.0, found: -1, stats: marker }; let mut event = event_marker;
+                            let code = match case {
+                                0 | 1 => invoke!($dense(0, Some(decay), ptr::null_mut(), 0.0, y.as_mut_ptr(), 1, [0.0, 1.0].as_ptr(), if case == 0 { 0 } else { 2 }, samples.as_mut_ptr(), if case == 1 { 1 } else { 2 }, &raw const options, work.as_mut_ptr(), 10, &raw mut stats, detail)),
+                                2 | 3 => invoke!($solve(Some(decay), if case == 3 { None } else { Some(dj) }, ptr::null_mut(), 0.0, 1.0, y.as_mut_ptr(), 1, &raw const options, work.as_mut_ptr(), 10, pivots.as_mut_ptr(), if case == 2 { 0 } else { 1 }, &raw mut stats, detail)),
+                                4 => invoke!($event(0, Some(decay), None, ptr::null_mut(), 0.0, 2.0, y.as_mut_ptr(), 1, &raw const options, work.as_mut_ptr(), 10, &raw mut event, detail)),
+                                _ => invoke!($step(Some(decay), Some(dj), ptr::null_mut(), 0.0, <$t>::NAN, y.as_ptr(), 1, samples.as_mut_ptr(), 2, work.as_mut_ptr(), 10, pivots.as_mut_ptr(), 1, detail)),
+                            };
+                            assert_eq!(code, [1793, 2305, 2817, 518, 774, 1281][case]); assert_eq!(stats, marker); assert_eq!(event, event_marker); bits(&samples, &[91.0; 2]);
+                        }
+                        match case {
+                            0 => detail_is(&d, 1793, "t_out", "must not be empty"),
+                            3 => detail_is(&d, 518, "jac", "the pointer is null"),
+                            5 => detail_is(&d, 1281, "h", "must be finite"),
+                            _ => {}
+                        }
+                    }
+                }
+            }
+        };
+    }
+    advanced_tests!(advanced_f64, f64, rm_ode_solve_dense, rm_ode_solve_event, rm_ode_rosenbrock23_step, rm_ode_rosenbrock23);
+    advanced_tests!(advanced_f32, f32, rm_ode_solve_dense_f32, rm_ode_solve_event_f32, rm_ode_rosenbrock23_step_f32, rm_ode_rosenbrock23_f32);
+
 }
