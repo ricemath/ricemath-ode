@@ -387,7 +387,7 @@ macro_rules! hermite {
         #[doc = $doc]
         /// # Safety
         /// step and its n-element fields must be readable and aligned. out must hold
-        /// out_len writable aligned values, disjoint from step and its fields.
+        /// `out_len` writable aligned values, disjoint from step and its fields.
         /// Slice sizes must fit isize. Null pointers are rejected even at length zero.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name(step: *const RmOdeAccepted<$t>, t: $t, out: *mut $t, out_len: usize) -> i32 { hermite_impl(step, t, out, out_len) }
@@ -395,7 +395,7 @@ macro_rules! hermite {
     ($doc:literal, $f64:ident, $f32:ident) => { hermite!(@one $doc, $f64, f64); hermite!(@one $doc, $f32, f32); };
 }
 hermite!(
-    "Writes the core Hermite interpolation, up to min(out_len, n) values.",
+    "Writes the core Hermite interpolation, up to `min(out_len, n)` values.",
     rm_ode_hermite,
     rm_ode_hermite_f32
 );
@@ -426,7 +426,7 @@ pub extern "C" fn rm_ode_error_kind_name(code: i32) -> *const c_char {
 static VERSION: [u8; ricemath_ode::VERSION.len() + 1] = const {
     let mut bytes = [0; ricemath_ode::VERSION.len() + 1];
     let mut source = ricemath_ode::VERSION.as_bytes();
-    let mut target = bytes.as_mut_slice();
+    let mut target: &mut [u8] = &mut bytes;
     while let ([value, rest @ ..], [slot, tail @ ..]) = (source, target) {
         *slot = *value;
         source = rest;
@@ -484,10 +484,11 @@ mod tests {
                 }
                 #[test]
                 fn norm_and_hermite_bits() {
-                    let (err, y0, y1) = ([1e-7 as $t, -3e-8], [1.0, 2.0], [1.1, 1.9]);
+                    let (err, y0, y1) = ([<$t>::from_f64(1e-7), -3e-8], [1.0, 2.0], [1.1, 1.9]);
                     let mut out: $t = 9.0;
                     // SAFETY: inputs contain two values and out is distinct writable memory.
                     assert_eq!(
+                        // SAFETY: inputs contain two values and out is distinct writable memory.
                         unsafe {
                             $norm(
                                 err.as_ptr(),
@@ -505,7 +506,7 @@ mod tests {
                         out.to_bits(),
                         error_norm(&err, &y0, &y1, 1e-6, 1e-3).to_bits()
                     );
-                    let (y0, y1, f0, f1) = ([1.0 as $t], [0.5], [-1.0], [-0.25]);
+                    let (y0, y1, f0, f1) = ([<$t>::ONE], [0.5], [-1.0], [-0.25]);
                     let mut step = RmOdeAccepted {
                         t0: 0.0,
                         t1: 1.0,
@@ -533,6 +534,7 @@ mod tests {
                     let saved = out.to_bits();
                     // SAFETY: non-null out is valid; zero length writes nothing.
                     assert_eq!(
+                        // SAFETY: non-null out is valid; zero length writes nothing.
                         unsafe { $hermite(&raw const step, 0.0, &raw mut out, 0) },
                         0
                     );
@@ -541,12 +543,14 @@ mod tests {
                     assert_eq!(unsafe { $hermite(ptr::null(), 0.0, &raw mut out, 1) }, 262);
                     // SAFETY: null out is rejected before dereference.
                     assert_eq!(
+                        // SAFETY: null out is rejected before dereference.
                         unsafe { $hermite(&raw const step, 0.0, ptr::null_mut(), 0) },
                         774
                     );
                     step.y1 = ptr::null();
                     // SAFETY: the null field is rejected before slice creation.
                     assert_eq!(
+                        // SAFETY: the null field is rejected before slice creation.
                         unsafe { $hermite(&raw const step, 0.0, &raw mut out, 1) },
                         262
                     );
@@ -577,6 +581,7 @@ mod tests {
         for (method, stages) in [4, 7, 6, 6, 4].into_iter().enumerate() {
             // SAFETY: out is valid writable memory.
             assert_eq!(
+                // SAFETY: out is valid writable memory.
                 unsafe { rm_ode_method_stages(i32::try_from(method).unwrap(), &raw mut out) },
                 0
             );
@@ -635,6 +640,7 @@ mod tests {
         ] {
             // SAFETY: the export returns a static NUL-terminated string.
             assert_eq!(
+                // SAFETY: the export returns a static NUL-terminated string.
                 unsafe { CStr::from_ptr(rm_ode_error_kind_name(code)) }
                     .to_str()
                     .unwrap(),
@@ -644,6 +650,7 @@ mod tests {
         assert_eq!(rm_ode_error_kind(2049), 1);
         // SAFETY: the export returns a static NUL-terminated version string.
         assert_eq!(
+            // SAFETY: the export returns a static NUL-terminated version string.
             unsafe { CStr::from_ptr(rm_ode_version()) }
                 .to_str()
                 .unwrap(),
