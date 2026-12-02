@@ -101,28 +101,21 @@ pub fn error_code<T>(e: &Error<T>, inputs: &[&str]) -> i32 {
         _ => RM_ODE_UNKNOWN_ERROR,
     }
 }
-/// Copies C options into core options.
-#[must_use]
-pub fn options_of<T: Float>(o: &RmOdeOptions<T>) -> Options<T> {
-    let mut result = Options::default();
-    result.rtol = o.rtol;
-    result.atol = o.atol;
-    result.first_step = o.first_step;
-    result.max_step = o.max_step;
-    result.max_steps = o.max_steps;
-    result
+macro_rules! options_conversion {
+    ($($field:ident),*) => {
+        /// Copies C options into core options.
+        #[must_use]
+        pub fn options_of<T: Float>(o: &RmOdeOptions<T>) -> Options<T> {
+            let mut result = Options::default(); $(result.$field = o.$field;)* result
+        }
+        /// Copies core options into C options.
+        #[must_use]
+        pub fn options_to<T: Float>(o: &Options<T>) -> RmOdeOptions<T> {
+            RmOdeOptions { $($field: o.$field),* }
+        }
+    };
 }
-/// Copies core options into C options.
-#[must_use]
-pub fn options_to<T: Float>(o: &Options<T>) -> RmOdeOptions<T> {
-    RmOdeOptions {
-        rtol: o.rtol,
-        atol: o.atol,
-        first_step: o.first_step,
-        max_step: o.max_step,
-        max_steps: o.max_steps,
-    }
-}
+options_conversion!(rtol, atol, first_step, max_step, max_steps);
 /// Copies core solver counters.
 #[must_use]
 pub fn stats_to(s: &Stats) -> RmOdeStats {
@@ -134,33 +127,16 @@ pub fn stats_to(s: &Stats) -> RmOdeStats {
         jacobians: s.jacobians,
     }
 }
+#[rustfmt::skip]
 macro_rules! with_method {
     ($method:expr, |$tableau:ident| $body:expr) => {
         match $method {
-            RM_ODE_METHOD_BS23 => {
-                let $tableau = &BS23;
-                $body
-            }
-            RM_ODE_METHOD_DOPRI5 => {
-                let $tableau = &DOPRI5;
-                $body
-            }
-            RM_ODE_METHOD_RKF45 => {
-                let $tableau = &RKF45;
-                $body
-            }
-            RM_ODE_METHOD_CASH_KARP => {
-                let $tableau = &CASH_KARP;
-                $body
-            }
-            RM_ODE_METHOD_RK4 => {
-                let $tableau = &RK4;
-                $body
-            }
-            _ => Err(Error::InvalidInput {
-                name: "method",
-                reason: "must be 0 (bs23), 1 (dopri5), 2 (rkf45), 3 (cash_karp) or 4 (rk4)",
-            }),
+            RM_ODE_METHOD_BS23 => (|$tableau| $body)(&BS23),
+            RM_ODE_METHOD_DOPRI5 => (|$tableau| $body)(&DOPRI5),
+            RM_ODE_METHOD_RKF45 => (|$tableau| $body)(&RKF45),
+            RM_ODE_METHOD_CASH_KARP => (|$tableau| $body)(&CASH_KARP),
+            RM_ODE_METHOD_RK4 => (|$tableau| $body)(&RK4),
+            _ => Err(Error::InvalidInput { name: "method", reason: "must be 0 (bs23), 1 (dopri5), 2 (rkf45), 3 (cash_karp) or 4 (rk4)" }),
         }
     };
 }
@@ -221,16 +197,13 @@ macro_rules! default_options {
     };
     ($doc:literal, $f64:ident, $f32:ident) => { default_options!(@one $doc, $f64, f64); default_options!(@one $doc, $f32, f32); };
 }
-default_options!(
-    "Writes default options.",
-    rm_ode_default_options,
-    rm_ode_default_options_f32
-);
+#[rustfmt::skip]
+default_options!("Writes default options.", rm_ode_default_options, rm_ode_default_options_f32);
 fn validate_options_impl<T: Float>(options: *const RmOdeOptions<T>) -> i32 {
     nulls!(options => 0);
     run(|| {
         let options = read(options);
-        options_of(options)
+        options_of(&options)
             .validate()
             .map_or_else(|e| error_code(&e, &["options"]), |()| RM_ODE_OK)
     })
@@ -245,11 +218,8 @@ macro_rules! validate_options {
     };
     ($doc:literal, $f64:ident, $f32:ident) => { validate_options!(@one $doc, $f64, f64); validate_options!(@one $doc, $f32, f32); };
 }
-validate_options!(
-    "Validates options.",
-    rm_ode_validate_options,
-    rm_ode_validate_options_f32
-);
+#[rustfmt::skip]
+validate_options!("Validates options.", rm_ode_validate_options, rm_ode_validate_options_f32);
 /// Writes the stage count of a method code.
 /// # Safety
 /// `out` must point to a writable aligned usize, or be null.
@@ -318,11 +288,8 @@ macro_rules! error_norm {
     };
     ($doc:literal, $f64:ident, $f32:ident) => { error_norm!(@one $doc, $f64, f64); error_norm!(@one $doc, $f32, f32); };
 }
-error_norm!(
-    "Writes the error norm.",
-    rm_ode_error_norm,
-    rm_ode_error_norm_f32
-);
+#[rustfmt::skip]
+error_norm!("Writes the error norm.", rm_ode_error_norm, rm_ode_error_norm_f32);
 fn hermite_impl<T: Float>(step: *const RmOdeAccepted<T>, t: T, out: *mut T, out_len: usize) -> i32 {
     nulls!(step => 0);
     let step = read(step);
@@ -357,11 +324,8 @@ macro_rules! hermite {
     };
     ($doc:literal, $f64:ident, $f32:ident) => { hermite!(@one $doc, $f64, f64); hermite!(@one $doc, $f32, f32); };
 }
-hermite!(
-    "Writes Hermite interpolation.",
-    rm_ode_hermite,
-    rm_ode_hermite_f32
-);
+#[rustfmt::skip]
+hermite!("Writes Hermite interpolation.", rm_ode_hermite, rm_ode_hermite_f32);
 /// Extracts the low-byte error kind.
 #[must_use]
 #[unsafe(no_mangle)]
