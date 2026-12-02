@@ -165,11 +165,17 @@ fn read<T: Copy>(pointer: *const T) -> T {
     // SAFETY: used only after export null checks, with caller-guaranteed readable storage.
     unsafe { pointer.read() }
 }
-fn write<T>(pointer: *mut T, value: T) {
-    // SAFETY: used only after export null checks, with caller-guaranteed writable storage.
-    unsafe {
-        pointer.write(value);
-    }
+fn output<T>(out: *mut T, f: impl FnOnce() -> Result<T, i32>) -> i32 {
+    run(|| match f() {
+        Ok(value) => {
+            // SAFETY: exports checked null and require writable, aligned output storage.
+            unsafe {
+                out.write(value);
+            }
+            RM_ODE_OK
+        }
+        Err(code) => code,
+    })
 }
 fn slice<'a, T>(pointer: *const T, len: usize) -> &'a [T] {
     // SAFETY: boundary callers guarantee readable storage and a valid slice size and lifetime.
@@ -181,11 +187,7 @@ fn slice_mut<'a, T>(pointer: *mut T, len: usize) -> &'a mut [T] {
 }
 fn default_options_impl<T: Float>(out: *mut RmOdeOptions<T>) -> i32 {
     nulls!(out => 0);
-    run(|| {
-        let value = options_to(&Options::default());
-        write(out, value);
-        RM_ODE_OK
-    })
+    output(out, || Ok(options_to(&Options::default())))
 }
 macro_rules! default_options {
     (@one $doc:literal, $name:ident, $t:ty) => {
@@ -226,12 +228,8 @@ validate_options!("Validates options.", rm_ode_validate_options, rm_ode_validate
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rm_ode_method_stages(method: i32, out: *mut usize) -> i32 {
     nulls!(out => 1);
-    run(|| match method_stages(method) {
-        Ok(value) => {
-            write(out, value);
-            RM_ODE_OK
-        }
-        Err(e) => error_code(&e, &["method", "out"]),
+    output(out, || {
+        method_stages(method).map_err(|e| error_code(&e, &["method", "out"]))
     })
 }
 /// Writes the core explicit solver workspace length.
@@ -240,11 +238,7 @@ pub unsafe extern "C" fn rm_ode_method_stages(method: i32, out: *mut usize) -> i
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rm_ode_work_len(stages: usize, n: usize, out: *mut usize) -> i32 {
     nulls!(out => 2);
-    run(|| {
-        let value = ricemath_ode::work_len(stages, n);
-        write(out, value);
-        RM_ODE_OK
-    })
+    output(out, || Ok(ricemath_ode::work_len(stages, n)))
 }
 /// Writes the core Rosenbrock workspace length.
 /// # Safety
@@ -252,11 +246,7 @@ pub unsafe extern "C" fn rm_ode_work_len(stages: usize, n: usize, out: *mut usiz
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rm_ode_rosenbrock23_work_len(n: usize, out: *mut usize) -> i32 {
     nulls!(out => 1);
-    run(|| {
-        let value = ricemath_ode::rosenbrock23_work_len(n);
-        write(out, value);
-        RM_ODE_OK
-    })
+    output(out, || Ok(ricemath_ode::rosenbrock23_work_len(n)))
 }
 fn error_norm_impl<T: Float>(
     err: *const T,
@@ -268,13 +258,14 @@ fn error_norm_impl<T: Float>(
     out: *mut T,
 ) -> i32 {
     nulls!(err => 0, y0 => 1, y1 => 2, out => 6);
-    run(|| {
-        let err = slice(err, n);
-        let y0 = slice(y0, n);
-        let y1 = slice(y1, n);
-        let value = ricemath_ode::error_norm(err, y0, y1, atol, rtol);
-        write(out, value);
-        RM_ODE_OK
+    output(out, || {
+        Ok(ricemath_ode::error_norm(
+            slice(err, n),
+            slice(y0, n),
+            slice(y1, n),
+            atol,
+            rtol,
+        ))
     })
 }
 macro_rules! error_norm {
