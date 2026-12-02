@@ -51,9 +51,9 @@ func InitialStep[T Float](f func(T, []T, []T), t0, t1 T, y0, f0 []T, q uint32, o
 	}
 	y1, f1 := work[:n], work[n:2*n]
 	d0, d1 := rmsScaled(y0, y0, options.Atol, options.Rtol), rmsScaled(f0, y0, options.Atol, options.Rtol)
-	h0 := T(1e-6)
-	if d0 >= T(1e-5) && d1 >= T(1e-5) {
-		h0 = T(T(0.01)*d0) / d1
+	h0 := T(T(0.01)*d0) / d1
+	if d0 < T(1e-5) || d1 < T(1e-5) {
+		h0 = T(1e-6)
 	}
 	span := abs(t1 - t0)
 	h0 = fmin(h0, span)
@@ -70,7 +70,7 @@ func InitialStep[T Float](f func(T, []T, []T), t0, t1 T, y0, f0 []T, q uint32, o
 	}
 	big := fmax(d1, rmsScaled(f1, y0, options.Atol, options.Rtol)/h0)
 	h1 := fmax(T(1e-6), T(h0*T(1e-3)))
-	if big > T(1e-15) {
+	if !(big <= T(1e-15)) {
 		h1 = powf(T(0.01)/big, T(1)/fromU32[T](q+min(^uint32(0)-q, 1)))
 	}
 	return fmin(fmin(T(100)*h0, h1), span), nil
