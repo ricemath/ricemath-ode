@@ -1,7 +1,5 @@
 # Go library
 
-`go/` is a pure Go port of every public Rust function, using only the standard library. It supports caller-owned state and work slices with `float32` and `float64`. The module is not published.
-
 ## Status
 
 | Part | Content | Status |
@@ -104,11 +102,7 @@ Products that feed a sum are written `T(x*y) + z`. The explicit conversion force
 
 The tests replay `tests/fixtures/cases.tsv` and `cases_f32.tsv`, including oracle values, coarse independent comparisons, step counts and input errors. Additional paired float64/float32 tables in `tests/data/` cover `band_lu`, `lu_extras`, `lu_rcond`, `event_dir`, `fixed_richardson`, `solve_integral`, `fd_jacobian` and `rosenbrock23_fd` and `fixed_tableaus` (the float32 files have suffix `_f32.tsv`). Fixtures come from the repository generators; never edit their values manually.
 
-Run the full gate from the repository root:
-
-```sh
-tools/gate.sh
-```
+Run the full gate from the repository root with `tools/gate.sh`.
 
 The Go steps run these commands from the repository root unless a subshell says otherwise. Optional formatters and analyzers print SKIPPED when not installed. `golangci-lint` discovers `go/.golangci.yml` from its working directory.
 
