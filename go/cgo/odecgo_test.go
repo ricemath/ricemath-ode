@@ -140,7 +140,6 @@ func drivers[T ode.Float](c row, native bool, t0, t1 T) ([]T, error) {
 
 func explicit[T ode.Float](c row, tab *ode.Tableau[T], f func(T, []T, []T), t0, t1 T, y []T, o *ode.Options[T], w []T, step func(*ode.Tableau[T], func(T, []T, []T), T, T, []T, []T, []T, []T) error, fixed func(*ode.Tableau[T], func(T, []T, []T), T, T, uint32, []T, []T) (ode.Stats, error), dense func(*ode.Tableau[T], func(T, []T, []T), T, []T, []T, []T, *ode.Options[T], []T) (ode.Stats, error), event func(*ode.Tableau[T], func(T, []T, []T), func(T, []T) T, T, T, []T, *ode.Options[T], []T) (ode.Event[T], error), solve func(*ode.Tableau[T], func(T, []T, []T), T, T, []T, *ode.Options[T], []T) (ode.Stats, error), with func(*ode.Tableau[T], func(T, []T, []T), T, T, []T, *ode.Options[T], []T, func(*ode.Accepted[T]) bool) (ode.Stats, error)) ([]T, error) {
 	n := len(y)
-	var size int
 	fName := c["function"]
 	switch fName {
 	case "step":
@@ -157,7 +156,7 @@ func explicit[T ode.Float](c row, tab *ode.Tableau[T], f func(T, []T, []T), t0, 
 		if c["error"] == "-" {
 			times = []T{T(c.num("extra")), t1}
 		}
-		size = n*len(times) - map[string]int{"short_y_out": 1}[c["variant"]]
+		size := n*len(times) - map[string]int{"short_y_out": 1}[c["variant"]]
 		out := make([]T, size)
 		_, e := dense(tab, f, t0, y, times, out, o, w)
 		return out[:min(n, len(out))], e
