@@ -133,3 +133,17 @@ func TestFixtureNumbers(t *testing.T) {
 		t.Fatal("accepted bad list")
 	}
 }
+
+func TestFixtureSyntax(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "table.tsv")
+	if err := os.WriteFile(path, []byte("# comment\r\na\tb\r\n# middle\r\nx\t"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	table, err := fixture.Read(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(table.Columns, []string{"a", "b"}) || !reflect.DeepEqual(table.Rows, [][]string{{"x", ""}}) {
+		t.Fatal(table)
+	}
+}
