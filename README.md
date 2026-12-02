@@ -119,6 +119,8 @@ The C library `capi/` gives every solver to C with C callbacks and the bits of t
 for f64 and f32, also as a no_std static library. It uses `unsafe` only at the C boundary;
 the Rust crate has no unsafe code. It is not published; see [docs/c-api.md](docs/c-api.md).
 
+A pure Go port of every function is in `go/` (package `ode`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
+
 ## Citations and licence
 
 The method citations in [spec/](spec/) record `read: none`, with `locator: missing` for the papers and books:
