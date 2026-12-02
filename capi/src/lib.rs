@@ -1,7 +1,11 @@
-//! Thin C layer over `ricemath-ode`: no formulas. Status is zero, kind + 256 * (argument position + 1), or kind alone; no error record.
+//! Thin C layer over `ricemath-ode`: no formulas. Status is zero, kind + 256 * (argument position + 1), or kind alone; optional caller-owned error details.
 //! Callers own every aligned slice; writable outputs must not overlap borrowed inputs.
 //! Null is rejected even for empty slices. No state or allocation; `no_std` without `std`.
 #![cfg_attr(not(feature = "std"), no_std)]
+// Hosted static and dynamic libraries need a panic runtime even without the std feature.
+// Firmware supplies the handler below; the wrapper and core still use no_std APIs.
+#[cfg(all(not(feature = "std"), not(target_os = "none")))]
+extern crate std as _;
 use core::ffi::{c_char, c_void};
 use ricemath_ode::{Accepted, BS23, CASH_KARP, DOPRI5, Error, Float, Options, RK4, RKF45, Stats};
 // The core functions return errors and do not panic. A static library is the last Rust artifact of a firmware image, so it must hold the handler. Firmware links one Rust static library only.
@@ -72,6 +76,95 @@ pub fn error_code<T>(e: &Error<T>, inputs: &[&str]) -> i32 {
         _ => RM_ODE_UNKNOWN_ERROR,
     }
 }
+/// Numeric detail field presence bits.
+pub const RM_ODE_DETAIL_EXPECTED: u32 = 1;
+/// The found count is present.
+pub const RM_ODE_DETAIL_FOUND: u32 = 2;
+/// The index is present.
+pub const RM_ODE_DETAIL_INDEX: u32 = 4;
+/// The expected value is present.
+pub const RM_ODE_DETAIL_EXPECTED_VALUE: u32 = 8;
+/// The found value is present.
+pub const RM_ODE_DETAIL_FOUND_VALUE: u32 = 16;
+c_struct!("Caller-owned error detail, shared by both precisions; absent numbers are zero.", RmOdeErrorDetail, [PartialEq], {
+    code: i32 => "Returned status code.", set: u32 => "Presence bits for numeric fields.",
+    expected: u64 => "Expected count when its bit is set.", found: u64 => "Found count when its bit is set.",
+    index: u64 => "Zero-based index when its bit is set.", expected_value: f64 => "Expected value when its bit is set.",
+    found_value: f64 => "Found value, including solver time, when its bit is set.",
+    field: [c_char; 32] => "NUL-terminated UTF-8 core field name.", reason: [c_char; 128] => "NUL-terminated UTF-8 reason."
+});
+const EMPTY_DETAIL: RmOdeErrorDetail = RmOdeErrorDetail {
+    code: 0,
+    set: 0,
+    expected: 0,
+    found: 0,
+    index: 0,
+    expected_value: 0.0,
+    found_value: 0.0,
+    field: [0; 32],
+    reason: [0; 128],
+};
+/// Compact transient error used before writing the caller's detail.
+#[derive(Clone, Copy, Debug)]
+pub struct Fault {
+    code: i32,
+    field: &'static str,
+    reason: &'static str,
+    index: Option<u64>,
+    found_value: Option<f64>,
+}
+impl Fault {
+    /// Builds a zero-filled C detail, preserving UTF-8 character boundaries.
+    #[must_use]
+    pub fn detail(&self) -> RmOdeErrorDetail {
+        let mut d = EMPTY_DETAIL;
+        d.code = self.code;
+        if let Some(index) = self.index {
+            d.index = index;
+            d.set |= RM_ODE_DETAIL_INDEX;
+        }
+        if let Some(value) = self.found_value {
+            d.found_value = value;
+            d.set |= RM_ODE_DETAIL_FOUND_VALUE;
+        }
+        copy_text(&mut d.field, self.field);
+        copy_text(&mut d.reason, self.reason);
+        d
+    }
+}
+fn copy_text(out: &mut [c_char], text: &str) {
+    out.fill(0);
+    let mut len = text.len().min(out.len().saturating_sub(1));
+    while !text.is_char_boundary(len) {
+        len -= 1;
+    }
+    for (slot, byte) in out.iter_mut().zip(text.bytes().take(len)) {
+        *slot = c_char::from_ne_bytes([byte]);
+    }
+}
+/// Converts a core error without losing its core field name or solver location.
+#[must_use]
+pub fn fault_of<T: Float>(e: &Error<T>, inputs: &[&str]) -> Fault {
+    let mut fault = Fault {
+        code: error_code(e, inputs),
+        field: "",
+        reason: "",
+        index: None,
+        found_value: None,
+    };
+    match e {
+        Error::InvalidInput { name, reason } => {
+            fault.field = name;
+            fault.reason = reason;
+        }
+        Error::StepSizeTooSmall { t, .. }
+        | Error::TooManySteps { t }
+        | Error::NonFiniteValue { t } => fault.found_value = Some(t.to_f64()),
+        Error::SingularMatrix { column } => fault.index = u64::try_from(*column).ok(),
+        _ => {}
+    }
+    fault
+}
 macro_rules! options_conversion {
     ($($field:ident),*) => {
         #[doc = "Copies C options into core options."] #[must_use]
@@ -110,14 +203,29 @@ pub fn method_stages(method: i32) -> Result<usize, Error<f64>> {
     with_method!(method, |tableau| Ok(tableau.stages()))
 }
 #[rustfmt::skip]
-fn run(f: impl FnOnce() -> i32) -> i32 {
+fn run(f: impl FnOnce() -> Result<(), Fault>) -> Result<(), Fault> {
     #[cfg(feature = "std")]
-    { std::panic::catch_unwind(core::panic::AssertUnwindSafe(f)).unwrap_or(RM_ODE_PANIC) }
+    { std::panic::catch_unwind(core::panic::AssertUnwindSafe(f)).unwrap_or(Err(Fault {
+        code: RM_ODE_PANIC, field: "", reason: "the library had an internal error", index: None, found_value: None,
+    })) }
     #[cfg(not(feature = "std"))]
     { f() }
 }
+fn finish(result: Result<(), Fault>, detail: *mut RmOdeErrorDetail) -> i32 {
+    let value = result.map_or_else(|fault| fault.detail(), |()| EMPTY_DETAIL);
+    if !detail.is_null() {
+        // SAFETY: exports require a non-null detail to be aligned, writable and disjoint.
+        unsafe {
+            detail.write(value);
+        }
+    }
+    value.code
+}
 macro_rules! nulls {
-    ($($pointer:expr => $position:expr),+ $(,)?) => { $(if $pointer.is_null() { return RM_ODE_NULL_POINTER + 256 * ($position + 1); })+ };
+    ($($pointer:expr => $position:expr => $field:expr),+ $(,)?) => { $(if $pointer.is_null() {
+        return Err(Fault { code: RM_ODE_NULL_POINTER + 256 * ($position + 1), field: $field,
+            reason: "the pointer is null", index: None, found_value: None });
+    })+ };
 }
 // Boundary helpers require checked non-null pointers and caller-guaranteed alignment, lifetime, length and exclusive writable access.
 fn read<T: Copy>(pointer: *const T) -> T {
@@ -125,15 +233,11 @@ fn read<T: Copy>(pointer: *const T) -> T {
     unsafe { pointer.read() }
 }
 #[rustfmt::skip]
-fn output<T>(out: *mut T, f: impl FnOnce() -> Result<T, i32>) -> i32 {
-    run(|| match f() {
-        Ok(value) => {
-            // SAFETY: exports checked null and require writable, aligned output storage.
-            unsafe { out.write(value); }
-            RM_ODE_OK
-        }
-        Err(code) => code,
-    })
+fn output<T>(out: *mut T, f: impl FnOnce() -> Result<T, Fault>) -> Result<(), Fault> {
+    let value = f()?;
+    // SAFETY: exports checked null and require writable, aligned output storage.
+    unsafe { out.write(value); }
+    Ok(())
 }
 fn slice<'a, T>(pointer: *const T, len: usize) -> &'a [T] {
     // SAFETY: boundary callers guarantee readable storage and a valid slice size and lifetime.
@@ -143,32 +247,34 @@ fn slice_mut<'a, T>(pointer: *mut T, len: usize) -> &'a mut [T] {
     // SAFETY: boundary callers guarantee exclusive storage and a valid slice size and lifetime.
     unsafe { core::slice::from_raw_parts_mut(pointer, len) }
 }
-fn default_options_impl<T: Float>(out: *mut RmOdeOptions<T>) -> i32 {
-    nulls!(out => 0);
+fn default_options_impl<T: Float>(out: *mut RmOdeOptions<T>) -> Result<(), Fault> {
+    nulls!(out => 0 => "out");
     output(out, || Ok(options_to(&Options::default())))
 }
 macro_rules! default_options {
     (@one $doc:literal, $name:ident, $t:ty) => {
         #[doc = $doc]
         #[doc = "# Safety\n`out` must point to a writable aligned options object, or be null."]
+        #[doc = "`detail` is null, or aligned and valid for one struct write, and overlaps no other argument (not checked). Each call in progress, including one inside a callback, uses its own struct."]
         #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn $name(out: *mut RmOdeOptions<$t>) -> i32 { default_options_impl(out) }
+        pub unsafe extern "C" fn $name(out: *mut RmOdeOptions<$t>, detail: *mut RmOdeErrorDetail) -> i32 { finish(run(|| default_options_impl(out)), detail) }
     };
     ($doc:literal, $f64:ident, $f32:ident) => { default_options!(@one $doc, $f64, f64); default_options!(@one $doc, $f32, f32); };
 }
 #[rustfmt::skip]
 default_options!("Writes default options.", rm_ode_default_options, rm_ode_default_options_f32);
 #[rustfmt::skip]
-fn validate_options_impl<T: Float>(options: *const RmOdeOptions<T>) -> i32 {
-    nulls!(options => 0);
-    run(|| options_of(&read(options)).validate().map_or_else(|e| error_code(&e, &["options"]), |()| RM_ODE_OK))
+fn validate_options_impl<T: Float>(options: *const RmOdeOptions<T>) -> Result<(), Fault> {
+    nulls!(options => 0 => "options");
+    options_of(&read(options)).validate().map_err(|e| fault_of(&e, &["options"]))
 }
 macro_rules! validate_options {
     (@one $doc:literal, $name:ident, $t:ty) => {
         #[doc = $doc]
         #[doc = "# Safety\n`options` must point to a readable aligned options object, or be null."]
+        #[doc = "`detail` is null, or aligned and valid for one struct write, and overlaps no other argument (not checked). Each call in progress, including one inside a callback, uses its own struct."]
         #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn $name(options: *const RmOdeOptions<$t>) -> i32 { validate_options_impl(options) }
+        pub unsafe extern "C" fn $name(options: *const RmOdeOptions<$t>, detail: *mut RmOdeErrorDetail) -> i32 { finish(run(|| validate_options_impl(options)), detail) }
     };
     ($doc:literal, $f64:ident, $f32:ident) => { validate_options!(@one $doc, $f64, f64); validate_options!(@one $doc, $f32, f32); };
 }
@@ -177,56 +283,61 @@ validate_options!("Validates options.", rm_ode_validate_options, rm_ode_validate
 /// Writes the stage count of a method code.
 /// # Safety
 /// `out` must point to a writable aligned usize, or be null.
+/// `detail` is null, or aligned and valid for one struct write, and overlaps no other argument (not checked). Each call in progress, including one inside a callback, uses its own struct.
 #[unsafe(no_mangle)]
 #[rustfmt::skip]
-pub unsafe extern "C" fn rm_ode_method_stages(method: i32, out: *mut usize) -> i32 { nulls!(out => 1); output(out, || { method_stages(method).map_err(|e| error_code(&e, &["method", "out"])) }) }
+pub unsafe extern "C" fn rm_ode_method_stages(method: i32, out: *mut usize, detail: *mut RmOdeErrorDetail) -> i32 { finish(run(|| { nulls!(out => 1 => "out"); output(out, || method_stages(method).map_err(|e| fault_of(&e, &["method", "out"]))) }), detail) }
 /// Writes the core explicit solver workspace length.
 /// # Safety
 /// `out` must point to a writable aligned usize, or be null.
+/// `detail` is null, or aligned and valid for one struct write, and overlaps no other argument (not checked). Each call in progress, including one inside a callback, uses its own struct.
 #[unsafe(no_mangle)]
 #[rustfmt::skip]
-pub unsafe extern "C" fn rm_ode_work_len(stages: usize, n: usize, out: *mut usize) -> i32 { nulls!(out => 2); output(out, || Ok(ricemath_ode::work_len(stages, n))) }
+pub unsafe extern "C" fn rm_ode_work_len(stages: usize, n: usize, out: *mut usize, detail: *mut RmOdeErrorDetail) -> i32 { finish(run(|| { nulls!(out => 2 => "out"); output(out, || Ok(ricemath_ode::work_len(stages, n))) }), detail) }
 /// Writes the core Rosenbrock workspace length.
 /// # Safety
 /// `out` must point to a writable aligned usize, or be null.
+/// `detail` is null, or aligned and valid for one struct write, and overlaps no other argument (not checked). Each call in progress, including one inside a callback, uses its own struct.
 #[unsafe(no_mangle)]
 #[rustfmt::skip]
-pub unsafe extern "C" fn rm_ode_rosenbrock23_work_len(n: usize, out: *mut usize) -> i32 { nulls!(out => 1); output(out, || Ok(ricemath_ode::rosenbrock23_work_len(n))) }
+pub unsafe extern "C" fn rm_ode_rosenbrock23_work_len(n: usize, out: *mut usize, detail: *mut RmOdeErrorDetail) -> i32 { finish(run(|| { nulls!(out => 1 => "out"); output(out, || Ok(ricemath_ode::rosenbrock23_work_len(n))) }), detail) }
 #[rustfmt::skip]
-fn error_norm_impl<T: Float>(err: *const T, y0: *const T, y1: *const T, n: usize, atol: T, rtol: T, out: *mut T) -> i32 {
-    nulls!(err => 0, y0 => 1, y1 => 2, out => 6);
+fn error_norm_impl<T: Float>(err: *const T, y0: *const T, y1: *const T, n: usize, atol: T, rtol: T, out: *mut T) -> Result<(), Fault> {
+    nulls!(err => 0 => "err", y0 => 1 => "y0", y1 => 2 => "y1", out => 6 => "out");
     output(out, || Ok(ricemath_ode::error_norm(slice(err, n), slice(y0, n), slice(y1, n), atol, rtol)))
 }
 macro_rules! error_norm {
     (@one $doc:literal, $name:ident, $t:ty) => {
         #[doc = $doc]
         #[doc = "# Safety\nInputs must each hold n readable aligned values; out must be a distinct\nwritable aligned value. Slice sizes must fit isize. Null pointers are rejected."]
+        #[doc = "`detail` is null, or aligned and valid for one struct write, and overlaps no other argument (not checked). Each call in progress, including one inside a callback, uses its own struct."]
         #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn $name(err: *const $t, y0: *const $t, y1: *const $t, n: usize, atol: $t, rtol: $t, out: *mut $t) -> i32 { error_norm_impl(err, y0, y1, n, atol, rtol, out) }
+        pub unsafe extern "C" fn $name(err: *const $t, y0: *const $t, y1: *const $t, n: usize, atol: $t, rtol: $t, out: *mut $t, detail: *mut RmOdeErrorDetail) -> i32 { finish(run(|| error_norm_impl(err, y0, y1, n, atol, rtol, out)), detail) }
     };
     ($doc:literal, $f64:ident, $f32:ident) => { error_norm!(@one $doc, $f64, f64); error_norm!(@one $doc, $f32, f32); };
 }
 #[rustfmt::skip]
 error_norm!("Writes the error norm.", rm_ode_error_norm, rm_ode_error_norm_f32);
 #[rustfmt::skip]
-fn hermite_impl<T: Float>(step: *const RmOdeAccepted<T>, t: T, out: *mut T, out_len: usize) -> i32 {
-    nulls!(step => 0);
+fn hermite_impl<T: Float>(step: *const RmOdeAccepted<T>, t: T, out: *mut T, out_len: usize) -> Result<(), Fault> {
+    nulls!(step => 0 => "step");
     let step = read(step);
-    nulls!(step.y0 => 0, step.y1 => 0, step.f0 => 0, step.f1 => 0, out => 2);
-    run(|| {
+    nulls!(step.y0 => 0 => "y0", step.y1 => 0 => "y1", step.f0 => 0 => "f0", step.f1 => 0 => "f1", out => 2 => "out");
+    {
         let accepted = Accepted { t0: step.t0, t1: step.t1,
             y0: slice(step.y0, step.n), y1: slice(step.y1, step.n),
             f0: slice(step.f0, step.n), f1: slice(step.f1, step.n) };
         ricemath_ode::hermite(&accepted, t, slice_mut(out, out_len));
-        RM_ODE_OK
-    })
+        Ok(())
+    }
 }
 macro_rules! hermite {
     (@one $doc:literal, $name:ident, $t:ty) => {
         #[doc = $doc]
         #[doc = "# Safety\nstep and its n-element fields must be readable and aligned. out must hold\n`out_len` writable aligned values, disjoint from step and its fields.\nSlice sizes must fit isize. Null pointers are rejected even at length zero."]
+        #[doc = "`detail` is null, or aligned and valid for one struct write, and overlaps no other argument (not checked). Each call in progress, including one inside a callback, uses its own struct."]
         #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn $name(step: *const RmOdeAccepted<$t>, t: $t, out: *mut $t, out_len: usize) -> i32 { hermite_impl(step, t, out, out_len) }
+        pub unsafe extern "C" fn $name(step: *const RmOdeAccepted<$t>, t: $t, out: *mut $t, out_len: usize, detail: *mut RmOdeErrorDetail) -> i32 { finish(run(|| hermite_impl(step, t, out, out_len)), detail) }
     };
     ($doc:literal, $f64:ident, $f32:ident) => { hermite!(@one $doc, $f64, f64); hermite!(@one $doc, $f32, f32); };
 }
@@ -265,12 +376,15 @@ pub extern "C" fn rm_ode_version() -> *const c_char { VERSION.as_ptr().cast() }
 #[cfg(test)]
 #[rustfmt::skip]
 mod tests {
+    #[cfg(not(feature = "std"))]
+    extern crate std;
+    use std::vec::Vec;
     use super::*;
     use core::{ffi::CStr, mem::{size_of, offset_of}, ptr};
     macro_rules! call {
-        ($call:expr, $expected:expr) => {
+        ($name:ident($($arg:expr),*), $expected:expr) => {
             // SAFETY: tests supply live, disjoint objects, or null pointers rejected by the export.
-            let code = unsafe { $call };
+            let code = unsafe { $name($($arg),*, ptr::null_mut()) };
             assert_eq!(code, $expected);
         };
     }
@@ -352,4 +466,148 @@ mod tests {
         let text = unsafe { CStr::from_ptr(rm_ode_version()) };
         assert_eq!(text.to_str().unwrap(), ricemath_ode::VERSION);
     }
+    fn used_detail() -> RmOdeErrorDetail {
+        RmOdeErrorDetail { code: 99, set: 31, expected: 9, found: 9, index: 9,
+            expected_value: 9.0, found_value: 9.0, field: [1; 32], reason: [1; 128] }
+    }
+    fn text_is(bytes: &[c_char], expected: &str) {
+        let actual: Vec<u8> = bytes.iter().map(|b| b.to_ne_bytes()[0]).collect();
+        assert_eq!(core::str::from_utf8(&actual[..expected.len()]).unwrap(), expected);
+        assert!(actual.iter().skip(expected.len()).all(|b| *b == 0));
+    }
+    fn detail_is(d: &RmOdeErrorDetail, code: i32, field: &str, reason: &str) {
+        assert_eq!((d.code, d.set, d.expected, d.found, d.index), (code, 0, 0, 0, 0));
+        assert_eq!((d.expected_value.to_bits(), d.found_value.to_bits()), (0, 0));
+        text_is(&d.field, field); text_is(&d.reason, reason);
+    }
+    macro_rules! invoke {
+        ($call:expr) => {{
+            // SAFETY: tests supply disjoint live objects or null pointers rejected before use.
+            unsafe { $call }
+        }};
+    }
+    macro_rules! detail_tests {
+        ($test:ident, $t:ty, $default:ident, $validate:ident, $norm:ident, $hermite:ident) => {
+            #[test]
+            fn $test() {
+                let mut d = used_detail(); let mut options = options_to(&Options::<$t>::default());
+                for (field, reason) in [("rtol", "must be finite and at least 0"), ("max_steps", "must be at least 1")] {
+                    options = options_to(&Options::<$t>::default());
+                    if field == "rtol" { options.rtol = -1.0; } else { options.max_steps = 0; }
+                    d = used_detail();
+                    assert_eq!(invoke!($validate(&raw const options, &raw mut d)), 257);
+                    detail_is(&d, 257, field, reason);
+                    assert_eq!(invoke!($validate(&raw const options, ptr::null_mut())), 257);
+                }
+                let y = [<$t>::ONE]; let mut out: $t = 91.0;
+                for detail in [&raw mut d, ptr::null_mut()] {
+                    assert_eq!(invoke!($norm(y.as_ptr(), y.as_ptr(), y.as_ptr(), 1, 0.0, 1.0, ptr::null_mut(), detail)), 1798);
+                }
+                detail_is(&d, 1798, "out", "the pointer is null");
+                let step = RmOdeAccepted { t0: 0.0, t1: 1.0, y0: y.as_ptr(), y1: ptr::null(), f0: y.as_ptr(), f1: y.as_ptr(), n: 1 };
+                d = used_detail();
+                for detail in [&raw mut d, ptr::null_mut()] {
+                    assert_eq!(invoke!($hermite(&raw const step, 0.5, &raw mut out, 1, detail)), 262);
+                    assert_eq!(out.to_bits(), <$t>::from_f64(91.0).to_bits());
+                }
+                detail_is(&d, 262, "y1", "the pointer is null");
+                assert_eq!(invoke!($default(&raw mut options, &raw mut d)), 0);
+                detail_is(&d, 0, "", ""); d = used_detail();
+                assert_eq!(invoke!($validate(&raw const options, &raw mut d)), 0);
+                detail_is(&d, 0, "", "");
+                for detail in [&raw mut d, ptr::null_mut()] {
+                    assert_eq!(invoke!($default(ptr::null_mut(), detail)), 262);
+                    assert_eq!(invoke!($validate(ptr::null(), detail)), 262);
+                }
+                detail_is(&d, 262, "options", "the pointer is null");
+                for (err, y0, y1, field, code) in [(ptr::null(), y.as_ptr(), y.as_ptr(), "err", 262), (y.as_ptr(), ptr::null(), y.as_ptr(), "y0", 518), (y.as_ptr(), y.as_ptr(), ptr::null(), "y1", 774)] {
+                    d = used_detail();
+                    for detail in [&raw mut d, ptr::null_mut()] {
+                        assert_eq!(invoke!($norm(err, y0, y1, 1, 0.0, 1.0, &raw mut out, detail)), code);
+                        assert_eq!(out.to_bits(), <$t>::from_f64(91.0).to_bits());
+                    }
+                    detail_is(&d, code, field, "the pointer is null");
+                }
+                d = used_detail();
+                assert_eq!(invoke!($norm(y.as_ptr(), y.as_ptr(), y.as_ptr(), 1, 0.0, 1.0, &raw mut out, &raw mut d)), 0);
+                detail_is(&d, 0, "", ""); assert_eq!(out.to_bits(), <$t>::ONE.to_bits());
+                let step = RmOdeAccepted { y1: y.as_ptr(), ..step }; d = used_detail();
+                assert_eq!(invoke!($hermite(&raw const step, 0.0, &raw mut out, 1, &raw mut d)), 0);
+                detail_is(&d, 0, "", ""); assert_eq!(out.to_bits(), <$t>::ONE.to_bits());
+            }
+        };
+    }
+    detail_tests!(details_f64, f64, rm_ode_default_options, rm_ode_validate_options, rm_ode_error_norm, rm_ode_hermite);
+    detail_tests!(details_f32, f32, rm_ode_default_options_f32, rm_ode_validate_options_f32, rm_ode_error_norm_f32, rm_ode_hermite_f32);
+    #[test]
+    fn detail_layout_and_method() {
+        assert_eq!(size_of::<RmOdeErrorDetail>(), 208);
+        assert_eq!([offset_of!(RmOdeErrorDetail, code), offset_of!(RmOdeErrorDetail, set), offset_of!(RmOdeErrorDetail, expected), offset_of!(RmOdeErrorDetail, found), offset_of!(RmOdeErrorDetail, index), offset_of!(RmOdeErrorDetail, expected_value), offset_of!(RmOdeErrorDetail, found_value), offset_of!(RmOdeErrorDetail, field), offset_of!(RmOdeErrorDetail, reason)], [0, 4, 8, 16, 24, 32, 40, 48, 80]);
+        let mut d = used_detail(); let mut out = 91;
+        for detail in [&raw mut d, ptr::null_mut()] {
+            assert_eq!(invoke!(rm_ode_method_stages(5, &raw mut out, detail)), 257); assert_eq!(out, 91);
+        }
+        detail_is(&d, 257, "method", "must be 0 (bs23), 1 (dopri5), 2 (rkf45), 3 (cash_karp) or 4 (rk4)");
+        for detail in [&raw mut d, ptr::null_mut()] {
+            assert_eq!(invoke!(rm_ode_method_stages(0, ptr::null_mut(), detail)), 518);
+            assert_eq!(invoke!(rm_ode_work_len(4, 1, ptr::null_mut(), detail)), 774);
+            assert_eq!(invoke!(rm_ode_rosenbrock23_work_len(1, ptr::null_mut(), detail)), 518);
+        }
+        for operation in 0..3 {
+            d = used_detail();
+            let code = match operation {
+                0 => invoke!(rm_ode_method_stages(0, &raw mut out, &raw mut d)),
+                1 => invoke!(rm_ode_work_len(4, 1, &raw mut out, &raw mut d)),
+                _ => invoke!(rm_ode_rosenbrock23_work_len(1, &raw mut out, &raw mut d)),
+            };
+            assert_eq!(code, 0); detail_is(&d, 0, "", "");
+        }
+    }
+    #[test]
+    fn core_details_and_utf8() {
+        for column in [0, 2] {
+            let d = fault_of(&Error::<f64>::SingularMatrix { column }, &[]).detail();
+            assert_eq!((d.code, d.set, d.index), (5, RM_ODE_DETAIL_INDEX, u64::try_from(column).unwrap()));
+            text_is(&d.field, ""); text_is(&d.reason, "");
+        }
+        for (error, code, time) in [(Error::TooManySteps { t: 1.5_f64 }, 3, 1.5_f64), (Error::StepSizeTooSmall { t: 2.0, h: 1e-300 }, 2, 2.0), (Error::NonFiniteValue { t: 0.0 }, 4, 0.0)] {
+            let d = fault_of(&error, &[]).detail();
+            assert_eq!((d.code, d.set, d.found_value.to_bits()), (code, RM_ODE_DETAIL_FOUND_VALUE, time.to_bits()));
+        }
+        assert_eq!(fault_of(&Error::TooManySteps { t: 0.5_f32 }, &[]).detail().found_value.to_bits(), 0.5_f64.to_bits());
+        let d = fault_of(&Error::<f64>::InvalidInput { name: "atol", reason: "rtol + atol must be greater than 0" }, &["method", "f", "ctx", "t0", "t1", "y", "n", "options"]).detail();
+        detail_is(&d, 2049, "atol", "rtol + atol must be greater than 0");
+        for text in ["a".repeat(31), "a".repeat(32), "a".repeat(40), std::format!("{}é", "a".repeat(30))] {
+            let mut f = fault_of(&Error::<f64>::SingularMatrix { column: 0 }, &[]);
+            let mut field = [0; 32]; copy_text(&mut field, &text);
+            let len = if text.ends_with('é') { 30 } else { 31 };
+            text_is(&field, &"a".repeat(len));
+            f.field = "abcdefghijklmnopqrstuvwxyzabcdef";
+            text_is(&f.detail().field, "abcdefghijklmnopqrstuvwxyzabcde");
+        }
+        for text in ["a".repeat(127), "a".repeat(128), "a".repeat(136), std::format!("{}é", "a".repeat(126))] {
+            let mut reason = [1; 128]; copy_text(&mut reason, &text);
+            text_is(&reason, &"a".repeat(if text.ends_with('é') { 126 } else { 127 }));
+        }
+    }
+    #[cfg(feature = "std")]
+    #[test]
+    fn panic_and_threads() {
+        let mut d = used_detail();
+        assert_eq!(finish(run(|| { assert_eq!(1, 2); Ok(()) }), &raw mut d), 7);
+        detail_is(&d, 7, "", "the library had an internal error");
+        let threads: Vec<_> = (0..4).map(|i| std::thread::spawn(move || {
+            let mut d = used_detail(); let mut out = 91;
+            let mut options = options_to(&Options::<f64>::default()); options.rtol = -1.0;
+            let (code, field) = match i {
+                0 => (invoke!(rm_ode_validate_options(&raw const options, &raw mut d)), "rtol"),
+                1 => (invoke!(rm_ode_method_stages(5, &raw mut out, &raw mut d)), "method"),
+                2 => (invoke!(rm_ode_work_len(1, 1, ptr::null_mut(), &raw mut d)), "out"),
+                _ => (invoke!(rm_ode_default_options(ptr::null_mut(), &raw mut d)), "out"),
+            };
+            assert_eq!(d.code, code); assert_eq!(code, match i { 0 | 1 => 257, 2 => 774, _ => 262 }); text_is(&d.field, field);
+        })).collect();
+        for thread in threads { thread.join().unwrap(); }
+    }
+
 }

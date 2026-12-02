@@ -107,3 +107,12 @@
 | `tools/lint/` | Lint standard v1 files and `check_lints.py` |
 | `spec/` | One spec per module |
 | `docs/` | Generated reports (made by rows) |
+
+## C library error details
+The last argument of every fallible C function is caller-owned `detail`; null is allowed.
+`rm_ode_error_kind`, `rm_ode_error_kind_name` and `rm_ode_version` have no detail argument.
+`Fault` carries transient errors; `finish` writes the whole detail once, without reading it.
+Calls check nulls, convert, call the core, write successful outputs, write detail, then return.
+The code identifies the C argument; `field` preserves the core name, such as `rtol`.
+Solver `t` goes in `found_value`, singular `column` in `index`; `h` is not given.
+No error state is stored; each call in progress, including callbacks, uses its own struct.
