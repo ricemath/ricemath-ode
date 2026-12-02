@@ -69,9 +69,9 @@ def rows(case: tuple, dtype: type) -> list[str]:
             ",".join(map(repr, b.tolist()))]
     out = []
     for function, i, o, got, cross, scale in entries:
-        worst = max(abs(float(got) - o) / (float(np.finfo(dtype).eps) * scale),
-                    abs(float(cross) - o) / (float(np.finfo(np.float64).eps) * scale))
+        worst = abs(float(got) - o) / (float(np.finfo(dtype).eps) * scale)
         k = 2 ** int(mp.ceil(mp.log(max(16, 4 * worst), 2)))
+        assert abs(float(cross) - o) <= k * float(np.finfo(dtype).eps) * scale
         out.append("\t".join([function, "-", *head, str(i),
                               repr(float(o)), str(k), repr(float(scale))]))
     return out
@@ -88,7 +88,7 @@ def main() -> None:
                  (f"# Python {platform.python_version()}; mpmath {mp.__version__}; "
                   f"numpy {np.__version__}; scipy {scipy.__version__}"),
                  "# O: mpmath det and transpose solve; X: numpy det and scipy lu_solve(trans=1)",
-                 "# bound: k eps scale; k power of two >= max(16, 4 mirror/X error units)",
+                 "# bound: k eps scale; k power of two >= max(16, 4 mirror error units)",
                  "# scale: |det| for determinants; |A^-T| (|A^T| |x| + |b|) for solves",
                  "function\tmethod\tcase\tn\tkl\tku\tA\tb\ti\to\tk\tscale"]
         lines.extend(row for case in cases() for row in rows(case, dtype))
