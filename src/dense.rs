@@ -136,3 +136,62 @@ pub fn solve_dense<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
         },
     )
 }
+
+/// Integrates the solution over the run using each accepted step's cubic Hermite form.
+///
+/// # Usage
+///
+/// Supply `integral` with at least `y.len()` entries and the usual solver workspace.
+/// Its leading entries are reset to zero; extra entries are untouched. `y` ends at
+/// `t1`. The observer adds `h*(y0+y1)/2 + h*h*(f0-f1)/12`, without extra RHS calls.
+/// Cubic interpolation can be less accurate than the step endpoints of a fifth-order pair.
+/// On solver failure, the integral contains contributions from accepted steps so far.
+///
+/// # Errors
+///
+/// Checks finite `t0`, finite `t1`, valid `y`, then the length of `integral`.
+/// For a nonzero interval, remaining checks and errors follow [`solve_with`].
+/// A zero interval returns zero integrals and default statistics without calling `f`.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_ode::{BS23, Options, work_len, dense::solve_integral};
+/// let mut y = [2.0_f64];
+/// let mut integral = [0.0];
+/// let mut work = [0.0; work_len(4, 1)];
+/// solve_integral(&BS23, |_, _, dy| dy[0] = 0.0, 0.0, 3.0,
+///     &mut y, &mut integral, &Options::default(), &mut work).unwrap();
+/// assert!((integral[0] - 6.0).abs() < 1e-12);
+/// ```
+///
+/// # See also
+///
+/// [`solve_dense`] samples the same cubic form; [`solve_with`] supplies its endpoints.
+pub fn solve_integral<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
+    tableau: &Tableau<S>,
+    f: F,
+    t0: T,
+    t1: T,
+    y: &mut [T],
+    integral: &mut [T],
+    options: &Options<T>,
+    work: &mut [T],
+) -> Result<Stats, Error<T>> {
+    check_finite("t0", t0)?;
+    check_finite("t1", t1)?;
+    check_state(y)?;
+    check_len("integral", integral, y.len())?;
+    let (integral, _) = integral.split_at_mut(y.len());
+    integral.fill(T::ZERO);
+    if t0 == t1 {
+        return Ok(Stats::default());
+    }
+    solve_with(tableau, f, t0, t1, y, options, work, |s| {
+        let h = s.t1 - s.t0;
+        for ((((sum, a), b), fa), fb) in integral.iter_mut().zip(s.y0).zip(s.y1).zip(s.f0).zip(s.f1) {
+            *sum += T::HALF * h * (*a + *b) + (h * h / T::from_f64(12.0)) * (*fa - *fb);
+        }
+        false
+    })
+}
