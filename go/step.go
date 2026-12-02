@@ -14,23 +14,14 @@ func combine[T Float](weights []float64, k []T, n int, out []T) {
 // InvalidInputError checks finite t, finite h, nonempty y, then k, y_new and err lengths.
 // Stage sums run in tableau order; only the required leading slice entries are written.
 func Step[T Float](tab *Tableau[T], f func(T, []T, []T), t, h T, y, k, yNew, estimate []T) error {
-	if e := checkFinite("t", t); e != nil {
-		return e
-	}
-	if e := checkFinite("h", h); e != nil {
+	if e := firstError(checkFinite("t", t), checkFinite("h", h)); e != nil {
 		return e
 	}
 	n := len(y)
 	if n == 0 {
 		return &InvalidInputError{Name: "y", Reason: "must hold at least one value"}
 	}
-	if e := checkLen("k", k, saturatedProduct(tab.Stages(), n)); e != nil {
-		return e
-	}
-	if e := checkLen("y_new", yNew, n); e != nil {
-		return e
-	}
-	if e := checkLen("err", estimate, n); e != nil {
+	if e := firstError(checkLen("k", k, saturatedProduct(tab.Stages(), n)), checkLen("y_new", yNew, n), checkLen("err", estimate, n)); e != nil {
 		return e
 	}
 	k, yNew, estimate = k[:tab.Stages()*n], yNew[:n], estimate[:n]

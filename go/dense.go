@@ -5,10 +5,7 @@ package ode
 // InvalidInputError checks t0, y, monotone finite nonempty t_out, then y_out length.
 // Nonzero intervals also have SolveWith errors. All-start times copy y without RHS calls.
 func SolveDense[T Float](tab *Tableau[T], f func(T, []T, []T), t0 T, y, tOut, yOut []T, o *Options[T], work []T) (Stats, error) {
-	if e := checkFinite("t0", t0); e != nil {
-		return Stats{}, e
-	}
-	if e := checkState(y); e != nil {
+	if e := firstError(checkFinite("t0", t0), checkState(y)); e != nil {
 		return Stats{}, e
 	}
 	if len(tOut) == 0 {
@@ -47,16 +44,7 @@ func SolveDense[T Float](tab *Tableau[T], f func(T, []T, []T), t0 T, y, tOut, yO
 // InvalidInputError checks t0, t1, y and integral length, then SolveWith checks nonzero intervals.
 // Integration errors retain accepted contributions; equal times return zero without RHS calls.
 func SolveIntegral[T Float](tab *Tableau[T], f func(T, []T, []T), t0, t1 T, y, integral []T, o *Options[T], work []T) (Stats, error) {
-	if e := checkFinite("t0", t0); e != nil {
-		return Stats{}, e
-	}
-	if e := checkFinite("t1", t1); e != nil {
-		return Stats{}, e
-	}
-	if e := checkState(y); e != nil {
-		return Stats{}, e
-	}
-	if e := checkLen("integral", integral, len(y)); e != nil {
+	if e := firstError(checkFinite("t0", t0), checkFinite("t1", t1), checkState(y), checkLen("integral", integral, len(y))); e != nil {
 		return Stats{}, e
 	}
 	integral = integral[:len(y)]

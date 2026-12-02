@@ -17,7 +17,7 @@ func denseReplay[T Float](t *testing.T) {
 		r := replay(t, "solve_dense", method, func(c replayCase) (replayOutcome[T], error) {
 			times := replayList[T](c)
 			if c["error"] == "-" {
-				times = []T{T(c.num("extra"))}
+				times = []T{T(c.num("extra")), T(c.num("t1"))}
 			}
 			y := optionProblem[T](c["problem"])
 			n := len(y)

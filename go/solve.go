@@ -1,5 +1,14 @@
 package ode
 
+func firstError(errors ...error) error {
+	for _, e := range errors {
+		if e != nil {
+			return e
+		}
+	}
+	return nil
+}
+
 func saturatedProduct(a, b int) int {
 	largest := int(^uint(0) >> 1)
 	if a > 0 && b > largest/a {
@@ -73,16 +82,7 @@ func SolveWith[T Float](tab *Tableau[T], f func(T, []T, []T), t0, t1 T, y []T, o
 	if tab.ErrorOrder == 0 {
 		return Stats{}, &InvalidInputError{Name: "tableau", Reason: "has no error estimate"}
 	}
-	if e := checkFinite("t0", t0); e != nil {
-		return Stats{}, e
-	}
-	if e := checkFinite("t1", t1); e != nil {
-		return Stats{}, e
-	}
-	if e := checkState(y); e != nil {
-		return Stats{}, e
-	}
-	if e := o.Validate(); e != nil {
+	if e := firstError(checkFinite("t0", t0), checkFinite("t1", t1), checkState(y), o.Validate()); e != nil {
 		return Stats{}, e
 	}
 	n := len(y)
