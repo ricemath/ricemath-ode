@@ -39,16 +39,13 @@ impl Row {
 }
 fn prob(ctx: *mut c_void) -> Problem {
     // SAFETY: ctx is the address of a live Problem of the calling thread.
-    unsafe { *ctx.cast::<Problem>() }
-}
+    unsafe { *ctx.cast::<Problem>() } }
 fn view<'a, T>(p: *const T, n: usize) -> &'a [T] {
     // SAFETY: the library passes n live values.
-    unsafe { slice::from_raw_parts(p, n) }
-}
+    unsafe { slice::from_raw_parts(p, n) } }
 fn view_mut<'a, T>(p: *mut T, n: usize) -> &'a mut [T] {
     // SAFETY: the library passes n live writable values.
-    unsafe { slice::from_raw_parts_mut(p, n) }
-}
+    unsafe { slice::from_raw_parts_mut(p, n) } }
 unsafe extern "C" fn rhs<T: Float>(t: T, y: *const T, dy: *mut T, n: usize, c: *mut c_void) { prob(c).rhs(t, view(y, n), view_mut(dy, n)); }
 unsafe extern "C" fn jac<T: Float>(t: T, y: *const T, jy: *mut T, jt: *mut T, n: usize, c: *mut c_void) { prob(c).jac(t, view(y, n), view_mut(jy, n * n), view_mut(jt, n)); }
 unsafe extern "C" fn event<T: Float>(t: T, y: *const T, n: usize, c: *mut c_void) -> T { prob(c).event(t, view(y, n)) }
