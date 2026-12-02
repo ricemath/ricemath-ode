@@ -51,20 +51,7 @@ func luRow[T Float](t *testing.T, c replayCase) (replayOutcome[T], error) {
 	a, b, p := luList[T](c["A"]), luList[T](c["b"]), make([]int, n)
 	f := c["function"]
 	if f == "lu_rcond1" {
-		work := make([]T, 2*n)
-		if c["o"] == "work" {
-			work = nil
-		}
-		if c["o"] == "pivots" {
-			p[0] = n
-		}
-		if c["x"] != "-" {
-			norm, e := MatrixNorm1(a, n)
-			part3Check(t, e == nil && abs(norm-T(c.num("anorm"))) <= 8*epsilon[T]()*norm, c, e)
-			part3Check(t, LuFactor(a, n, p) == nil, c)
-		}
-		v, e := LuRcond1(a, n, p, T(c.num("anorm")), work)
-		return replayOutcome[T]{Values: []T{v}}, e
+		return luCondition(t, c, a, p)
 	}
 	factor := func() error { return LuFactor(a, n, p) }
 	solve := func() error { return LuSolve(a, n, p, b) }
@@ -113,4 +100,22 @@ func TestLuFactorValidation(t *testing.T) {
 			part3Check(t, replayError("InvalidInput:"+name, e), name, e)
 		}
 	}
+}
+
+func luCondition[T Float](t *testing.T, c replayCase, a []T, p []int) (replayOutcome[T], error) {
+	n := len(p)
+	work := make([]T, 2*n)
+	if c["o"] == "work" {
+		work = nil
+	}
+	if c["o"] == "pivots" {
+		p[0] = n
+	}
+	if c["x"] != "-" {
+		norm, e := MatrixNorm1(a, n)
+		part3Check(t, e == nil && abs(norm-T(c.num("anorm"))) <= 8*epsilon[T]()*norm, c, e)
+		part3Check(t, LuFactor(a, n, p) == nil, c)
+	}
+	v, e := LuRcond1(a, n, p, T(c.num("anorm")), work)
+	return replayOutcome[T]{Values: []T{v}}, e
 }
