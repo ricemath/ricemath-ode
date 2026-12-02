@@ -4,3 +4,4 @@ Generate oracle rows with independent high precision and NumPy checks.
 Run focused tests and the declared gate; preserve all protected files.
 Read project rules and existing LU tests; CodeGraph index is empty, so used direct source fallback.
 Initial focused test fails with unresolved matrix_norm1 and lu_rcond1 imports, proving the base lacks this row.
+Implemented row-order matrix norm and bounded Hager iteration using existing LU solves and validation.
