@@ -435,7 +435,6 @@ fn dense_factors<'a, T: Float>(
 /// Returns the determinant from [`lu_factor`], multiplying U's diagonal and swap signs.
 /// # Usage
 /// Pass factors and swaps from a successful factorization; overflow follows scalar arithmetic.
-///
 /// # Errors
 /// Returns [`Error::InvalidInput`] for invalid dimensions, short storage, or pivots outside `0..n`.
 /// # Examples
@@ -459,7 +458,6 @@ pub fn lu_det<T: Float>(a: &[T], n: usize, pivots: &[usize]) -> Result<T, Error<
 /// Solves `A^T x = b` from [`lu_factor`]: U transpose, L transpose, then reversed swaps.
 /// # Usage
 /// Pass factors and swaps from a successful factorization; only the first `n` entries of `b` change.
-///
 /// # Errors
 /// Returns [`Error::InvalidInput`] for invalid dimensions, short factors, invalid pivots,
 /// or short `b`, in that order; [`Error::SingularMatrix`] for a zero U diagonal.
@@ -480,24 +478,24 @@ pub fn lu_solve_transpose<T: Float>(
     let a = dense_factors(a, n, pivots)?;
     check_len("b", b, n)?;
     let (b, _) = b.split_at_mut(n);
-    for i in 0..n {
-        let (done, rest) = b.split_at_mut(i);
-        if let Some(value) = rest.first_mut() {
-            for (row, x) in a.chunks_exact(n).zip(done) {
-                *value = *value - row.get(i).copied().unwrap_or(T::ZERO) * *x;
-            }
-            let diagonal = a.get(i * n + i).copied().unwrap_or(T::ZERO);
+    for (i, row) in a.chunks_exact(n).enumerate() {
+        let (_, rest) = b.split_at_mut(i);
+        if let Some((value, after)) = rest.split_first_mut() {
+            let diagonal = row.get(i).copied().unwrap_or(T::ZERO);
             if diagonal == T::ZERO {
                 return Err(Error::SingularMatrix { column: i });
             }
             *value = *value / diagonal;
+            for (x, u) in after.iter_mut().zip(row.iter().skip(i + 1)) {
+                *x = *x - *u * *value;
+            }
         }
     }
-    for i in (0..n).rev() {
-        let (_, rest) = b.split_at_mut(i);
-        if let Some((value, done)) = rest.split_first_mut() {
-            for (row, x) in a.chunks_exact(n).skip(i + 1).zip(done) {
-                *value = *value - row.get(i).copied().unwrap_or(T::ZERO) * *x;
+    for (i, row) in a.chunks_exact(n).enumerate().rev() {
+        let (before, rest) = b.split_at_mut(i);
+        if let Some(value) = rest.first() {
+            for (x, l) in before.iter_mut().zip(row) {
+                *x = *x - *l * *value;
             }
         }
     }
@@ -510,7 +508,6 @@ pub fn lu_solve_transpose<T: Float>(
 /// Returns the determinant from [`band_lu_factor`] using U's diagonal and the swap signs.
 /// # Usage
 /// Pass factors from a successful band factorization with the same bandwidths; trailing entries are ignored.
-///
 /// # Errors
 /// Returns [`Error::InvalidInput`] for zero `n`, short or overflowing band storage,
 /// short pivots, or pivots outside their column band, in that order.
