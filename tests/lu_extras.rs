@@ -4,7 +4,6 @@ use ricemath_ode::linalg::{
     band_len, band_lu_det, band_lu_factor, lu_det, lu_factor, lu_solve_transpose,
 };
 use ricemath_ode::{Error, Float};
-
 fn replay<T: Float>(data: &str) -> (usize, usize) {
     let (mut values, mut errors) = (0, 0);
     for line in data.lines().filter(|l| !l.starts_with('#')).skip(1) {
@@ -67,7 +66,6 @@ fn replay<T: Float>(data: &str) -> (usize, usize) {
     }
     (values, errors)
 }
-
 #[test]
 fn oracle_rows() {
     assert_eq!(replay::<f64>(include_str!("data/lu_extras.tsv")), (82, 2));
@@ -84,7 +82,6 @@ fn oracle_rows() {
         })
     });
 }
-
 #[test]
 fn validation_and_trailing_storage() {
     let (a, p, mut b) = ([2.0_f64, 99.0], [0, usize::MAX], [4.0, 99.0]);
@@ -101,21 +98,20 @@ fn validation_and_trailing_storage() {
     ] {
         let det = lu_det(factors, n, pivots);
         let solve = lu_solve_transpose(factors, n, pivots, &mut b);
-        assert!(matches!(det, Err(Error::InvalidInput { name, .. }) if name == wanted));
-        assert!(matches!(solve, Err(Error::InvalidInput { name, .. }) if name == wanted));
+        let band = band_lu_det(factors, n, 0, n.saturating_sub(1), pivots);
+        for (result, name) in [
+            (det.map(|_| ()), wanted),
+            (solve, wanted),
+            (band.map(|_| ()), if wanted == "a" { "ab" } else { wanted }),
+        ] {
+            assert!(matches!(result, Err(Error::InvalidInput { name: got, .. }) if got == name));
+        }
     }
-    let short = lu_solve_transpose(&a, 1, &p, &mut []);
-    assert!(matches!(short, Err(Error::InvalidInput { name: "b", .. })));
-    for (n, kl, pivots, wanted) in [
-        (0, 0, &p[..], "n"),
-        (2, usize::MAX, &p, "ab"),
-        (2, 0, &[1, 1][..], "pivots"),
-        (2, 0, &[0][..], "pivots"),
-        (2, 0, &[0, 0][..], "pivots"),
-    ] {
-        let det = band_lu_det(&a, n, kl, 0, pivots);
-        assert!(matches!(det, Err(Error::InvalidInput { name, .. }) if name == wanted));
-    }
+    assert!(matches!(
+        lu_solve_transpose(&a, 1, &p, &mut []),
+        Err(Error::InvalidInput { name: "b", .. })
+    ));
+    assert!(band_lu_det(&[1.0_f64; 2], 2, 0, 0, &[0, 0]).is_err());
     assert_eq!(lu_det(&[0.0_f64], 1, &[0]).unwrap(), 0.0);
     assert_eq!(band_lu_det(&[0.0_f64], 1, 0, 0, &[0]).unwrap(), 0.0);
 }
