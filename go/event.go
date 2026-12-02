@@ -2,10 +2,8 @@ package ode
 
 // EventOptions pairs solve tolerances with dimensionless Direction (-1 falling, 0 either, 1 rising); SolveEventDir validates it.
 type EventOptions[T Float] struct {
-	// Solve supplies state tolerances and time step limits.
-	Solve *Options[T]
-	// Direction is -1 falling, 0 either, or 1 rising, in integration order.
-	Direction int8
+	Solve     *Options[T] // Solve supplies state tolerances and time step limits.
+	Direction int8        // Direction is -1 falling, 0 either, or 1 rising, in integration order.
 }
 
 // NewEventOptions keeps solve and sets Direction=0 (either crossing); no errors or unit conversions.
