@@ -10,9 +10,9 @@ import (
 	"testing"
 )
 
-func readGoDoc(t *testing.T, path string) string {
+func readGoDoc(t *testing.T, read func() ([]byte, error)) string {
 	t.Helper()
-	data, err := os.ReadFile(path)
+	data, err := read()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,8 +35,8 @@ func docBlocks(t *testing.T, text, language string) []string {
 
 // Given the marked examples, their code and output must match the document exactly.
 func TestDocsGoHoldsTheExample(t *testing.T) {
-	doc := readGoDoc(t, "../docs/go.md")
-	source := readGoDoc(t, "example_test.go")
+	doc := readGoDoc(t, func() ([]byte, error) { return os.ReadFile("../docs/go.md") })
+	source := readGoDoc(t, func() ([]byte, error) { return os.ReadFile("example_test.go") })
 	blocks := docBlocks(t, doc, "go")
 	var output []string
 	parts := strings.Split(source, "// docs:start\n")[1:]
@@ -85,7 +85,7 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 
 // Given the existing port map, every mapped Go function must appear in the document.
 func TestDocsGoNamesEveryFunction(t *testing.T) {
-	doc := readGoDoc(t, "../docs/go.md")
+	doc := readGoDoc(t, func() ([]byte, error) { return os.ReadFile("../docs/go.md") })
 	file, err := parser.ParseFile(token.NewFileSet(), "rosenbrock23_test.go", nil, 0)
 	if err != nil {
 		t.Fatal(err)
