@@ -352,4 +352,112 @@ mod tests {
         let text = unsafe { CStr::from_ptr(rm_ode_version()) };
         assert_eq!(text.to_str().unwrap(), ricemath_ode::VERSION);
     }
+    fn used_detail() -> RmOdeErrorDetail {
+        RmOdeErrorDetail { code: 99, set: 31, expected: 9, found: 9, index: 9,
+            expected_value: 9.0, found_value: 9.0, field: [1; 32], reason: [1; 128] }
+    }
+    fn text_is(bytes: &[c_char], expected: &str) {
+        let actual: std::vec::Vec<u8> = bytes.iter().map(|b| b.to_ne_bytes()[0]).collect();
+        assert_eq!(core::str::from_utf8(&actual[..expected.len()]).unwrap(), expected);
+        assert!(actual.iter().skip(expected.len()).all(|b| *b == 0));
+    }
+    fn detail_is(d: &RmOdeErrorDetail, code: i32, field: &str, reason: &str) {
+        assert_eq!((d.code, d.set, d.expected, d.found, d.index), (code, 0, 0, 0, 0));
+        assert_eq!((d.expected_value.to_bits(), d.found_value.to_bits()), (0, 0));
+        text_is(&d.field, field); text_is(&d.reason, reason);
+    }
+    macro_rules! invoke {
+        ($call:expr) => {{
+            // SAFETY: tests supply disjoint live objects or null pointers rejected before use.
+            unsafe { $call }
+        }};
+    }
+    macro_rules! detail_tests {
+        ($test:ident, $t:ty, $default:ident, $validate:ident, $norm:ident, $hermite:ident) => {
+            #[test]
+            fn $test() {
+                let mut d = used_detail(); let mut options = options_to(&Options::<$t>::default());
+                for (field, reason) in [("rtol", "must be finite and at least 0"), ("max_steps", "must be at least 1")] {
+                    options = options_to(&Options::<$t>::default());
+                    if field == "rtol" { options.rtol = -1.0; } else { options.max_steps = 0; }
+                    d = used_detail();
+                    assert_eq!(invoke!($validate(&raw const options, &raw mut d)), 257);
+                    detail_is(&d, 257, field, reason);
+                    assert_eq!(invoke!($validate(&raw const options, ptr::null_mut())), 257);
+                }
+                let y = [<$t>::ONE]; let mut out: $t = 91.0;
+                for detail in [&raw mut d, ptr::null_mut()] {
+                    assert_eq!(invoke!($norm(y.as_ptr(), y.as_ptr(), y.as_ptr(), 1, 0.0, 1.0, ptr::null_mut(), detail)), 1798);
+                }
+                detail_is(&d, 1798, "out", "the pointer is null");
+                let step = RmOdeAccepted { t0: 0.0, t1: 1.0, y0: y.as_ptr(), y1: ptr::null(), f0: y.as_ptr(), f1: y.as_ptr(), n: 1 };
+                d = used_detail();
+                for detail in [&raw mut d, ptr::null_mut()] {
+                    assert_eq!(invoke!($hermite(&raw const step, 0.5, &raw mut out, 1, detail)), 262);
+                    assert_eq!(out.to_bits(), <$t>::from_f64(91.0).to_bits());
+                }
+                detail_is(&d, 262, "y1", "the pointer is null");
+                assert_eq!(invoke!($default(&raw mut options, &raw mut d)), 0);
+                detail_is(&d, 0, "", ""); d = used_detail();
+                assert_eq!(invoke!($validate(&raw const options, &raw mut d)), 0);
+                detail_is(&d, 0, "", "");
+            }
+        };
+    }
+    detail_tests!(details_f64, f64, rm_ode_default_options, rm_ode_validate_options, rm_ode_error_norm, rm_ode_hermite);
+    detail_tests!(details_f32, f32, rm_ode_default_options_f32, rm_ode_validate_options_f32, rm_ode_error_norm_f32, rm_ode_hermite_f32);
+    #[test]
+    fn detail_layout_and_method() {
+        assert_eq!(size_of::<RmOdeErrorDetail>(), 208);
+        assert_eq!([offset_of!(RmOdeErrorDetail, code), offset_of!(RmOdeErrorDetail, set), offset_of!(RmOdeErrorDetail, expected), offset_of!(RmOdeErrorDetail, found), offset_of!(RmOdeErrorDetail, index), offset_of!(RmOdeErrorDetail, expected_value), offset_of!(RmOdeErrorDetail, found_value), offset_of!(RmOdeErrorDetail, field), offset_of!(RmOdeErrorDetail, reason)], [0, 4, 8, 16, 24, 32, 40, 48, 80]);
+        let mut d = used_detail(); let mut out = 91;
+        for detail in [&raw mut d, ptr::null_mut()] {
+            assert_eq!(invoke!(rm_ode_method_stages(5, &raw mut out, detail)), 257); assert_eq!(out, 91);
+        }
+        assert_eq!(d.code, 257); text_is(&d.field, "method");
+        text_is(&d.reason, "must be 0 (bs23), 1 (dopri5), 2 (rkf45), 3 (cash_karp) or 4 (rk4)");
+    }
+    #[test]
+    fn core_details_and_utf8() {
+        for column in [0, 2] {
+            let d = fault_of(&Error::<f64>::SingularMatrix { column }, &[]).detail();
+            assert_eq!((d.code, d.set, d.index), (5, RM_ODE_DETAIL_INDEX, u64::try_from(column).unwrap()));
+            text_is(&d.field, ""); text_is(&d.reason, "");
+        }
+        for (error, code, time) in [(Error::TooManySteps { t: 1.5 }, 3, 1.5), (Error::StepSizeTooSmall { t: 2.0, h: 1e-300 }, 2, 2.0), (Error::NonFiniteValue { t: 0.0 }, 4, 0.0)] {
+            let d = fault_of(&error, &[]).detail();
+            assert_eq!((d.code, d.set, d.found_value.to_bits()), (code, RM_ODE_DETAIL_FOUND_VALUE, time.to_bits()));
+        }
+        assert_eq!(fault_of(&Error::TooManySteps { t: 0.5_f32 }, &[]).detail().found_value.to_bits(), 0.5_f64.to_bits());
+        let d = fault_of(&Error::<f64>::InvalidInput { name: "atol", reason: "rtol + atol must be greater than 0" }, &["method", "f", "ctx", "t0", "t1", "y", "n", "options"]).detail();
+        detail_is(&d, 2049, "atol", "rtol + atol must be greater than 0");
+        for text in ["a".repeat(31), "a".repeat(32), "a".repeat(40), std::format!("{}é", "a".repeat(30))] {
+            let mut f = fault_of(&Error::<f64>::SingularMatrix { column: 0 }, &[]);
+            let mut field = [0; 32]; copy_text(&mut field, &text);
+            let len = if text.ends_with('é') { 30 } else { 31 };
+            text_is(&field, &"a".repeat(len));
+            f.field = "abcdefghijklmnopqrstuvwxyzabcdef";
+            text_is(&f.detail().field, "abcdefghijklmnopqrstuvwxyzabcde");
+        }
+    }
+    #[cfg(feature = "std")]
+    #[test]
+    fn panic_and_threads() {
+        let mut d = used_detail();
+        assert_eq!(finish(run(|| { assert_eq!(1, 2); Ok(()) }), &raw mut d), 7);
+        detail_is(&d, 7, "", "the library had an internal error");
+        let threads: std::vec::Vec<_> = (0..4).map(|i| std::thread::spawn(move || {
+            let mut d = used_detail(); let mut out = 91;
+            let mut options = options_to(&Options::<f64>::default()); options.rtol = -1.0;
+            let (code, field) = match i {
+                0 => (invoke!(rm_ode_validate_options(&raw const options, &raw mut d)), "rtol"),
+                1 => (invoke!(rm_ode_method_stages(5, &raw mut out, &raw mut d)), "method"),
+                2 => (invoke!(rm_ode_work_len(1, 1, ptr::null_mut(), &raw mut d)), "out"),
+                _ => (invoke!(rm_ode_default_options(ptr::null_mut(), &raw mut d)), "out"),
+            };
+            assert_eq!(d.code, code); assert_eq!(code, match i { 0 | 1 => 257, 2 => 774, _ => 262 }); text_is(&d.field, field);
+        })).collect();
+        for thread in threads { thread.join().unwrap(); }
+    }
+
 }
