@@ -189,7 +189,7 @@ macro_rules! with_method {
         match $method {
             RM_ODE_METHOD_BS23 => { let $tableau = &BS23; $body },
             RM_ODE_METHOD_DOPRI5 => { let $tableau = &DOPRI5; $body },
-            RM_ODE_METHOD_RKF45 => { let $tableau = &CASH_KARP; $body },
+            RM_ODE_METHOD_RKF45 => { let $tableau = &RKF45; $body },
             RM_ODE_METHOD_CASH_KARP => { let $tableau = &CASH_KARP; $body },
             RM_ODE_METHOD_RK4 => { let $tableau = &RK4; $body },
             _ => Err(Error::InvalidInput { name: "method", reason: "must be 0 (bs23), 1 (dopri5), 2 (rkf45), 3 (cash_karp) or 4 (rk4)" }),
