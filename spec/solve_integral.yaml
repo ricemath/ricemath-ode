@@ -1,0 +1,26 @@
+name: solve_integral
+module: dense
+status: implemented
+row: ODE-SOLUTION-INTEGRAL
+items: [solve_integral]
+signatures: |
+  pub fn solve_integral<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(tableau: &Tableau<S>, f: F, t0: T, t1: T, y: &mut [T], integral: &mut [T], options: &Options<T>, work: &mut [T]) -> Result<Stats, Error<T>>
+summary: integral of the accepted-step cubic Hermite solution without extra RHS calls
+fixture: ../data/solve_integral.tsv solve_integral dopri5
+formula: "sum h*(y0+y1)/2 + h*h*(f0-f1)/12 over accepted steps"
+range_note: "Check finite t0, finite t1, check_state(y), integral length; zero leading n outputs; equal endpoints return default stats; otherwise solve_with checks tableau, options and work. Extra outputs untouched. Errors retain accepted contributions."
+citations:
+  - source: cubic Hermite interpolation
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "Given generated f64 and f32 exact integrals, when oracle_rows runs, then every row meets k*(atol+rtol*abs(o)) and every error row reports its error."
+    test: tests/solve_integral.rs
+  - route: X
+    what: "Given augmented scipy DOP853 references at rtol 1e-12, when oracle_rows runs, then X agrees within 100 bounds."
+    test: tests/solve_integral.rs
+  - route: P
+    what: "Given cubic solutions, when cubic_integral_and_stats runs, then integrals meet 16 epsilon scale; oracle_rows also checks solve statistics and final states match, and steps match the mirror within max(3,steps/5). Equal endpoints give zero and default stats."
+    test: tests/solve_integral.rs
+types: [f32, f64]
