@@ -23,64 +23,39 @@ static void jac32(float t, const float *y, float *a, float *b, size_t n, void *h
 static float event32(float t, const float *y, size_t n, void *h) { return goEvent32(t,(void*)y,n,(uintptr_t)h); }
 static int32_t observe32(const rm_ode_accepted_f32 *s, void *h) { return goObserve32((void*)s,(uintptr_t)h); }
 typedef struct { double value; rm_ode_stats stats; int32_t found; } result;
+#define JOIN(a,b) a##b
+#define NAME(a,b) JOIN(a,b)
+#define RUN(REAL,SUFFIX,BITS) NAME(rm_ode_options,SUFFIX) o={(REAL)opt.rtol,(REAL)opt.atol,(REAL)opt.first_step,(REAL)opt.max_step,opt.max_steps}; \
+ REAL value=0; NAME(rm_ode_event,SUFFIX) ev={0}; \
+ NAME(rm_ode_accepted,SUFFIX) accepted={(REAL)t,(REAL)end,y,a,b,w,n}; \
+ int32_t status; \
+ switch(op) { \
+ case 0: status=NAME(rm_ode_error_norm,SUFFIX)(y,a,b,n,(REAL)t,(REAL)end,&value,detail); break; \
+ case 1: status=NAME(rm_ode_hermite,SUFFIX)(&accepted,(REAL)opt.first_step,v,nv,detail); break; \
+ case 2: status=NAME(rm_ode_lu_factor,SUFFIX)(y,na,n,p,np,detail); break; \
+ case 3: status=NAME(rm_ode_lu_solve,SUFFIX)(y,na,n,p,np,b,nb,detail); break; \
+ case 4: status=NAME(rm_ode_step,SUFFIX)(method,NAME(rhs,BITS),ctx,t,end,y,n,a,na,b,v,detail); break; \
+ case 5: status=NAME(rm_ode_initial_step,SUFFIX)(NAME(rhs,BITS),ctx,t,end,y,a,n,count,&o,w,nw,&value,detail); break; \
+ case 6: status=NAME(rm_ode_solve,SUFFIX)(method,NAME(rhs,BITS),ctx,t,end,y,n,&o,w,nw,&out->stats,detail); break; \
+ case 7: status=NAME(rm_ode_solve_with,SUFFIX)(method,NAME(rhs,BITS),NAME(observe,BITS),ctx,t,end,y,n,&o,w,nw,&out->stats,detail); break; \
+ case 8: status=NAME(rm_ode_solve_fixed,SUFFIX)(method,NAME(rhs,BITS),ctx,t,end,count,y,n,w,nw,&out->stats,detail); break; \
+ case 9: status=NAME(rm_ode_solve_dense,SUFFIX)(method,NAME(rhs,BITS),ctx,t,y,n,a,na,b,nb,&o,w,nw,&out->stats,detail); break; \
+ case 10: status=NAME(rm_ode_solve_event,SUFFIX)(method,NAME(rhs,BITS),NAME(event,BITS),ctx,t,end,y,n,&o,w,nw,&ev,detail); break; \
+ case 11: status=NAME(rm_ode_rosenbrock23_step,SUFFIX)(NAME(rhs,BITS),NAME(jac,BITS),ctx,t,end,y,n,b,nb,w,nw,p,np,detail); break; \
+ case 12: status=NAME(rm_ode_rosenbrock23,SUFFIX)(NAME(rhs,BITS),NAME(jac,BITS),ctx,t,end,y,n,&o,w,nw,p,np,&out->stats,detail); break; \
+ case 13: status=NAME(rm_ode_validate_options,SUFFIX)(&o,detail); break; \
+ case 14: status=NAME(rm_ode_default_options,SUFFIX)(&o,detail); break; \
+ default: return RM_ODE_UNKNOWN_ERROR; \
+ } \
+ if (op==10) { out->value=ev.t; out->found=ev.found; out->stats=ev.stats; } else out->value=value; \
+ return status;
 static int32_t invoke(int op, int single, int method, uintptr_t handle,
  double t, double end, void *y, size_t n, void *a, size_t na,
  void *b, size_t nb, void *w, size_t nw, void *v, size_t nv,
  size_t *p, size_t np, uint32_t count, rm_ode_options opt,
  result *out, rm_ode_error_detail *detail) {
  void *ctx=(void*)handle;
- if (single) {
- rm_ode_options_f32 o={(float)opt.rtol,(float)opt.atol,(float)opt.first_step,(float)opt.max_step,opt.max_steps};
- float value=0; rm_ode_event_f32 ev={0};
- rm_ode_accepted_f32 accepted={(float)t,(float)end,y,a,b,w,n};
- int32_t status;
- switch(op) {
- case 0: status=rm_ode_error_norm_f32(y,a,b,n,(float)t,(float)end,&value,detail); break;
- case 1: status=rm_ode_hermite_f32(&accepted,(float)opt.first_step,v,nv,detail); break;
- case 2: status=rm_ode_lu_factor_f32(y,na,n,p,np,detail); break;
- case 3: status=rm_ode_lu_solve_f32(y,na,n,p,np,b,nb,detail); break;
- case 4: status=rm_ode_step_f32(method,rhs32,ctx,t,end,y,n,a,na,b,v,detail); break;
- case 5: status=rm_ode_initial_step_f32(rhs32,ctx,t,end,y,a,n,count,&o,w,nw,&value,detail); break;
- case 6: status=rm_ode_solve_f32(method,rhs32,ctx,t,end,y,n,&o,w,nw,&out->stats,detail); break;
- case 7: status=rm_ode_solve_with_f32(method,rhs32,observe32,ctx,t,end,y,n,&o,w,nw,&out->stats,detail); break;
- case 8: status=rm_ode_solve_fixed_f32(method,rhs32,ctx,t,end,count,y,n,w,nw,&out->stats,detail); break;
- case 9: status=rm_ode_solve_dense_f32(method,rhs32,ctx,t,y,n,a,na,b,nb,&o,w,nw,&out->stats,detail); break;
- case 10: status=rm_ode_solve_event_f32(method,rhs32,event32,ctx,t,end,y,n,&o,w,nw,&ev,detail); break;
- case 11: status=rm_ode_rosenbrock23_step_f32(rhs32,jac32,ctx,t,end,y,n,b,nb,w,nw,p,np,detail); break;
- case 12: status=rm_ode_rosenbrock23_f32(rhs32,jac32,ctx,t,end,y,n,&o,w,nw,p,np,&out->stats,detail); break;
- case 13: status=rm_ode_validate_options_f32(&o,detail); break;
- case 14: status=rm_ode_default_options_f32(&o,detail); break;
- default: return RM_ODE_UNKNOWN_ERROR;
- }
- if (op==10) { out->value=ev.t; out->found=ev.found; out->stats=ev.stats; } else out->value=value;
- return status;
- }
- else {
- rm_ode_options o={(double)opt.rtol,(double)opt.atol,(double)opt.first_step,(double)opt.max_step,opt.max_steps};
- double value=0; rm_ode_event ev={0};
- rm_ode_accepted accepted={(double)t,(double)end,y,a,b,w,n};
- int32_t status;
- switch(op) {
- case 0: status=rm_ode_error_norm(y,a,b,n,(double)t,(double)end,&value,detail); break;
- case 1: status=rm_ode_hermite(&accepted,(double)opt.first_step,v,nv,detail); break;
- case 2: status=rm_ode_lu_factor(y,na,n,p,np,detail); break;
- case 3: status=rm_ode_lu_solve(y,na,n,p,np,b,nb,detail); break;
- case 4: status=rm_ode_step(method,rhs64,ctx,t,end,y,n,a,na,b,v,detail); break;
- case 5: status=rm_ode_initial_step(rhs64,ctx,t,end,y,a,n,count,&o,w,nw,&value,detail); break;
- case 6: status=rm_ode_solve(method,rhs64,ctx,t,end,y,n,&o,w,nw,&out->stats,detail); break;
- case 7: status=rm_ode_solve_with(method,rhs64,observe64,ctx,t,end,y,n,&o,w,nw,&out->stats,detail); break;
- case 8: status=rm_ode_solve_fixed(method,rhs64,ctx,t,end,count,y,n,w,nw,&out->stats,detail); break;
- case 9: status=rm_ode_solve_dense(method,rhs64,ctx,t,y,n,a,na,b,nb,&o,w,nw,&out->stats,detail); break;
- case 10: status=rm_ode_solve_event(method,rhs64,event64,ctx,t,end,y,n,&o,w,nw,&ev,detail); break;
- case 11: status=rm_ode_rosenbrock23_step(rhs64,jac64,ctx,t,end,y,n,b,nb,w,nw,p,np,detail); break;
- case 12: status=rm_ode_rosenbrock23(rhs64,jac64,ctx,t,end,y,n,&o,w,nw,p,np,&out->stats,detail); break;
- case 13: status=rm_ode_validate_options(&o,detail); break;
- case 14: status=rm_ode_default_options(&o,detail); break;
- default: return RM_ODE_UNKNOWN_ERROR;
- }
- if (op==10) { out->value=ev.t; out->found=ev.found; out->stats=ev.stats; } else out->value=value;
- return status;
- }
+ if (single) { RUN(float,_f32,32) } else { RUN(double,,64) }
 }
 */
 import "C"
@@ -204,17 +179,32 @@ func Version() string { return C.GoString(C.rm_ode_version()) }
 
 // DefaultOptions returns the Rust default solver options.
 func DefaultOptions[T ode.Float]() ode.Options[T] {
- var o C.rm_ode_options; var d C.rm_ode_error_detail
- code:=C.rm_ode_default_options(&o,&d)
- if e:=statusError[T](code,&d); e!=nil { panic(e) }
- return ode.Options[T]{Rtol:T(o.rtol),Atol:T(o.atol),FirstStep:T(o.first_step),MaxStep:T(o.max_step),MaxSteps:uint32(o.max_steps)}
+	var o C.rm_ode_options
+	var d C.rm_ode_error_detail
+	code := C.rm_ode_default_options(&o, &d)
+	if e := statusError[T](code, &d); e != nil {
+		panic(e)
+	}
+	return ode.Options[T]{Rtol: T(o.rtol), Atol: T(o.atol), FirstStep: T(o.first_step), MaxStep: T(o.max_step), MaxSteps: uint32(o.max_steps)}
 }
+
 // DefaultOptionsF32 returns default float32 options.
-func DefaultOptionsF32() ode.Options[float32] { var o C.rm_ode_options_f32; var d C.rm_ode_error_detail; code:=C.rm_ode_default_options_f32(&o,&d); if e:=statusError[float32](code,&d); e!=nil { panic(e) }; return ode.Options[float32]{Rtol:float32(o.rtol),Atol:float32(o.atol),FirstStep:float32(o.first_step),MaxStep:float32(o.max_step),MaxSteps:uint32(o.max_steps)} }
+func DefaultOptionsF32() ode.Options[float32] {
+	var o C.rm_ode_options_f32
+	var d C.rm_ode_error_detail
+	code := C.rm_ode_default_options_f32(&o, &d)
+	if e := statusError[float32](code, &d); e != nil {
+		panic(e)
+	}
+	return ode.Options[float32]{Rtol: float32(o.rtol), Atol: float32(o.atol), FirstStep: float32(o.first_step), MaxStep: float32(o.max_step), MaxSteps: uint32(o.max_steps)}
+}
+
 // ErrorKind extracts a C status kind.
 func ErrorKind(code int32) int32 { return int32(C.rm_ode_error_kind(C.int32_t(code))) }
+
 // ErrorKindName returns the C name of a status kind.
 func ErrorKindName(code int32) string { return C.GoString(C.rm_ode_error_kind_name(C.int32_t(code))) }
+
 // ValidateOptionsF32 validates float32 options.
 func ValidateOptionsF32(o *ode.Options[float32]) error { return ValidateOptions(o) }
 
