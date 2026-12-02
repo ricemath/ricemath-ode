@@ -1,5 +1,6 @@
 # gen_solve_integral.py v1; date 2026-12-01; Python 3.14.4; mpmath 1.4.1; numpy 2.5.5; scipy 1.18.1; dps 70
-# Bound: k*(atol+rtol*abs(o)); k=pow2ceil(max(1,4*worst_mirror_error/unit)) per method/type; scale=1.
+# Bound: k*(atol+rtol*abs(o)); scale=1.
+# k=pow2ceil(max(1,4*worst_mirror_error/unit)), grouped by method/type.
 # Fields after problem: semicolon-separated runs; comma-separated components.
 # O: exact integrals; X: augmented DOP853; steps within max(3,steps/5).
 function	method	problem	variant	t1	rtol	atol	o	k	x	steps
