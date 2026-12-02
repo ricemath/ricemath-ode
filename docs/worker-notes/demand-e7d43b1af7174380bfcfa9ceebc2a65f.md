@@ -21,3 +21,4 @@ Replays pass after introducing a shared C dispatcher; callback handles now suppo
 Race-enabled fixture replay and package lint are being checked; compressed shared return handling to stay within the authorized line budget.
 Agreement and concurrent-call tests pass; benchmarking Rust-via-cgo against pure Go and preparing the documentation and full gate.
 Split the fixture driver to satisfy funlen without a lint exception; preparing the final benchmark run and full gate.
+Package lint now passes with zero exceptions; all 3062 fixture rows pass. Verifying callback panic payloads separately before the gate.
