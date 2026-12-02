@@ -183,7 +183,7 @@ pub fn solve_integral<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
         let h = s.t1 - s.t0;
         for ((((sum, a), b), fa), fb) in integral.iter_mut().zip(s.y0).zip(s.y1).zip(s.f0).zip(s.f1)
         {
-            *sum = *sum + T::HALF * h * (*a + *b) + (h * h / T::from_f64(12.0)) * (*fa - *fb);
+            *sum = *sum + (T::HALF * h * (*a + *b) + (h * h / T::from_f64(12.0)) * (*fa - *fb));
         }
         false
     })
