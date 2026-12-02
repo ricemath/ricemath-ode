@@ -13,17 +13,14 @@ func matrixLen[T Float](a []T, n int) error {
 }
 
 func checkFactors[T Float](a []T, n int, pivots []int) error {
-	if err := matrixLen(a, n); err != nil {
-		return err
-	}
-	return checkPivots(pivots, n, -1)
+	return firstError(matrixLen(a, n), checkPivots(pivots, n, -1))
 }
 
 func checkPivots(pivots []int, n, kl int) error {
 	if err := checkLen("pivots", pivots, n); err != nil {
 		return err
 	}
-	for j, p := range pivots[:n] {
+	for j, p := range pivots[:max(0, n)] {
 		if p < 0 || p >= n || (kl >= 0 && (p < j || p-j > kl)) {
 			reason := "each pivot must be less than n"
 			if kl >= 0 {
@@ -38,10 +35,7 @@ func checkPivots(pivots []int, n, kl int) error {
 // LuFactor stores P A = L U row-major, with dimensionless L and matrix-unit U.
 // Errors: InvalidInputError for n, a, pivots in order; SingularMatrixError for a zero pivot.
 func LuFactor[T Float](a []T, n int, pivots []int) error {
-	if err := matrixLen(a, n); err != nil {
-		return err
-	}
-	if err := checkLen("pivots", pivots, n); err != nil {
+	if err := firstError(matrixLen(a, n), checkLen("pivots", pivots, n)); err != nil {
 		return err
 	}
 	return factor(a, n, n-1, n-1, pivots, n, 1, 0, false)
@@ -50,10 +44,7 @@ func LuFactor[T Float](a []T, n int, pivots []int) error {
 // LuSolve solves A x = b in place, in b/A units, using LuFactor factors.
 // InvalidInputError checks n, a, pivots, b in order; U must have nonzero diagonal.
 func LuSolve[T Float](a []T, n int, pivots []int, b []T) error {
-	if err := checkFactors(a, n, pivots); err != nil {
-		return err
-	}
-	if err := checkLen("b", b, n); err != nil {
+	if err := firstError(checkFactors(a, n, pivots), checkLen("b", b, n)); err != nil {
 		return err
 	}
 	for i, p := range pivots[:n] {
@@ -66,13 +57,7 @@ func LuSolve[T Float](a []T, n int, pivots []int, b []T) error {
 		}
 		b[i] = s
 	}
-	for i := n - 1; i >= 0; i-- {
-		s := b[i]
-		for j := i + 1; j < n; j++ {
-			s -= T(a[i*n+j] * b[j])
-		}
-		b[i] = s / a[i*n+i]
-	}
+	backSubstitute(a, b[:n], n, 1, 0, n-1)
 	return nil
 }
 
@@ -104,10 +89,7 @@ func bandShape[T Float](ab []T, n, kl, ku int) (int, error) {
 // Errors: InvalidInputError for n, ab, pivots; SingularMatrixError for a zero pivot.
 func BandLuFactor[T Float](ab []T, n, kl, ku int, pivots []int) error {
 	w, err := bandShape(ab, n, kl, ku)
-	if err != nil {
-		return err
-	}
-	if err = checkLen("pivots", pivots, n); err != nil {
+	if err = firstError(err, checkLen("pivots", pivots, n)); err != nil {
 		return err
 	}
 	for j := range n {
@@ -118,20 +100,14 @@ func BandLuFactor[T Float](ab []T, n, kl, ku int, pivots []int) error {
 
 func bandFactors[T Float](ab []T, n, kl, ku int, pivots []int) (int, error) {
 	w, err := bandShape(ab, n, kl, ku)
-	if err != nil {
-		return 0, err
-	}
-	return w, checkPivots(pivots, n, kl)
+	return w, firstError(err, checkPivots(pivots, n, kl))
 }
 
 // BandLuSolve solves A x = b in place, in b/A units, from BandLuFactor factors.
 // InvalidInputError checks n, ab, pivots, b in order before changing b.
 func BandLuSolve[T Float](ab []T, n, kl, ku int, pivots []int, b []T) error {
 	w, err := bandFactors(ab, n, kl, ku, pivots)
-	if err != nil {
-		return err
-	}
-	if err = checkLen("b", b, n); err != nil {
+	if err = firstError(err, checkLen("b", b, n)); err != nil {
 		return err
 	}
 	d := kl + ku
@@ -141,13 +117,7 @@ func BandLuSolve[T Float](ab []T, n, kl, ku int, pivots []int, b []T) error {
 			b[j+r] -= T(ab[j*w+d+r] * b[j])
 		}
 	}
-	for i := n - 1; i >= 0; i-- {
-		s := b[i]
-		for shift := 1; shift <= min(d, n-1-i); shift++ {
-			s -= T(ab[(i+shift)*w+d-shift] * b[i+shift])
-		}
-		b[i] = s / ab[i*w+d]
-	}
+	backSubstitute(ab, b[:n], 1, w-1, d, d)
 	return nil
 }
 
@@ -163,10 +133,7 @@ func LuDet[T Float](a []T, n int, pivots []int) (T, error) {
 // LuSolveTranspose solves A^T x = b in place, in b/A units.
 // Errors: InvalidInputError for n, a, pivots, b; SingularMatrixError for a zero U diagonal.
 func LuSolveTranspose[T Float](a []T, n int, pivots []int, b []T) error {
-	if err := checkFactors(a, n, pivots); err != nil {
-		return err
-	}
-	if err := checkLen("b", b, n); err != nil {
+	if err := firstError(checkFactors(a, n, pivots), checkLen("b", b, n)); err != nil {
 		return err
 	}
 	for i := range n {
@@ -213,7 +180,7 @@ func MatrixNorm1[T Float](a []T, n int) (T, error) {
 		for i := range n {
 			sum += abs(a[i*n+j])
 		}
-		norm = fmax(norm, sum)
+		norm = fmax(sum, norm)
 	}
 	return norm, nil
 }
@@ -319,4 +286,14 @@ func determinant[T Float](a []T, pivots []int, stride, offset int) T {
 		}
 	}
 	return det
+}
+
+func backSubstitute[T Float](a, b []T, rs, cs, offset, upper int) {
+	for i := len(b) - 1; i >= 0; i-- {
+		s := b[i]
+		for j := i + 1; j <= i+min(upper, len(b)-1-i); j++ {
+			s -= T(a[i*rs+j*cs+offset] * b[j])
+		}
+		b[i] = s / a[i*(rs+cs)+offset]
+	}
 }

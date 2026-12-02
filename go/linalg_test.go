@@ -26,7 +26,7 @@ func luReplay[T Float](t *testing.T) {
 		part3Check(t, e == nil, e)
 		report, failures := replayReport{}, replayFailures{}
 		for _, row := range table.Rows {
-			c := replayCase{"i":"0"}
+			c := replayCase{"i": "0"}
 			for i, key := range table.Columns {
 				c[key] = row[i]
 			}
