@@ -2,6 +2,10 @@
 //! Callers own every aligned slice; writable outputs must not overlap borrowed inputs.
 //! Null is rejected even for empty slices. No state or allocation; `no_std` without `std`.
 #![cfg_attr(not(feature = "std"), no_std)]
+// Hosted static and dynamic libraries need a panic runtime even without the std feature.
+// Firmware supplies the handler below; the wrapper and core still use no_std APIs.
+#[cfg(all(not(feature = "std"), not(target_os = "none")))]
+extern crate std as _;
 use core::ffi::{c_char, c_void};
 use ricemath_ode::{Accepted, BS23, CASH_KARP, DOPRI5, Error, Float, Options, RK4, RKF45, Stats};
 // The core functions return errors and do not panic. A static library is the last Rust artifact of a firmware image, so it must hold the handler. Firmware links one Rust static library only.
