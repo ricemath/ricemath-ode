@@ -52,21 +52,19 @@ def mirror(a: np.ndarray, b: np.ndarray) -> tuple:
 def rows(case: tuple, dtype: type) -> list[str]:
     """Check routes O and X and choose bounds from the independent float mirror."""
     name, original, kl, ku = case
-    a = original.astype(dtype)
-    n = len(a)
-    b = np.arange(1, n + 1, dtype=dtype)
+    n = len(original)
+    a, b = original.astype(dtype), np.arange(1, n + 1, dtype=dtype)
     m, rhs = map(mp.matrix, (a.tolist(), b.tolist()))
     determinant, solution = mp.det(m), list(mp.lu_solve(m.T, rhs))
     det, x = mirror(a, b)
     other = linalg.lu_solve(linalg.lu_factor(a.astype(np.float64)), b.astype(np.float64), trans=1)
     scales = list((m.T**-1).apply(abs) *
                   (m.T.apply(abs) * mp.matrix(solution).apply(abs) + rhs.apply(abs)))
-    scale_det = abs(determinant)
-    entries = [("lu_det", 0, determinant, det, np.linalg.det(a.astype(np.float64)), scale_det)]
+    entries = [("lu_det", 0, determinant, det, np.linalg.det(a.astype(np.float64)), abs(determinant))]
     entries += [("lu_solve_transpose", i, o, x[i], other[i], scales[i])
                 for i, o in enumerate(solution)]
     if kl:
-        entries.append(("band_lu_det", 0, determinant, det, entries[0][4], scale_det))
+        entries.append(("band_lu_det", 0, determinant, det, entries[0][4], abs(determinant)))
     head = [name, str(n), str(kl), str(ku), ",".join(map(repr, a.ravel().tolist())),
             ",".join(map(repr, b.tolist()))]
     out = []
@@ -97,8 +95,8 @@ def main() -> None:
             lines += rows(case, dtype)
         for n in (1, 2):
             lines.append("\t".join(["lu_solve_transpose", "-", "zero", str(n), "0", "0",
-                                    ",".join(["0"] * (n * n)), ",".join(["1"] * n),
-                                    "0", "SingularMatrix", "-", "-"]))
+                                    ",".join(str(int(i == 0 and n == 2)) for i in range(n * n)),
+                                    ",".join(["1"] * n), str(n - 1), "SingularMatrix", "-", "-"]))
         data = pathlib.Path(__file__).resolve().parents[2] / "tests" / "data"
         (data / f"lu_extras{suffix}.tsv").write_text("\n".join(lines) + "\n", encoding="utf-8")
 

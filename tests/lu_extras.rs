@@ -1,9 +1,6 @@
 //! Oracle replay and algebraic checks for determinants and transpose solves.
 mod common;
-use ricemath_ode::linalg::{
-    band_len, band_lu_det as band_det, band_lu_factor, lu_det, lu_factor,
-    lu_solve_transpose as transpose,
-};
+use ricemath_ode::linalg::{self as la, lu_solve_transpose as transpose};
 use ricemath_ode::{Error, Float};
 fn replay<T: Float>(data: &str) -> (usize, usize) {
     let (mut values, mut errors) = (0, 0);
@@ -12,11 +9,8 @@ fn replay<T: Float>(data: &str) -> (usize, usize) {
         assert_eq!(f.len(), 12);
         assert_eq!(f[1], "-");
         let [n, kl, ku, i] = [3, 4, 5, 8].map(|c| f[c].parse::<usize>().unwrap());
-        let parse = |s: &str| {
-            s.split(',')
-                .map(|v| T::from_f64(v.parse().unwrap()))
-                .collect::<Vec<_>>()
-        };
+        let value = |s: &str| T::from_f64(s.parse().unwrap());
+        let parse = |s: &str| s.split(',').map(value).collect::<Vec<_>>();
         let (original, rhs) = (parse(f[6]), parse(f[7]));
         let (mut a, mut b, mut p) = (original.clone(), rhs.clone(), vec![0; n]);
         if f[9] == "SingularMatrix" {
@@ -25,8 +19,8 @@ fn replay<T: Float>(data: &str) -> (usize, usize) {
             errors += 1;
             continue;
         }
-        lu_factor(&mut a, n, &mut p).unwrap();
-        let dense = lu_det(&a, n, &p).unwrap();
+        la::lu_factor(&mut a, n, &mut p).unwrap();
+        let dense = la::lu_det(&a, n, &p).unwrap();
         let got = match f[0] {
             "lu_det" => dense,
             "lu_solve_transpose" => {
@@ -43,14 +37,14 @@ fn replay<T: Float>(data: &str) -> (usize, usize) {
             }
             "band_lu_det" => {
                 let width = 2 * kl + ku + 1;
-                let mut ab = vec![T::from_f64(f64::NAN); band_len(n, kl, ku)];
+                let mut ab = vec![T::from_f64(f64::NAN); la::band_len(n, kl, ku)];
                 for r in 0..n {
                     for c in r.saturating_sub(kl)..n.min(r + ku + 1) {
                         ab[c * width + kl + ku + r - c] = original[r * n + c];
                     }
                 }
-                band_lu_factor(&mut ab, n, kl, ku, &mut p).unwrap();
-                band_det(&ab, n, kl, ku, &p).unwrap()
+                band_la::lu_factor(&mut ab, n, kl, ku, &mut p).unwrap();
+                la::band_lu_det(&ab, n, kl, ku, &p).unwrap()
             }
             _ => panic!("unknown row: {line}"),
         }
@@ -73,7 +67,7 @@ fn oracle_rows() {
     common::replay::<f64, _>("lu_solve", "-", |c| {
         let (n, mut a, mut b) = c.lu::<f64>();
         let mut p = vec![0; n];
-        lu_factor(&mut a, n, &mut p)?;
+        la::lu_factor(&mut a, n, &mut p)?;
         ricemath_ode::linalg::lu_solve(&a, n, &p, &mut b)?;
         Ok(common::Outcome {
             values: b,
@@ -84,8 +78,8 @@ fn oracle_rows() {
 #[test]
 fn validation_and_trailing_storage() {
     let (a, p, mut b) = ([2.0_f64, 99.0], [0, usize::MAX], [4.0, 99.0]);
-    assert_eq!(lu_det(&a, 1, &p).unwrap(), 2.0);
-    assert_eq!(band_det(&a, 1, 0, 0, &p).unwrap(), 2.0);
+    assert_eq!(la::lu_det(&a, 1, &p).unwrap(), 2.0);
+    assert_eq!(la::band_lu_det(&a, 1, 0, 0, &p).unwrap(), 2.0);
     transpose(&a, 1, &p, &mut b).unwrap();
     assert_eq!(b, [2.0, 99.0]);
     for (n, factors, pivots, wanted) in [
@@ -95,9 +89,9 @@ fn validation_and_trailing_storage() {
         (1, &a, &[][..], "pivots"),
         (1, &a, &[1][..], "pivots"),
     ] {
-        let det = lu_det(factors, n, pivots);
+        let det = la::lu_det(factors, n, pivots);
         let solve = transpose(factors, n, pivots, &mut b);
-        let band = band_det(factors, n, 0, n.saturating_sub(1), pivots);
+        let band = la::band_lu_det(factors, n, 0, n.saturating_sub(1), pivots);
         for (result, name) in [
             (det.map(|_| ()), wanted),
             (solve, wanted),
@@ -110,7 +104,7 @@ fn validation_and_trailing_storage() {
         transpose(&a, 1, &p, &mut []),
         Err(Error::InvalidInput { name: "b", .. })
     ));
-    assert!(band_det(&[1.0_f64; 2], 2, 0, 0, &[0, 0]).is_err());
-    assert_eq!(lu_det(&[0.0_f64], 1, &[0]).unwrap(), 0.0);
-    assert_eq!(band_det(&[0.0_f64], 1, 0, 0, &[0]).unwrap(), 0.0);
+    assert!(la::band_lu_det(&[1.0_f64; 2], 2, 0, 0, &[0, 0]).is_err());
+    assert_eq!(la::lu_det(&[0.0_f64], 1, &[0]).unwrap(), 0.0);
+    assert_eq!(la::band_lu_det(&[0.0_f64], 1, 0, 0, &[0]).unwrap(), 0.0);
 }
