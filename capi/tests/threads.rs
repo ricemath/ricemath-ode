@@ -5,11 +5,10 @@
 mod problems;
 #[rustfmt::skip]
 mod suite {
-use core::ffi::c_void;
+use core::{ffi::c_void, ptr, slice};
 use crate::problems::Problem;
 use ricemath_ode::{Float, Options};
 use ricemath_ode_capi::{RmOdeErrorDetail, RmOdeEvent, RmOdeStats, options_to};
-use core::{ptr, slice};
 type Sig = (i32, Vec<u64>, RmOdeErrorDetail);
 struct Row { function: String, method: String, problem: String, t0: f64, t1: f64, rtol: f64, atol: f64, extra: String }
 #[rustfmt::skip]
