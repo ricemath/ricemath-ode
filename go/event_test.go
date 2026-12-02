@@ -167,35 +167,7 @@ func TestSolveEventInputOrder(t *testing.T) {
 		y := []float64{1}
 		w := make([]float64, 7)
 		bad := tab
-		switch name {
-		case "direction":
-			eo.Direction = 2
-			start = math.NaN()
-			end = math.NaN()
-			y = nil
-			w = nil
-		case "t0":
-			start = math.NaN()
-			end = math.NaN()
-			y = nil
-			w = nil
-		case "t1":
-			end = math.NaN()
-			y = nil
-			w = nil
-		case "y":
-			y = nil
-			o.Rtol = -1
-			w = nil
-		case "rtol":
-			o.Rtol = -1
-			w = nil
-		case "work":
-			w = w[:6]
-			bad.ErrorOrder = 0
-		case "tableau":
-			bad.ErrorOrder = 0
-		}
+		start, end, y, w = eventInvalidInputs(name, &eo, &bad, start, end, y, w)
 		calls := 0
 		_, e := SolveEventDir(&bad, func(_ float64, _, _ []float64) { t.Fatal("unexpected f") }, func(_ float64, _ []float64) float64 { calls++; return 1 }, start, end, y, &eo, w)
 		var input *InvalidInputError
@@ -206,4 +178,37 @@ func TestSolveEventInputOrder(t *testing.T) {
 		}
 		part3Check(t, calls == want, name, calls)
 	}
+}
+
+func eventInvalidInputs(name string, eo *EventOptions[float64], bad *Tableau[float64], start, end float64, y, w []float64) (float64, float64, []float64, []float64) {
+	switch name {
+	case "direction":
+		eo.Direction = 2
+		start = math.NaN()
+		end = math.NaN()
+		y = nil
+		w = nil
+	case "t0":
+		start = math.NaN()
+		end = math.NaN()
+		y = nil
+		w = nil
+	case "t1":
+		end = math.NaN()
+		y = nil
+		w = nil
+	case "y":
+		y = nil
+		eo.Solve.Rtol = -1
+		w = nil
+	case "rtol":
+		eo.Solve.Rtol = -1
+		w = nil
+	case "work":
+		w = w[:6]
+		bad.ErrorOrder = 0
+	case "tableau":
+		bad.ErrorOrder = 0
+	}
+	return start, end, y, w
 }
