@@ -51,11 +51,9 @@ fn replay<T: Float>(text: &str) -> usize {
         assert_eq!(c.len(), 10, "row {line}");
         let mut y = start::<T>(c[2]);
         let n = y.len();
-        let o = Options {
-            rtol: T::from_f64(c[4].parse().unwrap()),
-            atol: T::from_f64(c[5].parse().unwrap()),
-            ..Options::default()
-        };
+        let mut o = Options::default();
+        o.rtol = T::from_f64(c[4].parse().unwrap());
+        o.atol = T::from_f64(c[5].parse().unwrap());
         let t1 = T::from_f64(c[3].parse().unwrap());
         let mut len = rosenbrock23_fd_work_len(n);
         let mut np = n;
@@ -159,7 +157,10 @@ fn matches_exact_jacobian_driver() {
             );
         }
         let extra = u32::try_from(a.len()).unwrap() + 1;
-        assert!(sa.evaluations >= sa.steps * (extra + 2), "{p}: {sa:?} {sb:?}");
+        assert!(
+            sa.evaluations >= sa.steps * (extra + 2),
+            "{p}: {sa:?} {sb:?}"
+        );
     }
 }
 

@@ -377,7 +377,9 @@ fn drive<
         advance(&mut f, jac, (t, hs), y, Some(f0), out, work, pivots)?;
         stats.steps += 1;
         stats.jacobians += 1;
-        stats.evaluations = stats.evaluations.saturating_add(jac_calls.saturating_add(2));
+        stats.evaluations = stats
+            .evaluations
+            .saturating_add(jac_calls.saturating_add(2));
         let (yn, err) = out.split_at(n);
         let en = error_norm(err, y, yn, options.atol, options.rtol);
         let accepted = en <= T::ONE && yn.iter().all(|v| v.is_finite());
@@ -473,5 +475,13 @@ pub fn rosenbrock23_fd<T: Float, F: FnMut(T, &[T], &mut [T])>(
     let mut jac = |f: &mut F, t: T, y: &[T], f0: &[T], w: &mut [T], jt: &mut [T]| {
         fd_jacobian(f, t, y, f0, w, jt, scratch)
     };
-    drive(f, &mut jac, (t0, t1), y, options, (base, pivots), u32::try_from(n).map_or(u32::MAX, |v| v.saturating_add(1)))
+    drive(
+        f,
+        &mut jac,
+        (t0, t1),
+        y,
+        options,
+        (base, pivots),
+        u32::try_from(n).map_or(u32::MAX, |v| v.saturating_add(1)),
+    )
 }
