@@ -8,3 +8,4 @@ Implemented row-order matrix norm and bounded Hager iteration using existing LU 
 Generated 30 numeric and four error rows per precision; running focused oracle and property tests.
 Focused tests pass (2 tests, 0.01 s); clippy passes. Fixing five generator lint findings and checking the 400-line limit.
 Focused oracle replay and reciprocal inequality pass in both precisions; reducing redundant lines to meet the row limit.
+NumPy exact norm assertion needed the specified integer-only restriction; fixed it and regenerated both tables.
