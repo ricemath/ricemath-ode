@@ -7,6 +7,7 @@ import (
 	"go/parser"
 	"go/token"
 	"math"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -16,7 +17,7 @@ func TestPart3Replay(t *testing.T) { part3Replay[float64](t); part3Replay[float3
 
 func part3Replay[T Float](t *testing.T) {
 	for i, r := range []replayReport{replayNorm(t, ErrorNorm[T]), replayStart(t, InitialStep[T]), replayHermite(t, Hermite[T])} {
-		part3Check(t, !(r.Rows != []int{23, 74, 30}[i] || r.ErrorRows != []int{0, 2, 0}[i]), r)
+		part3Check(t, r.Rows == []int{23, 74, 30}[i] && r.ErrorRows == []int{0, 2, 0}[i], r)
 		t.Logf("%+v", r)
 	}
 }
@@ -25,7 +26,7 @@ func part3Replay[T Float](t *testing.T) {
 func TestEventStatsAccepted(t *testing.T) {
 	s := Stats{Steps: 3, Accepted: 2, Rejected: 1, Evaluations: 7, Jacobians: 4}
 	e := NewEvent(true, 1.5, s)
-	part3Check(t, !(!e.Found || e.T != 1.5 || e.Stats != s), e)
+	part3Check(t, e.Found && e.T == 1.5 && e.Stats == s, e)
 }
 
 // Given a cubic step, when evaluated inside and at its ends, then values are exact to rounding.
@@ -46,9 +47,7 @@ func TestHermiteExactForCubics(t *testing.T) {
 		if time == s.T1 {
 			want = s.Y1
 		}
-		for i := range out {
-			part3Check(t, !(math.Float64bits(out[i]) != math.Float64bits(want[i])), out, want)
-		}
+		part3Check(t, slices.EqualFunc(out, want, func(a, b float64) bool { return math.Float64bits(a) == math.Float64bits(b) }), out, want)
 	}
 }
 
@@ -60,28 +59,19 @@ func TestErrorNormEmpty(t *testing.T) {
 // Given invalid inputs and short spans, when choosing a step, then checks precede callback and limits hold.
 func TestInitialStepChecksAndLimits(t *testing.T) {
 	o := Options[float64]{Rtol: 1e-3, Atol: 1e-6, MaxStep: math.Inf(1), MaxSteps: 100000}
-	f := func(_ float64, y, dy []float64) {
-		for i := range dy {
-			dy[i] = -y[i]
-		}
-	}
-	for _, tc := range []struct {
-		t0, t1   float64
-		y, f0, w []float64
-		name     string
-	}{
-		{math.NaN(), math.NaN(), nil, nil, nil, "t0"},
-		{0, math.Inf(1), nil, nil, nil, "t1"},
-		{0, 0, nil, nil, nil, "t1"},
-		{0, 1, nil, nil, nil, "y"},
-		{0, 1, []float64{math.NaN()}, nil, nil, "y"},
-		{0, 1, []float64{1}, nil, nil, "f0"},
-		{0, 1, []float64{1}, []float64{-1}, []float64{0}, "work"},
-	} {
-		_, err := InitialStep(f, tc.t0, tc.t1, tc.y, tc.f0, 2, &o, tc.w)
+	f := func(time float64, y, dy []float64) { optionRHS("decay", time, y, dy) }
+	check := func(t0, t1 float64, y, f0, w []float64, name string) {
+		_, err := InitialStep(f, t0, t1, y, f0, 2, &o, w)
 		var e *InvalidInputError
-		part3Check(t, !(!errors.As(err, &e) || e.Name != tc.name), tc.name, err)
+		part3Check(t, errors.As(err, &e) && e.Name == name, name, err)
 	}
+	check(math.NaN(), math.NaN(), nil, nil, nil, "t0")
+	check(0, math.Inf(1), nil, nil, nil, "t1")
+	check(0, 0, nil, nil, nil, "t1")
+	check(0, 1, nil, nil, nil, "y")
+	check(0, 1, []float64{math.NaN()}, nil, nil, "y")
+	check(0, 1, []float64{1}, nil, nil, "f0")
+	check(0, 1, []float64{1}, []float64{-1}, nil, "work")
 	for _, end := range []float64{1e-9, -1} {
 		h, err := InitialStep(f, 0, end, []float64{1}, []float64{-1}, 2, &o, make([]float64, 2))
 		part3Check(t, !(err != nil || h <= 0 || h > math.Abs(end) || (end == 1e-9 && h != end)), h, err)
@@ -131,7 +121,7 @@ func TestReplayRejectsCorruption(t *testing.T) {
 func TestPart3FunctionDocs(t *testing.T) {
 	for _, name := range []string{"outcome.go", "tableau.go", "control.go", "hermite.go"} {
 		f, e := parser.ParseFile(token.NewFileSet(), name, nil, parser.ParseComments)
-		part3Check(t, !(e != nil), e)
+		part3Check(t, e == nil, e)
 		for _, decl := range f.Decls {
 			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Name.IsExported() {
 				part3Check(t, fn.Doc != nil, name, fn.Name.Name)
