@@ -142,17 +142,9 @@ macro_rules! body {
             let (p, y, n, s) = start(r);
             let (m, t, h) = (r.code(), r.t0::<T>(), r.t1::<T>() - r.t0::<T>());
             let init = || { let mut k = z(s * n); p.rhs(t, &y, &mut k[..n]); (k, z(n), z(n)) };
-            let core = || {
-                let (mut k, mut yn, mut e) = init();
-                let res = with_tab!(m, |tb| ricemath_ode::step(tb, &mut |t: T, y: &[T], dy: &mut [T]| p.rhs(t, y, dy), t, h, &y, &mut k, &mut yn, &mut e));
-                (res.map(|()| vec![]), bits(&[k, yn, e].concat()))
-            };
-            let call = |d| {
-                let (mut k, mut yn, mut e) = init();
-                // SAFETY: live disjoint buffers of the stated lengths.
-                let code = unsafe { c_step(m, Some(rhs::<T>), ctx(&p), t, h, y.as_ptr(), n, k.as_mut_ptr(), k.len(), yn.as_mut_ptr(), e.as_mut_ptr(), d) };
-                (code, bits(&[k, yn, e].concat()), vec![], vec![])
-            };
+            let core = || { let (mut k, mut yn, mut e) = init(); let res = with_tab!(m, |tb| ricemath_ode::step(tb, &mut |t: T, y: &[T], dy: &mut [T]| p.rhs(t, y, dy), t, h, &y, &mut k, &mut yn, &mut e)); (res.map(|()| vec![]), bits(&[k, yn, e].concat())) };
+            // SAFETY: live disjoint buffers of the stated lengths.
+            let call = |d| { let (mut k, mut yn, mut e) = init(); let code = unsafe { c_step(m, Some(rhs::<T>), ctx(&p), t, h, y.as_ptr(), n, k.as_mut_ptr(), k.len(), yn.as_mut_ptr(), e.as_mut_ptr(), d) }; (code, bits(&[k, yn, e].concat()), vec![], vec![]) };
             check(r, &["method", "f", "ctx", "t", "h", "y", "n", "k", "k_len", "y_new", "err"], core, call)
         }
         fn row_solve(r: &Row) -> Vec<String> {
@@ -160,18 +152,9 @@ macro_rules! body {
             let (m, t0, t1, o, with) = (r.code(), r.t0::<T>(), r.t1::<T>(), r.options::<T>(), r.function == "solve_with");
             let (co, wl) = (options_to(&o), ricemath_ode::work_len(s, n) - r.short("short_work"));
             let f = |t: T, y: &[T], dy: &mut [T]| p.rhs(t, y, dy);
-            let core = || {
-                let (mut y, mut w) = (y0.clone(), z(wl));
-                let res = with_tab!(m, |tb| if with { ricemath_ode::solve_with(tb, f, t0, t1, &mut y, &o, &mut w, |_: &Accepted<'_, T>| false) } else { ricemath_ode::solve(tb, f, t0, t1, &mut y, &o, &mut w) });
-                (rb(res.map(|s| stats_to(&s))), bits(&y))
-            };
-            let call = |d| {
-                let (mut y, mut w, mut out) = (y0.clone(), z(wl), MARK);
-                // SAFETY: live disjoint buffers of the stated lengths.
-                let code = unsafe { if with { c_with(m, Some(rhs::<T>), Some(observe::<T>), ctx(&p), t0, t1, y.as_mut_ptr(), n, &raw const co, w.as_mut_ptr(), wl, &raw mut out, d) }
-                    else { c_solve(m, Some(rhs::<T>), ctx(&p), t0, t1, y.as_mut_ptr(), n, &raw const co, w.as_mut_ptr(), wl, &raw mut out, d) } };
-                (code, bits(&y), sb(&out), sb(&MARK))
-            };
+            let core = || { let (mut y, mut w) = (y0.clone(), z(wl)); let res = with_tab!(m, |tb| if with { ricemath_ode::solve_with(tb, f, t0, t1, &mut y, &o, &mut w, |_: &Accepted<'_, T>| false) } else { ricemath_ode::solve(tb, f, t0, t1, &mut y, &o, &mut w) }); (rb(res.map(|s| stats_to(&s))), bits(&y)) };
+            // SAFETY: live disjoint buffers of the stated lengths.
+            let call = |d| { let (mut y, mut w, mut out) = (y0.clone(), z(wl), MARK); let code = unsafe { if with { c_with(m, Some(rhs::<T>), Some(observe::<T>), ctx(&p), t0, t1, y.as_mut_ptr(), n, &raw const co, w.as_mut_ptr(), wl, &raw mut out, d) } else { c_solve(m, Some(rhs::<T>), ctx(&p), t0, t1, y.as_mut_ptr(), n, &raw const co, w.as_mut_ptr(), wl, &raw mut out, d) } }; (code, bits(&y), sb(&out), sb(&MARK)) };
             let names: &[&str] = if with { &["method", "f", "observe", "ctx", "t0", "t1", "y", "n", "options", "work", "work_len", "out"] } else { &["method", "f", "ctx", "t0", "t1", "y", "n", "options", "work", "work_len", "out"] };
             check(r, names, core, call)
         }
@@ -180,17 +163,9 @@ macro_rules! body {
             let (m, t0, t1, steps) = (r.code(), r.t0::<T>(), r.t1::<T>(), r.count());
             let wl = ricemath_ode::work_len(s, n) - r.short("short_work");
             let f = |t: T, y: &[T], dy: &mut [T]| p.rhs(t, y, dy);
-            let core = || {
-                let (mut y, mut w) = (y0.clone(), z(wl));
-                let res = with_tab!(m, |tb| ricemath_ode::solve_fixed(tb, f, t0, t1, steps, &mut y, &mut w));
-                (rb(res.map(|s| stats_to(&s))), bits(&y))
-            };
-            let call = |d| {
-                let (mut y, mut w, mut out) = (y0.clone(), z(wl), MARK);
-                // SAFETY: live disjoint buffers of the stated lengths.
-                let code = unsafe { c_fixed(m, Some(rhs::<T>), ctx(&p), t0, t1, steps, y.as_mut_ptr(), n, w.as_mut_ptr(), wl, &raw mut out, d) };
-                (code, bits(&y), sb(&out), sb(&MARK))
-            };
+            let core = || { let (mut y, mut w) = (y0.clone(), z(wl)); let res = with_tab!(m, |tb| ricemath_ode::solve_fixed(tb, f, t0, t1, steps, &mut y, &mut w)); (rb(res.map(|s| stats_to(&s))), bits(&y)) };
+            // SAFETY: live disjoint buffers of the stated lengths.
+            let call = |d| { let (mut y, mut w, mut out) = (y0.clone(), z(wl), MARK); let code = unsafe { c_fixed(m, Some(rhs::<T>), ctx(&p), t0, t1, steps, y.as_mut_ptr(), n, w.as_mut_ptr(), wl, &raw mut out, d) }; (code, bits(&y), sb(&out), sb(&MARK)) };
             check(r, &["method", "f", "ctx", "t0", "t1", "steps", "y", "n", "work", "work_len", "out"], core, call)
         }
         fn row_dense(r: &Row) -> Vec<String> {
@@ -198,17 +173,9 @@ macro_rules! body {
             let (m, t0, o, times) = (r.code(), r.t0::<T>(), r.options::<T>(), r.t_out::<T>());
             let (co, wl, yl) = (options_to(&o), ricemath_ode::work_len(s, n), (n * times.len()).saturating_sub(r.short("short_y_out")));
             let f = |t: T, y: &[T], dy: &mut [T]| p.rhs(t, y, dy);
-            let core = || {
-                let (mut y, mut yo, mut w) = (y0.clone(), z(yl), z(wl));
-                let res = with_tab!(m, |tb| ricemath_ode::solve_dense(tb, f, t0, &mut y, &times, &mut yo, &o, &mut w));
-                (rb(res.map(|s| stats_to(&s))), bits(&[y, yo].concat()))
-            };
-            let call = |d| {
-                let (mut y, mut yo, mut w, mut out) = (y0.clone(), z(yl), z(wl), MARK);
-                // SAFETY: live disjoint buffers of the stated lengths.
-                let code = unsafe { c_dense(m, Some(rhs::<T>), ctx(&p), t0, y.as_mut_ptr(), n, times.as_ptr(), times.len(), yo.as_mut_ptr(), yl, &raw const co, w.as_mut_ptr(), wl, &raw mut out, d) };
-                (code, bits(&[y, yo].concat()), sb(&out), sb(&MARK))
-            };
+            let core = || { let (mut y, mut yo, mut w) = (y0.clone(), z(yl), z(wl)); let res = with_tab!(m, |tb| ricemath_ode::solve_dense(tb, f, t0, &mut y, &times, &mut yo, &o, &mut w)); (rb(res.map(|s| stats_to(&s))), bits(&[y, yo].concat())) };
+            // SAFETY: live disjoint buffers of the stated lengths.
+            let call = |d| { let (mut y, mut yo, mut w, mut out) = (y0.clone(), z(yl), z(wl), MARK); let code = unsafe { c_dense(m, Some(rhs::<T>), ctx(&p), t0, y.as_mut_ptr(), n, times.as_ptr(), times.len(), yo.as_mut_ptr(), yl, &raw const co, w.as_mut_ptr(), wl, &raw mut out, d) }; (code, bits(&[y, yo].concat()), sb(&out), sb(&MARK)) };
             check(r, &["method", "f", "ctx", "t0", "y", "n", "t_out", "t_out_len", "y_out", "y_out_len", "options", "work", "work_len", "out"], core, call)
         }
         fn row_event(r: &Row) -> Vec<String> {
@@ -216,51 +183,26 @@ macro_rules! body {
             let (m, t0, t1, o) = (r.code(), r.t0::<T>(), r.t1::<T>(), r.options::<T>());
             let (co, wl) = (options_to(&o), ricemath_ode::work_len(s, n) + n);
             let (f, g) = (|t: T, y: &[T], dy: &mut [T]| p.rhs(t, y, dy), |t: T, y: &[T]| p.event(t, y));
-            let core = || {
-                let (mut y, mut w) = (y0.clone(), z(wl));
-                let res = with_tab!(m, |tb| ricemath_ode::solve_event(tb, f, g, t0, t1, &mut y, &o, &mut w));
-                (res.map(|e| eb(e.t, i32::from(e.found), &stats_to(&e.stats))), bits(&y))
-            };
-            let call = |d| {
-                let (mut y, mut w) = (y0.clone(), z(wl));
-                let mut out = RmOdeEvent { t: T::from_f64(MARK_T), found: 7, stats: MARK };
-                // SAFETY: live disjoint buffers of the stated lengths.
-                let code = unsafe { c_event(m, Some(rhs::<T>), Some(event::<T>), ctx(&p), t0, t1, y.as_mut_ptr(), n, &raw const co, w.as_mut_ptr(), wl, &raw mut out, d) };
-                (code, bits(&y), eb(out.t, out.found, &out.stats), eb(T::from_f64(MARK_T), 7, &MARK))
-            };
+            let core = || { let (mut y, mut w) = (y0.clone(), z(wl)); let res = with_tab!(m, |tb| ricemath_ode::solve_event(tb, f, g, t0, t1, &mut y, &o, &mut w)); (res.map(|e| eb(e.t, i32::from(e.found), &stats_to(&e.stats))), bits(&y)) };
+            // SAFETY: live disjoint buffers of the stated lengths.
+            let call = |d| { let (mut y, mut w) = (y0.clone(), z(wl)); let mut out = RmOdeEvent { t: T::from_f64(MARK_T), found: 7, stats: MARK }; let code = unsafe { c_event(m, Some(rhs::<T>), Some(event::<T>), ctx(&p), t0, t1, y.as_mut_ptr(), n, &raw const co, w.as_mut_ptr(), wl, &raw mut out, d) }; (code, bits(&y), eb(out.t, out.found, &out.stats), eb(T::from_f64(MARK_T), 7, &MARK)) };
             check(r, &["method", "f", "g", "ctx", "t0", "t1", "y", "n", "options", "work", "work_len", "out"], core, call)
         }
         fn row_ros_step(r: &Row) -> Vec<String> {
             let (p, y, n, _) = start(r);
             let (t, h, wl) = (r.t0::<T>(), r.t1::<T>() - r.t0::<T>(), ricemath_ode::rosenbrock23_work_len(n));
-            let core = || {
-                let (mut out, mut w, mut pv) = (z(2 * n), z(wl), vec![0; n]);
-                let res = ricemath_ode::rosenbrock23_step(&mut |t: T, y: &[T], dy: &mut [T]| p.rhs(t, y, dy), &mut |t: T, y: &[T], a: &mut [T], b: &mut [T]| p.jac(t, y, a, b), t, h, &y, &mut out, &mut w, &mut pv);
-                (res.map(|()| vec![]), bits(&out))
-            };
-            let call = |d| {
-                let (mut out, mut w, mut pv) = (z(2 * n), z(wl), vec![0; n]);
-                // SAFETY: live disjoint buffers of the stated lengths.
-                let code = unsafe { c_rstep(Some(rhs::<T>), Some(jac::<T>), ctx(&p), t, h, y.as_ptr(), n, out.as_mut_ptr(), 2 * n, w.as_mut_ptr(), wl, pv.as_mut_ptr(), n, d) };
-                (code, bits(&out), vec![], vec![])
-            };
+            let core = || { let (mut out, mut w, mut pv) = (z(2 * n), z(wl), vec![0; n]); let res = ricemath_ode::rosenbrock23_step(&mut |t: T, y: &[T], dy: &mut [T]| p.rhs(t, y, dy), &mut |t: T, y: &[T], a: &mut [T], b: &mut [T]| p.jac(t, y, a, b), t, h, &y, &mut out, &mut w, &mut pv); (res.map(|()| vec![]), bits(&out)) };
+            // SAFETY: live disjoint buffers of the stated lengths.
+            let call = |d| { let (mut out, mut w, mut pv) = (z(2 * n), z(wl), vec![0; n]); let code = unsafe { c_rstep(Some(rhs::<T>), Some(jac::<T>), ctx(&p), t, h, y.as_ptr(), n, out.as_mut_ptr(), 2 * n, w.as_mut_ptr(), wl, pv.as_mut_ptr(), n, d) }; (code, bits(&out), vec![], vec![]) };
             check(r, &["f", "jac", "ctx", "t", "h", "y", "n", "out", "out_len", "work", "work_len", "pivots", "pivots_len"], core, call)
         }
         fn row_ros(r: &Row) -> Vec<String> {
             let (p, y0, n, _) = start(r);
             let (t0, t1, o) = (r.t0::<T>(), r.t1::<T>(), r.options::<T>());
             let (co, wl, np) = (options_to(&o), ricemath_ode::rosenbrock23_work_len(n) - r.short("short_work"), n - r.short("short_pivots"));
-            let core = || {
-                let (mut y, mut w, mut pv) = (y0.clone(), z(wl), vec![0; np]);
-                let res = ricemath_ode::rosenbrock23(|t: T, y: &[T], dy: &mut [T]| p.rhs(t, y, dy), |t: T, y: &[T], a: &mut [T], b: &mut [T]| p.jac(t, y, a, b), t0, t1, &mut y, &o, &mut w, &mut pv);
-                (rb(res.map(|s| stats_to(&s))), [bits(&y), pb(&pv)].concat())
-            };
-            let call = |d| {
-                let (mut y, mut w, mut pv, mut out) = (y0.clone(), z(wl), vec![0; np], MARK);
-                // SAFETY: live disjoint buffers of the stated lengths.
-                let code = unsafe { c_ros(Some(rhs::<T>), Some(jac::<T>), ctx(&p), t0, t1, y.as_mut_ptr(), n, &raw const co, w.as_mut_ptr(), wl, pv.as_mut_ptr(), np, &raw mut out, d) };
-                (code, [bits(&y), pb(&pv)].concat(), sb(&out), sb(&MARK))
-            };
+            let core = || { let (mut y, mut w, mut pv) = (y0.clone(), z(wl), vec![0; np]); let res = ricemath_ode::rosenbrock23(|t: T, y: &[T], dy: &mut [T]| p.rhs(t, y, dy), |t: T, y: &[T], a: &mut [T], b: &mut [T]| p.jac(t, y, a, b), t0, t1, &mut y, &o, &mut w, &mut pv); (rb(res.map(|s| stats_to(&s))), [bits(&y), pb(&pv)].concat()) };
+            // SAFETY: live disjoint buffers of the stated lengths.
+            let call = |d| { let (mut y, mut w, mut pv, mut out) = (y0.clone(), z(wl), vec![0; np], MARK); let code = unsafe { c_ros(Some(rhs::<T>), Some(jac::<T>), ctx(&p), t0, t1, y.as_mut_ptr(), n, &raw const co, w.as_mut_ptr(), wl, pv.as_mut_ptr(), np, &raw mut out, d) }; (code, [bits(&y), pb(&pv)].concat(), sb(&out), sb(&MARK)) };
             check(r, &["f", "jac", "ctx", "t0", "t1", "y", "n", "options", "work", "work_len", "pivots", "pivots_len", "out"], core, call)
         }
         fn row_initial(r: &Row) -> Vec<String> {
@@ -272,58 +214,29 @@ macro_rules! body {
             let mut f0 = z(n);
             p.rhs(t0, &y, &mut f0);
             let core = || (ricemath_ode::initial_step(&mut |t: T, y: &[T], dy: &mut [T]| p.rhs(t, y, dy), t0, t1, &y, &f0, q, &o, &mut z(wl)).map(|h| bits(&[h])), vec![]);
-            let call = |d| {
-                let (mut w, mut out) = (z(wl), T::from_f64(MARK_T));
-                // SAFETY: live disjoint buffers of the stated lengths.
-                let code = unsafe { c_init(Some(rhs::<T>), ctx(&p), t0, t1, y.as_ptr(), f0.as_ptr(), n, q, &raw const co, w.as_mut_ptr(), wl, &raw mut out, d) };
-                (code, vec![], bits(&[out]), bits(&[T::from_f64(MARK_T)]))
-            };
+            // SAFETY: live disjoint buffers of the stated lengths.
+            let call = |d| { let (mut w, mut out) = (z(wl), T::from_f64(MARK_T)); let code = unsafe { c_init(Some(rhs::<T>), ctx(&p), t0, t1, y.as_ptr(), f0.as_ptr(), n, q, &raw const co, w.as_mut_ptr(), wl, &raw mut out, d) }; (code, vec![], bits(&[out]), bits(&[T::from_f64(MARK_T)])) };
             check(r, &["f", "ctx", "t0", "t1", "y", "f0", "n", "q", "options", "work", "work_len", "out"], core, call)
         }
         fn row_norm(r: &Row) -> Vec<String> {
             let (v, o) = (r.list::<T>(), r.options::<T>());
             let core = || (Ok(bits(&[ricemath_ode::error_norm(&v[0..2], &v[2..4], &v[4..6], o.atol, o.rtol)])), vec![]);
-            let call = |d| {
-                let mut out = T::from_f64(MARK_T);
-                // SAFETY: live disjoint buffers of the stated lengths.
-                let code = unsafe { c_norm(v[0..2].as_ptr(), v[2..4].as_ptr(), v[4..6].as_ptr(), 2, o.atol, o.rtol, &raw mut out, d) };
-                (code, vec![], bits(&[out]), vec![])
-            };
+            // SAFETY: live disjoint buffers of the stated lengths.
+            let call = |d| { let mut out = T::from_f64(MARK_T); let code = unsafe { c_norm(v[0..2].as_ptr(), v[2..4].as_ptr(), v[4..6].as_ptr(), 2, o.atol, o.rtol, &raw mut out, d) }; (code, vec![], bits(&[out]), vec![]) };
             check::<T>(r, &[], core, call)
         }
         fn row_hermite(r: &Row) -> Vec<String> {
             let (v, t0, t1) = (r.list::<T>(), r.t0::<T>(), r.t1::<T>());
-            let core = || {
-                let mut out = z(1);
-                ricemath_ode::hermite(&Accepted { t0, t1, y0: &v[0..1], y1: &v[1..2], f0: &v[2..3], f1: &v[3..4] }, v[4], &mut out);
-                (Ok(vec![]), bits(&out))
-            };
-            let call = |d| {
-                let (mut out, one) = (z(1), |i: usize| v[i..=i].as_ptr());
-                let step = RmOdeAccepted { t0, t1, y0: one(0), y1: one(1), f0: one(2), f1: one(3), n: 1 };
-                // SAFETY: live disjoint buffers of the stated lengths.
-                let code = unsafe { c_hermite(&raw const step, v[4], out.as_mut_ptr(), 1, d) };
-                (code, bits(&out), vec![], vec![])
-            };
+            let core = || { let mut out = z(1); ricemath_ode::hermite(&Accepted { t0, t1, y0: &v[0..1], y1: &v[1..2], f0: &v[2..3], f1: &v[3..4] }, v[4], &mut out); (Ok(vec![]), bits(&out)) };
+            // SAFETY: live disjoint buffers of the stated lengths.
+            let call = |d| { let (mut out, one) = (z(1), |i: usize| v[i..=i].as_ptr()); let step = RmOdeAccepted { t0, t1, y0: one(0), y1: one(1), f0: one(2), f1: one(3), n: 1 }; let code = unsafe { c_hermite(&raw const step, v[4], out.as_mut_ptr(), 1, d) }; (code, bits(&out), vec![], vec![]) };
             check::<T>(r, &[], core, call)
         }
         fn row_lu(r: &Row) -> Vec<String> {
             let (n, a0, b0) = r.lu::<T>();
-            let core = || {
-                let (mut a, mut b, mut pv) = (a0.clone(), b0.clone(), vec![0; n]);
-                let res = ricemath_ode::lu_factor(&mut a, n, &mut pv).and_then(|()| ricemath_ode::lu_solve(&a, n, &pv, &mut b));
-                (res.map(|()| vec![]), [bits(&a), pb(&pv), bits(&b)].concat())
-            };
-            let call = |d| {
-                let (mut a, mut b, mut pv) = (a0.clone(), b0.clone(), vec![0; n]);
-                // SAFETY: live disjoint buffers of the stated lengths.
-                let mut code = unsafe { c_factor(a.as_mut_ptr(), a.len(), n, pv.as_mut_ptr(), n, d) };
-                if code == 0 {
-                    // SAFETY: live disjoint buffers of the stated lengths.
-                    code = unsafe { c_lu(a.as_ptr(), a.len(), n, pv.as_ptr(), n, b.as_mut_ptr(), b.len(), d) };
-                }
-                (code, [bits(&a), pb(&pv), bits(&b)].concat(), vec![], vec![])
-            };
+            let core = || { let (mut a, mut b, mut pv) = (a0.clone(), b0.clone(), vec![0; n]); let res = ricemath_ode::lu_factor(&mut a, n, &mut pv).and_then(|()| ricemath_ode::lu_solve(&a, n, &pv, &mut b)); (res.map(|()| vec![]), [bits(&a), pb(&pv), bits(&b)].concat()) };
+            // SAFETY: live disjoint buffers of the stated lengths.
+            let call = |d| { let (mut a, mut b, mut pv) = (a0.clone(), b0.clone(), vec![0; n]); let mut code = unsafe { c_factor(a.as_mut_ptr(), a.len(), n, pv.as_mut_ptr(), n, d) }; if code == 0 { code = unsafe { c_lu(a.as_ptr(), a.len(), n, pv.as_ptr(), n, b.as_mut_ptr(), b.len(), d) }; } (code, [bits(&a), pb(&pv), bits(&b)].concat(), vec![], vec![]) };
             check(r, &["a", "a_len", "n", "pivots", "pivots_len", "b", "b_len"], core, call)
         }
         pub(crate) fn run(r: &Row) -> Vec<String> {
@@ -360,8 +273,6 @@ fn replay(file: &str, text: &str, run: fn(&Row) -> Vec<String>, total: usize, wa
     assert_eq!((kinds.get("InvalidInput"), kinds.get("TooManySteps"), kinds.get("SingularMatrix"), kinds.values().sum::<usize>()), (Some(&40), Some(&4), Some(&1), 45));
     assert!(bad.is_empty(), "{} differences:\n{}", bad.len(), bad.iter().take(20).cloned().collect::<Vec<_>>().join("\n"));
 }
-#[test]
-fn replay_f64() { replay("cases.tsv", include_str!("../../tests/fixtures/cases.tsv"), double::run, 1559, [396, 164, 9, 615, 76, 60, 31, 64, 74, 23, 30, 17]); }
-#[test]
-fn replay_f32() { replay("cases_f32.tsv", include_str!("../../tests/fixtures/cases_f32.tsv"), single::run, 1503, [396, 120, 6, 615, 76, 60, 22, 64, 74, 23, 30, 17]); }
+#[test] fn replay_f64() { replay("cases.tsv", include_str!("../../tests/fixtures/cases.tsv"), double::run, 1559, [396, 164, 9, 615, 76, 60, 31, 64, 74, 23, 30, 17]); }
+#[test] fn replay_f32() { replay("cases_f32.tsv", include_str!("../../tests/fixtures/cases_f32.tsv"), single::run, 1503, [396, 120, 6, 615, 76, 60, 22, 64, 74, 23, 30, 17]); }
 }

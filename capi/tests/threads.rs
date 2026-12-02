@@ -109,8 +109,7 @@ mod single {
     body!(f32);
 }
 fn run(name: &str, text: &str, job: fn(&Row) -> Sig) {
-    let all = rows(text);
-    let n = all.len();
+    let all = rows(text); let n = all.len();
     let single: Vec<Sig> = all.iter().map(job).collect();
     std::thread::scope(|s| {
         for i in 0..4 {
@@ -118,8 +117,7 @@ fn run(name: &str, text: &str, job: fn(&Row) -> Sig) {
             s.spawn(move || {
                 for _ in 0..3 {
                     for j in 0..n {
-                        let k = (i * n / 4 + j) % n;
-                        let r = &all[k];
+                        let (k, r) = ((i * n / 4 + j) % n, &all[(i * n / 4 + j) % n]);
                         assert!(job(r) == single[k], "{name} thread {i} row {k}: {} {} {}", r.function, r.method, r.problem);
                     }
                 }
@@ -128,8 +126,6 @@ fn run(name: &str, text: &str, job: fn(&Row) -> Sig) {
     });
     println!("{name}: {n} rows, 4 threads, 3 rounds");
 }
-#[test]
-fn threads_f64() { run("cases.tsv", include_str!("../../tests/fixtures/cases.tsv"), double::job); }
-#[test]
-fn threads_f32() { run("cases_f32.tsv", include_str!("../../tests/fixtures/cases_f32.tsv"), single::job); }
+#[test] fn threads_f64() { run("cases.tsv", include_str!("../../tests/fixtures/cases.tsv"), double::job); }
+#[test] fn threads_f32() { run("cases_f32.tsv", include_str!("../../tests/fixtures/cases_f32.tsv"), single::job); }
 }
