@@ -74,9 +74,7 @@ func InitialStep[T Float](f func(T, []T, []T), t0, t1 T, y0, f0 []T, q uint32, o
 	big := fmax(d1, rmsScaled(f1, y0, options.Atol, options.Rtol)/h0)
 	h1 := fmax(T(1e-6), T(h0*T(1e-3)))
 	if big > T(1e-15) {
-		h1 = powf(T(0.01)/big, T(1)/fromU32[T](q+uint32(boolIncrement(q))))
+		h1 = powf(T(0.01)/big, T(1)/fromU32[T](q+min(^uint32(0)-q, 1)))
 	}
 	return fmin(fmin(T(100)*h0, h1), span), nil
 }
-
-func boolIncrement(q uint32) uint32 { return min(^uint32(0)-q, 1) }
