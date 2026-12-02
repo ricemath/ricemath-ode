@@ -1,8 +1,6 @@
 # Go library
 
-`go/` is a pure Go port of every public Rust function, using only the standard
-library. It supports caller-owned state and work slices with `float32` and
-`float64`. The module is not published.
+`go/` is a pure Go port of every public Rust function, using only the standard library. It supports caller-owned state and work slices with `float32` and `float64`. The module is not published.
 
 ## Status
 
@@ -20,11 +18,7 @@ library. It supports caller-owned state and work slices with `float32` and
 
 ## Use
 
-Use Go 1.24 or newer. The module path is
-`github.com/ricemath/ricemath-ode-rust/go`; its package name is `ode`.
-There are no third-party modules, `require` directives or `go.sum`.
-Until publication, clone this repository and add a local replacement to your
-application's `go.mod`, with the path pointing to the clone's `go/` directory:
+Use Go 1.24 or newer. The module path is `github.com/ricemath/ricemath-ode-rust/go`; its package name is `ode`. There are no third-party modules, `require` directives or `go.sum`. Until publication, clone this repository and add a local replacement to your application's `go.mod`, with the path pointing to the clone's `go/` directory:
 
 ```mod
 require github.com/ricemath/ricemath-ode-rust/go v0.0.0
@@ -40,9 +34,7 @@ import ode "github.com/ricemath/ricemath-ode-rust/go"
 
 ## API
 
-The type set `Float` is `~float32 | ~float64`, so named types with either underlying
-type also work. Generic functions infer the scalar type from their arguments;
-construct types explicitly, for example `Options[float64]`.
+The type set `Float` is `~float32 | ~float64`, so named types with either underlying type also work. Generic functions infer the scalar type from their arguments; construct types explicitly, for example `Options[float64]`.
 
 | Rust function | Go function | Purpose |
 |---|---|---|
@@ -90,46 +82,17 @@ construct types explicitly, for example `Options[float64]`.
 | `EventOptions::with_direction` | `EventOptions.WithDirection` | -1 falling, 0 either, 1 rising, in integration order |
 | `Error<T>` | `error` and the five concrete types below | Fallible functions return an error |
 
-`Options` has fields `Rtol`, `Atol`, `FirstStep`, `MaxStep` and `MaxSteps`.
-There is no Go default constructor: set them explicitly. To match Rust defaults,
-use `1e-3`, `1e-6`, `0`, positive infinity and `100000`, respectively.
-`NewTableau` stores coefficients without validation. Rust constants `BS23`,
-`DOPRI5`, `RKF45`, `CASH_KARP` and `RK4` have no exported Go constants;
-construct a `Tableau` with `NewTableau`. The example supplies the BS23 coefficients.
+`Options` has fields `Rtol`, `Atol`, `FirstStep`, `MaxStep` and `MaxSteps`. There is no Go default constructor: set them explicitly. To match Rust defaults, use `1e-3`, `1e-6`, `0`, positive infinity and `100000`, respectively. `NewTableau` stores coefficients without validation. Rust constants `BS23`, `DOPRI5`, `RKF45`, `CASH_KARP` and `RK4` have no exported Go constants; construct a `Tableau` with `NewTableau`. The example supplies the BS23 coefficients.
 
-Use consistent caller-defined units. Times and step sizes have time units, states
-and absolute tolerances have state units, and RHS derivatives have state/time
-units. Relative tolerances, tableau coefficients, error norms and reciprocal
-condition estimates are dimensionless. State integrals have state*time units.
-Jacobian entries have state_i/(time*state_j) units; partial time derivatives have
-state/time squared units. Matrix norms and U have matrix units, L is dimensionless,
-determinants have matrix units to power n, and a solved x has b/A units.
-Lengths and counters count entries or calls, never bytes.
+Use consistent caller-defined units. Times and step sizes have time units, states and absolute tolerances have state units, and RHS derivatives have state/time units. Relative tolerances, tableau coefficients, error norms and reciprocal condition estimates are dimensionless. State integrals have state*time units. Jacobian entries have state_i/(time*state_j) units; partial time derivatives have state/time squared units. Matrix norms and U have matrix units, L is dimensionless, determinants have matrix units to power n, and a solved x has b/A units. Lengths and counters count entries or calls, never bytes.
 
-Solvers overwrite `y`. `Step` needs `stages*n` entries in `k`, with its first
-`n` entries already holding `f(t,y)`, plus `n` entries each for state and error.
-`InitialStep` needs `2*n` work entries and supplied `f0=f(t0,y)`.
-`Solve`, `SolveWith`, `SolveFixed`, `SolveDense` and `SolveIntegral` use `WorkLen`;
-event solves need `WorkLen+n`. Richardson and stiff solves use their named length
-helpers; stiff solves additionally need `n` integer pivots. `Rosenbrock23Step`
-writes state then error into `2*n` entries. Length helpers saturate on overflow;
-choose representable dimensions before allocating slices.
+Solvers overwrite `y`. `Step` needs `stages*n` entries in `k`, with its first `n` entries already holding `f(t,y)`, plus `n` entries each for state and error. `InitialStep` needs `2*n` work entries and supplied `f0=f(t0,y)`. `Solve`, `SolveWith`, `SolveFixed`, `SolveDense` and `SolveIntegral` use `WorkLen`; event solves need `WorkLen+n`. Richardson and stiff solves use their named length helpers; stiff solves additionally need `n` integer pivots. `Rosenbrock23Step` writes state then error into `2*n` entries. Length helpers saturate on overflow; choose representable dimensions before allocating slices.
 
-Callbacks fill every requested derivative or Jacobian entry. An observer returns
-true to stop after an accepted step; its endpoint slices are borrowed for that
-call. Supply valid tableau shapes and disjoint writable buffers. Dense output
-uses monotone times, permits repeats and groups states by time in `yOut`.
-Events bisect cubic Hermite output; a zero at the start does not count.
-Dense matrices are row-major. Banded storage places A[i,j] at
-`ab[j*(2*kl+ku+1)+kl+ku+i-j]`, with the first `kl` slots per column reserved for
-fill. LU overwrites the matrix, and solves overwrite the right-hand side.
+Callbacks fill every requested derivative or Jacobian entry. An observer returns true to stop after an accepted step; its endpoint slices are borrowed for that call. Supply valid tableau shapes and disjoint writable buffers. Dense output uses monotone times, permits repeats and groups states by time in `yOut`. Events bisect cubic Hermite output; a zero at the start does not count. Dense matrices are row-major. Banded storage places A[i,j] at `ab[j*(2*kl+ku+1)+kl+ku+i-j]`, with the first `kl` slots per column reserved for fill. LU overwrites the matrix, and solves overwrite the right-hand side.
 
 ## Errors
 
-A nil error means success. Use `errors.Is(err, ode.ErrInvalidInput)` to test a
-kind, including through wrapping. Use `errors.As` with a pointer to the concrete
-error pointer to read its fields. For generic error types, use the scalar type
-of the call, such as `*ode.StepSizeTooSmallError[float64]`.
+A nil error means success. Use `errors.Is(err, ode.ErrInvalidInput)` to test a kind, including through wrapping. Use `errors.As` with a pointer to the concrete error pointer to read its fields. For generic error types, use the scalar type of the call, such as `*ode.StepSizeTooSmallError[float64]`.
 
 | Rust variant | Go sentinel | Go concrete pointer type and fields | Rust Display text / Go Error text |
 |---|---|---|---|
@@ -139,32 +102,17 @@ of the call, such as `*ode.StepSizeTooSmallError[float64]`.
 | `NonFiniteValue` | `ErrNonFiniteValue` | `*NonFiniteValueError[T]`: T | `non-finite value of f at t = {t}` |
 | `SingularMatrix` | `ErrSingularMatrix` | `*SingularMatrixError`: Column | `singular matrix at column {column}` |
 
-The text patterns match Rust's `Display`; input field names remain Rust names,
-for example `rtol`. Singular columns count from zero. A failed call can leave
-state or work buffers modified; errors do not imply rollback.
+The text patterns match Rust's `Display`; input field names remain Rust names, for example `rtol`. Singular columns count from zero. A failed call can leave state or work buffers modified; errors do not imply rollback.
 
 ## Results and bits
 
-The Go functions take the arithmetic steps of the Rust code. Go's `math`
-transcendental functions use different algorithms from Rust's `libm`, and Go
-computes the `float32` transcendental functions in `float64` before rounding.
-Go results can therefore differ from Rust results in the last bits; they are
-not bit-identical. Go tests hold every replayed result within each fixture row's
-tolerance, using the same bounds as Rust tests. Those bounds apply to the tested
-rows, rather than providing a global error guarantee for arbitrary problems.
+The Go functions take the arithmetic steps of the Rust code. Go's `math` transcendental functions use different algorithms from Rust's `libm`, and Go computes the `float32` transcendental functions in `float64` before rounding. Go results can therefore differ from Rust results in the last bits; they are not bit-identical. Go tests hold every replayed result within each fixture row's tolerance, using the same bounds as Rust tests. Those bounds apply to the tested rows, rather than providing a global error guarantee for arbitrary problems.
 
-Products that feed a sum are written `T(x*y) + z`. The explicit conversion
-forces rounding of the product, so no architecture fuses the operations into
-an FMA (fused multiply-add). Preserve that conversion when changing arithmetic.
+Products that feed a sum are written `T(x*y) + z`. The explicit conversion forces rounding of the product, so no architecture fuses the operations into an FMA (fused multiply-add). Preserve that conversion when changing arithmetic.
 
 ## Tests
 
-The tests replay `tests/fixtures/cases.tsv` and `cases_f32.tsv`, including oracle
-values, coarse independent comparisons, step counts and input errors. Additional
-paired float64/float32 tables in `tests/data/` cover `band_lu`, `lu_extras`,
-`lu_rcond`, `event_dir`, `fixed_richardson`, `solve_integral`, `fd_jacobian` and
-`rosenbrock23_fd` and `fixed_tableaus` (the float32 files have suffix `_f32.tsv`).
-Fixtures come from the repository generators; never edit their values manually.
+The tests replay `tests/fixtures/cases.tsv` and `cases_f32.tsv`, including oracle values, coarse independent comparisons, step counts and input errors. Additional paired float64/float32 tables in `tests/data/` cover `band_lu`, `lu_extras`, `lu_rcond`, `event_dir`, `fixed_richardson`, `solve_integral`, `fd_jacobian` and `rosenbrock23_fd` and `fixed_tableaus` (the float32 files have suffix `_f32.tsv`). Fixtures come from the repository generators; never edit their values manually.
 
 Run the full gate from the repository root:
 
@@ -172,9 +120,7 @@ Run the full gate from the repository root:
 tools/gate.sh
 ```
 
-The Go steps run these commands from the repository root unless a subshell says
-otherwise. Optional formatters and analyzers print SKIPPED when not installed.
-`golangci-lint` discovers `go/.golangci.yml` from its working directory.
+The Go steps run these commands from the repository root unless a subshell says otherwise. Optional formatters and analyzers print SKIPPED when not installed. `golangci-lint` discovers `go/.golangci.yml` from its working directory.
 
 ```sh
 (cd go && go build ./... && go vet ./...)
@@ -190,26 +136,17 @@ done
 (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 ```
 
-The gate checks that `go/go.sum` is absent and `go/go.mod` has no `require`.
-It sets `GOTOOLCHAIN=local`, `GOPROXY=off` and `GOWORK=off`. Without a C compiler,
-it skips the race detector and runs ordinary tests with `CGO_ENABLED=0`.
+The gate checks that `go/go.sum` is absent and `go/go.mod` has no `require`. It sets `GOTOOLCHAIN=local`, `GOPROXY=off` and `GOWORK=off`. Without a C compiler, it skips the race detector and runs ordinary tests with `CGO_ENABLED=0`.
 
 ## Example
 
-[go/example_test.go](../go/example_test.go) contains five checked examples:
-`ExampleErrorNorm`, `ExampleStep`, `ExampleSolveEvent`, `ExampleLuFactor` and
-`Example_errors`. They use the first successful fixture arguments for their
-functions. Since `cases.tsv` has no separate `lu_factor` row, that example uses
-the matrix of its first successful `lu_solve` row. The errors example uses the
-first failing `solve` row, `InvalidInput:rtol`. Numeric output uses 10 significant
-digits. Run the examples and documentation checks with:
+[go/example_test.go](../go/example_test.go) contains five checked examples: `ExampleErrorNorm`, `ExampleStep`, `ExampleSolveEvent`, `ExampleLuFactor` and `Example_errors`. They use the first successful fixture arguments for their functions. Since `cases.tsv` has no separate `lu_factor` row, that example uses the matrix of its first successful `lu_solve` row. The errors example uses the first failing `solve` row, `InvalidInput:rtol`. Numeric output uses 10 significant digits. Run the examples and documentation checks with:
 
 ```sh
 (cd go && go test -race -run 'Example|Docs' -v ./...)
 ```
 
-The following marked bodies are checked against the test source. They use these
-imports and helper functions from the example file:
+The following marked bodies are checked against the test source. They use these imports and helper functions from the example file:
 
 ```go
 import (
