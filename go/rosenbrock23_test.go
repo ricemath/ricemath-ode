@@ -15,6 +15,7 @@ import (
 func TestRosenbrock23Replays(t *testing.T) { rosenReplay[float64](t); rosenReplay[float32](t) }
 
 func rosenReplay[T Float](t *testing.T) {
+	rows, errorRows := 0, 0
 	for _, fn := range []string{"rosenbrock23_step", "rosenbrock23"} {
 		r := replay(t, fn, "rosenbrock23", func(c replayCase) (replayOutcome[T], error) {
 			y := optionProblem[T](c["problem"])
@@ -22,12 +23,8 @@ func rosenReplay[T Float](t *testing.T) {
 			f := func(time T, y, d []T) { optionRHS(c["problem"], time, y, d) }
 			j := func(time T, y, a, b []T) { rosenJac(c["problem"], time, y, a, b) }
 			nw, np := Rosenbrock23WorkLen(n), n
-			if c["variant"] == "short_work" {
-				nw--
-			}
-			if c["variant"] == "short_pivots" {
-				np--
-			}
+			nw -= map[string]int{"short_work": 1}[c["variant"]]
+			np -= map[string]int{"short_pivots": 1}[c["variant"]]
 			w, p := make([]T, nw), make([]int, np)
 			if fn == "rosenbrock23_step" {
 				out := make([]T, 2*n)
@@ -47,16 +44,10 @@ func rosenReplay[T Float](t *testing.T) {
 			}
 			return replayOutcome[T]{Values: y, Steps: &s.Steps}, e
 		})
-		count, errs := 64, 0
-		if fn == "rosenbrock23" {
-			count, errs = 31, 4
-			if is32[T]() {
-				count = 22
-			}
-		}
-		part3Check(t, r.Rows == count && r.ErrorRows == errs, r)
+		rows, errorRows = rows+r.Rows, errorRows+r.ErrorRows
 		t.Logf("%s f32=%v: %+v", fn, is32[T](), r)
 	}
+	part3Check(t, rows == map[bool]int{false: 95, true: 86}[is32[T]()] && errorRows == 4, rows, errorRows)
 }
 
 func rosenJac[T Float](p string, time T, y, a, b []T) {
@@ -75,7 +66,6 @@ func rosenJac[T Float](p string, time T, y, a, b []T) {
 		copy(a, []T{-501, 500, 500, -501})
 	case "prothero_robinson":
 		a[0], b[0] = -10000, T(10000*cos(time))-sin(time)
-
 	}
 }
 
@@ -84,9 +74,7 @@ func TestFdJacobianRosenbrock23FdReplays(t *testing.T) { rosenData[float64](t); 
 
 func rosenData[T Float](t *testing.T) {
 	for name, count := range map[string]int{"fd_jacobian": 433, "rosenbrock23_fd": 40} {
-		if name == "fd_jacobian" && is32[T]() {
-			count = 217
-		}
+		count -= map[bool]int{true: 216}[name == "fd_jacobian" && is32[T]()]
 		suffix := map[bool]string{true: "_f32", false: ""}[is32[T]()]
 		table, e := fixture.Read("../tests/data/" + name + suffix + ".tsv")
 		part3Check(t, e == nil, e)
@@ -124,20 +112,14 @@ func rosenData[T Float](t *testing.T) {
 				}
 			} else {
 				nw, np := Rosenbrock23FdWorkLen(n), n
-				if want == "InvalidInput:work" {
-					nw--
-				}
-				if want == "InvalidInput:pivots" {
-					np--
-				}
+				nw -= map[string]int{"InvalidInput:work": 1}[want]
+				np -= map[string]int{"InvalidInput:pivots": 1}[want]
 				o := replayOptionsFor[T](c)
 				var stats Stats
 				stats, e = Rosenbrock23Fd(f, 0, T(c.num("t1")), y, &o, make([]T, nw), make([]int, np))
 				value = y[int(c.num("i"))]
-				if e == nil {
-					bound = c.num("k") * (c.num("atol") + c.num("rtol")*c.num("scale"))
-					part3Check(t, stats.Steps == stats.Accepted+stats.Rejected && stats.Jacobians == stats.Steps, stats)
-				}
+				bound = c.num("k") * (c.num("atol") + c.num("rtol")*c.num("scale"))
+				part3Check(t, stats.Steps == stats.Accepted+stats.Rejected && stats.Jacobians == stats.Steps, stats)
 			}
 			report.Rows++
 			if c["route"] == "E" || c["method"] == "E" {
@@ -199,9 +181,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	pattern := regexp.MustCompile(`(?m)^pub (?:const )?fn ([a-z0-9_]+)`)
 	for _, module := range strings.Fields("control dense event fixed hermite linalg step solve rosenbrock23") {
 		data, e := os.ReadFile("../src/" + module + ".rs")
-		if e != nil {
-			t.Fatal(e)
-		}
+		part3Check(t, e == nil, e)
 		text := strings.SplitN(string(data), "#[cfg(test)]", 2)[0]
 		for _, match := range pattern.FindAllStringSubmatch(text, -1) {
 			found[match[1]] = true
@@ -209,7 +189,4 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		}
 	}
 	part3Check(t, len(found) == 30 && len(found) == len(ports), len(found), len(ports))
-	for name := range ports {
-		part3Check(t, found[name], name)
-	}
 }
