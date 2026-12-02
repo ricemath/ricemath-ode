@@ -4,6 +4,7 @@ package odecgo
 
 import (
 	"errors"
+	"fmt"
 	"math"
 	"reflect"
 	"strconv"
@@ -125,9 +126,7 @@ func drivers[T ode.Float](c row, native bool, t0, t1 T) ([]T, error) {
 	}
 	fName := c["function"]
 	y := optionProblem[T](c["problem"])
-	if c["variant"] == "empty_y" {
-		y = nil
-	}
+	y = pick(c["variant"] == "empty_y", nil, y)
 	n := len(y)
 	f := func(t T, y, d []T) { optionRHS(c["problem"], t, y, d) }
 	jac := func(t T, y, a, b []T) { rosenJac(c["problem"], t, y, a, b) }
@@ -143,9 +142,7 @@ func drivers[T ode.Float](c row, native bool, t0, t1 T) ([]T, error) {
 		out, err := make([]T, n), make([]T, n)
 		f(t0, y, w[:n])
 		e := step(&tab, f, t0, t1-t0, y, w, out, err)
-		if c["variant"] == "err" {
-			out = err
-		}
+		out = pick(c["variant"] == "err", err, out)
 		return out, e
 	case "solve_fixed":
 		_, e := fixed(&tab, f, t0, t1, uint32(c.num("extra")), y, w)
@@ -170,20 +167,11 @@ func drivers[T ode.Float](c row, native bool, t0, t1 T) ([]T, error) {
 			return y[0]
 		}
 		ev, e := event(&tab, f, g, t0, t1, y, &o, w)
-		if c["variant"] == "t" {
-			y = []T{ev.T}
-		}
-		if c["variant"] == "found" {
-			y = []T{0}
-			if ev.Found {
-				y[0] = 1
-			}
-		}
+		y = pick(c["variant"] == "t", []T{ev.T}, y)
+		y = pick(c["variant"] == "found", []T{pick(ev.Found, T(1), T(0))}, y)
 		return y, e
 	default:
-		if c["extra"] != "-" {
-			o.MaxSteps = uint32(c.num("extra"))
-		}
+		o.MaxSteps = uint32(c.count("extra", 100000))
 		var e error
 		if fName == "solve" {
 			_, e = solve(&tab, f, t0, t1, y, &o, w)
@@ -199,10 +187,9 @@ func stiff[T ode.Float](c row, t0, t1 T, y []T, o *ode.Options[T], f func(T, []T
 	if fName == "initial_step" {
 		f0 := make([]T, n)
 		f(t0, y, f0)
-		size, q := 2*n-map[string]int{"short_work": 1}[c["variant"]], uint32(2)
-		if c["variant"] != "short_work" {
-			q = uint32(c.num("variant"))
-		}
+		size := 2*n - map[string]int{"short_work": 1}[c["variant"]]
+		q, _ := strconv.ParseUint(c["variant"], 10, 32)
+		q = max(q, 2)
 		h, e := start(f, t0, t1, y, f0, q, o, make([]T, size))
 		return []T{h}, e
 	}
@@ -215,9 +202,7 @@ func stiff[T ode.Float](c row, t0, t1 T, y []T, o *ode.Options[T], f func(T, []T
 			out = out[n*map[string]int{"err": 1}[c["variant"]]:]
 			return out, e
 		}
-		if c["extra"] != "-" {
-			o.MaxSteps = uint32(c.num("extra"))
-		}
+		o.MaxSteps = uint32(c.count("extra", 100000))
 		_, e := rosen(f, jac, t0, t1, y, o, w, p)
 		return y, e
 	}
@@ -247,22 +232,15 @@ func agreement[T ode.Float](t *testing.T, file string, eps float64) {
 		count++
 		a, ea := evaluate[T](c, false)
 		b, eb := evaluate[T](c, true)
-		if !sameError(ea, eb) {
-			t.Fatalf("%s %v: Go %v C %v", file, c, ea, eb)
-		}
+		check(t, sameError(ea, eb), file, c, ea, eb)
 		if ea != nil {
 			continue
 		}
 		i := int(c.num("index"))
 		x, y, o := float64(a[i]), float64(b[i]), c.num("o")
-		unit := 1.
-		if c["unit"] == "eps" {
-			unit = eps
-		}
+		unit := pick(c["unit"] == "eps", eps, 1.)
 		bound := c.num("k") * unit * c.num("scale")
-		if math.IsNaN(x) || math.IsNaN(y) || math.Abs(x-o) > bound || math.Abs(y-o) > bound || math.Abs(x-y) > 2*bound {
-			t.Fatalf("%s %v: Go %g C %g oracle %g bound %g", file, c, x, y, o, bound)
-		}
+		check(t, !math.IsNaN(x) && !math.IsNaN(y) && math.Abs(x-o) <= bound && math.Abs(y-o) <= bound && math.Abs(x-y) <= 2*bound, file, c, x, y, o, bound)
 		if math.Float64bits(x) == math.Float64bits(y) {
 			equal++
 		}
@@ -279,9 +257,7 @@ func TestConcurrent(t *testing.T) {
 			defer wg.Done()
 			for range 20 {
 				n := i + 1
-				if Rosenbrock23WorkLen(n) != ode.Rosenbrock23WorkLen(n) {
-					t.Error(n)
-				}
+				check(t, Rosenbrock23WorkLen(n) == ode.Rosenbrock23WorkLen(n), n)
 				o := DefaultOptions[float64]()
 				o.Rtol = -float64(n)
 				e := ValidateOptions(&o)
@@ -290,9 +266,7 @@ func TestConcurrent(t *testing.T) {
 					t.Error(e)
 				}
 				x := float64(n)
-				if ErrorNorm([]float64{x}, []float64{0}, []float64{0}, 1., 0.) != x {
-					t.Error(n)
-				}
+				check(t, ErrorNorm([]float64{x}, []float64{0}, []float64{0}, 1., 0.) == x, n)
 			}
 		}()
 	}
@@ -326,36 +300,42 @@ func firstRow(b *testing.B, function string) row {
 	return nil
 }
 
-func BenchmarkRosenbrock23WorkLenGo(b *testing.B) {
+func BenchmarkRosenbrock23WorkLenGo(b *testing.B)  { benchLen(b, ode.Rosenbrock23WorkLen) }
+func BenchmarkRosenbrock23WorkLenCgo(b *testing.B) { benchLen(b, Rosenbrock23WorkLen) }
+func benchLen(b *testing.B, f func(int) int) {
 	n := len(optionProblem[float64](firstRow(b, "rosenbrock23")["problem"]))
 	b.ResetTimer()
 	for b.Loop() {
-		ode.Rosenbrock23WorkLen(n)
+		f(n)
 	}
 }
-
-func BenchmarkRosenbrock23WorkLenCgo(b *testing.B) {
-	n := len(optionProblem[float64](firstRow(b, "rosenbrock23")["problem"]))
-	b.ResetTimer()
-	for b.Loop() {
-		Rosenbrock23WorkLen(n)
-	}
-}
-
-func BenchmarkErrorNormGo(b *testing.B) {
+func BenchmarkErrorNormGo(b *testing.B)  { benchNorm(b, ode.ErrorNorm[float64]) }
+func BenchmarkErrorNormCgo(b *testing.B) { benchNorm(b, ErrorNorm[float64]) }
+func benchNorm(b *testing.B, f func([]float64, []float64, []float64, float64, float64) float64) {
 	c := firstRow(b, "error_norm")
 	v, a, r := list[float64](c["extra"]), c.num("atol"), c.num("rtol")
 	b.ResetTimer()
 	for b.Loop() {
-		ode.ErrorNorm(v[:2], v[2:4], v[4:], a, r)
+		f(v[:2], v[2:4], v[4:], a, r)
 	}
 }
 
-func BenchmarkErrorNormCgo(b *testing.B) {
-	c := firstRow(b, "error_norm")
-	v, a, r := list[float64](c["extra"]), c.num("atol"), c.num("rtol")
-	b.ResetTimer()
-	for b.Loop() {
-		ErrorNorm(v[:2], v[2:4], v[4:], a, r)
+func check(t testing.TB, ok bool, details ...any) {
+	t.Helper()
+	if !ok {
+		t.Error(fmt.Sprint(details...))
 	}
+}
+func pick[T any](yes bool, a, b T) T {
+	if yes {
+		return a
+	}
+	return b
+}
+
+func (c row) count(key string, fallback int) int {
+	if c[key] == "-" {
+		return fallback
+	}
+	return int(c.num(key))
 }
