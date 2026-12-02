@@ -35,9 +35,8 @@ func checkPivots(pivots []int, n, kl int) error {
 	return nil
 }
 
-// LuFactor stores P A = L U in a row-major n by n matrix, with unit L diagonal.
-// Entries retain matrix units; multipliers are dimensionless. Only leading storage changes.
-// Errors are InvalidInputError for n, a, pivots in order, then SingularMatrixError for a zero pivot.
+// LuFactor stores P A = L U row-major, with dimensionless L and matrix-unit U.
+// Errors: InvalidInputError for n, a, pivots in order; SingularMatrixError for a zero pivot.
 func LuFactor[T Float](a []T, n int, pivots []int) error {
 	if err := matrixLen(a, n); err != nil {
 		return err
@@ -48,9 +47,8 @@ func LuFactor[T Float](a []T, n int, pivots []int) error {
 	return factor(a, n, n-1, n-1, pivots, n, 1, 0, false)
 }
 
-// LuSolve replaces b with x in A x = b using LuFactor factors and swaps.
-// The unit of x is the unit of b divided by the unit of A.
-// InvalidInputError checks n, a, pivots length and range, then b; factors must have nonzero diagonal.
+// LuSolve solves A x = b in place, in b/A units, using LuFactor factors.
+// InvalidInputError checks n, a, pivots, b in order; U must have nonzero diagonal.
 func LuSolve[T Float](a []T, n int, pivots []int, b []T) error {
 	if err := checkFactors(a, n, pivots); err != nil {
 		return err
@@ -78,24 +76,16 @@ func LuSolve[T Float](a []T, n int, pivots []int, b []T) error {
 	return nil
 }
 
-// BandLen returns (2 kl + ku + 1) n entries, saturating at the largest int.
-// Lengths are counts, without physical units. Negative sizes return the saturation value.
-// It returns no error; n = 0 returns zero even if the column width saturates.
+// BandLen returns (2 kl + ku + 1) n unitless entries, saturating at maxInt.
+// No errors; negative sizes saturate, and n = 0 always returns zero.
 func BandLen(n, kl, ku int) int {
 	if n == 0 {
 		return 0
 	}
-	if n < 0 || kl < 0 || ku < 0 {
+	if n < 0 || kl < 0 || ku < 0 || kl > (maxInt-1)/2 || ku > maxInt-1-2*kl {
 		return maxInt
 	}
-	if kl > (maxInt-1)/2 || ku > maxInt-1-2*kl {
-		return maxInt
-	}
-	w := 2*kl + ku + 1
-	if n > maxInt/w {
-		return maxInt
-	}
-	return n * w
+	return saturatedProduct(n, 2*kl+ku+1)
 }
 
 func bandShape[T Float](ab []T, n, kl, ku int) (int, error) {
@@ -109,10 +99,9 @@ func bandShape[T Float](ab []T, n, kl, ku int) (int, error) {
 	return size / n, nil
 }
 
-// BandLuFactor stores band factors P A = L U with partial pivoting.
-// A[i,j] is ab[j*w+kl+ku+i-j], w = 2 kl + ku + 1; first kl slots hold fill.
-// Entries retain matrix units; multipliers are dimensionless. Errors check n, ab, pivots,
-// then report SingularMatrixError at a zero pivot. Earlier multipliers are not swapped.
+// BandLuFactor stores P A = L U, with dimensionless L and matrix-unit U.
+// A[i,j] is ab[j*(2 kl+ku+1)+kl+ku+i-j]; first kl slots hold fill.
+// Errors: InvalidInputError for n, ab, pivots; SingularMatrixError for a zero pivot.
 func BandLuFactor[T Float](ab []T, n, kl, ku int, pivots []int) error {
 	w, err := bandShape(ab, n, kl, ku)
 	if err != nil {
@@ -135,9 +124,8 @@ func bandFactors[T Float](ab []T, n, kl, ku int, pivots []int) (int, error) {
 	return w, checkPivots(pivots, n, kl)
 }
 
-// BandLuSolve replaces b with x in A x = b from BandLuFactor factors.
-// The unit of x is the unit of b divided by that of A. InvalidInputError checks
-// n, ab, pivots, b in order; invalid input leaves b unchanged.
+// BandLuSolve solves A x = b in place, in b/A units, from BandLuFactor factors.
+// InvalidInputError checks n, ab, pivots, b in order before changing b.
 func BandLuSolve[T Float](ab []T, n, kl, ku int, pivots []int, b []T) error {
 	w, err := bandFactors(ab, n, kl, ku, pivots)
 	if err != nil {
@@ -172,9 +160,8 @@ func LuDet[T Float](a []T, n int, pivots []int) (T, error) {
 	return determinant(a, pivots[:n], n+1, 0), nil
 }
 
-// LuSolveTranspose replaces b with x in A^T x = b, solving U^T then L^T and reversing swaps.
-// The unit of x is the unit of b divided by that of A. InvalidInputError checks n, a, pivots, b;
-// SingularMatrixError identifies a zero U diagonal.
+// LuSolveTranspose solves A^T x = b in place, in b/A units.
+// Errors: InvalidInputError for n, a, pivots, b; SingularMatrixError for a zero U diagonal.
 func LuSolveTranspose[T Float](a []T, n int, pivots []int, b []T) error {
 	if err := checkFactors(a, n, pivots); err != nil {
 		return err
@@ -226,17 +213,14 @@ func MatrixNorm1[T Float](a []T, n int) (T, error) {
 		for i := range n {
 			sum += abs(a[i*n+j])
 		}
-		if sum > norm {
-			norm = sum
-		}
+		norm = fmax(norm, sum)
 	}
 	return norm, nil
 }
 
-// LuRcond1 estimates 1/(anorm * norm1(inv(A))) with at most five Hager rounds.
-// The result is dimensionless and is an upper estimate; unscaled arithmetic may overflow.
-// InvalidInputError checks factors, finite nonnegative anorm, then 2 n work entries.
-// SingularMatrixError identifies a zero diagonal. Zero anorm returns zero after validation.
+// LuRcond1 estimates dimensionless 1/(anorm * norm1(inv(A))) in five Hager rounds.
+// Errors: InvalidInputError for n, a, pivots, finite nonnegative anorm, 2 n work entries;
+// SingularMatrixError for a zero diagonal. Zero anorm returns zero after validation.
 func LuRcond1[T Float](a []T, n int, pivots []int, anorm T, work []T) (T, error) {
 	if err := checkFactors(a, n, pivots); err != nil {
 		return 0, err
