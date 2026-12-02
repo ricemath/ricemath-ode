@@ -9,3 +9,5 @@ Added reader coverage for CRLF, comments between rows, trailing empty fields and
 Go lint now reports zero issues. Verified the missing-Go branch emits five SKIPPED lines and GATE GREEN. First full gate passed existing steps, then staticcheck failed on its read-only default cache; rerunning with temporary writable tool caches and Go-step timing.
 Verified the no-C-compiler fallback runs Go tests without the race detector and runs the benchmark command successfully. Full gate rerun stopped in lint-standard checks; rerunning with complete output to identify the cause.
 The repository baseline rejects any added lint exception. Removed the gosec exception and normalized the caller path with filepath.Clean instead; baseline check passes. Running lint again, then the complete gate with writable caches.
+Normalized-path reader passes all configured Go linters with zero issues and no new exceptions. Final gate is running; file count and total added-line budget pass, and git diff --check is clean.
+Final gate passed existing Rust/C checks, Go formatting, vet, staticcheck, golangci-lint, race tests and benchmark command. Cross builds are running; no code remains to write.
