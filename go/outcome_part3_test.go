@@ -3,6 +3,7 @@ package ode
 import (
 	"errors"
 	"fmt"
+	"go/ast"
 	"go/parser"
 	"go/token"
 	"math"
@@ -131,10 +132,11 @@ func TestPart3FunctionDocs(t *testing.T) {
 	for _, name := range []string{"outcome.go", "tableau.go", "control.go", "hermite.go"} {
 		f, e := parser.ParseFile(token.NewFileSet(), name, nil, parser.ParseComments)
 		part3Check(t, !(e != nil), e)
-		for _, group := range f.Comments {
-			part3Check(t, !strings.Contains(group.Text(), "unsafe"), name)
+		for _, decl := range f.Decls {
+			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Name.IsExported() {
+				part3Check(t, fn.Doc != nil, name, fn.Name.Name)
+			}
 		}
-
 	}
 }
 
