@@ -6,16 +6,8 @@ package odecgo
 #cgo CFLAGS: -I${SRCDIR}/../../capi/include
 #cgo LDFLAGS: ${SRCDIR}/../../target/release/libricemath_ode_capi.a -ldl -lpthread -lm
 #include "ricemath_ode.h"
-extern void goRHS64(double, void*, void*, size_t, uintptr_t); extern void goJac64(double, void*, void*, void*, size_t, uintptr_t); extern double goEvent64(double, void*, size_t, uintptr_t); extern int32_t goObserve64(void*, uintptr_t);
-static void rhs64(double t, const double *y, double *d, size_t n, void *h) { goRHS64(t,(void*)y,d,n,(uintptr_t)h); }
-static void jac64(double t, const double *y, double *a, double *b, size_t n, void *h) { goJac64(t,(void*)y,a,b,n,(uintptr_t)h); }
-static double event64(double t, const double *y, size_t n, void *h) { return goEvent64(t,(void*)y,n,(uintptr_t)h); }
-static int32_t observe64(const rm_ode_accepted *s, void *h) { return goObserve64((void*)s,(uintptr_t)h); }
-extern void goRHS32(float, void*, void*, size_t, uintptr_t); extern void goJac32(float, void*, void*, void*, size_t, uintptr_t); extern float goEvent32(float, void*, size_t, uintptr_t); extern int32_t goObserve32(void*, uintptr_t);
-static void rhs32(float t, const float *y, float *d, size_t n, void *h) { goRHS32(t,(void*)y,d,n,(uintptr_t)h); }
-static void jac32(float t, const float *y, float *a, float *b, size_t n, void *h) { goJac32(t,(void*)y,a,b,n,(uintptr_t)h); }
-static float event32(float t, const float *y, size_t n, void *h) { return goEvent32(t,(void*)y,n,(uintptr_t)h); }
-static int32_t observe32(const rm_ode_accepted_f32 *s, void *h) { return goObserve32((void*)s,(uintptr_t)h); }
+extern void goRHS64(double, void*, void*, size_t, uintptr_t); extern void goJac64(double, void*, void*, void*, size_t, uintptr_t); extern double goEvent64(double, void*, size_t, uintptr_t); extern int32_t goObserve64(void*, uintptr_t); static void rhs64(double t, const double *y, double *d, size_t n, void *h) { goRHS64(t,(void*)y,d,n,(uintptr_t)h); } static void jac64(double t, const double *y, double *a, double *b, size_t n, void *h) { goJac64(t,(void*)y,a,b,n,(uintptr_t)h); } static double event64(double t, const double *y, size_t n, void *h) { return goEvent64(t,(void*)y,n,(uintptr_t)h); } static int32_t observe64(const rm_ode_accepted *s, void *h) { return goObserve64((void*)s,(uintptr_t)h); }
+extern void goRHS32(float, void*, void*, size_t, uintptr_t); extern void goJac32(float, void*, void*, void*, size_t, uintptr_t); extern float goEvent32(float, void*, size_t, uintptr_t); extern int32_t goObserve32(void*, uintptr_t); static void rhs32(float t, const float *y, float *d, size_t n, void *h) { goRHS32(t,(void*)y,d,n,(uintptr_t)h); } static void jac32(float t, const float *y, float *a, float *b, size_t n, void *h) { goJac32(t,(void*)y,a,b,n,(uintptr_t)h); } static float event32(float t, const float *y, size_t n, void *h) { return goEvent32(t,(void*)y,n,(uintptr_t)h); } static int32_t observe32(const rm_ode_accepted_f32 *s, void *h) { return goObserve32((void*)s,(uintptr_t)h); }
 typedef struct { double value; rm_ode_stats stats; int32_t found; } result;
 #define JOIN(a,b) a##b
 #define NAME(a,b) JOIN(a,b)

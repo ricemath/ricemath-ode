@@ -135,15 +135,22 @@ func drivers[T ode.Float](c row, native bool, t0, t1 T) ([]T, error) {
 	tab := tableau[T](c["method"])
 	size := ode.WorkLen(tab.Stages(), n) + map[string]int{"solve_event": n}[fName] - map[string]int{"short_work": 1}[c["variant"]]
 	w := make([]T, size)
+	return explicit(c, &tab, f, t0, t1, y, &o, w, step, fixed, dense, event, solve, with)
+}
+
+func explicit[T ode.Float](c row, tab *ode.Tableau[T], f func(T, []T, []T), t0, t1 T, y []T, o *ode.Options[T], w []T, step func(*ode.Tableau[T], func(T, []T, []T), T, T, []T, []T, []T, []T) error, fixed func(*ode.Tableau[T], func(T, []T, []T), T, T, uint32, []T, []T) (ode.Stats, error), dense func(*ode.Tableau[T], func(T, []T, []T), T, []T, []T, []T, *ode.Options[T], []T) (ode.Stats, error), event func(*ode.Tableau[T], func(T, []T, []T), func(T, []T) T, T, T, []T, *ode.Options[T], []T) (ode.Event[T], error), solve func(*ode.Tableau[T], func(T, []T, []T), T, T, []T, *ode.Options[T], []T) (ode.Stats, error), with func(*ode.Tableau[T], func(T, []T, []T), T, T, []T, *ode.Options[T], []T, func(*ode.Accepted[T]) bool) (ode.Stats, error)) ([]T, error) {
+	n := len(y)
+	var size int
+	fName := c["function"]
 	switch fName {
 	case "step":
 		out, err := make([]T, n), make([]T, n)
 		f(t0, y, w[:n])
-		e := step(&tab, f, t0, t1-t0, y, w, out, err)
+		e := step(tab, f, t0, t1-t0, y, w, out, err)
 		out = pick(c["variant"] == "err", err, out)
 		return out, e
 	case "solve_fixed":
-		_, e := fixed(&tab, f, t0, t1, uint32(c.num("extra")), y, w)
+		_, e := fixed(tab, f, t0, t1, uint32(c.num("extra")), y, w)
 		return y, e
 	case "solve_dense":
 		times := list[T](c["extra"])
@@ -152,21 +159,21 @@ func drivers[T ode.Float](c row, native bool, t0, t1 T) ([]T, error) {
 		}
 		size = n*len(times) - map[string]int{"short_y_out": 1}[c["variant"]]
 		out := make([]T, size)
-		_, e := dense(&tab, f, t0, y, times, out, &o, w)
+		_, e := dense(tab, f, t0, y, times, out, o, w)
 		return out[:min(n, len(out))], e
 	case "solve_event":
 		g := func(_ T, y []T) T { return y[0] - T(map[string]float64{"decay": 0.5, "logistic": 0.5}[c["problem"]]) }
-		ev, e := event(&tab, f, g, t0, t1, y, &o, w)
+		ev, e := event(tab, f, g, t0, t1, y, o, w)
 		y = pick(c["variant"] == "t", []T{ev.T}, y)
 		y = pick(c["variant"] == "found", []T{pick(ev.Found, T(1), T(0))}, y)
 		return y, e
 	default:
-		o.MaxSteps = uint32(c.count("extra", 100000))
+		o.MaxSteps = pick(c["extra"] == "-", uint32(100000), uint32(c.num("extra")))
 		var e error
 		if fName == "solve" {
-			_, e = solve(&tab, f, t0, t1, y, &o, w)
+			_, e = solve(tab, f, t0, t1, y, o, w)
 		} else {
-			_, e = with(&tab, f, t0, t1, y, &o, w, func(*ode.Accepted[T]) bool { return false })
+			_, e = with(tab, f, t0, t1, y, o, w, func(*ode.Accepted[T]) bool { return false })
 		}
 		return y, e
 	}
@@ -191,7 +198,7 @@ func stiff[T ode.Float](c row, t0, t1 T, y []T, o *ode.Options[T], f func(T, []T
 		out = out[n*map[string]int{"err": 1}[c["variant"]]:]
 		return out, e
 	}
-	o.MaxSteps = uint32(c.count("extra", 100000))
+	o.MaxSteps = pick(c["extra"] == "-", uint32(100000), uint32(c.num("extra")))
 	_, e := rosen(f, jac, t0, t1, y, o, w, p)
 	return y, e
 }
@@ -288,6 +295,7 @@ func benchLen(b *testing.B, f func(int) int) {
 	n := len(optionProblem[float64](firstRow(b, "rosenbrock23")["problem"]))
 	bench(b, func() { f(n) })
 }
+
 func bench(b *testing.B, f func()) {
 	b.ResetTimer()
 	for b.Loop() {
@@ -315,11 +323,4 @@ func pick[T any](yes bool, a, b T) T {
 		return a
 	}
 	return b
-}
-
-func (c row) count(key string, fallback int) int {
-	if c[key] == "-" {
-		return fallback
-	}
-	return int(c.num(key))
 }
