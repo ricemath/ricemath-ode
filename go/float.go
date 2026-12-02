@@ -5,11 +5,10 @@ import (
 	"reflect"
 )
 
-// Abs, comparisons and conversions are exact IEEE operations (conversions round),
-// matching Rust/libm for both types. Sqrt is correctly rounded for float64; the
-// float32 wrapper rounds a float64 result again. Pow, Exp, Sin and Cos use Go's
-// algorithms, not libm; float32 computes in float64 before rounding. These
-// transcendental wrappers agree within fixture tolerances, not necessarily bits.
+// Abs and comparisons match Rust exactly; conversions round as in Rust.
+// Sqrt is correctly rounded in float64, then rounded again for float32.
+// Pow, Exp, Sin and Cos use Go algorithms, not libm (float32 via float64);
+// transcendental results agree within fixture tolerances, not necessarily bits.
 func is32[T Float]() bool { var v T; return reflect.TypeOf(v).Bits() == 32 }
 
 func epsilon[T Float]() T {
