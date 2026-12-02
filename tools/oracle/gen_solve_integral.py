@@ -2,19 +2,21 @@
 from __future__ import annotations
 
 import argparse
+import importlib
 import math
 import platform
 import sys
 from itertools import groupby, product
 from pathlib import Path
 
-import mpmath as mp
 import numpy as np
-import scipy
-from scipy.integrate import solve_ivp
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from mirror import Mirror
+
+mp = importlib.import_module("mpmath")
+scipy = importlib.import_module("scipy")
+solve_ivp = importlib.import_module("scipy.integrate").solve_ivp
 
 
 class IntegralMirror(Mirror):
@@ -34,7 +36,8 @@ def measured(mirror: Mirror, case: tuple, y: list, tol: tuple) -> tuple:
         for i, (a, b, fa, fb) in enumerate(zip(*step[2:], strict=True)):
             total[i] += tt(0.5) * h * (a + b) + (h * h / tt(12)) * (fa - fb)
         return False
-    _, stats = mirror.drive(*case[:2], (tt(0), tt(case[2])), y, tol, observe)
+    method, problem, end = case
+    _, stats = mirror.drive(method, problem, (tt(0), tt(end)), y, tol, observe)
     return total, stats["steps"]
 
 
@@ -82,12 +85,12 @@ def rows(dtype: type) -> list[str]:
     return grouped
 
 
+@mp.workdps(70)
 def main() -> None:
     """Check the Hermite antiderivative and write versioned references."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
     args = parser.parse_args()
-    mp.mp.dps = 70
     for h, a, b, fa, fb in ((mp.mpf(-2), 1, 3, 4, -5), (mp.mpf("0.3"), -2, 7, 9, 1)):
         quad = h * mp.quad(lambda u, a=a, b=b, h=h, fa=fa, fb=fb:
                            (2*u**3-3*u**2+1)*a + (-2*u**3+3*u**2)*b +
