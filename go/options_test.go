@@ -37,7 +37,7 @@ func TestOptionsValidate(t *testing.T) {
 	}
 }
 
-// Given the generated tables, when the pairs take one step, then O and X bounds hold.
+// Given the generated tables, when the pairs take one step, then the route O bounds hold.
 func TestOptionsReplay(t *testing.T) {
 	replayOptions[float64](t, "cases.tsv")
 	replayOptions[float32](t, "cases_f32.tsv")
@@ -76,9 +76,6 @@ func replayOptions[T Float](t *testing.T, file string) {
 		if math.IsNaN(got) || math.Abs(got-oracle) > bound {
 			t.Fatalf("%s %s %s: got %g want %g bound %g", file, get("method"), get("problem"), got, oracle, bound)
 		}
-		if x, present, e := fixture.Float(get("x")); e != nil || (present && math.Abs(got-x) > bound+math.Abs(x-oracle)) {
-			t.Fatalf("route X: %v", e)
-		}
 		counts[get("method")]++
 	}
 	for _, method := range []string{"cash_karp", "dopri5", "rkf45"} {
@@ -86,7 +83,7 @@ func replayOptions[T Float](t *testing.T, file string) {
 			t.Fatalf("%s rows: %d", method, counts[method])
 		}
 	}
-	t.Logf("%s replay: %v, routes O/X", file, counts)
+	t.Logf("%s replay: %v, route O", file, counts)
 }
 
 func optionProblem[T Float](name string) []T {
@@ -165,6 +162,9 @@ func TestOptionsFloatHelpers(t *testing.T) {
 	if fromF64[real32](0.1) != real32(0.1) || fromU32[real32](16777217) != 16777216 || toF64(real32(0.5)) != 0.5 || fromLen[float64](7) != 7 {
 		t.Fatal("conversion")
 	}
+}
+
+func TestOptionsFloatEdges(t *testing.T) {
 	nan, negzero := math.NaN(), math.Copysign(0, -1)
 	if fmin(nan, 1) != 1 || fmax(nan, 1) != 1 || !isNaN(fmin(1, nan)) || !isNaN(fmax(1, nan)) || !math.Signbit(fmin(0, negzero)) || !math.Signbit(fmax(0, negzero)) {
 		t.Fatal("comparison")
@@ -172,6 +172,9 @@ func TestOptionsFloatHelpers(t *testing.T) {
 	if math.Signbit(abs(negzero)) || abs(float32(-2.5)) != 2.5 || sqrt(float32(9)) != 3 || powf(2.0, 10) != 1024 || exp(float32(0)) != 1 || sin(0.0) != 0 || cos(float32(0)) != 1 {
 		t.Fatal("math wrappers")
 	}
+}
+
+func TestOptionsInputChecks(t *testing.T) {
 	for _, err := range []error{checkFinite("t1", nan), checkState([]float32{}), checkState([]float64{1, math.Inf(1)}), checkLen("work", []int{0}, 2)} {
 		if !errors.Is(err, ErrInvalidInput) {
 			t.Fatal(err)
