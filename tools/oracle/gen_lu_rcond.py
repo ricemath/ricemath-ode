@@ -51,8 +51,8 @@ def rows(name: str, original: np.ndarray, dtype: type) -> str:
     exact = max(sum(abs(v) for v in col) for col in (m**-1).T.tolist())
     high = lambda a, x, trans: list(mp.lu_solve(a.T if trans else a, mp.matrix(x)))
     low = lambda a, x, trans: (extras.mirror(a, np.array(x, dtype=dtype))[1] if trans
-                             else mirror.Mirror(dtype).lu_solve(a.tolist(), x))
-    est, rounded = estimate(m.tolist(), lambda a, x, t: high(mp.matrix(a), x, t), mp.mpf), 0
+                             else mirror.Mirror(dtype).lu_solve(list(a), x))
+    est = estimate(m.tolist(), lambda a, x, t: high(mp.matrix(a), x, t), mp.mpf)
     rounded = estimate(a, low, dtype)
     norm = max(sum(abs(v) for v in col) for col in m.T.tolist())
     o, x = 1 / (norm * est), 1 / np.linalg.cond(a.astype(np.float64), 1)
