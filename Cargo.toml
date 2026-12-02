@@ -30,6 +30,7 @@ workspace = true
 # Lint standard v1 (ricemathplan file 29, section 1.3). tools/lint/check_lints.py checks that
 # these two tables are exact.
 [workspace]
+members = ["capi"]
 
 [workspace.lints.rust]
 rust_2018_idioms = { level = "deny", priority = -1 }
