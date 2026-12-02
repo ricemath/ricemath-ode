@@ -20,19 +20,21 @@ func testTableau[T Float](name string) Tableau[T] {
 // Given invalid arguments, when Step runs, then errors.As identifies the first input.
 func TestStepInputs(t *testing.T) {
 	tab := testTableau[float64]("bs23")
-	for _, c := range []struct {
-		time, h             float64
-		y, k, out, estimate []float64
-		name                string
-	}{
-		{math.NaN(), math.NaN(), nil, nil, nil, nil, "t"},
-		{0, math.NaN(), nil, nil, nil, nil, "h"},
-		{0, 0.5, nil, nil, nil, nil, "y"},
-		{0, 0.5, []float64{1}, make([]float64, 3), nil, nil, "k"},
-		{0, 0.5, []float64{1}, make([]float64, 4), nil, nil, "y_new"},
-		{0, 0.5, []float64{1}, make([]float64, 4), []float64{0}, nil, "err"},
-	} {
-		e := Step(&tab, optionDecay[float64], c.time, c.h, c.y, c.k, c.out, c.estimate)
-		part3Check(t, replayError("InvalidInput:"+c.name, e), c.name, e)
+	for i, name := range []string{"t", "h", "y", "k", "y_new", "err"} {
+		v := make([]float64, 9)
+		v[0], v[1] = math.NaN(), math.NaN()
+		clear(v[:i])
+		y, k, out, estimate := v[2:2], v[3:3], v[7:7], v[8:8]
+		if i > 2 {
+			y = v[2:3]
+		}
+		if i > 3 {
+			k = v[3:7]
+		}
+		if i > 4 {
+			out = v[7:8]
+		}
+		e := Step(&tab, func(_ float64, _, _ []float64) { t.Fatal("unexpected RHS") }, v[0], v[1], y, k, out, estimate)
+		part3Check(t, replayError("InvalidInput:"+name, e), name, e)
 	}
 }
