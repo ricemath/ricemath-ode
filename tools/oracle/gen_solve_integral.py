@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse
 import platform
 import sys
-from itertools import product
+from itertools import groupby, product
 from pathlib import Path
 
 import mpmath as mp
@@ -66,7 +66,12 @@ def rows(dtype: type) -> list[str]:
                                        *map(float, tol), *vectors, steps])))
     for variant in ("t0", "t1", "empty", "nonfinite", "integral", "rtol", "work", "steps"):
         output.append(f"solve_integral\tbs23\tdecay\t{variant}\t1\t1e-6\t1e-8\t0\t1\t0\t0")
-    return output
+    grouped = []
+    for _, group in groupby(output, key=lambda row: row.split("\t")[:3]):
+        columns = list(zip(*(row.split("\t") for row in group), strict=True))
+        grouped.append("\t".join(c[0] if i < 3 else ";".join(c)
+                                 for i, c in enumerate(columns)))
+    return grouped
 
 
 def main() -> None:
@@ -82,7 +87,7 @@ def main() -> None:
     header = (f"# gen_solve_integral.py v1; date {args.date}; Python {platform.python_version()}; "
               f"mpmath {mp.__version__}; numpy {np.__version__}; scipy {scipy.__version__}; dps 70\n"
               "# Bound: k*(atol+rtol*abs(o)); k=max(1,4*mirror_error/unit); scale=1.\n"
-              "# O: exact integrals; X: augmented scipy DOP853; steps within max(3,steps/5).\n"
+              "# Fields after problem are semicolon-separated runs; comma-separated components. O: exact integrals; X: augmented scipy DOP853; steps within max(3,steps/5).\n"
               "function\tmethod\tproblem\tvariant\tt1\trtol\tatol\to\tk\tx\tsteps\n")
     root = Path(__file__).resolve().parents[2] / "tests" / "data"
     for dtype, suffix in ((np.float64, ""), (np.float32, "_f32")):
