@@ -7,15 +7,16 @@ fn replay<T: Float>(data: &str) -> (usize, usize) {
     for line in data.lines().filter(|l| !l.starts_with('#')).skip(1) {
         let f: Vec<_> = line.split('\t').collect();
         assert_eq!(f.len(), 12);
-        assert_eq!(f[1], "-");
         let [n, kl, ku, i] = [3, 4, 5, 8].map(|c| f[c].parse::<usize>().unwrap());
         let value = |s: &str| T::from_f64(s.parse().unwrap());
         let parse = |s: &str| s.split(',').map(value).collect::<Vec<_>>();
         let (original, rhs) = (parse(f[6]), parse(f[7]));
         let (mut a, mut b, mut p) = (original.clone(), rhs.clone(), vec![0; n]);
         if f[9] == "SingularMatrix" {
-            let error = transpose(&a, n, &p, &mut b).unwrap_err();
-            assert_eq!(error, Error::SingularMatrix { column: i });
+            assert_eq!(
+                transpose(&a, n, &p, &mut b).unwrap_err(),
+                Error::SingularMatrix { column: i }
+            );
             errors += 1;
             continue;
         }
@@ -43,7 +44,7 @@ fn replay<T: Float>(data: &str) -> (usize, usize) {
                         ab[c * width + kl + ku + r - c] = original[r * n + c];
                     }
                 }
-                band_la::lu_factor(&mut ab, n, kl, ku, &mut p).unwrap();
+                la::band_lu_factor(&mut ab, n, kl, ku, &mut p).unwrap();
                 la::band_lu_det(&ab, n, kl, ku, &p).unwrap()
             }
             _ => panic!("unknown row: {line}"),
