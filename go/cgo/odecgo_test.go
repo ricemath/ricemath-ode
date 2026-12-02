@@ -42,8 +42,7 @@ func list[T ode.Float](s string) []T {
 }
 
 func optionProblem[T ode.Float](name string) []T {
-	y := map[string][]T{"decay": {1}, "gaussian": {1}, "oscillator": {1, 0}, "logistic": {T(0.1)}, "kepler": {0.5, 0, 0, T(math.Sqrt(3))}, "stiff_linear": {2, 0}, "prothero_robinson": {0}}[name]
-	return y
+	return map[string][]T{"decay": {1}, "gaussian": {1}, "oscillator": {1, 0}, "logistic": {T(0.1)}, "kepler": {0.5, 0, 0, T(math.Sqrt(3))}, "stiff_linear": {2, 0}, "prothero_robinson": {0}}[name]
 }
 
 func optionRHS[T ode.Float](name string, time T, y, dy []T) {
@@ -184,19 +183,17 @@ func stiff[T ode.Float](c row, t0, t1 T, y []T, o *ode.Options[T], f func(T, []T
 		h, e := start(f, t0, t1, y, f0, uint32(q), o, make([]T, size))
 		return []T{h}, e
 	}
-	{
-		nw, np := ode.Rosenbrock23WorkLen(n)-map[string]int{"short_work": 1}[c["variant"]], n-map[string]int{"short_pivots": 1}[c["variant"]]
-		w, p := make([]T, nw), make([]int, np)
-		if fName == "rosenbrock23_step" {
-			out := make([]T, 2*n)
-			e := rs(f, jac, t0, t1-t0, y, out, w, p)
-			out = out[n*map[string]int{"err": 1}[c["variant"]]:]
-			return out, e
-		}
-		o.MaxSteps = uint32(c.count("extra", 100000))
-		_, e := rosen(f, jac, t0, t1, y, o, w, p)
-		return y, e
+	nw, np := ode.Rosenbrock23WorkLen(n)-map[string]int{"short_work": 1}[c["variant"]], n-map[string]int{"short_pivots": 1}[c["variant"]]
+	w, p := make([]T, nw), make([]int, np)
+	if fName == "rosenbrock23_step" {
+		out := make([]T, 2*n)
+		e := rs(f, jac, t0, t1-t0, y, out, w, p)
+		out = out[n*map[string]int{"err": 1}[c["variant"]]:]
+		return out, e
 	}
+	o.MaxSteps = uint32(c.count("extra", 100000))
+	_, e := rosen(f, jac, t0, t1, y, o, w, p)
+	return y, e
 }
 
 func sameError(a, b error) bool {
@@ -243,10 +240,11 @@ func TestConcurrent(t *testing.T) {
 				n := i + 1
 				check(t, Rosenbrock23WorkLen(n) == ode.Rosenbrock23WorkLen(n), n)
 				o := DefaultOptions[float64]()
-				o.Rtol = -float64(n)
+				fields := []*float64{&o.Rtol, &o.Atol, &o.FirstStep, &o.MaxStep}
+				*fields[i%4] = -float64(n)
 				e := ValidateOptions(&o)
 				var bad *ode.InvalidInputError
-				if !errors.As(e, &bad) || bad.Name != "rtol" {
+				if !errors.As(e, &bad) || bad.Name != []string{"rtol", "atol", "first_step", "max_step"}[i%4] {
 					t.Error(e)
 				}
 				x := float64(n)
@@ -288,20 +286,21 @@ func BenchmarkRosenbrock23WorkLenGo(b *testing.B)  { benchLen(b, ode.Rosenbrock2
 func BenchmarkRosenbrock23WorkLenCgo(b *testing.B) { benchLen(b, Rosenbrock23WorkLen) }
 func benchLen(b *testing.B, f func(int) int) {
 	n := len(optionProblem[float64](firstRow(b, "rosenbrock23")["problem"]))
+	bench(b, func() { f(n) })
+}
+func bench(b *testing.B, f func()) {
 	b.ResetTimer()
 	for b.Loop() {
-		f(n)
+		f()
 	}
 }
+
 func BenchmarkErrorNormGo(b *testing.B)  { benchNorm(b, ode.ErrorNorm[float64]) }
 func BenchmarkErrorNormCgo(b *testing.B) { benchNorm(b, ErrorNorm[float64]) }
 func benchNorm(b *testing.B, f func([]float64, []float64, []float64, float64, float64) float64) {
 	c := firstRow(b, "error_norm")
 	v, a, r := list[float64](c["extra"]), c.num("atol"), c.num("rtol")
-	b.ResetTimer()
-	for b.Loop() {
-		f(v[:2], v[2:4], v[4:], a, r)
-	}
+	bench(b, func() { f(v[:2], v[2:4], v[4:], a, r) })
 }
 
 func check(t testing.TB, ok bool, details ...any) {

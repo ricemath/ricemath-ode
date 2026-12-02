@@ -100,7 +100,7 @@ func call[T ode.Float](op int, tab *ode.Tableau[T], cb *callbacks[T], t, end T, 
 		h = cgo.NewHandle(cb)
 		defer func() {
 			h.Delete()
-			if cb.panicked {
+			if cb.panicValue != nil {
 				panic(cb.panicValue)
 			}
 		}()

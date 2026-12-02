@@ -20,7 +20,6 @@ type callbacks[T ode.Float] struct {
 	jac        func(T, []T, []T, []T)
 	event      func(T, []T) T
 	observe    func(*ode.Accepted[T]) bool
-	panicked   bool
 	panicValue any
 }
 
@@ -37,11 +36,10 @@ func context(h C.uintptr_t) callback { return cgo.Handle(h).Value().(callback) }
 func (cb *callbacks[T]) protect(f func()) {
 	defer func() {
 		if v := recover(); v != nil {
-			cb.panicked = true
 			cb.panicValue = v
 		}
 	}()
-	if !cb.panicked {
+	if cb.panicValue == nil {
 		f()
 	}
 }
@@ -49,7 +47,7 @@ func (cb *callbacks[T]) protect(f func()) {
 func (cb *callbacks[T]) rhsCall(t float64, y, dy unsafe.Pointer, n C.size_t) {
 	d := borrowed[T](dy, n)
 	cb.protect(func() { cb.rhs(T(t), borrowed[T](y, n), d) })
-	if cb.panicked {
+	if cb.panicValue != nil {
 		for i := range d {
 			d[i] = T(math.NaN())
 		}
@@ -59,7 +57,7 @@ func (cb *callbacks[T]) rhsCall(t float64, y, dy unsafe.Pointer, n C.size_t) {
 func (cb *callbacks[T]) jacCall(t float64, y, a, b unsafe.Pointer, n C.size_t) {
 	ja, jt := borrowed[T](a, n*n), borrowed[T](b, n)
 	cb.protect(func() { cb.jac(T(t), borrowed[T](y, n), ja, jt) })
-	if cb.panicked {
+	if cb.panicValue != nil {
 		for i := range ja {
 			ja[i] = T(math.NaN())
 		}
@@ -81,7 +79,7 @@ func (cb *callbacks[T]) observeCall(t0, t1 float64, y0, y1, f0, f1 unsafe.Pointe
 		a := ode.Accepted[T]{T0: T(t0), T1: T(t1), Y0: borrowed[T](y0, n), Y1: borrowed[T](y1, n), F0: borrowed[T](f0, n), F1: borrowed[T](f1, n)}
 		stop = cb.observe(&a)
 	})
-	if stop || cb.panicked {
+	if stop || cb.panicValue != nil {
 		return 1
 	}
 	return 0
