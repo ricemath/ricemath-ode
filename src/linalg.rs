@@ -501,8 +501,7 @@ pub fn lu_solve_transpose<T: Float>(
 /// # Usage
 /// Pass factors from a successful band factorization with the same bandwidths; trailing entries are ignored.
 /// # Errors
-/// Returns [`Error::InvalidInput`] for zero `n`, short or overflowing band storage,
-/// short pivots, or pivots outside their column band, in that order.
+/// Returns [`Error::InvalidInput`] for zero `n`, short or overflowing storage, short pivots, or pivots outside their band, in that order.
 /// # Examples
 /// ```
 /// assert_eq!(ricemath_ode::linalg::band_lu_det(&[2.0_f64], 1, 0, 0, &[0]).unwrap(), 2.0);

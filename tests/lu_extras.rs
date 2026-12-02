@@ -13,10 +13,8 @@ fn replay<T: Float>(data: &str) -> (usize, usize) {
         let (original, rhs) = (parse(f[6]), parse(f[7]));
         let (mut a, mut b, mut p) = (original.clone(), rhs.clone(), vec![0; n]);
         if f[9] == "SingularMatrix" {
-            assert_eq!(
-                transpose(&a, n, &p, &mut b).unwrap_err(),
-                Error::SingularMatrix { column: i }
-            );
+            let error = transpose(&a, n, &p, &mut b).unwrap_err();
+            assert_eq!(error, Error::SingularMatrix { column: i });
             errors += 1;
             continue;
         }
