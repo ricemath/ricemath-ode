@@ -100,7 +100,11 @@ pub fn fd_jacobian<T: Float, F: FnMut(T, &[T], &mut [T])>(
 }
 
 /// A step using the given starting derivative, preserving its endpoint derivative in work.
-fn advance<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T], &mut [T])>(
+fn advance<
+    T: Float,
+    F: FnMut(T, &[T], &mut [T]),
+    J: FnMut(&mut F, T, &[T], &[T], &mut [T], &mut [T]) -> Result<(), Error<T>>,
+>(
     f: &mut F,
     jac: &mut J,
     time: (T, T),
@@ -123,19 +127,19 @@ fn advance<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T], &m
     let (err, _) = rest.split_at_mut(n);
     let hd = h * (T::ONE / (T::TWO + T::TWO.sqrt()));
     let e32 = T::from_f64(6.0) + T::TWO.sqrt();
-    jac(t, y, w, jt);
-    for (i, row) in w.chunks_exact_mut(n).enumerate() {
-        for (j, v) in row.iter_mut().enumerate() {
-            *v = (if i == j { T::ONE } else { T::ZERO }) - hd * *v;
-        }
-    }
-    lu_factor(w, n, pivots)?;
     let f0 = if let Some(given) = f0 {
         given
     } else {
         f(t, y, start);
         start
     };
+    jac(f, t, y, f0, w, jt)?;
+    for (i, row) in w.chunks_exact_mut(n).enumerate() {
+        for (j, v) in row.iter_mut().enumerate() {
+            *v = (if i == j { T::ONE } else { T::ZERO }) - hd * *v;
+        }
+    }
+    lu_factor(w, n, pivots)?;
     for ((v, a), b) in k1.iter_mut().zip(f0).zip(jt.iter()) {
         *v = *a + hd * *b;
     }
@@ -227,7 +231,11 @@ pub fn rosenbrock23_step<
     check_len("out", out, n.saturating_mul(2))?;
     check_len("work", work, rosenbrock23_work_len(n))?;
     check_len("pivots", pivots, n)?;
-    advance(f, jac, (t, h), y, None, out, work, pivots)
+    let mut wrap = |_: &mut F, t: T, y: &[T], _: &[T], w: &mut [T], jt: &mut [T]| {
+        jac(t, y, w, jt);
+        Ok(())
+    };
+    advance(f, &mut wrap, (t, h), y, None, out, work, pivots)
 }
 
 /// Step control with exponent `-1/3`, limiting growth after a rejected step.
@@ -291,7 +299,7 @@ pub fn rosenbrock23<
     F: FnMut(T, &[T], &mut [T]),
     J: FnMut(T, &[T], &mut [T], &mut [T]),
 >(
-    mut f: F,
+    f: F,
     mut jac: J,
     t0: T,
     t1: T,
@@ -300,6 +308,29 @@ pub fn rosenbrock23<
     work: &mut [T],
     pivots: &mut [usize],
 ) -> Result<Stats, Error<T>> {
+    let mut wrap = |_: &mut F, t: T, y: &[T], _: &[T], w: &mut [T], jt: &mut [T]| {
+        jac(t, y, w, jt);
+        Ok(())
+    };
+    drive(f, &mut wrap, (t0, t1), y, options, (work, pivots), 0)
+}
+
+/// Shared adaptive loop; `jac_calls` is the count of `f` calls inside each Jacobian.
+fn drive<
+    T: Float,
+    F: FnMut(T, &[T], &mut [T]),
+    J: FnMut(&mut F, T, &[T], &[T], &mut [T], &mut [T]) -> Result<(), Error<T>>,
+>(
+    mut f: F,
+    jac: &mut J,
+    span: (T, T),
+    y: &mut [T],
+    options: &Options<T>,
+    scratch: (&mut [T], &mut [usize]),
+    jac_calls: u32,
+) -> Result<Stats, Error<T>> {
+    let (t0, t1) = span;
+    let (work, pivots) = scratch;
     check_finite("t0", t0)?;
     check_finite("t1", t1)?;
     check_state(y)?;
@@ -343,10 +374,12 @@ pub fn rosenbrock23<
             t - h
         };
         let hs = tn - t;
-        advance(&mut f, &mut jac, (t, hs), y, Some(f0), out, work, pivots)?;
+        advance(&mut f, jac, (t, hs), y, Some(f0), out, work, pivots)?;
         stats.steps += 1;
         stats.jacobians += 1;
-        stats.evaluations = stats.evaluations.saturating_add(2);
+        stats.evaluations = stats
+            .evaluations
+            .saturating_add(jac_calls.saturating_add(2));
         let (yn, err) = out.split_at(n);
         let en = error_norm(err, y, yn, options.atol, options.rtol);
         let accepted = en <= T::ONE && yn.iter().all(|v| v.is_finite());
@@ -368,4 +401,87 @@ pub fn rosenbrock23<
         }
         rejected_last = !accepted;
     }
+}
+
+/// Work length `rosenbrock23_work_len(n) + 3 n`, saturating on overflow; no errors.
+///
+/// # Usage
+/// Allocate this many values for [`rosenbrock23_fd`] with state dimension `n`.
+///
+/// # Errors
+/// None.
+///
+/// # Examples
+/// ```
+/// use ricemath_ode::rosenbrock23::rosenbrock23_fd_work_len;
+/// assert_eq!(rosenbrock23_fd_work_len(2), 28);
+/// ```
+///
+/// # See also
+/// [`rosenbrock23_fd`], [`rosenbrock23_work_len`].
+#[must_use]
+pub const fn rosenbrock23_fd_work_len(n: usize) -> usize {
+    rosenbrock23_work_len(n).saturating_add(n.saturating_mul(3))
+}
+
+/// Integrates with Rosenbrock 2(3) and a finite-difference Jacobian, so it needs only `f`.
+///
+/// Steps, step size rule and errors are those of [`rosenbrock23`]. Each attempt builds the
+/// Jacobian with [`fd_jacobian`] at `(t, y)` with `f0 = f(t, y)`; `Stats.evaluations` counts
+/// those `n + 1` calls of `f` for each attempt. Work needs [`rosenbrock23_fd_work_len`] values.
+///
+/// # Usage
+///
+/// Use it for stiff problems when you cannot write the Jacobian. The Jacobian is a forward
+/// difference, so it has about `sqrt(EPSILON)` relative error. `t0`, `t1` are times;
+/// `work` needs [`rosenbrock23_fd_work_len`] values and `pivots` needs `y.len()`.
+///
+/// # Errors
+/// Checks finite `t0`, `t1`, nonempty finite `y`, options, work and pivots in order. Then the
+/// errors are those of [`rosenbrock23`]: [`Error::NonFiniteValue`], [`Error::SingularMatrix`],
+/// [`Error::TooManySteps`] and [`Error::StepSizeTooSmall`].
+///
+/// # Examples
+/// ```
+/// use ricemath_ode::{Options, rosenbrock23::rosenbrock23_fd};
+/// let mut y = [1.0_f64];
+/// rosenbrock23_fd(|_, y, dy| dy[0] = -y[0], 0.0, 1.0, &mut y, &Options::default(),
+///     &mut [0.0; 13], &mut [0]).unwrap();
+/// assert!((y[0] - libm::exp(-1.0)).abs() < 0.01);
+/// ```
+///
+/// # See also
+///
+/// - [`rosenbrock23`]: the driver with a caller Jacobian
+/// - [`fd_jacobian`]: the Jacobian it uses
+/// - [`rosenbrock23_fd_work_len`]: size of `work`
+pub fn rosenbrock23_fd<T: Float, F: FnMut(T, &[T], &mut [T])>(
+    f: F,
+    t0: T,
+    t1: T,
+    y: &mut [T],
+    options: &Options<T>,
+    work: &mut [T],
+    pivots: &mut [usize],
+) -> Result<Stats, Error<T>> {
+    check_finite("t0", t0)?;
+    check_finite("t1", t1)?;
+    check_state(y)?;
+    options.validate()?;
+    let n = y.len();
+    check_len("work", work, rosenbrock23_fd_work_len(n))?;
+    check_len("pivots", pivots, n)?;
+    let (scratch, base) = work.split_at_mut(n.saturating_mul(3));
+    let mut jac = |f: &mut F, t: T, y: &[T], f0: &[T], w: &mut [T], jt: &mut [T]| {
+        fd_jacobian(f, t, y, f0, w, jt, scratch)
+    };
+    drive(
+        f,
+        &mut jac,
+        (t0, t1),
+        y,
+        options,
+        (base, pivots),
+        u32::try_from(n).map_or(u32::MAX, |v| v.saturating_add(1)),
+    )
 }
