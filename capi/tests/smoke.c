@@ -93,6 +93,36 @@ static void suite##SFX(void) \
 SUITE(double, , "f64", 1e-7, 40, 32, 32, 12, 56, 16)
 SUITE(float, _f32, "f32", 1e-3, 20, 16, 28, 8, 48, 8)
 
+static void error_details(void)
+{
+    rm_ode_error_detail detail;
+    const unsigned char *bytes = (const unsigned char *)&detail;
+    rm_ode_options options;
+    double a[4] = {1, 2, 2, 4};
+    size_t pivots[2];
+    size_t i;
+    CHECK("detail", sizeof(rm_ode_error_detail) == 208);
+    CHECK("detail", offsetof(rm_ode_error_detail, code) == 0);
+    CHECK("detail", offsetof(rm_ode_error_detail, set) == 4);
+    CHECK("detail", offsetof(rm_ode_error_detail, expected) == 8);
+    CHECK("detail", offsetof(rm_ode_error_detail, found) == 16);
+    CHECK("detail", offsetof(rm_ode_error_detail, index) == 24);
+    CHECK("detail", offsetof(rm_ode_error_detail, expected_value) == 32);
+    CHECK("detail", offsetof(rm_ode_error_detail, found_value) == 40);
+    CHECK("detail", offsetof(rm_ode_error_detail, field) == 48);
+    CHECK("detail", offsetof(rm_ode_error_detail, reason) == 80);
+    CHECK("detail", rm_ode_default_options(&options, NULL) == 0);
+    options.rtol = -1;
+    CHECK("detail", rm_ode_validate_options(&options, &detail) == 257);
+    CHECK("detail", detail.code == 257 && detail.set == 0);
+    CHECK("detail", strcmp(detail.field, "rtol") == 0);
+    CHECK("detail", strcmp(detail.reason, "must be finite and at least 0") == 0);
+    CHECK("detail", rm_ode_lu_factor(a, 4, 2, pivots, 2, &detail) == 5);
+    CHECK("detail", detail.code == 5 && detail.index == 1 && detail.set == RM_ODE_DETAIL_INDEX);
+    CHECK("detail", rm_ode_default_options(&options, &detail) == 0);
+    for (i = 0; i < sizeof(detail); i++) { CHECK("detail zero", bytes[i] == 0); }
+}
+
 int main(void)
 {
     size_t len = 0;
@@ -103,6 +133,7 @@ int main(void)
     double w[64];
     int code;
     int i;
+    error_details();
     suite();
     suite_f32();
     CHECK("misc", rm_ode_method_stages(1, &stages, NULL) == 0 && stages == 7);
