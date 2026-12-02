@@ -1,8 +1,7 @@
 package ode
 
 // Options controls RMS(err_i/(Atol+Rtol*max(abs(y0_i),abs(y1_i)))).
-// Validate reports the first invalid field as an InvalidInputError.
-// Construct with explicit tolerances and limits; the zero value is invalid.
+// Validate returns InvalidInputError; set tolerances and limits explicitly.
 type Options[T Float] struct {
 	// Rtol is a dimensionless relative tolerance, finite and nonnegative.
 	Rtol T
@@ -17,9 +16,8 @@ type Options[T Float] struct {
 }
 
 // Validate checks Rtol, Atol, their sum, FirstStep, MaxStep, then MaxSteps.
-// It returns an InvalidInputError naming the first invalid field; a zero
-// tolerance sum names atol. Step limits have time units, tolerances state units
-// (Atol) or no units (Rtol); validation performs no normalization.
+// It returns an InvalidInputError naming the first invalid field; a zero sum names atol.
+// Atol has state units, Rtol is dimensionless, and step limits have time units.
 func (o Options[T]) Validate() error {
 	for _, field := range []struct {
 		name  string
