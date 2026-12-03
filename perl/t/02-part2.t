@@ -87,9 +87,12 @@ my %bad  = (
     solve_event  => [ 'dopri5', \&decay, \&decay, 0, 1, [1], { rtol => -1 }, zeros(10) ],
     solve_fixed  => [ 'rk4', \&decay, 0, 1, 10, [1], [] ],
 );
+my %field;
+@field{ sort keys %bad } = qw(atol rtol y_out rtol work k);
 for my $name ( sort keys %bad ) {
     my $error = dies( sub { invoke_perl( $name, @{ $bad{$name} } ) } );
     isa_ok( $error, ["${base}::InvalidInput"] );
+    is( $error->field, $field{$name}, "$name C detail field" );
 }
 isa_ok( dies( sub { invoke_perl( 'hermite', undef, 0.5, [0] ) } ),
     ["${base}::NullPointer"], 'hermite null step' );
