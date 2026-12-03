@@ -7,15 +7,8 @@ use ricemath_ode_capi::{Fault as CoreFault, fault_of};
 use ricemath_ode_wasm::{FUNCTION_NAMES, Fault, call};
 use std::io::Write;
 use std::process::ExitCode;
-const PROBLEMS: [&str; 7] = [
-    "decay",
-    "oscillator",
-    "logistic",
-    "gaussian",
-    "kepler",
-    "stiff_linear",
-    "prothero_robinson",
-];
+#[rustfmt::skip]
+const PROBLEMS: [&str; 7] = ["decay", "oscillator", "logistic", "gaussian", "kepler", "stiff_linear", "prothero_robinson"];
 const METHODS: [&str; 5] = ["bs23", "dopri5", "rkf45", "cash_karp", "rk4"];
 /// A call: function number, arguments, result.
 type Line = (u32, Vec<f64>, Got);
@@ -40,17 +33,11 @@ fn hex(v: &[f64]) -> String {
     if v.is_empty() {
         return "-".to_string();
     }
-    v.iter()
-        .map(|x| format!("{:016x}", x.to_bits()))
-        .collect::<Vec<_>>()
-        .join(",")
+    v.iter().map(|x| format!("{:016x}", x.to_bits())).collect::<Vec<_>>().join(",")
 }
+#[rustfmt::skip]
 fn got_ok(out: Vec<f64>) -> Got {
-    Got {
-        out,
-        code: 0,
-        field: String::new(),
-    }
+    Got { out, code: 0, field: String::new() }
 }
 #[rustfmt::skip]
 fn got_err(c: &CoreFault) -> Got {
@@ -101,29 +88,15 @@ fn start<T: Float>(p: usize) -> Vec<T> {
         _ => vec![c(0.0)],
     }
 }
+#[rustfmt::skip]
 macro_rules! with_tableau {
     ($m:expr, |$tb:ident| $body:expr) => {
         match $m {
-            0 => {
-                let $tb = &BS23;
-                $body
-            }
-            1 => {
-                let $tb = &DOPRI5;
-                $body
-            }
-            2 => {
-                let $tb = &RKF45;
-                $body
-            }
-            3 => {
-                let $tb = &CASH_KARP;
-                $body
-            }
-            _ => {
-                let $tb = &RK4;
-                $body
-            }
+            0 => { let $tb = &BS23; $body }
+            1 => { let $tb = &DOPRI5; $body }
+            2 => { let $tb = &RKF45; $body }
+            3 => { let $tb = &CASH_KARP; $body }
+            _ => { let $tb = &RK4; $body }
         }
     };
 }
@@ -165,41 +138,29 @@ impl<'a, T: Float> Ctx<'a, T> {
         self.extra.split(',').map(|x| T::from_f64(num(x))).collect()
     }
 }
+#[rustfmt::skip]
 fn stats(s: &Stats) -> Vec<f64> {
-    [s.steps, s.accepted, s.rejected, s.evaluations, s.jacobians]
-        .map(f64::from)
-        .to_vec()
+    [s.steps, s.accepted, s.rejected, s.evaluations, s.jacobians].map(f64::from).to_vec()
 }
+#[rustfmt::skip]
 fn one<T: Float>(function: u32, args: Vec<f64>) -> Result<Vec<Line>, String> {
-    Ok(vec![(
-        function,
-        args.clone(),
-        via_call::<T>(function, &args)?,
-    )])
+    Ok(vec![(function, args.clone(), via_call::<T>(function, &args)?)])
 }
+#[rustfmt::skip]
 fn norm_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
     let v = c.list();
     if v.len() != 6 {
         return Ok(Vec::new());
     }
-    one::<T>(
-        0,
-        [vec![c.o.atol.to_f64(), c.o.rtol.to_f64(), 2.0], wide(&v)].concat(),
-    )
+    one::<T>(0, [vec![c.o.atol.to_f64(), c.o.rtol.to_f64(), 2.0], wide(&v)].concat())
 }
+#[rustfmt::skip]
 fn hermite_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
     let v = c.list();
     let Some((t, rest)) = v.split_last().filter(|_| v.len() == 5) else {
         return Ok(Vec::new());
     };
-    one::<T>(
-        2,
-        [
-            vec![t.to_f64(), c.t0.to_f64(), c.t1.to_f64(), 1.0],
-            wide(rest),
-        ]
-        .concat(),
-    )
+    one::<T>(2, [vec![t.to_f64(), c.t0.to_f64(), c.t1.to_f64(), 1.0], wide(rest)].concat())
 }
 #[rustfmt::skip]
 fn initial_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
