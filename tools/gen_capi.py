@@ -21,13 +21,15 @@ GROUPS = [
     ("options", ("default_options", "validate_options")),
     ("work lengths", ("method_stages", "work_len", "rosenbrock23_work_len")),
     ("error norm and Hermite", ("error_norm", "hermite")),
-    ("LU", ("lu_factor", "lu_solve")),
+    ("LU", ("lu_factor", "lu_solve", "band_len", "band_lu_factor", "band_lu_solve",
+            "lu_det", "lu_solve_transpose", "band_lu_det", "matrix_norm1", "lu_rcond1")),
     ("step and start step", ("step", "initial_step")),
     ("adaptive solves", ("solve", "solve_with")),
     ("fixed step", ("solve_fixed", "solve_fixed_richardson", "richardson_work_len")),
     ("dense output and events",
      ("solve_dense", "solve_event", "solve_integral", "solve_event_dir")),
-    ("Rosenbrock", ("rosenbrock23_step", "rosenbrock23")),
+    ("Rosenbrock", ("rosenbrock23_step", "rosenbrock23", "fd_jacobian",
+                    "rosenbrock23_fd_work_len", "rosenbrock23_fd")),
     ("fixed functions", ("error_kind", "error_kind_name", "version")),
 ]
 INTRO = """\

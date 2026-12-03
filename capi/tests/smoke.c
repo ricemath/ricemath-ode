@@ -87,6 +87,19 @@ static void suite##SFX(void) \
     CHECK(TAG, rm_ode_rosenbrock23_step##SFX(stiff##SFX, jac##SFX, NULL, 0, (real##SFX)0.01, y, 1, out, 2, w, 64, piv, 2, NULL) == 0); \
     CHECK(TAG, rm_ode_lu_factor##SFX(a, 4, 2, piv, 2, NULL) == 0 && rm_ode_lu_solve##SFX(a, 4, 2, piv, 2, b, 2, NULL) == 0); \
     CHECK(TAG, NEAR(b[0], 1, TOL) && NEAR(b[1], 1, TOL)); \
+    { size_t len; real##SFX v[1] = {2}; real##SFX b1[1] = {4}; real##SFX f0[1] = {-1}; \
+      CHECK(TAG, rm_ode_band_len##SFX(1, 0, 0, &len, NULL) == 0); \
+      CHECK(TAG, rm_ode_rosenbrock23_fd_work_len##SFX(1, &len, NULL) == 0); \
+      CHECK(TAG, rm_ode_band_lu_factor##SFX(v, 1, 1, 0, 0, piv, 1, NULL) == 0); \
+      CHECK(TAG, rm_ode_band_lu_solve##SFX(v, 1, 1, 0, 0, piv, 1, b1, 1, NULL) == 0); \
+      CHECK(TAG, rm_ode_band_lu_det##SFX(v, 1, 1, 0, 0, piv, 1, &h, NULL) == 0); \
+      CHECK(TAG, rm_ode_lu_det##SFX(v, 1, 1, piv, 1, &h, NULL) == 0); \
+      CHECK(TAG, rm_ode_lu_solve_transpose##SFX(v, 1, 1, piv, 1, b1, 1, NULL) == 0); \
+      CHECK(TAG, rm_ode_matrix_norm1##SFX(v, 1, 1, &h, NULL) == 0); \
+      CHECK(TAG, rm_ode_lu_rcond1##SFX(v, 1, 1, piv, 1, 2, w, 64, &h, NULL) == 0); \
+      y[0] = 1; \
+      CHECK(TAG, rm_ode_fd_jacobian##SFX(decay##SFX, NULL, 0, y, 1, f0, 1, out, 1, out + 1, 1, w, 64, NULL) == 0); \
+      CHECK(TAG, rm_ode_rosenbrock23_fd##SFX(decay##SFX, NULL, 0, 1, y, 1, &o, w, 64, piv, 1, &st, NULL) == 0); } \
     y[0] = 1; w[0] = -1; \
     CHECK(TAG, rm_ode_step##SFX(1, decay##SFX, NULL, 0, (real##SFX)0.1, y, 1, w, 16, out, out + 1, NULL) == 0); \
     CHECK(TAG, rm_ode_initial_step##SFX(decay##SFX, NULL, 0, 1, y, w, 1, 5, &o, w + 16, 8, &h, NULL) == 0 && h > 0); \
@@ -144,6 +157,7 @@ int main(void)
     error_details();
     suite();
     suite_f32();
+    CHECK("misc", rm_ode_rosenbrock23_work_len_f32(2, &len, NULL) == 0 && len == 22);
     CHECK("misc", rm_ode_method_stages(1, &stages, NULL) == 0 && stages == 7);
     CHECK("misc", rm_ode_work_len(4, 3, &len, NULL) == 0 && rm_ode_rosenbrock23_work_len(2, &len, NULL) == 0 && len == 22);
     (void)rm_ode_default_options(&o, NULL);
