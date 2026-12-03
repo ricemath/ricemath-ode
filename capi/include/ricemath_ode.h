@@ -114,6 +114,38 @@ int32_t rm_ode_richardson_work_len(size_t stages, size_t n, size_t *out, rm_ode_
 int32_t rm_ode_error_kind(int32_t code);
 const char *rm_ode_error_kind_name(int32_t code);
 const char *rm_ode_version(void);
+/* LU */
+int32_t rm_ode_band_len(size_t n, size_t kl, size_t ku, size_t *out, rm_ode_error_detail *detail);
+/* Rosenbrock */
+int32_t rm_ode_rosenbrock23_fd_work_len(size_t n, size_t *out, rm_ode_error_detail *detail);
+/* LU */
+int32_t rm_ode_band_lu_factor(double *ab, size_t ab_len, size_t n, size_t kl, size_t ku, size_t *pivots, size_t pivots_len, rm_ode_error_detail *detail);
+int32_t rm_ode_band_lu_solve(const double *ab, size_t ab_len, size_t n, size_t kl, size_t ku, const size_t *pivots, size_t pivots_len, double *b, size_t b_len, rm_ode_error_detail *detail);
+int32_t rm_ode_lu_det(const double *a, size_t a_len, size_t n, const size_t *pivots, size_t pivots_len, double *out, rm_ode_error_detail *detail);
+int32_t rm_ode_lu_solve_transpose(const double *a, size_t a_len, size_t n, const size_t *pivots, size_t pivots_len, double *b, size_t b_len, rm_ode_error_detail *detail);
+int32_t rm_ode_band_lu_det(const double *ab, size_t ab_len, size_t n, size_t kl, size_t ku, const size_t *pivots, size_t pivots_len, double *out, rm_ode_error_detail *detail);
+int32_t rm_ode_matrix_norm1(const double *a, size_t a_len, size_t n, double *out, rm_ode_error_detail *detail);
+int32_t rm_ode_lu_rcond1(const double *a, size_t a_len, size_t n, const size_t *pivots, size_t pivots_len, double anorm, double *work, size_t work_len, double *out, rm_ode_error_detail *detail);
+/* Rosenbrock */
+int32_t rm_ode_fd_jacobian(rm_ode_rhs f, void *ctx, double t, const double *y, size_t n, const double *f0, size_t f0_len, double *jy, size_t jy_len, double *jt, size_t jt_len, double *work, size_t work_len, rm_ode_error_detail *detail);
+int32_t rm_ode_rosenbrock23_fd(rm_ode_rhs f, void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+/* LU */
+int32_t rm_ode_band_len_f32(size_t n, size_t kl, size_t ku, size_t *out, rm_ode_error_detail *detail);
+/* Rosenbrock */
+int32_t rm_ode_rosenbrock23_fd_work_len_f32(size_t n, size_t *out, rm_ode_error_detail *detail);
+/* LU */
+int32_t rm_ode_band_lu_factor_f32(float *ab, size_t ab_len, size_t n, size_t kl, size_t ku, size_t *pivots, size_t pivots_len, rm_ode_error_detail *detail);
+int32_t rm_ode_band_lu_solve_f32(const float *ab, size_t ab_len, size_t n, size_t kl, size_t ku, const size_t *pivots, size_t pivots_len, float *b, size_t b_len, rm_ode_error_detail *detail);
+int32_t rm_ode_lu_det_f32(const float *a, size_t a_len, size_t n, const size_t *pivots, size_t pivots_len, float *out, rm_ode_error_detail *detail);
+int32_t rm_ode_lu_solve_transpose_f32(const float *a, size_t a_len, size_t n, const size_t *pivots, size_t pivots_len, float *b, size_t b_len, rm_ode_error_detail *detail);
+int32_t rm_ode_band_lu_det_f32(const float *ab, size_t ab_len, size_t n, size_t kl, size_t ku, const size_t *pivots, size_t pivots_len, float *out, rm_ode_error_detail *detail);
+int32_t rm_ode_matrix_norm1_f32(const float *a, size_t a_len, size_t n, float *out, rm_ode_error_detail *detail);
+int32_t rm_ode_lu_rcond1_f32(const float *a, size_t a_len, size_t n, const size_t *pivots, size_t pivots_len, float anorm, float *work, size_t work_len, float *out, rm_ode_error_detail *detail);
+/* Rosenbrock */
+int32_t rm_ode_fd_jacobian_f32(rm_ode_rhs_f32 f, void *ctx, float t, const float *y, size_t n, const float *f0, size_t f0_len, float *jy, size_t jy_len, float *jt, size_t jt_len, float *work, size_t work_len, rm_ode_error_detail *detail);
+int32_t rm_ode_rosenbrock23_fd_f32(rm_ode_rhs_f32 f, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+/* work lengths */
+int32_t rm_ode_rosenbrock23_work_len_f32(size_t n, size_t *out, rm_ode_error_detail *detail);
 #ifdef __cplusplus
 }
 #endif
