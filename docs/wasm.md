@@ -112,6 +112,9 @@ for (const p of [m.f64, m.f32]) {
     e => e instanceof OdeError && e.status === 1 && e.code === 'invalid_input' && e.input === 'rtol');
   assert.throws(() => p.call('missing',[]), e => e instanceof OdeError && e.status === 100);
 }
+const marker = Error('callback failure');
+assert.throws(() => m.f64.solveFixed(4, () => { throw marker; },0,1,1,1,[1]), e => e === marker);
+assert.equal(m.f64.workLen(7,2),18);
 const body = readFileSync('wasm/js/ode.d.ts','utf8').split('export interface Functions {')[1].split('\n}')[0];
 assert.deepEqual([...body.matchAll(/^  (\w+)\(/gm)].map(x => x[1]), Object.keys(m.f64));
 console.log('wrapper checks passed');
