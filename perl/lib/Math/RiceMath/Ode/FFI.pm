@@ -187,3 +187,5 @@ sub invoke {
     return result($st);
 }
 1;
+
+=for comment Internal layer; see Math::RiceMath::Ode for the public API.
