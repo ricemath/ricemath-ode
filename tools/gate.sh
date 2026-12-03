@@ -151,5 +151,17 @@ if have_go "cross builds"; then
   done
   (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 fi
+step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build"
+WASM_TARGET=wasm32-unknown-unknown
+if ! have node; then :
+elif [ ! -d "$(rustc --print sysroot)/lib/rustlib/$WASM_TARGET" ]; then echo "SKIPPED: the target $WASM_TARGET is not installed"
+else
+  cargo build --offline --locked $J --release --target "$WASM_TARGET" -p ricemath-ode-wasm
+  mkdir -p target/wasm
+  cp "target/$WASM_TARGET/release/ricemath_ode_wasm.wasm" target/wasm/ode.wasm
+  node wasm/tests/check-types.mjs target/wasm/ode.wasm
+  cargo run --offline --locked $J --quiet -p ricemath-ode-wasm --example fixture_results > target/wasm/fixture_results.tsv
+  node wasm/tests/replay.mjs target/wasm/ode.wasm target/wasm/fixture_results.tsv
+fi
 
 printf '\nGATE GREEN\n'
