@@ -1,3 +1,4 @@
+package Math::RiceMath::Ode::FFI;
 ## no critic (Modules::ProhibitMultiplePackages) -- the C detail record needs a package of its own
 package Math::RiceMath::Ode::FFI::Detail;
 use strict;

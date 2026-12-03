@@ -69,10 +69,8 @@ for my $line ( split /\n/msx, $bits ) {
     for my $fmt ( 'd', 'f' ) {
         for my $v ( 1, 2 ) {
             my @want = map { unpack 'd>', pack 'H*', $_ } split /,/msx, shift @cases;
-            is( pack( "$fmt*", numeric_case( $fmt, $name, $v ) ),
-                pack( "$fmt*", @want ),
-                "$fmt $name input $v Rust bits"
-            );
+            my $got  = pack "$fmt*", numeric_case( $fmt, $name, $v );
+            is( $got, pack( "$fmt*", @want ), "$fmt $name input $v Rust bits" );
         }
     }
 }
@@ -110,7 +108,8 @@ for my $failure ( undef, "boom\n", $obj ) {
         $weak = $rhs;
         weaken($weak);
         my $g = sub { die $failure if ref $failure; return $_[1][0] - 0.5 };
-        my $run = sub { invoke_perl( 'solve_event', 'bs23', $rhs, $g, 0, 1, [1], undef, zeros(10) ) };
+        my $run
+            = sub { invoke_perl( 'solve_event', 'bs23', $rhs, $g, 0, 1, [1], undef, zeros(10) ) };
         is( dies($run), ref $failure ? exact_ref($failure) : $failure, 'callback exception' );
     }
     is( $weak, undef, 'completed call releases callback' );
@@ -122,3 +121,4 @@ close $fh or croak "Cannot close Ode.pm: $!";
 like( $pod, qr/C<\Q@{[ s{_f32\z}{}msxr ]}\E\(/msx, "$_ has POD" )
     for @Math::RiceMath::Ode::EXPORT_OK;
 done_testing();
+1;
