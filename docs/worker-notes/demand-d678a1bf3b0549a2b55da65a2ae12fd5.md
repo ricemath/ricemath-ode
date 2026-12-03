@@ -12,3 +12,4 @@ Gate remains active in Go checks; no failure reported. The dependent continuatio
 Gate stopped because staticcheck cache was read-only; rerunning with XDG_CACHE_HOME under target, without changing gate behavior.
 Full gate retry uses writable tool caches; checking final result before handoff.
 Writable cache resolves staticcheck failure; Go lint reports zero issues. Gate continues through race tests and cross builds.
+Go race tests pass for core and cgo; cross builds still run. No source changes needed after boundary tests.
