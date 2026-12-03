@@ -105,7 +105,7 @@ def test_callback_exception(name: str, suffix: str, which: str) -> None:
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
 @pytest.mark.parametrize("linear", [True, False])
-def test_errors(suffix: str, linear: bool) -> None:
+def test_errors(suffix: str, *, linear: bool) -> None:
     """Given invalid module inputs, when called, then C status and detail survive."""
     name, args, expected = (
         ("lu_factor", ([], 0, []), (769, "n", "must be positive", 2))

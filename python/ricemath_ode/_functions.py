@@ -89,14 +89,6 @@ def callback(fn: Callable, kind: type, failures: list) -> object:
     return kind(invoke)
 
 
-def buffer(values: dict, key: str, kind: type, copies: list) -> None:
-    """Convert Python sequences to live ctypes storage for a call."""
-    original = values[key]
-    if isinstance(original, (list, tuple)):
-        values[key] = (kind._type_ * len(original))(*original)
-        copies.append((key, original, values[key]))
-
-
 def make(name: str, params: str) -> object:
     """Bind a core signature to its ordered C prototype and caller-owned detail."""
     params, writes = params.split("/")
@@ -110,7 +102,7 @@ def make(name: str, params: str) -> object:
         values = signature.bind(*args, **kwargs).arguments
         values.setdefault("n", len(values.get("y", ())))
         values["ctx"], values["detail"] = None, _native.TYPES["rm_ode_error_detail"]()
-        copies, failures = [], []
+        copies, failures = {}, []
         result = None
         for key, kind in fields:
             if key.endswith("_len"):
@@ -120,12 +112,13 @@ def make(name: str, params: str) -> object:
             elif key == "out" and key not in values:
                 result = kind._type_()
                 values[key] = result
-            elif isinstance(getattr(kind, "_type_", None), type):
-                buffer(values, key, kind, copies)
+            elif isinstance(values.get(key), (list, tuple)):
+                copies[key] = values[key]
+                values[key] = (kind._type_ * len(values[key]))(*values[key])
         code = native(*(values[key] for key, _ in fields))
-        for key, original, storage in copies:
+        for key, original in copies.items():
             if key in writes.split() and isinstance(original, list):
-                original[:] = storage[:]
+                original[:] = values[key][:]
         if failures:
             raise failures[0]
         _errors.check(code, values["detail"])

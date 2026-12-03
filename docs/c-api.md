@@ -235,5 +235,5 @@ rk4: code=257 kind=1 name=invalid_input argument=0 field=tableau reason=has no e
 The appended `rm_ode_` exports (each with an `_f32` twin) are `band_len`, `band_lu_factor`,
 `band_lu_solve`, `lu_det`, `lu_solve_transpose`, `band_lu_det`, `matrix_norm1`, `lu_rcond1`,
 `fd_jacobian`, `rosenbrock23_fd_work_len` and `rosenbrock23_fd`. They use the existing
-buffer lengths, RHS callbacks and caller-owned error details. Length helpers write `size_t`
-through `out`; `rm_ode_rosenbrock23_work_len_f32` supplies the single-precision alias.
+buffer lengths, RHS callbacks and caller-owned error details; length helpers write `size_t`
+through `out` (also `rm_ode_rosenbrock23_work_len_f32`).
