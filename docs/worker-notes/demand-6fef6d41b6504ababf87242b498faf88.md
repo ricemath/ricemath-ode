@@ -5,3 +5,4 @@ Run focused checks, negative checks, and the project gate; record counts and tim
 - 2026-12-03T14:15:42Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-6fef6d41b6504ababf87242b498faf88.md.
 Reproduced function 14 BadCall on short_a; adding native-only storage checks and explicit ABI rejection checks.
 Native example now succeeds: 1397 replay calls plus separate malformed-storage records. Full gate started; auditing unsupported tableau coverage before selecting any ABI change.
+Both missing-prerequisite gate branches pass: no Node and no wasm target print SKIPPED and end GATE GREEN. Full gate compiling workspace tests.
