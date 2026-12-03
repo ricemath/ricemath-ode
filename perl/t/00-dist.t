@@ -49,7 +49,7 @@ my ($version) = $cargo =~ /^version\s*=\s*"([^"]+)"/msx;
 ok( defined $version, 'Cargo package version exists' );
 is( $Math::RiceMath::Ode::VERSION, $version, 'Perl version equals Cargo version' );
 is( scalar @Math::RiceMath::Ode::EXPORT_OK,
-    28, 'export list has the 14 functions and their f32 twins' );
+    60, 'export list has the 30 functions and their f32 twins' );
 
 done_testing();
 

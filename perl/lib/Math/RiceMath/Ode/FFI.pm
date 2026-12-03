@@ -10,7 +10,7 @@ my $DETAIL = 'Math::RiceMath::Ode::FFI::Detail';
 my @REAL
     = ( { fmt => 'd', size => 8, type => 'double' }, { fmt => 'f', size => 4, type => 'float' } );
 my %METHOD  = ( bs23 => 0, dopri5 => 1, rkf45 => 2, cash_karp => 3, rk4 => 4 );
-my %WRITTEN = map { $_ => 1 } qw(y k y_new work y_out integral out err);
+my %WRITTEN = map { $_ => 1 } qw(y k y_new work y_out integral out err a ab b jy jt pivots);
 my $PLATYPUS;
 
 sub library_path {
@@ -43,8 +43,9 @@ sub platypus {
     my $ffi = FFI::Platypus->new( api => 2, lib => [ library_path() ] );
     for my $f32 ( q{}, '_f32' ) {
         my $real = $f32 ? 'float' : 'double';
-        $ffi->type( "($real,opaque,opaque,size_t,opaque)->void" => "rm_rhs$f32" );
-        $ffi->type( "($real,opaque,size_t,opaque)->$real"       => "rm_event$f32" );
+        $ffi->type( "($real,opaque,opaque,size_t,opaque)->void"        => "rm_rhs$f32" );
+        $ffi->type( "($real,opaque,size_t,opaque)->$real"              => "rm_event$f32" );
+        $ffi->type( "($real,opaque,opaque,opaque,size_t,opaque)->void" => "rm_jac$f32" );
     }
     $ffi->type( '(opaque,opaque)->int' => 'rm_observe' );
     return $PLATYPUS = $ffi;
@@ -96,6 +97,22 @@ sub closure {
     };
 }
 
+sub jac_closure {
+    my ( $st,  $code ) = @_;
+    my ( $fmt, $size ) = @{ $st->{real} }{qw(fmt size)};
+    return sub {
+        my ( $t, $yp, $jp, $tp, $n ) = @_;
+        my $out
+            = guarded( $st, sub { pack "$fmt*", @{ $code->( $t, read_reals( $st, $yp, $n ) ) } } );
+        $out = pack "$fmt*", ($NAN) x ( $n * $n + $n )
+            if !defined $out || length $out != ( $n * $n + $n ) * $size;
+        my $src = ( FFI::Platypus::Buffer::scalar_to_buffer($out) )[0];
+        FFI::Platypus::Memory::memcpy( $jp, $src,                   $n * $n * $size );
+        FFI::Platypus::Memory::memcpy( $tp, $src + $n * $n * $size, $n * $size );
+        return;
+    };
+}
+
 sub buffer_arg {
     my ( $st, $name, $bytes ) = @_;
     $st->{bufs}{$name} = $bytes . "\0" x 8;
@@ -133,12 +150,19 @@ sub marshal {
     my $v   = $val->{$key};
     return ( 'opaque', undef ) if $name eq 'ctx';
     return ( 'size_t', defined $src ? scalar @{$v} : $v )
-        if $name =~ /\A(?:\w+_len|stages|n)\z/msx;
-    return ( $st->{real}{type}, $v ) if $name =~ /\A(?:t|t0|t1|h|atol|rtol)\z/msx;
+        if $name =~ /\A(?:\w+_len|stages|n|kl|ku)\z/msx;
+    return ( $st->{real}{type}, $v ) if $name =~ /\A(?:t|t0|t1|h|atol|rtol|anorm)\z/msx;
     return ( 'uint32',          $v ) if $name eq 'steps' || $name eq 'q';
     return ( 'int', $v->{direction} // 0 ) if $name eq 'direction';
     return ( 'int', $METHOD{$v} // ( $v =~ /\A[0-4]\z/msx ? $v : croak "unknown tableau $v" ) )
         if $name eq 'method';
+    return buffer_arg( $st, $key, pack 'J*', @{$v} ) if $name eq 'pivots';
+
+    if ( $name eq 'jac' ) {
+        my $cb = platypus()->closure( jac_closure( $st, $v ) );
+        push @{ $st->{keep} }, $cb;
+        return ( 'rm_jac' . ( $st->{f32} ? '_f32' : q{} ), $cb );
+    }
     return options_arg( $st, $key, $v )  if $name eq 'options';
     return accepted_arg( $st, $key, $v ) if $name eq 'step';
 
@@ -173,15 +197,16 @@ sub invoke {
     my $st     = { f32 => $f32, real => $REAL[ $f32 ? 1 : 0 ], bufs => {}, keep => [] };
     my @pairs  = map { [ marshal( $st, $_, \%val ) ] } @{$c};
     my $detail = $DETAIL->new;
-    my $cname  = "rm_ode_$name" . ( $f32 && $name !~ /work_len\z/msx ? '_f32' : q{} );
+    my $cname
+        = "rm_ode_$name" . ( $f32 && $name !~ /\A(?:richardson_)?work_len\z/msx ? '_f32' : q{} );
     my $function
         = $ffi->function( $cname => [ ( map { $_->[0] } @pairs ), "record($DETAIL)*" ] => 'int' );
     my $code = $function->call( ( map { $_->[1] } @pairs ), $detail );
     $st->{keep} = [];    # Break the state/closure cycle after C releases its callbacks.
 
     for my $name ( grep { $WRITTEN{$_} && $name ne 'error_norm' } keys %{ $st->{bufs} } ) {
-        @{ $val{$name} }
-            = ( unpack $st->{real}{fmt} . q{*}, $st->{bufs}{$name} )[ 0 .. $#{ $val{$name} } ];
+        my $fmt = $name eq 'pivots' ? 'J' : $st->{real}{fmt};
+        @{ $val{$name} } = ( unpack "$fmt*", $st->{bufs}{$name} )[ 0 .. $#{ $val{$name} } ];
     }
     ## no critic (ErrorHandling::RequireCarping) -- rethrow the callback exception unchanged
     die $st->{error} if $st->{failed};
