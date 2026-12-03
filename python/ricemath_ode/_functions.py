@@ -105,20 +105,25 @@ def finish(code: int, detail: object, failures: list) -> None:
     _errors.check(code, detail)
 
 
-def make(name: str) -> object:
-    """Bind a core signature to its ordered C prototype and caller-owned detail."""
-    fields = next(fields for key, fields, _ in _native.PROTOTYPES if key == "rm_ode_" + name)
+def signature_of(name: str, fields: list) -> inspect.Signature:
+    """Hide C-only lengths, inferred dimensions and result pointers."""
     hidden = {"detail", "ctx", "out"} - set(
         {"rosenbrock23_step": "out"}.get(name.removesuffix("_f32"), "").split()
     )
     hidden.update({"n"} if any(key == "y" for key, _ in fields) else set())
-    signature = inspect.Signature(
+    return inspect.Signature(
         [
             inspect.Parameter(key, inspect.Parameter.POSITIONAL_OR_KEYWORD)
             for key, _ in fields
             if key not in hidden and not key.endswith("_len")
         ]
     )
+
+
+def make(name: str) -> object:
+    """Bind a core signature to its ordered C prototype and caller-owned detail."""
+    fields = next(fields for key, fields, _ in _native.PROTOTYPES if key == "rm_ode_" + name)
+    signature = signature_of(name, fields)
     native = getattr(_native.LIB, "rm_ode_" + name)
 
     def call(*args: object, **kwargs: object) -> object:

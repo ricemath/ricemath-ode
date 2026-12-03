@@ -1,6 +1,5 @@
 """Exercise both precisions of the linalg and Rosenbrock C bindings."""
 
-import ctypes as c
 import struct
 from collections.abc import Sequence
 
@@ -78,34 +77,23 @@ def run(name: str, suffix: str, n: int, f: object = rhs, j: object = jac) -> lis
         getattr(ode, "lu_factor" + suffix)(a, n, pivots)
     if name in ("band_lu_solve", "band_lu_det"):
         getattr(ode, "band_lu_factor" + suffix)(ab, n, 1, 1, pivots)
-    arguments = {
-        "lu_factor": (a, n, pivots),
-        "lu_solve": (a, n, pivots, b),
-        "lu_det": (a, n, pivots),
-        "lu_solve_transpose": (a, n, pivots, b),
-        "matrix_norm1": (a, n),
-        "lu_rcond1": (a, n, pivots, 2 if n == 1 else 10, work),
-        "band_lu_factor": (ab, n, 1, 1, pivots),
-        "band_lu_solve": (ab, n, 1, 1, pivots, b),
-        "band_lu_det": (ab, n, 1, 1, pivots),
-        "fd_jacobian": (f, 0, y, [-1] * n, jy, jt, work),
-        "rosenbrock23_step": (f, j, 0, 0.1, y, out, work, pivots),
-        "rosenbrock23": (f, j, 0, 0.1, y, options, work, pivots),
-        "rosenbrock23_fd": (f, 0, 0.1, y, options, work, pivots),
-    }
-    result = call(*arguments[name])
-    outputs = {
-        "lu_factor": a,
-        "band_lu_factor": ab,
-        "lu_solve": b,
-        "band_lu_solve": b,
-        "lu_solve_transpose": b,
-        "fd_jacobian": jy + jt,
-        "rosenbrock23_step": out,
-        "rosenbrock23": y,
-        "rosenbrock23_fd": y,
-    }
-    return outputs.get(name, [result])
+    arguments, output = {
+        "lu_factor": ((a, n, pivots), a),
+        "lu_solve": ((a, n, pivots, b), b),
+        "lu_det": ((a, n, pivots), []),
+        "lu_solve_transpose": ((a, n, pivots, b), b),
+        "matrix_norm1": ((a, n), []),
+        "lu_rcond1": ((a, n, pivots, 2 if n == 1 else 10, work), []),
+        "band_lu_factor": ((ab, n, 1, 1, pivots), ab),
+        "band_lu_solve": ((ab, n, 1, 1, pivots, b), b),
+        "band_lu_det": ((ab, n, 1, 1, pivots), []),
+        "fd_jacobian": ((f, 0, y, [-1] * n, jy, jt, work), jy + jt),
+        "rosenbrock23_step": ((f, j, 0, 0.1, y, out, work, pivots), out),
+        "rosenbrock23": ((f, j, 0, 0.1, y, options, work, pivots), y),
+        "rosenbrock23_fd": ((f, 0, 0.1, y, options, work, pivots), y),
+    }[name]
+    result = call(*arguments)
+    return output or [result]
 
 
 @pytest.mark.parametrize("name", NAMES)
@@ -147,19 +135,11 @@ def test_errors(suffix: str) -> None:
         getattr(ode, "lu_factor" + suffix)([], 0, [])
     assert (caught.value.status, caught.value.name, caught.value.position) == (769, "n", 2)
     assert caught.value.reason == "must be positive"
-    scalar = c.c_float if suffix else c.c_double
-    detail = _native.TYPES["rm_ode_error_detail"]()
-    buffer, pivots = (scalar * 1)(1), (c.c_size_t * 1)()
-    fn = _native.TYPES["rm_ode_rhs" + suffix](lambda *_: None)
-    jn = _native.TYPES["rm_ode_jac" + suffix](lambda *_: None)
-    code = getattr(_native.LIB, "rm_ode_rosenbrock23_step" + suffix)(
-        fn, jn, None, float("nan"), 0.1, buffer, 1, buffer, 0, buffer, 0, pivots, 1, detail
-    )
     with pytest.raises(ode.InvalidInputError) as caught:
         getattr(ode, "rosenbrock23_step" + suffix)(rhs, jac, float("nan"), 0.1, [1], [], [], [0])
     assert (caught.value.status, caught.value.name, caught.value.reason, caught.value.position) == (
-        code,
-        detail.field.decode(),
-        detail.reason.decode(),
+        1025,
+        "t",
+        "must be finite",
         3,
     )
