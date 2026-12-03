@@ -3,21 +3,22 @@ package Math::RiceMath::Ode::FFI;
 package Math::RiceMath::Ode::FFI::Detail;
 use strict;
 use warnings;
-use FFI::Platypus::Record;
-record_layout_1(
-    qw(sint32 code uint32 set uint64 expected uint64 found uint64 index
-        double expected_value double found_value),
-    'string(32)'  => 'field',
-    'string(128)' => 'reason'
-);
+
+sub initialize {
+    require FFI::Platypus::Record;
+    FFI::Platypus::Record::record_layout_1(
+        qw(sint32 code uint32 set uint64 expected uint64 found uint64 index
+            double expected_value double found_value),
+        'string(32)'  => 'field',
+        'string(128)' => 'reason'
+    );
+    return;
+}
 
 package Math::RiceMath::Ode::FFI;
 use Carp           qw(croak);
 use File::Basename qw(dirname);
 use File::Spec;
-use FFI::Platypus 2.00;
-use FFI::Platypus::Buffer qw(scalar_to_buffer buffer_to_scalar);
-use FFI::Platypus::Memory qw(memcpy);
 use Math::RiceMath::Ode::Error;
 my $NAN    = 'NaN' + 0;
 my $DETAIL = 'Math::RiceMath::Ode::FFI::Detail';
@@ -40,6 +41,11 @@ sub library_path {
 
 sub platypus {
     return $PLATYPUS if $PLATYPUS;
+    require FFI::Platypus;
+    FFI::Platypus->VERSION('2.00');
+    require FFI::Platypus::Buffer;
+    require FFI::Platypus::Memory;
+    Math::RiceMath::Ode::FFI::Detail::initialize();
     my $ffi = FFI::Platypus->new( api => 2, lib => [ library_path() ] );
     for my $f32 ( q{}, '_f32' ) {
         my $real = $f32 ? 'float' : 'double';
@@ -61,14 +67,17 @@ sub guarded {
 
 sub read_reals {
     my ( $st, $ptr, $n ) = @_;
-    return [ unpack $st->{real}{fmt} . q{*}, buffer_to_scalar( $ptr, $n * $st->{real}{size} ) ];
+    return [
+        unpack $st->{real}{fmt} . q{*},
+        FFI::Platypus::Buffer::buffer_to_scalar( $ptr, $n * $st->{real}{size} )
+    ];
 }
 
 sub accepted_hash {
     my ( $st, $ptr ) = @_;
     my $fmt = $st->{real}{fmt};
     my ( $t0, $t1, @rest ) = unpack "${fmt}2 J5",
-        buffer_to_scalar( $ptr, 2 * $st->{real}{size} + 40 );
+        FFI::Platypus::Buffer::buffer_to_scalar( $ptr, 2 * $st->{real}{size} + 40 );
     my $n    = pop @rest;
     my %step = ( t0 => $t0, t1 => $t1, n => $n );
     @step{qw(y0 y1 f0 f1)} = map { read_reals( $st, $_, $n ) } @rest;
@@ -87,7 +96,8 @@ sub closure {
         my $out
             = guarded( $st, sub { pack "$fmt*", @{ $code->( $t, read_reals( $st, $yp, $n ) ) } } );
         $out = pack "$fmt*", ($NAN) x $n if !defined $out || length $out != $n * $size;
-        memcpy( $dyp, ( scalar_to_buffer $out )[0], $n * $size );
+        FFI::Platypus::Memory::memcpy( $dyp, ( FFI::Platypus::Buffer::scalar_to_buffer $out )[0],
+            $n * $size );
         return;
     };
 }
@@ -95,7 +105,7 @@ sub closure {
 sub buffer_arg {
     my ( $st, $name, $bytes ) = @_;
     $st->{bufs}{$name} = $bytes . "\0" x 8;
-    return ( 'opaque', ( scalar_to_buffer $st->{bufs}{$name} )[0] );
+    return ( 'opaque', ( FFI::Platypus::Buffer::scalar_to_buffer $st->{bufs}{$name} )[0] );
 }
 
 sub options_arg {
@@ -161,16 +171,17 @@ sub result {
 
 sub invoke {
     my ( $name, $f32, $perl, $c, @args ) = @_;
+    my $ffi = platypus();
     my %val;
     croak "$name: expected " . scalar @{$perl} . ' arguments'
         if @args != @{$perl};
     @val{ @{$perl} } = @args;
-    my $st       = { f32 => $f32, real => $REAL[ $f32 ? 1 : 0 ], bufs => {}, keep => [] };
-    my @pairs    = map { [ marshal( $st, $_, \%val ) ] } @{$c};
-    my $detail   = $DETAIL->new;
-    my $cname    = "rm_ode_$name" . ( $f32 && $name !~ /work_len\z/msx ? '_f32' : q{} );
-    my $function = platypus()
-        ->function( $cname => [ ( map { $_->[0] } @pairs ), "record($DETAIL)*" ] => 'int' );
+    my $st     = { f32 => $f32, real => $REAL[ $f32 ? 1 : 0 ], bufs => {}, keep => [] };
+    my @pairs  = map { [ marshal( $st, $_, \%val ) ] } @{$c};
+    my $detail = $DETAIL->new;
+    my $cname  = "rm_ode_$name" . ( $f32 && $name !~ /work_len\z/msx ? '_f32' : q{} );
+    my $function
+        = $ffi->function( $cname => [ ( map { $_->[0] } @pairs ), "record($DETAIL)*" ] => 'int' );
     my $code = $function->call( ( map { $_->[1] } @pairs ), $detail );
     $st->{keep} = [];    # Break the state/closure cycle after C releases its callbacks.
 
