@@ -112,22 +112,18 @@ is( \@caught, [ "boom\n", exact_ref($obj) ], 'callback exceptions' );
 
 # Given a callback capture, when its call finishes or throws, then the binding releases it.
 for my $fails ( 0, 1 ) {
-    my $weak;
-    {
-        my $capture = [1];
-        $weak = $capture;
-        weaken($weak);
-        ## no critic (ErrorHandling::RequireCarping) -- exercise callback exception cleanup
-        my $rhs = sub {
-            die "capture failure\n" if $fails && $capture->[0];
-            return [ -$_[1][0] * $capture->[0] ];
-        };
-        my $run = sub { invoke_perl( 'solve', 'bs23', $rhs, 0, 1, [1], undef, zeros(6) ) };
-        if ($fails) {
-            is( dies($run), "capture failure\n", 'capturing callback exception is preserved' );
-        }
-        else { $run->() }
-    }
+    my $capture = [1];
+    my $weak = $capture;
+    weaken($weak);
+    ## no critic (ErrorHandling::RequireCarping) -- exercise callback exception cleanup
+    my $rhs = sub {
+        die "capture failure\n" if $fails && $capture->[0];
+        return [ -$_[1][0] * $capture->[0] ];
+    };
+    is( dies( sub { invoke_perl( 'solve', 'bs23', $rhs, 0, 1, [1], undef, zeros(6) ) } ),
+        $fails ? "capture failure\n" : undef, 'capturing callback exception is preserved' );
+    undef $rhs;
+    undef $capture;
     is( $weak, undef, "completed call releases callback captures (failure=$fails)" );
 }
 
