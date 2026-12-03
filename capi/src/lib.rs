@@ -481,7 +481,7 @@ advanced_exports!(f32, rm_ode_solve_dense_f32, rm_ode_solve_event_f32, rm_ode_ro
 #[rustfmt::skip]
 macro_rules! binding_exports {
     ($t:ty, $integral:ident, $directed:ident, $richardson:ident) => {
-        solver_export!("Integrates the accepted Hermite form into integral (integral_len entries).", $integral,
+        solver_export!("Integrates the accepted Hermite form into integral (`integral_len` entries).", $integral,
             (method: i32, f: RmOdeRhs<$t>, ctx: *mut c_void, t0: $t, t1: $t, y: *mut $t, n: usize, integral: *mut $t, integral_len: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, out: *mut RmOdeStats),
             [f.is_none() => 1 => "f", y.is_null() => 5 => "y", integral.is_null() => 7 => "integral", options.is_null() => 9 => "options", work.is_null() => 10 => "work", out.is_null() => 12 => "out"], |fault|
             output(out, || with_method!(method, |tableau| ricemath_ode::dense::solve_integral(tableau, rhs(f, ctx), t0, t1, slice_mut(y, n), slice_mut(integral, integral_len), &options_of(&read(options)), slice_mut(work, work_len))).map(|stats| stats_to(&stats)).map_err(fault)));
@@ -493,7 +493,7 @@ macro_rules! binding_exports {
                 let direction = i8::try_from(direction).unwrap_or(0);
                 output(out, || with_method!(method, |tableau| ricemath_ode::event::solve_event_dir(tableau, rhs(f, ctx), event_fn(g, ctx), t0, t1, slice_mut(y, n), &ricemath_ode::event::EventOptions::new(&options).with_direction(direction), slice_mut(work, work_len))).map(|event| RmOdeEvent { t: event.t, found: i32::from(event.found), stats: stats_to(&event.stats) }).map_err(fault))
             });
-        solver_export!("Extrapolates fixed steps, writing n state values and err_len error entries; work needs (stages+4)*n entries.", $richardson,
+        solver_export!("Extrapolates fixed steps, writing n state values and `err_len` error entries; work needs (stages+4)*n entries.", $richardson,
             (method: i32, f: RmOdeRhs<$t>, ctx: *mut c_void, t0: $t, t1: $t, steps: u32, y: *mut $t, n: usize, err: *mut $t, err_len: usize, work: *mut $t, work_len: usize, out: *mut RmOdeStats),
             [f.is_none() => 1 => "f", y.is_null() => 6 => "y", err.is_null() => 8 => "err", work.is_null() => 10 => "work", out.is_null() => 12 => "out"], |fault|
             output(out, || with_method!(method, |tableau| ricemath_ode::fixed::solve_fixed_richardson(tableau, rhs(f, ctx), t0, t1, steps, slice_mut(y, n), slice_mut(err, err_len), slice_mut(work, work_len))).map(|stats| stats_to(&stats)).map_err(fault)));
