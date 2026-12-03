@@ -11,11 +11,9 @@ my @KINDS = qw(invalid_input step_size_too_small too_many_steps non_finite_value
     singular_matrix null_pointer panic unknown_error);
 my @NUMBERS = qw(expected found index expected_value found_value);
 my $BYTE    = 256;
-my %CLASS_OF_KIND;
-
-for my $i ( 0 .. $#KINDS ) {
-    $CLASS_OF_KIND{ $i + 1 } = __PACKAGE__ . q{::} . join q{}, map {ucfirst} split /_/msx, $KINDS[$i];
-}
+my %CLASS_OF_KIND = map {
+    ( $_ + 1 => __PACKAGE__ . q{::} . join q{}, map {ucfirst} split /_/msx, $KINDS[$_] )
+} 0 .. $#KINDS;
 ## no critic (TestingAndDebugging::ProhibitNoStrict) -- subclasses and accessors come from lists
 no strict 'refs';
 @{ $_ . '::ISA' } = (__PACKAGE__) for values %CLASS_OF_KIND, __PACKAGE__ . '::LibraryNotFound';
@@ -26,10 +24,9 @@ use strict 'refs';
 
 sub new {
     my ( $class, %args ) = @_;
-    my $status = $args{status} // 0;
-    my $kind   = $status % $BYTE;
-    my $set    = $args{set} // 0;
-    my $self   = { %args, status => $status, kind => $kind, set => $set };
+    my ( $status, $set ) = ( $args{status} // 0, $args{set} // 0 );
+    my $kind = $status % $BYTE;
+    my $self = { %args, status => $status, kind => $kind, set => $set };
     $self->{kind_name} = $kind ? ( $KINDS[ $kind - 1 ] // 'unknown' ) : undef;
     $self->{position}  = $status >= $BYTE ? int( $status / $BYTE ) - 1 : undef;
     for my $i ( 0 .. $#NUMBERS ) { $self->{ $NUMBERS[$i] } = ( $set >> $i ) & 1 ? $args{ $NUMBERS[$i] } : undef }
@@ -40,8 +37,7 @@ sub new {
 sub throw { my ( $class, %args ) = @_; die $class->new(%args) }
 
 sub message {
-    my ($self) = @_;
-    return $self->{message} // join ': ', grep { defined && length } @{$self}{qw(kind_name field reason)};
+    return $_[0]{message} // join ': ', grep { defined && length } @{ $_[0] }{qw(kind_name field reason)};
 }
 
 1;
