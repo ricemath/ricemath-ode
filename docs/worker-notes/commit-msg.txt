@@ -1,7 +1,0 @@
-ODE-PERL-4-FIXTURE-REPLAY-WITH-EQUAL-BITS: replay of fixture R lines through the Perl dist
-
-Adds perl/t/lib/Replay.pm and perl/t/10-replay.t and lists both in perl/MANIFEST.
-Not run here: perl, cargo and the gate were refused by the sandbox, so the replay
-line count and the prove seconds are not measured.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
