@@ -53,21 +53,19 @@ Math::RiceMath::Ode - Perl bindings for RiceMath ordinary differential equation 
 
 =head1 DESCRIPTION
 
-Each function calls the C library through FFI::Platypus and has an C<_f32> twin. Arrays are
-array references; those that C writes change in place. A tableau is a name (C<bs23>, C<dopri5>,
-C<rkf45>, C<cash_karp>, C<rk4>) or 0 to 4. Options are a hash reference or undef. A callback
-that dies is caught; its exception is thrown after the C call. A result struct is a hash ref.
+Each function has an C<_f32> twin. Arrays are array references, updated in place for outputs.
+Tableaux: C<bs23>, C<dopri5>, C<rkf45>, C<cash_karp>, C<rk4> or 0 to 4.
+Options are a hash reference or undef; callbacks receive time and state and return derivatives.
+Result structs are hash references. Callback exceptions are rethrown after the C call.
 
 =head1 FUNCTIONS
 
-The argument names are those of the Rust functions: C<error_norm( err, y0, y1, atol, rtol )>,
-C<initial_step( f, t0, t1, y0, f0, q, options, work )>, C<hermite( step, t, out )>,
-C<step( tableau, f, t, h, y, k, y_new, err )>, C<work_len( stages, n )>,
-C<solve( tableau, f, t0, t1, y, options, work )>, C<solve_with( ..., work, observe )>,
-C<solve_dense( tableau, f, t0, y, t_out, y_out, options, work )>,
-C<solve_integral( ..., y, integral, options, work )>, C<solve_event( tableau, f, g, ... )>,
-C<solve_event_dir( ..., y, event_options, work )>, C<solve_fixed( ..., steps, y, work )>,
-C<richardson_work_len( stages, n )> and C<solve_fixed_richardson( ..., steps, y, err, work )>.
+C<error_norm(err, y0, y1, atol, rtol)>, C<initial_step(f, t0, t1, y0, f0, q, options, work)>.
+C<hermite(step, t, out)>, C<step(tableau, f, t, h, y, k, y_new, err)>, C<work_len(stages, n)>.
+C<solve(tableau, f, t0, t1, y, options, work)>, C<solve_with(..., work, observe)>.
+C<solve_dense(tableau, f, t0, y, t_out, y_out, options, work)>, C<solve_integral(..., y, integral, options, work)>.
+C<solve_event(tableau, f, g, ...)>, C<solve_event_dir(..., y, event_options, work)>.
+C<solve_fixed(..., steps, y, work)>, C<richardson_work_len(stages, n)> and C<solve_fixed_richardson(..., steps, y, err, work)>.
 
 =head1 ERRORS
 

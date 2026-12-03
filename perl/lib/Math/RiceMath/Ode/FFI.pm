@@ -5,10 +5,8 @@ use strict;
 use warnings;
 use FFI::Platypus::Record;
 record_layout_1(
-    sint32 => 'code',
-    uint32 => 'set',
-    ( map { ( uint64 => $_ ) } qw(expected found index) ),
-    ( map { ( double => $_ ) } qw(expected_value found_value) ),
+    qw(sint32 code uint32 set uint64 expected uint64 found uint64 index
+        double expected_value double found_value),
     'string(32)'  => 'field',
     'string(128)' => 'reason'
 );
@@ -34,8 +32,8 @@ my ( $PLATYPUS, %FUNCTION );
 sub library_path {
     my $env  = $ENV{RICEMATH_ODE_LIB};
     my $ext  = $^O eq 'darwin' ? 'dylib' : 'so';
-    my $root = File::Spec->catdir( dirname( File::Spec->rel2abs(__FILE__) ), (q{..}) x 5 );
-    my $file = File::Spec->catfile( $root, 'target', 'release', "libricemath_ode_capi.$ext" );
+    my $file = File::Spec->catfile( dirname(__FILE__), (q{..}) x 5,
+        'target', 'release', "libricemath_ode_capi.$ext" );
     return $env  if defined $env && -f $env;
     return $file if -f $file;
     return Math::RiceMath::Ode::Error::LibraryNotFound->throw(
@@ -125,15 +123,6 @@ sub accepted_arg {
     return buffer_arg( $st, $name, $bytes );
 }
 
-sub callback_arg {
-    my ( $st, $name, $code ) = @_;
-    my $type = $name eq 'f' ? 'rm_rhs' : $name eq 'g' ? 'rm_event' : 'rm_observe';
-    $type .= '_f32' if $st->{f32} && $name ne 'observe';
-    my $closure = platypus()->closure( closure( $st, $name, $code ) );
-    push @{ $st->{keep} }, $closure;
-    return ( $type, $closure );
-}
-
 # Table tokens select ABI types; a suffix after ':' derives a length from a Perl array.
 sub marshal {
     my ( $st, $token, $val ) = @_;
@@ -154,7 +143,13 @@ sub marshal {
         if $name eq 'method';
     return options_arg( $st, $key, $v )  if $name eq 'options';
     return accepted_arg( $st, $key, $v ) if $name eq 'step';
-    return callback_arg( $st, $key, $v ) if $name =~ /\A(?:f|g|observe)\z/msx;
+
+    if ( $name =~ /\A(?:f|g|observe)\z/msx ) {
+        my $type = { f => 'rm_rhs', g => 'rm_event', observe => 'rm_observe' }->{$name};
+        my $cb   = platypus()->closure( closure( $st, $name, $v ) );
+        push @{ $st->{keep} }, $cb;
+        return ( $type . ( $st->{f32} && $name ne 'observe' ? '_f32' : q{} ), $cb );
+    }
     return buffer_arg( $st, $key, pack( $st->{real}{fmt} . q{*}, @{$v} ) );
 }
 
