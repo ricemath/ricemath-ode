@@ -1,0 +1,141 @@
+# WebAssembly module and JavaScript wrapper
+
+## Status
+
+| Part | Status |
+|---|---|
+| 1: crate, numbered calls and module ABI | Implemented in `wasm/` |
+| 2: JavaScript wrapper | Separate task |
+| 3: gate, types and fixture replay | Separate task |
+| 4: wrapper documentation and example | Separate task |
+
+The module uses the Rust core and the C library's error conversion. It has no
+wasm-bindgen dependency and is not published. Build from the repository root:
+
+```sh
+cargo build --offline --locked --release --target wasm32-unknown-unknown -p ricemath-ode-wasm
+```
+
+The output is `target/wasm32-unknown-unknown/release/ricemath_ode_wasm.wasm`.
+
+## Module ABI
+
+All addresses are byte offsets in exported linear `memory`. Lists contain
+little-endian f64 slots, including the f32 interface's inputs and outputs.
+The f32 call rounds floating arguments to f32 before calling the core, then
+widens results to f64. Counts, method numbers and callback slots remain integers.
+Counts must be whole numbers between 0 and 16777216, inclusive.
+
+| Export | Arguments | Return |
+|---|---|---|
+| `rm_ode_wasm_args` | count: u32 | argument address: u32; 0 if count exceeds the limit |
+| `rm_ode_wasm_call` | function: u32 | status: i32; f64 computation |
+| `rm_ode_wasm_call_f32` | function: u32 | status: i32; f32 computation |
+| `rm_ode_wasm_result_ptr` | none | result address: u32 |
+| `rm_ode_wasm_result_len` | none | result slot count: u32 |
+| `rm_ode_wasm_error_ptr` | none | error record address: u32 |
+| `rm_ode_wasm_io_ptr` | none | callback buffer address: u32 |
+| `rm_ode_wasm_io_len` | none | callback buffer slot count: u32 |
+| `rm_ode_wasm_function_count` | none | 30: u32 |
+| `rm_ode_wasm_function_name` | function: u32 | NUL-terminated name address, or 0 |
+| `rm_ode_wasm_status_name` | status: i32 | NUL-terminated status name address |
+| `rm_ode_wasm_version` | none | NUL-terminated core version address |
+
+Call order: allocate arguments with `args(count)`, write every slot, call the
+chosen precision export, check its status, then read results or error detail.
+Allocation and calls can grow memory; recreate JavaScript views from
+`memory.buffer` after them. Result storage is replaced on the next call. Error
+detail is replaced on every call, including success. An error clears results.
+Do not call the solver again from inside a callback on the same instance.
+
+Status 0 means success. Core status codes use the C library's conversion without
+a C argument index: 1 invalid input, 2 step size too small, 3 too many steps,
+4 nonfinite value, 5 singular matrix, 8 unknown error. Status 100 (`bad_call`)
+means an invalid function number, argument count, count value, method or size.
+
+The error record is the C library's `RmOdeErrorDetail`, shared by both precisions:
+
+| Byte offset | Field | Type |
+|---|---|---|
+| 0 | code | i32 |
+| 4 | set | u32 presence bits |
+| 8 | expected | u64 |
+| 16 | found | u64 |
+| 24 | index | u64 |
+| 32 | expected_value | f64 |
+| 40 | found_value | f64 |
+| 48 | field | 32 bytes, NUL-terminated UTF-8 |
+| 80 | reason | 128 bytes, NUL-terminated UTF-8 |
+
+The record is 208 bytes. Presence bits are 1 for expected, 2 for found, 4 for
+index, 8 for expected_value and 16 for found_value. Absent fields are zero.
+Read u64 fields with `DataView.getBigUint64`; they need not fit a JavaScript
+Number. An integer wider than 53 bits in an f64 slot must be transported by its
+bits, not numeric conversion. The current numbered calls return floating values,
+u32 counters and bounded lengths; their result lists have no such u64 slot.
+
+### Callbacks
+
+There is one host import, `env.rm_ode_host_call(slot: u32, x: f64) -> f64`.
+Slots in the argument list select host callbacks. During the import, read
+`io_ptr()` and `io_len()` to access the buffer. Inputs precede output space:
+
+| Callback | Inputs | Output space | Import return |
+|---|---|---|---|
+| RHS f | t, y[n] | dy[n] | ignored |
+| Jacobian j | t, y[n] | dfdy[n*n], dfdt[n] | ignored |
+| Event g | t, y[n] | none | g(t,y) |
+| Observer observe | t0, t1, y0[n], y1[n], f0[n], f1[n] | none | zero continues; nonzero stops |
+
+`x` is t, or t1 for an observer. Write every requested output before returning.
+Jacobian storage is row-major. f32 callbacks receive rounded values and their
+outputs are rounded to f32. Callback views are borrowed only for that import.
+
+### Function numbers and lists
+
+Lists below are concatenated in order. `v[n]` means n slots; `k[*]` means all
+remaining slots. Work and output buffers are allocated by the module.
+`O` expands to rtol, atol, first_step, max_step, max_steps; its defaults are
+1e-3, 1e-6, 0, positive infinity, 100000. `S` expands to the five Stats fields:
+steps, accepted, rejected, evaluations, jacobians. Method m is 0 BS23, 1 DOPRI5,
+2 RKF45, 3 CASH_KARP, or 4 RK4. Callback names denote slot numbers.
+Matrices a have n*n slots. Band storage ab has L = band_len(n,kl,ku) slots.
+Pivots p have n slots. Factorization results supply subsequent solve calls.
+
+| Number | Name | Arguments | Results |
+|---|---|---|---|
+| 0 | error_norm | atol, rtol, n, err[n], y0[n], y1[n] | norm |
+| 1 | initial_step | f, t0, t1, q, O, n, y0[n], f0[n] | h |
+| 2 | hermite | t, t0, t1, n, y0[n], y1[n], f0[n], f1[n] | y[n] |
+| 3 | step | m, f, t, h, n, y[n], k[*] | y_new[n], err[n] |
+| 4 | work_len | stages, n | length |
+| 5 | solve | m, f, t0, t1, O, n, y[n] | y[n], S |
+| 6 | solve_with | m, f, observe, t0, t1, O, n, y[n] | y[n], S |
+| 7 | solve_dense | m, f, t0, O, n, count, y[n], t_out[count] | y_out[n*count], y[n], S |
+| 8 | solve_integral | m, f, t0, t1, O, n, y[n], integral[n] | y[n], integral[n], S |
+| 9 | solve_event | m, f, g, t0, t1, O, n, y[n] | y[n], found, t, S |
+| 10 | solve_event_dir | m, f, g, t0, t1, O, direction, n, y[n] | y[n], found, t, S |
+| 11 | solve_fixed | m, f, t0, t1, steps, n, y[n] | y[n], S |
+| 12 | richardson_work_len | stages, n | length |
+| 13 | solve_fixed_richardson | m, f, t0, t1, steps, n, y[n] | y[n], err[n], S |
+| 14 | lu_factor | n, a[n*n] | a[n*n], p[n] |
+| 15 | lu_solve | n, a[n*n], p[n], b[n] | b[n] |
+| 16 | band_len | n, kl, ku | length |
+| 17 | band_lu_factor | n, kl, ku, ab[L] | ab[L], p[n] |
+| 18 | band_lu_solve | n, kl, ku, ab[L], p[n], b[n] | b[n] |
+| 19 | lu_det | n, a[n*n], p[n] | determinant |
+| 20 | lu_solve_transpose | n, a[n*n], p[n], b[n] | b[n] |
+| 21 | band_lu_det | n, kl, ku, ab[L], p[n] | determinant |
+| 22 | matrix_norm1 | n, a[n*n] | norm |
+| 23 | lu_rcond1 | n, anorm, a[n*n], p[n] | reciprocal condition estimate |
+| 24 | rosenbrock23_work_len | n | length |
+| 25 | fd_jacobian | f, t, n, y[n], f0[n] | jy[n*n], jt[n] |
+| 26 | rosenbrock23_step | f, j, t, h, n, y[n] | y_new[n], err[n] |
+| 27 | rosenbrock23 | f, j, t0, t1, O, n, y[n] | y[n], S |
+| 28 | rosenbrock23_fd_work_len | n | length |
+| 29 | rosenbrock23_fd | f, t0, t1, O, n, y[n] | y[n], S |
+
+Direction is -1, 0 or 1; found is 0 or 1. Dense states are grouped by output
+time. Supply the first n entries of k as f(t,y), with enough storage for the
+chosen method's stages. The numbered interface is scoped to these 30 calls;
+adding a core function does not change their numbers.
