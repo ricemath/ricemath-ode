@@ -121,6 +121,14 @@ def callback(fn: object, kind: type, failures: list) -> object:
     return kind(invoke)
 
 
+def buffer(values: dict, key: str, kind: type, copies: list) -> None:
+    """Convert Python sequences to live ctypes storage for a call."""
+    original = values[key]
+    if isinstance(original, (list, tuple)):
+        values[key] = (kind._type_ * len(original))(*original)
+        copies.append((original, values[key]))
+
+
 def make(name: str, params: str) -> object:
     """Bind a core signature to the ordered C prototype and caller-owned detail."""
     signature = inspect.Signature(
@@ -145,10 +153,7 @@ def make(name: str, params: str) -> object:
                 result = kind._type_()
                 values[key] = result
             elif isinstance(getattr(kind, "_type_", None), type):
-                original = values[key]
-                if isinstance(original, (list, tuple)):
-                    values[key] = (kind._type_ * len(original))(*original)
-                    copies.append((original, values[key]))
+                buffer(values, key, kind, copies)
         code = native(*(values[key] for key, _ in fields))
         for original, buffer in copies:
             if isinstance(original, list):
