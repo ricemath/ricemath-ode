@@ -7,3 +7,4 @@ Reproduced function 14 BadCall on short_a; adding native-only storage checks and
 Native example now succeeds: 1397 replay calls plus separate malformed-storage records. Full gate started; auditing unsupported tableau coverage before selecting any ABI change.
 Both missing-prerequisite gate branches pass: no Node and no wasm target print SKIPPED and end GATE GREEN. Full gate compiling workspace tests.
 Focused checks pass: example emits 1397 R records and 10 N storage-error checks; clippy passes. Confirmed six fixture tableaux have no ABI method code, requiring owner choice for full coverage.
+Workspace and no_std tests passed; gate has reached C library checks. Preparing negative checks and an owner question on unrepresentable tableau fixtures.
