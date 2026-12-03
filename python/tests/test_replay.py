@@ -54,18 +54,6 @@ def read_rows() -> tuple[list[Row], int]:
     return rows, ends[0]
 
 
-def from_bits(text: str) -> list[float]:
-    """Decode the stream's f64 slots, including widened f32 values and signed zeros."""
-    return (
-        [] if text == "-" else [struct.unpack(">d", bytes.fromhex(v))[0] for v in text.split(",")]
-    )
-
-
-def to_bits(values: Sequence[float]) -> str:
-    """Encode result slots exactly as the Rust example does."""
-    return ",".join(struct.pack(">d", v).hex() for v in values) or "-"
-
-
 def problem(number: int, suffix: str) -> Callable:
     """Evaluate fixture problems with one rounding per arithmetic operation."""
     scalar = c.c_float if suffix else c.c_double
@@ -112,18 +100,22 @@ def invoke(name: str, suffix: str, values: dict) -> object:
 def run_call(row: Row) -> list[float]:
     """Run one decoded call with fresh buffers; suitable for concurrent replay imports."""
     name, integers = FUNCTIONS[row.number]
-    args = from_bits(row.arguments)
+    args = (
+        []
+        if row.arguments == "-"
+        else [struct.unpack(">d", bytes.fromhex(v))[0] for v in row.arguments.split(",")]
+    )
     for index in integers:
         assert args[index].is_integer(), (row.label, index)
         args[index] = int(args[index])
     suffix = "_f32" if row.precision == "f32" else ""
     scalar = c.c_float if suffix else c.c_double
 
-    def array(values: Sequence[float]) -> object:
+    def array(values: Sequence[float]) -> c.Array:
         return (scalar * len(values))(*values)
 
     if name in ("lu_factor", "lu_solve"):
-        n = args[0]
+        n = int(args[0])
         a = args[1 : 1 + n * n]
         tail = args[1 + n * n :]
         pivots = [0] * n if name == "lu_factor" else [int(v) for v in tail[:n]]
@@ -135,7 +127,8 @@ def run_call(row: Row) -> list[float]:
         call(a, n, pivots, b)
         return b
     if name == "error_norm":
-        atol, rtol, n = args[:3]
+        atol, rtol = args[:2]
+        n = int(args[2])
         out = scalar()
         invoke(
             name,
@@ -152,7 +145,8 @@ def run_call(row: Row) -> list[float]:
         )
         return [out.value]
     if name == "hermite":
-        t, t0, t1, n = args[:4]
+        t, t0, t1 = args[:3]
+        n = int(args[3])
         y0, y1, f0, f1 = [array(args[4 + i * n : 4 + (i + 1) * n]) for i in range(4)]
         accepted = _native.TYPES["rm_ode_accepted" + suffix](t0, t1, y0, y1, f0, f1, n)
         out = array([0] * n)
@@ -161,12 +155,15 @@ def run_call(row: Row) -> list[float]:
     return run_solver(name, suffix, args, array)
 
 
-def run_solver(name: str, suffix: str, args: list, array: Callable) -> list[float]:
+def run_solver(name: str, suffix: str, args: list[float], array: Callable) -> list[float]:
     """Translate callback and solver layouts into the package's C declarations."""
     offset = 0 if name == "initial_step" else 1
-    f = _functions.callback(problem(args[offset], suffix), _native.TYPES["rm_ode_rhs" + suffix], [])
+    f = _functions.callback(
+        problem(int(args[offset]), suffix), _native.TYPES["rm_ode_rhs" + suffix], []
+    )
     if name == "step":
-        method, _, t, h, n = args[:5]
+        method, _, t, h = args[:4]
+        n = int(args[4])
         y, k = array(args[5 : 5 + n]), array(args[5 + n :])
         out, err = array([0] * n), array([0] * n)
         invoke(
@@ -191,14 +188,14 @@ def run_solver(name: str, suffix: str, args: list, array: Callable) -> list[floa
     with_observer = name == "solve_with"
     start = 4
     if name == "initial_step":
-        _, t0, t1, q = args[:4]
+        _, t0, t1 = args[:3]
     else:
         start = 5 if with_observer else 4
         t0, t1 = args[start - 2 : start]
     options = _native.TYPES["rm_ode_options" + suffix](*args[start : start + 5])
-    n = args[start + 5]
+    n = int(args[start + 5])
     y = array(args[start + 6 : start + 6 + n])
-    work = array([0] * ((2 if name == "initial_step" else (4, 7, 6, 6, 4)[args[0]] + 2) * n))
+    work = array([0] * ((2 if name == "initial_step" else (4, 7, 6, 6, 4)[int(args[0])] + 2) * n))
     values = {
         "f": f,
         "ctx": None,
@@ -212,7 +209,7 @@ def run_solver(name: str, suffix: str, args: list, array: Callable) -> list[floa
     }
     if name == "initial_step":
         out = (c.c_float if suffix else c.c_double)()
-        values.update(q=q, f0=array(args[start + 6 + n :]), out=out)
+        values.update(q=int(args[3]), f0=array(args[start + 6 + n :]), out=out)
         invoke(name, suffix, values)
         return [out.value]
     stats = _native.TYPES["rm_ode_stats"]()
@@ -241,7 +238,8 @@ def compare_call(row: Row) -> str | None:
         if field in positions:
             expected_status += 256 * (positions.index(field) + 1)
     try:
-        actual = (0, "-", to_bits(run_call(row)))
+        bits = ",".join(struct.pack(">d", v).hex() for v in run_call(row)) or "-"
+        actual = (0, "-", bits)
     except ode.OdeError as error:
         actual = (error.status, error.name or "-", "-")
     expected = (expected_status, row.field, row.results)
@@ -257,6 +255,14 @@ def test_fixture_rows_replay() -> None:
     rows, _ = read_rows()
     differences = [difference for row in rows if (difference := compare_call(row)) is not None]
     assert not differences, f"{len(differences)} differences:\n" + "\n".join(differences[:10])
+
+    success = next(row for row in rows if row.status == 0 and row.results != "-")
+    failure = next(row for row in rows if row.status != 0)
+    bits = success.results.split(",")
+    bits[0] = f"{int(bits[0], 16) ^ 1:016x}"
+    assert compare_call(success._replace(results=",".join(bits))) is not None
+    assert compare_call(failure._replace(status=0)) is not None
+    assert compare_call(failure._replace(field="wrong_field")) is not None
 
 
 def test_every_function_covered() -> None:
@@ -275,15 +281,3 @@ def test_results_variable_required(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("RICEMATH_ODE_RESULTS", raising=False)
     with pytest.raises(AssertionError, match="RICEMATH_ODE_RESULTS"):
         read_rows()
-
-
-def test_comparison_detects_differences() -> None:
-    """Given altered expectations, when a call is compared, then each mismatch is reported."""
-    rows, _ = read_rows()
-    success = next(row for row in rows if row.status == 0 and row.results != "-")
-    failure = next(row for row in rows if row.status != 0)
-    bits = success.results.split(",")
-    bits[0] = f"{int(bits[0], 16) ^ 1:016x}"
-    assert compare_call(success._replace(results=",".join(bits))) is not None
-    assert compare_call(failure._replace(status=0)) is not None
-    assert compare_call(failure._replace(field="wrong_field")) is not None
