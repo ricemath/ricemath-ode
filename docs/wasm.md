@@ -75,7 +75,8 @@ Supply a JavaScript function for each callback argument: `(x, io) => number | vo
 The borrowed `Float64Array` `io` uses the callback layout below, including t;
 write every output slot and do not retain the view, grow memory, or call another
 member on the same instance during the callback. Event callbacks return g;
-observers return nonzero to stop. Callback exceptions propagate unchanged.
+observers return nonzero to stop. Callback exceptions propagate unchanged after
+the module returns, so Rust can release its borrowed buffers before the throw.
 
 A failed module call throws `OdeError` with numeric `status`, the module's status
 name in `code`, the detail field in `input`, and `reason`. Its frozen `detail`
