@@ -8,15 +8,18 @@ Test2::V0->import;
 if ( !eval { Math::RiceMath::Ode::FFI::library_path(); 1 } ) {
     skip_all('the C library is not built');
 }
-sub decay { my ( $t, $y ) = @_; return [ -$y->[0] ] }
-sub zeros { my ($n) = @_; return [ (0) x $n ] }
+sub decay       { my ( $t,    $y )    = @_; return [ -$y->[0] ] }
+sub invoke_perl { my ( $name, @args ) = @_; return Math::RiceMath::Ode->can($name)->(@args) }
+sub zeros       { my ($n) = @_; return [ (0) x $n ] }
 
 # Given two inputs per precision, compare every function to a single fresh Rust core run.
 # No numeric expected value is typed here; pack 'f' rounds the f32 results.
 my $native = 'target/perl/part2';
 mkdir 'target/perl' if !-d 'target/perl';
-open my $rs, '>', "$native.rs" or croak "Cannot write Rust reference: $!";
-print {$rs} <<'RUST' or croak "Cannot write Rust reference: $!";
+
+sub native_reference {
+    open my $rs, '>', "$native.rs" or croak "Cannot write Rust reference: $!";
+    print {$rs} <<'RUST' or croak "Cannot write Rust reference: $!";
 use ricemath_ode::*;
 fn run<T: Float>() {
     let c = T::from_f64;
@@ -24,7 +27,7 @@ fn run<T: Float>() {
     let o = Options::<T>::default();
     for v in [1.0, 2.0] {
         let mut results = Vec::new();
-        let mut emit = |name: &str, xs: &[T]| { print!("{} {}", if T::MANTISSA_DIGITS == 24 {"f"} else {"d"}, name); for x in xs { print!(" {:016x}", x.to_f64().to_bits()); } println!(); };
+        let emit = |name: &str, xs: &[T]| { print!("{} {}", if T::MANTISSA_DIGITS == 24 {"f"} else {"d"}, name); for x in xs { print!(" {:016x}", x.to_f64().to_bits()); } println!(); };
         emit("error_norm", &[control::error_norm(&[c(v)], &[c(1.0)], &[c(1.0)], c(1e-6), c(1e-3))]);
         emit("initial_step", &[control::initial_step(&mut {f}, c(0.0), c(v), &[c(1.0)], &[c(-1.0)], 2, &o, &mut [T::ZERO;2]).unwrap()]);
         let arc = Accepted {t0:c(0.0),t1:c(2.0),y0:&[c(1.0)],y1:&[c(2.0)],f0:&[c(-1.0)],f1:&[c(-2.0)]};
@@ -49,34 +52,39 @@ fn run<T: Float>() {
 }
 fn main() {run::<f64>();run::<f32>();}
 RUST
-close $rs or croak "Cannot close Rust reference: $!";
-my @rlib = glob 'target/debug/deps/libricemath_ode-*.rlib';
-system 'nice', '-n', '10', 'rustc', '--edition=2024', "$native.rs", '-L', 'target/debug/deps',
+    close $rs or croak "Cannot close Rust reference: $!";
+}
+native_reference();
+my @rlib = glob 'target/debug/libricemath_ode.rlib';
+my @libs = map { ( '-L', $_ ) } 'target/debug/deps', glob 'target/debug/build/*/out';
+system 'nice', '-n', '10', 'rustc', '--edition=2024', "$native.rs", @libs,
     '--extern', "ricemath_ode=$rlib[0]", '-o', $native;
 is( $?, 0, 'Rust reference compiled' );
 open my $ref, '-|', "./$native" or croak "Cannot run Rust reference: $!";
+my @lines = <$ref>;
+close $ref or croak "Rust reference failed: $!";
 my %count;
 
-while ( my $line = <$ref> ) {
-    my ( $fmt, $name, @hex ) = split /\s+/msx, $line;
-    my $v    = ++$count{"$fmt:$name"};
+sub numeric_case {
+    my ( $fmt, $name, $v ) = @_;
+
     my $call = sub { return invoke_perl( $name . ( $fmt eq 'f' ? '_f32' : q{} ), @_ ) };
     my ( $y, $out, $err, $work ) = ( [1], [0], [0], zeros(9) );
     my @got;
-    if    ( $name eq 'error_norm' ) { @got = $call->( [$v], [1], [1], 1e-6, 1e-3 ) }
-    elsif ( $name eq 'initial_step' ) {
-        @got = $call->( \&decay, 0, $v, $y, [-1], 2, undef, zeros(2) );
+    if ( $name eq 'error_norm' ) { @got = $call->( [$v], [1], [1], 1e-6, 1e-3 ) }
+    if ( $name eq 'initial_step' ) {
+        return $call->( \&decay, 0, $v, $y, [-1], 2, undef, zeros(2) );
     }
-    elsif ( $name eq 'hermite' ) {
+    if ( $name eq 'hermite' ) {
         $call->( { t0 => 0, t1 => 2, y0 => [1], y1 => [2], f0 => [-1], f1 => [-2] }, $v / 2, $out );
-        @got = @{$out};
+        return @{$out};
     }
-    elsif ( $name eq 'step' ) {
+    if ( $name eq 'step' ) {
         $call->( 'bs23', \&decay, 0, $v / 10, $y, [ -1, 0, 0, 0 ], $out, $err );
-        @got = ( @{$out}, @{$err} );
+        return ( @{$out}, @{$err} );
     }
-    elsif ( $name =~ /work_len\z/msx ) { @got = $call->( 4, $v ) }
-    else {
+    if ( $name =~ /work_len\z/msx ) { return $call->( 4, $v ) }
+    {
         my @args = ( 'bs23', \&decay, 0, $v, $y, undef, $work );
         @args = ( 'bs23', \&decay, 0, $y, [$v], $out, undef, $work ) if $name eq 'solve_dense';
         splice @args, 5, 0, $err if $name eq 'solve_integral';
@@ -95,12 +103,16 @@ while ( my $line = <$ref> ) {
         $stats = $stats->{stats} if $name =~ /solve_event/msx;
         push @got, @{$stats}{qw(steps accepted rejected evaluations jacobians)};
     }
-    is( pack( "$fmt*", @got ),
+    return @got;
+}
+for my $line (@lines) {
+    my ( $fmt, $name, @hex ) = split /\s+/msx, $line;
+    my $v = ++$count{"$fmt:$name"};
+    is( pack( "$fmt*", numeric_case( $fmt, $name, $v ) ),
         pack( "$fmt*", map { unpack 'd>', pack 'H*', $_ } @hex ),
         "$fmt $name input $v Rust bits"
     );
 }
-close $ref or croak "Rust reference failed: $!";
 is( [ sort values %count ], [ (2) x 28 ], 'two inputs for all 14 functions in both precisions' );
 
 # Given invalid input, when a function runs, then it throws the class of the C kind with its detail.
