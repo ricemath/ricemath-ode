@@ -5,6 +5,8 @@ solvers of this example are reached through the package's C bindings, `_native`.
 Run: PYTHONPATH=python python3 python/examples/example.py
 """
 
+from __future__ import annotations
+
 import sys
 
 from ricemath_ode import _native
@@ -12,14 +14,12 @@ from ricemath_ode import _native
 DOPRI5, BS23, RK4 = 1, 0, 4
 T = _native.TYPES
 LIB = _native.LIB
-DoublePointer = _native.kind("double *")
-FloatPointer = _native.kind("float *")
 
 
 def _oscillator(
     t: float,
-    y: DoublePointer | FloatPointer,
-    dy: DoublePointer | FloatPointer,
+    y: _native.c._Pointer[_native.c.c_double] | _native.c._Pointer[_native.c.c_float],
+    dy: _native.c._Pointer[_native.c.c_double] | _native.c._Pointer[_native.c.c_float],
     n: int,
     ctx: int | None,
 ) -> None:
@@ -35,8 +35,8 @@ oscillator_f32 = T["rm_ode_rhs_f32"](_oscillator)
 @T["rm_ode_rhs"]
 def decay(
     t: float,
-    y: DoublePointer,
-    dy: DoublePointer,
+    y: _native.c._Pointer[_native.c.c_double],
+    dy: _native.c._Pointer[_native.c.c_double],
     n: int,
     ctx: int | None,
 ) -> None:
@@ -46,7 +46,7 @@ def decay(
 
 
 @T["rm_ode_event_fn"]
-def half(t: float, y: DoublePointer, n: int, ctx: int | None) -> float:
+def half(t: float, y: _native.c._Pointer[_native.c.c_double], n: int, ctx: int | None) -> float:
     """Event function: zero when the state is one half."""
     del t, n, ctx
     return y[0] - 0.5
