@@ -89,11 +89,11 @@ my %CLOSURE = (
     },
     g => sub {
         my ( $st, $code ) = @_;
-        return sub { guarded( $st, sub { 0 + $code->( $_[0], read_reals( $st, $_[1], $_[2] ) ) } ) // $NAN };
+        return sub { my ( $t, $yp, $n ) = @_; return guarded( $st, sub { 0 + $code->( $t, read_reals( $st, $yp, $n ) ) } ) // $NAN };
     },
     observe => sub {
         my ( $st, $code ) = @_;
-        return sub { guarded( $st, sub { $code->( accepted_hash( $st, $_[0] ) ) ? 1 : 0 } ) // 1 };
+        return sub { my ($ptr) = @_; return guarded( $st, sub { $code->( accepted_hash( $st, $ptr ) ) ? 1 : 0 } ) // 1 };
     },
 );
 
