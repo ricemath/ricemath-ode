@@ -38,10 +38,3 @@ sub throw {
 }
 
 1;
-__END__
-
-=head1 NAME
-
-Math::RiceMath::Ode::Error - exception classes of Math::RiceMath::Ode
-
-=cut
