@@ -144,8 +144,11 @@ fn stats(s: &Stats) -> Vec<f64> {
     [s.steps, s.accepted, s.rejected, s.evaluations, s.jacobians].map(f64::from).to_vec()
 }
 
+fn listed<T: Float>(c: &Ctx<'_, T>) -> Vec<T> {
+    c.extra.split(',').map(|x| T::from_f64(num(x))).collect()
+}
 fn norm_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
-    let v = c.extra.split(',').map(|x| T::from_f64(num(x))).collect::<Vec<T>>();
+    let v = listed(c);
     if v.len() != 6 {
         return Ok(Vec::new());
     }
@@ -153,7 +156,7 @@ fn norm_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
     Ok(vec![(0, args.clone(), via_call::<T>(0, &args)?)])
 }
 fn hermite_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
-    let v = c.extra.split(',').map(|x| T::from_f64(num(x))).collect::<Vec<T>>();
+    let v = listed(c);
     let Some((t, rest)) = v.split_last().filter(|_| v.len() == 5) else {
         return Ok(Vec::new());
     };
