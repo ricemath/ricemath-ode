@@ -11,3 +11,4 @@ All 120 Perl tests pass. First full gate stopped only because staticcheck tried 
 Second gate is running with writable tool caches and Perl dependencies; no source changes beyond the binding initialization and its regression test are needed so far.
 Writable cache resolved the staticcheck failure; staticcheck and golangci-lint report 0 issues. Rust, C smoke, target builds, and documentation checks remain green; waiting for remaining language gates.
 Go race tests and benchmarks passed. The gate is building the declared cross-platform Go targets; source diff has no whitespace errors.
+Go cross-builds and WebAssembly checks passed, including 1397 fixture rows with equal bits. Python lint passed; waiting for the final Python and Perl checks.
