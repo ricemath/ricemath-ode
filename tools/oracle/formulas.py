@@ -445,8 +445,8 @@ def initial_step(problem: str, span: tuple, y0: list, control: tuple, k: object)
 
     d0, d1 = rms(y0), rms(f0)
     h0 = mp.mpf("1e-6") if d0 < mp.mpf("1e-5") or d1 < mp.mpf("1e-5") else mp.mpf("0.01") * d0 / d1
-    span = abs(t1 - t0)
-    h0 = min(h0, span)
+    interval = abs(t1 - t0)
+    h0 = min(h0, interval)
     direction = 1 if t1 > t0 else -1
     y1 = [a + direction * h0 * b for a, b in zip(y0, f0, strict=True)]
     f1 = rhs(problem, t0 + direction * h0, y1, k)
@@ -456,7 +456,7 @@ def initial_step(problem: str, span: tuple, y0: list, control: tuple, k: object)
         h1 = max(mp.mpf("1e-6"), h0 * mp.mpf("1e-3"))
     else:
         h1 = (mp.mpf("0.01") / big) ** (mp.mpf(1) / (q + 1))
-    return min(100 * h0, h1, span)
+    return min(100 * h0, h1, interval)
 
 
 def lu_solve(a: list[list], b: list) -> list:
@@ -542,9 +542,9 @@ SCIPY_METHOD = {"bs23": "RK23", "dopri5": "RK45", "rkf45": "RK45", "cash_karp": 
                 "rosenbrock23": "Radau"}
 
 
-def scipy_solve(method: str, problem: str, y0: list, t1: float, tol: tuple) -> list[float]:
+def scipy_solve(method: str, problem: str, y0: list, t1: float, rtol: float,
+                *, atol: float) -> list[float]:
     """Return scipy.integrate.solve_ivp at t1 (RK23, RK45 or Radau) with the same tolerances."""
-    rtol, atol = tol
     def f(t: float, y: np.ndarray) -> list:
         return rhs(problem, t, list(y), NpK(np.float64, float(np.sqrt(3.0))))
 
@@ -555,10 +555,9 @@ def scipy_solve(method: str, problem: str, y0: list, t1: float, tol: tuple) -> l
     return [float(v[-1]) for v in sol.y]
 
 
-def scipy_dense(method: str, problem: str, y0: list, times: list[float],
-                tol: tuple) -> list[list[float]]:
+def scipy_dense(method: str, problem: str, y0: list, times: list[float], rtol: float,
+                *, atol: float) -> list[list[float]]:
     """Return the scipy solve_ivp values at the output times (t_eval)."""
-    rtol, atol = tol
     def f(t: float, y: np.ndarray) -> list:
         return rhs(problem, t, list(y), NpK(np.float64, float(np.sqrt(3.0))))
 
@@ -567,9 +566,9 @@ def scipy_dense(method: str, problem: str, y0: list, times: list[float],
     return [[float(v) for v in col] for col in sol.y.T]
 
 
-def scipy_event(method: str, problem: str, y0: list, t1: float, tol: tuple) -> float | None:
+def scipy_event(method: str, problem: str, y0: list, t1: float, rtol: float,
+                *, atol: float) -> float | None:
     """Return the first event time that solve_ivp finds (None: no event)."""
-    rtol, atol = tol
     def f(t: float, y: np.ndarray) -> list:
         return rhs(problem, t, list(y), NpK(np.float64, float(np.sqrt(3.0))))
 
