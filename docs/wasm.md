@@ -147,7 +147,7 @@ nice -n 10 tools/gate.sh
   `load` supplies it; no other host imports are required.
 - The f32 interface rounds floating inputs and callback outputs to f32, computes
   in f32, then widens results to JavaScript numbers. Counts remain integers.
-- Argument lists and module buffers have a limit of 16777216 values, not bytes.
+- Argument lists have a limit of 16777216 values, not bytes.
   Counts must be whole numbers from 0 through that limit, inclusive.
 - A Rust panic traps as a `WebAssembly.RuntimeError`; it does not return an
   `OdeError` status. Discard that instance after a trap.
@@ -290,3 +290,22 @@ The gate step "WebAssembly" builds the module to `target/wasm/ode.wasm` and runs
 
 Covered now: `error_norm`, `hermite`, `initial_step`, `step`, `solve`, `solve_with` and `lu_solve` rows of
 `cases.tsv` and `cases_f32.tsv`. Other fixture files and functions are on the `UNCOVERED` line.
+
+## Example
+
+The complete Node program is [wasm/js/example.mjs](../wasm/js/example.mjs).
+It prints module results for error scaling, cubic Hermite interpolation,
+fixed-step decay in f64 and f32, and an LU solve. It also prints the status,
+code, input and reason returned when adaptive integration rejects RK4 because
+that method has no error estimate. Every printed number comes from the module.
+The gate runs the program and compares its output with this block:
+
+<!-- expected output of wasm/js/example.mjs -->
+```text
+errorNorm: 0.09990009990009992
+hermite: 0.6875
+solveFixed: 0.3678797744124984
+luSolve: 1 2
+solveFixed_f32: 0.3678797781467438
+error: status=1 code=invalid_input input=tableau reason=has no error estimate
+```
