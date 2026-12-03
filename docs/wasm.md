@@ -243,3 +243,19 @@ Direction is -1, 0 or 1; found is 0 or 1. Dense states are grouped by output
 time. Supply the first n entries of k as f(t,y), with enough storage for the
 chosen method's stages. The numbered interface is scoped to these 30 calls;
 adding a core function does not change their numbers.
+
+## Tests and proof of equal bits
+
+The gate step "WebAssembly" builds the module to `target/wasm/ode.wasm` and runs two Node scripts. It prints
+`SKIPPED:` when `node` or the target `wasm32-unknown-unknown` is missing.
+
+- `wasm/tests/check-types.mjs` compares the exports of `ode.js` with `ode.d.ts` and `Functions` with `Object.keys(m.f64)`.
+- `wasm/examples/fixture_results.rs` (native) writes one `R` line per call (bits as 16 hex digits), then `UNCOVERED`
+  and `END <count>`. Rows with callbacks call the core functions directly; the others use the numbered `call`.
+  Malformed caller-storage rows use separate `N` records after native core validation. The Node replay
+  checks the ABI rejects a malformed matrix with `BAD_CALL` for both precisions.
+- `wasm/tests/replay.mjs` replays each `R` line through `load` and `call` and compares status, bits and error field.
+  It exits 1 on a difference, a wrong `END` count or a function number without a line.
+
+Covered now: `error_norm`, `hermite`, `initial_step`, `step`, `solve`, `solve_with` and `lu_solve` rows of
+`cases.tsv` and `cases_f32.tsv`. Other fixture files and functions are on the `UNCOVERED` line.
