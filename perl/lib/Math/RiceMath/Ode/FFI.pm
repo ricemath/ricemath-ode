@@ -142,7 +142,6 @@ sub marshal {
         if $name eq 'method';
     return options_arg( $st, $key, $v )  if $name eq 'options';
     return accepted_arg( $st, $key, $v ) if $name eq 'step';
-
     if ( $name =~ /\A(?:f|g|observe)\z/msx ) {
         my $type = { f => 'rm_rhs', g => 'rm_event', observe => 'rm_observe' }->{$name};
         my $cb   = platypus()->closure( closure( $st, $name, $v ) );
@@ -179,7 +178,6 @@ sub invoke {
         = $ffi->function( $cname => [ ( map { $_->[0] } @pairs ), "record($DETAIL)*" ] => 'int' );
     my $code = $function->call( ( map { $_->[1] } @pairs ), $detail );
     $st->{keep} = [];    # Break the state/closure cycle after C releases its callbacks.
-
     for my $name ( grep { $WRITTEN{$_} && $name ne 'error_norm' } keys %{ $st->{bufs} } ) {
         @{ $val{$name} }
             = ( unpack $st->{real}{fmt} . q{*}, $st->{bufs}{$name} )[ 0 .. $#{ $val{$name} } ];
@@ -193,5 +191,4 @@ sub invoke {
     return result($st);
 }
 1;
-
 =for comment Internal layer; see Math::RiceMath::Ode for the public API.

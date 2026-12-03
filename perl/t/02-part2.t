@@ -9,7 +9,6 @@ Test2::V0->import;
 sub decay       { my ( $t,    $y )    = @_; return [ -$y->[0] ] }
 sub invoke_perl { my ( $name, @args ) = @_; return Math::RiceMath::Ode->can($name)->(@args) }
 sub zeros       { my ($n) = @_; return [ (0) x $n ] }
-
 # Given no optional modules on the search path, when syntax is checked, then loading succeeds.
 is( system( $^X, '-Iperl/lib', '-c', 'perl/lib/Math/RiceMath/Ode.pm' ),
     0, 'syntax check works without loading optional FFI modules' );
@@ -29,7 +28,6 @@ solve_event 3fe0000000000000,3ff0000000000000,3fe6248e77c069ae,4010000000000000,
 solve_fixed 3fd78b579bfd89d8,4024000000000000,4024000000000000,0000000000000000,4044000000000000,0000000000000000;3fc152ce6b2ea645,4024000000000000,4024000000000000,0000000000000000,4044000000000000,0000000000000000;3fd78b57a0000000,4024000000000000,4024000000000000,0000000000000000,4044000000000000,0000000000000000;3fc152ce60000000,4024000000000000,4024000000000000,0000000000000000,4044000000000000,0000000000000000
 solve_fixed_richardson 3fd78b56353347fc,be566ca41dbbbbbc,403e000000000000,403e000000000000,0000000000000000,405e000000000000,0000000000000000;3fc152aa72c09b40,be91fc370582aaab,403e000000000000,403e000000000000,0000000000000000,405e000000000000,0000000000000000;3fd78b5620000000,be57777780000000,403e000000000000,403e000000000000,0000000000000000,405e000000000000,0000000000000000;3fc152aa60000000,be92000000000000,403e000000000000,403e000000000000,0000000000000000,405e000000000000,0000000000000000
 BITS
-
 sub numeric_case {
     my ( $fmt, $name, $v ) = @_;
     my ( $y, $out, $err, $work ) = ( [1], [0], [0], zeros(9) );
@@ -81,7 +79,6 @@ for my $line ( split /\n/msx, $bits ) {
         }
     }
 }
-
 # Given invalid input, when a function runs, then it throws the class of the C kind with its detail.
 my $base = 'Math::RiceMath::Ode::Error';
 my %bad  = (
@@ -104,7 +101,6 @@ isa_ok( dies( sub { invoke_perl( 'hermite', undef, 0.5, [0] ) } ),
 my $bad = dies( sub { invoke_perl( 'solve', @{ $bad{solve} } ) } );
 is( [ $bad->status, $bad->position, $bad->field ], [ 2049, 7, 'rtol' ], 'C detail' );
 is( "$bad", 'invalid_input: rtol: must be finite and at least 0',       'error message' );
-
 # Given callbacks, when C returns, then exceptions are unchanged and closures are released.
 my $obj = bless {}, 'Local::Failure';
 for my $failure ( undef, "boom\n", $obj ) {
@@ -121,7 +117,6 @@ for my $failure ( undef, "boom\n", $obj ) {
     }
     is( $weak, undef, 'completed call releases callback' );
 }
-
 open my $fh, '<', $INC{'Math/RiceMath/Ode.pm'} or croak "Cannot read Ode.pm: $!";
 my $pod = do { local $/ = undef; <$fh> };
 close $fh or croak "Cannot close Ode.pm: $!";
