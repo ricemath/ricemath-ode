@@ -6,3 +6,4 @@ Reproduced pyright failures plus a nullable regex match; switched to the existin
 Focused checks pass: pyright reports zero errors; ruff check and format pass; all 11 Python tests pass in 0.30s. Vulture no longer reports rtol; it reports existing ctypes argtypes/restype assignments. Full gate started.
 Gate has passed fixture/spec checks, Rust formatting and clippy, and initial language lint steps; workspace tests are passing so far.
 Full gate passed Rust tests, no_std builds and C smoke checks, then staticcheck could not write its default cache outside the checkout. Rerunning with XDG_CACHE_HOME under target/; no source changes needed.
+Cache-adjusted gate rerun is passing the workspace and no_std test stages. Final diff whitespace check is clean; the test still checks both ValueError inheritance and OdeError detail fields.
