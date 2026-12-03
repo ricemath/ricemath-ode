@@ -43,8 +43,8 @@ sub platypus {
     my $ffi = FFI::Platypus->new( api => 2, lib => [ library_path() ] );
     for my $f32 ( q{}, '_f32' ) {
         my $real = $f32 ? 'float' : 'double';
-        $ffi->type( "($real,opaque,opaque,size_t,opaque)->void" => "rm_rhs$f32" );
-        $ffi->type( "($real,opaque,size_t,opaque)->$real"       => "rm_event$f32" );
+        $ffi->type( "($real,opaque,opaque,size_t,opaque)->void"        => "rm_rhs$f32" );
+        $ffi->type( "($real,opaque,size_t,opaque)->$real"              => "rm_event$f32" );
         $ffi->type( "($real,opaque,opaque,opaque,size_t,opaque)->void" => "rm_jac$f32" );
     }
     $ffi->type( '(opaque,opaque)->int' => 'rm_observe' );
@@ -98,14 +98,16 @@ sub closure {
 }
 
 sub jac_closure {
-    my ( $st, $code ) = @_;
+    my ( $st,  $code ) = @_;
     my ( $fmt, $size ) = @{ $st->{real} }{qw(fmt size)};
     return sub {
         my ( $t, $yp, $jp, $tp, $n ) = @_;
-        my $out = guarded( $st, sub { pack "$fmt*", @{ $code->( $t, read_reals( $st, $yp, $n ) ) } } );
-        $out = pack "$fmt*", ($NAN) x ( $n * $n + $n ) if !defined $out || length $out != ( $n * $n + $n ) * $size;
+        my $out
+            = guarded( $st, sub { pack "$fmt*", @{ $code->( $t, read_reals( $st, $yp, $n ) ) } } );
+        $out = pack "$fmt*", ($NAN) x ( $n * $n + $n )
+            if !defined $out || length $out != ( $n * $n + $n ) * $size;
         my $src = ( FFI::Platypus::Buffer::scalar_to_buffer($out) )[0];
-        FFI::Platypus::Memory::memcpy( $jp, $src, $n * $n * $size );
+        FFI::Platypus::Memory::memcpy( $jp, $src,                   $n * $n * $size );
         FFI::Platypus::Memory::memcpy( $tp, $src + $n * $n * $size, $n * $size );
         return;
     };
@@ -155,6 +157,7 @@ sub marshal {
     return ( 'int', $METHOD{$v} // ( $v =~ /\A[0-4]\z/msx ? $v : croak "unknown tableau $v" ) )
         if $name eq 'method';
     return buffer_arg( $st, $key, pack 'J*', @{$v} ) if $name eq 'pivots';
+
     if ( $name eq 'jac' ) {
         my $cb = platypus()->closure( jac_closure( $st, $v ) );
         push @{ $st->{keep} }, $cb;
@@ -194,7 +197,8 @@ sub invoke {
     my $st     = { f32 => $f32, real => $REAL[ $f32 ? 1 : 0 ], bufs => {}, keep => [] };
     my @pairs  = map { [ marshal( $st, $_, \%val ) ] } @{$c};
     my $detail = $DETAIL->new;
-    my $cname  = "rm_ode_$name" . ( $f32 && $name !~ /\A(?:richardson_)?work_len\z/msx ? '_f32' : q{} );
+    my $cname
+        = "rm_ode_$name" . ( $f32 && $name !~ /\A(?:richardson_)?work_len\z/msx ? '_f32' : q{} );
     my $function
         = $ffi->function( $cname => [ ( map { $_->[0] } @pairs ), "record($DETAIL)*" ] => 'int' );
     my $code = $function->call( ( map { $_->[1] } @pairs ), $detail );
