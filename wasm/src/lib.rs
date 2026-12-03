@@ -935,7 +935,7 @@ mod tests {
         assert_eq!(status(4, &[1.5, 2.0]).0, RM_ODE_WASM_BAD_CALL);
         let mut out = vec![1.0];
         assert!(matches!(call::<f64>(4, &vec![0.0; LIMIT + 1], &mut out), Err(Fault::BadCall(_))));
-        assert_eq!(out, [] as [f64; 0]);
+        assert_eq!(out, Vec::<f64>::new());
     }
     #[test]
     fn the_name_table_has_the_function_count() {
