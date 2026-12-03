@@ -136,7 +136,7 @@ sub event_closure {
 sub accepted_hash {
     my ( $st, $ptr ) = @_;
     my ( $fmt, $size ) = @{ $st->{real} }{qw(fmt size)};
-    my ( $t0, $t1, @rest ) = unpack "${fmt}2 J5", buffer_to_scalar( $ptr, 2 * $size + 48 );
+    my ( $t0, $t1, @rest ) = unpack "${fmt}2 J5", buffer_to_scalar( $ptr, 2 * $size + 40 );
     my $n    = pop @rest;
     my %step = ( t0 => $t0, t1 => $t1, n => $n );
     @step{qw(y0 y1 f0 f1)} = map { read_reals( $st, $_, $n ) } @rest;
@@ -164,12 +164,22 @@ sub pack_options {
 
 sub pointer_of {
     my ( $st, $name ) = @_;
-    return scalar_to_buffer $st->{bufs}{$name};
+    return ( scalar_to_buffer $st->{bufs}{$name} )[0];
 }
 
-sub real_arg { my ( $st, $name, $src, $val ) = @_; return ( $st->{real}{type}, $val->{$src} ); }
-sub uint_arg { my ( $st, $name, $src, $val ) = @_; return ( 'uint32', $val->{$src} ); }
-sub ctx_arg  { return ( 'opaque', undef ); }
+sub real_arg {
+    my ( $st, $name, $src, $val ) = @_;
+    return ( $st->{real}{type}, $val->{$src} );
+}
+
+sub uint_arg {
+    my ( $st, $name, $src, $val ) = @_;
+    return ( 'uint32', $val->{$src} );
+}
+
+sub ctx_arg {
+    return ( 'opaque', undef );
+}
 
 sub int_arg {
     my ( $st, $name, $src, $val ) = @_;
@@ -201,7 +211,7 @@ sub accepted_arg {
     my $step = $val->{$src};
     my @bufs = map { pack( $st->{real}{fmt} . q{*}, @{ $step->{$_} } ) . $PAD } qw(y0 y1 f0 f1);
     push @{ $st->{keep} }, @bufs;
-    my @pointers = map { scalar scalar_to_buffer $_ } @bufs;
+    my @pointers = map { +( scalar_to_buffer $_ )[0] } @bufs;
     my $n        = scalar @{ $step->{y0} };
     $st->{bufs}{$src} = pack $st->{real}{fmt} . '2 J5', @{$step}{qw(t0 t1)}, @pointers, $n;
     return ( 'opaque', pointer_of( $st, $src ) );
