@@ -262,7 +262,7 @@ def check(root: pathlib.Path) -> tuple[list[str], int]:
 
 
 def self_test(root: pathlib.Path) -> list[str]:
-    """R6: a clean copy passes, and each of three planted faults fails."""
+    """R6: a clean copy passes, and direct or conditional planted faults fail."""
     faults = []
     plants = [
         ("src/lib.rs", lambda t: t.replace(
@@ -270,6 +270,11 @@ def self_test(root: pathlib.Path) -> list[str]:
         ("Cargo.toml", lambda t: t.replace('pedantic = { level = "deny", priority = -1 }',
                                            'pedantic = { level = "warn", priority = -1 }')),
         ("src/lib.rs", lambda t: t + '\n#[expect(clippy::unwrap_used, reason = "x")]\nfn y() {}\n'),
+        ("src/lib.rs", lambda t: t + "\n#[cfg_attr(test, allow(dead_code))]\nfn z() {}\n"),
+        ("src/lib.rs", lambda t: t + '\n#[cfg_attr(test, expect(clippy::unwrap_used, '
+         'reason = "x"))]\nfn z() {}\n'),
+        ("src/lib.rs", lambda t: t + "\n#[cfg_attr(test, expect(clippy::unwrap_used))]\n"
+         "fn z() {}\n"),
     ]
     with tempfile.TemporaryDirectory() as tmp:
         copy = pathlib.Path(tmp) / "c"
