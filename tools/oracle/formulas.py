@@ -542,9 +542,11 @@ SCIPY_METHOD = {"bs23": "RK23", "dopri5": "RK45", "rkf45": "RK45", "cash_karp": 
                 "rosenbrock23": "Radau"}
 
 
-def scipy_solve(method: str, problem: str, y0: list, t1: float, rtol: float,
-                *, atol: float) -> list[float]:
+def scipy_solve(method: str, problem: str, y0: list, t1: float,
+                tol: tuple[float, float]) -> list[float]:
     """Return scipy.integrate.solve_ivp at t1 (RK23, RK45 or Radau) with the same tolerances."""
+    rtol, atol = tol
+
     def f(t: float, y: np.ndarray) -> list:
         return rhs(problem, t, list(y), NpK(np.float64, float(np.sqrt(3.0))))
 
@@ -555,9 +557,11 @@ def scipy_solve(method: str, problem: str, y0: list, t1: float, rtol: float,
     return [float(v[-1]) for v in sol.y]
 
 
-def scipy_dense(method: str, problem: str, y0: list, times: list[float], rtol: float,
-                *, atol: float) -> list[list[float]]:
+def scipy_dense(method: str, problem: str, y0: list, times: list[float],
+                tol: tuple[float, float]) -> list[list[float]]:
     """Return the scipy solve_ivp values at the output times (t_eval)."""
+    rtol, atol = tol
+
     def f(t: float, y: np.ndarray) -> list:
         return rhs(problem, t, list(y), NpK(np.float64, float(np.sqrt(3.0))))
 
@@ -566,9 +570,11 @@ def scipy_dense(method: str, problem: str, y0: list, times: list[float], rtol: f
     return [[float(v) for v in col] for col in sol.y.T]
 
 
-def scipy_event(method: str, problem: str, y0: list, t1: float, rtol: float,
-                *, atol: float) -> float | None:
+def scipy_event(method: str, problem: str, y0: list, t1: float,
+                tol: tuple[float, float]) -> float | None:
     """Return the first event time that solve_ivp finds (None: no event)."""
+    rtol, atol = tol
+
     def f(t: float, y: np.ndarray) -> list:
         return rhs(problem, t, list(y), NpK(np.float64, float(np.sqrt(3.0))))
 
