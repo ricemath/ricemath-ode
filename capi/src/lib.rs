@@ -545,10 +545,10 @@ macro_rules! python_exports {
     ($t:ty, $band_len:ident, $rosenbrock23_fd_work_len:ident, $band_lu_factor:ident, $band_lu_solve:ident, $lu_det:ident, $lu_solve_transpose:ident, $band_lu_det:ident, $matrix_norm1:ident, $lu_rcond1:ident, $fd_jacobian:ident, $rosenbrock23_fd:ident) => {
         solver_export!("Calls core band_len; buffers have their declared lengths.", $band_len,
             (n: usize, kl: usize, ku: usize, out: *mut usize),
-            [out.is_null() => 3 => "out"], |fault| output(out, || Ok::<_, Error<$t>>(ricemath_ode::linalg::band_len(n, kl, ku))).map_err(fault));
+            [out.is_null() => 3 => "out"], |fault| output(out, || Ok::<_, Error<$t>>(ricemath_ode::linalg::band_len(n, kl, ku)).map_err(fault)));
         solver_export!("Calls core rosenbrock23_fd_work_len; buffers have their declared lengths.", $rosenbrock23_fd_work_len,
             (n: usize, out: *mut usize),
-            [out.is_null() => 1 => "out"], |fault| output(out, || Ok::<_, Error<$t>>(ricemath_ode::rosenbrock23::rosenbrock23_fd_work_len(n))).map_err(fault));
+            [out.is_null() => 1 => "out"], |fault| output(out, || Ok::<_, Error<$t>>(ricemath_ode::rosenbrock23::rosenbrock23_fd_work_len(n)).map_err(fault)));
         solver_export!("Calls core band_lu_factor; buffers have their declared lengths.", $band_lu_factor,
             (ab: *mut $t, ab_len: usize, n: usize, kl: usize, ku: usize, pivots: *mut usize, pivots_len: usize),
             [ab.is_null() => 0 => "ab", pivots.is_null() => 5 => "pivots"], |fault| ricemath_ode::linalg::band_lu_factor(slice_mut(ab, ab_len), n, kl, ku, slice_mut(pivots, pivots_len)).map_err(fault));

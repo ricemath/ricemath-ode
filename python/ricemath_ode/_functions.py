@@ -5,35 +5,72 @@ Views are valid only during the callback. A callback failure fills outputs with
 NaN, then the original exception is raised after C returns.
 """
 
+import contextlib
 import ctypes as c
+import sys
 import inspect
 
 from . import _errors, _native
 
 # Append new exports in header order, preserving the existing ABI table.
-for _line in """rm_ode_band_len:int32_t:size_t n, size_t kl, size_t ku, size_t *out, rm_ode_error_detail *detail
-rm_ode_rosenbrock23_fd_work_len:int32_t:size_t n, size_t *out, rm_ode_error_detail *detail
-rm_ode_band_lu_factor:int32_t:double *ab, size_t ab_len, size_t n, size_t kl, size_t ku, size_t *pivots, size_t pivots_len, rm_ode_error_detail *detail
-rm_ode_band_lu_solve:int32_t:const double *ab, size_t ab_len, size_t n, size_t kl, size_t ku, const size_t *pivots, size_t pivots_len, double *b, size_t b_len, rm_ode_error_detail *detail
-rm_ode_lu_det:int32_t:const double *a, size_t a_len, size_t n, const size_t *pivots, size_t pivots_len, double *out, rm_ode_error_detail *detail
-rm_ode_lu_solve_transpose:int32_t:const double *a, size_t a_len, size_t n, const size_t *pivots, size_t pivots_len, double *b, size_t b_len, rm_ode_error_detail *detail
-rm_ode_band_lu_det:int32_t:const double *ab, size_t ab_len, size_t n, size_t kl, size_t ku, const size_t *pivots, size_t pivots_len, double *out, rm_ode_error_detail *detail
-rm_ode_matrix_norm1:int32_t:const double *a, size_t a_len, size_t n, double *out, rm_ode_error_detail *detail
-rm_ode_lu_rcond1:int32_t:const double *a, size_t a_len, size_t n, const size_t *pivots, size_t pivots_len, double anorm, double *work, size_t work_len, double *out, rm_ode_error_detail *detail
-rm_ode_fd_jacobian:int32_t:rm_ode_rhs f, void *ctx, double t, const double *y, size_t n, const double *f0, size_t f0_len, double *jy, size_t jy_len, double *jt, size_t jt_len, double *work, size_t work_len, rm_ode_error_detail *detail
-rm_ode_rosenbrock23_fd:int32_t:rm_ode_rhs f, void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail
-rm_ode_band_len_f32:int32_t:size_t n, size_t kl, size_t ku, size_t *out, rm_ode_error_detail *detail
-rm_ode_rosenbrock23_fd_work_len_f32:int32_t:size_t n, size_t *out, rm_ode_error_detail *detail
-rm_ode_band_lu_factor_f32:int32_t:float *ab, size_t ab_len, size_t n, size_t kl, size_t ku, size_t *pivots, size_t pivots_len, rm_ode_error_detail *detail
-rm_ode_band_lu_solve_f32:int32_t:const float *ab, size_t ab_len, size_t n, size_t kl, size_t ku, const size_t *pivots, size_t pivots_len, float *b, size_t b_len, rm_ode_error_detail *detail
-rm_ode_lu_det_f32:int32_t:const float *a, size_t a_len, size_t n, const size_t *pivots, size_t pivots_len, float *out, rm_ode_error_detail *detail
-rm_ode_lu_solve_transpose_f32:int32_t:const float *a, size_t a_len, size_t n, const size_t *pivots, size_t pivots_len, float *b, size_t b_len, rm_ode_error_detail *detail
-rm_ode_band_lu_det_f32:int32_t:const float *ab, size_t ab_len, size_t n, size_t kl, size_t ku, const size_t *pivots, size_t pivots_len, float *out, rm_ode_error_detail *detail
-rm_ode_matrix_norm1_f32:int32_t:const float *a, size_t a_len, size_t n, float *out, rm_ode_error_detail *detail
-rm_ode_lu_rcond1_f32:int32_t:const float *a, size_t a_len, size_t n, const size_t *pivots, size_t pivots_len, float anorm, float *work, size_t work_len, float *out, rm_ode_error_detail *detail
-rm_ode_fd_jacobian_f32:int32_t:rm_ode_rhs_f32 f, void *ctx, float t, const float *y, size_t n, const float *f0, size_t f0_len, float *jy, size_t jy_len, float *jt, size_t jt_len, float *work, size_t work_len, rm_ode_error_detail *detail
-rm_ode_rosenbrock23_fd_f32:int32_t:rm_ode_rhs_f32 f, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail
-rm_ode_rosenbrock23_work_len_f32:int32_t:size_t n, size_t *out, rm_ode_error_detail *detail""".splitlines():
+for _line in """rm_ode_band_len:int32_t:size_t n, size_t kl, size_t ku, size_t *out, \
+rm_ode_error_detail *detail
+rm_ode_rosenbrock23_fd_work_len:int32_t:size_t n, size_t *out, rm_ode_error_detail \
+*detail
+rm_ode_band_lu_factor:int32_t:double *ab, size_t ab_len, size_t n, size_t kl, size_t \
+ku, size_t *pivots, size_t pivots_len, rm_ode_error_detail *detail
+rm_ode_band_lu_solve:int32_t:const double *ab, size_t ab_len, size_t n, size_t kl, \
+size_t ku, const size_t *pivots, size_t pivots_len, double *b, size_t b_len, \
+rm_ode_error_detail *detail
+rm_ode_lu_det:int32_t:const double *a, size_t a_len, size_t n, const size_t *pivots, \
+size_t pivots_len, double *out, rm_ode_error_detail *detail
+rm_ode_lu_solve_transpose:int32_t:const double *a, size_t a_len, size_t n, const \
+size_t *pivots, size_t pivots_len, double *b, size_t b_len, rm_ode_error_detail \
+*detail
+rm_ode_band_lu_det:int32_t:const double *ab, size_t ab_len, size_t n, size_t kl, \
+size_t ku, const size_t *pivots, size_t pivots_len, double *out, rm_ode_error_detail \
+*detail
+rm_ode_matrix_norm1:int32_t:const double *a, size_t a_len, size_t n, double *out, \
+rm_ode_error_detail *detail
+rm_ode_lu_rcond1:int32_t:const double *a, size_t a_len, size_t n, const size_t \
+*pivots, size_t pivots_len, double anorm, double *work, size_t work_len, double *out, \
+rm_ode_error_detail *detail
+rm_ode_fd_jacobian:int32_t:rm_ode_rhs f, void *ctx, double t, const double *y, size_t \
+n, const double *f0, size_t f0_len, double *jy, size_t jy_len, double *jt, size_t \
+jt_len, double *work, size_t work_len, rm_ode_error_detail *detail
+rm_ode_rosenbrock23_fd:int32_t:rm_ode_rhs f, void *ctx, double t0, double t1, double \
+*y, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t \
+*pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail
+rm_ode_band_len_f32:int32_t:size_t n, size_t kl, size_t ku, size_t *out, \
+rm_ode_error_detail *detail
+rm_ode_rosenbrock23_fd_work_len_f32:int32_t:size_t n, size_t *out, \
+rm_ode_error_detail *detail
+rm_ode_band_lu_factor_f32:int32_t:float *ab, size_t ab_len, size_t n, size_t kl, \
+size_t ku, size_t *pivots, size_t pivots_len, rm_ode_error_detail *detail
+rm_ode_band_lu_solve_f32:int32_t:const float *ab, size_t ab_len, size_t n, size_t kl, \
+size_t ku, const size_t *pivots, size_t pivots_len, float *b, size_t b_len, \
+rm_ode_error_detail *detail
+rm_ode_lu_det_f32:int32_t:const float *a, size_t a_len, size_t n, const size_t \
+*pivots, size_t pivots_len, float *out, rm_ode_error_detail *detail
+rm_ode_lu_solve_transpose_f32:int32_t:const float *a, size_t a_len, size_t n, const \
+size_t *pivots, size_t pivots_len, float *b, size_t b_len, rm_ode_error_detail \
+*detail
+rm_ode_band_lu_det_f32:int32_t:const float *ab, size_t ab_len, size_t n, size_t kl, \
+size_t ku, const size_t *pivots, size_t pivots_len, float *out, rm_ode_error_detail \
+*detail
+rm_ode_matrix_norm1_f32:int32_t:const float *a, size_t a_len, size_t n, float *out, \
+rm_ode_error_detail *detail
+rm_ode_lu_rcond1_f32:int32_t:const float *a, size_t a_len, size_t n, const size_t \
+*pivots, size_t pivots_len, float anorm, float *work, size_t work_len, float *out, \
+rm_ode_error_detail *detail
+rm_ode_fd_jacobian_f32:int32_t:rm_ode_rhs_f32 f, void *ctx, float t, const float *y, \
+size_t n, const float *f0, size_t f0_len, float *jy, size_t jy_len, float *jt, size_t \
+jt_len, float *work, size_t work_len, rm_ode_error_detail *detail
+rm_ode_rosenbrock23_fd_f32:int32_t:rm_ode_rhs_f32 f, void *ctx, float t0, float t1, \
+float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, \
+size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail
+rm_ode_rosenbrock23_work_len_f32:int32_t:size_t n, size_t *out, rm_ode_error_detail \
+*detail""".splitlines():
     _name, _ret, _args = _line.split(":")
     _fields = [_native.field(v.strip()) for v in _args.split(",")]
     _native.PROTOTYPES.append((_name, _fields, _native.kind(_ret)))
@@ -68,12 +105,15 @@ def callback(fn: object, kind: type, failures: list) -> object:
             (p._type_ * size).from_address(c.addressof(p.contents))
             for p, size in zip(outputs, lengths, strict=True)
         ]
-        try:
-            if not failures:
-                fn(t, (y._type_ * n).from_address(c.addressof(y.contents)), *views)
-                return
-        except BaseException as exc:
-            failures.append(exc)
+        if not failures:
+            with contextlib.suppress(BaseException):
+                try:
+                    fn(t, (y._type_ * n).from_address(c.addressof(y.contents)), *views)
+                    return
+                finally:
+                    failure = sys.exc_info()[1]
+                    if failure is not None:
+                        failures.append(failure)
         for view in views:
             for i in range(len(view)):
                 view[i] = float("nan")
@@ -103,7 +143,7 @@ def make(name: str, params: str) -> object:
             elif key == "out" and key not in values:
                 result = kind._type_()
                 values[key] = result
-            elif hasattr(kind, "_type_") and isinstance(kind._type_, type):
+            elif isinstance(getattr(kind, "_type_", None), type):
                 original = values[key]
                 if isinstance(original, (list, tuple)):
                     values[key] = (kind._type_ * len(original))(*original)
