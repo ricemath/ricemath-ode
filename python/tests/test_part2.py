@@ -7,34 +7,16 @@ import pytest
 import ricemath_ode as ode
 from ricemath_ode import _native
 
-
-@pytest.mark.parametrize("suffix", ["", "_f32"])
-@pytest.mark.parametrize("n", [1, 2])
-def test_work_lengths(suffix: str, n: int) -> None:
-    """Given dimensions, when queried, then the core storage lengths return."""
-    assert getattr(ode, "band_len" + suffix)(n, 1, 1) == 4 * n
-    assert getattr(ode, "rosenbrock23_work_len" + suffix)(n) == n * n + 9 * n
-    assert getattr(ode, "rosenbrock23_fd_work_len" + suffix)(n) == n * n + 12 * n
-
-
 # Hex bit patterns recorded from one direct Rust core run, for f64 then f32.
 # Hex patterns omit trailing zero digits; the assertion restores the precision width.
-EXPECTED = [
-    (
-        "4|4|4|4|4|3ff|0 0 4 0|4|4|bff 0|3fecf4201a17d889 "
-        "3f03717bdc38cdde|3fecf4478007ae6f|3fecf4478007ae6f"
-    ),
-    (
-        "401 402 0 4|3ff 3ff|c02|401 3fe|4024|3fb1111111111111|0 0 401 0 0 402 4 0|3ff 3ff|c02|bff "
-        "0 0 bff 0 0|3fecf4201a17d889 3fecf4201a17d889 3f03717bdc38cdde "
-        "3f03717bdc38cdde|3fecf4478007ae6f 3fecf4478007ae6f|3fecf4478007ae6f 3fecf4478007ae6f"
-    ),
-    ("4|4|4|4|4|3f8|0 0 4 0|4|4|bf8 0|3f67a101 381b8aab|3f67a23c|3f67a23c"),
-    (
-        "408 41 0 4|3f8 3f8|c1|408 3f|412|3d888889|0 0 408 0 0 41 4 0|3f8 3f8|c1|bf8 0 0 bf8 0 "
-        "0|3f67a101 3f67a101 381b8aab 381b8aab|3f67a23c 3f67a23c|3f67a23c 3f67a23c"
-    ),
-]
+EXPECTED = """4|4|4|4|4|3ff|0 0 4 0|4|4|bff 0|3fecf4201a17d889 \
+3f03717bdc38cdde|3fecf4478007ae6f|3fecf4478007ae6f
+401 402 0 4|3ff 3ff|c02|401 3fe|4024|3fb1111111111111|0 0 401 0 0 402 4 0|3ff 3ff|c02|bff 0 0 bff \
+0 0|3fecf4201a17d889 3fecf4201a17d889 3f03717bdc38cdde 3f03717bdc38cdde|3fecf4478007ae6f \
+3fecf4478007ae6f|3fecf4478007ae6f 3fecf4478007ae6f
+4|4|4|4|4|3f8|0 0 4 0|4|4|bf8 0|3f67a101 381b8aab|3f67a23c|3f67a23c
+408 41 0 4|3f8 3f8|c1|408 3f|412|3d888889|0 0 408 0 0 41 4 0|3f8 3f8|c1|bf8 0 0 bf8 0 0|3f67a101 \
+3f67a101 381b8aab 381b8aab|3f67a23c 3f67a23c|3f67a23c 3f67a23c""".splitlines()
 
 _NAMES = """lu_factor lu_solve lu_det lu_solve_transpose matrix_norm1 lu_rcond1
 band_lu_factor band_lu_solve band_lu_det fd_jacobian rosenbrock23_step
@@ -90,6 +72,9 @@ def run(name: str, suffix: str, n: int, f: object = rhs, j: object = jac) -> lis
 @pytest.mark.parametrize("n", [1, 2])
 def test_core_bits(name: str, suffix: str, n: int) -> None:
     """Given two valid inputs, when each wrapper runs, then direct Rust bits match."""
+    assert getattr(ode, "band_len" + suffix)(n, 1, 1) == 4 * n
+    assert getattr(ode, "rosenbrock23_work_len" + suffix)(n) == n * n + 9 * n
+    assert getattr(ode, "rosenbrock23_fd_work_len" + suffix)(n) == n * n + 12 * n
     code = "f" if suffix else "d"
     actual = [
         format(int.from_bytes(struct.pack("<" + code, v), "little"), "x")
@@ -121,17 +106,20 @@ def test_callback_exception(name: str, suffix: str, which: str) -> None:
 
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
-def test_errors(suffix: str) -> None:
+@pytest.mark.parametrize(
+    "name,args,expected",
+    [
+        ("lu_factor", ([], 0, []), (769, "n", "must be positive", 2)),
+        (
+            "rosenbrock23_step",
+            (rhs, jac, float("nan"), 0.1, [1], [], [], [0]),
+            (1025, "t", "must be finite", 3),
+        ),
+    ],
+)
+def test_errors(suffix: str, name: str, args: tuple, expected: tuple) -> None:
     """Given invalid module inputs, when called, then C status and detail survive."""
     with pytest.raises(ode.InvalidInputError) as caught:
-        getattr(ode, "lu_factor" + suffix)([], 0, [])
-    assert (caught.value.status, caught.value.name, caught.value.position) == (769, "n", 2)
-    assert caught.value.reason == "must be positive"
-    with pytest.raises(ode.InvalidInputError) as caught:
-        getattr(ode, "rosenbrock23_step" + suffix)(rhs, jac, float("nan"), 0.1, [1], [], [], [0])
-    assert (caught.value.status, caught.value.name, caught.value.reason, caught.value.position) == (
-        1025,
-        "t",
-        "must be finite",
-        3,
-    )
+        getattr(ode, name + suffix)(*args)
+    error = caught.value
+    assert (error.status, error.name, error.reason, error.position) == expected
