@@ -3,7 +3,6 @@ package Math::RiceMath::Ode::FFI::Detail;
 use strict;
 use warnings;
 use FFI::Platypus::Record;
-
 record_layout_1(
     int32 => 'code', uint32 => 'set', uint64 => 'expected', uint64 => 'found',
     uint64 => 'index', double => 'expected_value', double => 'found_value',
@@ -18,10 +17,8 @@ use FFI::Platypus 2.00;
 use FFI::Platypus::Buffer qw(scalar_to_buffer buffer_to_scalar);
 use FFI::Platypus::Memory qw(memcpy);
 use Math::RiceMath::Ode::Error;
-
 our $VERSION = '0.1.0';
-
-my $NAN    = 'NaN' + 0;
+my $NAN   = 'NaN' + 0;
 my $DETAIL = 'Math::RiceMath::Ode::FFI::Detail';
 my @REAL   = ( { fmt => 'd', size => 8, type => 'double' }, { fmt => 'f', size => 4, type => 'float' } );
 my %METHOD = ( bs23 => 0, dopri5 => 1, rkf45 => 2, cash_karp => 3, rk4 => 4 );
