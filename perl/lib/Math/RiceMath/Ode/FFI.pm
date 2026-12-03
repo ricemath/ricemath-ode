@@ -216,10 +216,4 @@ __END__
 
 Math::RiceMath::Ode::FFI - internal FFI::Platypus layer of Math::RiceMath::Ode
 
-=head1 DESCRIPTION
-
-Internal. Finds the C library (C<RICEMATH_ODE_LIB>, else C<target/release> under the repository
-root) and makes one C call for one table line of L<Math::RiceMath::Ode>. A callback that dies
-is caught, the library gets NaN (or a stop request), and the exception is thrown after the call.
-
 =cut
