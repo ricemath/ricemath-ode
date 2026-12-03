@@ -1,0 +1,283 @@
+"""Replay native fixture calls through the Python package, comparing widened IEEE bits."""
+
+import ctypes as c
+import math
+import os
+import struct
+from collections.abc import Callable, Sequence
+from pathlib import Path
+from typing import NamedTuple
+
+import pytest
+import ricemath_ode as ode
+from ricemath_ode import _errors, _functions, _native
+
+# Native function numbers and integer argument positions from wasm/src/lib.rs.
+# Six functions currently expose the package's ctypes API only.
+FUNCTIONS = {
+    0: ("error_norm", (2,)),
+    1: ("initial_step", (0, 3, 8, 9)),
+    2: ("hermite", (3,)),
+    3: ("step", (0, 1, 4)),
+    5: ("solve", (0, 1, 8, 9)),
+    6: ("solve_with", (0, 1, 2, 9, 10)),
+    14: ("lu_factor", (0,)),
+    15: ("lu_solve", (0,)),
+}
+
+
+class Row(NamedTuple):
+    """One native call, retaining bit strings rather than decimal approximations."""
+
+    precision: str
+    number: int
+    label: str
+    arguments: str
+    results: str
+    status: int
+    field: str
+
+
+def read_rows() -> tuple[list[Row], int]:
+    """Decode R rows and require a single END count and an explicit results path."""
+    path = os.environ.get("RICEMATH_ODE_RESULTS")
+    assert path, "RICEMATH_ODE_RESULTS must name the native fixture_results.tsv"
+    lines = Path(path).read_text().splitlines()
+    ends = [int(line.removeprefix("END ")) for line in lines if line.startswith("END ")]
+    assert len(ends) == 1, "expected exactly one END count"
+    rows = []
+    for line in lines:
+        if line.startswith("R\t"):
+            _, precision, number, label, arguments, results, status, field = line.split("\t")
+            assert precision in ("f32", "f64"), precision
+            rows.append(Row(precision, int(number), label, arguments, results, int(status), field))
+    return rows, ends[0]
+
+
+def problem(number: int, suffix: str) -> Callable:
+    """Evaluate fixture problems with one rounding per arithmetic operation."""
+    scalar = c.c_float if suffix else c.c_double
+
+    def r(value: float) -> float:
+        return scalar(value).value
+
+    def rhs(t: float, y: Sequence[float], dy: list[float]) -> None:
+        if number == 0:
+            dy[0] = -y[0]
+        elif number == 1:
+            dy[0], dy[1] = y[1], -y[0]
+        elif number == 2:
+            dy[0] = r(y[0] * r(1 - y[0]))
+        elif number == 3:
+            dy[0] = r(-r(2 * t) * y[0])
+        elif number == 4:
+            a, b, u, v = y
+            r2 = r(r(a * a) + r(b * b))
+            r3 = r(r2 * r(math.sqrt(r2)))
+            dy[0], dy[1], dy[2], dy[3] = u, v, r(-a / r3), r(-b / r3)
+        elif number == 5:
+            a, b = y
+            dy[0], dy[1] = r(r(-501 * a) + r(500 * b)), r(r(500 * a) + r(-501 * b))
+        else:
+            assert number == 6, number
+            dy[0] = r(r(-10000 * r(y[0] - r(math.sin(t)))) + r(math.cos(t)))
+
+    return rhs
+
+
+def invoke(name: str, suffix: str, values: dict) -> object:
+    """Call the package declaration and raise its exception with untouched C details."""
+    detail = _native.TYPES["rm_ode_error_detail"]()
+    fields = next(v[1] for v in _native.PROTOTYPES if v[0] == "rm_ode_" + name + suffix)
+    code = getattr(_native.LIB, "rm_ode_" + name + suffix)(
+        *(detail if key == "detail" else values[key] for key, _ in fields)
+    )
+    assert code == detail.code
+    _errors.check(code, detail)
+    return values["out"]
+
+
+def run_call(row: Row) -> list[float]:
+    """Run one decoded call with fresh buffers; suitable for concurrent replay imports."""
+    name, integers = FUNCTIONS[row.number]
+    args = (
+        []
+        if row.arguments == "-"
+        else [struct.unpack(">d", bytes.fromhex(v))[0] for v in row.arguments.split(",")]
+    )
+    for index in integers:
+        assert args[index].is_integer(), (row.label, index)
+        args[index] = int(args[index])
+    suffix = "_f32" if row.precision == "f32" else ""
+    scalar = c.c_float if suffix else c.c_double
+
+    def array(values: Sequence[float]) -> c.Array:
+        return (scalar * len(values))(*values)
+
+    if name in ("lu_factor", "lu_solve"):
+        n = int(args[0])
+        a = args[1 : 1 + n * n]
+        tail = args[1 + n * n :]
+        pivots = [0] * n if name == "lu_factor" else [int(v) for v in tail[:n]]
+        call = getattr(ode, name + suffix)
+        if name == "lu_factor":
+            call(a, n, pivots)
+            return a + pivots
+        b = tail[n:]
+        call(a, n, pivots, b)
+        return b
+    if name == "error_norm":
+        atol, rtol = args[:2]
+        n = int(args[2])
+        out = scalar()
+        invoke(
+            name,
+            suffix,
+            {
+                "err": array(args[3 : 3 + n]),
+                "y0": array(args[3 + n : 3 + 2 * n]),
+                "y1": array(args[3 + 2 * n :]),
+                "n": n,
+                "atol": atol,
+                "rtol": rtol,
+                "out": out,
+            },
+        )
+        return [out.value]
+    if name == "hermite":
+        t, t0, t1 = args[:3]
+        n = int(args[3])
+        y0, y1, f0, f1 = [array(args[4 + i * n : 4 + (i + 1) * n]) for i in range(4)]
+        accepted = _native.TYPES["rm_ode_accepted" + suffix](t0, t1, y0, y1, f0, f1, n)
+        out = array([0] * n)
+        invoke(name, suffix, {"step": accepted, "t": t, "out": out, "out_len": n})
+        return list(out)
+    return run_solver(name, suffix, args, array)
+
+
+def run_solver(name: str, suffix: str, args: list[float], array: Callable) -> list[float]:
+    """Translate callback and solver layouts into the package's C declarations."""
+    offset = 0 if name == "initial_step" else 1
+    f = _functions.callback(
+        problem(int(args[offset]), suffix), _native.TYPES["rm_ode_rhs" + suffix], []
+    )
+    if name == "step":
+        method, _, t, h = args[:4]
+        n = int(args[4])
+        y, k = array(args[5 : 5 + n]), array(args[5 + n :])
+        out, err = array([0] * n), array([0] * n)
+        invoke(
+            name,
+            suffix,
+            {
+                "method": method,
+                "f": f,
+                "ctx": None,
+                "t": t,
+                "h": h,
+                "n": n,
+                "y": y,
+                "k": k,
+                "k_len": len(k),
+                "y_new": out,
+                "err": err,
+                "out": out,
+            },
+        )
+        return list(out) + list(err)
+    with_observer = name == "solve_with"
+    start = 4
+    if name == "initial_step":
+        _, t0, t1 = args[:3]
+    else:
+        start = 5 if with_observer else 4
+        t0, t1 = args[start - 2 : start]
+    options = _native.TYPES["rm_ode_options" + suffix](*args[start : start + 5])
+    n = int(args[start + 5])
+    y = array(args[start + 6 : start + 6 + n])
+    work = array([0] * ((2 if name == "initial_step" else (4, 7, 6, 6, 4)[int(args[0])] + 2) * n))
+    values = {
+        "f": f,
+        "ctx": None,
+        "t0": t0,
+        "t1": t1,
+        "y": y,
+        "n": n,
+        "options": options,
+        "work": work,
+        "work_len": len(work),
+    }
+    if name == "initial_step":
+        out = (c.c_float if suffix else c.c_double)()
+        values.update(q=int(args[3]), f0=array(args[start + 6 + n :]), out=out)
+        invoke(name, suffix, values)
+        return [out.value]
+    stats = _native.TYPES["rm_ode_stats"]()
+    values.update(method=args[0], out=stats)
+    if with_observer:
+        values["observe"] = _native.TYPES["rm_ode_observer" + suffix](lambda *_: 0)
+    invoke(name, suffix, values)
+    return list(y) + [getattr(stats, key) for key, _ in stats._fields_]
+
+
+def compare_call(row: Row) -> str | None:
+    """Compare one call's bits, exception status and name; return a diagnostic on mismatch."""
+    name, _ = FUNCTIONS[row.number]
+    expected_status = row.status
+    # The native stream has no C argument positions. Add the C position to its
+    # expected InvalidInput status, while still comparing the entire Python status.
+    if row.status == 1:
+        field = (
+            "options"
+            if row.field in ("rtol", "atol", "first_step", "max_step", "max_steps")
+            else row.field
+        )
+        field = "method" if field == "tableau" else field
+        fields = next(v[1] for v in _native.PROTOTYPES if v[0] == "rm_ode_" + name)
+        positions = [key for key, _ in fields]
+        if field in positions:
+            expected_status += 256 * (positions.index(field) + 1)
+    try:
+        bits = ",".join(struct.pack(">d", v).hex() for v in run_call(row)) or "-"
+        actual = (0, "-", bits)
+    except ode.OdeError as error:
+        actual = (error.status, error.name or "-", "-")
+    expected = (expected_status, row.field, row.results)
+    return (
+        None
+        if actual == expected
+        else f"{row.label} {row.precision} {name}: Python {actual}, native {expected}"
+    )
+
+
+def test_fixture_rows_replay() -> None:
+    """Given native rows, when Python replays each call, then bits, status and field agree."""
+    rows, _ = read_rows()
+    differences = [difference for row in rows if (difference := compare_call(row)) is not None]
+    assert not differences, f"{len(differences)} differences:\n" + "\n".join(differences[:10])
+
+    success = next(row for row in rows if row.status == 0 and row.results != "-")
+    failure = next(row for row in rows if row.status != 0)
+    bits = success.results.split(",")
+    bits[0] = f"{int(bits[0], 16) ^ 1:016x}"
+    assert compare_call(success._replace(results=",".join(bits))) is not None
+    assert compare_call(failure._replace(status=0)) is not None
+    assert compare_call(failure._replace(field="wrong_field")) is not None
+
+
+def test_every_function_covered() -> None:
+    """Given native rows, when decoded, then each function has an adapter and END agrees."""
+    rows, count = read_rows()
+    assert rows
+    assert len(rows) == count
+    assert {row.number for row in rows} <= FUNCTIONS.keys()
+    for name, _ in FUNCTIONS.values():
+        for suffix in ("", "_f32"):
+            assert callable(getattr(_native.LIB, "rm_ode_" + name + suffix))
+
+
+def test_results_variable_required(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Given no results variable, when loading rows, then failure names the variable."""
+    monkeypatch.delenv("RICEMATH_ODE_RESULTS", raising=False)
+    with pytest.raises(AssertionError, match="RICEMATH_ODE_RESULTS"):
+        read_rows()
