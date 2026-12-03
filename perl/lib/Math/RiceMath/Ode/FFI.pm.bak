@@ -101,9 +101,8 @@ sub buffer_arg {
 
 sub options_arg {
     my ( $st, $name, $given ) = @_;
-    my @fields = qw(rtol atol first_step max_step max_steps);
     my %o;
-    @o{@fields} = ( 1e-3, 1e-6, 0, 9**9**9, 100_000 );
+    @o{qw(rtol atol first_step max_step max_steps)} = ( 1e-3, 1e-6, 0, 9**9**9, 100_000 );
     @o{ keys %{ $given // {} } } = values %{ $given // {} };
     my $layout = $st->{real}{fmt} . '4 L' . ( $st->{f32} ? q{} : ' x4' );
     return buffer_arg( $st, $name, pack $layout, @o{qw(rtol atol first_step max_step max_steps)} );
@@ -113,9 +112,8 @@ sub accepted_arg {
     my ( $st, $name, $step ) = @_;
     return ( 'opaque', undef ) if !defined $step;
     my $fmt  = $st->{real}{fmt};
-    my @bufs = map { pack( "$fmt*", @{ $step->{$_} } ) . "\0" x 8 } qw(y0 y1 f0 f1);
-    push @{ $st->{keep} }, @bufs;
-    my @pointers = map { ( scalar_to_buffer $_ )[0] } @bufs;
+    my @pointers = map { (buffer_arg($st, "$name.$_", pack "$fmt*", @{$step->{$_}}))[1] }
+        qw(y0 y1 f0 f1);
     my $bytes    = pack "${fmt}2 J5", @{$step}{qw(t0 t1)}, @pointers, scalar @{ $step->{y0} };
     return buffer_arg( $st, $name, $bytes );
 }

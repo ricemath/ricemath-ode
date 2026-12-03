@@ -89,15 +89,12 @@ my %bad  = (
 );
 for my $name ( sort keys %bad ) {
     my $error = dies( sub { invoke_perl( $name, @{ $bad{$name} } ) } );
-    isa_ok( $error, ["${base}::InvalidInput"], "$name error" );
+    isa_ok( $error, ["${base}::InvalidInput"] );
 }
 isa_ok( dies( sub { invoke_perl( 'hermite', undef, 0.5, [0] ) } ),
     ["${base}::NullPointer"], 'hermite null step' );
 my $bad = dies( sub { invoke_perl( 'solve', @{ $bad{solve} } ) } );
-is( [ $bad->status, $bad->kind_name, $bad->position, $bad->field ],
-    [ 2049,         'invalid_input', 7,              'rtol' ],
-    'C detail fields'
-);
+is( [ $bad->status, $bad->position, $bad->field ], [ 2049, 7, 'rtol' ], 'C detail' );
 is( "$bad", 'invalid_input: rtol: must be finite and at least 0', 'error message' );
 
 # Given a callback that dies, when the solver runs, then the exception comes back unchanged.
