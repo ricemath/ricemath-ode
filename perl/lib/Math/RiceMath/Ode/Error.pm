@@ -24,20 +24,22 @@ use strict 'refs';
 
 sub new {
     my ( $class, %args ) = @_;
-    my ( $status, $set ) = ( $args{status} // 0, $args{set} // 0 );
+    my ( $status, $flags ) = ( $args{status} // 0, $args{set} // 0 );
     my $kind = $status % $BYTE;
-    my $self = { %args, status => $status, kind => $kind, set => $set };
+    my $self = { %args, status => $status, kind => $kind, set => $flags };
     $self->{kind_name} = $kind ? ( $KINDS[ $kind - 1 ] // 'unknown' ) : undef;
     $self->{position}  = $status >= $BYTE ? int( $status / $BYTE ) - 1 : undef;
-    for my $i ( 0 .. $#NUMBERS ) { $self->{ $NUMBERS[$i] } = ( $set >> $i ) & 1 ? $args{ $NUMBERS[$i] } : undef }
+    for my $i ( 0 .. $#NUMBERS ) { $self->{ $NUMBERS[$i] } = ( $flags >> $i ) & 1 ? $args{ $NUMBERS[$i] } : undef }
     $class = $CLASS_OF_KIND{$kind} if $class eq __PACKAGE__ && $CLASS_OF_KIND{$kind};
     return bless $self, $class;
 }
 
+## no critic (ErrorHandling::RequireCarping) -- throw the typed exception object
 sub throw { my ( $class, %args ) = @_; die $class->new(%args) }
 
 sub message {
-    return $_[0]{message} // join ': ', grep { defined && length } @{ $_[0] }{qw(kind_name field reason)};
+    my ($self) = @_;
+    return $self->{message} // join ': ', grep { defined && length } @{$self}{qw(kind_name field reason)};
 }
 
 1;

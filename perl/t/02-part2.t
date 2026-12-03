@@ -10,10 +10,10 @@ require Test2::V0;    # runtime load: perl -c works without it
 Test2::V0->import;
 if ( !eval { Math::RiceMath::Ode::FFI::library_path(); 1 } ) { skip_all('the C library is not built') }
 
-sub decay { return [ -$_[1][0] ] }
-sub zeros { return [ (0) x $_[0] ] }
-sub near  { return ok( abs( $_[0] - $_[1] ) <= $_[2], "$_[3]: $_[0] vs $_[1]" ) }
-sub invoke_perl { my $name = shift; return Math::RiceMath::Ode->can($name)->(@_) }
+sub decay { my ( $t, $y ) = @_; return [ -$y->[0] ] }
+sub zeros { my ($n) = @_; return [ (0) x $n ] }
+sub near { my ( $got, $want, $tol, $label ) = @_; return ok( abs( $got - $want ) <= $tol, "$label: $got vs $want" ) }
+sub invoke_perl { my ( $name, @args ) = @_; return Math::RiceMath::Ode->can($name)->(@args) }
 
 # Given exact inputs, when a function runs, then the result matches a closed form (y' = -y, the
 # cubic Hermite form, the work-length formulas); the gate replays check the Rust core bits.
@@ -82,6 +82,7 @@ is( [ $bad->status, $bad->kind_name, $bad->position, $bad->field, $bad->reason, 
         'invalid_input: rtol: must be finite and at least 0' ], 'detail of invalid options' );
 # Given a callback that dies, when the solver runs, then the exception comes back unchanged.
 my $obj = bless {}, 'Local::Failure';
+## no critic (ErrorHandling::RequireCarping) -- callback failures must be rethrown unchanged
 my @die = ( [ 'solve', 'dopri5', sub { die "boom\n" }, 0, 1, [1], undef, zeros(9) ] );
 push @die, [ 'solve_event', 'dopri5', \&decay, sub { die $obj }, 0, 1, [1], undef, zeros(10) ];
 is( [ map { dies( sub { invoke_perl( @{$_} ) } ) } @die ], [ "boom\n", exact_ref($obj) ], 'callback exceptions' );

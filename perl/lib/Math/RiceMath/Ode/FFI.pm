@@ -1,3 +1,4 @@
+package Math::RiceMath::Ode::FFI;
 ## no critic (Modules::ProhibitMultiplePackages) -- the C detail record needs a package of its own
 package Math::RiceMath::Ode::FFI::Detail;
 use strict;
@@ -164,6 +165,7 @@ sub marshal {
 
 sub result {
     my ($st) = @_;
+    return if !defined $st->{out};
     my ( $kind, $fmt, $buf ) = ( $st->{out}, $st->{real}{fmt}, $st->{bufs}{q{@out}} );
     return unpack $kind eq 'size' ? 'J' : $fmt, $buf if $kind eq 'size' || $kind eq 'real';
     my ( $t, $found, @n ) = $kind eq 'stats' ? ( undef, undef, unpack 'L5', $buf ) : unpack "$fmt l L5", $buf;
@@ -181,11 +183,12 @@ sub invoke {
     my @pairs  = map { [ marshal( $st, $_, \%val ) ] } @{ $spec->{c} };
     my $detail = $DETAIL->new;
     my $cname  = $spec->{cname} . ( $f32 && !$spec->{shared} ? '_f32' : q{} );
-    $FUNCTION{$cname} //= platypus()->function( $cname => [ ( map { $_->[0] } @pairs ), "record($DETAIL)" ] => 'int' );
+    $FUNCTION{$cname} //= platypus()->function( $cname => [ ( map { $_->[0] } @pairs ), "record($DETAIL)*" ] => 'int' );
     my $code = $FUNCTION{$cname}->call( ( map { $_->[1] } @pairs ), $detail );
     for my $name ( grep { $WRITTEN{$_} && $spec->{name} ne 'error_norm' } keys %{ $st->{bufs} } ) {
         @{ $val{$name} } = ( unpack $st->{real}{fmt} . q{*}, $st->{bufs}{$name} )[ 0 .. $#{ $val{$name} } ];
     }
+    ## no critic (ErrorHandling::RequireCarping) -- rethrow the callback exception unchanged
     die $st->{error} if $st->{failed};
     my %field = map { $_ => $detail->$_ } qw(set expected found index expected_value found_value field reason);
     s/\0.*//msx for @field{qw(field reason)};
