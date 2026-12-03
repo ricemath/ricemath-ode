@@ -82,7 +82,6 @@ sub accepted_hash {
     @step{qw(y0 y1 f0 f1)} = map { read_reals( $st, $_, $n ) } @rest;
     return \%step;
 }
-
 my %CLOSURE = (
     f => sub {
         my ( $st,  $code ) = @_;
@@ -157,42 +156,28 @@ sub callback_arg {
     return ( $type, $closure );
 }
 
-# Each handler gets ( $st, $name, $value, $is_derived ) and answers ( C type, C value ).
-my %HANDLER = (
-    real      => sub { ( $_[0]{real}{type}, $_[2] ) },
-    uint      => sub { ( 'uint32',          $_[2] ) },
-    ctx       => sub { ( 'opaque',          undef ) },
-    size      => sub { ( 'size_t',          $_[3] ? scalar @{ $_[2] } : $_[2] ) },
-    direction => sub { ( 'int',             $_[2]{direction} // 0 ) },
-    method    => sub {
-        (   'int',
-            $METHOD{ $_[2] } // ( $_[2] =~ /\A[0-4]\z/msx ? $_[2] : croak "unknown tableau $_[2]" )
-        )
-    },
-    array    => sub { buffer_arg( $_[0], $_[1], pack( $_[0]{real}{fmt} . q{*}, @{ $_[2] } ) ) },
-    options  => \&options_arg,
-    accepted => \&accepted_arg,
-    callback => \&callback_arg,
-);
-my %KIND = (
-    ( map { $_ => 'real' } qw(t t0 t1 h atol rtol) ),
-    ( map { $_ => 'uint' } qw(steps q) ),
-    ( map { $_ => 'size' } qw(stages n) ),
-    ( map { $_ => 'array' } qw(err y0 y1 f0 y k y_new work t_out y_out integral out) ),
-    ( map { $_ => 'callback' } qw(f g observe) ),
-    ( map { $_ => $_ } qw(method direction options ctx) ),
-    step => 'accepted',
-);
-
+# Table tokens select ABI types; a suffix after ':' derives a length from a Perl array.
 sub marshal {
     my ( $st, $token, $val ) = @_;
-    if ( index( $token, q{=} ) == 0 ) {    # the result: a buffer that the C function fills
+    if ( index( $token, q{=} ) == 0 ) {
         $st->{out} = substr $token, 1;
         return buffer_arg( $st, q{@out}, "\0" x 32 );
     }
     my ( $name, $src ) = split /:/msx, $token;
-    my $kind = $KIND{$name} // ( $name =~ /_len\z/msx ? 'size' : croak "unknown token $name" );
-    return $HANDLER{$kind}->( $st, $src // $name, $val->{ $src // $name }, defined $src );
+    my $key = $src // $name;
+    my $v   = $val->{$key};
+    return ( 'opaque', undef ) if $name eq 'ctx';
+    return ( 'size_t', defined $src ? scalar @{$v} : $v )
+        if $name =~ /\A(?:\w+_len|stages|n)\z/msx;
+    return ( $st->{real}{type}, $v ) if $name =~ /\A(?:t|t0|t1|h|atol|rtol)\z/msx;
+    return ( 'uint32',          $v ) if $name eq 'steps' || $name eq 'q';
+    return ( 'int', $v->{direction} // 0 ) if $name eq 'direction';
+    return ( 'int', $METHOD{$v} // ( $v =~ /\A[0-4]\z/msx ? $v : croak "unknown tableau $v" ) )
+        if $name eq 'method';
+    return options_arg( $st, $key, $v )  if $name eq 'options';
+    return accepted_arg( $st, $key, $v ) if $name eq 'step';
+    return callback_arg( $st, $key, $v ) if exists $CLOSURE{$name};
+    return buffer_arg( $st, $key, pack( $st->{real}{fmt} . q{*}, @{$v} ) );
 }
 
 sub result {
@@ -233,13 +218,8 @@ sub invoke {
     Math::RiceMath::Ode::Error->throw( status => $code, %field ) if $code;
     return result($st);
 }
-
 1;
-
 __END__
-
 =head1 NAME
-
 Math::RiceMath::Ode::FFI - internal FFI::Platypus layer of Math::RiceMath::Ode
-
 =cut

@@ -1,12 +1,8 @@
 package Math::RiceMath::Ode::Error;
-
 use strict;
 use warnings;
-
 use overload q{""} => \&message, fallback => 1;
-
 our $VERSION = '0.1.0';
-
 my @KINDS = qw(invalid_input step_size_too_small too_many_steps non_finite_value
     singular_matrix null_pointer panic unknown_error);
 my @NUMBERS       = qw(expected found index expected_value found_value);
@@ -36,7 +32,6 @@ sub new {
     $class = $CLASS_OF_KIND{$kind} if $class eq __PACKAGE__ && $CLASS_OF_KIND{$kind};
     return bless $self, $class;
 }
-
 ## no critic (ErrorHandling::RequireCarping) -- throw the typed exception object
 sub throw { my ( $class, %args ) = @_; die $class->new(%args) }
 
@@ -45,18 +40,11 @@ sub message {
     return $self->{message} // join ': ',
         grep { defined && length } @{$self}{qw(kind_name field reason)};
 }
-
 1;
-
 __END__
-
 =head1 NAME
-
 Math::RiceMath::Ode::Error - exception classes of Math::RiceMath::Ode
-
 =head1 DESCRIPTION
-
 Accessors: C<status>, C<kind>, C<kind_name>, C<field>, C<reason>, C<position>, C<set> and the
 number fields that C<set> marks. C<throw> picks the subclass of the kind.
-
 =cut

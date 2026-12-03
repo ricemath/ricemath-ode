@@ -1,17 +1,13 @@
 package main;
-
 use strict;
 use warnings;
-
 use Carp                qw(croak);
 use Math::RiceMath::Ode ();
-
 require Test2::V0;    # runtime load: perl -c works without it
 Test2::V0->import;
 if ( !eval { Math::RiceMath::Ode::FFI::library_path(); 1 } ) {
     skip_all('the C library is not built');
 }
-
 sub decay { my ( $t, $y ) = @_; return [ -$y->[0] ] }
 sub zeros { my ($n) = @_; return [ (0) x $n ] }
 
@@ -154,7 +150,6 @@ sub replay_native {
         'two native inputs per replayed function and precision'
     );
 }
-
 replay_native( $ENV{RICEMATH_ODE_RESULTS} ) if $ENV{RICEMATH_ODE_RESULTS};
 
 # Given invalid input, when a function runs, then it throws the class of the C kind with its detail.
@@ -201,7 +196,5 @@ my $pod = do { local $/ = undef; <$fh> };
 close $fh or croak "Cannot close Ode.pm: $!";
 like( $pod, qr/C<\Q@{[ s{_f32\z}{}msxr ]}\E\(/msx, "$_ has POD" )
     for @Math::RiceMath::Ode::EXPORT_OK;
-
 done_testing();
-
 1;
