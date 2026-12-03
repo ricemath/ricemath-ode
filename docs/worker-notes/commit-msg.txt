@@ -1,0 +1,11 @@
+ODE-WASM-3: gate step for types check and fixture replay (partial, not run)
+
+Adds wasm/examples/fixture_results.rs, wasm/tests/check-types.mjs and
+wasm/tests/replay.mjs, a gate step and a docs/wasm.md section.
+
+Not compiled and not run: cargo and node could not be run in this session.
+Covered rows: error_norm, hermite, initial_step, step, solve, solve_with and
+lu_solve of cases.tsv and cases_f32.tsv. The other fixture files and functions
+are on the UNCOVERED line. The two failure tries of step 6 are not done.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
