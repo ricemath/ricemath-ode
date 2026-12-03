@@ -134,6 +134,7 @@ const EMPTY: RmOdeErrorDetail =
 
 // The host import: it reads the inputs from the io buffer and writes the outputs after them.
 #[cfg(target_arch = "wasm32")]
+#[link(wasm_import_module = "env")]
 unsafe extern "C" {
     #[link_name = "rm_ode_host_call"]
     safe fn host(slot: u32, x: f64) -> f64;
