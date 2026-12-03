@@ -4,19 +4,36 @@
 
 | Part | Status |
 |---|---|
-| 1: crate, numbered calls and module ABI | Implemented in `wasm/` |
+| 1: crate, numbered calls and module ABI | done |
 | 2: JavaScript wrapper | done |
-| 3: gate, types and fixture replay | Separate task |
-| 4: wrapper documentation and example | Separate task |
+| 3: gate, types and fixture replay | done |
+| 4: wrapper documentation and example | done |
 
 The module uses the Rust core and the C library's error conversion. It has no
-wasm-bindgen dependency and is not published. Build from the repository root:
+wasm-bindgen dependency and is not published.
+
+## Build
+
+The owner installs the target once with `rustup target add wasm32-unknown-unknown`.
+Build from the repository root:
 
 ```sh
-cargo build --offline --locked --release --target wasm32-unknown-unknown -p ricemath-ode-wasm
+nice -n 10 cargo build --offline --locked -j 2 --release --target wasm32-unknown-unknown -p ricemath-ode-wasm
 ```
 
 The output is `target/wasm32-unknown-unknown/release/ricemath_ode_wasm.wasm`.
+
+## Use from Node
+
+Use Node 22 or later. After building, run from the repository root:
+
+```sh
+node wasm/js/example.mjs target/wasm32-unknown-unknown/release/ricemath_ode_wasm.wasm
+```
+
+The example reads the path from `process.argv[2]`, loads the bytes with `load`,
+and calls the members below. In an application, import `load` from
+`./wasm/js/ode.js` and pass bytes read with `readFileSync` from `node:fs`.
 
 ## JavaScript wrapper
 
@@ -121,6 +138,20 @@ console.log('wrapper checks passed');
 JS
 nice -n 10 tools/gate.sh
 ```
+
+## Rules
+
+- Use one instance per thread. Do not reenter that instance from a callback;
+  create a separate instance in each worker.
+- The complete host import list is `env.rm_ode_host_call(slot: u32, x: f64) -> f64`.
+  `load` supplies it; no other host imports are required.
+- The f32 interface rounds floating inputs and callback outputs to f32, computes
+  in f32, then widens results to JavaScript numbers. Counts remain integers.
+- Argument lists have a limit of 16777216 values, not bytes.
+  Counts must be whole numbers from 0 through that limit, inclusive.
+- A Rust panic traps as a `WebAssembly.RuntimeError`; it does not return an
+  `OdeError` status. Discard that instance after a trap.
+- The package is private and is not published. Build and use it from this checkout.
 
 ## Module ABI
 
@@ -259,3 +290,22 @@ The gate step "WebAssembly" builds the module to `target/wasm/ode.wasm` and runs
 
 Covered now: `error_norm`, `hermite`, `initial_step`, `step`, `solve`, `solve_with` and `lu_solve` rows of
 `cases.tsv` and `cases_f32.tsv`. Other fixture files and functions are on the `UNCOVERED` line.
+
+## Example
+
+The complete Node program is [wasm/js/example.mjs](../wasm/js/example.mjs).
+It prints module results for error scaling, cubic Hermite interpolation,
+fixed-step decay in f64 and f32, and an LU solve. It also prints the status,
+code, input and reason returned when adaptive integration rejects RK4 because
+that method has no error estimate. Every printed number comes from the module.
+The gate runs the program and compares its output with this block:
+
+<!-- expected output of wasm/js/example.mjs -->
+```text
+errorNorm: 0.09990009990009992
+hermite: 0.6875
+solveFixed: 0.3678797744124984
+luSolve: 1 2
+solveFixed_f32: 0.3678797781467438
+error: status=1 code=invalid_input input=tableau reason=has no error estimate
+```
