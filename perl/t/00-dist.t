@@ -48,7 +48,7 @@ close $cargo_fh or croak "Cannot close Cargo.toml: $OS_ERROR";
 my ($version) = $cargo =~ /^version\s*=\s*"([^"]+)"/msx;
 ok( defined $version, 'Cargo package version exists' );
 is( $Math::RiceMath::Ode::VERSION,    $version, 'Perl version equals Cargo version' );
-is( \@Math::RiceMath::Ode::EXPORT_OK, [],       'initial export list is empty' );
+is( scalar @Math::RiceMath::Ode::EXPORT_OK, 28, 'export list has the 14 functions and their f32 twins' );
 
 done_testing();
 
