@@ -189,7 +189,7 @@ def run_solver(name: str, suffix: str, args: list, array: Callable) -> list[floa
         )
         return list(out) + list(err)
     with_observer = name == "solve_with"
-    start = 3 if with_observer else 4
+    start = 4
     if name == "initial_step":
         _, t0, t1, q = args[:4]
     else:
@@ -226,7 +226,6 @@ def run_solver(name: str, suffix: str, args: list, array: Callable) -> list[floa
 def compare_call(row: Row) -> str | None:
     """Compare one call's bits, exception status and name; return a diagnostic on mismatch."""
     name, _ = FUNCTIONS[row.number]
-    actual = (0, "-", "-")
     expected_status = row.status
     # The native stream has no C argument positions. Add the C position to its
     # expected InvalidInput status, while still comparing the entire Python status.
@@ -276,3 +275,15 @@ def test_results_variable_required(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("RICEMATH_ODE_RESULTS", raising=False)
     with pytest.raises(AssertionError, match="RICEMATH_ODE_RESULTS"):
         read_rows()
+
+
+def test_comparison_detects_differences() -> None:
+    """Given altered expectations, when a call is compared, then each mismatch is reported."""
+    rows, _ = read_rows()
+    success = next(row for row in rows if row.status == 0 and row.results != "-")
+    failure = next(row for row in rows if row.status != 0)
+    bits = success.results.split(",")
+    bits[0] = f"{int(bits[0], 16) ^ 1:016x}"
+    assert compare_call(success._replace(results=",".join(bits))) is not None
+    assert compare_call(failure._replace(status=0)) is not None
+    assert compare_call(failure._replace(field="wrong_field")) is not None
