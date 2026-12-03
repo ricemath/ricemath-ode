@@ -187,10 +187,3 @@ sub invoke {
     return result($st);
 }
 1;
-__END__
-
-=head1 NAME
-
-Math::RiceMath::Ode::FFI - internal FFI::Platypus layer of Math::RiceMath::Ode
-
-=cut
