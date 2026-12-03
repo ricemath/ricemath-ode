@@ -16,6 +16,7 @@ my %CLASS_OF_KIND = map {
 ## no critic (TestingAndDebugging::ProhibitNoStrict) -- subclasses and accessors come from lists
 no strict 'refs';
 @{ $_ . '::ISA' } = (__PACKAGE__) for values %CLASS_OF_KIND, __PACKAGE__ . '::LibraryNotFound';
+
 for my $name ( qw(status kind kind_name field reason position set), @NUMBERS ) {
     *{ __PACKAGE__ . q{::} . $name } = sub { return $_[0]{$name} };
 }
@@ -35,4 +36,5 @@ sub throw {
     die bless $self, $class;
 }
 1;
+
 =for comment Internal layer; see Math::RiceMath::Ode for the public API.

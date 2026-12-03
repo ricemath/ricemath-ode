@@ -7,3 +7,4 @@ Shared expected results now cover observer/direction twins without duplicate con
 Perl lint passes; the full project gate is running after the budget reduction, with no API or numeric result changes.
 Full gate passed Rust/C checks but staticcheck could not write its default cache; rerun with XDG_CACHE_HOME under /tmp.
 Final focused rerun passes 106 assertions; Perl changes now add 390 net lines against the merged source head, preserving all function coverage.
+Gate reached Perl formatting and required a blank line restored by perltidy; normalized all changed Perl files and will rerun the gate.
