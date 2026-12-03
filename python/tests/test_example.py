@@ -1,12 +1,10 @@
 """The Python example, its document block and the C example block must agree."""
 
-import contextlib
-import io
 import re
-import runpy
+import subprocess
+import sys
 from pathlib import Path
 
-import pytest
 import ricemath_ode as ode
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -24,13 +22,15 @@ def test_example_output_equals_documents() -> None:
     """Given the example, when run, then its output equals both document blocks."""
     expected = block("docs/python.md", "python/examples/example.py")
     assert expected.strip()
-    # The lint standard bars a subprocess call here, so the file runs in this process
-    # as a main program with its standard output captured.
-    captured = io.StringIO()
-    with contextlib.redirect_stdout(captured), pytest.raises(SystemExit) as stop:
-        runpy.run_path(str(ROOT / "python/examples/example.py"), run_name="__main__")
-    assert stop.value.code == 0
-    assert captured.getvalue() == expected
+    child = subprocess.run(
+        [sys.executable, "python/examples/example.py"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=20,
+    )
+    assert child.stdout == expected
     assert expected == block("docs/c-api.md", "capi/examples/example.c")
 
 

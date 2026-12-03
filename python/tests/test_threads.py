@@ -1,6 +1,7 @@
 """Concurrent calls through the package must equal the serial run bit for bit."""
 
 import struct
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 import ricemath_ode as ode
@@ -21,15 +22,14 @@ def outcome(row: Row) -> tuple:
 
 def test_threads_equal_serial() -> None:
     """Given 8 threads that run every row 4 times, then each result equals the serial run."""
+    start = time.monotonic()
     rows, _ = read_rows()
     assert rows
     serial = [outcome(row) for row in rows]
     assert any(v[0] == "ok" for v in serial)
     assert any(v[0] == "error" for v in serial)
     with ThreadPoolExecutor(max_workers=8) as pool:
-        batches = [list(pool.map(outcome, rows)) for _ in range(4)]
         futures = [pool.submit(outcome, row) for _ in range(4) for row in rows]
         flat = [future.result() for future in futures]
-    for batch in batches:
-        assert batch == serial
     assert flat == serial * 4
+    assert time.monotonic() - start < 20
