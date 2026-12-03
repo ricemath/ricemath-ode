@@ -1,9 +1,9 @@
 """ctypes bindings; callbacks borrow output views only until they return."""
 
-import contextlib
 import ctypes as c
 import inspect
-import sys
+from collections.abc import Callable
+from typing import cast
 
 from . import _errors, _native
 
@@ -35,18 +35,20 @@ for _suffix, _scalar in (("", "double"), ("_f32", "float")):
         _fields = [
             (key, _native.kind(_types[code]))
             for token in _args.replace(" ", "").split(",")
-            for key, code in [token.split("/")]
+            for key, code in (token.split("/"),)
         ]
         _fields.append(("detail", c.POINTER(_native.TYPES["rm_ode_error_detail"])))
         _name = "rm_ode_" + _base + _suffix
         _native.PROTOTYPES.append((_name, _fields, c.c_int32))
         _fn = getattr(_native.LIB, _name)
-        _fn.argtypes, _fn.restype = [v[1] for v in _fields], c.c_int32
+        setattr(_fn, "argtypes", [v[1] for v in _fields])
+        setattr(_fn, "restype", c.c_int32)
 _name = "rm_ode_rosenbrock23_work_len_f32"
 _fields = next(v[1] for v in _native.PROTOTYPES if v[0] == "rm_ode_rosenbrock23_work_len")
 _native.PROTOTYPES.append((_name, _fields, c.c_int32))
 _fn = getattr(_native.LIB, _name)
-_fn.argtypes, _fn.restype = [v[1] for v in _fields], c.c_int32
+setattr(_fn, "argtypes", [v[1] for v in _fields])
+setattr(_fn, "restype", c.c_int32)
 
 SIGNATURES = """lu_factor:a,n,pivots
 lu_solve:a,n,pivots,b
@@ -66,25 +68,24 @@ rosenbrock23_fd_work_len:n
 rosenbrock23_fd:f,t0,t1,y,options,work,pivots"""
 
 
-def callback(fn: object, kind: type, failures: list) -> object:
+def callback(fn: Callable, kind: type, failures: list) -> object:
     """Keep the first callback exception and poison native derivative outputs."""
 
-    def invoke(t: float, y: object, *args: object) -> None:
+    def invoke(t: float, y: c._Pointer, *args: object) -> None:
         *outputs, n, _ctx = args
+        n = cast("int", n)
+        outputs = [cast("c._Pointer", p) for p in outputs]
         lengths = [n] if len(outputs) == 1 else [n * n, n]
         views = [
             (p._type_ * size).from_address(c.addressof(p.contents))
             for p, size in zip(outputs, lengths, strict=True)
         ]
         if not failures:
-            with contextlib.suppress(BaseException):
-                try:
-                    fn(t, tuple(y[:n]), *views)
-                    return
-                finally:
-                    failure = sys.exc_info()[1]
-                    if failure is not None:
-                        failures.append(failure)
+            try:
+                fn(t, tuple(y[:n]), *views)
+                return
+            except BaseException as error:
+                failures.append(error)
         for view in views:
             for i in range(len(view)):
                 view[i] = float("nan")
@@ -98,13 +99,6 @@ def buffer(values: dict, key: str, kind: type, copies: list) -> None:
     if isinstance(original, (list, tuple)):
         values[key] = (kind._type_ * len(original))(*original)
         copies.append((key, original, values[key]))
-
-
-def finish(code: int, detail: object, failures: list) -> None:
-    """Prefer a saved Python exception to the derivative error it caused."""
-    if failures:
-        raise failures[0]
-    _errors.check(code, detail)
 
 
 def make(name: str, params: str) -> object:
@@ -145,10 +139,13 @@ def make(name: str, params: str) -> object:
         for key, original, storage in copies:
             if key in writes.get(base, "b work").split() and isinstance(original, list):
                 original[:] = storage[:]
-        finish(code, values["detail"], failures)
-        return result.value if hasattr(result, "value") else result
+        if failures:
+            raise failures[0]
+        _errors.check(code, values["detail"])
+        return getattr(result, "value", result)
 
-    call.__name__, call.__doc__, call.__signature__ = name, f"Call the core {name}.", signature
+    call.__name__ = name
+    setattr(call, "__signature__", signature)
     return call
 
 
