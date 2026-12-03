@@ -503,4 +503,181 @@ pub extern "C" fn rm_ode_wasm_version() -> u32 {
 }
 
 #[cfg(test)]
-mod tests;
+#[rustfmt::skip]
+mod tests {
+    use super::*;
+    const OPTS: [f64; 5] = [1e-3, 1e-6, 0.0, f64::INFINITY, 100_000.0];
+    fn at(io: &[f64], i: usize) -> f64 { io.get(i).copied().unwrap_or(0.0) }
+    fn put(io: &mut [f64], at: usize, vals: &[f64]) { io.iter_mut().skip(at).zip(vals).for_each(|(d, v)| *d = *v); }
+    /// The test host: slot 0 is `y' = (y1, -y0)`, slot 1 its Jacobian, slot 2 the event function `y0`, slot 3 an observer that never stops.
+    pub(super) fn stub(slot: u32, _x: f64) -> f64 {
+        IO.with(|io| {
+            let mut io = io.borrow_mut();
+            let (y0, y1) = (at(&io, 1), at(&io, 2));
+            match slot {
+                0 => { put(&mut io, 3, &[y1, -y0]); 0.0 }
+                1 => { put(&mut io, 3, &[0.0, 1.0, -1.0, 0.0, 0.0, 0.0]); 0.0 }
+                2 => y0,
+                _ => 0.0,
+            }
+        })
+    }
+    fn f<T: Float>(_: T, y: &[T], dy: &mut [T]) { if let ([a, b], [da, db]) = (y, dy) { *da = *b; *db = T::ZERO - *a; } }
+    fn jac<T: Float>(_: T, _: &[T], jy: &mut [T], jt: &mut [T]) { jy.copy_from_slice(&[T::ZERO, T::ONE, T::ZERO - T::ONE, T::ZERO]); jt.fill(T::ZERO); }
+    fn g<T: Float>(_: T, y: &[T]) -> T { y.first().copied().unwrap_or(T::ZERO) }
+    fn same(a: &[f64], b: &[f64]) -> bool { a.len() == b.len() && a.iter().zip(b).all(|(x, y)| x.to_bits() == y.to_bits()) }
+    fn st(s: &Stats) -> Vec<f64> { let mut v = Vec::new(); emit_stats(&mut v, s); v }
+    fn check<T: Float>(function: u32, args: &[f64], want: &[f64]) {
+        let mut out = Vec::new();
+        assert!(call::<T>(function, args, &mut out).is_ok(), "function {function} failed");
+        assert!(same(&out, want), "function {function}: {out:?} != {want:?}");
+    }
+    fn cat(parts: &[&[f64]]) -> Vec<f64> { parts.concat() }
+    fn all<T: Float>() {
+        let t = |x: f64| T::from_f64(x);
+        let v = |x: &[f64]| -> Vec<T> { x.iter().map(|a| t(*a)).collect() };
+        let w = |x: &[T]| -> Vec<f64> { x.iter().map(|a| a.to_f64()).collect() };
+        let o = Options::<T>::default();
+        let (m, mut y) = (&DOPRI5, v(&[1.0, 0.0]));
+        let stages = m.stages();
+        let c = |a: &[&[f64]]| cat(a);
+        let (e, y0, y1) = ([1e-4, 2e-4], [1.0, 2.0], [1.1, 2.1]);
+        check::<T>(0, &c(&[&[1e-6, 1e-3, 2.0], &e, &y0, &y1]), &[control::error_norm(&v(&e), &v(&y0), &v(&y1), t(1e-6), t(1e-3)).to_f64()]);
+        let h = control::initial_step(&mut f, t(0.0), t(1.0), &y, &v(&[0.0, -1.0]), 5, &o, &mut [T::ZERO; 4]).map_or(0.0, |h| h.to_f64());
+        check::<T>(1, &c(&[&[0.0, 0.0, 1.0, 5.0], &OPTS, &[2.0, 1.0, 0.0, 0.0, -1.0]]), &[h]);
+        let (a0, a1, d0, d1) = ([1.0, 0.0], [0.9, 0.1], [0.0, -1.0], [0.1, -0.9]);
+        let mut hv = [T::ZERO; 2];
+        hermite::hermite(&Accepted { t0: t(0.0), t1: t(0.1), y0: &v(&a0), y1: &v(&a1), f0: &v(&d0), f1: &v(&d1) }, t(0.05), &mut hv);
+        check::<T>(2, &c(&[&[0.05, 0.0, 0.1, 2.0], &a0, &a1, &d0, &d1]), &w(&hv));
+        let (mut k, mut yn, mut er) = (vec![T::ZERO; 2 * stages + 2], [T::ZERO; 2], [T::ZERO; 2]);
+        f(t(0.0), &y, &mut k);
+        let kk = w(&k);
+        let _ = step::step(m, &mut f, t(0.0), t(0.1), &y, &mut k, &mut yn, &mut er);
+        check::<T>(3, &c(&[&[1.0, 0.0, 0.0, 0.1, 2.0, 1.0, 0.0], &kk]), &c(&[&w(&yn), &w(&er)]));
+        check::<T>(4, &[7.0, 2.0], &[18.0]);
+        let mut work = vec![T::ZERO; solve::work_len(stages, 2)];
+        let s = solve::solve(m, f, t(0.0), t(1.0), &mut y, &o, &mut work).map_or(vec![], |s| st(&s));
+        let (solve_args, state) = (c(&[&[1.0, 0.0, 0.0, 1.0], &OPTS, &[2.0, 1.0, 0.0]]), w(&y));
+        check::<T>(5, &solve_args, &c(&[&state, &s]));
+        y = v(&[1.0, 0.0]);
+        let s = solve::solve_with(m, f, t(0.0), t(1.0), &mut y, &o, &mut work, |_: &Accepted<'_, T>| false).map_or(vec![], |s| st(&s));
+        check::<T>(6, &c(&[&[1.0, 0.0, 3.0, 0.0, 1.0], &OPTS, &[2.0, 1.0, 0.0]]), &c(&[&w(&y), &s]));
+        y = v(&[1.0, 0.0]);
+        let (mut yo, tt) = ([T::ZERO; 4], [0.5, 1.0]);
+        let s = dense::solve_dense(m, f, t(0.0), &mut y, &v(&tt), &mut yo, &o, &mut work).map_or(vec![], |s| st(&s));
+        check::<T>(7, &c(&[&[1.0, 0.0, 0.0], &OPTS, &[2.0, 2.0, 1.0, 0.0], &tt]), &c(&[&w(&yo), &w(&y), &s]));
+        y = v(&[1.0, 0.0]);
+        let mut integral = v(&[0.0, 0.0]);
+        let s = dense::solve_integral(m, f, t(0.0), t(1.0), &mut y, &mut integral, &o, &mut work).map_or(vec![], |s| st(&s));
+        check::<T>(8, &c(&[&[1.0, 0.0, 0.0, 1.0], &OPTS, &[2.0, 1.0, 0.0, 0.0, 0.0], ]), &c(&[&w(&y), &w(&integral), &s]));
+        y = v(&[1.0, 0.0]);
+        let mut work = vec![T::ZERO; solve::work_len(stages + 1, 2)];
+        let ev = event::solve_event(m, f, g, t(0.0), t(3.0), &mut y, &o, &mut work);
+        let ev = ev.map_or(vec![], |e| c(&[&w(&y), &[f64::from(u8::from(e.found)), e.t.to_f64()], &st(&e.stats)]));
+        check::<T>(9, &c(&[&[1.0, 0.0, 2.0, 0.0, 3.0], &OPTS, &[2.0, 1.0, 0.0]]), &ev);
+        check::<T>(10, &c(&[&[1.0, 0.0, 2.0, 0.0, 3.0], &OPTS, &[0.0, 2.0, 1.0, 0.0]]), &ev);
+        y = v(&[1.0, 0.0]);
+        let mut work = vec![T::ZERO; fixed::richardson_work_len(stages, 2)];
+        let s = fixed::solve_fixed(m, f, t(0.0), t(1.0), 10, &mut y, &mut work).map_or(vec![], |s| st(&s));
+        check::<T>(11, &[1.0, 0.0, 0.0, 1.0, 10.0, 2.0, 1.0, 0.0], &c(&[&w(&y), &s]));
+        check::<T>(12, &[7.0, 2.0], &[22.0]);
+        y = v(&[1.0, 0.0]);
+        let mut err = [T::ZERO; 2];
+        let s = fixed::solve_fixed_richardson(m, f, t(0.0), t(1.0), 10, &mut y, &mut err, &mut work).map_or(vec![], |s| st(&s));
+        check::<T>(13, &[1.0, 0.0, 0.0, 1.0, 10.0, 2.0, 1.0, 0.0], &c(&[&w(&y), &w(&err), &s]));
+        let mut lu = v(&[4.0, 3.0, 6.0, 3.0]);
+        let mut piv = [0_usize; 2];
+        let _ = la::lu_factor(&mut lu, 2, &mut piv);
+        let pf: Vec<f64> = piv.iter().map(|p| float_of(*p)).collect();
+        check::<T>(14, &[2.0, 4.0, 3.0, 6.0, 3.0], &c(&[&w(&lu), &pf]));
+        let mut b = v(&[1.0, 2.0]);
+        let _ = la::lu_solve(&lu, 2, &piv, &mut b);
+        let (lua, lub) = (w(&lu), [1.0, 2.0]);
+        check::<T>(15, &c(&[&[2.0], &lua, &pf, &lub]), &w(&b));
+        b = v(&lub);
+        let _ = la::lu_solve_transpose(&lu, 2, &piv, &mut b);
+        check::<T>(20, &c(&[&[2.0], &lua, &pf, &lub]), &w(&b));
+        check::<T>(19, &c(&[&[2.0], &lua, &pf]), &[la::lu_det(&lu, 2, &piv).map_or(0.0, |d| d.to_f64())]);
+        check::<T>(22, &c(&[&[2.0], &[4.0, 3.0, 6.0, 3.0]]), &[la::matrix_norm1(&v(&[4.0, 3.0, 6.0, 3.0]), 2).map_or(0.0, |d| d.to_f64())]);
+        let rc = la::lu_rcond1(&lu, 2, &piv, t(9.0), &mut [T::ZERO; 4]).map_or(0.0, |d| d.to_f64());
+        check::<T>(23, &c(&[&[2.0, 9.0], &lua, &pf]), &[rc]);
+        check::<T>(16, &[3.0, 1.0, 1.0], &[float_of(la::band_len(3, 1, 1))]);
+        let mut ab = v(&[0.0, 2.0, 1.0, 1.0, 3.0, 1.0, 1.0, 4.0, 0.0]);
+        ab.resize(la::band_len(3, 1, 1), T::ZERO);
+        let abf = w(&ab);
+        let mut piv3 = [0_usize; 3];
+        let _ = la::band_lu_factor(&mut ab, 3, 1, 1, &mut piv3);
+        let p3: Vec<f64> = piv3.iter().map(|p| float_of(*p)).collect();
+        check::<T>(17, &c(&[&[3.0, 1.0, 1.0], &abf]), &c(&[&w(&ab), &p3]));
+        let (abw, mut b3) = (w(&ab), v(&[1.0, 2.0, 3.0]));
+        let _ = la::band_lu_solve(&ab, 3, 1, 1, &piv3, &mut b3);
+        check::<T>(18, &c(&[&[3.0, 1.0, 1.0], &abw, &p3, &[1.0, 2.0, 3.0]]), &w(&b3));
+        check::<T>(21, &c(&[&[3.0, 1.0, 1.0], &abw, &p3]), &[la::band_lu_det(&ab, 3, 1, 1, &piv3).map_or(0.0, |d| d.to_f64())]);
+        check::<T>(24, &[2.0], &[float_of(rb::rosenbrock23_work_len(2))]);
+        check::<T>(28, &[2.0], &[float_of(rb::rosenbrock23_fd_work_len(2))]);
+        let (mut jy, mut jt) = ([T::ZERO; 4], [T::ZERO; 2]);
+        let _ = rb::fd_jacobian(&mut f, t(0.0), &y, &v(&[0.0, -1.0]), &mut jy, &mut jt, &mut [T::ZERO; 4]);
+        check::<T>(25, &c(&[&[0.0, 0.0, 2.0], &w(&y), &[0.0, -1.0]]), &c(&[&w(&jy), &w(&jt)]));
+        y = v(&[1.0, 0.0]);
+        let (mut out, mut work, mut pv) = ([T::ZERO; 4], vec![T::ZERO; rb::rosenbrock23_fd_work_len(2)], [0_usize; 2]);
+        let _ = rb::rosenbrock23_step(&mut f, &mut jac, t(0.0), t(0.1), &y, &mut out, &mut work, &mut pv);
+        check::<T>(26, &[0.0, 1.0, 0.0, 0.1, 2.0, 1.0, 0.0], &w(&out));
+        let s = rb::rosenbrock23(f, jac, t(0.0), t(1.0), &mut y, &o, &mut work, &mut pv).map_or(vec![], |s| st(&s));
+        check::<T>(27, &c(&[&[0.0, 1.0, 0.0, 1.0], &OPTS, &[2.0, 1.0, 0.0]]), &c(&[&w(&y), &s]));
+        y = v(&[1.0, 0.0]);
+        let s = rb::rosenbrock23_fd(f, t(0.0), t(1.0), &mut y, &o, &mut work, &mut pv).map_or(vec![], |s| st(&s));
+        check::<T>(29, &c(&[&[0.0, 0.0, 1.0], &OPTS, &[2.0, 1.0, 0.0]]), &c(&[&w(&y), &s]));
+        let _ = jac::<T>;
+    }
+    #[test]
+    fn every_function_gives_the_core_bits_f64() { all::<f64>(); }
+    #[test]
+    fn every_function_gives_the_core_bits_f32() { all::<f32>(); }
+    fn status(function: u32, args: &[f64]) -> (i32, Vec<u8>, usize) {
+        STATE.with(|s| s.borrow_mut().args = args.to_vec());
+        let code = run(function, false);
+        STATE.with(|s| {
+            let s = s.borrow();
+            (code, s.detail.field.iter().flat_map(|c| c.to_ne_bytes()).collect(), s.result.len())
+        })
+    }
+    #[test]
+    fn core_errors_give_their_c_code_and_field() {
+        let bad = [-1.0, 1e-6, 0.0, f64::INFINITY, 100.0];
+        let cases: [(u32, Vec<f64>, i32, &[u8]); 7] = [
+            (1, cat(&[&[0.0, f64::NAN, 1.0, 5.0], &OPTS, &[1.0, 1.0, 0.0]]), 1, b"t0\0"),
+            (5, cat(&[&[1.0, 0.0, 0.0, 1.0], &bad, &[1.0, 1.0]]), 1, b"rtol\0"),
+            (14, vec![2.0, 0.0, 0.0, 0.0, 0.0], 5, b"\0"),
+            (11, cat(&[&[1.0, 0.0, 0.0, 1.0, 0.0, 1.0, 1.0]]), 1, b"steps\0"),
+            (9, cat(&[&[1.0, 0.0, 2.0, 0.0, 1.0], &bad, &[1.0, 1.0]]), 1, b"rtol\0"),
+            (29, cat(&[&[0.0, 0.0, 1.0], &bad, &[1.0, 1.0]]), 1, b"rtol\0"),
+            (3, vec![1.0, 0.0, 0.0, 0.1, 1.0, 1.0], 1, b"k\0"),
+        ];
+        for (function, args, code, field) in cases {
+            let (got, name, len) = status(function, &args);
+            assert_eq!((got, len), (code, 0), "function {function}");
+            assert!(name.starts_with(field), "function {function}: {name:?}");
+        }
+    }
+    #[test]
+    fn a_wrong_call_gives_100_and_an_empty_result() {
+        for function in 0..=30 {
+            assert_eq!(status(function, &[]).0, RM_ODE_WASM_BAD_CALL, "function {function}");
+        }
+        let (code, _, len) = status(4, &[1.0, 2.0, 3.0]);
+        assert_eq!((code, len), (RM_ODE_WASM_BAD_CALL, 0));
+        assert_eq!(status(99, &[1.0, 2.0]).0, RM_ODE_WASM_BAD_CALL);
+        assert_eq!(status(4, &[1.5, 2.0]).0, RM_ODE_WASM_BAD_CALL);
+        let mut out = vec![1.0];
+        assert!(matches!(call::<f64>(4, &vec![0.0; LIMIT + 1], &mut out), Err(Fault::BadCall(_))));
+        assert!(out.is_empty());
+    }
+    #[test]
+    fn the_name_table_has_the_function_count() {
+        assert_eq!(FUNCTION_NAMES.len(), 30);
+        assert_eq!(rm_ode_wasm_function_count(), 30);
+        assert!(FUNCTION_NAMES.iter().enumerate().all(|(i, a)| FUNCTION_NAMES.iter().skip(i + 1).all(|b| a != b)));
+        assert_eq!(rm_ode_wasm_function_name(30), 0);
+        assert_eq!(rm_ode_wasm_args(16_777_217), 0);
+    }
+}
