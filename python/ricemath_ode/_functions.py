@@ -12,70 +12,46 @@ import sys
 
 from . import _errors, _native
 
-# Append new exports in header order, preserving the existing ABI table.
-for _line in """rm_ode_band_len:int32_t:size_t n, size_t kl, size_t ku, size_t *out, \
-rm_ode_error_detail *detail
-rm_ode_rosenbrock23_fd_work_len:int32_t:size_t n, size_t *out, rm_ode_error_detail \
-*detail
-rm_ode_band_lu_factor:int32_t:double *ab, size_t ab_len, size_t n, size_t kl, size_t \
-ku, size_t *pivots, size_t pivots_len, rm_ode_error_detail *detail
-rm_ode_band_lu_solve:int32_t:const double *ab, size_t ab_len, size_t n, size_t kl, \
-size_t ku, const size_t *pivots, size_t pivots_len, double *b, size_t b_len, \
-rm_ode_error_detail *detail
-rm_ode_lu_det:int32_t:const double *a, size_t a_len, size_t n, const size_t *pivots, \
-size_t pivots_len, double *out, rm_ode_error_detail *detail
-rm_ode_lu_solve_transpose:int32_t:const double *a, size_t a_len, size_t n, const \
-size_t *pivots, size_t pivots_len, double *b, size_t b_len, rm_ode_error_detail \
-*detail
-rm_ode_band_lu_det:int32_t:const double *ab, size_t ab_len, size_t n, size_t kl, \
-size_t ku, const size_t *pivots, size_t pivots_len, double *out, rm_ode_error_detail \
-*detail
-rm_ode_matrix_norm1:int32_t:const double *a, size_t a_len, size_t n, double *out, \
-rm_ode_error_detail *detail
-rm_ode_lu_rcond1:int32_t:const double *a, size_t a_len, size_t n, const size_t \
-*pivots, size_t pivots_len, double anorm, double *work, size_t work_len, double *out, \
-rm_ode_error_detail *detail
-rm_ode_fd_jacobian:int32_t:rm_ode_rhs f, void *ctx, double t, const double *y, size_t \
-n, const double *f0, size_t f0_len, double *jy, size_t jy_len, double *jt, size_t \
-jt_len, double *work, size_t work_len, rm_ode_error_detail *detail
-rm_ode_rosenbrock23_fd:int32_t:rm_ode_rhs f, void *ctx, double t0, double t1, double \
-*y, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t \
-*pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail
-rm_ode_band_len_f32:int32_t:size_t n, size_t kl, size_t ku, size_t *out, \
-rm_ode_error_detail *detail
-rm_ode_rosenbrock23_fd_work_len_f32:int32_t:size_t n, size_t *out, \
-rm_ode_error_detail *detail
-rm_ode_band_lu_factor_f32:int32_t:float *ab, size_t ab_len, size_t n, size_t kl, \
-size_t ku, size_t *pivots, size_t pivots_len, rm_ode_error_detail *detail
-rm_ode_band_lu_solve_f32:int32_t:const float *ab, size_t ab_len, size_t n, size_t kl, \
-size_t ku, const size_t *pivots, size_t pivots_len, float *b, size_t b_len, \
-rm_ode_error_detail *detail
-rm_ode_lu_det_f32:int32_t:const float *a, size_t a_len, size_t n, const size_t \
-*pivots, size_t pivots_len, float *out, rm_ode_error_detail *detail
-rm_ode_lu_solve_transpose_f32:int32_t:const float *a, size_t a_len, size_t n, const \
-size_t *pivots, size_t pivots_len, float *b, size_t b_len, rm_ode_error_detail \
-*detail
-rm_ode_band_lu_det_f32:int32_t:const float *ab, size_t ab_len, size_t n, size_t kl, \
-size_t ku, const size_t *pivots, size_t pivots_len, float *out, rm_ode_error_detail \
-*detail
-rm_ode_matrix_norm1_f32:int32_t:const float *a, size_t a_len, size_t n, float *out, \
-rm_ode_error_detail *detail
-rm_ode_lu_rcond1_f32:int32_t:const float *a, size_t a_len, size_t n, const size_t \
-*pivots, size_t pivots_len, float anorm, float *work, size_t work_len, float *out, \
-rm_ode_error_detail *detail
-rm_ode_fd_jacobian_f32:int32_t:rm_ode_rhs_f32 f, void *ctx, float t, const float *y, \
-size_t n, const float *f0, size_t f0_len, float *jy, size_t jy_len, float *jt, size_t \
-jt_len, float *work, size_t work_len, rm_ode_error_detail *detail
-rm_ode_rosenbrock23_fd_f32:int32_t:rm_ode_rhs_f32 f, void *ctx, float t0, float t1, \
-float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, \
-size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail
-rm_ode_rosenbrock23_work_len_f32:int32_t:size_t n, size_t *out, rm_ode_error_detail \
-*detail""".splitlines():
-    _name, _ret, _args = _line.split(":")
-    _fields = [_native.field(v.strip()) for v in _args.split(",")]
-    _native.PROTOTYPES.append((_name, _fields, _native.kind(_ret)))
-    _fn = getattr(_native.LIB, _name)
-    _fn.argtypes, _fn.restype = [v[1] for v in _fields], _native.kind(_ret)
+# Appended C declarations: p means pointer, t means the selected precision.
+EXTRA = """band_len:n/z,kl/z,ku/z,out/pz
+rosenbrock23_fd_work_len:n/z,out/pz
+band_lu_factor:ab/pt,ab_len/z,n/z,kl/z,ku/z,pivots/pz,pivots_len/z
+band_lu_solve:ab/pt,ab_len/z,n/z,kl/z,ku/z,pivots/pz,pivots_len/z,b/pt,b_len/z
+lu_det:a/pt,a_len/z,n/z,pivots/pz,pivots_len/z,out/pt
+lu_solve_transpose:a/pt,a_len/z,n/z,pivots/pz,pivots_len/z,b/pt,b_len/z
+band_lu_det:ab/pt,ab_len/z,n/z,kl/z,ku/z,pivots/pz,pivots_len/z,out/pt
+matrix_norm1:a/pt,a_len/z,n/z,out/pt
+lu_rcond1:a/pt,a_len/z,n/z,pivots/pz,pivots_len/z,anorm/t,work/pt,work_len/z,out/pt
+fd_jacobian:f/rhs,ctx/ctx,t/t,y/pt,n/z,f0/pt,f0_len/z,jy/pt,jy_len/z,jt/pt,jt_len/z,work/pt,work_len/z
+rosenbrock23_fd:f/rhs,ctx/ctx,t0/t,t1/t,y/pt,n/z,options/opts,work/pt,work_len/z,pivots/pz,pivots_len/z,out/stats""".splitlines()
+for _suffix, _scalar in (("", "double"), ("_f32", "float")):
+    _types = {
+        "z": "size_t",
+        "pz": "size_t *",
+        "t": _scalar,
+        "pt": _scalar + " *",
+        "ctx": "void *",
+        "rhs": "rm_ode_rhs" + _suffix,
+        "opts": "rm_ode_options" + _suffix + " *",
+        "stats": "rm_ode_stats *",
+    }
+    for _row in EXTRA:
+        _base, _args = _row.split(":")
+        _fields = [
+            (key, _native.kind(_types[code]))
+            for token in _args.replace(" ", "").split(",")
+            for key, code in [token.split("/")]
+        ]
+        _fields.append(("detail", c.POINTER(_native.TYPES["rm_ode_error_detail"])))
+        _name = "rm_ode_" + _base + _suffix
+        _native.PROTOTYPES.append((_name, _fields, c.c_int32))
+        _fn = getattr(_native.LIB, _name)
+        _fn.argtypes, _fn.restype = [v[1] for v in _fields], c.c_int32
+_name = "rm_ode_rosenbrock23_work_len_f32"
+_fields = next(v[1] for v in _native.PROTOTYPES if v[0] == "rm_ode_rosenbrock23_work_len")
+_native.PROTOTYPES.append((_name, _fields, c.c_int32))
+_fn = getattr(_native.LIB, _name)
+_fn.argtypes, _fn.restype = [v[1] for v in _fields], c.c_int32
 
 SIGNATURES = """lu_factor:a,n,pivots
 lu_solve:a,n,pivots,b
