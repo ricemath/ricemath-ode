@@ -7,8 +7,8 @@ NaN, then the original exception is raised after C returns.
 
 import contextlib
 import ctypes as c
-import sys
 import inspect
+import sys
 
 from . import _errors, _native
 
@@ -131,7 +131,8 @@ def make(name: str, params: str) -> object:
 
     def call(*args: object, **kwargs: object) -> object:
         values = signature.bind(*args, **kwargs).arguments
-        values.setdefault("n", len(values["y"]) if "y" in values else 0)
+        if "y" in values:
+            values["n"] = len(values["y"])
         values["ctx"], values["detail"] = None, _native.TYPES["rm_ode_error_detail"]()
         copies, failures = [], []
         result = None
@@ -147,11 +148,11 @@ def make(name: str, params: str) -> object:
                 original = values[key]
                 if isinstance(original, (list, tuple)):
                     values[key] = (kind._type_ * len(original))(*original)
-                    if isinstance(original, list):
-                        copies.append((original, values[key]))
+                    copies.append((original, values[key]))
         code = native(*(values[key] for key, _ in fields))
         for original, buffer in copies:
-            original[:] = buffer[:]
+            if isinstance(original, list):
+                original[:] = buffer[:]
         if failures:
             raise failures[0]
         _errors.check(code, values["detail"])
