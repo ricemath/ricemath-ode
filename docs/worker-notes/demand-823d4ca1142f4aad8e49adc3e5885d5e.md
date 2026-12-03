@@ -8,3 +8,4 @@ Added missing C exports and header generation groups; implementing typed Python 
 Focused baseline now passes (15 tests). Building a standalone Rust runner to record expected bits, then extending Python coverage to every function and callback failure.
 All 85 focused Python tests pass, including direct Rust bit parity for both precisions and callback exception identity. Configured ruff checks pass. Added C smoke coverage and API documentation; running the full gate next.
 Gate stopped at clippy because new C-export documentation needed backticks around function names; corrected. Trimming repeated bit strings and stub declarations while preserving coverage.
+C lint found the expanded smoke function exceeded cognitive complexity; removed redundant result conjunctions from the new smoke checks (Python tests already check every numeric result). Existing C assertions are unchanged.
