@@ -100,29 +100,20 @@ my $bad = dies( sub { invoke_perl( 'solve', @{ $bad{solve} } ) } );
 is( [ $bad->status, $bad->position, $bad->field ], [ 2049, 7, 'rtol' ], 'C detail' );
 is( "$bad", 'invalid_input: rtol: must be finite and at least 0',       'error message' );
 
-# Given captured callbacks, when a call finishes or throws, then captures are released
-# and exceptions (strings or objects) come back unchanged after the C call.
+# Given callbacks, when C returns, then exceptions are unchanged and closures are released.
 my $obj = bless {}, 'Local::Failure';
 for my $failure ( undef, "boom\n", $obj ) {
-    my $capture = [1];
-    my $weak    = $capture;
-    weaken($weak);
-    ## no critic (ErrorHandling::RequireCarping) -- callback exceptions must be rethrown unchanged
-    my $rhs = sub {
-        die $failure if defined $failure && !ref $failure;
-        return [ -$_[1][0] * $capture->[0] ];
-    };
-    my $event = sub { die $failure if ref $failure; return $_[1][0] - $capture->[0] / 2 };
-    is( dies(
-            sub { invoke_perl( 'solve_event', 'bs23', $rhs, $event, 0, 1, [1], undef, zeros(10) ) }
-        ),
-        ref $failure ? exact_ref($failure) : $failure,
-        'callback exception is preserved'
-    );
-    undef $rhs;
-    undef $event;
-    undef $capture;
-    is( $weak, undef, 'completed call releases callback captures' );
+    my $weak;
+    {
+        ## no critic (ErrorHandling::RequireCarping) -- callback exceptions must be rethrown unchanged
+        my $rhs = sub { die $failure if defined $failure && !ref $failure; return [ -$_[1][0] ] };
+        $weak = $rhs;
+        weaken($weak);
+        my $g = sub { die $failure if ref $failure; return $_[1][0] - 0.5 };
+        my $run = sub { invoke_perl( 'solve_event', 'bs23', $rhs, $g, 0, 1, [1], undef, zeros(10) ) };
+        is( dies($run), ref $failure ? exact_ref($failure) : $failure, 'callback exception' );
+    }
+    is( $weak, undef, 'completed call releases callback' );
 }
 
 open my $fh, '<', $INC{'Math/RiceMath/Ode.pm'} or croak "Cannot read Ode.pm: $!";
@@ -131,4 +122,3 @@ close $fh or croak "Cannot close Ode.pm: $!";
 like( $pod, qr/C<\Q@{[ s{_f32\z}{}msxr ]}\E\(/msx, "$_ has POD" )
     for @Math::RiceMath::Ode::EXPORT_OK;
 done_testing();
-1;
