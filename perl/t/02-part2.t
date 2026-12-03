@@ -5,7 +5,6 @@ use Carp                qw(croak);
 use Math::RiceMath::Ode ();
 require Test2::V0;    # runtime load: perl -c works without it
 Test2::V0->import;
-skip_all('C library missing') if !eval { Math::RiceMath::Ode::FFI::library_path(); 1 };
 sub decay       { my ( $t,    $y )    = @_; return [ -$y->[0] ] }
 sub invoke_perl { my ( $name, @args ) = @_; return Math::RiceMath::Ode->can($name)->(@args) }
 sub zeros       { my ($n) = @_; return [ (0) x $n ] }
@@ -117,4 +116,3 @@ close $fh or croak "Cannot close Ode.pm: $!";
 like( $pod, qr/C<\Q@{[ s{_f32\z}{}msxr ]}\E\(/msx, "$_ has POD" )
     for @Math::RiceMath::Ode::EXPORT_OK;
 done_testing();
-1;
