@@ -99,6 +99,17 @@ int32_t rm_ode_solve_event_f32(int32_t method, rm_ode_rhs_f32 f, rm_ode_event_fn
 /* Rosenbrock */
 int32_t rm_ode_rosenbrock23_step_f32(rm_ode_rhs_f32 f, rm_ode_jac_f32 jac, void *ctx, float t, float h, const float *y, size_t n, float *out, size_t out_len, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_error_detail *detail);
 int32_t rm_ode_rosenbrock23_f32(rm_ode_rhs_f32 f, rm_ode_jac_f32 jac, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+/* dense output and events */
+int32_t rm_ode_solve_integral(int32_t method, rm_ode_rhs f, void *ctx, double t0, double t1, double *y, size_t n, double *integral, size_t integral_len, const rm_ode_options *options, double *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_solve_event_dir(int32_t method, rm_ode_rhs f, rm_ode_event_fn g, void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options, int32_t direction, double *work, size_t work_len, rm_ode_event *out, rm_ode_error_detail *detail);
+/* fixed step */
+int32_t rm_ode_solve_fixed_richardson(int32_t method, rm_ode_rhs f, void *ctx, double t0, double t1, uint32_t steps, double *y, size_t n, double *err, size_t err_len, double *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+/* dense output and events */
+int32_t rm_ode_solve_integral_f32(int32_t method, rm_ode_rhs_f32 f, void *ctx, float t0, float t1, float *y, size_t n, float *integral, size_t integral_len, const rm_ode_options_f32 *options, float *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_solve_event_dir_f32(int32_t method, rm_ode_rhs_f32 f, rm_ode_event_fn_f32 g, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, int32_t direction, float *work, size_t work_len, rm_ode_event_f32 *out, rm_ode_error_detail *detail);
+/* fixed step */
+int32_t rm_ode_solve_fixed_richardson_f32(int32_t method, rm_ode_rhs_f32 f, void *ctx, float t0, float t1, uint32_t steps, float *y, size_t n, float *err, size_t err_len, float *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_richardson_work_len(size_t stages, size_t n, size_t *out, rm_ode_error_detail *detail);
 /* fixed functions */
 int32_t rm_ode_error_kind(int32_t code);
 const char *rm_ode_error_kind_name(int32_t code);

@@ -62,6 +62,14 @@ static void suite##SFX(void) \
         CHECK(TAG, NEAR(y[0], exp(-1.0), TOL) && st.steps == st.accepted + st.rejected); \
         CHECK(TAG, st.evaluations == (uint32_t)count); \
     } \
+    y[0] = 1; \
+    CHECK(TAG, rm_ode_solve_integral##SFX(1, decay##SFX, NULL, 0, 1, y, 1, out, 1, &o, w, 64, &st, NULL) == 0); \
+    CHECK(TAG, NEAR(out[0], 1 - exp(-1.0), TOL)); \
+    y[0] = 1; \
+    CHECK(TAG, rm_ode_solve_event_dir##SFX(1, grow##SFX, cross##SFX, NULL, 0, 5, y, 1, &o, 1, w, 64, &ev, NULL) == 0 && ev.found == 1); \
+    y[0] = 1; \
+    CHECK(TAG, rm_ode_solve_fixed_richardson##SFX(4, decay##SFX, NULL, 0, 1, 20, y, 1, out, 1, w, 64, &st, NULL) == 0); \
+    { size_t len = 0; CHECK(TAG, rm_ode_richardson_work_len(4, 1, &len, NULL) == 0 && len == 8); } \
     y[0] = 1; count = 0; \
     CHECK(TAG, rm_ode_solve_with##SFX(1, decay##SFX, watch##SFX, &count, 0, 1, y, 1, &o, w, 64, &st, NULL) == 0 && count > 0); \
     y[0] = 1; \

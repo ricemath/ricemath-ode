@@ -24,8 +24,8 @@ GROUPS = [
     ("LU", ("lu_factor", "lu_solve")),
     ("step and start step", ("step", "initial_step")),
     ("adaptive solves", ("solve", "solve_with")),
-    ("fixed step", ("solve_fixed",)),
-    ("dense output and events", ("solve_dense", "solve_event")),
+    ("fixed step", ("solve_fixed", "solve_fixed_richardson", "richardson_work_len")),
+    ("dense output and events", ("solve_dense", "solve_event", "solve_integral", "solve_event_dir")),
     ("Rosenbrock", ("rosenbrock23_step", "rosenbrock23")),
     ("fixed functions", ("error_kind", "error_kind_name", "version")),
 ]

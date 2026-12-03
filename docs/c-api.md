@@ -141,6 +141,14 @@ bisection on that interpolant; an initial zero does not count. LU uses row-major
 n-element arrays and sufficient output space. `error_norm` writes the scaled RMS
 error. Times, states, derivatives and tolerances use the caller's consistent units.
 
+Additional exports append to the original set in source order: `rm_ode_solve_integral`
+adds `integral, integral_len` after `n` in `solve`; `rm_ode_solve_event_dir` adds
+`direction` after `options` in `solve_event` (-1 falling, 0 any, 1 rising in integration order).
+`rm_ode_solve_fixed_richardson` adds `err, err_len` after `n` in `solve_fixed`.
+Each has an `_f32` twin. `rm_ode_richardson_work_len(stages, n, out, detail)` is shared
+and writes the saturating `(stages + 4) * n` work length. Integral storage needs at least
+`n` entries; Richardson error storage needs at least `n` entries.
+
 ## Status and error details
 
 Zero means success. Otherwise the code is a kind alone, or
