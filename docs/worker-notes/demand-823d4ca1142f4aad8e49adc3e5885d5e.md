@@ -11,3 +11,4 @@ Gate stopped at clippy because new C-export documentation needed backticks aroun
 C lint found the expanded smoke function exceeded cognitive complexity; removed redundant result conjunctions from the new smoke checks (Python tests already check every numeric result). Existing C assertions are unchanged.
 Full gate has passed clippy and C lint; Rust workspace tests are running. Compacted the binding implementation, stubs and tests to the requested 400-line binding budget.
 Workspace Rust tests and C parity tests pass so far. Python still passes all 85 tests after making callback state read-only and limiting copy-back to writable buffers.
+All workspace tests, C fixture replay, thread checks and doctests passed. Gate is compiling the no_std test build; waiting for its result before final validation.
