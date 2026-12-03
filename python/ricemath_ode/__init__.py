@@ -11,4 +11,4 @@ from ._functions import FUNCTIONS
 globals().update(FUNCTIONS)
 globals().update(zip(_errors.NAMES, _errors.ERRORS, strict=True))
 OdeError = _errors.OdeError
-__all__ = [*FUNCTIONS, *_errors.NAMES, "OdeError"]
+__all__ = list(FUNCTIONS) + list(_errors.NAMES) + ["OdeError"]
