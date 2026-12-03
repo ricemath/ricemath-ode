@@ -3,7 +3,7 @@ package Math::RiceMath::Ode;
 use strict;
 use warnings;
 
-our $VERSION = '0.1.0';
+our $VERSION   = '0.1.0';
 our @EXPORT_OK = ();
 
 1;
