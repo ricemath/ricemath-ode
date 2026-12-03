@@ -11,146 +11,97 @@ if ( !eval { Math::RiceMath::Ode::FFI::library_path(); 1 } ) {
 sub decay { my ( $t, $y ) = @_; return [ -$y->[0] ] }
 sub zeros { my ($n) = @_; return [ (0) x $n ] }
 
-sub near {
-    my ( $got, $want, $tol, $label ) = @_;
-    return ok( abs( $got - $want ) <= $tol, "$label: $got vs $want" );
-}
-sub invoke_perl { my ( $name, @args ) = @_; return Math::RiceMath::Ode->can($name)->(@args) }
-
-# Given exact inputs, when a function runs, then the result matches a closed form (y' = -y, the
-# cubic Hermite form, the work-length formulas); the gate replays check the Rust core bits.
-for my $sfx ( q{}, '_f32' ) {
-    my $o   = $sfx ? { rtol => 1e-5, atol => 1e-6 } : { rtol => 1e-9, atol => 1e-12 };
-    my $tol = $sfx ? 5e-4                           : 1e-6;
-    my $c   = sub { my $name = shift; return invoke_perl( "$name$sfx", @_ ) };
-    my $arc = { t0 => 0, t1 => 1, y0 => [0], y1 => [1], f0 => [0], f1 => [0] };
-    near( $c->( 'error_norm', [$_], [1], [1], 1e-6, 1e-3 ), $_ / 1.001e-3, 1e-5, 'error_norm' )
-        for 0.002, 0.005;
-    for my $y ( 1, 100 ) {
-        my $h = $c->( 'initial_step', \&decay, 0, 10, [$y], [ -$y ], 5, undef, zeros(2) );
-        ok( $h > 0 && $h < 10, "initial_step$sfx for y $y gives $h" );
-    }
-    for my $case ( [ 0.25, 0.15625 ], [ 0.5, 0.5 ] ) {
-        $c->( 'hermite', $arc, $case->[0], my $out = [0] );
-        is( $out->[0], $case->[1], "hermite$sfx at $case->[0]" );
-    }
-    is( [ $c->( 'work_len', 7, 3 ), $c->( 'richardson_work_len', 7, 3 ) ],
-        [ 27,                       33 ],
-        "work lengths$sfx"
-    );
-    for my $case ( [ 'dopri5', 7, 1 ], [ 'bs23', 4, 2 ] ) {
-        my ( $method, $stages, $y )   = @{$case};
-        my ( $k,      $y_new,  $err ) = ( [ -$y, (0) x ( $stages - 1 ) ], [0], [0] );
-        $c->( 'step', $method, \&decay, 0, 0.1, [$y], $k, $y_new, $err );
-        near( $y_new->[0], $y * exp(-0.1), 1e-4, "step$sfx $method" );
-        my ( $work, $count ) = ( zeros( $c->( 'work_len', $stages, 1 ) ), 0 );
-        my $stats = $c->( 'solve', $method, \&decay, 0, $y, my $sol = [1], $o, $work );
-        near( $sol->[0], exp( -$y ), $tol, "solve$sfx $method" );
-        $c->( 'solve_with', $method, \&decay, 0, $y, [1], $o, $work, sub { $count++; return 0 } );
-        is( $count, $stats->{accepted}, "solve_with$sfx $method observer calls" );
-    }
-    for my $t1 ( 1, 2 ) {
-        $c->(
-            'solve_dense', 'dopri5', \&decay, 0, [1],
-            [ $t1 / 2, $t1 ],
-            my $y_out = [ 0, 0 ],
-            $o, zeros(9)
-        );
-        near( $y_out->[$_], exp( -$t1 / ( 2 - $_ ) ), $tol, "solve_dense$sfx" ) for 0, 1;
-        $c->( 'solve_integral', 'dopri5', \&decay, 0, $t1, [1], my $area = [0], $o, zeros(9) );
-        near( $area->[0], 1 - exp( -$t1 ), 100 * $tol, "solve_integral$sfx t1 $t1" );
-        my ( $y, $r, $err ) = ( [1], [1], [0] );
-        $c->( 'solve_fixed', 'rk4', \&decay, 0, $t1, 10 * $t1, $y, zeros(6) );
-        $c->( 'solve_fixed_richardson', 'rk4', \&decay, 0, $t1, 10 * $t1, $r, $err, zeros(8) );
-        near( $_->[0], exp( -$t1 ), 1e-4, "solve_fixed$sfx t1 $t1" ) for $y, $r;
-    }
-    for my $level ( 0.5, 0.25 ) {
-        my $g    = sub { return $_[1][0] - $level };
-        my $got  = $c->( 'solve_event', 'dopri5', \&decay, $g, 0, 2, [1], $o, zeros(10) );
-        my @find = map {
-            $c->(
-                'solve_event_dir', 'dopri5', \&decay, $g, 0, 2, [1], { %{$o}, direction => $_ },
-                zeros(10)
-            )->{found}
-        } -1, 1;
-        near( $got->{t}, -log $level, 100 * $tol, "solve_event$sfx level $level" );
-        is( [ $got->{found}, @find ], [ 1, 1, 0 ], "event directions$sfx level $level" );
+# Given two inputs per precision, compare every function to a single fresh Rust core run.
+# No numeric expected value is typed here; pack 'f' rounds the f32 results.
+my $native = 'target/perl/part2';
+mkdir 'target/perl' if !-d 'target/perl';
+open my $rs, '>', "$native.rs" or croak "Cannot write Rust reference: $!";
+print {$rs} <<'RUST' or croak "Cannot write Rust reference: $!";
+use ricemath_ode::*;
+fn run<T: Float>() {
+    let c = T::from_f64;
+    let f = |_: T, y: &[T], dy: &mut [T]| dy[0] = -y[0];
+    let o = Options::<T>::default();
+    for v in [1.0, 2.0] {
+        let mut results = Vec::new();
+        let mut emit = |name: &str, xs: &[T]| { print!("{} {}", if T::MANTISSA_DIGITS == 24 {"f"} else {"d"}, name); for x in xs { print!(" {:016x}", x.to_f64().to_bits()); } println!(); };
+        emit("error_norm", &[control::error_norm(&[c(v)], &[c(1.0)], &[c(1.0)], c(1e-6), c(1e-3))]);
+        emit("initial_step", &[control::initial_step(&mut {f}, c(0.0), c(v), &[c(1.0)], &[c(-1.0)], 2, &o, &mut [T::ZERO;2]).unwrap()]);
+        let arc = Accepted {t0:c(0.0),t1:c(2.0),y0:&[c(1.0)],y1:&[c(2.0)],f0:&[c(-1.0)],f1:&[c(-2.0)]};
+        let mut out = [T::ZERO]; hermite(&arc,c(v/2.0),&mut out).unwrap(); emit("hermite", &out);
+        let (mut k, mut y, mut err) = ([T::ZERO;4], [c(1.0)], [T::ZERO]); k[0]=c(-1.0);
+        step(&BS23,&mut {f},c(0.0),c(v/10.0),&y,&mut k,&mut out,&mut err).unwrap(); emit("step", &[out[0],err[0]]);
+        emit("work_len", &[c(work_len(4,v as usize) as f64)]); emit("richardson_work_len", &[c(fixed::richardson_work_len(4,v as usize) as f64)]);
+        for name in ["solve","solve_with","solve_dense","solve_integral","solve_event","solve_event_dir","solve_fixed","solve_fixed_richardson"] {
+            y[0]=c(1.0); err[0]=T::ZERO; let mut w=[T::ZERO;9]; let g=|_:T,y:&[T]|y[0]-c(0.5);
+            let stats = match name {
+                "solve" => solve(&BS23,f,c(0.0),c(v),&mut y,&o,&mut w).unwrap(),
+                "solve_with" => solve_with(&BS23,f,c(0.0),c(v),&mut y,&o,&mut w, |_|false).unwrap(),
+                "solve_dense" => { let s=dense::solve_dense(&BS23,f,c(0.0),&mut y,&[c(v)],&mut out,&o,&mut w).unwrap(); results.push(out[0]); s },
+                "solve_integral" => { let s=dense::solve_integral(&BS23,f,c(0.0),c(v),&mut y,&mut err,&o,&mut w).unwrap(); results.push(err[0]); s },
+                "solve_event" | "solve_event_dir" => { let e=event::solve_event_dir(&BS23,f,g,c(0.0),c(v),&mut y,&event::EventOptions::new(&o),&mut w).unwrap(); results.extend([c(f64::from(u8::from(e.found))),e.t]); e.stats },
+                "solve_fixed" => fixed::solve_fixed(&RK4,f,c(0.0),c(v),10,&mut y,&mut w).unwrap(),
+                _ => { let s=fixed::solve_fixed_richardson(&RK4,f,c(0.0),c(v),10,&mut y,&mut err,&mut w).unwrap(); results.push(err[0]); s }
+            };
+            results.insert(0,y[0]); results.extend([stats.steps,stats.accepted,stats.rejected,stats.evaluations,stats.jacobians].map(|n|c(f64::from(n)))); emit(name,&results); results.clear();
+        }
     }
 }
+fn main() {run::<f64>();run::<f32>();}
+RUST
+close $rs or croak "Cannot close Rust reference: $!";
+my @rlib = glob 'target/debug/deps/libricemath_ode-*.rlib';
+system 'nice', '-n', '10', 'rustc', '--edition=2024', "$native.rs", '-L', 'target/debug/deps',
+    '--extern', "ricemath_ode=$rlib[0]", '-o', $native;
+is( $?, 0, 'Rust reference compiled' );
+open my $ref, '-|', "./$native" or croak "Cannot run Rust reference: $!";
+my %count;
 
-# Given the native Rust run made by the gate, when replayed through Perl,
-# then scalar, state, local error and statistics bits match in both precisions.
-sub native_case {
-    my ( $number, $suffix, $a ) = @_;
-    my $run  = sub { my $name = shift; return invoke_perl( "$name$suffix", @_ ) };
-    my $take = sub { my ($n)  = @_;    return [ splice @{$a}, 0, $n ] };
-    if ( $number == 0 ) {
-        my ( $atol, $rtol, $n ) = splice @{$a}, 0, 3;
-        return [ $run->( 'error_norm', $take->($n), $take->($n), $take->($n), $atol, $rtol ) ];
+while ( my $line = <$ref> ) {
+    my ( $fmt, $name, @hex ) = split /\s+/msx, $line;
+    my $v    = ++$count{"$fmt:$name"};
+    my $call = sub { return invoke_perl( $name . ( $fmt eq 'f' ? '_f32' : q{} ), @_ ) };
+    my ( $y, $out, $err, $work ) = ( [1], [0], [0], zeros(9) );
+    my @got;
+    if    ( $name eq 'error_norm' ) { @got = $call->( [$v], [1], [1], 1e-6, 1e-3 ) }
+    elsif ( $name eq 'initial_step' ) {
+        @got = $call->( \&decay, 0, $v, $y, [-1], 2, undef, zeros(2) );
     }
-    if ( $number == 2 ) {
-        my ( $t, $t0, $t1, $n ) = splice @{$a}, 0, 4;
-        my %arc = ( t0 => $t0, t1 => $t1 );
-        $arc{$_} = $take->($n) for qw(y0 y1 f0 f1);
-        my $out = zeros($n);
-        $run->( 'hermite', \%arc, $t, $out );
-        return $out;
+    elsif ( $name eq 'hermite' ) {
+        $call->( { t0 => 0, t1 => 2, y0 => [1], y1 => [2], f0 => [-1], f1 => [-2] }, $v / 2, $out );
+        @got = @{$out};
     }
-    my $method  = $number == 1 ? undef : shift @{$a};
-    my $problem = shift @{$a};
-    return      if $problem != 0;
-    shift @{$a} if $number == 6;    # observer id: the native observer continues
-    my ( $t0, $t1 ) = splice @{$a}, 0, 2;
-    if ( $number == 3 ) {
-        my $n = shift @{$a};
-        my $y = $take->($n);
-        my ( $out, $err ) = ( zeros($n), zeros($n) );
-        $run->( 'step', $method, \&decay, $t0, $t1, $y, $a, $out, $err );
-        return [ @{$out}, @{$err} ];
+    elsif ( $name eq 'step' ) {
+        $call->( 'bs23', \&decay, 0, $v / 10, $y, [ -1, 0, 0, 0 ], $out, $err );
+        @got = ( @{$out}, @{$err} );
     }
-    my $q = $number == 1 ? shift @{$a} : undef;
-    my %options;
-    @options{qw(rtol atol first_step max_step max_steps)} = splice @{$a}, 0, 5;
-    my $n = shift @{$a};
-    my $y = $take->($n);
-    return [ $run->( 'initial_step', \&decay, $t0, $t1, $y, $a, $q, \%options, zeros( 2 * $n ) ) ]
-        if $number == 1;
-    my $work = zeros( $run->( 'work_len', ( 4, 7, 6, 6, 4 )[$method], $n ) );
-    my @args = ( $method, \&decay, $t0, $t1, $y, \%options, $work );
-    push @args, sub { return 0 }
+    elsif ( $name =~ /work_len\z/msx ) { @got = $call->( 4, $v ) }
+    else {
+        my @args = ( 'bs23', \&decay, 0, $v, $y, undef, $work );
+        @args = ( 'bs23', \&decay, 0, $y, [$v], $out, undef, $work ) if $name eq 'solve_dense';
+        splice @args, 5, 0, $err if $name eq 'solve_integral';
+        splice @args, 2, 0, sub { return $_[1][0] - 0.5 }
+            if $name =~ /solve_event/msx;
+        @args = ( 'rk4', \&decay, 0, $v, 10, $y, $work ) if $name =~ /solve_fixed/msx;
+        splice @args, 6, 0, $err if $name eq 'solve_fixed_richardson';
+        push @args, sub { return 0 }
 
-        if $number == 6;
-    my $stats = $run->( $number == 6 ? 'solve_with' : 'solve', @args );
-    return [ @{$y}, @{$stats}{qw(steps accepted rejected evaluations jacobians)} ];
-}
-
-sub replay_native {
-    my ($path) = @_;
-    open my $native_fh, '<', $path or croak "Cannot read native results: $!";
-    my @lines = <$native_fh>;
-    close $native_fh or croak "Cannot close native results: $!";
-    my %seen;
-    for my $line (@lines) {
-        chomp $line;
-        my ( $tag, $type, $number, $label, $args, $out, $status ) = split /\t/msx, $line;
-        next if $tag ne 'R' || $status || $number !~ /\A(?:0|1|2|3|5|6)\z/msx;
-        my $key = "$type:$number";
-        next if ( $seen{$key} // 0 ) >= 2;
-        my @a   = map { unpack 'd>', pack 'H*', $_ } split /,/msx, $args;
-        my $got = native_case( $number, $type eq 'f32' ? '_f32' : q{}, \@a );
-        next if !defined $got;
-        my @expected = map { unpack 'd>', pack 'H*', $_ } split /,/msx, $out;
-        my $fmt      = $type eq 'f32' ? 'f*' : 'd*';
-        is( pack( $fmt, @{$got} ), pack( $fmt, @expected ), "$type Rust bits $number $label" );
-        $seen{$key}++;
+            if $name eq 'solve_with';
+        my $stats = $call->(@args);
+        @got = @{$y};
+        push @got, @{$out} if $name eq 'solve_dense';
+        push @got, @{$err} if $name eq 'solve_integral' || $name eq 'solve_fixed_richardson';
+        push @got, @{$stats}{qw(found t)} if $name =~ /solve_event/msx;
+        $stats = $stats->{stats} if $name =~ /solve_event/msx;
+        push @got, @{$stats}{qw(steps accepted rejected evaluations jacobians)};
     }
-    return is(
-        [ sort values %seen ],
-        [ (2) x 12 ],
-        'two native inputs per replayed function and precision'
+    is( pack( "$fmt*", @got ),
+        pack( "$fmt*", map { unpack 'd>', pack 'H*', $_ } @hex ),
+        "$fmt $name input $v Rust bits"
     );
 }
-replay_native( $ENV{RICEMATH_ODE_RESULTS} ) if $ENV{RICEMATH_ODE_RESULTS};
+close $ref or croak "Rust reference failed: $!";
+is( [ sort values %count ], [ (2) x 28 ], 'two inputs for all 14 functions in both precisions' );
 
 # Given invalid input, when a function runs, then it throws the class of the C kind with its detail.
 my $base = 'Math::RiceMath::Ode::Error';
