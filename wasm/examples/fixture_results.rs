@@ -1,6 +1,6 @@
 //! Prints the native results of the fixture rows, for the replay under Node (`wasm/tests/replay.mjs`).
 //! One `R` line per call: type, function number, case, arguments, results (16 hex digits of `to_bits`, `-` for none),
-//! status and error field (`-` for none). A callback is a problem number. Then `UNCOVERED` and `END <count>`.
+//! status and error field (`-` for none). A callback is a problem number. Native-only storage checks use `N`; then `UNCOVERED` and `END <count>`.
 use ricemath_ode::{Accepted, BS23, CASH_KARP, DOPRI5, Error, Float, Options, RK4, RKF45, Stats};
 use ricemath_ode::{control, solve, step};
 use ricemath_ode_capi::{Fault as CoreFault, fault_of};
@@ -16,6 +16,7 @@ struct Got {
     out: Vec<f64>,
     code: i32,
     field: String,
+    native_only: bool,
 }
 #[rustfmt::skip]
 fn num(s: &str) -> f64 { s.parse().unwrap_or(f64::NAN) }
@@ -31,12 +32,12 @@ fn hex(v: &[f64]) -> String {
     v.iter().map(|x| format!("{:016x}", x.to_bits())).collect::<Vec<_>>().join(",")
 }
 #[rustfmt::skip]
-fn got_ok(out: Vec<f64>) -> Got { Got { out, code: 0, field: String::new() } }
+fn got_ok(out: Vec<f64>) -> Got { Got { out, code: 0, field: String::new(), native_only: false } }
 #[rustfmt::skip]
 fn got_err(c: &CoreFault) -> Got {
     let d = c.detail();
     let field = d.field.iter().map(|b| u8::from_ne_bytes(b.to_ne_bytes())).take_while(|b| *b != 0).map(char::from).collect();
-    Got { out: Vec::new(), code: d.code, field }
+    Got { out: Vec::new(), code: d.code, field, native_only: false }
 }
 fn core<T: Float>(r: Result<Vec<f64>, Error<T>>) -> Got {
     r.map_or_else(|e| got_err(&fault_of(&e, &[])), got_ok)
@@ -171,11 +172,10 @@ fn step_row<T: Float>(c: &Ctx<'_, T>) -> Vec<Line> {
 fn solve_row<T: Float>(c: &Ctx<'_, T>) -> Vec<Line> {
     let (Some(p), Some(m)) = (c.p, c.m) else { return Vec::new() };
     let with = c.name == "solve_with";
-    if c.variant == "short_work" { return Vec::new(); }
     let mut y = if c.variant == "empty_y" { Vec::new() } else { start::<T>(p) };
     let y0 = wide(&y);
     let done = with_tableau!(m, |tb| {
-        let mut work = vec![T::ZERO; solve::work_len(tb.stages(), y.len())];
+        let mut work = vec![T::ZERO; solve::work_len(tb.stages(), y.len()) - usize::from(c.variant == "short_work")];
         let f = |t: T, y: &[T], dy: &mut [T]| rhs(p, t, y, dy);
         if with {
             solve::solve_with(tb, f, c.t0, c.t1, &mut y, &c.o, &mut work, |_: &Accepted<'_, T>| false)
@@ -185,7 +185,9 @@ fn solve_row<T: Float>(c: &Ctx<'_, T>) -> Vec<Line> {
     });
     let head = if with { vec![f64::from(m), fl(p), 0.0] } else { vec![f64::from(m), fl(p)] };
     let args = [head, vec![c.t0.to_f64(), c.t1.to_f64()], c.ov(), vec![fl(y0.len())], y0].concat();
-    vec![(if with { 6 } else { 5 }, args, core(done.map(|s| [wide(&y), stats(&s)].concat())))]
+    let mut got = core(done.map(|s| [wide(&y), stats(&s)].concat()));
+    got.native_only = c.variant == "short_work";
+    vec![(if with { 6 } else { 5 }, args, got)]
 }
 #[rustfmt::skip]
 fn lu_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
@@ -193,6 +195,13 @@ fn lu_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
     let [n, a, b] = parts.as_slice() else { return Ok(Vec::new()) };
     let list = |s: &str| s.split(',').filter_map(|v| v.parse::<f64>().ok()).collect::<Vec<f64>>();
     let factor_args = [vec![num(n)], list(a)].concat();
+    let size = n.parse::<usize>().map_err(|e| e.to_string())?;
+    if list(a).len() != size * size {
+        let mut matrix = list(a).into_iter().map(T::from_f64).collect::<Vec<_>>();
+        let mut got = core(ricemath_ode::linalg::lu_factor(&mut matrix, size, &mut vec![0; size]).map(|()| wide(&matrix)));
+        got.native_only = true;
+        return Ok(vec![(14, factor_args, got)]);
+    }
     let factor = via_call::<T>(14, &factor_args)?;
     if factor.code != 0 { return Ok(vec![(14, factor_args, factor)]); }
     let solve_args = [vec![num(n)], factor.out.clone(), list(b)].concat();
@@ -231,8 +240,10 @@ fn file<T: Float>(text: &str, name: &str, w: &mut impl Write, seen: &mut [bool],
         }
         for (function, args, got) in lines {
             let field = if got.field.is_empty() { "-" } else { &got.field };
-            let line = format!("R\t{ty}\t{function}\t{name}:{}\t{}\t{}\t{}\t{field}", number + 1, hex(&args), hex(&got.out), got.code);
+            let tag = if got.native_only { "N" } else { "R" };
+            let line = format!("{tag}\t{ty}\t{function}\t{name}:{}\t{}\t{}\t{}\t{field}", number + 1, hex(&args), hex(&got.out), got.code);
             writeln!(w, "{line}").map_err(|e| e.to_string())?;
+            if got.native_only { continue; }
             *count += 1;
             if let Some(s) = seen.get_mut(usize::try_from(function).unwrap_or(usize::MAX)) { *s = true; }
         }
