@@ -42,9 +42,14 @@ sub message {
 }
 1;
 __END__
+
 =head1 NAME
+
 Math::RiceMath::Ode::Error - exception classes of Math::RiceMath::Ode
+
 =head1 DESCRIPTION
+
 Accessors: C<status>, C<kind>, C<kind_name>, C<field>, C<reason>, C<position>, C<set> and the
 number fields that C<set> marks. C<throw> picks the subclass of the kind.
+
 =cut
