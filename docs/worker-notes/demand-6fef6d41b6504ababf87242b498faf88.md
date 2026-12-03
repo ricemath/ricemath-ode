@@ -15,3 +15,4 @@ target/wasm-negative/tests/check-types.mjs: exit 1 in 0.054s; negative check rej
 target/wasm-negative/tests/replay.mjs: exit 1 in 0.500s; negative check rejected mutation.
 Both negative checks reject mutations (2 declaration failures; 42 wasm argument-swap differences). First full gate blocked on read-only staticcheck cache; retry uses target/cache.
 Recorded NEEDS_OWNER.json: full fixture coverage needs either protected ABI method extensions or an explicit native-only exception for unrepresentable fixtures. No ABI change made.
+- 2026-12-03T14:21:44Z launcher: no commit for 60 s; 452 s elapsed. Files changed so far: docs/wasm.md, docs/worker-notes/demand-6fef6d41b6504ababf87242b498faf88.md, wasm/examples/fixture_results.rs, wasm/tests/replay.mjs.
