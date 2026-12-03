@@ -63,15 +63,10 @@ Math::RiceMath::Ode - Perl bindings for RiceMath ordinary differential equation 
 
 =head1 DESCRIPTION
 
-Each function calls the C library through FFI::Platypus and has an C<_f32> twin (C float).
-Arrays are array references; arrays that C writes (C<y>, C<k>, C<y_new>, C<err>, C<work>,
-C<y_out>, C<integral>, C<out>) change in place. A tableau is a name (C<bs23>, C<dopri5>,
-C<rkf45>, C<cash_karp>, C<rk4>) or 0 to 4. Options are a hash reference (C<rtol>, C<atol>,
-C<first_step>, C<max_step>, C<max_steps>, and C<direction> for event options) or undef. A
-right-hand side is C<sub { my ( $t, $y ) = @_; return \@dy }>; an event function returns a
-number; an observer gets a hash reference (C<t0 t1 y0 y1 f0 f1 n>) and returns true to stop.
-A callback that dies does not unwind through the library: its exception is thrown after the C
-call. A result struct is a hash reference.
+Each function calls the C library through FFI::Platypus and has an C<_f32> twin. Arrays are
+array references; those that C writes change in place. A tableau is a name (C<bs23>, C<dopri5>,
+C<rkf45>, C<cash_karp>, C<rk4>) or 0 to 4. Options are a hash reference or undef. A callback
+that dies is caught; its exception is thrown after the C call. A result struct is a hash ref.
 
 =head1 FUNCTIONS
 

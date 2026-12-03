@@ -55,8 +55,6 @@ Math::RiceMath::Ode::Error - exception classes of Math::RiceMath::Ode
 =head1 DESCRIPTION
 
 Accessors: C<status>, C<kind>, C<kind_name>, C<field>, C<reason>, C<position>, C<set> and the
-number fields C<expected>, C<found>, C<index>, C<expected_value>, C<found_value> (undef unless
-C<set> marks them). It stringifies to its message. C<throw> picks the subclass of the kind;
-C<LibraryNotFound> means the C library is missing.
+number fields that C<set> marks. C<throw> picks the subclass of the kind.
 
 =cut
