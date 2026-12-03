@@ -10,6 +10,7 @@ or numpy (float64) for a coarse check. Nothing here calls the code of the crate.
 from __future__ import annotations
 
 from fractions import Fraction as Fr
+from functools import partial
 from itertools import combinations_with_replacement
 
 import mpmath as mp
@@ -547,8 +548,7 @@ def scipy_solve(method: str, problem: str, y0: list, t1: float,
     """Return scipy.integrate.solve_ivp at t1 (RK23, RK45 or Radau) with the same tolerances."""
     rtol, atol = tol
 
-    def f(t: float, y: np.ndarray) -> list:
-        return rhs(problem, t, list(y), NpK(np.float64, float(np.sqrt(3.0))))
+    f = partial(rhs, problem, k=NpK(np.float64, float(np.sqrt(3.0))))
 
     sol = solve_ivp(f, (0.0, t1), [float(v) for v in y0], method=SCIPY_METHOD[method],
                     rtol=rtol, atol=atol, dense_output=False)
@@ -562,8 +562,7 @@ def scipy_dense(method: str, problem: str, y0: list, times: list[float],
     """Return the scipy solve_ivp values at the output times (t_eval)."""
     rtol, atol = tol
 
-    def f(t: float, y: np.ndarray) -> list:
-        return rhs(problem, t, list(y), NpK(np.float64, float(np.sqrt(3.0))))
+    f = partial(rhs, problem, k=NpK(np.float64, float(np.sqrt(3.0))))
 
     sol = solve_ivp(f, (0.0, times[-1]), [float(v) for v in y0], method=SCIPY_METHOD[method],
                     rtol=rtol, atol=atol, t_eval=times)
@@ -575,8 +574,7 @@ def scipy_event(method: str, problem: str, y0: list, t1: float,
     """Return the first event time that solve_ivp finds (None: no event)."""
     rtol, atol = tol
 
-    def f(t: float, y: np.ndarray) -> list:
-        return rhs(problem, t, list(y), NpK(np.float64, float(np.sqrt(3.0))))
+    f = partial(rhs, problem, k=NpK(np.float64, float(np.sqrt(3.0))))
 
     def g(_t: float, y: np.ndarray) -> float:
         return float(event_g(problem, list(y), float))
