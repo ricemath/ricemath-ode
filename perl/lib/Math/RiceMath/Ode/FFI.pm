@@ -27,7 +27,7 @@ my @REAL
 my %METHOD  = ( bs23 => 0, dopri5 => 1, rkf45 => 2, cash_karp => 3, rk4 => 4 );
 my %WRITTEN = map { $_ => 1 } qw(y k y_new work y_out integral out err);
 my @STATS   = qw(steps accepted rejected evaluations jacobians);
-my ( $PLATYPUS, %FUNCTION );
+my $PLATYPUS;
 
 sub library_path {
     my $env  = $ENV{RICEMATH_ODE_LIB};
@@ -166,20 +166,20 @@ sub result {
 }
 
 sub invoke {
-    my ( $spec, $f32, @args ) = @_;
+    my ( $name, $f32, $perl, $c, @args ) = @_;
     my %val;
-    croak "$spec->{name}: expected " . scalar @{ $spec->{perl} } . ' arguments'
-        if @args != @{ $spec->{perl} };
-    @val{ @{ $spec->{perl} } } = @args;
-    my $st     = { f32 => $f32, real => $REAL[ $f32 ? 1 : 0 ], bufs => {}, keep => [] };
-    my @pairs  = map { [ marshal( $st, $_, \%val ) ] } @{ $spec->{c} };
-    my $detail = $DETAIL->new;
-    my $cname  = $spec->{cname} . ( $f32 && !$spec->{shared} ? '_f32' : q{} );
-    $FUNCTION{$cname} //= platypus()
+    croak "$name: expected " . scalar @{$perl} . ' arguments'
+        if @args != @{$perl};
+    @val{ @{$perl} } = @args;
+    my $st       = { f32 => $f32, real => $REAL[ $f32 ? 1 : 0 ], bufs => {}, keep => [] };
+    my @pairs    = map { [ marshal( $st, $_, \%val ) ] } @{$c};
+    my $detail   = $DETAIL->new;
+    my $cname    = "rm_ode_$name" . ( $f32 && $name !~ /work_len\z/msx ? '_f32' : q{} );
+    my $function = platypus()
         ->function( $cname => [ ( map { $_->[0] } @pairs ), "record($DETAIL)*" ] => 'int' );
-    my $code = $FUNCTION{$cname}->call( ( map { $_->[1] } @pairs ), $detail );
+    my $code = $function->call( ( map { $_->[1] } @pairs ), $detail );
 
-    for my $name ( grep { $WRITTEN{$_} && $spec->{name} ne 'error_norm' } keys %{ $st->{bufs} } ) {
+    for my $name ( grep { $WRITTEN{$_} && $name ne 'error_norm' } keys %{ $st->{bufs} } ) {
         @{ $val{$name} }
             = ( unpack $st->{real}{fmt} . q{*}, $st->{bufs}{$name} )[ 0 .. $#{ $val{$name} } ];
     }

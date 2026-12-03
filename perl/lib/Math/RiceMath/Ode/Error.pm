@@ -18,7 +18,8 @@ for my $name ( qw(status kind kind_name field reason position set), @NUMBERS ) {
 }
 use strict 'refs';
 
-sub new {
+## no critic (ErrorHandling::RequireCarping) -- throw the typed exception object
+sub throw {
     my ( $class, %args )   = @_;
     my ( $status, $flags ) = ( $args{status} // 0, $args{set} // 0 );
     my $kind = $status % 256;
@@ -29,10 +30,8 @@ sub new {
         $self->{ $NUMBERS[$i] } = ( $flags >> $i ) & 1 ? $args{ $NUMBERS[$i] } : undef;
     }
     $class = $CLASS_OF_KIND{$kind} if $class eq __PACKAGE__ && $CLASS_OF_KIND{$kind};
-    return bless $self, $class;
+    die bless $self, $class;
 }
-## no critic (ErrorHandling::RequireCarping) -- throw the typed exception object
-sub throw { my ( $class, %args ) = @_; die $class->new(%args) }
 
 sub message {
     my ($self) = @_;

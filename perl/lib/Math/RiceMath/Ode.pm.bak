@@ -10,7 +10,6 @@ our @EXPORT_OK = ();
 # A C argument "a:b" is derived from Perl argument b; "=kind" names the result.
 my ( $M, $W, $S, $E ) = ( 'method:tableau f', 'work work_len:work', '=stats', 'ctx t0 t1 y n:y' );
 my @TABLE = (
-
     "error_norm|err y0 y1 atol rtol|err y0 y1 n:err atol rtol =real",
     "initial_step|f t0 t1 y0 f0 q options work|f ctx t0 t1 y:y0 f0 n:y0 q options $W =real",
     "hermite|step t out|step t out out_len:out",
@@ -28,19 +27,14 @@ my @TABLE = (
 );
 for my $line (@TABLE) {
     my ( $name, $perl, $c ) = split /\|/msx, $line;
-    my %spec = (
-        name  => $name,
-        cname => "rm_ode_$name",
-        perl  => [ split q{ }, $perl ],
-        c     => [ split q{ }, $c ]
-    );
-    $spec{shared} = $name =~ /work_len\z/msx;
+    my @perl = split q{ }, $perl;
+    my @c = split q{ }, $c;
     for my $f32 ( 0, 1 ) {
         my $public = $name . ( $f32 ? '_f32' : q{} );
         ## no critic (TestingAndDebugging::ProhibitNoStrict) -- subs are made from the table
         no strict 'refs';
         *{ __PACKAGE__ . q{::} . $public }
-            = sub { Math::RiceMath::Ode::FFI::invoke( \%spec, $f32, @_ ) };
+            = sub { Math::RiceMath::Ode::FFI::invoke( $name, $f32, \@perl, \@c, @_ ) };
         push @EXPORT_OK, $public;
     }
 }
@@ -69,8 +63,6 @@ C<solve_fixed(..., steps, y, work)>, C<richardson_work_len(stages, n)> and C<sol
 
 =head1 ERRORS
 
-A non-zero C status throws a subclass of L<Math::RiceMath::Ode::Error> with the fields of the
-
-C error detail; a missing library throws C<Math::RiceMath::Ode::Error::LibraryNotFound>.
+C errors throw L<Math::RiceMath::Ode::Error> subclasses with C detail fields; a missing library throws C<Math::RiceMath::Ode::Error::LibraryNotFound>.
 
 =cut
