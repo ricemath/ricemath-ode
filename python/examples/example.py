@@ -6,16 +6,23 @@ Run: PYTHONPATH=python python3 python/examples/example.py
 """
 
 import sys
-from typing import Any
 
 from ricemath_ode import _native
 
 DOPRI5, BS23, RK4 = 1, 0, 4
 T = _native.TYPES
 LIB = _native.LIB
+DoublePointer = _native.kind("double *")
+FloatPointer = _native.kind("float *")
 
 
-def _oscillator(t: Any, y: Any, dy: Any, n: Any, ctx: Any) -> None:
+def _oscillator(
+    t: float,
+    y: DoublePointer | FloatPointer,
+    dy: DoublePointer | FloatPointer,
+    n: int,
+    ctx: int | None,
+) -> None:
     """Harmonic oscillator body, shared by the f64 and f32 callbacks."""
     del t, n, ctx
     dy[0], dy[1] = y[1], -y[0]
@@ -26,20 +33,26 @@ oscillator_f32 = T["rm_ode_rhs_f32"](_oscillator)
 
 
 @T["rm_ode_rhs"]
-def decay(t: float, y: Any, dy: Any, n: Any, ctx: Any) -> None:
+def decay(
+    t: float,
+    y: DoublePointer,
+    dy: DoublePointer,
+    n: int,
+    ctx: int | None,
+) -> None:
     """Exponential decay."""
     del t, n, ctx
     dy[0] = -y[0]
 
 
 @T["rm_ode_event_fn"]
-def half(t: float, y: Any, n: Any, ctx: Any) -> float:
+def half(t: float, y: DoublePointer, n: int, ctx: int | None) -> float:
     """Event function: zero when the state is one half."""
     del t, n, ctx
     return y[0] - 0.5
 
 
-def set_fields(target: Any, **fields: float) -> None:
+def set_fields(target: _native.c.Structure, **fields: float) -> None:
     """Set the named fields of a ctypes struct."""
     for name, value in fields.items():
         setattr(target, name, value)
