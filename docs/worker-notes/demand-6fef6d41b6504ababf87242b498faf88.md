@@ -18,3 +18,5 @@ Recorded NEEDS_OWNER.json: full fixture coverage needs either protected ABI meth
 - 2026-12-03T14:21:44Z launcher: no commit for 60 s; 452 s elapsed. Files changed so far: docs/wasm.md, docs/worker-notes/demand-6fef6d41b6504ababf87242b498faf88.md, wasm/examples/fixture_results.rs, wasm/tests/replay.mjs.
 Gate retry continues with writable target caches; positive and negative replay checks already verified.
 Full gate retry with writable lint caches: exit 0, 132.718s.
+Final: full tools/gate.sh passes with writable XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under target/: exit 0 in 132.718s, last line GATE GREEN. Types: 3 exports/31 members; replay: 1397 equal-bit R records and 10 native N records.
+Stopping for owner scope choice in NEEDS_OWNER.json. Review failure is resolved; all-fixture implementation remains incomplete because six required fixed tableaux lack ABI method codes. Both negative script checks and both prerequisite-skip branches pass.
