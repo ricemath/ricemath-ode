@@ -1,6 +1,7 @@
 """Exercise both precisions of the linalg and Rosenbrock C bindings."""
 
 import ctypes as c
+from collections.abc import Sequence
 import struct
 
 import pytest
@@ -47,18 +48,17 @@ EXPECTED = [
     ),
 ]
 
-NAMES = """lu_factor lu_solve lu_det lu_solve_transpose matrix_norm1 lu_rcond1
+NAMES: list[str] = """lu_factor lu_solve lu_det lu_solve_transpose matrix_norm1 lu_rcond1
 band_lu_factor band_lu_solve band_lu_det fd_jacobian rosenbrock23_step
-rosenbrock23 rosenbrock23_fd"""
-NAMES = NAMES.split()
+rosenbrock23 rosenbrock23_fd""".split()
 
 
-def rhs(_t: float, y: object, dy: object) -> None:
+def rhs(_t: float, y: Sequence[float], dy: list[float]) -> None:
     """Evaluate the same decay problem as the direct Rust run."""
     dy[:] = [-v for v in y]
 
 
-def jac(_t: float, y: object, jy: object, jt: object) -> None:
+def jac(_t: float, y: Sequence[float], jy: list[float], jt: list[float]) -> None:
     """Write the row-major analytic decay Jacobian."""
     jy[:] = [-1 if i == j else 0 for i in range(len(y)) for j in range(len(y))]
     jt[:] = [0] * len(y)
