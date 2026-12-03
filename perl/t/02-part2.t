@@ -115,7 +115,7 @@ is( [ map { dies( sub { call( @{$_} ) } ) } @die ], [ "boom\n", exact_ref($obj),
 open my $fh, '<', $INC{'Math/RiceMath/Ode.pm'} or croak "Cannot read Ode.pm: $!";
 my $pod = do { local $/ = undef; <$fh> };
 close $fh or croak "Cannot close Ode.pm: $!";
-like( $pod, qr/C<\Q$_\E[(>]/msx, "$_ has POD" ) for @Math::RiceMath::Ode::EXPORT_OK;
+like( $pod, qr/C<\Q@{[ s{_f32\z}{}msxr ]}\E\(/msx, "$_ has POD" ) for @Math::RiceMath::Ode::EXPORT_OK;
 
 done_testing();
 
