@@ -349,8 +349,23 @@ def event_time_s(problem: str, y0: list) -> object:
 # Route O of the methods: the stage loop in mpmath with the exact coefficients.
 
 def rk_step(tab: dict, problem: str, state: tuple, h: object, k: object) -> tuple:
-    """Return (y_new, err, stages) of one explicit step in mpmath."""
-    t, y = state
+    """Return (y_new, err, stages); optional state route selects the fixed-point check.
+
+    Route O uses the explicit stage loop. Route S iterates the full stage vector
+    K = f(t + c h, y + h A K), including zeros, until at most stages + 1 sweeps.
+    """
+    t, y, *route = state
+    if route and route[0] == "fixed_point":
+        s, n = tab["stages"], len(y)
+        ks = [[mp.mpf(0)] * n for _ in range(s)]
+        for _ in range(s + 1):
+            ks = [rhs(problem, t + mp.mpf(tab["c"][i]) * h,
+                      [y[m] + h * mp.fsum(mp.mpf(tab["a"][i][j]) * ks[j][m] for j in range(s))
+                       for m in range(n)], k) for i in range(s)]
+        y_new = [y[m] + h * mp.fsum(mp.mpf(tab["b"][j]) * ks[j][m] for j in range(s))
+                 for m in range(n)]
+        err = [h * mp.fsum(mp.mpf(tab["e"][j]) * ks[j][m] for j in range(s)) for m in range(n)]
+        return y_new, err, ks
     s, n = tab["stages"], len(y)
     ks: list[list] = []
     for i in range(s):
@@ -362,25 +377,6 @@ def rk_step(tab: dict, problem: str, state: tuple, h: object, k: object) -> tupl
     err = [h * sum((mp.mpf(tab["e"][j]) * ks[j][m] for j in range(s)), mp.mpf(0))
            for m in range(n)]
     return y_new, err, ks
-
-
-def rk_step_s(tab: dict, problem: str, state: tuple, h: object, k: object) -> tuple:
-    """Route S of a step: the stage vector as the fixed point of K = f(t + c h, y + h A K).
-
-    The whole stage vector is iterated with the full matrix A (zeros included) until it does
-    not change; for an explicit method this ends after at most ``stages`` sweeps.
-    """
-    t, y = state
-    s, n = tab["stages"], len(y)
-    ks = [[mp.mpf(0)] * n for _ in range(s)]
-    for _ in range(s + 1):
-        ks = [rhs(problem, t + mp.mpf(tab["c"][i]) * h,
-                  [y[m] + h * mp.fsum(mp.mpf(tab["a"][i][j]) * ks[j][m] for j in range(s))
-                   for m in range(n)], k) for i in range(s)]
-    y_new = [y[m] + h * mp.fsum(mp.mpf(tab["b"][j]) * ks[j][m] for j in range(s))
-             for m in range(n)]
-    err = [h * mp.fsum(mp.mpf(tab["e"][j]) * ks[j][m] for j in range(s)) for m in range(n)]
-    return y_new, err
 
 
 def rk_fixed(tab: dict, problem: str, grid: tuple, y: list,
@@ -543,47 +539,34 @@ SCIPY_METHOD = {"bs23": "RK23", "dopri5": "RK45", "rkf45": "RK45", "cash_karp": 
                 "rosenbrock23": "Radau"}
 
 
-def scipy_solve(method: str, problem: str, y0: list, t1: float,
-                tol: tuple[float, float]) -> list[float]:
-    """Return scipy.integrate.solve_ivp at t1 (RK23, RK45 or Radau) with the same tolerances."""
+def scipy_solve(method: str, problem: str, y0: list, request: tuple,
+                tol: tuple[float, float]) -> list | float | None:
+    """Return route X for a solve, dense output or event request using solve_ivp."""
+    mode, target = request
     rtol, atol = tol
-
-    f = partial(rhs, problem, k=NpK(np.float64, float(np.sqrt(3.0))))
-
-    sol = solve_ivp(f, (0.0, t1), [float(v) for v in y0], method=SCIPY_METHOD[method],
-                    rtol=rtol, atol=atol, dense_output=False)
-    if not sol.success:
-        return []
-    return [float(v[-1]) for v in sol.y]
-
-
-def scipy_dense(method: str, problem: str, y0: list, times: list[float],
-                tol: tuple[float, float]) -> list[list[float]]:
-    """Return the scipy solve_ivp values at the output times (t_eval)."""
-    rtol, atol = tol
-
-    f = partial(rhs, problem, k=NpK(np.float64, float(np.sqrt(3.0))))
-
-    sol = solve_ivp(f, (0.0, times[-1]), [float(v) for v in y0], method=SCIPY_METHOD[method],
-                    rtol=rtol, atol=atol, t_eval=times)
-    return [[float(v) for v in col] for col in sol.y.T]
-
-
-def scipy_event(method: str, problem: str, y0: list, t1: float,
-                tol: tuple[float, float]) -> float | None:
-    """Return the first event time that solve_ivp finds (None: no event)."""
-    rtol, atol = tol
-
     f = partial(rhs, problem, k=NpK(np.float64, float(np.sqrt(3.0))))
 
     def g(_t: float, y: np.ndarray) -> float:
         return float(event_g(problem, list(y), float))
 
     g.terminal = True
+    options = {"dense_output": False}
+    t1 = target
+    if mode == "dense":
+        t1 = target[-1]
+        options = {"t_eval": target}
+    elif mode == "event":
+        options = {"events": g}
     sol = solve_ivp(f, (0.0, t1), [float(v) for v in y0], method=SCIPY_METHOD[method],
-                    rtol=rtol, atol=atol, events=g)
-    times = sol.t_events[0]
-    return float(times[0]) if len(times) else None
+                    rtol=rtol, atol=atol, **options)
+    if mode == "dense":
+        return [[float(v) for v in col] for col in sol.y.T]
+    if mode == "event":
+        times = sol.t_events[0]
+        return float(times[0]) if len(times) else None
+    if not sol.success:
+        return []
+    return [float(v[-1]) for v in sol.y]
 
 
 class NpK:
