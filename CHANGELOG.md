@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Python package `python/ricemath_ode` over the C library with `ctypes`, fixture replay with equal bits, thread test and `docs/python.md` with a checked example (not published).
+
 - Private WebAssembly module and JavaScript wrapper for f64 and f32, with build documentation and a gate-checked Node example.
 
 - C library `capi/` (static, shared and no_std static library, generated header `capi/include/ricemath_ode.h`, error details, every solver in f64 and f32 with C callbacks, not published).
