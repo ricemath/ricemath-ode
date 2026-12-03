@@ -156,10 +156,12 @@ class Call:
         if key == "options":
             return kind._type_(*(getattr(self.bound[key], f.name) for f in fields(Options)))
         if key == "step":
-            return self.step_value(kind)
-        if key.endswith("_len"):
-            return len(self.bound[key[:-4]])
-        return self.array(key)
+            value = self.step_value(kind)
+        elif key.endswith("_len"):
+            value = len(self.bound[key[:-4]])
+        else:
+            value = self.array(key)
+        return value
 
 
 def factory(name: str, parameters: str, suffix: str) -> object:

@@ -107,57 +107,85 @@ rm_ode_lu_factor:int32_t:double *a, size_t a_len, size_t n, size_t *pivots, size
 rm_ode_lu_solve:int32_t:const double *a, size_t a_len, size_t n, const size_t *pivots,\
  size_t pivots_len, double *b, size_t b_len, rm_ode_error_detail *detail
 rm_ode_step:int32_t:int32_t method, rm_ode_rhs f, void *ctx, double t, double h,\
- const double *y, size_t n, double *k, size_t k_len, double *y_new, double *err, rm_ode_error_detail *detail
+ const double *y, size_t n, double *k, size_t k_len, double *y_new, double *err,\
+ rm_ode_error_detail *detail
 rm_ode_initial_step:int32_t:rm_ode_rhs f, void *ctx, double t0, double t1, const double *y,\
- const double *f0, size_t n, uint32_t q, const rm_ode_options *options, double *work, size_t work_len, double *out, rm_ode_error_detail *detail
+ const double *f0, size_t n, uint32_t q, const rm_ode_options *options, double *work,\
+ size_t work_len, double *out, rm_ode_error_detail *detail
 rm_ode_solve:int32_t:int32_t method, rm_ode_rhs f, void *ctx, double t0, double t1, double *y,\
- size_t n, const rm_ode_options *options, double *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail
+ size_t n, const rm_ode_options *options, double *work, size_t work_len, rm_ode_stats *out,\
+ rm_ode_error_detail *detail
 rm_ode_solve_with:int32_t:int32_t method, rm_ode_rhs f, rm_ode_observer observe, void *ctx,\
- double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail
+ double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work,\
+ size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail
 rm_ode_solve_fixed:int32_t:int32_t method, rm_ode_rhs f, void *ctx, double t0, double t1,\
- uint32_t steps, double *y, size_t n, double *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail
+ uint32_t steps, double *y, size_t n, double *work, size_t work_len, rm_ode_stats *out,\
+ rm_ode_error_detail *detail
 rm_ode_lu_factor_f32:int32_t:float *a, size_t a_len, size_t n, size_t *pivots,\
  size_t pivots_len, rm_ode_error_detail *detail
 rm_ode_lu_solve_f32:int32_t:const float *a, size_t a_len, size_t n, const size_t *pivots,\
  size_t pivots_len, float *b, size_t b_len, rm_ode_error_detail *detail
 rm_ode_step_f32:int32_t:int32_t method, rm_ode_rhs_f32 f, void *ctx, float t, float h,\
- const float *y, size_t n, float *k, size_t k_len, float *y_new, float *err, rm_ode_error_detail *detail
+ const float *y, size_t n, float *k, size_t k_len, float *y_new, float *err,\
+ rm_ode_error_detail *detail
 rm_ode_initial_step_f32:int32_t:rm_ode_rhs_f32 f, void *ctx, float t0, float t1, const float *y,\
- const float *f0, size_t n, uint32_t q, const rm_ode_options_f32 *options, float *work, size_t work_len, float *out, rm_ode_error_detail *detail
+ const float *f0, size_t n, uint32_t q, const rm_ode_options_f32 *options, float *work,\
+ size_t work_len, float *out, rm_ode_error_detail *detail
 rm_ode_solve_f32:int32_t:int32_t method, rm_ode_rhs_f32 f, void *ctx, float t0, float t1,\
- float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail
+ float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len,\
+ rm_ode_stats *out, rm_ode_error_detail *detail
 rm_ode_solve_with_f32:int32_t:int32_t method, rm_ode_rhs_f32 f, rm_ode_observer_f32 observe,\
- void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail
+ void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options,\
+ float *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail
 rm_ode_solve_fixed_f32:int32_t:int32_t method, rm_ode_rhs_f32 f, void *ctx, float t0, float t1,\
- uint32_t steps, float *y, size_t n, float *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail
+ uint32_t steps, float *y, size_t n, float *work, size_t work_len, rm_ode_stats *out,\
+ rm_ode_error_detail *detail
 rm_ode_solve_dense:int32_t:int32_t method, rm_ode_rhs f, void *ctx, double t0, double *y,\
- size_t n, const double *t_out, size_t t_out_len, double *y_out, size_t y_out_len, const rm_ode_options *options, double *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail
+ size_t n, const double *t_out, size_t t_out_len, double *y_out, size_t y_out_len,\
+ const rm_ode_options *options, double *work, size_t work_len, rm_ode_stats *out,\
+ rm_ode_error_detail *detail
 rm_ode_solve_event:int32_t:int32_t method, rm_ode_rhs f, rm_ode_event_fn g, void *ctx,\
- double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, rm_ode_event *out, rm_ode_error_detail *detail
+ double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work,\
+ size_t work_len, rm_ode_event *out, rm_ode_error_detail *detail
 rm_ode_rosenbrock23_step:int32_t:rm_ode_rhs f, rm_ode_jac jac, void *ctx, double t, double h,\
- const double *y, size_t n, double *out, size_t out_len, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_error_detail *detail
+ const double *y, size_t n, double *out, size_t out_len, double *work, size_t work_len,\
+ size_t *pivots, size_t pivots_len, rm_ode_error_detail *detail
 rm_ode_rosenbrock23:int32_t:rm_ode_rhs f, rm_ode_jac jac, void *ctx, double t0, double t1,\
- double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail
+ double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len,\
+ size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail
 rm_ode_solve_dense_f32:int32_t:int32_t method, rm_ode_rhs_f32 f, void *ctx, float t0, float *y,\
- size_t n, const float *t_out, size_t t_out_len, float *y_out, size_t y_out_len, const rm_ode_options_f32 *options, float *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail
+ size_t n, const float *t_out, size_t t_out_len, float *y_out, size_t y_out_len,\
+ const rm_ode_options_f32 *options, float *work, size_t work_len, rm_ode_stats *out,\
+ rm_ode_error_detail *detail
 rm_ode_solve_event_f32:int32_t:int32_t method, rm_ode_rhs_f32 f, rm_ode_event_fn_f32 g,\
- void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, rm_ode_event_f32 *out, rm_ode_error_detail *detail
+ void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options,\
+ float *work, size_t work_len, rm_ode_event_f32 *out, rm_ode_error_detail *detail
 rm_ode_rosenbrock23_step_f32:int32_t:rm_ode_rhs_f32 f, rm_ode_jac_f32 jac, void *ctx, float t,\
- float h, const float *y, size_t n, float *out, size_t out_len, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_error_detail *detail
+ float h, const float *y, size_t n, float *out, size_t out_len, float *work, size_t work_len,\
+ size_t *pivots, size_t pivots_len, rm_ode_error_detail *detail
 rm_ode_rosenbrock23_f32:int32_t:rm_ode_rhs_f32 f, rm_ode_jac_f32 jac, void *ctx, float t0,\
- float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail
+ float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len,\
+ size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail
 rm_ode_solve_integral:int32_t:int32_t method, rm_ode_rhs f, void *ctx, double t0, double t1,\
- double *y, size_t n, double *integral, size_t integral_len, const rm_ode_options *options, double *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail
+ double *y, size_t n, double *integral, size_t integral_len, const rm_ode_options *options,\
+ double *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail
 rm_ode_solve_event_dir:int32_t:int32_t method, rm_ode_rhs f, rm_ode_event_fn g, void *ctx,\
- double t0, double t1, double *y, size_t n, const rm_ode_options *options, int32_t direction, double *work, size_t work_len, rm_ode_event *out, rm_ode_error_detail *detail
+ double t0, double t1, double *y, size_t n, const rm_ode_options *options, int32_t direction,\
+ double *work, size_t work_len, rm_ode_event *out, rm_ode_error_detail *detail
 rm_ode_solve_fixed_richardson:int32_t:int32_t method, rm_ode_rhs f, void *ctx, double t0,\
- double t1, uint32_t steps, double *y, size_t n, double *err, size_t err_len, double *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail
+ double t1, uint32_t steps, double *y, size_t n, double *err, size_t err_len, double *work,\
+ size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail
 rm_ode_solve_integral_f32:int32_t:int32_t method, rm_ode_rhs_f32 f, void *ctx, float t0,\
- float t1, float *y, size_t n, float *integral, size_t integral_len, const rm_ode_options_f32 *options, float *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail
+ float t1, float *y, size_t n, float *integral, size_t integral_len,\
+ const rm_ode_options_f32 *options, float *work, size_t work_len, rm_ode_stats *out,\
+ rm_ode_error_detail *detail
 rm_ode_solve_event_dir_f32:int32_t:int32_t method, rm_ode_rhs_f32 f, rm_ode_event_fn_f32 g,\
- void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, int32_t direction, float *work, size_t work_len, rm_ode_event_f32 *out, rm_ode_error_detail *detail
+ void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options,\
+ int32_t direction, float *work, size_t work_len, rm_ode_event_f32 *out,\
+ rm_ode_error_detail *detail
 rm_ode_solve_fixed_richardson_f32:int32_t:int32_t method, rm_ode_rhs_f32 f, void *ctx, float t0,\
- float t1, uint32_t steps, float *y, size_t n, float *err, size_t err_len, float *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail
+ float t1, uint32_t steps, float *y, size_t n, float *err, size_t err_len, float *work,\
+ size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail
 rm_ode_richardson_work_len:int32_t:size_t stages, size_t n, size_t *out,\
  rm_ode_error_detail *detail
 rm_ode_error_kind:int32_t:int32_t code
