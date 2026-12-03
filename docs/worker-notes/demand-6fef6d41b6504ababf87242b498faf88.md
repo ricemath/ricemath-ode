@@ -17,3 +17,4 @@ Both negative checks reject mutations (2 declaration failures; 42 wasm argument-
 Recorded NEEDS_OWNER.json: full fixture coverage needs either protected ABI method extensions or an explicit native-only exception for unrepresentable fixtures. No ABI change made.
 - 2026-12-03T14:21:44Z launcher: no commit for 60 s; 452 s elapsed. Files changed so far: docs/wasm.md, docs/worker-notes/demand-6fef6d41b6504ababf87242b498faf88.md, wasm/examples/fixture_results.rs, wasm/tests/replay.mjs.
 Gate retry continues with writable target caches; positive and negative replay checks already verified.
+Full gate retry with writable lint caches: exit 0, 132.718s.
