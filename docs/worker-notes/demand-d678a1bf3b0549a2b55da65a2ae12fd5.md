@@ -11,3 +11,4 @@ No_std tests, microcontroller builds, generated header and 320 C smoke checks pa
 Gate remains active in Go checks; no failure reported. The dependent continuation still needs wrappers, callback handling, initializer, stubs and Rust-bit comparison tests.
 Gate stopped because staticcheck cache was read-only; rerunning with XDG_CACHE_HOME under target, without changing gate behavior.
 Full gate retry uses writable tool caches; checking final result before handoff.
+Writable cache resolves staticcheck failure; Go lint reports zero issues. Gate continues through race tests and cross builds.
