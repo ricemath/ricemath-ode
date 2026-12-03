@@ -4,3 +4,4 @@ Will verify focused checks and tools/gate.sh; record any package continuation ne
 Inspected inherited package, C exports, header and gate additions; now running focused lint and package tests.
 Owner-approved split: retain C ABI, loader, mirrors and errors; defer public function factory, stubs and full bit tests to the dependent continuation.
 Focused boundary tests pass (11); fixed prototype matching for pointer returns. Full gate running; checking the total handwritten line count.
+Split now fits the line cap; Python boundary lint and 11 tests pass. Full gate continues through existing C and Rust checks.

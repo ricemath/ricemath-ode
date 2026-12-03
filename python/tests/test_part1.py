@@ -8,7 +8,6 @@ import sys
 from pathlib import Path
 
 import pytest
-import ricemath_ode as ode
 from ricemath_ode import _errors, _native
 
 
@@ -16,13 +15,13 @@ def test_loader_and_prototypes() -> None:
     """Given the release library, when loaded, then version and ordered ABI match."""
     root = Path(__file__).resolve().parents[2]
     version = re.search(r'^version = "([^"]+)"', (root / "Cargo.toml").read_text(), re.MULTILINE)
-    assert ode.__version__ == version[1]
+    assert _native.LIB.rm_ode_version().decode() == version[1]
     header = (root / "capi/include/ricemath_ode.h").read_text()
     assert [p[0] for p in _native.PROTOTYPES] == re.findall(r"\b(rm_ode_\w+)\(", header)
     assert c.sizeof(_native.TYPES["rm_ode_error_detail"]) == 208
     env = {**os.environ, "RICEMATH_ODE_LIB": str(root / "target/no-such-library")}
     child = subprocess.run(
-        [sys.executable, "-c", "import ricemath_ode"],
+        [sys.executable, "-c", "import ricemath_ode._native"],
         env=env,
         capture_output=True,
         text=True,
@@ -43,7 +42,7 @@ def test_input_details(suffix: str) -> None:
     getattr(_native.LIB, "rm_ode_default_options" + suffix)(options, detail)
     options.rtol = -1
     code = getattr(_native.LIB, "rm_ode_validate_options" + suffix)(options, detail)
-    with pytest.raises(ode.InvalidInputError) as caught:
+    with pytest.raises(_errors.InvalidInputError) as caught:
         _errors.check(code, detail)
     error = caught.value
     assert isinstance(error, ValueError)
