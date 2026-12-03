@@ -17,7 +17,8 @@ R5 tools/lint/ruff-baseline.toml holds only `extend = "ruff.toml"` and
    tools/ and tests/ equal its pairs.
 R6 `--self-test`: a temporary copy (no target/) passes, and fails after each of:
    `#[allow(dead_code)]` in src/lib.rs; pedantic set to "warn"; an unlisted
-   `#[expect(clippy::unwrap_used, reason = "x")]` in src.
+   `#[expect(clippy::unwrap_used, reason = "x")]` in src; conditional allow and expect
+   attributes, including an expect without a reason.
 Prints `check_lints: <path>: <fault>` per fault and exits 1; else
 `lint standard v1: ok, <N> baseline exceptions`.
 """
@@ -108,7 +109,8 @@ TSCONFIG = {"strict": True, "allowJs": True, "checkJs": True, "noEmit": True,
             "noImplicitOverride": True, "target": "es2022", "lib": ["es2022", "dom"],
             "module": "nodenext", "moduleResolution": "nodenext", "types": []}
 
-EXPECT = re.compile(r"#!?\[\s*expect\s*\((.*?)\)\s*\]", re.DOTALL)
+ATTRIBUTE = re.compile(r"#!?\[(.*?)\]", re.DOTALL)
+EXPECT = re.compile(r"\bexpect\s*\((.*?)\)", re.DOTALL)
 ALLOW = re.compile(r"#!?\[\s*(?:allow\s*\(|cfg_attr\s*\([^\]]*\ballow\s*\()")
 MARKERS = re.compile(r"NOLINTNEXTLINE|NOLINT|cppcheck-suppress|//nolint:")
 NOQA = "# " + "noqa"
@@ -191,8 +193,9 @@ def counts(root: pathlib.Path) -> tuple[list[str], dict[str, int]]:
         if path.suffix == ".rs":
             if ALLOW.search(text):
                 faults.append(f"{rel}: an allow( lint attribute (use #[expect(lint, reason)])")
-            for m in EXPECT.finditer(text):
-                body = m.group(1)
+            attributes = (m.group(1) for m in ATTRIBUTE.finditer(text))
+            bodies = (m.group(1) for attr in attributes for m in EXPECT.finditer(attr))
+            for body in bodies:
                 if 'reason = "' not in body:
                     faults.append(f"{rel}: an expect( attribute without reason")
                 lints = body.split("reason")[0]
@@ -262,7 +265,7 @@ def check(root: pathlib.Path) -> tuple[list[str], int]:
 
 
 def self_test(root: pathlib.Path) -> list[str]:
-    """R6: a clean copy passes, and each of three planted faults fails."""
+    """R6: a clean copy passes, and direct or conditional planted faults fail."""
     faults = []
     plants = [
         ("src/lib.rs", lambda t: t.replace(
@@ -270,6 +273,11 @@ def self_test(root: pathlib.Path) -> list[str]:
         ("Cargo.toml", lambda t: t.replace('pedantic = { level = "deny", priority = -1 }',
                                            'pedantic = { level = "warn", priority = -1 }')),
         ("src/lib.rs", lambda t: t + '\n#[expect(clippy::unwrap_used, reason = "x")]\nfn y() {}\n'),
+        ("src/lib.rs", lambda t: t + "\n#[cfg_attr(test, allow(dead_code))]\nfn z() {}\n"),
+        ("src/lib.rs", lambda t: t + '\n#[cfg_attr(test, expect(clippy::unwrap_used, '
+         'reason = "x"))]\nfn z() {}\n'),
+        ("src/lib.rs", lambda t: t + "\n#[cfg_attr(test, expect(clippy::unwrap_used))]\n"
+         "fn z() {}\n"),
     ]
     with tempfile.TemporaryDirectory() as tmp:
         copy = pathlib.Path(tmp) / "c"
@@ -299,7 +307,7 @@ def main() -> None:
     if faults:
         sys.exit(1)
     if total is None:
-        print("lint standard v1: self-test ok (3 planted faults found)")
+        print("lint standard v1: self-test ok (6 planted faults found)")
     else:
         print(f"lint standard v1: ok, {total} baseline exceptions")
 

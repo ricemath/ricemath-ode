@@ -187,7 +187,7 @@ func ErrorNorm[T ode.Float](err, y0, y1 []T, atol, rtol T) T {
 }
 
 // ErrorNormF32 is the f32 entry point of ErrorNorm.
-func ErrorNormF32(err, y0, y1 []f32, atol, rtol f32) f32 {
+func ErrorNormF32(err, y0, y1 []f32, atol, rtol f32) float32 {
 	return ErrorNorm[f32](err, y0, y1, atol, rtol)
 }
 
@@ -252,7 +252,7 @@ func InitialStep[T ode.Float](f func(T, []T, []T), t0, t1 T, y, f0 []T, q uint32
 }
 
 // InitialStepF32 is the f32 entry point of InitialStep.
-func InitialStepF32(f func(f32, []f32, []f32), t0, t1 f32, y, f0 []f32, q uint32, o *ode.Options[f32], work []f32) (f32, error) {
+func InitialStepF32(f func(f32, []f32, []f32), t0, t1 f32, y, f0 []f32, q uint32, o *ode.Options[f32], work []f32) (float32, error) {
 	return InitialStep[f32](f, t0, t1, y, f0, q, o, work)
 }
 
