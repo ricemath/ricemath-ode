@@ -6,3 +6,4 @@ Baseline tests fail as expected: public binding functions are absent. CodeGraph 
 - 2026-12-03T16:11:53Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-823d4ca1142f4aad8e49adc3e5885d5e.md, python/tests/test_part2.py.
 Added missing C exports and header generation groups; implementing typed Python API and direct-core bit tests. First build exposed two length-wrapper type errors, now corrected.
 Focused baseline now passes (15 tests). Building a standalone Rust runner to record expected bits, then extending Python coverage to every function and callback failure.
+All 85 focused Python tests pass, including direct Rust bit parity for both precisions and callback exception identity. Configured ruff checks pass. Added C smoke coverage and API documentation; running the full gate next.
