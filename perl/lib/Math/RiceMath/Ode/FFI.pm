@@ -27,7 +27,6 @@ sub library_path {
 sub platypus {
     return $PLATYPUS if $PLATYPUS;
     require FFI::Platypus;
-    FFI::Platypus->VERSION('2.00');
     require FFI::Platypus::Buffer;
     require FFI::Platypus::Memory;
     {

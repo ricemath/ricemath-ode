@@ -27,11 +27,10 @@ sub throw {
     my ( $status, $flags ) = ( $args{status} // 0, $args{set} // 0 );
     my $kind = $status % 256;
     my $self = { %args, status => $status, kind => $kind, set => $flags };
-    $self->{kind_name} = $kind          ? ( $KINDS[ $kind - 1 ] // 'unknown' ) : undef;
-    $self->{position}  = $status >= 256 ? int( $status / 256 ) - 1             : undef;
-    for my $i ( 0 .. $#NUMBERS ) {
-        $self->{ $NUMBERS[$i] } = ( $flags >> $i ) & 1 ? $args{ $NUMBERS[$i] } : undef;
-    }
+    $self->{kind_name}      = $kind                ? ( $KINDS[ $kind - 1 ] // 'unknown' ) : undef;
+    $self->{position}       = $status >= 256       ? int( $status / 256 ) - 1             : undef;
+    $self->{ $NUMBERS[$_] } = ( $flags >> $_ ) & 1 ? $args{ $NUMBERS[$_] }                : undef
+        for 0 .. $#NUMBERS;
     $class = $CLASS_OF_KIND{$kind} if $class eq __PACKAGE__ && $CLASS_OF_KIND{$kind};
     die bless $self, $class;
 }
