@@ -108,7 +108,7 @@ def callback(fn: object, kind: type, failures: list) -> object:
         if not failures:
             with contextlib.suppress(BaseException):
                 try:
-                    fn(t, (y._type_ * n).from_address(c.addressof(y.contents)), *views)
+                    fn(t, tuple(y[:n]), *views)
                     return
                 finally:
                     failure = sys.exc_info()[1]
@@ -126,7 +126,7 @@ def buffer(values: dict, key: str, kind: type, copies: list) -> None:
     original = values[key]
     if isinstance(original, (list, tuple)):
         values[key] = (kind._type_ * len(original))(*original)
-        copies.append((original, values[key]))
+        copies.append((key, original, values[key]))
 
 
 def finish(code: int, detail: object, failures: list) -> None:
@@ -162,8 +162,17 @@ def make(name: str, params: str) -> object:
             elif isinstance(getattr(kind, "_type_", None), type):
                 buffer(values, key, kind, copies)
         code = native(*(values[key] for key, _ in fields))
-        for original, storage in copies:
-            if isinstance(original, list):
+        base = name.removesuffix("_f32")
+        writes = {
+            "lu_factor": "a pivots",
+            "band_lu_factor": "ab pivots",
+            "fd_jacobian": "jy jt work",
+            "rosenbrock23_step": "out work pivots",
+            "rosenbrock23": "y work pivots",
+            "rosenbrock23_fd": "y work pivots",
+        }
+        for key, original, storage in copies:
+            if key in writes.get(base, "b work").split() and isinstance(original, list):
                 original[:] = storage[:]
         finish(code, values["detail"], failures)
         return result.value if hasattr(result, "value") else result
