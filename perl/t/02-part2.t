@@ -127,10 +127,14 @@ sub native_case {
     my $stats = $run->( $number == 6 ? 'solve_with' : 'solve', @args );
     return [ @{$y}, @{$stats}{qw(steps accepted rejected evaluations jacobians)} ];
 }
-if ( my $path = $ENV{RICEMATH_ODE_RESULTS} ) {
+
+sub replay_native {
+    my ($path) = @_;
     open my $native_fh, '<', $path or croak "Cannot read native results: $!";
+    my @lines = <$native_fh>;
+    close $native_fh or croak "Cannot close native results: $!";
     my %seen;
-    while ( my $line = <$native_fh> ) {
+    for my $line (@lines) {
         chomp $line;
         my ( $tag, $type, $number, $label, $args, $out, $status ) = split /\t/msx, $line;
         next if $tag ne 'R' || $status || $number !~ /\A(?:0|1|2|3|5|6)\z/msx;
@@ -144,12 +148,14 @@ if ( my $path = $ENV{RICEMATH_ODE_RESULTS} ) {
         is( pack( $fmt, @{$got} ), pack( $fmt, @expected ), "$type Rust bits $number $label" );
         $seen{$key}++;
     }
-    close $native_fh or croak "Cannot close native results: $!";
-    is( [ sort values %seen ],
+    return is(
+        [ sort values %seen ],
         [ (2) x 12 ],
         'two native inputs per replayed function and precision'
     );
 }
+
+replay_native( $ENV{RICEMATH_ODE_RESULTS} ) if $ENV{RICEMATH_ODE_RESULTS};
 
 # Given invalid input, when a function runs, then it throws the class of the C kind with its detail.
 my $base = 'Math::RiceMath::Ode::Error';
