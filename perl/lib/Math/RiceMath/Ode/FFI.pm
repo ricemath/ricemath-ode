@@ -109,8 +109,8 @@ sub buffer_arg {
 sub options_arg {
     my ( $st, $name, $given ) = @_;
     my %o = ( rtol => 1e-3, atol => 1e-6, first_step => 0, max_step => 9**9**9, max_steps => 100_000, %{ $given // {} } );
-    my @real = @o{qw(rtol atol first_step max_step)};
-    return buffer_arg( $st, $name, $st->{f32} ? pack( 'f4 L', @real, $o{max_steps} ) : pack( 'd4 L x4', @real, $o{max_steps} ) );
+    my $layout = $st->{real}{fmt} . '4 L' . ( $st->{f32} ? q{} : ' x4' );
+    return buffer_arg( $st, $name, pack $layout, @o{qw(rtol atol first_step max_step max_steps)} );
 }
 
 sub accepted_arg {
