@@ -33,43 +33,38 @@ BITS
 
 sub numeric_case {
     my ( $fmt, $name, $v ) = @_;
-
-    my $call = sub { return invoke_perl( $name . ( $fmt eq 'f' ? '_f32' : q{} ), @_ ) };
     my ( $y, $out, $err, $work ) = ( [1], [0], [0], zeros(9) );
-    my @got;
-    if ( $name eq 'error_norm' ) { return $call->( [$v], [1], [1], 1e-6, 1e-3 ) }
-    if ( $name eq 'initial_step' ) {
-        return $call->( \&decay, 0, $v, $y, [-1], 2, undef, zeros(2) );
-    }
-    if ( $name eq 'hermite' ) {
-        $call->( { t0 => 0, t1 => 2, y0 => [1], y1 => [2], f0 => [-1], f1 => [-2] }, $v / 2, $out );
-        return @{$out};
-    }
-    if ( $name eq 'step' ) {
-        $call->( 'bs23', \&decay, 0, $v / 10, $y, [ -1, 0, 0, 0 ], $out, $err );
-        return ( @{$out}, @{$err} );
-    }
-    if ( $name =~ /work_len\z/msx ) { return $call->( 4, $v ) }
-    {
-        my @args = ( 'bs23', \&decay, 0, $v, $y, undef, $work );
-        @args = ( 'bs23', \&decay, 0, $y, [$v], $out, undef, $work ) if $name eq 'solve_dense';
-        splice @args, 5, 0, $err if $name eq 'solve_integral';
-        splice @args, 2, 0, sub { return $_[1][0] - 0.5 }
-            if $name =~ /solve_event/msx;
-        @args = ( 'rk4', \&decay, 0, $v, 10, $y, $work ) if $name =~ /solve_fixed/msx;
-        splice @args, 6, 0, $err if $name eq 'solve_fixed_richardson';
-        push @args, sub { return 0 }
-
-            if $name eq 'solve_with';
-        my $stats = $call->(@args);
-        @got = @{$y};
-        push @got, @{$out} if $name eq 'solve_dense';
-        push @got, @{$err} if $name eq 'solve_integral' || $name eq 'solve_fixed_richardson';
-        push @got, @{$stats}{qw(found t)} if $name =~ /solve_event/msx;
-        $stats = $stats->{stats} if $name =~ /solve_event/msx;
-        push @got, @{$stats}{qw(steps accepted rejected evaluations jacobians)};
-    }
-    return @got;
+    my @head  = ( 'bs23', \&decay, 0, $v );
+    my @tail  = ( $y, undef, $work );
+    my @fixed = ( 'rk4',  \&decay, 0, $v, 10, $y );
+    my @event = ( 'bs23', \&decay, sub { return $_[1][0] - 0.5 }, 0, $v, @tail );
+    my %args  = (
+        error_norm   => [ [$v],    [1], [1], 1e-6, 1e-3 ],
+        initial_step => [ \&decay, 0,   $v,  $y,   [-1], 2, undef, zeros(2) ],
+        hermite      =>
+            [ { t0 => 0, t1 => 2, y0 => [1], y1 => [2], f0 => [-1], f1 => [-2] }, $v / 2, $out ],
+        step                   => [ 'bs23', \&decay, 0, $v / 10, $y, [ -1, 0, 0, 0 ], $out, $err ],
+        work_len               => [ 4,      $v ],
+        richardson_work_len    => [ 4,      $v ],
+        solve                  => [ @head,  @tail ],
+        solve_with             => [ @head,  @tail,   sub { return 0 } ],
+        solve_dense            => [ 'bs23', \&decay, 0,    $y,    [$v], $out, undef, $work ],
+        solve_integral         => [ @head,  $y,      $err, undef, $work ],
+        solve_event            => \@event,
+        solve_event_dir        => \@event,
+        solve_fixed            => [ @fixed, $work ],
+        solve_fixed_richardson => [ @fixed, $err, $work ],
+    );
+    my $got = invoke_perl( $name . ( $fmt eq 'f' ? '_f32' : q{} ), @{ $args{$name} } );
+    return ($got)               if defined $got && !ref $got;
+    return @{$out}              if $name eq 'hermite';
+    return ( @{$out}, @{$err} ) if $name eq 'step';
+    my @result = @{$y};
+    push @result, @{$out} if $name eq 'solve_dense';
+    push @result, @{$err} if $name eq 'solve_integral' || $name eq 'solve_fixed_richardson';
+    push @result, @{$got}{qw(found t)} if exists $got->{stats};
+    $got = $got->{stats} // $got;
+    return ( @result, @{$got}{qw(steps accepted rejected evaluations jacobians)} );
 }
 for my $line ( split /\n/msx, $bits ) {
     my ( $name, $cases ) = split q{ }, $line;

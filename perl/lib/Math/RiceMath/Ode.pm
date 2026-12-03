@@ -7,12 +7,10 @@ use Math::RiceMath::Ode::FFI;
 our $VERSION   = '0.1.0';
 our @EXPORT_OK = ();
 
-# One line per C function: name, C name, Perl arguments, C arguments in C order.
 # A C argument "a:b" is derived from Perl argument b; "=kind" names the result.
 my ( $M, $W, $S, $E ) = ( 'method:tableau f', 'work work_len:work', '=stats', 'ctx t0 t1 y n:y' );
 my @TABLE = (
 
-    # name | Perl argument names | C argument tokens (rm_ode_ is the C prefix)
     "error_norm|err y0 y1 atol rtol|err y0 y1 n:err atol rtol =real",
     "initial_step|f t0 t1 y0 f0 q options work|f ctx t0 t1 y:y0 f0 n:y0 q options $W =real",
     "hermite|step t out|step t out out_len:out",
@@ -76,9 +74,5 @@ C<richardson_work_len( stages, n )> and C<solve_fixed_richardson( ..., steps, y,
 A non-zero C status throws a subclass of L<Math::RiceMath::Ode::Error> with the fields of the
 
 C error detail; a missing library throws C<Math::RiceMath::Ode::Error::LibraryNotFound>.
-
-=head1 LICENSE
-
-Copyright Kevin J. Rice. Licensed under MIT OR Apache-2.0, at your option.
 
 =cut
