@@ -68,4 +68,4 @@ export interface OdeModule {
   readonly f64: Functions;
   readonly f32: Functions;
 }
-export async function load(source: ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<OdeModule>;
+export function load(source: ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<OdeModule>;
