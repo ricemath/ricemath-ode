@@ -84,7 +84,8 @@ class Call:
             event = bound["event_options"]
             bound["options"], bound["direction"] = event.solve, event.direction
         self.n = len(bound.get("y", bound.get("y0", bound.get("out", ()))))
-        bound["n"], bound["ctx"] = self.n, None
+        bound.setdefault("n", self.n)
+        bound["ctx"] = None
         self.detail = TYPES["rm_ode_error_detail"]()
         self.output = None
 
