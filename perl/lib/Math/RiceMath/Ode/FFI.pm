@@ -1,21 +1,6 @@
 package Math::RiceMath::Ode::FFI;
-## no critic (Modules::ProhibitMultiplePackages) -- the C detail record needs a package of its own
-package Math::RiceMath::Ode::FFI::Detail;
 use strict;
 use warnings;
-
-sub initialize {
-    require FFI::Platypus::Record;
-    FFI::Platypus::Record::record_layout_1(
-        qw(sint32 code uint32 set uint64 expected uint64 found uint64 index
-            double expected_value double found_value),
-        'string(32)'  => 'field',
-        'string(128)' => 'reason'
-    );
-    return;
-}
-
-package Math::RiceMath::Ode::FFI;
 use Carp           qw(croak);
 use File::Basename qw(dirname);
 use File::Spec;
@@ -45,7 +30,17 @@ sub platypus {
     FFI::Platypus->VERSION('2.00');
     require FFI::Platypus::Buffer;
     require FFI::Platypus::Memory;
-    Math::RiceMath::Ode::FFI::Detail::initialize();
+    {
+        ## no critic (Modules::ProhibitMultiplePackages) -- the C detail record needs its own package
+        package Math::RiceMath::Ode::FFI::Detail;
+        require FFI::Platypus::Record;
+        FFI::Platypus::Record::record_layout_1(
+            qw(sint32 code uint32 set uint64 expected uint64 found uint64 index
+                double expected_value double found_value),
+            'string(32)'  => 'field',
+            'string(128)' => 'reason'
+        );
+    }
     my $ffi = FFI::Platypus->new( api => 2, lib => [ library_path() ] );
     for my $f32 ( q{}, '_f32' ) {
         my $real = $f32 ? 'float' : 'double';
