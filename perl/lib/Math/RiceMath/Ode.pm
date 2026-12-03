@@ -8,9 +8,9 @@ our @EXPORT_OK = ();
 
 # A C argument "a:b" is derived from Perl argument b; "=kind" names the result.
 my ( $M, $W, $S, $E ) = ( 'method:tableau f', 'work work_len:work', '=stats', 'ctx t0 t1 y n:y' );
-my $P = 'pivots pivots_len:pivots';
-my $A = 'a a_len:a n';
-my $B = 'ab ab_len:ab n kl ku';
+my $P      = 'pivots pivots_len:pivots';
+my $A      = 'a a_len:a n';
+my $B      = 'ab ab_len:ab n kl ku';
 my @LINALG = (
     "lu_factor|a n pivots|$A $P",
     "lu_solve|a n pivots b|$A $P b b_len:b",
