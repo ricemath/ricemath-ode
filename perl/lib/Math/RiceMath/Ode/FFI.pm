@@ -33,7 +33,6 @@ my %METHOD  = ( bs23 => 0, dopri5 => 1, rkf45 => 2, cash_karp => 3, rk4 => 4 );
 my %WRITTEN = map { $_ => 1 } qw(y k y_new work y_out integral out err);
 my @STATS   = qw(steps accepted rejected evaluations jacobians);
 my ( $PLATYPUS, %FUNCTION );
-END { %FUNCTION = (); $PLATYPUS = undef; }
 
 sub library_path {
     my $env  = $ENV{RICEMATH_ODE_LIB};
