@@ -14,38 +14,61 @@ our @EXPORT_OK = ();
 # A C argument "a:b" is derived from Perl argument b; "=kind" names the result.
 my ( $M, $W, $S, $E ) = ( 'method:tableau f', 'work work_len:work', '=stats', 'ctx t0 t1 y n:y' );
 my @TABLE = (
-    [qw(error_norm rm_ode_error_norm), 'err y0 y1 atol rtol', 'err y0 y1 n:err atol rtol =real'],
-    [qw(initial_step rm_ode_initial_step), 'f t0 t1 y0 f0 q options work',
-        "f ctx t0 t1 y:y0 f0 n:y0 q options $W =real"],
-    [qw(hermite rm_ode_hermite), 'step t out', 'step t out out_len:out'],
-    [qw(step rm_ode_step), 'tableau f t h y k y_new err', "$M ctx t h y n:y k k_len:k y_new err"],
-    [qw(work_len rm_ode_work_len), 'stages n', 'stages n =size'],
-    [qw(solve rm_ode_solve), 'tableau f t0 t1 y options work', "$M $E options $W $S"],
-    [qw(solve_with rm_ode_solve_with), 'tableau f t0 t1 y options work observe',
-        "$M observe $E options $W $S"],
-    [qw(solve_dense rm_ode_solve_dense), 'tableau f t0 y t_out y_out options work',
-        "$M ctx t0 y n:y t_out t_out_len:t_out y_out y_out_len:y_out options $W $S"],
-    [qw(solve_integral rm_ode_solve_integral), 'tableau f t0 t1 y integral options work',
-        "$M $E integral integral_len:integral options $W $S"],
-    [qw(solve_event rm_ode_solve_event), 'tableau f g t0 t1 y options work', "$M g $E options $W =event"],
-    [qw(solve_event_dir rm_ode_solve_event_dir), 'tableau f g t0 t1 y event_options work',
-        "$M g $E options:event_options direction:event_options $W =event"],
-    [qw(solve_fixed rm_ode_solve_fixed), 'tableau f t0 t1 steps y work',
-        "$M ctx t0 t1 steps y n:y $W $S"],
-    [qw(richardson_work_len rm_ode_richardson_work_len), 'stages n', 'stages n =size'],
-    [qw(solve_fixed_richardson rm_ode_solve_fixed_richardson), 'tableau f t0 t1 steps y err work',
-        "$M ctx t0 t1 steps y n:y err err_len:err $W $S"],
+    [ qw(error_norm rm_ode_error_norm), 'err y0 y1 atol rtol', 'err y0 y1 n:err atol rtol =real' ],
+    [   qw(initial_step rm_ode_initial_step),
+        'f t0 t1 y0 f0 q options work',
+        "f ctx t0 t1 y:y0 f0 n:y0 q options $W =real"
+    ],
+    [ qw(hermite rm_ode_hermite), 'step t out',            'step t out out_len:out' ],
+    [ qw(step rm_ode_step), 'tableau f t h y k y_new err', "$M ctx t h y n:y k k_len:k y_new err" ],
+    [ qw(work_len rm_ode_work_len), 'stages n',                       'stages n =size' ],
+    [ qw(solve rm_ode_solve),       'tableau f t0 t1 y options work', "$M $E options $W $S" ],
+    [   qw(solve_with rm_ode_solve_with),
+        'tableau f t0 t1 y options work observe',
+        "$M observe $E options $W $S"
+    ],
+    [   qw(solve_dense rm_ode_solve_dense),
+        'tableau f t0 y t_out y_out options work',
+        "$M ctx t0 y n:y t_out t_out_len:t_out y_out y_out_len:y_out options $W $S"
+    ],
+    [   qw(solve_integral rm_ode_solve_integral),
+        'tableau f t0 t1 y integral options work',
+        "$M $E integral integral_len:integral options $W $S"
+    ],
+    [   qw(solve_event rm_ode_solve_event),
+        'tableau f g t0 t1 y options work',
+        "$M g $E options $W =event"
+    ],
+    [   qw(solve_event_dir rm_ode_solve_event_dir),
+        'tableau f g t0 t1 y event_options work',
+        "$M g $E options:event_options direction:event_options $W =event"
+    ],
+    [   qw(solve_fixed rm_ode_solve_fixed),
+        'tableau f t0 t1 steps y work',
+        "$M ctx t0 t1 steps y n:y $W $S"
+    ],
+    [ qw(richardson_work_len rm_ode_richardson_work_len), 'stages n', 'stages n =size' ],
+    [   qw(solve_fixed_richardson rm_ode_solve_fixed_richardson),
+        'tableau f t0 t1 steps y err work',
+        "$M ctx t0 t1 steps y n:y err err_len:err $W $S"
+    ],
 );
 
 for my $line (@TABLE) {
     my ( $name, $cname, $perl, $c ) = @{$line};
-    my %spec = ( name => $name, cname => $cname, perl => [ split q{ }, $perl ], c => [ split q{ }, $c ] );
+    my %spec = (
+        name  => $name,
+        cname => $cname,
+        perl  => [ split q{ }, $perl ],
+        c     => [ split q{ }, $c ]
+    );
     $spec{shared} = $name =~ /work_len\z/msx;
     for my $f32 ( 0, 1 ) {
         my $public = $name . ( $f32 ? '_f32' : q{} );
         ## no critic (TestingAndDebugging::ProhibitNoStrict) -- subs are made from the table
         no strict 'refs';
-        *{ __PACKAGE__ . q{::} . $public } = sub { Math::RiceMath::Ode::FFI::invoke( \%spec, $f32, @_ ) };
+        *{ __PACKAGE__ . q{::} . $public }
+            = sub { Math::RiceMath::Ode::FFI::invoke( \%spec, $f32, @_ ) };
         push @EXPORT_OK, $public;
     }
 }
