@@ -6,6 +6,7 @@ Run: PYTHONPATH=python python3 python/examples/example.py
 """
 
 import sys
+from typing import Any
 
 from ricemath_ode import _native
 
@@ -14,32 +15,34 @@ T = _native.TYPES
 LIB = _native.LIB
 
 
-@T["rm_ode_rhs"]
-def oscillator(t: float, y: object, dy: object, n: int, ctx: object) -> None:
-    """Harmonic oscillator, f64."""
+def _oscillator(t: Any, y: Any, dy: Any, n: Any, ctx: Any) -> None:
+    """Harmonic oscillator body, shared by the f64 and f32 callbacks."""
     del t, n, ctx
     dy[0], dy[1] = y[1], -y[0]
 
 
-@T["rm_ode_rhs_f32"]
-def oscillator_f32(t: float, y: object, dy: object, n: int, ctx: object) -> None:
-    """Harmonic oscillator, f32."""
-    del t, n, ctx
-    dy[0], dy[1] = y[1], -y[0]
+oscillator = T["rm_ode_rhs"](_oscillator)
+oscillator_f32 = T["rm_ode_rhs_f32"](_oscillator)
 
 
 @T["rm_ode_rhs"]
-def decay(t: float, y: object, dy: object, n: int, ctx: object) -> None:
+def decay(t: float, y: Any, dy: Any, n: Any, ctx: Any) -> None:
     """Exponential decay."""
     del t, n, ctx
     dy[0] = -y[0]
 
 
 @T["rm_ode_event_fn"]
-def half(t: float, y: object, n: int, ctx: object) -> float:
+def half(t: float, y: Any, n: Any, ctx: Any) -> float:
     """Event function: zero when the state is one half."""
     del t, n, ctx
     return y[0] - 0.5
+
+
+def set_fields(target: Any, **fields: float) -> None:
+    """Set the named fields of a ctypes struct."""
+    for name, value in fields.items():
+        setattr(target, name, value)
 
 
 def main() -> int:
@@ -50,17 +53,17 @@ def main() -> int:
     y, work = (T["double"] * 2)(1, 0), (T["double"] * 20)()
     times, samples = (T["double"] * 3)(1, 2, 3), (T["double"] * 6)()
     y_f32, work_f32 = (T["float"] * 2)(1, 0), (T["float"] * 18)()
-    ok = (
-        LIB.rm_ode_default_options(options, None) == 0
-        and LIB.rm_ode_default_options_f32(options_f32, None) == 0
-        and LIB.rm_ode_method_stages(DOPRI5, stages, None) == 0
-        and LIB.rm_ode_work_len(stages, 2, length, None) == 0
-        and length.value <= 18
+    codes = (
+        LIB.rm_ode_default_options(options, None),
+        LIB.rm_ode_default_options_f32(options_f32, None),
+        LIB.rm_ode_method_stages(DOPRI5, stages, None),
+        LIB.rm_ode_work_len(stages, 2, length, None),
     )
+    ok = not any(codes) and length.value <= 18
     if not ok:
         return 1
     n = length.value
-    options.rtol, options.atol = 1e-8, 1e-10
+    set_fields(options, rtol=1e-8, atol=1e-10)
     if LIB.rm_ode_solve(DOPRI5, oscillator, None, 0, 10, y, 2, options, work, n, stats, None):
         return 1
     counts = (stats.steps, stats.accepted, stats.rejected, stats.evaluations, stats.jacobians)
@@ -80,7 +83,7 @@ def main() -> int:
     ):
         return 1
     sys.stdout.write(f"event: found={event.found} t={event.t:.15g}\n")
-    options_f32.rtol, options_f32.atol = 1e-5, 1e-7
+    set_fields(options_f32, rtol=1e-5, atol=1e-7)
     if LIB.rm_ode_solve_f32(
         DOPRI5, oscillator_f32, None, 0, 10, y_f32, 2, options_f32, work_f32, n, stats, None
     ):
