@@ -54,15 +54,9 @@ Math::RiceMath::Ode::Error - exception classes of Math::RiceMath::Ode
 
 =head1 DESCRIPTION
 
-The base class has the accessors C<status>, C<kind>, C<kind_name>, C<field>, C<reason>,
-C<position> (the zero-based C argument, or undef), C<set> and the number fields C<expected>,
-C<found>, C<index>, C<expected_value>, C<found_value>; a number field is undef unless C<set>
-marks it. The object stringifies to its message. C<throw> picks the subclass of the kind
-(InvalidInput, StepSizeTooSmall, TooManySteps, NonFiniteValue, SingularMatrix, NullPointer,
-Panic, UnknownError); C<LibraryNotFound> means the C library is missing.
-
-=head1 LICENSE
-
-Copyright Kevin J. Rice. Licensed under MIT OR Apache-2.0, at your option.
+Accessors: C<status>, C<kind>, C<kind_name>, C<field>, C<reason>, C<position>, C<set> and the
+number fields C<expected>, C<found>, C<index>, C<expected_value>, C<found_value> (undef unless
+C<set> marks them). It stringifies to its message. C<throw> picks the subclass of the kind;
+C<LibraryNotFound> means the C library is missing.
 
 =cut
