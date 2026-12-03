@@ -8,7 +8,10 @@ use Carp       qw(croak);
 use File::Find qw(find);
 use File::Spec;
 use FindBin qw($Bin);
-use Test2::V0;
+
+# Load test-only dependencies at runtime so perl -c also works without them.
+require Test2::V0;
+Test2::V0->import;
 
 my $dist = File::Spec->catdir( $Bin, q{..} );
 
@@ -47,6 +50,6 @@ ok( defined $version, 'Cargo package version exists' );
 is( $Math::RiceMath::Ode::VERSION,    $version, 'Perl version equals Cargo version' );
 is( \@Math::RiceMath::Ode::EXPORT_OK, [],       'initial export list is empty' );
 
-done_testing;
+done_testing();
 
 1;
