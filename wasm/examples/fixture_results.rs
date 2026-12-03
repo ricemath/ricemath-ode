@@ -131,17 +131,17 @@ fn one<T: Float>(function: u32, args: &[f64]) -> Result<Vec<Line>, String> {
 fn norm_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
     let v = c.list();
     if v.len() != 6 { return Ok(Vec::new()); }
-    one::<T>(0, [vec![c.o.atol.to_f64(), c.o.rtol.to_f64(), 2.0], wide(&v)].concat())
+    one::<T>(0, &[vec![c.o.atol.to_f64(), c.o.rtol.to_f64(), 2.0], wide(&v)].concat())
 }
 #[rustfmt::skip]
 fn hermite_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
     let v = c.list();
     let Some((t, rest)) = v.split_last().filter(|_| v.len() == 5) else { return Ok(Vec::new()) };
-    one::<T>(2, [vec![t.to_f64(), c.t0.to_f64(), c.t1.to_f64(), 1.0], wide(rest)].concat())
+    one::<T>(2, &[vec![t.to_f64(), c.t0.to_f64(), c.t1.to_f64(), 1.0], wide(rest)].concat())
 }
 #[rustfmt::skip]
-fn initial_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
-    let (Some(p), Ok(q)) = (c.p, c.variant.parse::<u32>()) else { return Ok(Vec::new()) };
+fn initial_row<T: Float>(c: &Ctx<'_, T>) -> Vec<Line> {
+    let (Some(p), Ok(q)) = (c.p, c.variant.parse::<u32>()) else { return Vec::new() };
     let y = start::<T>(p);
     let mut f0 = vec![T::ZERO; y.len()];
     rhs(p, c.t0, &y, &mut f0);
@@ -149,11 +149,11 @@ fn initial_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
     let h = control::initial_step(&mut |t, y: &[T], dy: &mut [T]| rhs(p, t, y, dy), c.t0, c.t1, &y, &f0, q, &c.o, &mut work);
     let head = vec![fl(p), c.t0.to_f64(), c.t1.to_f64(), f64::from(q)];
     let args = [head, c.ov(), vec![fl(y.len())], wide(&y), wide(&f0)].concat();
-    Ok(vec![(1, args, core(h.map(|v| vec![v.to_f64()])))])
+    vec![(1, args, core(h.map(|v| vec![v.to_f64()])))]
 }
 #[rustfmt::skip]
-fn step_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
-    let (Some(p), Some(m)) = (c.p, c.m) else { return Ok(Vec::new()) };
+fn step_row<T: Float>(c: &Ctx<'_, T>) -> Vec<Line> {
+    let (Some(p), Some(m)) = (c.p, c.m) else { return Vec::new() };
     let (y, h) = (start::<T>(p), c.t1 - c.t0);
     let n = y.len();
     let (mut yn, mut er) = (vec![T::ZERO; n], vec![T::ZERO; n]);
@@ -165,13 +165,13 @@ fn step_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
     });
     let head = vec![f64::from(m), fl(p), c.t0.to_f64(), h.to_f64(), fl(n)];
     let args = [head, wide(&y), k0].concat();
-    Ok(vec![(3, args, core(done.map(|()| [wide(&yn), wide(&er)].concat())))])
+    vec![(3, args, core(done.map(|()| [wide(&yn), wide(&er)].concat())))]
 }
 #[rustfmt::skip]
-fn solve_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
-    let (Some(p), Some(m)) = (c.p, c.m) else { return Ok(Vec::new()) };
+fn solve_row<T: Float>(c: &Ctx<'_, T>) -> Vec<Line> {
+    let (Some(p), Some(m)) = (c.p, c.m) else { return Vec::new() };
     let with = c.name == "solve_with";
-    if c.variant == "short_work" { return Ok(Vec::new()); }
+    if c.variant == "short_work" { return Vec::new(); }
     let mut y = if c.variant == "empty_y" { Vec::new() } else { start::<T>(p) };
     let y0 = wide(&y);
     let done = with_tableau!(m, |tb| {
@@ -185,7 +185,7 @@ fn solve_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
     });
     let head = if with { vec![f64::from(m), fl(p), 0.0] } else { vec![f64::from(m), fl(p)] };
     let args = [head, vec![c.t0.to_f64(), c.t1.to_f64()], c.ov(), vec![fl(y0.len())], y0].concat();
-    Ok(vec![(if with { 6 } else { 5 }, args, core(done.map(|s| [wide(&y), stats(&s)].concat())))])
+    vec![(if with { 6 } else { 5 }, args, core(done.map(|s| [wide(&y), stats(&s)].concat())))]
 }
 #[rustfmt::skip]
 fn lu_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
@@ -204,9 +204,9 @@ fn rows<T: Float>(f: &[&str]) -> Result<Vec<Line>, String> {
     match c.name {
         "error_norm" => norm_row(&c),
         "hermite" => hermite_row(&c),
-        "initial_step" => initial_row(&c),
-        "step" => step_row(&c),
-        "solve" | "solve_with" => solve_row(&c),
+        "initial_step" => Ok(initial_row(&c)),
+        "step" => Ok(step_row(&c)),
+        "solve" | "solve_with" => Ok(solve_row(&c)),
         "lu_solve" => lu_row(&c),
         _ => Ok(Vec::new()),
     }
@@ -248,6 +248,7 @@ fn run(w: &mut impl Write) -> Result<(), String> {
     writeln!(w, "UNCOVERED {}\nEND {count}", open.join(",")).map_err(|e| e.to_string())?;
     w.flush().map_err(|e| e.to_string())
 }
+#[rustfmt::skip]
 fn main() -> ExitCode {
     let mut out = std::io::BufWriter::new(std::io::stdout().lock());
     run(&mut out).map_or_else(|e| { drop(writeln!(std::io::stderr(), "fixture_results: {e}")); ExitCode::FAILURE }, |()| ExitCode::SUCCESS)
