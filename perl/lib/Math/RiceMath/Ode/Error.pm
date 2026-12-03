@@ -9,27 +9,30 @@ our $VERSION = '0.1.0';
 
 my @KINDS = qw(invalid_input step_size_too_small too_many_steps non_finite_value
     singular_matrix null_pointer panic unknown_error);
-my @NUMBERS = qw(expected found index expected_value found_value);
-my $BYTE    = 256;
+my @NUMBERS       = qw(expected found index expected_value found_value);
+my $BYTE          = 256;
 my %CLASS_OF_KIND = map {
     ( $_ + 1 => __PACKAGE__ . q{::} . join q{}, map {ucfirst} split /_/msx, $KINDS[$_] )
 } 0 .. $#KINDS;
 ## no critic (TestingAndDebugging::ProhibitNoStrict) -- subclasses and accessors come from lists
 no strict 'refs';
 @{ $_ . '::ISA' } = (__PACKAGE__) for values %CLASS_OF_KIND, __PACKAGE__ . '::LibraryNotFound';
-for my $name (qw(status kind kind_name field reason position set), @NUMBERS) {
+
+for my $name ( qw(status kind kind_name field reason position set), @NUMBERS ) {
     *{ __PACKAGE__ . q{::} . $name } = sub { return $_[0]{$name} };
 }
 use strict 'refs';
 
 sub new {
-    my ( $class, %args ) = @_;
+    my ( $class, %args )   = @_;
     my ( $status, $flags ) = ( $args{status} // 0, $args{set} // 0 );
     my $kind = $status % $BYTE;
     my $self = { %args, status => $status, kind => $kind, set => $flags };
-    $self->{kind_name} = $kind ? ( $KINDS[ $kind - 1 ] // 'unknown' ) : undef;
-    $self->{position}  = $status >= $BYTE ? int( $status / $BYTE ) - 1 : undef;
-    for my $i ( 0 .. $#NUMBERS ) { $self->{ $NUMBERS[$i] } = ( $flags >> $i ) & 1 ? $args{ $NUMBERS[$i] } : undef }
+    $self->{kind_name} = $kind            ? ( $KINDS[ $kind - 1 ] // 'unknown' ) : undef;
+    $self->{position}  = $status >= $BYTE ? int( $status / $BYTE ) - 1           : undef;
+    for my $i ( 0 .. $#NUMBERS ) {
+        $self->{ $NUMBERS[$i] } = ( $flags >> $i ) & 1 ? $args{ $NUMBERS[$i] } : undef;
+    }
     $class = $CLASS_OF_KIND{$kind} if $class eq __PACKAGE__ && $CLASS_OF_KIND{$kind};
     return bless $self, $class;
 }
@@ -39,7 +42,8 @@ sub throw { my ( $class, %args ) = @_; die $class->new(%args) }
 
 sub message {
     my ($self) = @_;
-    return $self->{message} // join ': ', grep { defined && length } @{$self}{qw(kind_name field reason)};
+    return $self->{message} // join ': ',
+        grep { defined && length } @{$self}{qw(kind_name field reason)};
 }
 
 1;
