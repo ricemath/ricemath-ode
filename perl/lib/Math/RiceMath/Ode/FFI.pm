@@ -1,3 +1,4 @@
+package Math::RiceMath::Ode::FFI;
 ## no critic (Modules::ProhibitMultiplePackages) -- the C detail record needs a package of its own
 package Math::RiceMath::Ode::FFI::Detail;
 use strict;
@@ -24,7 +25,6 @@ my @REAL
     = ( { fmt => 'd', size => 8, type => 'double' }, { fmt => 'f', size => 4, type => 'float' } );
 my %METHOD  = ( bs23 => 0, dopri5 => 1, rkf45 => 2, cash_karp => 3, rk4 => 4 );
 my %WRITTEN = map { $_ => 1 } qw(y k y_new work y_out integral out err);
-my @STATS   = qw(steps accepted rejected evaluations jacobians);
 my $PLATYPUS;
 
 sub library_path {
@@ -155,7 +155,7 @@ sub result {
     my ( $t, $found, @n )
         = $kind eq 'stats' ? ( undef, undef, unpack 'L5', $buf ) : unpack "$fmt l L5", $buf;
     my %stats;
-    @stats{@STATS} = @n;
+    @stats{qw(steps accepted rejected evaluations jacobians)} = @n;
     return $kind eq 'stats' ? \%stats : { t => $t, found => $found, stats => \%stats };
 }
 
