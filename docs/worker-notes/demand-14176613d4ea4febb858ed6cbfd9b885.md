@@ -12,3 +12,4 @@ Second gate is running with writable tool caches and Perl dependencies; no sourc
 Writable cache resolved the staticcheck failure; staticcheck and golangci-lint report 0 issues. Rust, C smoke, target builds, and documentation checks remain green; waiting for remaining language gates.
 Go race tests and benchmarks passed. The gate is building the declared cross-platform Go targets; source diff has no whitespace errors.
 Go cross-builds and WebAssembly checks passed, including 1397 fixture rows with equal bits. Python lint passed; waiting for the final Python and Perl checks.
+Completed: full gate exited 0 and ended GATE GREEN with PERL5LIB pointing to installed dependencies and XDG_CACHE_HOME in target/cache. All 120 Perl tests pass; syntax, POD, perlcritic, and perltidy checks pass. A non-fatal FFI cleanup warning remains intermittent at interpreter shutdown.
