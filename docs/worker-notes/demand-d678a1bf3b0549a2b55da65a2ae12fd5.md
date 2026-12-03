@@ -5,3 +5,5 @@ Inspected inherited package, C exports, header and gate additions; now running f
 Owner-approved split: retain C ABI, loader, mirrors and errors; defer public function factory, stubs and full bit tests to the dependent continuation.
 Focused boundary tests pass (11); fixed prototype matching for pointer returns. Full gate running; checking the total handwritten line count.
 Split now fits the line cap; Python boundary lint and 11 tests pass. Full gate continues through existing C and Rust checks.
+Header regeneration check and whitespace check pass; total is 386 handwritten added lines plus 11 generated header lines. Gate is compiling workspace tests.
+Workspace Rust and C ABI unit tests pass so far; remaining gate checks include no_std, C smoke, Go, WebAssembly and Python.
