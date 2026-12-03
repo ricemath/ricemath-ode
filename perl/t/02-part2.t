@@ -109,10 +109,10 @@ my @caught = map {
 } @die;
 is( \@caught, [ "boom\n", exact_ref($obj) ], 'callback exceptions' );
 
-# Given the export list, when read, then every function has POD.
 open my $fh, '<', $INC{'Math/RiceMath/Ode.pm'} or croak "Cannot read Ode.pm: $!";
 my $pod = do { local $/ = undef; <$fh> };
 close $fh or croak "Cannot close Ode.pm: $!";
 like( $pod, qr/C<\Q@{[ s{_f32\z}{}msxr ]}\E\(/msx, "$_ has POD" )
     for @Math::RiceMath::Ode::EXPORT_OK;
 done_testing();
+1;
