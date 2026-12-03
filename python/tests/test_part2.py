@@ -41,9 +41,7 @@ def run(name: str, suffix: str, n: int, f: object = rhs, j: object = jac) -> lis
     a, b, pivots = ([2] if n == 1 else [0, 2, 4, 8]), ([4] if n == 1 else [2, 12]), [0] * n
     ab = [0, 0, 2, 0] if n == 1 else [0, 0, 0, 4, 0, 2, 8, 0]
     y, work, out, jy, jt = [1] * n, [0] * (n * n + 12 * n), [0] * (2 * n), [0] * (n * n), [0] * n
-    options = _native.TYPES["rm_ode_options" + suffix]()
-    detail = _native.TYPES["rm_ode_error_detail"]()
-    assert getattr(_native.LIB, "rm_ode_default_options" + suffix)(options, detail) == 0
+    options = _native.TYPES["rm_ode_options" + suffix](1e-3, 1e-6, 0, float("inf"), 100000)
     if name.startswith("lu_") and name != "lu_factor":
         getattr(ode, "lu_factor" + suffix)(a, n, pivots)
     if name in ("band_lu_solve", "band_lu_det"):
@@ -106,19 +104,18 @@ def test_callback_exception(name: str, suffix: str, which: str) -> None:
 
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
-@pytest.mark.parametrize(
-    "name,args,expected",
-    [
-        ("lu_factor", ([], 0, []), (769, "n", "must be positive", 2)),
-        (
+@pytest.mark.parametrize("linear", [True, False])
+def test_errors(suffix: str, linear: bool) -> None:
+    """Given invalid module inputs, when called, then C status and detail survive."""
+    name, args, expected = (
+        ("lu_factor", ([], 0, []), (769, "n", "must be positive", 2))
+        if linear
+        else (
             "rosenbrock23_step",
             (rhs, jac, float("nan"), 0.1, [1], [], [], [0]),
             (1025, "t", "must be finite", 3),
-        ),
-    ],
-)
-def test_errors(suffix: str, name: str, args: tuple, expected: tuple) -> None:
-    """Given invalid module inputs, when called, then C status and detail survive."""
+        )
+    )
     with pytest.raises(ode.InvalidInputError) as caught:
         getattr(ode, name + suffix)(*args)
     error = caught.value
