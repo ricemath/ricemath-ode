@@ -2,6 +2,7 @@ package main;
 use strict;
 use warnings;
 use Carp                qw(croak);
+use Scalar::Util        qw(weaken);
 use Math::RiceMath::Ode ();
 require Test2::V0;    # runtime load: perl -c works without it
 Test2::V0->import;
@@ -108,6 +109,17 @@ my @caught = map {
     dies( sub { invoke_perl( @{$_} ) } )
 } @die;
 is( \@caught, [ "boom\n", exact_ref($obj) ], 'callback exceptions' );
+
+# Given a callback capture, when its call finishes, then the binding releases the capture.
+my $weak;
+{
+    my $capture = [1];
+    $weak = $capture;
+    weaken($weak);
+    my $rhs = sub { return [ -$_[1][0] * $capture->[0] ] };
+    invoke_perl( 'solve', 'bs23', $rhs, 0, 1, [1], undef, zeros(6) );
+}
+is( $weak, undef, 'completed call releases callback captures' );
 
 open my $fh, '<', $INC{'Math/RiceMath/Ode.pm'} or croak "Cannot read Ode.pm: $!";
 my $pod = do { local $/ = undef; <$fh> };

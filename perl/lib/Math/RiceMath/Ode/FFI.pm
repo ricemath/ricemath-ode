@@ -172,6 +172,7 @@ sub invoke {
     my $function = platypus()
         ->function( $cname => [ ( map { $_->[0] } @pairs ), "record($DETAIL)*" ] => 'int' );
     my $code = $function->call( ( map { $_->[1] } @pairs ), $detail );
+    $st->{keep} = [];    # Break the state/closure cycle after C releases its callbacks.
 
     for my $name ( grep { $WRITTEN{$_} && $name ne 'error_norm' } keys %{ $st->{bufs} } ) {
         @{ $val{$name} }
