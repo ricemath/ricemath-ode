@@ -18,32 +18,21 @@ def test_work_lengths(suffix: str, n: int) -> None:
 
 
 # Hex bit patterns recorded from one direct Rust core run, for f64 then f32.
+# Hex patterns omit trailing zero digits; the assertion restores the precision width.
 EXPECTED = [
     (
-        "4000000000000000|4000000000000000|4000000000000000|4000000000000000|400000000000000"
-        "0|3ff0000000000000|0 0 4000000000000000 "
-        "0|4000000000000000|4000000000000000|bff0000000000000 0|3fecf4201a17d889 "
+        "4|4|4|4|4|3ff|0 0 4 0|4|4|bff 0|3fecf4201a17d889 "
         "3f03717bdc38cdde|3fecf4478007ae6f|3fecf4478007ae6f"
     ),
     (
-        "4010000000000000 4020000000000000 0 4000000000000000|3ff0000000000000 "
-        "3ff0000000000000|c020000000000000|4010000000000000 "
-        "3fe0000000000000|4024000000000000|3fb1111111111111|0 0 4010000000000000 0 0 "
-        "4020000000000000 4000000000000000 0|3ff0000000000000 "
-        "3ff0000000000000|c020000000000000|bff0000000000000 0 0 bff0000000000000 0 "
-        "0|3fecf4201a17d889 3fecf4201a17d889 3f03717bdc38cdde "
-        "3f03717bdc38cdde|3fecf4478007ae6f 3fecf4478007ae6f|3fecf4478007ae6f "
-        "3fecf4478007ae6f"
+        "401 402 0 4|3ff 3ff|c02|401 3fe|4024|3fb1111111111111|0 0 401 0 0 402 4 0|3ff 3ff|c02|bff "
+        "0 0 bff 0 0|3fecf4201a17d889 3fecf4201a17d889 3f03717bdc38cdde "
+        "3f03717bdc38cdde|3fecf4478007ae6f 3fecf4478007ae6f|3fecf4478007ae6f 3fecf4478007ae6f"
     ),
+    ("4|4|4|4|4|3f8|0 0 4 0|4|4|bf8 0|3f67a101 381b8aab|3f67a23c|3f67a23c"),
     (
-        "40000000|40000000|40000000|40000000|40000000|3f800000|0 0 40000000 "
-        "0|40000000|40000000|bf800000 0|3f67a101 381b8aab|3f67a23c|3f67a23c"
-    ),
-    (
-        "40800000 41000000 0 40000000|3f800000 3f800000|c1000000|40800000 "
-        "3f000000|41200000|3d888889|0 0 40800000 0 0 41000000 40000000 0|3f800000 "
-        "3f800000|c1000000|bf800000 0 0 bf800000 0 0|3f67a101 3f67a101 381b8aab "
-        "381b8aab|3f67a23c 3f67a23c|3f67a23c 3f67a23c"
+        "408 41 0 4|3f8 3f8|c1|408 3f|412|3d888889|0 0 408 0 0 41 4 0|3f8 3f8|c1|bf8 0 0 bf8 0 "
+        "0|3f67a101 3f67a101 381b8aab 381b8aab|3f67a23c 3f67a23c|3f67a23c 3f67a23c"
     ),
 ]
 
@@ -106,7 +95,10 @@ def test_core_bits(name: str, suffix: str, n: int) -> None:
         format(int.from_bytes(struct.pack("<" + code, v), "little"), "x")
         for v in run(name, suffix, n)
     ]
-    assert actual == EXPECTED[(2 if suffix else 0) + n - 1].split("|")[NAMES.index(name)].split()
+    expected = EXPECTED[(2 if suffix else 0) + n - 1].split("|")[NAMES.index(name)]
+    assert actual == [
+        v.ljust(8 if suffix else 16, "0") if v != "0" else v for v in expected.split()
+    ]
 
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
