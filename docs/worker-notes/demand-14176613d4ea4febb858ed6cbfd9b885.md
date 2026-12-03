@@ -8,3 +8,4 @@ Perl lint passes; the full project gate is running after the budget reduction, w
 Full gate passed Rust/C checks but staticcheck could not write its default cache; rerun with XDG_CACHE_HOME under /tmp.
 Final focused rerun passes 106 assertions; Perl changes now add 390 net lines against the merged source head, preserving all function coverage.
 Gate reached Perl formatting and required a blank line restored by perltidy; normalized all changed Perl files and will rerun the gate.
+- 2026-12-03T19:03:03Z launcher: no commit for 60 s; 360 s elapsed. Files changed so far: CHANGELOG.md, PLAN.md, README.md, docs/python.md, docs/worker-notes/demand-14176613d4ea4febb858ed6cbfd9b885.md, perl/lib/Math/RiceMath/Ode/Error.pm, perl/lib/Math/RiceMath/Ode/FFI.pm, perl/t/02-part2.t, python/examples/example.py, python/tests/test_example.py, python/tests/test_threads.py.
