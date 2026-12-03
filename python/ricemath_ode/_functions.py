@@ -61,7 +61,9 @@ NAMES = [line.split(":")[0] for line in EXTRA] + [
 ]
 
 
-def callback(fn: Callable, kind: type, scalar: type, failures: list) -> object:
+def callback(
+    fn: Callable, kind: type, scalar: type[c.c_double] | type[c.c_float], failures: list
+) -> object:
     """Keep the first callback exception and poison native derivative outputs."""
 
     def invoke(t: float, y: c.c_void_p, *args: object) -> None:
@@ -106,7 +108,9 @@ def finish(code: int, detail: object, failures: list) -> None:
 def make(name: str) -> object:
     """Bind a core signature to its ordered C prototype and caller-owned detail."""
     fields = next(fields for key, fields, _ in _native.PROTOTYPES if key == "rm_ode_" + name)
-    hidden = {"detail", "ctx", "out"} - ({"out"} if "_step" in name else set())
+    hidden = {"detail", "ctx", "out"} - set(
+        {"rosenbrock23_step": "out"}.get(name.removesuffix("_f32"), "").split()
+    )
     hidden.update({"n"} if any(key == "y" for key, _ in fields) else set())
     signature = inspect.Signature(
         [
