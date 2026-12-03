@@ -47,10 +47,10 @@ EXPECTED = [
     ),
 ]
 
-NAMES = (
-    "lu_factor lu_solve lu_det lu_solve_transpose matrix_norm1 lu_rcond1"
-    " band_lu_factor band_lu_solve band_lu_det fd_jacobian rosenbrock23_step rosenbrock23 rosenbrock23_fd"
-).split()
+NAMES = """lu_factor lu_solve lu_det lu_solve_transpose matrix_norm1 lu_rcond1
+band_lu_factor band_lu_solve band_lu_det fd_jacobian rosenbrock23_step
+rosenbrock23 rosenbrock23_fd"""
+NAMES = NAMES.split()
 
 
 def rhs(_t: float, y: object, dy: object) -> None:
