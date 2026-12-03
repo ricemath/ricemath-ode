@@ -54,7 +54,7 @@ def mirrored(mirror: Mirror, case: tuple, y: list, tol: tuple) -> list:
         hit.extend([1, lo, *mirror.hermite(step, lo)])
         return True
 
-    final, _ = mirror.drive(method, problem, (tt(0), tt(end)), y, tol, observe)
+    final, _ = mirror.drive(method, problem, ((tt(0), tt(end)), y, tol), observe)
     return hit or [0, end, *final]
 
 

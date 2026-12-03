@@ -138,32 +138,33 @@ def gen_steps(w: Writer) -> None:
             for h in STEP_H:
                 hh = w.r(h)
                 ymp = mp_list(y)
-                y_new, err, ks = fo.rk_step(tab, problem, mp.mpf(0), ymp, mp.mpf(hh), k)
-                y_s, err_s = fo.rk_step_s(tab, problem, mp.mpf(0), ymp, mp.mpf(hh), k)
+                y_new, err, ks = fo.rk_step(tab, problem, (mp.mpf(0), ymp), mp.mpf(hh), k)
+                y_s, err_s = fo.rk_step_s(tab, problem, (mp.mpf(0), ymp), mp.mpf(hh), k)
                 f0 = w.m.rhs(problem, w.dtype(0.0), [w.dtype(v) for v in y])
-                my, me, _ = w.m.step(name, problem, w.dtype(0.0), [w.dtype(v) for v in y], f0,
+                my, me, _ = w.m.step(name, problem, (w.dtype(0.0), [w.dtype(v) for v in y]), f0,
                                      w.dtype(hh))
                 for i in range(len(y)):
                     w.note_s(y_new[i], y_s[i])
                     sc = abs(ymp[i]) + abs(hh) * mp.fsum(
                         abs(mp.mpf(tab["b"][j]) * ks[j][i]) for j in range(tab["stages"]))
-                    w.add(("step", name, problem, "y", 0.0, hh, "-", "-", "-", i), y_new[i], "eps",
-                          float(sc), float(my[i]))
+                    w.add(("step", name, problem, "y", 0.0, hh, "-", "-", "-", i), y_new[i], ("eps",
+                          float(sc)), float(my[i]))
                     if tab["error_order"]:
                         if err[i]:
                             w.note_s(err[i], err_s[i], 1e-40)
                         sc = abs(ymp[i]) + abs(hh) * mp.fsum(
                             abs(mp.mpf(tab["e"][j]) * ks[j][i]) for j in range(tab["stages"]))
                         w.add(("step", name, problem, "err", 0.0, hh, "-", "-", "-", i), err[i],
-                              "eps", float(sc), float(me[i]))
+                              ("eps", float(sc)), float(me[i]))
     for problem in ["decay", "oscillator", "logistic", "gaussian", "stiff_linear",
                     "prothero_robinson"]:
         y = w.y0(problem)
         for h in STEP_H:
             hh = w.r(h)
             ymp = mp_list(y)
-            y_new, err, ks = fo.rosenbrock_step(problem, mp.mpf(0), ymp, mp.mpf(hh), k)
-            y_s, err_s, _ = fo.rosenbrock_step(problem, mp.mpf(0), ymp, mp.mpf(hh), k, inverse=True)
+            y_new, err, ks = fo.rosenbrock_step(problem, (mp.mpf(0), ymp), mp.mpf(hh), k)
+            y_s, err_s, _ = fo.rosenbrock_step(problem, (mp.mpf(0), ymp), mp.mpf(hh), k,
+                                                inverse=True)
             my, me, _ = w.m.rosenbrock_step(problem, w.dtype(0.0), [w.dtype(v) for v in y],
                                             w.dtype(hh))
             for i in range(len(y)):
@@ -172,9 +173,9 @@ def gen_steps(w: Writer) -> None:
                 sc = abs(ymp[i]) + abs(hh) * (abs(ks[0][i]) + 2 * abs(ks[1][i]) + abs(ks[2][i]))
                 w.add(("rosenbrock23_step", "rosenbrock23", problem, "y", 0.0, hh, "-", "-", "-",
                        i),
-                      y_new[i], "eps", float(sc), float(my[i]))
+                      y_new[i], ("eps", float(sc)), float(my[i]))
                 w.add(("rosenbrock23_step", "rosenbrock23", problem, "err", 0.0, hh, "-", "-", "-",
-                       i), err[i], "eps", float(sc), float(me[i]))
+                       i), err[i], ("eps", float(sc)), float(me[i]))
 
 
 def solve_rows(w: Writer, function: str, method: str, cases: list) -> None:
@@ -193,11 +194,11 @@ def solve_rows(w: Writer, function: str, method: str, cases: list) -> None:
             if method == "rosenbrock23":
                 my, stats = w.m.rosenbrock(problem, (w.dtype(0.0), w.dtype(tt1)), yd, tol)
             else:
-                my, stats = w.m.drive(method, problem, (w.dtype(0.0), w.dtype(tt1)), yd, tol)
-            x = fo.scipy_solve(method, problem, y, tt1, rt, at)
+                my, stats = w.m.drive(method, problem, ((w.dtype(0.0), w.dtype(tt1)), yd, tol))
+            x = fo.scipy_solve(method, problem, y, tt1, (rt, at))
             for i in range(len(y)):
                 sc = at + rt * abs(float(o[i]))
-                w.add((function, method, problem, "-", 0.0, tt1, rt, at, "-", i), o[i], "tol", sc,
+                w.add((function, method, problem, "-", 0.0, tt1, rt, at, "-", i), o[i], ("tol", sc),
                       float(my[i]), {"x": x[i] if x else None, "steps": stats["steps"]})
 
 
@@ -207,7 +208,7 @@ def gen_solves(w: Writer) -> None:
         solve_rows(w, "solve", method, SOLVES)
         y = w.y0("decay")
         w.add(("solve", method, "decay", "-", 0.0, 0.0, w.r(1e-6), w.r(1e-9), "-", 0), y[0],
-              "tol", w.r(1e-9) + w.r(1e-6) * y[0], y[0], {"steps": 0})
+              ("tol", w.r(1e-9) + w.r(1e-6) * y[0]), y[0], {"steps": 0})
         base = ("solve", method, "decay")
         w.error_row((*base, "-", 0.0, 1.0, -1.0, 1e-9, "-", 0), "InvalidInput:rtol")
         w.error_row((*base, "-", 0.0, 1.0, 1e-6, "nan", "-", 0), "InvalidInput:atol")
@@ -219,8 +220,8 @@ def gen_solves(w: Writer) -> None:
         w.error_row(solve_key, "TooManySteps")
         tol = (w.dtype(1e-6), w.dtype(1e-9))
         try:
-            w.m.drive(method, "stiff_linear", (w.dtype(0.0), w.dtype(10.0)),
-                      [w.dtype(2.0), w.dtype(0.0)], tol, max_steps=50)
+            w.m.drive(method, "stiff_linear", ((w.dtype(0.0), w.dtype(10.0)),
+                      [w.dtype(2.0), w.dtype(0.0)], tol), max_steps=50)
         except TooManyStepsError:
             pass
         else:
@@ -245,12 +246,12 @@ def gen_fixed(w: Writer) -> None:
                             ("gaussian", 1.0), ("kepler", 1.0)]:
             y = w.y0(problem)
             for steps in [1, 10, 100]:
-                o, sc = fo.rk_fixed(tab, problem, mp.mpf(0), mp.mpf(t1), steps, mp_list(y), w.k)
+                o, sc = fo.rk_fixed(tab, problem, (mp.mpf(0), mp.mpf(t1), steps), mp_list(y), w.k)
                 my = w.m.solve_fixed(name, problem, (w.dtype(0.0), w.dtype(t1)), steps,
                                      [w.dtype(v) for v in y])
                 for i in range(len(y)):
                     w.add(("solve_fixed", name, problem, "-", 0.0, t1, "-", "-", steps, i), o[i],
-                          "eps", float(sc[i]), float(my[i]), {"steps": steps})
+                          ("eps", float(sc[i])), float(my[i]), {"steps": steps})
         base = ("solve_fixed", name, "decay", "-")
         w.error_row((*base, 0.0, 1.0, "-", "-", 0, 0), "InvalidInput:steps")
         w.error_row((*base, 0.0, "nan", "-", "-", 10, 0), "InvalidInput:t1")
@@ -265,14 +266,14 @@ def gen_control(w: Writer) -> None:
             for t1 in (5.0, -2.0, 1e-8):
                 for rtol, atol in [(1e-3, 1e-6), (1e-6, 1e-9)]:
                     rt, at, tt1 = w.r(rtol), w.r(atol), w.r(t1)
-                    o = fo.initial_step(problem, mp.mpf(0), mp.mpf(tt1), mp_list(y), q,
-                                        mp.mpf(rt), mp.mpf(at), w.k)
+                    o = fo.initial_step(problem, (mp.mpf(0), mp.mpf(tt1)), mp_list(y), (q,
+                                        mp.mpf(rt), mp.mpf(at)), w.k)
                     yd = [w.dtype(v) for v in y]
                     f0 = w.m.rhs(problem, w.dtype(0.0), yd)
-                    mh, _ = w.m.initial_step(problem, w.dtype(0.0), w.dtype(tt1), yd, f0, q,
+                    mh, _ = w.m.initial_step(problem, (w.dtype(0.0), w.dtype(tt1)), (yd, f0), q,
                                              (w.dtype(rt), w.dtype(at)))
-                    w.add(("initial_step", "-", problem, q, 0.0, tt1, rt, at, "-", 0), o, "eps",
-                          float(abs(o)), float(mh))
+                    w.add(("initial_step", "-", problem, q, 0.0, tt1, rt, at, "-", 0), o, ("eps",
+                          float(abs(o))), float(mh))
     w.error_row(("initial_step", "-", "decay", 2, 0.0, 0.0, 1e-6, 1e-9, "-", 0),
                 "InvalidInput:t1")
     w.error_row(("initial_step", "-", "decay", "short_work", 0.0, 1.0, 1e-6, 1e-9, "-", 0),
@@ -297,7 +298,7 @@ def gen_control(w: Writer) -> None:
             d = [w.dtype(v) for v in vals]
             mo = w.m.error_norm(d[0:2], d[2:4], d[4:6], w.dtype(at), w.dtype(rt))
             w.add(("error_norm", "-", "-", "-", "-", "-", rt, at, ",".join(map(text, vals)), 0), o,
-                  "eps", float(abs(o)), float(mo), {"x": float(np.sqrt(np.mean(
+                  ("eps", float(abs(o))), float(mo), {"x": float(np.sqrt(np.mean(
                       (np.array(vals[0:2]) / (at + rt * np.maximum(np.abs(vals[2:4]),
                                                                     np.abs(vals[4:6])))) ** 2)))})
     gen_hermite(w)
@@ -313,8 +314,8 @@ def gen_hermite(w: Writer) -> None:
             vals = [w.r(v) for v in (t0, t1, y0, y1, f0, f1)]
             t = w.r(vals[0] + th * (vals[1] - vals[0]))
             mv = [*mp_list(vals), mp.mpf(t)]
-            o = fo.hermite(*mv)
-            w.note_s(o, fo.hermite_s(*mv), 1e-55)
+            o = fo.hermite(mv[:6], mv[6])
+            w.note_s(o, fo.hermite_s(mv[:6], mv[6]), 1e-55)
             h = mv[1] - mv[0]
             the = (mv[6] - mv[0]) / h
             sc = (abs(1 - the) * abs(mv[2]) + abs(the) * abs(mv[3]) + abs(the * (the - 1)) * (
@@ -322,9 +323,9 @@ def gen_hermite(w: Writer) -> None:
                 + abs(the) * abs(h * mv[5])))
             d = [w.dtype(v) for v in vals]
             mo = w.m.hermite((d[0], d[1], [d[2]], [d[3]], [d[4]], [d[5]]), w.dtype(t))[0]
-            x = float(fo.hermite_s(*[float(v) for v in vals], t))
+            x = float(fo.hermite_s(tuple([float(v) for v in vals]), t))
             w.add(("hermite", "-", "-", "-", vals[0], vals[1], "-", "-",
-                   ",".join(map(text, [*vals[2:], t])), 0), o, "eps", float(sc) or 1.0, float(mo),
+                   ",".join(map(text, [*vals[2:], t])), 0), o, ("eps", float(sc) or 1.0), float(mo),
                   {"x": x})
 
 
@@ -342,12 +343,12 @@ def gen_dense_event(w: Writer) -> None:
                 tol = (w.dtype(rt), w.dtype(at))
                 mo = w.m.dense(method, problem, [w.dtype(v) for v in y],
                                [w.dtype(t) for t in times], tol)
-                xs = fo.scipy_dense(method, problem, y, times, rt, at)
+                xs = fo.scipy_dense(method, problem, y, times, (rt, at))
                 for j, t in enumerate(times):
                     o = fo.exact(problem, y, t)
                     for i in range(len(y)):
                         w.add(("solve_dense", method, problem, "-", 0.0, times[-1], rt, at, text(t),
-                               i), o[i], "tol", at + rt * abs(float(o[i])), float(mo[j][i]),
+                               i), o[i], ("tol", at + rt * abs(float(o[i]))), float(mo[j][i]),
                               {"x": xs[j][i]})
         for problem, t1 in [("oscillator", 5.0), ("decay", 5.0), ("logistic", 10.0),
                             ("kepler", 6.0), ("decay", 0.5)]:
@@ -371,16 +372,16 @@ def event_rows(w: Writer, method: str, problem: str, t1: float) -> None:
         if hit != found:
             msg = f"mirror event {found} differs from the oracle {hit}: {problem} {t1}"
             raise ValueError(msg)
-        tx = fo.scipy_event(method, problem, y, t1, rt, at)
+        tx = fo.scipy_event(method, problem, y, t1, (rt, at))
         key = ("solve_event", method, problem)
-        w.add((*key, "found", 0.0, t1, rt, at, "-", 0), 1.0 if hit else 0.0, "tol", 1.0,
+        w.add((*key, "found", 0.0, t1, rt, at, "-", 0), 1.0 if hit else 0.0, ("tol", 1.0),
               1.0 if found else 0.0)
         t_o = te if hit else mp.mpf(t1)
-        w.add((*key, "t", 0.0, t1, rt, at, "-", 0), t_o, "tol", at + rt * abs(float(t_o)),
+        w.add((*key, "t", 0.0, t1, rt, at, "-", 0), t_o, ("tol", at + rt * abs(float(t_o))),
               float(mt), {"x": tx if hit else None})
         o = fo.exact(problem, y, t_o)
         for i in range(len(y)):
-            w.add((*key, "y", 0.0, t1, rt, at, "-", i), o[i], "tol", at + rt * abs(float(o[i])),
+            w.add((*key, "y", 0.0, t1, rt, at, "-", i), o[i], ("tol", at + rt * abs(float(o[i]))),
                   float(my[i]))
 
 
@@ -412,8 +413,8 @@ def gen_lu(w: Writer) -> None:
         for i in range(n):
             sc = mp.fsum(abs(inv[i, j]) * (mp.fsum(abs(am[j][m]) * abs(x[m]) for m in range(n))
                                            + abs(bm[j])) for j in range(n))
-            w.add(("lu_solve", "-", name, "-", "-", "-", "-", "-", extra, i), x[i], "eps",
-                  float(sc), float(mx[i]), {"x": float(xn[i])})
+            w.add(("lu_solve", "-", name, "-", "-", "-", "-", "-", extra, i), x[i], ("eps",
+                  float(sc)), float(mx[i]), {"x": float(xn[i])})
     w.error_row(("lu_solve", "-", "singular3", "-", "-", "-", "-", "-",
                  "3;1,2,3,2,4,6,1,0,1;1,1,1", 0), "SingularMatrix")
     w.error_row(("lu_solve", "-", "short_a", "-", "-", "-", "-", "-", "2;1,2,3;1,1", 0),
