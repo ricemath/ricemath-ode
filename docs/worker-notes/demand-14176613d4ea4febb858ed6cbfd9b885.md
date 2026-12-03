@@ -11,3 +11,4 @@ Gate reached Perl formatting and required a blank line restored by perltidy; nor
 - 2026-12-03T19:03:03Z launcher: no commit for 60 s; 360 s elapsed. Files changed so far: CHANGELOG.md, PLAN.md, README.md, docs/python.md, docs/worker-notes/demand-14176613d4ea4febb858ed6cbfd9b885.md, perl/lib/Math/RiceMath/Ode/Error.pm, perl/lib/Math/RiceMath/Ode/FFI.pm, perl/t/02-part2.t, python/examples/example.py, python/tests/test_example.py, python/tests/test_threads.py.
 Perltidy normalization exposed extra spacing; compacted the error-mask loop and POD paragraphs, removed a duplicate dependency-version check, and reran focused tests before the gate.
 Formatted Perl diff is 399 net lines, focused tests and Perl lint pass, and the final gate rerun continues with the writable cache.
+Complete: final gate exited 0 and ended GATE GREEN; all 120 Perl assertions passed, and the Perl diff remains 399 net lines.
