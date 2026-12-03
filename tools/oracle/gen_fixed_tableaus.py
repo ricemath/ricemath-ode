@@ -20,15 +20,15 @@ scipy = importlib.import_module("scipy")
 solve_ivp = importlib.import_module("scipy.integrate").solve_ivp
 
 TABLEAUX = {
-    "euler": fo.tableau("euler", ["0"], [], ["1"], None, (1, 0)),
-    "midpoint": fo.tableau("midpoint", ["0", "1/2"], [["1/2"]], ["0", "1"], None, (2, 0)),
-    "heun": fo.tableau("heun", ["0", "1"], [["1"]], ["1/2", "1/2"], None, (2, 0)),
-    "ralston": fo.tableau("ralston", ["0", "2/3"], [["2/3"]], ["1/4", "3/4"], None, (2, 0)),
+    "euler": fo.tableau("euler", ["0"], [], (["1"], None), (1, 0)),
+    "midpoint": fo.tableau("midpoint", ["0", "1/2"], [["1/2"]], (["0", "1"], None), (2, 0)),
+    "heun": fo.tableau("heun", ["0", "1"], [["1"]], (["1/2", "1/2"], None), (2, 0)),
+    "ralston": fo.tableau("ralston", ["0", "2/3"], [["2/3"]], (["1/4", "3/4"], None), (2, 0)),
     "ssprk3": fo.tableau("ssprk3", ["0", "1", "1/2"], [["1"], ["1/4", "1/4"]],
-                         ["1/6", "1/6", "2/3"], None, (3, 0)),
+                         (["1/6", "1/6", "2/3"], None), (3, 0)),
     "rk38": fo.tableau("rk38", ["0", "1/3", "2/3", "1"],
                        [["1/3"], ["-1/3", "1"], ["1", "-1", "1"]],
-                       ["1/8", "3/8", "3/8", "1/8"], None, (4, 0)),
+                       (["1/8", "3/8", "3/8", "1/8"], None), (4, 0)),
 }
 
 
@@ -51,7 +51,7 @@ def generate(date: str, dtype: type) -> str:
             x = solve_ivp(lambda t, y, p=problem: fo.rhs(p, t, y, float),
                           (0, 1), initial, method="DOP853", rtol=1e-13, atol=1e-15).y[:, -1]
             for steps in (8, 16, 32, 64):
-                oracle, scale = fo.rk_fixed(tab, problem, mp.mpf(0), mp.mpf(1), steps,
+                oracle, scale = fo.rk_fixed(tab, problem, (mp.mpf(0), mp.mpf(1), steps),
                                             [mp.mpf(v) for v in initial], constants)
                 mirrored = mirror.solve_fixed(name, problem, (dtype(0), dtype(1)), steps,
                                               [dtype(v) for v in initial])
