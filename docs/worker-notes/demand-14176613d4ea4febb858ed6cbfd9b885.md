@@ -4,3 +4,4 @@ Trim redundant lines while preserving the binding API and acceptance tests.
 Run focused Perl checks and tools/gate.sh, then record the outcome.
 Focused baseline: perl/t/02-part2.t passes all 106 assertions with installed Perl modules; reduce redundant setup without dropping coverage.
 Shared expected results now cover observer/direction twins without duplicate constants; lazy record setup is inline and all 106 assertions still pass.
+Perl lint passes; the full project gate is running after the budget reduction, with no API or numeric result changes.
