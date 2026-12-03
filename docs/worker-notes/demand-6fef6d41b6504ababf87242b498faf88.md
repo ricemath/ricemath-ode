@@ -8,3 +8,4 @@ Native example now succeeds: 1397 replay calls plus separate malformed-storage r
 Both missing-prerequisite gate branches pass: no Node and no wasm target print SKIPPED and end GATE GREEN. Full gate compiling workspace tests.
 Focused checks pass: example emits 1397 R records and 10 N storage-error checks; clippy passes. Confirmed six fixture tableaux have no ABI method code, requiring owner choice for full coverage.
 Workspace and no_std tests passed; gate has reached C library checks. Preparing negative checks and an owner question on unrepresentable tableau fixtures.
+Gate reached Go lint; preparing isolated script copies for missing Functions member and swapped WebAssembly call arguments. No production ABI edit.
