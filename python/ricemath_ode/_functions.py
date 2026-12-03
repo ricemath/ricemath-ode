@@ -62,10 +62,9 @@ rosenbrock23_fd_work_len:n/
 rosenbrock23_fd:f,t0,t1,y,options,work,pivots/y work pivots"""
 
 
-def callback(
-    fn: Callable, kind: type, scalar: type[c.c_double] | type[c.c_float], failures: list
-) -> object:
+def callback(fn: Callable, kind: type, failures: list) -> object:
     """Keep the first callback exception and poison native derivative outputs."""
+    scalar = kind._argtypes_[1]._type_
 
     def invoke(t: float, y: c.c_void_p, *args: object) -> None:
         *outputs, n, _ctx = args
@@ -98,13 +97,6 @@ def buffer(values: dict, key: str, kind: type, copies: list) -> None:
         copies.append((key, original, values[key]))
 
 
-def finish(code: int, detail: object, failures: list) -> None:
-    """Prefer the original Python exception to the native derivative error."""
-    if failures:
-        raise failures[0]
-    _errors.check(code, detail)
-
-
 def make(name: str, params: str) -> object:
     """Bind a core signature to its ordered C prototype and caller-owned detail."""
     params, writes = params.split("/")
@@ -116,8 +108,7 @@ def make(name: str, params: str) -> object:
 
     def call(*args: object, **kwargs: object) -> object:
         values = signature.bind(*args, **kwargs).arguments
-        if "y" in values:
-            values["n"] = len(values["y"])
+        values.setdefault("n", len(values.get("y", ())))
         values["ctx"], values["detail"] = None, _native.TYPES["rm_ode_error_detail"]()
         copies, failures = [], []
         result = None
@@ -125,9 +116,7 @@ def make(name: str, params: str) -> object:
             if key.endswith("_len"):
                 values[key] = len(values[key[:-4]])
             elif key in ("f", "jac"):
-                values[key] = callback(
-                    values[key], kind, c.c_float if name.endswith("_f32") else c.c_double, failures
-                )
+                values[key] = callback(values[key], kind, failures)
             elif key == "out" and key not in values:
                 result = kind._type_()
                 values[key] = result
@@ -137,7 +126,9 @@ def make(name: str, params: str) -> object:
         for key, original, storage in copies:
             if key in writes.split() and isinstance(original, list):
                 original[:] = storage[:]
-        finish(code, values["detail"], failures)
+        if failures:
+            raise failures[0]
+        _errors.check(code, values["detail"])
         return getattr(result, "value", result)
 
     call.__dict__["__signature__"] = signature
