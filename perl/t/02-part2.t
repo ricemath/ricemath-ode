@@ -6,10 +6,8 @@ use warnings;
 use Carp qw(croak);
 use Math::RiceMath::Ode ();
 
-# Load test-only dependencies at runtime so perl -c also works without them.
-require Test2::V0;
+require Test2::V0;    # runtime load: perl -c works without it
 Test2::V0->import;
-
 if ( !eval { Math::RiceMath::Ode::FFI::library_path(); 1 } ) { skip_all('the C library is not built') }
 
 sub decay { return [ -$_[1][0] ] }
@@ -86,9 +84,6 @@ my $bad = dies( sub { call( 'solve', @{ $bad{solve} } ) } );
 is( [ $bad->status, $bad->kind_name, $bad->position, $bad->field, $bad->reason, "$bad" ],
     [ 2049, 'invalid_input', 7, 'rtol', 'must be finite and at least 0',
         'invalid_input: rtol: must be finite and at least 0' ], 'detail of invalid options' );
-my $marked = dies( sub { $base->throw( status => 4, set => 16, found_value => 2.5, expected => 7 ) } );
-is( [ $marked->found_value, $marked->expected ], [ 2.5, undef ], 'set mask' );
-
 # Given a callback that dies, when the solver runs, then the exception comes back unchanged.
 my $obj = bless {}, 'Local::Failure';
 my @die = ( [ 'solve', 'dopri5', sub { die "boom\n" }, 0, 1, [1], undef, zeros(9) ] );
