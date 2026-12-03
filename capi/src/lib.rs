@@ -540,6 +540,32 @@ static VERSION: [u8; ricemath_ode::VERSION.len() + 1] = const {
 #[unsafe(no_mangle)]
 #[rustfmt::skip]
 pub extern "C" fn rm_ode_version() -> *const c_char { VERSION.as_ptr().cast() }
+#[rustfmt::skip]
+macro_rules! python_exports {
+    ($t:ty, $band_len:ident, $rosenbrock23_fd_work_len:ident, $band_lu_factor:ident, $band_lu_solve:ident, $lu_det:ident, $lu_solve_transpose:ident, $band_lu_det:ident, $matrix_norm1:ident, $lu_rcond1:ident, $fd_jacobian:ident, $rosenbrock23_fd:ident) => {
+        solver_export!("Calls core `band_len`; buffers have their declared lengths.", $band_len, (n: usize, kl: usize, ku: usize, out: *mut usize), [out.is_null() => 3 => "out"], |fault| output(out, || Ok::<_, Error<$t>>(ricemath_ode::linalg::band_len(n, kl, ku)).map_err(fault)));
+        solver_export!("Calls core `rosenbrock23_fd_work_len`; buffers have their declared lengths.", $rosenbrock23_fd_work_len, (n: usize, out: *mut usize), [out.is_null() => 1 => "out"], |fault| output(out, || Ok::<_, Error<$t>>(ricemath_ode::rosenbrock23::rosenbrock23_fd_work_len(n)).map_err(fault)));
+        solver_export!("Calls core `band_lu_factor`; buffers have their declared lengths.", $band_lu_factor, (ab: *mut $t, ab_len: usize, n: usize, kl: usize, ku: usize, pivots: *mut usize, pivots_len: usize), [ab.is_null() => 0 => "ab", pivots.is_null() => 5 => "pivots"], |fault| ricemath_ode::linalg::band_lu_factor(slice_mut(ab, ab_len), n, kl, ku, slice_mut(pivots, pivots_len)).map_err(fault));
+        solver_export!("Calls core `band_lu_solve`; buffers have their declared lengths.", $band_lu_solve, (ab: *const $t, ab_len: usize, n: usize, kl: usize, ku: usize, pivots: *const usize, pivots_len: usize, b: *mut $t, b_len: usize), [ab.is_null() => 0 => "ab", pivots.is_null() => 5 => "pivots", b.is_null() => 7 => "b"], |fault| ricemath_ode::linalg::band_lu_solve(slice(ab, ab_len), n, kl, ku, slice(pivots, pivots_len), slice_mut(b, b_len)).map_err(fault));
+        solver_export!("Calls core `lu_det`; buffers have their declared lengths.", $lu_det, (a: *const $t, a_len: usize, n: usize, pivots: *const usize, pivots_len: usize, out: *mut $t), [a.is_null() => 0 => "a", pivots.is_null() => 3 => "pivots", out.is_null() => 5 => "out"], |fault| output(out, || ricemath_ode::linalg::lu_det(slice(a, a_len), n, slice(pivots, pivots_len)).map_err(fault)));
+        solver_export!("Calls core `lu_solve_transpose`; buffers have their declared lengths.", $lu_solve_transpose, (a: *const $t, a_len: usize, n: usize, pivots: *const usize, pivots_len: usize, b: *mut $t, b_len: usize), [a.is_null() => 0 => "a", pivots.is_null() => 3 => "pivots", b.is_null() => 5 => "b"], |fault| ricemath_ode::linalg::lu_solve_transpose(slice(a, a_len), n, slice(pivots, pivots_len), slice_mut(b, b_len)).map_err(fault));
+        solver_export!("Calls core `band_lu_det`; buffers have their declared lengths.", $band_lu_det, (ab: *const $t, ab_len: usize, n: usize, kl: usize, ku: usize, pivots: *const usize, pivots_len: usize, out: *mut $t), [ab.is_null() => 0 => "ab", pivots.is_null() => 5 => "pivots", out.is_null() => 7 => "out"], |fault| output(out, || ricemath_ode::linalg::band_lu_det(slice(ab, ab_len), n, kl, ku, slice(pivots, pivots_len)).map_err(fault)));
+        solver_export!("Calls core `matrix_norm1`; buffers have their declared lengths.", $matrix_norm1, (a: *const $t, a_len: usize, n: usize, out: *mut $t), [a.is_null() => 0 => "a", out.is_null() => 3 => "out"], |fault| output(out, || ricemath_ode::linalg::matrix_norm1(slice(a, a_len), n).map_err(fault)));
+        solver_export!("Calls core `lu_rcond1`; buffers have their declared lengths.", $lu_rcond1, (a: *const $t, a_len: usize, n: usize, pivots: *const usize, pivots_len: usize, anorm: $t, work: *mut $t, work_len: usize, out: *mut $t), [a.is_null() => 0 => "a", pivots.is_null() => 3 => "pivots", work.is_null() => 6 => "work", out.is_null() => 8 => "out"], |fault| output(out, || ricemath_ode::linalg::lu_rcond1(slice(a, a_len), n, slice(pivots, pivots_len), anorm, slice_mut(work, work_len)).map_err(fault)));
+        solver_export!("Calls core `fd_jacobian`; buffers have their declared lengths.", $fd_jacobian, (f: RmOdeRhs<$t>, ctx: *mut c_void, t: $t, y: *const $t, n: usize, f0: *const $t, f0_len: usize, jy: *mut $t, jy_len: usize, jt: *mut $t, jt_len: usize, work: *mut $t, work_len: usize), [f.is_none() => 0 => "f", y.is_null() => 3 => "y", f0.is_null() => 5 => "f0", jy.is_null() => 7 => "jy", jt.is_null() => 9 => "jt", work.is_null() => 11 => "work"], |fault| ricemath_ode::rosenbrock23::fd_jacobian(&mut rhs(f, ctx), t, slice(y, n), slice(f0, f0_len), slice_mut(jy, jy_len), slice_mut(jt, jt_len), slice_mut(work, work_len)).map_err(fault));
+        solver_export!("Calls core `rosenbrock23_fd`; buffers have their declared lengths.", $rosenbrock23_fd, (f: RmOdeRhs<$t>, ctx: *mut c_void, t0: $t, t1: $t, y: *mut $t, n: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, pivots: *mut usize, pivots_len: usize, out: *mut RmOdeStats), [f.is_none() => 0 => "f", y.is_null() => 4 => "y", options.is_null() => 6 => "options", work.is_null() => 7 => "work", pivots.is_null() => 9 => "pivots", out.is_null() => 11 => "out"], |fault| output(out, || ricemath_ode::rosenbrock23::rosenbrock23_fd(rhs(f, ctx), t0, t1, slice_mut(y, n), &options_of(&read(options)), slice_mut(work, work_len), slice_mut(pivots, pivots_len)).map(|stats| stats_to(&stats)).map_err(fault)));
+    };
+}
+#[rustfmt::skip]
+python_exports!(f64, rm_ode_band_len, rm_ode_rosenbrock23_fd_work_len, rm_ode_band_lu_factor, rm_ode_band_lu_solve, rm_ode_lu_det, rm_ode_lu_solve_transpose, rm_ode_band_lu_det, rm_ode_matrix_norm1, rm_ode_lu_rcond1, rm_ode_fd_jacobian, rm_ode_rosenbrock23_fd);
+#[rustfmt::skip]
+python_exports!(f32, rm_ode_band_len_f32, rm_ode_rosenbrock23_fd_work_len_f32, rm_ode_band_lu_factor_f32, rm_ode_band_lu_solve_f32, rm_ode_lu_det_f32, rm_ode_lu_solve_transpose_f32, rm_ode_band_lu_det_f32, rm_ode_matrix_norm1_f32, rm_ode_lu_rcond1_f32, rm_ode_fd_jacobian_f32, rm_ode_rosenbrock23_fd_f32);
+/// Writes the Rosenbrock workspace length for single-precision callers.
+/// # Safety
+/// out is writable and aligned; detail is null or writable and disjoint from out.
+#[unsafe(no_mangle)]
+#[rustfmt::skip]
+pub unsafe extern "C" fn rm_ode_rosenbrock23_work_len_f32(n: usize, out: *mut usize, detail: *mut RmOdeErrorDetail) -> i32 { finish(run(|| { nulls!(out => 1 => "out"); output(out, || Ok(ricemath_ode::rosenbrock23_work_len(n))) }), detail) }
 #[cfg(test)]
 #[rustfmt::skip]
 mod tests {

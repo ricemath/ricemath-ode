@@ -231,3 +231,6 @@ event: found=1 t=0.693147041683744
 solve_f32: -0.839057 0.544022
 rk4: code=257 kind=1 name=invalid_input argument=0 field=tableau reason=has no error estimate
 ```
+
+Appended `rm_ode_` exports (all with `_f32` twins): `band_len`, `band_lu_factor`, `band_lu_solve`, `lu_det`, `lu_solve_transpose`, `band_lu_det`, `matrix_norm1`, `lu_rcond1`, `fd_jacobian`, `rosenbrock23_fd_work_len`, `rosenbrock23_fd`.
+They use the existing buffers, RHS callback and error detail; length helpers write `size_t` through `out`, including `rm_ode_rosenbrock23_work_len_f32`.
