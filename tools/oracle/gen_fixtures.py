@@ -139,7 +139,8 @@ def gen_steps(w: Writer) -> None:
                 hh = w.r(h)
                 ymp = mp_list(y)
                 y_new, err, ks = fo.rk_step(tab, problem, (mp.mpf(0), ymp), mp.mpf(hh), k)
-                y_s, err_s = fo.rk_step_s(tab, problem, (mp.mpf(0), ymp), mp.mpf(hh), k)
+                y_s, err_s, _ = fo.rk_step(
+                    tab, problem, (mp.mpf(0), ymp, "fixed_point"), mp.mpf(hh), k)
                 f0 = w.m.rhs(problem, w.dtype(0.0), [w.dtype(v) for v in y])
                 my, me, _ = w.m.step(name, problem, (w.dtype(0.0), [w.dtype(v) for v in y]), f0,
                                      w.dtype(hh))
@@ -195,7 +196,7 @@ def solve_rows(w: Writer, function: str, method: str, cases: list) -> None:
                 my, stats = w.m.rosenbrock(problem, (w.dtype(0.0), w.dtype(tt1)), yd, tol)
             else:
                 my, stats = w.m.drive(method, problem, ((w.dtype(0.0), w.dtype(tt1)), yd, tol))
-            x = fo.scipy_solve(method, problem, y, tt1, (rt, at))
+            x = fo.scipy_solve(method, problem, y, ("solve", tt1), (rt, at))
             for i in range(len(y)):
                 sc = at + rt * abs(float(o[i]))
                 w.add((function, method, problem, "-", 0.0, tt1, rt, at, "-", i), o[i], ("tol", sc),
@@ -343,7 +344,7 @@ def gen_dense_event(w: Writer) -> None:
                 tol = (w.dtype(rt), w.dtype(at))
                 mo = w.m.dense(method, problem, [w.dtype(v) for v in y],
                                [w.dtype(t) for t in times], tol)
-                xs = fo.scipy_dense(method, problem, y, times, (rt, at))
+                xs = fo.scipy_solve(method, problem, y, ("dense", times), (rt, at))
                 for j, t in enumerate(times):
                     o = fo.exact(problem, y, t)
                     for i in range(len(y)):
@@ -372,7 +373,7 @@ def event_rows(w: Writer, method: str, problem: str, t1: float) -> None:
         if hit != found:
             msg = f"mirror event {found} differs from the oracle {hit}: {problem} {t1}"
             raise ValueError(msg)
-        tx = fo.scipy_event(method, problem, y, t1, (rt, at))
+        tx = fo.scipy_solve(method, problem, y, ("event", t1), (rt, at))
         key = ("solve_event", method, problem)
         w.add((*key, "found", 0.0, t1, rt, at, "-", 0), 1.0 if hit else 0.0, ("tol", 1.0),
               1.0 if found else 0.0)
