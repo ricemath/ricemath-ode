@@ -10,3 +10,4 @@ Final focused rerun passes 106 assertions; Perl changes now add 390 net lines ag
 Gate reached Perl formatting and required a blank line restored by perltidy; normalized all changed Perl files and will rerun the gate.
 - 2026-12-03T19:03:03Z launcher: no commit for 60 s; 360 s elapsed. Files changed so far: CHANGELOG.md, PLAN.md, README.md, docs/python.md, docs/worker-notes/demand-14176613d4ea4febb858ed6cbfd9b885.md, perl/lib/Math/RiceMath/Ode/Error.pm, perl/lib/Math/RiceMath/Ode/FFI.pm, perl/t/02-part2.t, python/examples/example.py, python/tests/test_example.py, python/tests/test_threads.py.
 Perltidy normalization exposed extra spacing; compacted the error-mask loop and POD paragraphs, removed a duplicate dependency-version check, and reran focused tests before the gate.
+Formatted Perl diff is 399 net lines, focused tests and Perl lint pass, and the final gate rerun continues with the writable cache.
