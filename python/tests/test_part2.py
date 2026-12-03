@@ -1,8 +1,8 @@
 """Exercise both precisions of the linalg and Rosenbrock C bindings."""
 
 import ctypes as c
-from collections.abc import Sequence
 import struct
+from collections.abc import Sequence
 
 import pytest
 import ricemath_ode as ode
@@ -48,9 +48,10 @@ EXPECTED = [
     ),
 ]
 
-NAMES: list[str] = """lu_factor lu_solve lu_det lu_solve_transpose matrix_norm1 lu_rcond1
+_NAMES = """lu_factor lu_solve lu_det lu_solve_transpose matrix_norm1 lu_rcond1
 band_lu_factor band_lu_solve band_lu_det fd_jacobian rosenbrock23_step
-rosenbrock23 rosenbrock23_fd""".split()
+rosenbrock23 rosenbrock23_fd"""
+NAMES: Sequence[str] = _NAMES.split()
 
 
 def rhs(_t: float, y: Sequence[float], dy: list[float]) -> None:

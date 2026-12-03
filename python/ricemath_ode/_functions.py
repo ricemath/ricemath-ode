@@ -1,7 +1,9 @@
 """ctypes bindings; callbacks borrow output views only until they return."""
 
+import contextlib
 import ctypes as c
 import inspect
+import sys
 from collections.abc import Callable
 from typing import cast
 
@@ -41,51 +43,44 @@ for _suffix, _scalar in (("", "double"), ("_f32", "float")):
         _name = "rm_ode_" + _base + _suffix
         _native.PROTOTYPES.append((_name, _fields, c.c_int32))
         _fn = getattr(_native.LIB, _name)
-        setattr(_fn, "argtypes", [v[1] for v in _fields])
-        setattr(_fn, "restype", c.c_int32)
+        for _attr, _value in (("argtypes", [v[1] for v in _fields]), ("restype", c.c_int32)):
+            setattr(_fn, _attr, _value)
 _name = "rm_ode_rosenbrock23_work_len_f32"
 _fields = next(v[1] for v in _native.PROTOTYPES if v[0] == "rm_ode_rosenbrock23_work_len")
 _native.PROTOTYPES.append((_name, _fields, c.c_int32))
 _fn = getattr(_native.LIB, _name)
-setattr(_fn, "argtypes", [v[1] for v in _fields])
-setattr(_fn, "restype", c.c_int32)
+for _attr, _value in (("argtypes", [v[1] for v in _fields]), ("restype", c.c_int32)):
+    setattr(_fn, _attr, _value)
 
-SIGNATURES = """lu_factor:a,n,pivots
-lu_solve:a,n,pivots,b
-band_len:n,kl,ku
-band_lu_factor:ab,n,kl,ku,pivots
-band_lu_solve:ab,n,kl,ku,pivots,b
-lu_det:a,n,pivots
-lu_solve_transpose:a,n,pivots,b
-band_lu_det:ab,n,kl,ku,pivots
-matrix_norm1:a,n
-lu_rcond1:a,n,pivots,anorm,work
-rosenbrock23_work_len:n
-fd_jacobian:f,t,y,f0,jy,jt,work
-rosenbrock23_step:f,jac,t,h,y,out,work,pivots
-rosenbrock23:f,jac,t0,t1,y,options,work,pivots
-rosenbrock23_fd_work_len:n
-rosenbrock23_fd:f,t0,t1,y,options,work,pivots"""
+NAMES = [line.split(":")[0] for line in EXTRA] + [
+    "lu_factor",
+    "lu_solve",
+    "rosenbrock23_work_len",
+    "rosenbrock23_step",
+    "rosenbrock23",
+]
 
 
-def callback(fn: Callable, kind: type, failures: list) -> object:
+def callback(fn: Callable, kind: type, scalar: type, failures: list) -> object:
     """Keep the first callback exception and poison native derivative outputs."""
 
-    def invoke(t: float, y: c._Pointer, *args: object) -> None:
+    def invoke(t: float, y: c.c_void_p, *args: object) -> None:
         *outputs, n, _ctx = args
         n = cast("int", n)
-        outputs = [cast("c._Pointer", p) for p in outputs]
         lengths = [n] if len(outputs) == 1 else [n * n, n]
         views = [
-            (p._type_ * size).from_address(c.addressof(p.contents))
+            c.cast(cast("c.c_void_p", p), c.POINTER(scalar * size)).contents
             for p, size in zip(outputs, lengths, strict=True)
         ]
         if not failures:
-            try:
-                fn(t, tuple(y[:n]), *views)
-                return
-            except BaseException as error:
-                failures.append(error)
+            with contextlib.suppress(BaseException):
+                try:
+                    fn(t, tuple(c.cast(y, c.POINTER(scalar))[:n]), *views)
+                    return
+                finally:
+                    failure = sys.exc_info()[1]
+                    if failure is not None:
+                        failures.append(failure)
         for view in views:
             for i in range(len(view)):
                 view[i] = float("nan")
@@ -101,12 +96,25 @@ def buffer(values: dict, key: str, kind: type, copies: list) -> None:
         copies.append((key, original, values[key]))
 
 
-def make(name: str, params: str) -> object:
-    """Bind a core signature to the ordered C prototype and caller-owned detail."""
-    signature = inspect.Signature(
-        [inspect.Parameter(p, inspect.Parameter.POSITIONAL_OR_KEYWORD) for p in params.split(",")]
-    )
+def finish(code: int, detail: object, failures: list) -> None:
+    """Prefer the original Python exception to the native derivative error."""
+    if failures:
+        raise failures[0]
+    _errors.check(code, detail)
+
+
+def make(name: str) -> object:
+    """Bind a core signature to its ordered C prototype and caller-owned detail."""
     fields = next(fields for key, fields, _ in _native.PROTOTYPES if key == "rm_ode_" + name)
+    hidden = {"detail", "ctx", "out"} - ({"out"} if "_step" in name else set())
+    hidden.update({"n"} if any(key == "y" for key, _ in fields) else set())
+    signature = inspect.Signature(
+        [
+            inspect.Parameter(key, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+            for key, _ in fields
+            if key not in hidden and not key.endswith("_len")
+        ]
+    )
     native = getattr(_native.LIB, "rm_ode_" + name)
 
     def call(*args: object, **kwargs: object) -> object:
@@ -120,7 +128,9 @@ def make(name: str, params: str) -> object:
             if key.endswith("_len"):
                 values[key] = len(values[key[:-4]])
             elif key in ("f", "jac"):
-                values[key] = callback(values[key], kind, failures)
+                values[key] = callback(
+                    values[key], kind, c.c_float if name.endswith("_f32") else c.c_double, failures
+                )
             elif key == "out" and key not in values:
                 result = kind._type_()
                 values[key] = result
@@ -139,19 +149,12 @@ def make(name: str, params: str) -> object:
         for key, original, storage in copies:
             if key in writes.get(base, "b work").split() and isinstance(original, list):
                 original[:] = storage[:]
-        if failures:
-            raise failures[0]
-        _errors.check(code, values["detail"])
+        finish(code, values["detail"], failures)
         return getattr(result, "value", result)
 
-    call.__name__ = name
-    setattr(call, "__signature__", signature)
+    for attr, value in (("__name__", name), ("__signature__", signature)):
+        setattr(call, attr, value)
     return call
 
 
-FUNCTIONS = {
-    name + suffix: make(name + suffix, params)
-    for line in SIGNATURES.splitlines()
-    for name, params in [line.split(":")]
-    for suffix in ("", "_f32")
-}
+FUNCTIONS = {name + suffix: make(name + suffix) for name in NAMES for suffix in ("", "_f32")}
