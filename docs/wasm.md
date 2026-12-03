@@ -50,7 +50,7 @@ Do not call the solver again from inside a callback on the same instance.
 
 Status 0 means success. Core status codes use the C library's conversion without
 a C argument index: 1 invalid input, 2 step size too small, 3 too many steps,
-4 nonfinite value, 5 singular matrix, 255 unknown error. Status 100 (`bad_call`)
+4 nonfinite value, 5 singular matrix, 8 unknown error. Status 100 (`bad_call`)
 means an invalid function number, argument count, count value, method or size.
 
 The error record is the C library's `RmOdeErrorDetail`, shared by both precisions:
