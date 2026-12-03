@@ -127,6 +127,11 @@ The private, unpublished WebAssembly module calls the Rust core through a depend
 JavaScript wrapper for f64 and f32. See [docs/wasm.md](docs/wasm.md) for build commands,
 Node usage, callback rules and an example whose output the gate checks.
 
+## Python
+
+The package `python/ricemath_ode` calls the C library through the standard-library `ctypes`, with
+no dependency. It is not published (no wheel, no PyPI upload). See [docs/python.md](docs/python.md).
+
 ## Citations and licence
 
 The method citations in [spec/](spec/) record `read: none`, with `locator: missing` for the papers and books:
