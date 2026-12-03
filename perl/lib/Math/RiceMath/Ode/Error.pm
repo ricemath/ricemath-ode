@@ -38,3 +38,5 @@ sub throw {
 }
 
 1;
+
+=for comment Internal layer; see Math::RiceMath::Ode for the public API.
