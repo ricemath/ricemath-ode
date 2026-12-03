@@ -12,6 +12,7 @@ my @REAL
 my %METHOD  = ( bs23 => 0, dopri5 => 1, rkf45 => 2, cash_karp => 3, rk4 => 4 );
 my %WRITTEN = map { $_ => 1 } qw(y k y_new work y_out integral out err);
 my $PLATYPUS;
+
 sub library_path {
     my $env  = $ENV{RICEMATH_ODE_LIB};
     my $ext  = $^O eq 'darwin' ? 'dylib' : 'so';
@@ -49,6 +50,7 @@ sub platypus {
     $ffi->type( '(opaque,opaque)->int' => 'rm_observe' );
     return $PLATYPUS = $ffi;
 }
+
 sub guarded {
     my ( $st, $run ) = @_;
     return if $st->{failed};
@@ -57,6 +59,7 @@ sub guarded {
     @{$st}{qw(failed error)} = ( 1, $@ );
     return;
 }
+
 sub read_reals {
     my ( $st, $ptr, $n ) = @_;
     return [
@@ -118,6 +121,7 @@ sub accepted_arg {
     my $bytes = pack "${fmt}2 J5", @{$step}{qw(t0 t1)}, @pointers, scalar @{ $step->{y0} };
     return buffer_arg( $st, $name, $bytes );
 }
+
 # Table tokens select ABI types; a suffix after ':' derives a length from a Perl array.
 sub marshal {
     my ( $st, $token, $val ) = @_;
@@ -138,6 +142,7 @@ sub marshal {
         if $name eq 'method';
     return options_arg( $st, $key, $v )  if $name eq 'options';
     return accepted_arg( $st, $key, $v ) if $name eq 'step';
+
     if ( $name =~ /\A(?:f|g|observe)\z/msx ) {
         my $type = { f => 'rm_rhs', g => 'rm_event', observe => 'rm_observe' }->{$name};
         my $cb   = platypus()->closure( closure( $st, $name, $v ) );
@@ -174,6 +179,7 @@ sub invoke {
         = $ffi->function( $cname => [ ( map { $_->[0] } @pairs ), "record($DETAIL)*" ] => 'int' );
     my $code = $function->call( ( map { $_->[1] } @pairs ), $detail );
     $st->{keep} = [];    # Break the state/closure cycle after C releases its callbacks.
+
     for my $name ( grep { $WRITTEN{$_} && $name ne 'error_norm' } keys %{ $st->{bufs} } ) {
         @{ $val{$name} }
             = ( unpack $st->{real}{fmt} . q{*}, $st->{bufs}{$name} )[ 0 .. $#{ $val{$name} } ];
@@ -187,4 +193,5 @@ sub invoke {
     return result($st);
 }
 1;
+
 =for comment Internal layer; see Math::RiceMath::Ode for the public API.
