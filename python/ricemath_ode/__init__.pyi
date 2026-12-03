@@ -1,4 +1,4 @@
-from collections.abc import Callable, MutableSequence, Sequence
+from collections.abc import Callable, Sequence
 from ctypes import Structure
 from typing import TypeAlias
 
@@ -13,8 +13,8 @@ class NullPointerError(OdeError): ...
 class PanicError(OdeError): ...
 class UnknownError(OdeError): ...
 
-Floats: TypeAlias = MutableSequence[float]
-Pivots: TypeAlias = MutableSequence[int]
+Floats: TypeAlias = list[float]
+Pivots: TypeAlias = list[int]
 Rhs: TypeAlias = Callable[[float, Sequence[float], Floats], None]
 Jac: TypeAlias = Callable[[float, Sequence[float], Floats, Floats], None]
 

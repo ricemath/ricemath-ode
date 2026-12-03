@@ -129,6 +129,13 @@ def buffer(values: dict, key: str, kind: type, copies: list) -> None:
         copies.append((original, values[key]))
 
 
+def finish(code: int, detail: object, failures: list) -> None:
+    """Prefer a saved Python exception to the derivative error it caused."""
+    if failures:
+        raise failures[0]
+    _errors.check(code, detail)
+
+
 def make(name: str, params: str) -> object:
     """Bind a core signature to the ordered C prototype and caller-owned detail."""
     signature = inspect.Signature(
@@ -155,12 +162,10 @@ def make(name: str, params: str) -> object:
             elif isinstance(getattr(kind, "_type_", None), type):
                 buffer(values, key, kind, copies)
         code = native(*(values[key] for key, _ in fields))
-        for original, buffer in copies:
+        for original, storage in copies:
             if isinstance(original, list):
-                original[:] = buffer[:]
-        if failures:
-            raise failures[0]
-        _errors.check(code, values["detail"])
+                original[:] = storage[:]
+        finish(code, values["detail"], failures)
         return result.value if hasattr(result, "value") else result
 
     call.__name__, call.__doc__, call.__signature__ = name, f"Call the core {name}.", signature
