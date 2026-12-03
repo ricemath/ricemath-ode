@@ -82,6 +82,75 @@ for my $sfx ( q{}, '_f32' ) {
     }
 }
 
+# Given the native Rust run made by the gate, when replayed through Perl,
+# then scalar, state, local error and statistics bits match in both precisions.
+sub native_case {
+    my ( $number, $suffix, $a ) = @_;
+    my $run  = sub { my $name = shift; return invoke_perl( "$name$suffix", @_ ) };
+    my $take = sub { my ($n)  = @_;    return [ splice @{$a}, 0, $n ] };
+    if ( $number == 0 ) {
+        my ( $atol, $rtol, $n ) = splice @{$a}, 0, 3;
+        return [ $run->( 'error_norm', $take->($n), $take->($n), $take->($n), $atol, $rtol ) ];
+    }
+    if ( $number == 2 ) {
+        my ( $t, $t0, $t1, $n ) = splice @{$a}, 0, 4;
+        my %arc = ( t0 => $t0, t1 => $t1 );
+        $arc{$_} = $take->($n) for qw(y0 y1 f0 f1);
+        my $out = zeros($n);
+        $run->( 'hermite', \%arc, $t, $out );
+        return $out;
+    }
+    my $method  = $number == 1 ? undef : shift @{$a};
+    my $problem = shift @{$a};
+    return      if $problem != 0;
+    shift @{$a} if $number == 6;    # observer id: the native observer continues
+    my ( $t0, $t1 ) = splice @{$a}, 0, 2;
+    if ( $number == 3 ) {
+        my $n = shift @{$a};
+        my $y = $take->($n);
+        my ( $out, $err ) = ( zeros($n), zeros($n) );
+        $run->( 'step', $method, \&decay, $t0, $t1, $y, $a, $out, $err );
+        return [ @{$out}, @{$err} ];
+    }
+    my $q = $number == 1 ? shift @{$a} : undef;
+    my %options;
+    @options{qw(rtol atol first_step max_step max_steps)} = splice @{$a}, 0, 5;
+    my $n = shift @{$a};
+    my $y = $take->($n);
+    return [ $run->( 'initial_step', \&decay, $t0, $t1, $y, $a, $q, \%options, zeros( 2 * $n ) ) ]
+        if $number == 1;
+    my $work = zeros( $run->( 'work_len', ( 4, 7, 6, 6, 4 )[$method], $n ) );
+    my @args = ( $method, \&decay, $t0, $t1, $y, \%options, $work );
+    push @args, sub { return 0 }
+
+        if $number == 6;
+    my $stats = $run->( $number == 6 ? 'solve_with' : 'solve', @args );
+    return [ @{$y}, @{$stats}{qw(steps accepted rejected evaluations jacobians)} ];
+}
+if ( my $path = $ENV{RICEMATH_ODE_RESULTS} ) {
+    open my $native_fh, '<', $path or croak "Cannot read native results: $!";
+    my %seen;
+    while ( my $line = <$native_fh> ) {
+        chomp $line;
+        my ( $tag, $type, $number, $label, $args, $out, $status ) = split /\t/msx, $line;
+        next if $tag ne 'R' || $status || $number !~ /\A(?:0|1|2|3|5|6)\z/msx;
+        my $key = "$type:$number";
+        next if ( $seen{$key} // 0 ) >= 2;
+        my @a   = map { unpack 'd>', pack 'H*', $_ } split /,/msx, $args;
+        my $got = native_case( $number, $type eq 'f32' ? '_f32' : q{}, \@a );
+        next if !defined $got;
+        my @expected = map { unpack 'd>', pack 'H*', $_ } split /,/msx, $out;
+        my $fmt      = $type eq 'f32' ? 'f*' : 'd*';
+        is( pack( $fmt, @{$got} ), pack( $fmt, @expected ), "$type Rust bits $number $label" );
+        $seen{$key}++;
+    }
+    close $native_fh or croak "Cannot close native results: $!";
+    is( [ sort values %seen ],
+        [ (2) x 12 ],
+        'two native inputs per replayed function and precision'
+    );
+}
+
 # Given invalid input, when a function runs, then it throws the class of the C kind with its detail.
 my $base = 'Math::RiceMath::Ode::Error';
 my %bad  = (
