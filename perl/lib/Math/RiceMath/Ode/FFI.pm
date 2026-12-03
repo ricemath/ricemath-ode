@@ -27,7 +27,6 @@ my @REAL
 my %METHOD  = ( bs23 => 0, dopri5 => 1, rkf45 => 2, cash_karp => 3, rk4 => 4 );
 my %WRITTEN = map { $_ => 1 } qw(y k y_new work y_out integral out err);
 my $PLATYPUS;
-END { undef $PLATYPUS }
 
 sub library_path {
     my $env  = $ENV{RICEMATH_ODE_LIB};
