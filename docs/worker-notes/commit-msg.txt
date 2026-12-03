@@ -1,0 +1,8 @@
+ODE-PERL-2-FFI-ERRORS-CONTROL-HERMITE-STEP-SOLVE-DENSE: Perl FFI layer, error classes and 14 functions
+
+Adds Error.pm (base class and one subclass per C kind plus LibraryNotFound), FFI.pm (library
+lookup, records, closures with caught exceptions, one marshalling routine) and the table-driven
+public functions of Ode.pm with f32 twins and POD. Tests are in t/02-part2.t.
+Not run: perl, prove, cargo and perltidy were not available without an approval prompt.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
