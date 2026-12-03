@@ -7,3 +7,4 @@ Baseline tests fail as expected: public binding functions are absent. CodeGraph 
 Added missing C exports and header generation groups; implementing typed Python API and direct-core bit tests. First build exposed two length-wrapper type errors, now corrected.
 Focused baseline now passes (15 tests). Building a standalone Rust runner to record expected bits, then extending Python coverage to every function and callback failure.
 All 85 focused Python tests pass, including direct Rust bit parity for both precisions and callback exception identity. Configured ruff checks pass. Added C smoke coverage and API documentation; running the full gate next.
+Gate stopped at clippy because new C-export documentation needed backticks around function names; corrected. Trimming repeated bit strings and stub declarations while preserving coverage.
