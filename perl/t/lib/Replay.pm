@@ -192,3 +192,16 @@ sub replay {
 }
 
 1;
+
+__END__
+
+=head1 NAME
+
+Replay - helpers that replay the fixture results file through Math::RiceMath::Ode
+
+=head1 DESCRIPTION
+
+Reads the results file, converts values to and from their bits, and calls
+the public subs for each line. Used by F<10-replay.t> only.
+
+=cut
