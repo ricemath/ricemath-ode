@@ -246,20 +246,14 @@ adding a core function does not change their numbers.
 
 ## Tests and proof of equal bits
 
-The gate step "WebAssembly" builds the module, copies it to `target/wasm/ode.wasm` and runs two Node scripts
-(standard library only). It prints `SKIPPED:` when `node` or the target `wasm32-unknown-unknown` is missing.
+The gate step "WebAssembly" builds the module to `target/wasm/ode.wasm` and runs two Node scripts. It prints
+`SKIPPED:` when `node` or the target `wasm32-unknown-unknown` is missing.
 
-- `wasm/tests/check-types.mjs` compares the value exports of `ode.js`, `Object.keys` of the imported module and the
-  declarations of `ode.d.ts`, and `Functions` with `Object.keys(m.f64)`; `package.json` must be private with no
-  dependencies. It prints `types check:`.
-- `wasm/examples/fixture_results.rs` (native) writes one `R` line per call: type, function number, case, arguments,
-  results (16 hex digits of `to_bits`), status and error field, then `UNCOVERED` and `END <count>`. A callback is a
-  problem number: the example calls the core functions directly for these rows, and the numbered `call` for the rest.
-- `wasm/tests/replay.mjs` checks the import list, replays each `R` line with `load` and `call`, and compares status,
-  bits (NaN by bits) and error field. It exits 1 on a difference (at most 20 printed), on a wrong `END` count or on a
-  function number without a line. It prints `wasm replay: <n> fixture rows with equal bits`.
+- `wasm/tests/check-types.mjs` compares the exports of `ode.js` with `ode.d.ts` and `Functions` with `Object.keys(m.f64)`.
+- `wasm/examples/fixture_results.rs` (native) writes one `R` line per call (bits as 16 hex digits), then `UNCOVERED`
+  and `END <count>`. Rows with callbacks call the core functions directly; the others use the numbered `call`.
+- `wasm/tests/replay.mjs` replays each `R` line through `load` and `call` and compares status, bits and error field.
+  It exits 1 on a difference, a wrong `END` count or a function number without a line.
 
-Covered now: the rows of `tests/fixtures/cases.tsv` and `cases_f32.tsv` for `error_norm`, `hermite`, `initial_step`,
-`step`, `solve`, `solve_with` and `lu_solve` (two lines per row: `lu_factor`, then `lu_solve`). Rows that need a short
-work slice (`short_work`) have no numbered form and print no line. The other fixture files under `tests/data/` and the
-other functions are listed on the `UNCOVERED` line, and the replay names them.
+Covered now: `error_norm`, `hermite`, `initial_step`, `step`, `solve`, `solve_with` and `lu_solve` rows of
+`cases.tsv` and `cases_f32.tsv`. Other fixture files and functions are on the `UNCOVERED` line.
