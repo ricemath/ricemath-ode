@@ -100,8 +100,9 @@ sub buffer_arg {
 
 sub options_arg {
     my ( $st, $name, $given ) = @_;
-    my %o = ( rtol => 1e-3, atol => 1e-6, first_step => 0, max_step => 9**9**9,
-        max_steps => 100_000, %{ $given // {} } );
+    my %o;
+    @o{qw(rtol atol first_step max_step max_steps)} = ( 1e-3, 1e-6, 0, 9**9**9, 100_000 );
+    @o{ keys %{ $given // {} } } = values %{ $given // {} };
     my $layout = $st->{real}{fmt} . '4 L' . ( $st->{f32} ? q{} : ' x4' );
     return buffer_arg( $st, $name, pack $layout, @o{qw(rtol atol first_step max_step max_steps)} );
 }
@@ -136,6 +137,7 @@ sub marshal {
         if $name eq 'method';
     return options_arg( $st, $key, $v )  if $name eq 'options';
     return accepted_arg( $st, $key, $v ) if $name eq 'step';
+
     if ( $name =~ /\A(?:f|g|observe)\z/msx ) {
         my $type = { f => 'rm_rhs', g => 'rm_event', observe => 'rm_observe' }->{$name};
         my $cb   = platypus()->closure( closure( $st, $name, $v ) );
@@ -171,6 +173,7 @@ sub invoke {
         ->function( $cname => [ ( map { $_->[0] } @pairs ), "record($DETAIL)*" ] => 'int' );
     my $code = $function->call( ( map { $_->[1] } @pairs ), $detail );
     $st->{keep} = [];    # Break the state/closure cycle after C releases its callbacks.
+
     for my $name ( grep { $WRITTEN{$_} && $name ne 'error_norm' } keys %{ $st->{bufs} } ) {
         @{ $val{$name} }
             = ( unpack $st->{real}{fmt} . q{*}, $st->{bufs}{$name} )[ 0 .. $#{ $val{$name} } ];
