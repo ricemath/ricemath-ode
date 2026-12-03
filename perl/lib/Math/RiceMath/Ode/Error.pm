@@ -1,8 +1,12 @@
 package Math::RiceMath::Ode::Error;
 use strict;
 use warnings;
-use overload q{""} => \&message, fallback => 1;
-our $VERSION = '0.1.0';
+use overload q{""} => sub {
+    my ($self) = @_;
+    return $self->{message} // join ': ',
+        grep { defined && length } @{$self}{qw(kind_name field reason)};
+    },
+    fallback => 1;
 my @KINDS = qw(invalid_input step_size_too_small too_many_steps non_finite_value
     singular_matrix null_pointer panic unknown_error);
 my @NUMBERS       = qw(expected found index expected_value found_value);
@@ -33,11 +37,6 @@ sub throw {
     die bless $self, $class;
 }
 
-sub message {
-    my ($self) = @_;
-    return $self->{message} // join ': ',
-        grep { defined && length } @{$self}{qw(kind_name field reason)};
-}
 1;
 __END__
 
