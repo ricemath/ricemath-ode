@@ -535,7 +535,8 @@ mod tests {
     fn st(s: &Stats) -> Vec<f64> { let mut v = Vec::new(); emit_stats(&mut v, s); v }
     fn check<T: Float>(function: u32, args: &[f64], want: &[f64]) {
         let mut out = Vec::new();
-        assert!(call::<T>(function, args, &mut out).is_ok(), "function {function} failed");
+        let done = call::<T>(function, args, &mut out);
+        assert!(done.is_ok(), "function {function} failed: {done:?}");
         assert!(same(&out, want), "function {function}: {out:?} != {want:?}");
     }
     fn cat(parts: &[&[f64]]) -> Vec<f64> { parts.concat() }
@@ -608,8 +609,8 @@ mod tests {
         let rc = la::lu_rcond1(&lu, 2, &piv, t(9.0), &mut [T::ZERO; 4]).map_or(0.0, |d| d.to_f64());
         check::<T>(23, &c(&[&[2.0, 9.0], &lua, &pf]), &[rc]);
         check::<T>(16, &[3.0, 1.0, 1.0], &[float_of(la::band_len(3, 1, 1))]);
-        let mut ab = v(&[0.0, 2.0, 1.0, 1.0, 3.0, 1.0, 1.0, 4.0, 0.0]);
-        ab.resize(la::band_len(3, 1, 1), T::ZERO);
+        let mut ab = v(&[5.0, 7.0, 9.0, 11.0, 13.0, 17.0, 19.0, 23.0, 29.0, 31.0, 37.0, 41.0]);
+        assert_eq!(ab.len(), la::band_len(3, 1, 1));
         let abf = w(&ab);
         let mut piv3 = [0_usize; 3];
         let _ = la::band_lu_factor(&mut ab, 3, 1, 1, &mut piv3);
