@@ -4,3 +4,4 @@ Reproduce the loader/type failure, make targeted fixes, and run focused Perl che
 Preserve the existing API, acceptance criteria, fixtures, and authorized branch.
 Reproduced missing FFI::Platypus::Record during dependency-free syntax checks; dependencies are installed in the local Perl library. Added a regression before deferring runtime imports.
 The new dependency-free syntax regression failed on the retained code as expected. Deferred FFI and record initialization; focused numeric tests exposed a qualified-call parsing issue, now corrected. Full gate is running.
+Focused Perl suite passes 106 checks, including the new dependency-free syntax regression; Perl lint passes. Full gate is compiling workspace tests; investigating an existing callback cleanup warning.
