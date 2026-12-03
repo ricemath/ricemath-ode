@@ -1,0 +1,207 @@
+package Replay;
+use strict;
+use warnings;
+use Carp                qw(croak);
+use Math::RiceMath::Ode ();
+
+# Function numbers follow the order of the C library; each name has a public sub and a _f32 twin.
+my @NAMES = qw(error_norm initial_step hermite step work_len solve solve_with solve_dense
+    solve_integral solve_event solve_event_dir solve_fixed richardson_work_len
+    solve_fixed_richardson lu_factor lu_solve band_len band_lu_factor band_lu_solve lu_det
+    lu_solve_transpose band_lu_det matrix_norm1 lu_rcond1 rosenbrock23_work_len fd_jacobian
+    rosenbrock23_step rosenbrock23 rosenbrock23_fd_work_len rosenbrock23_fd);
+my @STATS = qw(steps accepted rejected evaluations jacobians);
+
+sub names { return @NAMES }
+
+sub results_path {
+    my ($env) = @_;
+    my $path = $env->{RICEMATH_ODE_RESULTS};
+    croak 'RICEMATH_ODE_RESULTS is not set: run the prove step of tools/gate.sh'
+        if !defined $path || $path eq q{};
+    return $path;
+}
+
+# Bit helpers: a value is 16 hex digits of its double bits.
+sub to_hex { return sprintf '%016x', unpack 'Q<', pack 'd<', $_[0] }
+sub from_hex { return unpack 'd<', pack 'Q<', hex $_[0] }
+sub single   { return unpack 'f<', pack 'f<', $_[0] }
+sub hex_list { return @_ ? join q{,}, map { to_hex($_) } @_ : q{-} }
+sub values_of { return $_[0] eq q{-} ? () : map { from_hex($_) } split /,/msx, $_[0] }
+
+sub read_results {
+    my ($path) = @_;
+    open my $fh, '<', $path or croak "Cannot read $path: $!";
+    my @lines = <$fh>;
+    close $fh or croak "Cannot close $path: $!";
+    chomp @lines;
+    my %file = ( rows => [], end => undef, open => [] );
+    for my $line (@lines) {
+        my @f = split /\t/msx, $line, -1;
+        if    ( $f[0] eq 'R' )         { push @{ $file{rows} }, \@f }
+        elsif ( $line =~ /^END\s(\d+)/msx ) { $file{end} = $1 }
+        elsif ( $line =~ /^UNCOVERED\s?(.*)/msx ) { $file{open} = [ grep { length } split /,/msx, $1 ] }
+    }
+    return \%file;
+}
+
+# The test problems of the fixtures, one rounding per operation ($r rounds to the type).
+sub problem {
+    my ( $p, $r ) = @_;
+    return sub {
+        my ( $t, $y ) = @_;
+        my ( $a, $b, $u, $v ) = @{$y};
+        return [ -$a ]                       if $p == 0;
+        return [ $b, -$a ]                   if $p == 1;
+        return [ $r->( $a * $r->( 1 - $a ) ) ] if $p == 2;
+        return [ $r->( -$r->( 2 * $t ) * $a ) ] if $p == 3;
+        if ( $p == 4 ) {
+            my $r2 = $r->( $r->( $a * $a ) + $r->( $b * $b ) );
+            my $r3 = $r->( $r2 * $r->( sqrt $r2 ) );
+            return [ $u, $v, $r->( -$a / $r3 ), $r->( -$b / $r3 ) ];
+        }
+        return [ $r->( $r->( -501 * $a ) + $r->( 500 * $b ) ), $r->( $r->( 500 * $a ) + $r->( -501 * $b ) ) ]
+            if $p == 5;
+        return [ $r->( $r->( -10_000 * $r->( $a - $r->( sin $t ) ) ) + $r->( cos $t ) ) ];
+    };
+}
+
+sub zeros { return [ (0) x $_[0] ] }
+
+sub options_of {
+    my %o;
+    @o{qw(rtol atol first_step max_step max_steps)} = @_;
+    return \%o;
+}
+
+# Cuts a flat list into $count arrays of $n values.
+sub chunks {
+    my ( $n, $count, @v ) = @_;
+    return map { [ splice @v, 0, $n ] } 1 .. $count;
+}
+
+sub solved {
+    my ( $y, $stats ) = @_;
+    return ( @{$y}, @{$stats}{@STATS} );
+}
+
+# Each entry: the positions of integer arguments, then a sub of (public sub, rounding, public name suffix, arguments).
+my %TABLE = (
+    error_norm => [
+        [2],
+        sub {
+            my ( $c, $r, $s, $atol, $rtol, $n, @v ) = @_;
+            return $c->( chunks( $n, 3, @v ), $atol, $rtol );
+        }
+    ],
+    initial_step => [
+        [ 0, 3, 9 ],
+        sub {
+            my ( $c, $r, $s, $p, $t0, $t1, $q, @rest ) = @_;
+            my @o = splice @rest, 0, 5;
+            my $n = shift @rest;
+            my ( $y, $f0 ) = chunks( $n, 2, @rest );
+            return $c->( problem( $p, $r ), $t0, $t1, $y, $f0, $q, options_of(@o), zeros( 2 * $n ) );
+        }
+    ],
+    hermite => [
+        [3],
+        sub {
+            my ( $c, $r, $s, $t, $t0, $t1, $n, @v ) = @_;
+            my %step = ( t0 => $t0, t1 => $t1, n => $n );
+            @step{qw(y0 y1 f0 f1)} = chunks( $n, 4, @v );
+            my $out = zeros($n);
+            $c->( \%step, $t, $out );
+            return @{$out};
+        }
+    ],
+    step => [
+        [ 0, 1, 4 ],
+        sub {
+            my ( $c, $r, $s, $m, $p, $t, $h, $n, @v ) = @_;
+            my ( $y, @k ) = ( [ splice @v, 0, $n ], @v );
+            my ( $y_new, $err ) = ( zeros($n), zeros($n) );
+            $c->( $m, problem( $p, $r ), $t, $h, $y, \@k, $y_new, $err );
+            return ( @{$y_new}, @{$err} );
+        }
+    ],
+    solve => [
+        [ 0, 1, 8, 9 ],
+        sub {
+            my ( $c, $r, $s, $m, $p, $t0, $t1, @rest ) = @_;
+            my @o = splice @rest, 0, 5;
+            my $n = shift @rest;
+            my $work = zeros( Math::RiceMath::Ode->can("work_len$s")->( 8, $n ) );
+            my $stats = $c->( $m, problem( $p, $r ), $t0, $t1, \@rest, options_of(@o), $work );
+            return solved( \@rest, $stats );
+        }
+    ],
+    solve_with => [
+        [ 0, 1, 2, 9, 10 ],
+        sub {
+            my ( $c, $r, $s, $m, $p, $watch, $t0, $t1, @rest ) = @_;
+            my @o = splice @rest, 0, 5;
+            my $n = shift @rest;
+            my $work = zeros( Math::RiceMath::Ode->can("work_len$s")->( 8, $n ) );
+            my $stats = $c->(
+                $m, problem( $p, $r ), $t0, $t1, \@rest, options_of(@o), $work,
+                sub { return 0 }
+            );
+            return solved( \@rest, $stats );
+        }
+    ],
+    lu_factor => [
+        [0],
+        sub {
+            my ( $c, $r, $s, $n, @a ) = @_;
+            my $pivots = zeros($n);
+            $c->( \@a, $n, $pivots );
+            return ( @a, @{$pivots} );
+        }
+    ],
+    lu_solve => [
+        [0],
+        sub {
+            my ( $c, $r, $s, $n, @v ) = @_;
+            my ( $m, $p, $b ) = ( [ splice @v, 0, $n * $n ], [ splice @v, 0, $n ], \@v );
+            $c->( $m, $n, $p, $b );
+            return @{$b};
+        }
+    ],
+);
+
+sub covered { return grep { exists $TABLE{ $NAMES[$_] } } 0 .. $#NAMES }
+
+# Runs one R line through the public subs: returns (status, field, hex list of results).
+sub replay {
+    my ($row) = @_;
+    my ( undef, $type, $number, $label, $arg_text ) = @{$row};
+    my $name  = $NAMES[$number] // croak "$label: unknown function number $number";
+    my $entry = $TABLE{$name}   // croak "$label: no adapter for $name";
+    my $suffix = $type eq 'f32' ? '_f32' : q{};
+    my $round  = $type eq 'f32' ? \&single : sub { return $_[0] };
+    my @args = values_of($arg_text);
+    $args[$_] = int $args[$_] for @{ $entry->[0] };
+    my $public = Math::RiceMath::Ode->can( $name . $suffix ) // croak "no public sub $name$suffix";
+    my @got = eval { $entry->[1]->( $public, $round, $suffix, @args ) };
+    return ( 0, q{-}, hex_list(@got) ) if !$@;
+    my $error = $@;
+    croak $error if !ref $error || !$error->isa('Math::RiceMath::Ode::Error');
+    my $field = $error->field;
+    return ( $error->status, ( defined $field && length $field ? $field : q{-} ), q{-} );
+}
+
+1;
+
+__END__
+
+=head1 NAME
+
+Replay - helpers that replay the fixture results file through Math::RiceMath::Ode
+
+=head1 DESCRIPTION
+
+Reads the results file, converts values to and from their bits, and calls
+the public subs for each line. Used by F<10-replay.t> only.
+
+=cut
