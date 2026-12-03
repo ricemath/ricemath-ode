@@ -15,6 +15,7 @@ def test_loader_and_prototypes() -> None:
     """Given the release library, when loaded, then version and ordered ABI match."""
     root = Path(__file__).resolve().parents[2]
     version = re.search(r'^version = "([^"]+)"', (root / "Cargo.toml").read_text(), re.MULTILINE)
+    assert version is not None
     assert _native.LIB.rm_ode_version().decode() == version[1]
     header = (root / "capi/include/ricemath_ode.h").read_text()
     assert [p[0] for p in _native.PROTOTYPES] == re.findall(r"\b(rm_ode_\w+)\(", header)
@@ -40,17 +41,19 @@ def test_input_details(suffix: str) -> None:
     detail = _native.TYPES["rm_ode_error_detail"]()
     options = _native.TYPES["rm_ode_options" + suffix]()
     getattr(_native.LIB, "rm_ode_default_options" + suffix)(options, detail)
-    options.rtol = -1
+    name = "rtol"
+    setattr(options, name, -1)
     code = getattr(_native.LIB, "rm_ode_validate_options" + suffix)(options, detail)
-    with pytest.raises(_errors.InvalidInputError) as caught:
+    with pytest.raises(_errors.ERRORS[0]) as caught:
         _errors.check(code, detail)
     error = caught.value
     assert isinstance(error, ValueError)
+    assert isinstance(error, _errors.OdeError)
     assert (error.status, error.kind, error.kind_name, error.name, error.position) == (
         257,
         1,
         "invalid_input",
-        "rtol",
+        name,
         0,
     )
     assert error.reason == "must be finite and at least 0"
