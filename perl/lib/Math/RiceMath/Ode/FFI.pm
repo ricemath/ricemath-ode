@@ -5,15 +5,12 @@ use strict;
 use warnings;
 use FFI::Platypus::Record;
 record_layout_1(
-    sint32        => 'code',
-    uint32        => 'set',
-    uint64        => 'expected',
-    uint64        => 'found',
-    uint64        => 'index',
-    double        => 'expected_value',
-    double        => 'found_value',
+    sint32 => 'code',
+    uint32 => 'set',
+    ( map { ( uint64 => $_ ) } qw(expected found index) ),
+    ( map { ( double => $_ ) } qw(expected_value found_value) ),
     'string(32)'  => 'field',
-    'string(128)' => 'reason',
+    'string(128)' => 'reason'
 );
 
 package Math::RiceMath::Ode::FFI;
@@ -124,12 +121,8 @@ sub accepted_arg {
     my @bufs = map { pack( "$fmt*", @{ $step->{$_} } ) . "\0" x 8 } qw(y0 y1 f0 f1);
     push @{ $st->{keep} }, @bufs;
     my @pointers = map { ( scalar_to_buffer $_ )[0] } @bufs;
-    return buffer_arg(
-        $st, $name,
-        pack "${fmt}2 J5",
-        @{$step}{qw(t0 t1)},
-        @pointers, scalar @{ $step->{y0} }
-    );
+    my $bytes    = pack "${fmt}2 J5", @{$step}{qw(t0 t1)}, @pointers, scalar @{ $step->{y0} };
+    return buffer_arg( $st, $name, $bytes );
 }
 
 sub callback_arg {
