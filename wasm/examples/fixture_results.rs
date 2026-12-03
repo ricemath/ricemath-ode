@@ -1,17 +1,12 @@
 //! Prints the native results of the fixture rows, for the replay under Node (`wasm/tests/replay.mjs`).
-//!
-//! One `R` line per call: `R`, type (`f64` or `f32`), function number, case (`file:line`), the arguments,
-//! the results (each value as 16 hex digits of `to_bits`, `-` for none), the status and the field of the error detail
-//! (`-` for none). A callback is a problem number in the argument list. The line `UNCOVERED` lists the function
-//! numbers that have no line yet, and the last line is `END <count>`.
+//! One `R` line per call: type, function number, case, arguments, results (16 hex digits of `to_bits`, `-` for none),
+//! status and error field (`-` for none). A callback is a problem number. Then `UNCOVERED` and `END <count>`.
 use std::io::Write;
 use std::process::ExitCode;
-
 use ricemath_ode::{Accepted, BS23, CASH_KARP, DOPRI5, Error, Float, Options, RK4, RKF45, Stats};
 use ricemath_ode::{control, solve, step};
 use ricemath_ode_capi::{Fault as CoreFault, fault_of};
 use ricemath_ode_wasm::{FUNCTION_NAMES, Fault, call};
-
 const PROBLEMS: [&str; 7] = ["decay", "oscillator", "logistic", "gaussian", "kepler", "stiff_linear", "prothero_robinson"];
 const METHODS: [&str; 5] = ["bs23", "dopri5", "rkf45", "cash_karp", "rk4"];
 /// A call: function number, arguments, result.
@@ -21,7 +16,6 @@ struct Got {
     code: i32,
     field: String,
 }
-
 fn num(s: &str) -> f64 {
     s.parse().unwrap_or(f64::NAN)
 }
@@ -60,7 +54,6 @@ fn via_call<T: Float>(function: u32, args: &[f64]) -> Result<Got, String> {
         Err(Fault::BadCall(why)) => Err(format!("function {function}: bad call: {why}")),
     }
 }
-
 /// The test problems of the fixtures, in the operation order of `tools/oracle/formulas.py`.
 fn rhs<T: Float>(p: usize, t: T, y: &[T], dy: &mut [T]) {
     let c = T::from_f64;
@@ -101,7 +94,6 @@ macro_rules! with_tableau {
         }
     };
 }
-
 /// The columns of a `cases` row.
 struct Ctx<'a, T> {
     name: &'a str,
@@ -118,10 +110,8 @@ impl<'a, T: Float> Ctx<'a, T> {
         let mut o = Options::<T>::default();
         o.rtol = T::from_f64(num(col(f, 6)));
         o.atol = T::from_f64(num(col(f, 7)));
-        if col(f, 0) == "solve" {
-            if let Ok(k) = col(f, 8).parse::<u32>() {
-                o.max_steps = k;
-            }
+        if let (true, Ok(k)) = (col(f, 0) == "solve", col(f, 8).parse::<u32>()) {
+            o.max_steps = k;
         }
         Ctx {
             name: col(f, 0),
@@ -139,29 +129,30 @@ impl<'a, T: Float> Ctx<'a, T> {
         let o = &self.o;
         vec![o.rtol.to_f64(), o.atol.to_f64(), o.first_step.to_f64(), o.max_step.to_f64(), f64::from(o.max_steps)]
     }
+    /// The comma list of the row, rounded to the type.
+    fn list(&self) -> Vec<T> {
+        self.extra.split(',').map(|x| T::from_f64(num(x))).collect()
+    }
 }
 fn stats(s: &Stats) -> Vec<f64> {
     [s.steps, s.accepted, s.rejected, s.evaluations, s.jacobians].map(f64::from).to_vec()
 }
-
-fn listed<T: Float>(c: &Ctx<'_, T>) -> Vec<T> {
-    c.extra.split(',').map(|x| T::from_f64(num(x))).collect()
+fn one<T: Float>(function: u32, args: Vec<f64>) -> Result<Vec<Line>, String> {
+    Ok(vec![(function, args.clone(), via_call::<T>(function, &args)?)])
 }
 fn norm_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
-    let v = listed(c);
+    let v = c.list();
     if v.len() != 6 {
         return Ok(Vec::new());
     }
-    let args = [vec![c.o.atol.to_f64(), c.o.rtol.to_f64(), 2.0], wide(&v)].concat();
-    Ok(vec![(0, args.clone(), via_call::<T>(0, &args)?)])
+    one::<T>(0, [vec![c.o.atol.to_f64(), c.o.rtol.to_f64(), 2.0], wide(&v)].concat())
 }
 fn hermite_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
-    let v = listed(c);
+    let v = c.list();
     let Some((t, rest)) = v.split_last().filter(|_| v.len() == 5) else {
         return Ok(Vec::new());
     };
-    let args = [vec![t.to_f64(), c.t0.to_f64(), c.t1.to_f64(), 1.0], wide(rest)].concat();
-    Ok(vec![(2, args.clone(), via_call::<T>(2, &args)?)])
+    one::<T>(2, [vec![t.to_f64(), c.t0.to_f64(), c.t1.to_f64(), 1.0], wide(rest)].concat())
 }
 fn initial_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
     let (Some(p), Ok(q)) = (c.p, c.variant.parse::<u32>()) else {
@@ -200,10 +191,10 @@ fn solve_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
         return Ok(Vec::new());
     };
     let with = c.name == "solve_with";
-    let mut y = if c.variant == "empty_y" { Vec::new() } else { start::<T>(p) };
     if c.variant == "short_work" {
         return Ok(Vec::new());
     }
+    let mut y = if c.variant == "empty_y" { Vec::new() } else { start::<T>(p) };
     let y0 = wide(&y);
     let done = with_tableau!(m, |tb| {
         let mut work = vec![T::ZERO; solve::work_len(tb.stages(), y.len())];
@@ -215,10 +206,8 @@ fn solve_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
         }
     });
     let head = if with { vec![f64::from(m), fl(p), 0.0] } else { vec![f64::from(m), fl(p)] };
-    let times = vec![c.t0.to_f64(), c.t1.to_f64()];
-    let args = [head, times, c.ov(), vec![fl(y0.len())], y0].concat();
-    let function = if with { 6 } else { 5 };
-    Ok(vec![(function, args, core(done.map(|s| [wide(&y), stats(&s)].concat())))])
+    let args = [head, vec![c.t0.to_f64(), c.t1.to_f64()], c.ov(), vec![fl(y0.len())], y0].concat();
+    Ok(vec![(if with { 6 } else { 5 }, args, core(done.map(|s| [wide(&y), stats(&s)].concat())))])
 }
 fn lu_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
     let parts = c.extra.split(';').collect::<Vec<_>>();
@@ -250,17 +239,16 @@ fn rows<T: Float>(f: &[&str]) -> Result<Vec<Line>, String> {
 /// The error column of a row against the status of its last call.
 fn check(f: &[&str], last: &Got) -> Result<(), String> {
     let (kind, name) = col(f, 10).split_once(':').unwrap_or((col(f, 10), ""));
-    let code = ["-", "InvalidInput", "StepSizeTooSmall", "TooManySteps", "NonFiniteValue", "SingularMatrix"]
-        .iter()
-        .position(|k| *k == kind);
-    let good = code.and_then(|c| i32::try_from(c).ok()) == Some(last.code) && (name.is_empty() || name == last.field);
-    if good { Ok(()) } else { Err(format!("error column {:?}: status {} field {:?}", col(f, 10), last.code, last.field)) }
+    let kinds = ["-", "InvalidInput", "StepSizeTooSmall", "TooManySteps", "NonFiniteValue", "SingularMatrix"];
+    let code = kinds.iter().position(|k| *k == kind).and_then(|c| i32::try_from(c).ok());
+    if code == Some(last.code) && (name.is_empty() || name == last.field) {
+        return Ok(());
+    }
+    Err(format!("error column {:?}: status {} field {:?}", col(f, 10), last.code, last.field))
 }
-
 fn file<T: Float>(text: &str, name: &str, w: &mut impl Write, seen: &mut [bool], count: &mut usize) -> Result<(), String> {
     let ty = if T::MANTISSA_DIGITS == 53 { "f64" } else { "f32" };
-    let data = text.lines().enumerate().filter(|(_, l)| !l.starts_with('#')).skip(1);
-    for (number, line) in data {
+    for (number, line) in text.lines().enumerate().filter(|(_, l)| !l.starts_with('#')).skip(1) {
         let f = line.split('\t').collect::<Vec<_>>();
         let lines = rows::<T>(&f)?;
         if let Some((_, _, last)) = lines.last() {
@@ -283,17 +271,14 @@ fn run(w: &mut impl Write) -> Result<(), String> {
     file::<f64>(include_str!("../../tests/fixtures/cases.tsv"), "cases.tsv", w, &mut seen, &mut count)?;
     file::<f32>(include_str!("../../tests/fixtures/cases_f32.tsv"), "cases_f32.tsv", w, &mut seen, &mut count)?;
     let open = seen.iter().enumerate().filter(|(_, s)| !**s).map(|(i, _)| i.to_string()).collect::<Vec<_>>();
-    writeln!(w, "UNCOVERED {}", open.join(",")).map_err(|e| e.to_string())?;
-    writeln!(w, "END {count}").map_err(|e| e.to_string())?;
+    writeln!(w, "UNCOVERED {}\nEND {count}", open.join(",")).map_err(|e| e.to_string())?;
     w.flush().map_err(|e| e.to_string())
 }
 fn main() -> ExitCode {
     let mut out = std::io::BufWriter::new(std::io::stdout().lock());
-    match run(&mut out) {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(e) => {
-            drop(writeln!(std::io::stderr(), "fixture_results: {e}"));
-            ExitCode::FAILURE
-        }
+    if let Err(e) = run(&mut out) {
+        drop(writeln!(std::io::stderr(), "fixture_results: {e}"));
+        return ExitCode::FAILURE;
     }
+    ExitCode::SUCCESS
 }
