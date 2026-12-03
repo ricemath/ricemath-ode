@@ -57,7 +57,7 @@ if (@archives) {
     if ($tar) {
         my ($prefix) = $archives[0] =~ /\A(.*)[.]tar[.]gz\z/msx;
         for my $file ( 'examples/example.pl', 't/20-docs.t', 't/21-dist.t' ) {
-            ok( $tar->contains_file("$prefix/$file"), "$file is packaged" );
+            ok( scalar $tar->contains_file("$prefix/$file"), "$file is packaged" );
         }
     }
 }
