@@ -9,3 +9,9 @@ Both missing-prerequisite gate branches pass: no Node and no wasm target print S
 Focused checks pass: example emits 1397 R records and 10 N storage-error checks; clippy passes. Confirmed six fixture tableaux have no ABI method code, requiring owner choice for full coverage.
 Workspace and no_std tests passed; gate has reached C library checks. Preparing negative checks and an owner question on unrepresentable tableau fixtures.
 Gate reached Go lint; preparing isolated script copies for missing Functions member and swapped WebAssembly call arguments. No production ABI edit.
+wasm/tests/check-types.mjs: exit 0 in 0.092s; positive check passes.
+wasm/tests/replay.mjs: exit 0 in 0.483s; positive check passes.
+target/wasm-negative/tests/check-types.mjs: exit 1 in 0.054s; negative check rejected mutation.
+target/wasm-negative/tests/replay.mjs: exit 1 in 0.500s; negative check rejected mutation.
+Both negative checks reject mutations (2 declaration failures; 42 wasm argument-swap differences). First full gate blocked on read-only staticcheck cache; retry uses target/cache.
+Recorded NEEDS_OWNER.json: full fixture coverage needs either protected ABI method extensions or an explicit native-only exception for unrepresentable fixtures. No ABI change made.
