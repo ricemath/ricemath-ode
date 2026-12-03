@@ -43,12 +43,9 @@ for my $sfx ( q{}, '_f32' ) {
         $c->( 'solve_with', $method, \&decay, 0, $y, [1], $o, $work, sub { $count++; return 0 } );
         is( $count, $stats->{accepted}, "solve_with$sfx $method observer calls" );
     }
-    for my $times ( [ 0.5, 1 ], [0.25] ) {
-        my $y_out = zeros( scalar @{$times} );
-        $c->( 'solve_dense', 'dopri5', \&decay, 0, [1], $times, $y_out, $o, zeros(9) );
-        near( $y_out->[$_], exp( -$times->[$_] ), $tol, "solve_dense$sfx" ) for 0 .. $#{$times};
-    }
     for my $t1 ( 1, 2 ) {
+        $c->( 'solve_dense', 'dopri5', \&decay, 0, [1], [ $t1 / 2, $t1 ], my $y_out = [ 0, 0 ], $o, zeros(9) );
+        near( $y_out->[$_], exp( -$t1 / ( 2 - $_ ) ), $tol, "solve_dense$sfx" ) for 0, 1;
         $c->( 'solve_integral', 'dopri5', \&decay, 0, $t1, [1], my $area = [0], $o, zeros(9) );
         near( $area->[0], 1 - exp( -$t1 ), 100 * $tol, "solve_integral$sfx t1 $t1" );
         my ( $y, $r, $err ) = ( [1], [1], [0] );
@@ -59,8 +56,7 @@ for my $sfx ( q{}, '_f32' ) {
     for my $level ( 0.5, 0.25 ) {
         my $g    = sub { return $_[1][0] - $level };
         my $got  = $c->( 'solve_event', 'dopri5', \&decay, $g, 0, 2, [1], $o, zeros(10) );
-        my @dir  = map { +{ %{$o}, direction => $_ } } -1, 1;
-        my @find = map { $c->( 'solve_event_dir', 'dopri5', \&decay, $g, 0, 2, [1], $_, zeros(10) )->{found} } @dir;
+        my @find = map { $c->( 'solve_event_dir', 'dopri5', \&decay, $g, 0, 2, [1], { %{$o}, direction => $_ }, zeros(10) )->{found} } -1, 1;
         near( $got->{t}, -log $level, 100 * $tol, "solve_event$sfx level $level" );
         is( [ $got->{found}, @find ], [ 1, 1, 0 ], "event directions$sfx level $level" );
     }

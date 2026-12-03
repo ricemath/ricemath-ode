@@ -36,8 +36,8 @@ sub library_path {
     my $file = File::Spec->catfile( $root, 'target', 'release', "libricemath_ode_capi.$ext" );
     return $env  if defined $env && -f $env;
     return $file if -f $file;
-    my $text = 'library not found: RICEMATH_ODE_LIB=' . ( $env // 'unset' ) . " and $file";
-    return Math::RiceMath::Ode::Error::LibraryNotFound->throw( message => $text );
+    return Math::RiceMath::Ode::Error::LibraryNotFound->throw(
+        message => 'library not found: RICEMATH_ODE_LIB=' . ( $env // 'unset' ) . " and $file" );
 }
 
 sub platypus {
@@ -181,16 +181,11 @@ sub invoke {
     croak "$spec->{name}: expected " . scalar @{ $spec->{perl} } . ' arguments' if @args != @{ $spec->{perl} };
     @val{ @{ $spec->{perl} } } = @args;
     my $st = { f32 => $f32, real => $REAL[ $f32 ? 1 : 0 ], bufs => {}, keep => [] };
-    my ( @types, @values );
-    for my $token ( @{ $spec->{c} } ) {
-        my ( $type, $value ) = marshal( $st, $token, \%val );
-        push @types,  $type;
-        push @values, $value;
-    }
+    my @pairs  = map { [ marshal( $st, $_, \%val ) ] } @{ $spec->{c} };
     my $detail = $DETAIL->new;
-    my $cname = $spec->{cname} . ( $f32 && !$spec->{shared} ? '_f32' : q{} );
-    $FUNCTION{$cname} //= platypus()->function( $cname => [ @types, "record($DETAIL)" ] => 'int' );
-    my $code = $FUNCTION{$cname}->call( @values, $detail );
+    my $cname  = $spec->{cname} . ( $f32 && !$spec->{shared} ? '_f32' : q{} );
+    $FUNCTION{$cname} //= platypus()->function( $cname => [ ( map { $_->[0] } @pairs ), "record($DETAIL)" ] => 'int' );
+    my $code = $FUNCTION{$cname}->call( ( map { $_->[1] } @pairs ), $detail );
     for my $name ( grep { $WRITTEN{$_} && $spec->{name} ne 'error_norm' } keys %{ $st->{bufs} } ) {
         @{ $val{$name} } = ( unpack $st->{real}{fmt} . q{*}, $st->{bufs}{$name} )[ 0 .. $#{ $val{$name} } ];
     }
