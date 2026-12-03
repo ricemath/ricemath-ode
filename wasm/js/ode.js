@@ -93,6 +93,9 @@ export async function load(source) {
   /** @type {Callback[]} */
   let callbacks = [];
   let busy = false;
+  let callbackFailed = false;
+  /** @type {unknown} */
+  let callbackError;
   /** @param {string} name @param {number[]} args */
   const invoke = (name, ...args) => /** @type {(...args: number[]) => number} */ (exports[`rm_ode_wasm_${name}`])(...args);
   const memory = () => /** @type {WebAssembly.Memory} */ (exports.memory).buffer;
@@ -106,10 +109,16 @@ export async function load(source) {
     /** @param {number} slot @param {number} x */
     rm_ode_host_call(slot, x) {
       const callback = callbacks[slot];
-      if (!callback) throw bad('unknown callback slot');
       const ptr = invoke('io_ptr');
       const len = invoke('io_len');
-      return callback(x, new Float64Array(memory(), ptr, len)) ?? 0;
+      const io = new Float64Array(memory(), ptr, len);
+      try {
+        if (!callback) throw bad('unknown callback slot');
+        if (!callbackFailed) return callback(x, io) ?? 0;
+      } catch (error) { callbackFailed = true; callbackError = error; }
+      // Defer exceptions until Rust releases its borrowed buffers.
+      io.fill(NaN);
+      return NaN;
     },
   } });
   exports = instance.exports;
@@ -146,11 +155,12 @@ export async function load(source) {
         if (!ptr) throw bad('argument allocation failed');
         new Float64Array(memory(), ptr, slots.length).set(slots);
         const status = invoke(single ? 'call_f32' : 'call', index);
+        if (callbackFailed) throw callbackError;
         if (status !== STATUS.OK) throw error(status);
         const resultPtr = invoke('result_ptr');
         const len = invoke('result_len');
         return Object.freeze(Array.from(new Float64Array(memory(), resultPtr, len)));
-      } finally { callbacks = []; busy = false; }
+      } finally { callbacks = []; callbackFailed = false; callbackError = undefined; busy = false; }
     }
     /** @type {Record<string, unknown>} */
     const api = { call };
