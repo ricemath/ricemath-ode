@@ -2,7 +2,6 @@ package Math::RiceMath::Ode;
 use strict;
 use warnings;
 use Exporter qw(import);
-use Math::RiceMath::Ode::Error;
 use Math::RiceMath::Ode::FFI;
 our $VERSION   = '0.1.0';
 our @EXPORT_OK = ();
@@ -47,10 +46,9 @@ Math::RiceMath::Ode - Perl bindings for RiceMath ordinary differential equation 
 
 =head1 DESCRIPTION
 
-Each function has an C<_f32> twin. Arrays are array references, updated in place for outputs.
-Tableaux: C<bs23>, C<dopri5>, C<rkf45>, C<cash_karp>, C<rk4> or 0 to 4.
-Options are a hash reference or undef; callbacks receive time and state and return derivatives.
-Result structs are hash references. Callback exceptions are rethrown after the C call.
+Each function has an C<_f32> twin. Array references hold inputs and writable outputs; result structs are hash references.
+Tableaux are C<bs23>, C<dopri5>, C<rkf45>, C<cash_karp>, C<rk4> or 0 to 4. Options are hash references or undef.
+Callbacks receive time and state and return derivatives; their exceptions are rethrown after the C call.
 
 =head1 FUNCTIONS
 

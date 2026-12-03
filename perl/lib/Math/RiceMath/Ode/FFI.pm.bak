@@ -19,7 +19,6 @@ use FFI::Platypus 2.00;
 use FFI::Platypus::Buffer qw(scalar_to_buffer buffer_to_scalar);
 use FFI::Platypus::Memory qw(memcpy);
 use Math::RiceMath::Ode::Error;
-our $VERSION = '0.1.0';
 my $NAN    = 'NaN' + 0;
 my $DETAIL = 'Math::RiceMath::Ode::FFI::Detail';
 my @REAL
@@ -52,7 +51,6 @@ sub platypus {
     return $PLATYPUS = $ffi;
 }
 
-# Run a Perl callback; after a die, keep the exception and answer undef from then on.
 sub guarded {
     my ( $st, $run ) = @_;
     return if $st->{failed};
@@ -95,7 +93,6 @@ sub closure {
     };
 }
 
-# Keep packed bytes alive in the call state and answer their address.
 sub buffer_arg {
     my ( $st, $name, $bytes ) = @_;
     $st->{bufs}{$name} = $bytes . "\0" x 8;
@@ -168,13 +165,13 @@ sub result {
 sub invoke {
     my ( $name, $f32, $perl, $c, @args ) = @_;
     my %val;
-    croak "$name: expected " . scalar @{ $perl } . ' arguments'
-        if @args != @{ $perl };
-    @val{ @{ $perl } } = @args;
-    my $st     = { f32 => $f32, real => $REAL[ $f32 ? 1 : 0 ], bufs => {}, keep => [] };
-    my @pairs  = map { [ marshal( $st, $_, \%val ) ] } @{ $c };
-    my $detail = $DETAIL->new;
-    my $cname  = "rm_ode_$name" . ( $f32 && $name !~ /work_len\z/msx ? '_f32' : q{} );
+    croak "$name: expected " . scalar @{$perl} . ' arguments'
+        if @args != @{$perl};
+    @val{ @{$perl} } = @args;
+    my $st       = { f32 => $f32, real => $REAL[ $f32 ? 1 : 0 ], bufs => {}, keep => [] };
+    my @pairs    = map { [ marshal( $st, $_, \%val ) ] } @{$c};
+    my $detail   = $DETAIL->new;
+    my $cname    = "rm_ode_$name" . ( $f32 && $name !~ /work_len\z/msx ? '_f32' : q{} );
     my $function = platypus()
         ->function( $cname => [ ( map { $_->[0] } @pairs ), "record($DETAIL)*" ] => 'int' );
     my $code = $function->call( ( map { $_->[1] } @pairs ), $detail );
