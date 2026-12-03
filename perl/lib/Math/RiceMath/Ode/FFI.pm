@@ -96,7 +96,7 @@ sub closure {
         my $out
             = guarded( $st, sub { pack "$fmt*", @{ $code->( $t, read_reals( $st, $yp, $n ) ) } } );
         $out = pack "$fmt*", ($NAN) x $n if !defined $out || length $out != $n * $size;
-        FFI::Platypus::Memory::memcpy( $dyp, ( FFI::Platypus::Buffer::scalar_to_buffer $out )[0],
+        FFI::Platypus::Memory::memcpy( $dyp, ( FFI::Platypus::Buffer::scalar_to_buffer($out) )[0],
             $n * $size );
         return;
     };
@@ -105,7 +105,7 @@ sub closure {
 sub buffer_arg {
     my ( $st, $name, $bytes ) = @_;
     $st->{bufs}{$name} = $bytes . "\0" x 8;
-    return ( 'opaque', ( FFI::Platypus::Buffer::scalar_to_buffer $st->{bufs}{$name} )[0] );
+    return ( 'opaque', ( FFI::Platypus::Buffer::scalar_to_buffer( $st->{bufs}{$name} ) )[0] );
 }
 
 sub options_arg {
