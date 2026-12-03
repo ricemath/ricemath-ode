@@ -18,15 +18,30 @@ class OdeError(Exception):
         super().__init__(f"{self.kind_name}: {self.name}: {self.reason}")
 
 
-NAMES = ("InvalidInputError", "StepSizeTooSmallError", "TooManyStepsError", "NonFiniteValueError",
-         "SingularMatrixError", "NullPointerError", "PanicError", "UnknownError")
-ERRORS = [type(name, (OdeError, ValueError if i in (0, 5) else ArithmeticError),
-               {"__module__": __name__, "__doc__": f"C error kind {i + 1}."})
-          for i, name in enumerate(NAMES)]
+NAMES = (
+    "InvalidInputError",
+    "StepSizeTooSmallError",
+    "TooManyStepsError",
+    "NonFiniteValueError",
+    "SingularMatrixError",
+    "NullPointerError",
+    "PanicError",
+    "UnknownError",
+)
+ERRORS = [
+    type(
+        name,
+        (OdeError, ValueError if i in (0, 5) else ArithmeticError),
+        {"__module__": __name__, "__doc__": f"C error kind {i + 1}."},
+    )
+    for i, name in enumerate(NAMES)
+]
 globals().update(zip(NAMES, ERRORS, strict=True))
 
 
 def check(code: int, detail: object) -> None:
     """Raise the native error subclass on failure."""
     if code:
-        raise ERRORS[code - 1 & 255](code, detail) if 1 <= code & 255 <= 8 else OdeError(code, detail)
+        raise (
+            ERRORS[code - 1 & 255](code, detail) if 1 <= code & 255 <= 8 else OdeError(code, detail)
+        )
