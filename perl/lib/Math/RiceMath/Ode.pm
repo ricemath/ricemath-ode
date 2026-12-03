@@ -1,12 +1,9 @@
 package Math::RiceMath::Ode;
-
 use strict;
 use warnings;
-
 use Exporter qw(import);
 use Math::RiceMath::Ode::Error;
 use Math::RiceMath::Ode::FFI;
-
 our $VERSION   = '0.1.0';
 our @EXPORT_OK = ();
 
@@ -53,7 +50,6 @@ my @TABLE = (
         "$M ctx t0 t1 steps y n:y err err_len:err $W $S"
     ],
 );
-
 for my $line (@TABLE) {
     my ( $name, $cname, $perl, $c ) = @{$line};
     my %spec = (
@@ -72,24 +68,16 @@ for my $line (@TABLE) {
         push @EXPORT_OK, $public;
     }
 }
-
 1;
-
 __END__
-
 =head1 NAME
-
 Math::RiceMath::Ode - Perl bindings for RiceMath ordinary differential equation solvers
-
 =head1 DESCRIPTION
-
 Each function calls the C library through FFI::Platypus and has an C<_f32> twin. Arrays are
 array references; those that C writes change in place. A tableau is a name (C<bs23>, C<dopri5>,
 C<rkf45>, C<cash_karp>, C<rk4>) or 0 to 4. Options are a hash reference or undef. A callback
 that dies is caught; its exception is thrown after the C call. A result struct is a hash ref.
-
 =head1 FUNCTIONS
-
 The argument names are those of the Rust functions: C<error_norm( err, y0, y1, atol, rtol )>,
 C<initial_step( f, t0, t1, y0, f0, q, options, work )>, C<hermite( step, t, out )>,
 C<step( tableau, f, t, h, y, k, y_new, err )>, C<work_len( stages, n )>,
@@ -98,14 +86,9 @@ C<solve_dense( tableau, f, t0, y, t_out, y_out, options, work )>,
 C<solve_integral( ..., y, integral, options, work )>, C<solve_event( tableau, f, g, ... )>,
 C<solve_event_dir( ..., y, event_options, work )>, C<solve_fixed( ..., steps, y, work )>,
 C<richardson_work_len( stages, n )> and C<solve_fixed_richardson( ..., steps, y, err, work )>.
-
 =head1 ERRORS
-
 A non-zero C status throws a subclass of L<Math::RiceMath::Ode::Error> with the fields of the
 C error detail; a missing library throws C<Math::RiceMath::Ode::Error::LibraryNotFound>.
-
 =head1 LICENSE
-
 Copyright Kevin J. Rice. Licensed under MIT OR Apache-2.0, at your option.
-
 =cut
