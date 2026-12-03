@@ -4,7 +4,7 @@ use strict;
 use warnings;
 use FFI::Platypus::Record;
 record_layout_1(
-    int32 => 'code', uint32 => 'set', uint64 => 'expected', uint64 => 'found',
+    sint32 => 'code', uint32 => 'set', uint64 => 'expected', uint64 => 'found',
     uint64 => 'index', double => 'expected_value', double => 'found_value',
     'string(32)' => 'field', 'string(128)' => 'reason',
 );
