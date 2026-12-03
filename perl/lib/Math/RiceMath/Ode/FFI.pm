@@ -121,7 +121,6 @@ sub accepted_arg {
     my $bytes = pack "${fmt}2 J5", @{$step}{qw(t0 t1)}, @pointers, scalar @{ $step->{y0} };
     return buffer_arg( $st, $name, $bytes );
 }
-
 # Table tokens select ABI types; a suffix after ':' derives a length from a Perl array.
 sub marshal {
     my ( $st, $token, $val ) = @_;
