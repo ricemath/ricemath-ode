@@ -12,3 +12,4 @@ C lint found the expanded smoke function exceeded cognitive complexity; removed 
 Full gate has passed clippy and C lint; Rust workspace tests are running. Compacted the binding implementation, stubs and tests to the requested 400-line binding budget.
 Workspace Rust tests and C parity tests pass so far. Python still passes all 85 tests after making callback state read-only and limiting copy-back to writable buffers.
 All workspace tests, C fixture replay, thread checks and doctests passed. Gate is compiling the no_std test build; waiting for its result before final validation.
+Gate passed Rust/std/no_std, microcontroller builds, C header and smoke checks. Go staticcheck then failed writing its default read-only cache; rerunning with XDG_CACHE_HOME in writable temporary storage, without changing project configuration.
