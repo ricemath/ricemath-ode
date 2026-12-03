@@ -28,7 +28,7 @@ rosenbrock23 3fd77d460a2723bf,400e2bdb4685f32a,4018000000000000,4018000000000000
 rosenbrock23_fd 3fd77d460a26e9a4,400e2bdb4685efc3,4018000000000000,4018000000000000,0000000000000000,4040000000000000,4018000000000000;3f9274de690277ad,400a2743ab7cd043,402c000000000000,402c000000000000,0000000000000000,4052000000000000,402c000000000000;3fd77d4600000000,400e2bdbe0000000,4018000000000000,4018000000000000,0000000000000000,4040000000000000,4018000000000000;3f9274de40000000,400a274380000000,402c000000000000,402c000000000000,0000000000000000,4052000000000000,402c000000000000
 BITS
 
-sub call {
+sub ode {
     my ( $fmt, $name, @args ) = @_;
     return Math::RiceMath::Ode->can( $name . ( $fmt eq 'f' ? '_f32' : q{} ) )->(@args);
 }
@@ -36,15 +36,15 @@ sub call {
 sub factored {
     my ( $fmt, $v ) = @_;
     my ( $a,   $p ) = ( [ 2 * $v, 1, 1, 3 ], zeros(2) );
-    call( $fmt, 'lu_factor', $a, 2, $p );
+    ode( $fmt, 'lu_factor', $a, 2, $p );
     return ( $a, $p );
 }
 
 sub banded {
     my ( $fmt, $v ) = @_;
-    my $len = call( $fmt, 'band_len', 3, 1, 1 );
+    my $len = ode( $fmt, 'band_len', 3, 1, 1 );
     my ( $ab, $p ) = ( [ map { 2 + ( $_ * 3 ) % 5 + $v } 0 .. $len - 1 ], zeros(3) );
-    call( $fmt, 'band_lu_factor', $ab, 3, 1, 1, $p );
+    ode( $fmt, 'band_lu_factor', $ab, 3, 1, 1, $p );
     return ( $ab, $p );
 }
 
@@ -59,45 +59,45 @@ sub numeric_case {
     my $jac = sub { my ( $t, $y ) = @_; return [ -$v, 0, $y->[1], $y->[0], 0, 0 ] };
     my ( $a, $p )   = factored( $fmt, $v );
     my ( $ab, $bp ) = banded( $fmt, $v );
-    my $need = call( $fmt, 'rosenbrock23_work_len',    2 );
-    my $fdn  = call( $fmt, 'rosenbrock23_fd_work_len', 2 );
+    my $need = ode( $fmt, 'rosenbrock23_work_len',    2 );
+    my $fdn  = ode( $fmt, 'rosenbrock23_fd_work_len', 2 );
     my ( $y, $b, $out ) = ( [ 1, 2 ], [ 1, 2 ], zeros(4) );
-    my $norm = call( $fmt, 'matrix_norm1', [ 2 * $v, -1, 1, 3 ], 2 );
+    my $norm = ode( $fmt, 'matrix_norm1', [ 2 * $v, -1, 1, 3 ], 2 );
     my %run  = (
         lu_factor      => sub { return ( @{$a}, @{$p} ) },
-        lu_solve       => sub { call( $fmt, 'lu_solve', $a, 2, $p, $b ); return @{$b} },
-        band_len       => sub { return call( $fmt, 'band_len', $v + 3, 1, 1 ) },
+        lu_solve       => sub { ode( $fmt, 'lu_solve', $a, 2, $p, $b ); return @{$b} },
+        band_len       => sub { return ode( $fmt, 'band_len', $v + 3, 1, 1 ) },
         band_lu_factor => sub { return ( @{$ab}, @{$bp} ) },
         band_lu_solve  => sub {
             my $r = [ 1, 2, 3 ];
-            call( $fmt, 'band_lu_solve', $ab, 3, 1, 1, $bp, $r );
+            ode( $fmt, 'band_lu_solve', $ab, 3, 1, 1, $bp, $r );
             return @{$r};
         },
-        lu_det             => sub { return call( $fmt, 'lu_det', $a, 2, $p ) },
+        lu_det             => sub { return ode( $fmt, 'lu_det', $a, 2, $p ) },
         lu_solve_transpose =>
-            sub { call( $fmt, 'lu_solve_transpose', $a, 2, $p, $b ); return @{$b} },
-        band_lu_det  => sub { return call( $fmt, 'band_lu_det', $ab, 3, 1, 1, $bp ) },
+            sub { ode( $fmt, 'lu_solve_transpose', $a, 2, $p, $b ); return @{$b} },
+        band_lu_det  => sub { return ode( $fmt, 'band_lu_det', $ab, 3, 1, 1, $bp ) },
         matrix_norm1 => sub { return $norm },
-        lu_rcond1    => sub { return call( $fmt, 'lu_rcond1', $a, 2, $p, $norm, zeros(4) ) },
-        rosenbrock23_work_len    => sub { return call( $fmt, 'rosenbrock23_work_len',    $v + 1 ) },
-        rosenbrock23_fd_work_len => sub { return call( $fmt, 'rosenbrock23_fd_work_len', $v + 1 ) },
+        lu_rcond1    => sub { return ode( $fmt, 'lu_rcond1', $a, 2, $p, $norm, zeros(4) ) },
+        rosenbrock23_work_len    => sub { return ode( $fmt, 'rosenbrock23_work_len',    $v + 1 ) },
+        rosenbrock23_fd_work_len => sub { return ode( $fmt, 'rosenbrock23_fd_work_len', $v + 1 ) },
         fd_jacobian              => sub {
             my ( $jy, $jt ) = ( zeros(4), zeros(2) );
-            call( $fmt, 'fd_jacobian', $rhs, 0.5, $y, [ -$v, 2 ], $jy, $jt, zeros(4) );
+            ode( $fmt, 'fd_jacobian', $rhs, 0.5, $y, [ -$v, 2 ], $jy, $jt, zeros(4) );
             return ( @{$jy}, @{$jt} );
         },
         rosenbrock23_step => sub {
-            call( $fmt, 'rosenbrock23_step', $rhs, $jac, 0, 0.125, $y, $out, zeros($need),
+            ode( $fmt, 'rosenbrock23_step', $rhs, $jac, 0, 0.125, $y, $out, zeros($need),
                 zeros(2) );
             return @{$out};
         },
         rosenbrock23 => sub {
-            my $s = call( $fmt, 'rosenbrock23', $rhs, $jac, 0, $v, $y, undef, zeros($need),
-                zeros(2) );
+            my $s
+                = ode( $fmt, 'rosenbrock23', $rhs, $jac, 0, $v, $y, undef, zeros($need), zeros(2) );
             return stats_list( $y, $s );
         },
         rosenbrock23_fd => sub {
-            my $s = call( $fmt, 'rosenbrock23_fd', $rhs, 0, $v, $y, undef, zeros($fdn), zeros(2) );
+            my $s = ode( $fmt, 'rosenbrock23_fd', $rhs, 0, $v, $y, undef, zeros($fdn), zeros(2) );
             return stats_list( $y, $s );
         },
     );
@@ -139,7 +139,7 @@ for my $name ( sort keys %bad ) {
     my $error = dies( sub { Math::RiceMath::Ode->can($name)->( @{ $bad{$name} } ) } );
     isa_ok( $error, ["${base}::InvalidInput"], "$name class" );
     is( $error->field, $field{$name}, "$name C detail field" );
-    like( $error->reason, qr/shorter than the length/msx, "$name C detail reason" );
+    like( $error->reason, qr{shorter\sthan\sthe\slength}msx, "$name C detail reason" );
 }
 my $singular = dies( sub { Math::RiceMath::Ode::lu_factor( [ 0, 0, 0, 0 ], 2, zeros(2) ) } );
 isa_ok( $singular, ["${base}::SingularMatrix"], 'singular matrix class' );
