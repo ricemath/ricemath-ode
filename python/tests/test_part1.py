@@ -20,7 +20,7 @@ def test_loader_and_prototypes() -> None:
     header = (root / "capi/include/ricemath_ode.h").read_text()
     assert [p[0] for p in _native.PROTOTYPES] == re.findall(r"\b(rm_ode_\w+)\(", header)
     assert c.sizeof(_native.TYPES["rm_ode_error_detail"]) == 208
-    env = {**os.environ, "RICEMATH_ODE_LIB": str(root / "target/no-such-library")}
+    env = os.environ | {"RICEMATH_ODE_LIB": str(root / "target/no-such-library")}
     child = subprocess.run(
         [sys.executable, "-c", "import ricemath_ode._native"],
         env=env,
