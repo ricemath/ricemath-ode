@@ -1,6 +1,5 @@
 ## no critic (Modules::ProhibitMultiplePackages) -- the C detail record needs a package of its own
 package Math::RiceMath::Ode::FFI::Detail;
-
 use strict;
 use warnings;
 use FFI::Platypus::Record;
@@ -12,7 +11,6 @@ record_layout_1(
 );
 
 package Math::RiceMath::Ode::FFI;
-
 use Carp qw(croak);
 use File::Basename qw(dirname);
 use File::Spec;
@@ -93,10 +91,7 @@ my %CLOSURE = (
     },
     g => sub {
         my ( $st, $code ) = @_;
-        return sub {
-            my ( $t, $yp, $n ) = @_;
-            return guarded( $st, sub { 0 + $code->( $t, read_reals( $st, $yp, $n ) ) } ) // $NAN;
-        };
+        return sub { guarded( $st, sub { 0 + $code->( $_[0], read_reals( $st, $_[1], $_[2] ) ) } ) // $NAN };
     },
     observe => sub {
         my ( $st, $code ) = @_;
@@ -182,10 +177,9 @@ sub result {
 
 sub invoke {
     my ( $spec, $f32, @args ) = @_;
-    my @names = @{ $spec->{perl} };
-    croak "$spec->{name}: expected " . scalar(@names) . ' arguments' if @args != @names;
     my %val;
-    @val{@names} = @args;
+    croak "$spec->{name}: expected " . scalar @{ $spec->{perl} } . ' arguments' if @args != @{ $spec->{perl} };
+    @val{ @{ $spec->{perl} } } = @args;
     my $st = { f32 => $f32, real => $REAL[ $f32 ? 1 : 0 ], bufs => {}, keep => [] };
     my ( @types, @values );
     for my $token ( @{ $spec->{c} } ) {
@@ -198,8 +192,7 @@ sub invoke {
     $FUNCTION{$cname} //= platypus()->function( $cname => [ @types, "record($DETAIL)" ] => 'int' );
     my $code = $FUNCTION{$cname}->call( @values, $detail );
     for my $name ( grep { $WRITTEN{$_} && $spec->{name} ne 'error_norm' } keys %{ $st->{bufs} } ) {
-        my $last = $#{ $val{$name} };
-        @{ $val{$name} } = ( unpack $st->{real}{fmt} . q{*}, $st->{bufs}{$name} )[ 0 .. $last ];
+        @{ $val{$name} } = ( unpack $st->{real}{fmt} . q{*}, $st->{bufs}{$name} )[ 0 .. $#{ $val{$name} } ];
     }
     die $st->{error} if $st->{failed};
     my %field = map { $_ => $detail->$_ } qw(set expected found index expected_value found_value field reason);
