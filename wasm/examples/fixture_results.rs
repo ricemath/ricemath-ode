@@ -92,11 +92,8 @@ fn start<T: Float>(p: usize) -> Vec<T> {
 macro_rules! with_tableau {
     ($m:expr, |$tb:ident| $body:expr) => {
         match $m {
-            0 => { let $tb = &BS23; $body }
-            1 => { let $tb = &DOPRI5; $body }
-            2 => { let $tb = &RKF45; $body }
-            3 => { let $tb = &CASH_KARP; $body }
-            _ => { let $tb = &RK4; $body }
+            0 => { let $tb = &BS23; $body } 1 => { let $tb = &DOPRI5; $body } 2 => { let $tb = &RKF45; $body }
+            3 => { let $tb = &CASH_KARP; $body } _ => { let $tb = &RK4; $body }
         }
     };
 }
@@ -144,24 +141,18 @@ fn one<T: Float>(function: u32, args: Vec<f64>) -> Result<Vec<Line>, String> {
 #[rustfmt::skip]
 fn norm_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
     let v = c.list();
-    if v.len() != 6 {
-        return Ok(Vec::new());
-    }
+    if v.len() != 6 { return Ok(Vec::new()); }
     one::<T>(0, [vec![c.o.atol.to_f64(), c.o.rtol.to_f64(), 2.0], wide(&v)].concat())
 }
 #[rustfmt::skip]
 fn hermite_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
     let v = c.list();
-    let Some((t, rest)) = v.split_last().filter(|_| v.len() == 5) else {
-        return Ok(Vec::new());
-    };
+    let Some((t, rest)) = v.split_last().filter(|_| v.len() == 5) else { return Ok(Vec::new()) };
     one::<T>(2, [vec![t.to_f64(), c.t0.to_f64(), c.t1.to_f64(), 1.0], wide(rest)].concat())
 }
 #[rustfmt::skip]
 fn initial_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
-    let (Some(p), Ok(q)) = (c.p, c.variant.parse::<u32>()) else {
-        return Ok(Vec::new());
-    };
+    let (Some(p), Ok(q)) = (c.p, c.variant.parse::<u32>()) else { return Ok(Vec::new()) };
     let y = start::<T>(p);
     let mut f0 = vec![T::ZERO; y.len()];
     rhs(p, c.t0, &y, &mut f0);
@@ -173,17 +164,13 @@ fn initial_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
 }
 #[rustfmt::skip]
 fn step_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
-    let (Some(p), Some(m)) = (c.p, c.m) else {
-        return Ok(Vec::new());
-    };
+    let (Some(p), Some(m)) = (c.p, c.m) else { return Ok(Vec::new()) };
     let (y, h) = (start::<T>(p), c.t1 - c.t0);
     let n = y.len();
     let (mut yn, mut er) = (vec![T::ZERO; n], vec![T::ZERO; n]);
     let (done, k0) = with_tableau!(m, |tb| {
         let mut k = vec![T::ZERO; (tb.stages() + 1) * n];
-        if let Some(s) = k.get_mut(..n) {
-            rhs(p, c.t0, &y, s);
-        }
+        if let Some(s) = k.get_mut(..n) { rhs(p, c.t0, &y, s); }
         let k0 = wide(&k);
         (step(tb, &mut |t, y: &[T], dy: &mut [T]| rhs(p, t, y, dy), c.t0, h, &y, &mut k, &mut yn, &mut er), k0)
     });
@@ -193,13 +180,9 @@ fn step_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
 }
 #[rustfmt::skip]
 fn solve_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
-    let (Some(p), Some(m)) = (c.p, c.m) else {
-        return Ok(Vec::new());
-    };
+    let (Some(p), Some(m)) = (c.p, c.m) else { return Ok(Vec::new()) };
     let with = c.name == "solve_with";
-    if c.variant == "short_work" {
-        return Ok(Vec::new());
-    }
+    if c.variant == "short_work" { return Ok(Vec::new()); }
     let mut y = if c.variant == "empty_y" { Vec::new() } else { start::<T>(p) };
     let y0 = wide(&y);
     let done = with_tableau!(m, |tb| {
@@ -245,9 +228,7 @@ fn check(f: &[&str], last: &Got) -> Result<(), String> {
     let (kind, name) = col(f, 10).split_once(':').unwrap_or((col(f, 10), ""));
     let kinds = ["-", "InvalidInput", "StepSizeTooSmall", "TooManySteps", "NonFiniteValue", "SingularMatrix"];
     let code = kinds.iter().position(|k| *k == kind).and_then(|c| i32::try_from(c).ok());
-    if code == Some(last.code) && (name.is_empty() || name == last.field) {
-        return Ok(());
-    }
+    if code == Some(last.code) && (name.is_empty() || name == last.field) { return Ok(()); }
     Err(format!("error column {:?}: status {} field {:?}", col(f, 10), last.code, last.field))
 }
 #[rustfmt::skip]
@@ -264,9 +245,7 @@ fn file<T: Float>(text: &str, name: &str, w: &mut impl Write, seen: &mut [bool],
             let line = format!("R\t{ty}\t{function}\t{name}:{}\t{}\t{}\t{}\t{field}", number + 1, hex(&args), hex(&got.out), got.code);
             writeln!(w, "{line}").map_err(|e| e.to_string())?;
             *count += 1;
-            if let Some(s) = seen.get_mut(usize::try_from(function).unwrap_or(usize::MAX)) {
-                *s = true;
-            }
+            if let Some(s) = seen.get_mut(usize::try_from(function).unwrap_or(usize::MAX)) { *s = true; }
         }
     }
     Ok(())
@@ -282,9 +261,5 @@ fn run(w: &mut impl Write) -> Result<(), String> {
 }
 fn main() -> ExitCode {
     let mut out = std::io::BufWriter::new(std::io::stdout().lock());
-    if let Err(e) = run(&mut out) {
-        drop(writeln!(std::io::stderr(), "fixture_results: {e}"));
-        return ExitCode::FAILURE;
-    }
-    ExitCode::SUCCESS
+    run(&mut out).map_or_else(|e| { drop(writeln!(std::io::stderr(), "fixture_results: {e}")); ExitCode::FAILURE }, |()| ExitCode::SUCCESS)
 }
