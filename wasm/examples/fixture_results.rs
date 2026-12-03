@@ -52,20 +52,11 @@ fn got_ok(out: Vec<f64>) -> Got {
         field: String::new(),
     }
 }
+#[rustfmt::skip]
 fn got_err(c: &CoreFault) -> Got {
     let d = c.detail();
-    let field = d
-        .field
-        .iter()
-        .map(|b| u8::from_ne_bytes(b.to_ne_bytes()))
-        .take_while(|b| *b != 0)
-        .map(char::from)
-        .collect();
-    Got {
-        out: Vec::new(),
-        code: d.code,
-        field,
-    }
+    let field = d.field.iter().map(|b| u8::from_ne_bytes(b.to_ne_bytes())).take_while(|b| *b != 0).map(char::from).collect();
+    Got { out: Vec::new(), code: d.code, field }
 }
 fn core<T: Float>(r: Result<Vec<f64>, Error<T>>) -> Got {
     r.map_or_else(|e| got_err(&fault_of(&e, &[])), got_ok)
@@ -80,6 +71,7 @@ fn via_call<T: Float>(function: u32, args: &[f64]) -> Result<Got, String> {
     }
 }
 /// The test problems of the fixtures, in the operation order of `tools/oracle/formulas.py`.
+#[rustfmt::skip]
 fn rhs<T: Float>(p: usize, t: T, y: &[T], dy: &mut [T]) {
     let c = T::from_f64;
     match (p, y, dy) {
@@ -92,16 +84,12 @@ fn rhs<T: Float>(p: usize, t: T, y: &[T], dy: &mut [T]) {
             let r3 = r2 * r2.sqrt();
             (*da, *db, *du, *dv) = (*u, *v, -*a / r3, -*b / r3);
         }
-        (5, [a, b], [da, db]) => {
-            (*da, *db) = (
-                c(-501.0) * *a + c(500.0) * *b,
-                c(500.0) * *a + c(-501.0) * *b,
-            )
-        }
+        (5, [a, b], [da, db]) => (*da, *db) = (c(-501.0) * *a + c(500.0) * *b, c(500.0) * *a + c(-501.0) * *b),
         (6, [a], [d]) => *d = c(-10000.0) * (*a - t.sin()) + t.cos(),
         _ => {}
     }
 }
+#[rustfmt::skip]
 fn start<T: Float>(p: usize) -> Vec<T> {
     let c = T::from_f64;
     match p {
@@ -151,6 +139,7 @@ struct Ctx<'a, T> {
     o: Options<T>,
 }
 impl<'a, T: Float> Ctx<'a, T> {
+    #[rustfmt::skip]
     fn new(f: &[&'a str]) -> Self {
         let mut o = Options::<T>::default();
         o.rtol = T::from_f64(num(col(f, 6)));
@@ -159,29 +148,17 @@ impl<'a, T: Float> Ctx<'a, T> {
             o.max_steps = k;
         }
         Ctx {
-            name: col(f, 0),
-            variant: col(f, 3),
-            extra: col(f, 8),
+            name: col(f, 0), variant: col(f, 3), extra: col(f, 8),
             p: PROBLEMS.iter().position(|n| *n == col(f, 2)),
-            m: METHODS
-                .iter()
-                .position(|n| *n == col(f, 1))
-                .and_then(|m| u32::try_from(m).ok()),
-            t0: T::from_f64(num(col(f, 4))),
-            t1: T::from_f64(num(col(f, 5))),
-            o,
+            m: METHODS.iter().position(|n| *n == col(f, 1)).and_then(|m| u32::try_from(m).ok()),
+            t0: T::from_f64(num(col(f, 4))), t1: T::from_f64(num(col(f, 5))), o,
         }
     }
     /// The five option values of the argument list.
+    #[rustfmt::skip]
     fn ov(&self) -> Vec<f64> {
         let o = &self.o;
-        vec![
-            o.rtol.to_f64(),
-            o.atol.to_f64(),
-            o.first_step.to_f64(),
-            o.max_step.to_f64(),
-            f64::from(o.max_steps),
-        ]
+        vec![o.rtol.to_f64(), o.atol.to_f64(), o.first_step.to_f64(), o.max_step.to_f64(), f64::from(o.max_steps)]
     }
     /// The comma list of the row, rounded to the type.
     fn list(&self) -> Vec<T> {
@@ -224,6 +201,7 @@ fn hermite_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
         .concat(),
     )
 }
+#[rustfmt::skip]
 fn initial_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
     let (Some(p), Ok(q)) = (c.p, c.variant.parse::<u32>()) else {
         return Ok(Vec::new());
@@ -232,20 +210,12 @@ fn initial_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
     let mut f0 = vec![T::ZERO; y.len()];
     rhs(p, c.t0, &y, &mut f0);
     let mut work = vec![T::ZERO; 2 * y.len()];
-    let h = control::initial_step(
-        &mut |t, y: &[T], dy: &mut [T]| rhs(p, t, y, dy),
-        c.t0,
-        c.t1,
-        &y,
-        &f0,
-        q,
-        &c.o,
-        &mut work,
-    );
+    let h = control::initial_step(&mut |t, y: &[T], dy: &mut [T]| rhs(p, t, y, dy), c.t0, c.t1, &y, &f0, q, &c.o, &mut work);
     let head = vec![fl(p), c.t0.to_f64(), c.t1.to_f64(), f64::from(q)];
     let args = [head, c.ov(), vec![fl(y.len())], wide(&y), wide(&f0)].concat();
     Ok(vec![(1, args, core(h.map(|v| vec![v.to_f64()])))])
 }
+#[rustfmt::skip]
 fn step_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
     let (Some(p), Some(m)) = (c.p, c.m) else {
         return Ok(Vec::new());
@@ -259,28 +229,13 @@ fn step_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
             rhs(p, c.t0, &y, s);
         }
         let k0 = wide(&k);
-        (
-            step(
-                tb,
-                &mut |t, y: &[T], dy: &mut [T]| rhs(p, t, y, dy),
-                c.t0,
-                h,
-                &y,
-                &mut k,
-                &mut yn,
-                &mut er,
-            ),
-            k0,
-        )
+        (step(tb, &mut |t, y: &[T], dy: &mut [T]| rhs(p, t, y, dy), c.t0, h, &y, &mut k, &mut yn, &mut er), k0)
     });
     let head = vec![f64::from(m), fl(p), c.t0.to_f64(), h.to_f64(), fl(n)];
     let args = [head, wide(&y), k0].concat();
-    Ok(vec![(
-        3,
-        args,
-        core(done.map(|()| [wide(&yn), wide(&er)].concat())),
-    )])
+    Ok(vec![(3, args, core(done.map(|()| [wide(&yn), wide(&er)].concat())))])
 }
+#[rustfmt::skip]
 fn solve_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
     let (Some(p), Some(m)) = (c.p, c.m) else {
         return Ok(Vec::new());
@@ -289,48 +244,20 @@ fn solve_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
     if c.variant == "short_work" {
         return Ok(Vec::new());
     }
-    let mut y = if c.variant == "empty_y" {
-        Vec::new()
-    } else {
-        start::<T>(p)
-    };
+    let mut y = if c.variant == "empty_y" { Vec::new() } else { start::<T>(p) };
     let y0 = wide(&y);
     let done = with_tableau!(m, |tb| {
         let mut work = vec![T::ZERO; solve::work_len(tb.stages(), y.len())];
         let f = |t: T, y: &[T], dy: &mut [T]| rhs(p, t, y, dy);
         if with {
-            solve::solve_with(
-                tb,
-                f,
-                c.t0,
-                c.t1,
-                &mut y,
-                &c.o,
-                &mut work,
-                |_: &Accepted<'_, T>| false,
-            )
+            solve::solve_with(tb, f, c.t0, c.t1, &mut y, &c.o, &mut work, |_: &Accepted<'_, T>| false)
         } else {
             solve(tb, f, c.t0, c.t1, &mut y, &c.o, &mut work)
         }
     });
-    let head = if with {
-        vec![f64::from(m), fl(p), 0.0]
-    } else {
-        vec![f64::from(m), fl(p)]
-    };
-    let args = [
-        head,
-        vec![c.t0.to_f64(), c.t1.to_f64()],
-        c.ov(),
-        vec![fl(y0.len())],
-        y0,
-    ]
-    .concat();
-    Ok(vec![(
-        if with { 6 } else { 5 },
-        args,
-        core(done.map(|s| [wide(&y), stats(&s)].concat())),
-    )])
+    let head = if with { vec![f64::from(m), fl(p), 0.0] } else { vec![f64::from(m), fl(p)] };
+    let args = [head, vec![c.t0.to_f64(), c.t1.to_f64()], c.ov(), vec![fl(y0.len())], y0].concat();
+    Ok(vec![(if with { 6 } else { 5 }, args, core(done.map(|s| [wide(&y), stats(&s)].concat())))])
 }
 fn lu_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
     let parts = c.extra.split(';').collect::<Vec<_>>();
@@ -364,66 +291,28 @@ fn rows<T: Float>(f: &[&str]) -> Result<Vec<Line>, String> {
     }
 }
 /// The error column of a row against the status of its last call.
+#[rustfmt::skip]
 fn check(f: &[&str], last: &Got) -> Result<(), String> {
     let (kind, name) = col(f, 10).split_once(':').unwrap_or((col(f, 10), ""));
-    let kinds = [
-        "-",
-        "InvalidInput",
-        "StepSizeTooSmall",
-        "TooManySteps",
-        "NonFiniteValue",
-        "SingularMatrix",
-    ];
-    let code = kinds
-        .iter()
-        .position(|k| *k == kind)
-        .and_then(|c| i32::try_from(c).ok());
+    let kinds = ["-", "InvalidInput", "StepSizeTooSmall", "TooManySteps", "NonFiniteValue", "SingularMatrix"];
+    let code = kinds.iter().position(|k| *k == kind).and_then(|c| i32::try_from(c).ok());
     if code == Some(last.code) && (name.is_empty() || name == last.field) {
         return Ok(());
     }
-    Err(format!(
-        "error column {:?}: status {} field {:?}",
-        col(f, 10),
-        last.code,
-        last.field
-    ))
+    Err(format!("error column {:?}: status {} field {:?}", col(f, 10), last.code, last.field))
 }
-fn file<T: Float>(
-    text: &str,
-    name: &str,
-    w: &mut impl Write,
-    seen: &mut [bool],
-    count: &mut usize,
-) -> Result<(), String> {
-    let ty = if T::MANTISSA_DIGITS == 53 {
-        "f64"
-    } else {
-        "f32"
-    };
-    for (number, line) in text
-        .lines()
-        .enumerate()
-        .filter(|(_, l)| !l.starts_with('#'))
-        .skip(1)
-    {
+#[rustfmt::skip]
+fn file<T: Float>(text: &str, name: &str, w: &mut impl Write, seen: &mut [bool], count: &mut usize) -> Result<(), String> {
+    let ty = if T::MANTISSA_DIGITS == 53 { "f64" } else { "f32" };
+    for (number, line) in text.lines().enumerate().filter(|(_, l)| !l.starts_with('#')).skip(1) {
         let f = line.split('\t').collect::<Vec<_>>();
         let lines = rows::<T>(&f)?;
         if let Some((_, _, last)) = lines.last() {
             check(&f, last).map_err(|e| format!("{name}:{}: {e}", number + 1))?;
         }
         for (function, args, got) in lines {
-            let field = if got.field.is_empty() {
-                "-"
-            } else {
-                &got.field
-            };
-            let line = format!(
-                "R\t{ty}\t{function}\t{name}:{}\t{}\t{}\t{}\t{field}",
-                number + 1,
-                hex(&args),
-                hex(&got.out),
-                got.code
-            );
+            let field = if got.field.is_empty() { "-" } else { &got.field };
+            let line = format!("R\t{ty}\t{function}\t{name}:{}\t{}\t{}\t{}\t{field}", number + 1, hex(&args), hex(&got.out), got.code);
             writeln!(w, "{line}").map_err(|e| e.to_string())?;
             *count += 1;
             if let Some(s) = seen.get_mut(usize::try_from(function).unwrap_or(usize::MAX)) {
@@ -433,28 +322,12 @@ fn file<T: Float>(
     }
     Ok(())
 }
+#[rustfmt::skip]
 fn run(w: &mut impl Write) -> Result<(), String> {
     let (mut seen, mut count) = (vec![false; FUNCTION_NAMES.len()], 0);
-    file::<f64>(
-        include_str!("../../tests/fixtures/cases.tsv"),
-        "cases.tsv",
-        w,
-        &mut seen,
-        &mut count,
-    )?;
-    file::<f32>(
-        include_str!("../../tests/fixtures/cases_f32.tsv"),
-        "cases_f32.tsv",
-        w,
-        &mut seen,
-        &mut count,
-    )?;
-    let open = seen
-        .iter()
-        .enumerate()
-        .filter(|(_, s)| !**s)
-        .map(|(i, _)| i.to_string())
-        .collect::<Vec<_>>();
+    file::<f64>(include_str!("../../tests/fixtures/cases.tsv"), "cases.tsv", w, &mut seen, &mut count)?;
+    file::<f32>(include_str!("../../tests/fixtures/cases_f32.tsv"), "cases_f32.tsv", w, &mut seen, &mut count)?;
+    let open = seen.iter().enumerate().filter(|(_, s)| !**s).map(|(i, _)| i.to_string()).collect::<Vec<_>>();
     writeln!(w, "UNCOVERED {}\nEND {count}", open.join(",")).map_err(|e| e.to_string())?;
     w.flush().map_err(|e| e.to_string())
 }
