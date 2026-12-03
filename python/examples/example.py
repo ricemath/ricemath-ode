@@ -15,22 +15,30 @@ LIB = _native.LIB
 
 
 @T["rm_ode_rhs"]
-def oscillator(t, y, dy, n, ctx):
+def oscillator(t: float, y: object, dy: object, n: int, ctx: object) -> None:
+    """Harmonic oscillator, f64."""
+    del t, n, ctx
     dy[0], dy[1] = y[1], -y[0]
 
 
 @T["rm_ode_rhs_f32"]
-def oscillator_f32(t, y, dy, n, ctx):
+def oscillator_f32(t: float, y: object, dy: object, n: int, ctx: object) -> None:
+    """Harmonic oscillator, f32."""
+    del t, n, ctx
     dy[0], dy[1] = y[1], -y[0]
 
 
 @T["rm_ode_rhs"]
-def decay(t, y, dy, n, ctx):
+def decay(t: float, y: object, dy: object, n: int, ctx: object) -> None:
+    """Exponential decay."""
+    del t, n, ctx
     dy[0] = -y[0]
 
 
 @T["rm_ode_event_fn"]
-def half(t, y, n, ctx):
+def half(t: float, y: object, n: int, ctx: object) -> float:
+    """Event function: zero when the state is one half."""
+    del t, n, ctx
     return y[0] - 0.5
 
 
@@ -55,37 +63,34 @@ def main() -> int:
     options.rtol, options.atol = 1e-8, 1e-10
     if LIB.rm_ode_solve(DOPRI5, oscillator, None, 0, 10, y, 2, options, work, n, stats, None):
         return 1
+    counts = (stats.steps, stats.accepted, stats.rejected, stats.evaluations, stats.jacobians)
     sys.stdout.write(
-        "solve: %.15g %.15g steps=%d accepted=%d rejected=%d evaluations=%d jacobians=%d\n"
-        % (y[0], y[1], stats.steps, stats.accepted, stats.rejected, stats.evaluations, stats.jacobians)
+        f"solve: {y[0]:.15g} {y[1]:.15g} steps={counts[0]} accepted={counts[1]} "
+        f"rejected={counts[2]} evaluations={counts[3]} jacobians={counts[4]}\n"
     )
     y[0], y[1] = 1, 0
     if LIB.rm_ode_solve_dense(
         BS23, oscillator, None, 0, y, 2, times, 3, samples, 6, options, work, n, stats, None
     ):
         return 1
-    sys.stdout.write("dense: " + " ".join("%.15g" % v for v in samples) + "\n")
+    sys.stdout.write("dense: " + " ".join(f"{v:.15g}" for v in samples) + "\n")
     y[0] = 1
-    if LIB.rm_ode_solve_event(DOPRI5, decay, half, None, 0, 2, y, 1, options, work, n + 1, event, None):
+    if LIB.rm_ode_solve_event(
+        DOPRI5, decay, half, None, 0, 2, y, 1, options, work, n + 1, event, None
+    ):
         return 1
-    sys.stdout.write("event: found=%d t=%.15g\n" % (event.found, event.t))
+    sys.stdout.write(f"event: found={event.found} t={event.t:.15g}\n")
     options_f32.rtol, options_f32.atol = 1e-5, 1e-7
     if LIB.rm_ode_solve_f32(
         DOPRI5, oscillator_f32, None, 0, 10, y_f32, 2, options_f32, work_f32, n, stats, None
     ):
         return 1
-    sys.stdout.write("solve_f32: %.6g %.6g\n" % (y_f32[0], y_f32[1]))
+    sys.stdout.write(f"solve_f32: {y_f32[0]:.6g} {y_f32[1]:.6g}\n")
     code = LIB.rm_ode_solve(RK4, oscillator, None, 0, 10, y, 2, options, work, n, stats, detail)
     sys.stdout.write(
-        "rk4: code=%d kind=%d name=%s argument=%d field=%s reason=%s\n"
-        % (
-            code,
-            LIB.rm_ode_error_kind(code),
-            LIB.rm_ode_error_kind_name(code).decode(),
-            code // 256 - 1,
-            detail.field.decode(),
-            detail.reason.decode(),
-        )
+        f"rk4: code={code} kind={LIB.rm_ode_error_kind(code)} "
+        f"name={LIB.rm_ode_error_kind_name(code).decode()} argument={code // 256 - 1} "
+        f"field={detail.field.decode()} reason={detail.reason.decode()}\n"
     )
     return 0
 
