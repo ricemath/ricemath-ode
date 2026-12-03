@@ -218,7 +218,7 @@ def test_version_and_missing_library() -> None:
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
 @pytest.mark.parametrize(
-    ("name", "parameter", "invalid", "field", "position"),
+    "case",
     [
         ("initial_step", "t0", float("nan"), "t0", 2),
         ("step", "t", float("nan"), "t", 3),
@@ -228,10 +228,9 @@ def test_version_and_missing_library() -> None:
         ("solve_fixed", "steps", 0, "steps", 5),
     ],
 )
-def test_input_details(
-    suffix: str, name: str, parameter: str, invalid: float, field: str, position: int
-) -> None:
+def test_input_details(suffix: str, case: tuple[str, str, float, str, int]) -> None:
     """Given invalid input per module, when called, then C status and details survive."""
+    name, parameter, invalid, field, position = case
     args, _, _ = arguments(name, 1)
     fn = getattr(ode, name + suffix)
     args[list(inspect.signature(fn).parameters).index(parameter)] = invalid
@@ -280,7 +279,7 @@ def test_infallible_core_null_details(name: str) -> None:
 )
 @pytest.mark.parametrize("suffix", ["", "_f32"])
 def test_callback_exception_identity(name: str, suffix: str) -> None:
-    """Given a failing callback, when native execution returns, then the same exception is raised."""
+    """Given callback failure, when C returns, then the identical exception is raised."""
     marker = RuntimeError("callback marker")
 
     def fail(*args: object) -> None:
@@ -301,3 +300,34 @@ def test_frozen_result_and_detail_layout() -> None:
     stats = ode.Stats(0, 0, 0, 0, 0)
     with pytest.raises(FrozenInstanceError):
         stats.steps = 1
+
+
+@pytest.mark.parametrize(
+    ("name", "role"), [("solve_with", "observe"), ("solve_event", "g"), ("solve_event_dir", "g")]
+)
+@pytest.mark.parametrize("suffix", ["", "_f32"])
+def test_other_callback_errors(name: str, role: str, suffix: str) -> None:
+    """Given observer or event failures, when C returns, then exception identity survives."""
+    marker = KeyboardInterrupt("callback marker")
+
+    def fail(*args: object) -> None:
+        del args
+        raise marker
+
+    args, _, _ = arguments(name, 1)
+    fn = getattr(ode, name + suffix)
+    args[list(inspect.signature(fn).parameters).index(role)] = fail
+    with pytest.raises(KeyboardInterrupt) as caught:
+        fn(*args)
+    assert caught.value is marker
+
+
+def test_numeric_error_details() -> None:
+    """Given present numeric detail fields, when checked, then only marked fields are copied."""
+    detail = _native.TYPES["rm_ode_error_detail"]()
+    detail.set, detail.found_value = 16, 2.5
+    with pytest.raises(ode.TooManyStepsError) as caught:
+        _errors.check(3, detail)
+    assert caught.value.found_value == 2.5
+    assert caught.value.position is None
+    assert not hasattr(caught.value, "index")
