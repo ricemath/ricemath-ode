@@ -63,11 +63,12 @@ for (const [, type, number, label, argText, resultText, status, field] of rows) 
   }
 }
 // Malformed caller storage is checked against the core natively; the ABI rejects its shape.
-for (const api of [m.f64, m.f32]) {
-  try { api.call('lu_factor', [2, 1, 2, 3]); fail('short matrix accepted'); }
+const native = lines.filter((line) => line.startsWith('N\t')).map((line) => line.split('\t'));
+for (const [, type, number, label, argText] of native.filter((row) => row[2] === '14')) {
+  const api = type === 'f32' ? m.f32 : m.f64;
+  try { api.call(m.functionNames[Number(number)], list(argText).map(fromHex)); fail(`${label}: short matrix accepted`); }
   catch (error) { if (!(error instanceof OdeError) || error.status !== 100) throw error; }
 }
-const native = lines.filter((line) => line.startsWith('N\t'));
 console.log(`wasm replay: ${native.length} malformed caller-storage rows validated natively`);
 // Three named members against call.
 const members = [['workLen', 'work_len', [4, 2]], ['richardsonWorkLen', 'richardson_work_len', [4, 2]], ['bandLen', 'band_len', [3, 1, 1]]];
