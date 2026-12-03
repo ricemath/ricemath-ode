@@ -3,7 +3,6 @@
 import contextlib
 import ctypes as c
 import inspect
-import sys
 from collections.abc import Callable
 from typing import cast
 
@@ -22,16 +21,13 @@ lu_rcond1:a/pt,a_len/z,n/z,pivots/pz,pivots_len/z,anorm/t,work/pt,work_len/z,out
 fd_jacobian:f/rhs,ctx/ctx,t/t,y/pt,n/z,f0/pt,f0_len/z,jy/pt,jy_len/z,jt/pt,jt_len/z,work/pt,work_len/z
 rosenbrock23_fd:f/rhs,ctx/ctx,t0/t,t1/t,y/pt,n/z,options/opts,work/pt,work_len/z,pivots/pz,pivots_len/z,out/stats""".splitlines()
 for _suffix, _scalar in (("", "double"), ("_f32", "float")):
-    _types = {
-        "z": "size_t",
-        "pz": "size_t *",
-        "t": _scalar,
-        "pt": _scalar + " *",
-        "ctx": "void *",
-        "rhs": "rm_ode_rhs" + _suffix,
-        "opts": "rm_ode_options" + _suffix + " *",
-        "stats": "rm_ode_stats *",
-    }
+    _types = dict(
+        pair.split("=")
+        for pair in (
+            f"z=size_t;pz=size_t *;t={_scalar};pt={_scalar} *;ctx=void *;"
+            f"rhs=rm_ode_rhs{_suffix};opts=rm_ode_options{_suffix} *;stats=rm_ode_stats *"
+        ).split(";")
+    )
     for _row in EXTRA:
         _base, _args = _row.split(":")
         _fields = [
@@ -42,15 +38,11 @@ for _suffix, _scalar in (("", "double"), ("_f32", "float")):
         _fields.append(("detail", c.POINTER(_native.TYPES["rm_ode_error_detail"])))
         _name = "rm_ode_" + _base + _suffix
         _native.PROTOTYPES.append((_name, _fields, c.c_int32))
-        _fn = getattr(_native.LIB, _name)
-        for _attr, _value in (("argtypes", [v[1] for v in _fields]), ("restype", c.c_int32)):
-            setattr(_fn, _attr, _value)
-_name = "rm_ode_rosenbrock23_work_len_f32"
 _fields = next(v[1] for v in _native.PROTOTYPES if v[0] == "rm_ode_rosenbrock23_work_len")
-_native.PROTOTYPES.append((_name, _fields, c.c_int32))
-_fn = getattr(_native.LIB, _name)
-for _attr, _value in (("argtypes", [v[1] for v in _fields]), ("restype", c.c_int32)):
-    setattr(_fn, _attr, _value)
+_native.PROTOTYPES.append(("rm_ode_rosenbrock23_work_len_f32", _fields, c.c_int32))
+for _name, _fields, _ret in _native.PROTOTYPES:
+    for _attr, _value in (("argtypes", [v[1] for v in _fields]), ("restype", _ret)):
+        setattr(getattr(_native.LIB, _name), _attr, _value)
 
 SIGNATURES = """lu_factor:a,n,pivots
 lu_solve:a,n,pivots,b
@@ -87,11 +79,10 @@ def callback(
             with contextlib.suppress(BaseException):
                 try:
                     fn(t, tuple(c.cast(y, c.POINTER(scalar))[:n]), *views)
-                    return
-                finally:
-                    failure = sys.exc_info()[1]
-                    if failure is not None:
-                        failures.append(failure)
+                except BaseException as error:
+                    failures.append(error)
+                    raise
+                return
         for view in views:
             for i in range(len(view)):
                 view[i] = float("nan")
