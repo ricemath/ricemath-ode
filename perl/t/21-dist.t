@@ -15,7 +15,7 @@ Test2::V0->import;
 
 my ($make) = grep { -f $_ && -x _ }
     map { File::Spec->catfile( $_, 'make' ) } File::Spec->path;
-plan skip_all => 'make is not installed; distribution build requires make' if !$make;
+plan( skip_all => 'make is not installed; distribution build requires make' ) if !$make;
 
 # Given the distribution, when built outside the tree, then no build artifact enters it.
 my $source = File::Spec->rel2abs( File::Spec->catdir( $Bin, q{..} ) );
@@ -36,6 +36,9 @@ chdir $temp or croak "Cannot enter temporary distribution: $!";
 local $SIG{ALRM} = sub { croak 'Distribution test exceeded 50 seconds' };
 alarm 50;
 
+is( [ manicheck() ], [], 'no manifest entry is missing' );
+is( [ filecheck() ], [], 'no unlisted source file remains' );
+
 # Given the copy, when Makefile.PL and make distcheck run, then both succeed with a complete manifest.
 for my $command ( [ $^X, 'Makefile.PL' ], [ $make, 'distcheck' ], [ $make, 'dist' ] ) {
     open my $run, '-|', @{$command} or croak "Cannot run @{$command}: $!";
@@ -44,9 +47,6 @@ for my $command ( [ $^X, 'Makefile.PL' ], [ $make, 'distcheck' ], [ $make, 'dist
     ok( $success, "@{$command} succeeds" );
     diag($output) if !$success;
 }
-is( [ manicheck() ], [], 'no manifest entry is missing' );
-is( [ filecheck() ], [], 'no unlisted source file remains' );
-
 # Given make dist, when the tarball is read, then it contains the example and both checks.
 my @archives = glob 'Math-RiceMath-Ode-*.tar.gz';
 is( scalar @archives, 1, 'one distribution tarball was built' );
