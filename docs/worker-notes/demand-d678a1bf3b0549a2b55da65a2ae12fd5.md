@@ -7,3 +7,4 @@ Focused boundary tests pass (11); fixed prototype matching for pointer returns. 
 Split now fits the line cap; Python boundary lint and 11 tests pass. Full gate continues through existing C and Rust checks.
 Header regeneration check and whitespace check pass; total is 386 handwritten added lines plus 11 generated header lines. Gate is compiling workspace tests.
 Workspace Rust and C ABI unit tests pass so far; remaining gate checks include no_std, C smoke, Go, WebAssembly and Python.
+No_std tests, microcontroller builds, generated header and 320 C smoke checks pass; gate now runs Go checks.
