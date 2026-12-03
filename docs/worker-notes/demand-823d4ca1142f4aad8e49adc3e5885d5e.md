@@ -9,3 +9,5 @@ Focused baseline now passes (15 tests). Building a standalone Rust runner to rec
 All 85 focused Python tests pass, including direct Rust bit parity for both precisions and callback exception identity. Configured ruff checks pass. Added C smoke coverage and API documentation; running the full gate next.
 Gate stopped at clippy because new C-export documentation needed backticks around function names; corrected. Trimming repeated bit strings and stub declarations while preserving coverage.
 C lint found the expanded smoke function exceeded cognitive complexity; removed redundant result conjunctions from the new smoke checks (Python tests already check every numeric result). Existing C assertions are unchanged.
+Full gate has passed clippy and C lint; Rust workspace tests are running. Compacted the binding implementation, stubs and tests to the requested 400-line binding budget.
+Workspace Rust tests and C parity tests pass so far. Python still passes all 85 tests after making callback state read-only and limiting copy-back to writable buffers.
