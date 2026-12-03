@@ -62,6 +62,13 @@ for (const [, type, number, label, argText, resultText, status, field] of rows) 
     differences.push(`${label} ${type} ${name}: wasm ${got.status}/${got.field}/${got.out.join()} native ${status}/${field}/${resultText}`);
   }
 }
+// Malformed caller storage is checked against the core natively; the ABI rejects its shape.
+for (const api of [m.f64, m.f32]) {
+  try { api.call('lu_factor', [2, 1, 2, 3]); fail('short matrix accepted'); }
+  catch (error) { if (!(error instanceof OdeError) || error.status !== 100) throw error; }
+}
+const native = lines.filter((line) => line.startsWith('N\t'));
+console.log(`wasm replay: ${native.length} malformed caller-storage rows validated natively`);
 // Three named members against call.
 const members = [['workLen', 'work_len', [4, 2]], ['richardsonWorkLen', 'richardson_work_len', [4, 2]], ['bandLen', 'band_len', [3, 1, 1]]];
 for (const [member, name, args] of members) {

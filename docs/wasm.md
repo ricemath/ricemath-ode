@@ -252,6 +252,8 @@ The gate step "WebAssembly" builds the module to `target/wasm/ode.wasm` and runs
 - `wasm/tests/check-types.mjs` compares the exports of `ode.js` with `ode.d.ts` and `Functions` with `Object.keys(m.f64)`.
 - `wasm/examples/fixture_results.rs` (native) writes one `R` line per call (bits as 16 hex digits), then `UNCOVERED`
   and `END <count>`. Rows with callbacks call the core functions directly; the others use the numbered `call`.
+  Malformed caller-storage rows use separate `N` records after native core validation. The Node replay
+  checks the ABI rejects a malformed matrix with `BAD_CALL` for both precisions.
 - `wasm/tests/replay.mjs` replays each `R` line through `load` and `call` and compares status, bits and error field.
   It exits 1 on a difference, a wrong `END` count or a function number without a line.
 
