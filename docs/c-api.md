@@ -232,11 +232,8 @@ solve_f32: -0.839057 0.544022
 rk4: code=257 kind=1 name=invalid_input argument=0 field=tableau reason=has no error estimate
 ```
 
-The appended LU exports are `band_len`, `band_lu_factor`, `band_lu_solve`, `lu_det`,
-`lu_solve_transpose`, `band_lu_det`, `matrix_norm1` and `lu_rcond1`, each prefixed
-with `rm_ode_` and available with an `_f32` suffix. Matrices use core row-major
-or LAPACK band storage; all buffers carry explicit lengths. `fd_jacobian`,
-`rosenbrock23_fd_work_len` and `rosenbrock23_fd` add finite-difference Jacobians
-and integration using the existing RHS callback. Length helpers return `size_t`
-through `out`, including `rm_ode_rosenbrock23_work_len_f32`. All appended exports
-use the same caller-owned error detail and null-pointer rules as the earlier calls.
+The appended `rm_ode_` exports (each with an `_f32` twin) are `band_len`, `band_lu_factor`,
+`band_lu_solve`, `lu_det`, `lu_solve_transpose`, `band_lu_det`, `matrix_norm1`, `lu_rcond1`,
+`fd_jacobian`, `rosenbrock23_fd_work_len` and `rosenbrock23_fd`. They use the existing
+buffer lengths, RHS callbacks and caller-owned error details. Length helpers write `size_t`
+through `out`; `rm_ode_rosenbrock23_work_len_f32` supplies the single-precision alias.
