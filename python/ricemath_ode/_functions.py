@@ -1,9 +1,4 @@
-"""ctypes function factory; lists are copied back after each native call.
-
-Callbacks receive (t, y, dy) or (t, y, jy, jt), using temporary array views.
-Views are valid only during the callback. A callback failure fills outputs with
-NaN, then the original exception is raised after C returns.
-"""
+"""ctypes bindings; callbacks borrow output views only until they return."""
 
 import contextlib
 import ctypes as c
