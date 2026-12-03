@@ -12,32 +12,29 @@ our @EXPORT_OK = ();
 
 # One line per C function: name, C name, Perl arguments, C arguments in C order.
 # A C argument "a:b" is derived from Perl argument b; "=kind" names the result.
-my $T = 'work work_len:work =stats';
+my ( $M, $W, $S, $E ) = ( 'method:tableau f', 'work work_len:work', '=stats', 'ctx t0 t1 y n:y' );
 my @TABLE = (
     [qw(error_norm rm_ode_error_norm), 'err y0 y1 atol rtol', 'err y0 y1 n:err atol rtol =real'],
     [qw(initial_step rm_ode_initial_step), 'f t0 t1 y0 f0 q options work',
-        'f ctx t0 t1 y:y0 f0 n:y0 q options work work_len:work =real'],
+        "f ctx t0 t1 y:y0 f0 n:y0 q options $W =real"],
     [qw(hermite rm_ode_hermite), 'step t out', 'step t out out_len:out'],
-    [qw(step rm_ode_step), 'tableau f t h y k y_new err',
-        'method:tableau f ctx t h y n:y k k_len:k y_new err'],
+    [qw(step rm_ode_step), 'tableau f t h y k y_new err', "$M ctx t h y n:y k k_len:k y_new err"],
     [qw(work_len rm_ode_work_len), 'stages n', 'stages n =size'],
-    [qw(solve rm_ode_solve), 'tableau f t0 t1 y options work', "method:tableau f ctx t0 t1 y n:y options $T"],
+    [qw(solve rm_ode_solve), 'tableau f t0 t1 y options work', "$M $E options $W $S"],
     [qw(solve_with rm_ode_solve_with), 'tableau f t0 t1 y options work observe',
-        "method:tableau f observe ctx t0 t1 y n:y options $T"],
+        "$M observe $E options $W $S"],
     [qw(solve_dense rm_ode_solve_dense), 'tableau f t0 y t_out y_out options work',
-        "method:tableau f ctx t0 y n:y t_out t_out_len:t_out y_out y_out_len:y_out options $T"],
+        "$M ctx t0 y n:y t_out t_out_len:t_out y_out y_out_len:y_out options $W $S"],
     [qw(solve_integral rm_ode_solve_integral), 'tableau f t0 t1 y integral options work',
-        "method:tableau f ctx t0 t1 y n:y integral integral_len:integral options $T"],
-    [qw(solve_event rm_ode_solve_event), 'tableau f g t0 t1 y options work',
-        'method:tableau f g ctx t0 t1 y n:y options work work_len:work =event'],
+        "$M $E integral integral_len:integral options $W $S"],
+    [qw(solve_event rm_ode_solve_event), 'tableau f g t0 t1 y options work', "$M g $E options $W =event"],
     [qw(solve_event_dir rm_ode_solve_event_dir), 'tableau f g t0 t1 y event_options work',
-        'method:tableau f g ctx t0 t1 y n:y options:event_options direction:event_options '
-            . 'work work_len:work =event'],
+        "$M g $E options:event_options direction:event_options $W =event"],
     [qw(solve_fixed rm_ode_solve_fixed), 'tableau f t0 t1 steps y work',
-        'method:tableau f ctx t0 t1 steps y n:y work work_len:work =stats'],
+        "$M ctx t0 t1 steps y n:y $W $S"],
     [qw(richardson_work_len rm_ode_richardson_work_len), 'stages n', 'stages n =size'],
     [qw(solve_fixed_richardson rm_ode_solve_fixed_richardson), 'tableau f t0 t1 steps y err work',
-        'method:tableau f ctx t0 t1 steps y n:y err err_len:err work work_len:work =stats'],
+        "$M ctx t0 t1 steps y n:y err err_len:err $W $S"],
 );
 
 for my $line (@TABLE) {
@@ -75,12 +72,9 @@ C<initial_step( f, t0, t1, y0, f0, q, options, work )>, C<hermite( step, t, out 
 C<step( tableau, f, t, h, y, k, y_new, err )>, C<work_len( stages, n )>,
 C<solve( tableau, f, t0, t1, y, options, work )>, C<solve_with( ..., work, observe )>,
 C<solve_dense( tableau, f, t0, y, t_out, y_out, options, work )>,
-C<solve_integral( tableau, f, t0, t1, y, integral, options, work )>,
-C<solve_event( tableau, f, g, t0, t1, y, options, work )>,
-C<solve_event_dir( ..., y, event_options, work )>,
-C<solve_fixed( tableau, f, t0, t1, steps, y, work )>, C<richardson_work_len( stages, n )> and
-C<solve_fixed_richardson( tableau, f, t0, t1, steps, y, err, work )>. Each has a twin
-C<NAME_f32>.
+C<solve_integral( ..., y, integral, options, work )>, C<solve_event( tableau, f, g, ... )>,
+C<solve_event_dir( ..., y, event_options, work )>, C<solve_fixed( ..., steps, y, work )>,
+C<richardson_work_len( stages, n )> and C<solve_fixed_richardson( ..., steps, y, err, work )>.
 
 =head1 ERRORS
 
