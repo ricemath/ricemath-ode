@@ -7,3 +7,4 @@ Focused checks pass: pyright reports zero errors; ruff check and format pass; al
 Gate has passed fixture/spec checks, Rust formatting and clippy, and initial language lint steps; workspace tests are passing so far.
 Full gate passed Rust tests, no_std builds and C smoke checks, then staticcheck could not write its default cache outside the checkout. Rerunning with XDG_CACHE_HOME under target/; no source changes needed.
 Cache-adjusted gate rerun is passing the workspace and no_std test stages. Final diff whitespace check is clean; the test still checks both ValueError inheritance and OdeError detail fields.
+Finished: cache-adjusted full gate exited 0 and ended GATE GREEN; Python gate tests: 11 passed. Reported typing and unused-rtol findings are fixed with only test changes; the existing package continuation remains outside this post-check repair.
