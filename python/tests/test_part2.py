@@ -93,7 +93,7 @@ def run(name: str, suffix: str, n: int, f: object = rhs, j: object = jac) -> lis
         "rosenbrock23_fd": ((f, 0, 0.1, y, options, work, pivots), y),
     }[name]
     result = call(*arguments)
-    return output or [result]
+    return jy + jt if name == "fd_jacobian" else output or [result]
 
 
 @pytest.mark.parametrize("name", NAMES)

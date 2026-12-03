@@ -52,13 +52,22 @@ _fn = getattr(_native.LIB, _name)
 for _attr, _value in (("argtypes", [v[1] for v in _fields]), ("restype", c.c_int32)):
     setattr(_fn, _attr, _value)
 
-NAMES = [line.split(":")[0] for line in EXTRA] + [
-    "lu_factor",
-    "lu_solve",
-    "rosenbrock23_work_len",
-    "rosenbrock23_step",
-    "rosenbrock23",
-]
+SIGNATURES = """lu_factor:a,n,pivots
+lu_solve:a,n,pivots,b
+band_len:n,kl,ku
+band_lu_factor:ab,n,kl,ku,pivots
+band_lu_solve:ab,n,kl,ku,pivots,b
+lu_det:a,n,pivots
+lu_solve_transpose:a,n,pivots,b
+band_lu_det:ab,n,kl,ku,pivots
+matrix_norm1:a,n
+lu_rcond1:a,n,pivots,anorm,work
+rosenbrock23_work_len:n
+fd_jacobian:f,t,y,f0,jy,jt,work
+rosenbrock23_step:f,jac,t,h,y,out,work,pivots
+rosenbrock23:f,jac,t0,t1,y,options,work,pivots
+rosenbrock23_fd_work_len:n
+rosenbrock23_fd:f,t0,t1,y,options,work,pivots"""
 
 
 def callback(
@@ -105,25 +114,12 @@ def finish(code: int, detail: object, failures: list) -> None:
     _errors.check(code, detail)
 
 
-def signature_of(name: str, fields: list) -> inspect.Signature:
-    """Hide C-only lengths, inferred dimensions and result pointers."""
-    hidden = {"detail", "ctx", "out"} - set(
-        {"rosenbrock23_step": "out"}.get(name.removesuffix("_f32"), "").split()
-    )
-    hidden.update({"n"} if any(key == "y" for key, _ in fields) else set())
-    return inspect.Signature(
-        [
-            inspect.Parameter(key, inspect.Parameter.POSITIONAL_OR_KEYWORD)
-            for key, _ in fields
-            if key not in hidden and not key.endswith("_len")
-        ]
-    )
-
-
-def make(name: str) -> object:
+def make(name: str, params: str) -> object:
     """Bind a core signature to its ordered C prototype and caller-owned detail."""
     fields = next(fields for key, fields, _ in _native.PROTOTYPES if key == "rm_ode_" + name)
-    signature = signature_of(name, fields)
+    signature = inspect.Signature(
+        [inspect.Parameter(p, inspect.Parameter.POSITIONAL_OR_KEYWORD) for p in params.split(",")]
+    )
     native = getattr(_native.LIB, "rm_ode_" + name)
 
     def call(*args: object, **kwargs: object) -> object:
@@ -161,9 +157,13 @@ def make(name: str) -> object:
         finish(code, values["detail"], failures)
         return getattr(result, "value", result)
 
-    for attr, value in (("__name__", name), ("__signature__", signature)):
-        setattr(call, attr, value)
+    call.__dict__["__signature__"] = signature
     return call
 
 
-FUNCTIONS = {name + suffix: make(name + suffix) for name in NAMES for suffix in ("", "_f32")}
+FUNCTIONS = {
+    name + suffix: make(name + suffix, params)
+    for row in SIGNATURES.splitlines()
+    for name, params in (row.split(":"),)
+    for suffix in ("", "_f32")
+}
