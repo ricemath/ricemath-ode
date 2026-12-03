@@ -13,14 +13,14 @@ if ( !eval { Math::RiceMath::Ode::FFI::library_path(); 1 } ) { skip_all('the C l
 sub decay { return [ -$_[1][0] ] }
 sub zeros { return [ (0) x $_[0] ] }
 sub near  { return ok( abs( $_[0] - $_[1] ) <= $_[2], "$_[3]: $_[0] vs $_[1]" ) }
-sub call  { my $name = shift; return Math::RiceMath::Ode->can($name)->(@_) }
+sub invoke_perl { my $name = shift; return Math::RiceMath::Ode->can($name)->(@_) }
 
 # Given exact inputs, when a function runs, then the result matches a closed form (y' = -y, the
 # cubic Hermite form, the work-length formulas); the gate replays check the Rust core bits.
 for my $sfx ( q{}, '_f32' ) {
     my $o   = $sfx ? { rtol => 1e-5, atol => 1e-6 } : { rtol => 1e-9, atol => 1e-12 };
     my $tol = $sfx ? 5e-4 : 1e-6;
-    my $c   = sub { my $name = shift; return call( "$name$sfx", @_ ) };
+    my $c   = sub { my $name = shift; return invoke_perl( "$name$sfx", @_ ) };
     my $arc = { t0 => 0, t1 => 1, y0 => [0], y1 => [1], f0 => [0], f1 => [0] };
     near( $c->( 'error_norm', [$_], [1], [1], 1e-6, 1e-3 ), $_ / 1.001e-3, 1e-5, 'error_norm' ) for 0.002, 0.005;
     for my $y ( 1, 100 ) {
@@ -74,9 +74,9 @@ my %bad  = (
     solve_fixed  => [ 'rk4', \&decay, 0, 1, 10, [1], [] ],
 );
 for my $name ( sort keys %bad ) {
-    isa_ok( dies( sub { call( $name, @{ $bad{$name} } ) } ), ["${base}::InvalidInput"], "$name error" );
+    isa_ok( dies( sub { invoke_perl( $name, @{ $bad{$name} } ) } ), ["${base}::InvalidInput"], "$name error" );
 }
-my $bad = dies( sub { call( 'solve', @{ $bad{solve} } ) } );
+my $bad = dies( sub { invoke_perl( 'solve', @{ $bad{solve} } ) } );
 is( [ $bad->status, $bad->kind_name, $bad->position, $bad->field, $bad->reason, "$bad" ],
     [ 2049, 'invalid_input', 7, 'rtol', 'must be finite and at least 0',
         'invalid_input: rtol: must be finite and at least 0' ], 'detail of invalid options' );
@@ -84,7 +84,7 @@ is( [ $bad->status, $bad->kind_name, $bad->position, $bad->field, $bad->reason, 
 my $obj = bless {}, 'Local::Failure';
 my @die = ( [ 'solve', 'dopri5', sub { die "boom\n" }, 0, 1, [1], undef, zeros(9) ] );
 push @die, [ 'solve_event', 'dopri5', \&decay, sub { die $obj }, 0, 1, [1], undef, zeros(10) ];
-is( [ map { dies( sub { call( @{$_} ) } ) } @die ], [ "boom\n", exact_ref($obj) ], 'callback exceptions' );
+is( [ map { dies( sub { invoke_perl( @{$_} ) } ) } @die ], [ "boom\n", exact_ref($obj) ], 'callback exceptions' );
 
 # Given the export list, when read, then every function has POD.
 open my $fh, '<', $INC{'Math/RiceMath/Ode.pm'} or croak "Cannot read Ode.pm: $!";
