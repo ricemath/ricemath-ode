@@ -17,28 +17,21 @@ struct Got {
     code: i32,
     field: String,
 }
-fn num(s: &str) -> f64 {
-    s.parse().unwrap_or(f64::NAN)
-}
-fn col<'a>(f: &[&'a str], i: usize) -> &'a str {
-    f.get(i).copied().unwrap_or("-")
-}
-fn fl(v: usize) -> f64 {
-    f64::from(u32::try_from(v).unwrap_or(u32::MAX))
-}
-fn wide<T: Float>(v: &[T]) -> Vec<f64> {
-    v.iter().map(|x| x.to_f64()).collect()
-}
+#[rustfmt::skip]
+fn num(s: &str) -> f64 { s.parse().unwrap_or(f64::NAN) }
+#[rustfmt::skip]
+fn col<'a>(f: &[&'a str], i: usize) -> &'a str { f.get(i).copied().unwrap_or("-") }
+#[rustfmt::skip]
+fn fl(v: usize) -> f64 { f64::from(u32::try_from(v).unwrap_or(u32::MAX)) }
+#[rustfmt::skip]
+fn wide<T: Float>(v: &[T]) -> Vec<f64> { v.iter().map(|x| x.to_f64()).collect() }
+#[rustfmt::skip]
 fn hex(v: &[f64]) -> String {
-    if v.is_empty() {
-        return "-".to_string();
-    }
+    if v.is_empty() { return "-".to_string(); }
     v.iter().map(|x| format!("{:016x}", x.to_bits())).collect::<Vec<_>>().join(",")
 }
 #[rustfmt::skip]
-fn got_ok(out: Vec<f64>) -> Got {
-    Got { out, code: 0, field: String::new() }
-}
+fn got_ok(out: Vec<f64>) -> Got { Got { out, code: 0, field: String::new() } }
 #[rustfmt::skip]
 fn got_err(c: &CoreFault) -> Got {
     let d = c.detail();
@@ -80,12 +73,8 @@ fn rhs<T: Float>(p: usize, t: T, y: &[T], dy: &mut [T]) {
 fn start<T: Float>(p: usize) -> Vec<T> {
     let c = T::from_f64;
     match p {
-        0 | 3 => vec![c(1.0)],
-        1 => vec![c(1.0), c(0.0)],
-        2 => vec![c(0.1)],
-        4 => vec![c(0.5), c(0.0), c(0.0), c(3.0_f64.sqrt())],
-        5 => vec![c(2.0), c(0.0)],
-        _ => vec![c(0.0)],
+        0 | 3 => vec![c(1.0)], 1 => vec![c(1.0), c(0.0)], 2 => vec![c(0.1)],
+        4 => vec![c(0.5), c(0.0), c(0.0), c(3.0_f64.sqrt())], 5 => vec![c(2.0), c(0.0)], _ => vec![c(0.0)],
     }
 }
 #[rustfmt::skip]
@@ -135,8 +124,8 @@ fn stats(s: &Stats) -> Vec<f64> {
     [s.steps, s.accepted, s.rejected, s.evaluations, s.jacobians].map(f64::from).to_vec()
 }
 #[rustfmt::skip]
-fn one<T: Float>(function: u32, args: Vec<f64>) -> Result<Vec<Line>, String> {
-    Ok(vec![(function, args.clone(), via_call::<T>(function, &args)?)])
+fn one<T: Float>(function: u32, args: &[f64]) -> Result<Vec<Line>, String> {
+    Ok(vec![(function, args.to_vec(), via_call::<T>(function, args)?)])
 }
 #[rustfmt::skip]
 fn norm_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
