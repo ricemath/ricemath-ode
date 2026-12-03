@@ -93,9 +93,10 @@ class Writer:
         self.os_diff = max(self.os_diff, float(d))
         self.os_rows += 1
 
-    def add(self, key: tuple, o: object, unit: str, scale: float, mirror: float,
+    def add(self, key: tuple, o: object, bound: tuple, mirror: float,
             extra: dict | None = None) -> None:
         """Add one value row; ``key`` holds the first ten columns, ``mirror`` the mirror value."""
+        unit, scale = bound
         extra = extra or {}
         of = float(o)
         base = self.eps if unit == "eps" else 1.0

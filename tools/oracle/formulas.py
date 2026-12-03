@@ -34,9 +34,10 @@ def lower(rows: list[list[str]], stages: int) -> list[list[Fr]]:
     return a
 
 
-def tableau(name: str, c: list[str], rows: list[list[str]], b: list[str], bhat: list[str] | None,
+def tableau(name: str, c: list[str], rows: list[list[str]], weights: tuple,
             orders: tuple[int, int]) -> dict:
     """Build one tableau: A, b, the error weights e = b - bhat, c and the two orders."""
+    b, bhat = weights
     s = len(c)
     bb = [fr(v) for v in b]
     hat = [fr(v) for v in bhat] if bhat else bb
@@ -346,8 +347,9 @@ def event_time_s(problem: str, y0: list) -> object:
 # ---------------------------------------------------------------------------------------------
 # Route O of the methods: the stage loop in mpmath with the exact coefficients.
 
-def rk_step(tab: dict, problem: str, t: object, y: list, h: object, k: object) -> tuple:
+def rk_step(tab: dict, problem: str, state: tuple, h: object, k: object) -> tuple:
     """Return (y_new, err, stages) of one explicit step in mpmath."""
+    t, y = state
     s, n = tab["stages"], len(y)
     ks: list[list] = []
     for i in range(s):
@@ -361,12 +363,13 @@ def rk_step(tab: dict, problem: str, t: object, y: list, h: object, k: object) -
     return y_new, err, ks
 
 
-def rk_step_s(tab: dict, problem: str, t: object, y: list, h: object, k: object) -> tuple:
+def rk_step_s(tab: dict, problem: str, state: tuple, h: object, k: object) -> tuple:
     """Route S of a step: the stage vector as the fixed point of K = f(t + c h, y + h A K).
 
     The whole stage vector is iterated with the full matrix A (zeros included) until it does
     not change; for an explicit method this ends after at most ``stages`` sweeps.
     """
+    t, y = state
     s, n = tab["stages"], len(y)
     ks = [[mp.mpf(0)] * n for _ in range(s)]
     for _ in range(s + 1):
@@ -379,9 +382,10 @@ def rk_step_s(tab: dict, problem: str, t: object, y: list, h: object, k: object)
     return y_new, err
 
 
-def rk_fixed(tab: dict, problem: str, t0: object, t1: object, steps: int, y: list,
+def rk_fixed(tab: dict, problem: str, grid: tuple, y: list,
              k: object) -> tuple[list, list]:
     """Return y after ``steps`` equal steps and the rounding scale of each component."""
+    t0, t1, steps = grid
     h = (t1 - t0) / steps
     scale = [abs(v) for v in y]
     t = t0
@@ -395,18 +399,18 @@ def rk_fixed(tab: dict, problem: str, t0: object, t1: object, steps: int, y: lis
     return y, scale
 
 
-def hermite(t0: object, t1: object, y0: object, y1: object, f0: object, f1: object,
-            t: object) -> object:
+def hermite(step: tuple, t: object) -> object:
     """Route O of the cubic Hermite form of the crate (one component)."""
+    t0, t1, y0, y1, f0, f1 = step
     h = t1 - t0
     th = (t - t0) / h
     return ((1 - th) * y0 + th * y1
             + th * (th - 1) * ((1 - 2 * th) * (y1 - y0) + (th - 1) * h * f0 + th * h * f1))
 
 
-def hermite_s(t0: object, t1: object, y0: object, y1: object, f0: object, f1: object,
-              t: object) -> object:
+def hermite_s(step: tuple, t: object) -> object:
     """Route S: the Newton form with the divided differences of the doubled nodes."""
+    t0, t1, y0, y1, f0, f1 = step
     h = t1 - t0
     d1 = (y1 - y0) / h
     d2a, d2b = (d1 - f0) / h, (f1 - d1) / h
@@ -428,9 +432,10 @@ def error_norm_s(err: list, y0: list, y1: list, atol: object, rtol: object) -> o
     return mp.norm(mp.matrix(v)) / mp.sqrt(len(v))
 
 
-def initial_step(problem: str, t0: object, t1: object, y0: list, q: int, rtol: object,
-                 atol: object, k: object) -> object:
+def initial_step(problem: str, span: tuple, y0: list, control: tuple, k: object) -> object:
     """Route O of the start step rule of the crate (stated in src/control.rs)."""
+    t0, t1 = span
+    q, rtol, atol = control
     f0 = rhs(problem, t0, y0, k)
     sc = [atol + rtol * abs(v) for v in y0]
     n = len(y0)
@@ -476,13 +481,14 @@ ROS_D = 1 / (2 + mp.sqrt(2))
 ROS_E32 = 6 + mp.sqrt(2)
 
 
-def rosenbrock_step(problem: str, t: object, y: list, h: object, k: object,
+def rosenbrock_step(problem: str, state: tuple, h: object, k: object,
                     *, inverse: bool = False) -> tuple[list, list, list]:
     """Route O of the Rosenbrock 2(3) step of the crate (stated in src/rosenbrock23.rs).
 
     With ``inverse`` set to True the solves use the inverse matrix of W (route S); else they
     use mpmath.lu_solve.
     """
+    t, y = state
     n = len(y)
     dfdy, dfdt = jacobian(problem, t, y, k)
     d = ROS_D
@@ -536,9 +542,9 @@ SCIPY_METHOD = {"bs23": "RK23", "dopri5": "RK45", "rkf45": "RK45", "cash_karp": 
                 "rosenbrock23": "Radau"}
 
 
-def scipy_solve(method: str, problem: str, y0: list, t1: float, rtol: float,
-                atol: float) -> list[float]:
+def scipy_solve(method: str, problem: str, y0: list, t1: float, tol: tuple) -> list[float]:
     """Return scipy.integrate.solve_ivp at t1 (RK23, RK45 or Radau) with the same tolerances."""
+    rtol, atol = tol
     def f(t: float, y: np.ndarray) -> list:
         return rhs(problem, t, list(y), NpK(np.float64, float(np.sqrt(3.0))))
 
@@ -549,9 +555,9 @@ def scipy_solve(method: str, problem: str, y0: list, t1: float, rtol: float,
     return [float(v[-1]) for v in sol.y]
 
 
-def scipy_dense(method: str, problem: str, y0: list, times: list[float], rtol: float,
-                atol: float) -> list[list[float]]:
+def scipy_dense(method: str, problem: str, y0: list, times: list[float], tol: tuple) -> list[list[float]]:
     """Return the scipy solve_ivp values at the output times (t_eval)."""
+    rtol, atol = tol
     def f(t: float, y: np.ndarray) -> list:
         return rhs(problem, t, list(y), NpK(np.float64, float(np.sqrt(3.0))))
 
@@ -560,9 +566,9 @@ def scipy_dense(method: str, problem: str, y0: list, times: list[float], rtol: f
     return [[float(v) for v in col] for col in sol.y.T]
 
 
-def scipy_event(method: str, problem: str, y0: list, t1: float, rtol: float,
-                atol: float) -> float | None:
+def scipy_event(method: str, problem: str, y0: list, t1: float, tol: tuple) -> float | None:
     """Return the first event time that solve_ivp finds (None: no event)."""
+    rtol, atol = tol
     def f(t: float, y: np.ndarray) -> list:
         return rhs(problem, t, list(y), NpK(np.float64, float(np.sqrt(3.0))))
 

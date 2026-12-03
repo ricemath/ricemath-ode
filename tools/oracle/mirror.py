@@ -43,9 +43,10 @@ class Mirror:
         """Return f(t, y) in the type."""
         return [self.t(v) for v in rhs(problem, t, y, self.k)]
 
-    def step(self, name: str, problem: str, t: object, y: list, f0: list,
+    def step(self, name: str, problem: str, state: tuple, f0: list,
              h: object) -> tuple[list, list, list]:
         """Return (y_new, err, stages) of one explicit step (src/step.rs order)."""
+        t, y = state
         tab = TABLEAUX[name]
         s, n, z = tab["stages"], len(y), self.t(0.0)
         ks = [list(f0)]
@@ -82,9 +83,11 @@ class Mirror:
         sc = [atol + rtol * max(abs(a), abs(b)) for a, b in zip(y0, y1, strict=True)]
         return self.rms_scaled(err, sc)
 
-    def initial_step(self, problem: str, t0: object, t1: object, y0: list, f0: list, q: int,
+    def initial_step(self, problem: str, span: tuple, state: tuple, q: int,
                      tol: tuple) -> tuple[object, int]:
         """Return the start step of src/control.rs and the number of f calls (1)."""
+        t0, t1 = span
+        y0, f0 = state
         rtol, atol = tol
         tt = self.t
         sc = [atol + rtol * abs(v) for v in y0]
@@ -127,10 +130,11 @@ class Mirror:
         tt = self.t
         return max(tt(FAC_MIN), tt(SAFETY) * en ** expo) if np.isfinite(en) else tt(FAC_MIN)
 
-    def drive(self, name: str, problem: str, span: tuple, y: list, tol: tuple,
+    def drive(self, name: str, problem: str, setup: tuple,
               observe: Callable[[tuple], bool] | None = None,
               max_steps: int = 100000) -> tuple[list, dict]:
         """Run the adaptive driver of src/solve.rs; ``observe`` sees each accepted step."""
+        span, y, tol = setup
         t0, t1 = span
         tab = TABLEAUX[name]
         s, tt = tab["stages"], self.t
