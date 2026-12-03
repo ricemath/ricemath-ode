@@ -53,13 +53,19 @@ fn whole(v: f64) -> Option<usize> {
 fn float_of(v: usize) -> f64 {
     f64::from(u32::try_from(v).unwrap_or(u32::MAX))
 }
-fn zeros<T: Copy + Default>(len: usize) -> Result<Vec<T>, Fault> {
+fn zeroed<T: Copy>(len: usize, zero: T) -> Result<Vec<T>, Fault> {
     let mut v = Vec::new();
     if len > 4 * LIMIT || v.try_reserve_exact(len).is_err() {
         return Err(Fault::BadCall("work memory too large"));
     }
-    v.resize(len, T::default());
+    v.resize(len, zero);
     Ok(v)
+}
+fn zeros<T: Float>(len: usize) -> Result<Vec<T>, Fault> {
+    zeroed(len, T::ZERO)
+}
+fn index_zeros(len: usize) -> Result<Vec<usize>, Fault> {
+    zeroed(len, 0)
 }
 fn emit<T: Float>(out: &mut Vec<f64>, v: &[T]) {
     out.extend(v.iter().map(|x| x.to_f64()));
@@ -241,7 +247,7 @@ fn hermite_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
     let (t, t0, t1, n) = (a.float::<T>()?, a.float::<T>()?, a.float::<T>()?, a.count()?);
     let (y0, y1, f0, f1) = (a.floats::<T>(n)?, a.floats::<T>(n)?, a.floats::<T>(n)?, a.floats::<T>(n)?);
     let mut o = zeros::<T>(n)?;
-    hermite::hermite(&Accepted { t0, t1, y0: &y0, y1: &y1, f0: &f0, f1: &f1 }, t, &mut o);
+    hermite(&Accepted { t0, t1, y0: &y0, y1: &y1, f0: &f0, f1: &f1 }, t, &mut o);
     emit(out, &o);
     Ok(())
 }
@@ -250,7 +256,7 @@ fn step_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
     let y = a.floats::<T>(n)?;
     let mut k = a.rest::<T>()?;
     let (mut y_new, mut err) = (zeros::<T>(n)?, zeros::<T>(n)?);
-    tableau!(m, |tb| step::step(tb, &mut rhs(slot), t, h, &y, &mut k, &mut y_new, &mut err))?;
+    tableau!(m, |tb| step(tb, &mut rhs(slot), t, h, &y, &mut k, &mut y_new, &mut err))?;
     emit(out, &y_new);
     emit(out, &err);
     Ok(())
@@ -262,7 +268,7 @@ fn solve_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>, with: bool) -> Res
     let mut y = a.floats::<T>(n)?;
     let stats = tableau!(m, |tb| {
         let mut work = zeros::<T>(solve::work_len(tb.stages(), n))?;
-        if with { solve::solve_with(tb, rhs(slot), t0, t1, &mut y, &o, &mut work, observer(watch)) } else { solve::solve(tb, rhs(slot), t0, t1, &mut y, &o, &mut work) }
+        if with { solve::solve_with(tb, rhs(slot), t0, t1, &mut y, &o, &mut work, observer(watch)) } else { solve(tb, rhs(slot), t0, t1, &mut y, &o, &mut work) }
     })?;
     emit(out, &y);
     emit_stats(out, &stats);
@@ -327,7 +333,7 @@ fn fixed_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>, richardson: bool) 
 fn lu_factor<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
     let n = a.count()?;
     let mut m = a.floats::<T>(n.saturating_mul(n))?;
-    let mut pivots = zeros::<usize>(n)?;
+    let mut pivots = index_zeros(n)?;
     la::lu_factor(&mut m, n, &mut pivots)?;
     emit(out, &m);
     out.extend(pivots.into_iter().map(float_of));
@@ -350,7 +356,7 @@ fn lu_solve_t<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
 fn band_factor<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
     let (n, kl, ku) = (a.count()?, a.count()?, a.count()?);
     let mut ab = a.floats::<T>(la::band_len(n, kl, ku))?;
-    let mut pivots = zeros::<usize>(n)?;
+    let mut pivots = index_zeros(n)?;
     la::band_lu_factor(&mut ab, n, kl, ku, &mut pivots)?;
     emit(out, &ab);
     out.extend(pivots.into_iter().map(float_of));
@@ -391,7 +397,7 @@ fn fd_jacobian<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
 fn rosenbrock_step<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
     let (f, j, t, h, n) = (a.small()?, a.small()?, a.float::<T>()?, a.float::<T>()?, a.count()?);
     let y = a.floats::<T>(n)?;
-    let (mut o, mut work, mut pivots) = (zeros::<T>(n.saturating_mul(2))?, zeros::<T>(rb::rosenbrock23_work_len(n))?, zeros::<usize>(n)?);
+    let (mut o, mut work, mut pivots) = (zeros::<T>(n.saturating_mul(2))?, zeros::<T>(rb::rosenbrock23_work_len(n))?, index_zeros(n)?);
     rb::rosenbrock23_step(&mut rhs(f), &mut jacobian(j), t, h, &y, &mut o, &mut work, &mut pivots)?;
     emit(out, &o);
     Ok(())
@@ -400,7 +406,7 @@ fn rosenbrock_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>, analytic: boo
     let (f, j) = (a.small()?, if analytic { a.small()? } else { 0 });
     let (t0, t1, o, n) = (a.float::<T>()?, a.float::<T>()?, a.options::<T>()?, a.count()?);
     let mut y = a.floats::<T>(n)?;
-    let (mut work, mut pivots) = (zeros::<T>(rb::rosenbrock23_fd_work_len(n))?, zeros::<usize>(n)?);
+    let (mut work, mut pivots) = (zeros::<T>(rb::rosenbrock23_fd_work_len(n))?, index_zeros(n)?);
     let stats = if analytic { rb::rosenbrock23(rhs(f), jacobian(j), t0, t1, &mut y, &o, &mut work, &mut pivots) } else { rb::rosenbrock23_fd(rhs(f), t0, t1, &mut y, &o, &mut work, &mut pivots) }?;
     emit(out, &y);
     emit_stats(out, &stats);
@@ -547,16 +553,16 @@ mod tests {
         check::<T>(1, &c(&[&[0.0, 0.0, 1.0, 5.0], &OPTS, &[2.0, 1.0, 0.0, 0.0, -1.0]]), &[h]);
         let (a0, a1, d0, d1) = ([1.0, 0.0], [0.9, 0.1], [0.0, -1.0], [0.1, -0.9]);
         let mut hv = [T::ZERO; 2];
-        hermite::hermite(&Accepted { t0: t(0.0), t1: t(0.1), y0: &v(&a0), y1: &v(&a1), f0: &v(&d0), f1: &v(&d1) }, t(0.05), &mut hv);
+        hermite(&Accepted { t0: t(0.0), t1: t(0.1), y0: &v(&a0), y1: &v(&a1), f0: &v(&d0), f1: &v(&d1) }, t(0.05), &mut hv);
         check::<T>(2, &c(&[&[0.05, 0.0, 0.1, 2.0], &a0, &a1, &d0, &d1]), &w(&hv));
         let (mut k, mut yn, mut er) = (vec![T::ZERO; 2 * stages + 2], [T::ZERO; 2], [T::ZERO; 2]);
         f(t(0.0), &y, &mut k);
         let kk = w(&k);
-        let _ = step::step(m, &mut f, t(0.0), t(0.1), &y, &mut k, &mut yn, &mut er);
+        let _ = step(m, &mut f, t(0.0), t(0.1), &y, &mut k, &mut yn, &mut er);
         check::<T>(3, &c(&[&[1.0, 0.0, 0.0, 0.1, 2.0, 1.0, 0.0], &kk]), &c(&[&w(&yn), &w(&er)]));
         check::<T>(4, &[7.0, 2.0], &[18.0]);
         let mut work = vec![T::ZERO; solve::work_len(stages, 2)];
-        let s = solve::solve(m, f, t(0.0), t(1.0), &mut y, &o, &mut work).map_or(vec![], |s| st(&s));
+        let s = solve(m, f, t(0.0), t(1.0), &mut y, &o, &mut work).map_or(vec![], |s| st(&s));
         let (solve_args, state) = (c(&[&[1.0, 0.0, 0.0, 1.0], &OPTS, &[2.0, 1.0, 0.0]]), w(&y));
         check::<T>(5, &solve_args, &c(&[&state, &s]));
         y = v(&[1.0, 0.0]);
