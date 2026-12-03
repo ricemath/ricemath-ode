@@ -18,8 +18,7 @@ my $native = 'target/perl/part2';
 mkdir 'target/perl' if !-d 'target/perl';
 
 sub native_reference {
-    open my $rs, '>', "$native.rs" or croak "Cannot write Rust reference: $!";
-    print {$rs} <<'RUST' or croak "Cannot write Rust reference: $!";
+    my $source = <<'RUST';
 use ricemath_ode::*;
 fn run<T: Float>() {
     let c = T::from_f64;
@@ -31,7 +30,7 @@ fn run<T: Float>() {
         emit("error_norm", &[control::error_norm(&[c(v)], &[c(1.0)], &[c(1.0)], c(1e-6), c(1e-3))]);
         emit("initial_step", &[control::initial_step(&mut {f}, c(0.0), c(v), &[c(1.0)], &[c(-1.0)], 2, &o, &mut [T::ZERO;2]).unwrap()]);
         let arc = Accepted {t0:c(0.0),t1:c(2.0),y0:&[c(1.0)],y1:&[c(2.0)],f0:&[c(-1.0)],f1:&[c(-2.0)]};
-        let mut out = [T::ZERO]; hermite(&arc,c(v/2.0),&mut out).unwrap(); emit("hermite", &out);
+        let mut out = [T::ZERO]; hermite(&arc,c(v/2.0),&mut out); emit("hermite", &out);
         let (mut k, mut y, mut err) = ([T::ZERO;4], [c(1.0)], [T::ZERO]); k[0]=c(-1.0);
         step(&BS23,&mut {f},c(0.0),c(v/10.0),&y,&mut k,&mut out,&mut err).unwrap(); emit("step", &[out[0],err[0]]);
         emit("work_len", &[c(work_len(4,v as usize) as f64)]); emit("richardson_work_len", &[c(fixed::richardson_work_len(4,v as usize) as f64)]);
@@ -52,11 +51,13 @@ fn run<T: Float>() {
 }
 fn main() {run::<f64>();run::<f32>();}
 RUST
-    close $rs or croak "Cannot close Rust reference: $!";
+    open my $rs, '>', "$native.rs" or croak "Cannot write Rust reference: $!";
+    print {$rs} $source or croak "Cannot write Rust reference: $!";
+    return close $rs    or croak "Cannot close Rust reference: $!";
 }
 native_reference();
 my @rlib = glob 'target/debug/libricemath_ode.rlib';
-my @libs = map { ( '-L', $_ ) } 'target/debug/deps', glob 'target/debug/build/*/out';
+my @libs = map { ( '-L', $_ ) } 'target/debug/deps', glob 'target/debug/build/*/*/out';
 system 'nice', '-n', '10', 'rustc', '--edition=2024', "$native.rs", @libs,
     '--extern', "ricemath_ode=$rlib[0]", '-o', $native;
 is( $?, 0, 'Rust reference compiled' );
@@ -71,7 +72,7 @@ sub numeric_case {
     my $call = sub { return invoke_perl( $name . ( $fmt eq 'f' ? '_f32' : q{} ), @_ ) };
     my ( $y, $out, $err, $work ) = ( [1], [0], [0], zeros(9) );
     my @got;
-    if ( $name eq 'error_norm' ) { @got = $call->( [$v], [1], [1], 1e-6, 1e-3 ) }
+    if ( $name eq 'error_norm' ) { return $call->( [$v], [1], [1], 1e-6, 1e-3 ) }
     if ( $name eq 'initial_step' ) {
         return $call->( \&decay, 0, $v, $y, [-1], 2, undef, zeros(2) );
     }
