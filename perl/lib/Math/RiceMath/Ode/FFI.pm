@@ -12,7 +12,6 @@ my @REAL
 my %METHOD  = ( bs23 => 0, dopri5 => 1, rkf45 => 2, cash_karp => 3, rk4 => 4 );
 my %WRITTEN = map { $_ => 1 } qw(y k y_new work y_out integral out err);
 my $PLATYPUS;
-
 sub library_path {
     my $env  = $ENV{RICEMATH_ODE_LIB};
     my $ext  = $^O eq 'darwin' ? 'dylib' : 'so';
@@ -50,7 +49,6 @@ sub platypus {
     $ffi->type( '(opaque,opaque)->int' => 'rm_observe' );
     return $PLATYPUS = $ffi;
 }
-
 sub guarded {
     my ( $st, $run ) = @_;
     return if $st->{failed};
@@ -59,7 +57,6 @@ sub guarded {
     @{$st}{qw(failed error)} = ( 1, $@ );
     return;
 }
-
 sub read_reals {
     my ( $st, $ptr, $n ) = @_;
     return [
