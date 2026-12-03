@@ -251,7 +251,7 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
     } else {
         dispatch::<T>(function, &mut a, out)
     };
-    let result = done.and_then(|()| {
+    let result = done.and({
         if a.0.is_empty() {
             Ok(())
         } else {
@@ -267,7 +267,7 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
 fn dispatch<T: Float>(function: u32, a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
     match function {
         0 => error_norm::<T>(a, out), 1 => initial_step::<T>(a, out), 2 => hermite_call::<T>(a, out), 3 => step_call::<T>(a, out),
-        4 => lens(a, out, |s, n| solve::work_len(s, n), 2), 5 => solve_call::<T>(a, out, false), 6 => solve_call::<T>(a, out, true),
+        4 => lens(a, out, solve::work_len, 2), 5 => solve_call::<T>(a, out, false), 6 => solve_call::<T>(a, out, true),
         7 => dense_call::<T>(a, out), 8 => integral_call::<T>(a, out), 9 => event_call::<T>(a, out, false), 10 => event_call::<T>(a, out, true),
         11 => fixed_call::<T>(a, out, false), 12 => lens(a, out, fixed::richardson_work_len, 2), 13 => fixed_call::<T>(a, out, true),
         14 => lu_factor::<T>(a, out), 15 => lu_solve::<T>(a, out), 16 => lens(a, out, |n, kl| la::band_len(n, kl, 0), 3),
@@ -791,6 +791,40 @@ mod tests {
         assert!(same(&out, want), "function {function}: {out:?} != {want:?}");
     }
     fn cat(parts: &[&[f64]]) -> Vec<f64> { parts.concat() }
+    fn all_linalg<T: Float>() {
+        let t = T::from_f64;
+        let v = |x: &[f64]| -> Vec<T> { x.iter().map(|a| t(*a)).collect() };
+        let w = |x: &[T]| -> Vec<f64> { x.iter().map(|a| a.to_f64()).collect() };
+        let c = |a: &[&[f64]]| cat(a);
+        let mut lu = v(&[4.0, 3.0, 6.0, 3.0]);
+        let mut piv = [0_usize; 2];
+        let _ = la::lu_factor(&mut lu, 2, &mut piv);
+        let pf: Vec<f64> = piv.iter().map(|p| float_of(*p)).collect();
+        check::<T>(14, &[2.0, 4.0, 3.0, 6.0, 3.0], &c(&[&w(&lu), &pf]));
+        let mut b = v(&[1.0, 2.0]);
+        let _ = la::lu_solve(&lu, 2, &piv, &mut b);
+        let (lua, lub) = (w(&lu), [1.0, 2.0]);
+        check::<T>(15, &c(&[&[2.0], &lua, &pf, &lub]), &w(&b));
+        b = v(&lub);
+        let _ = la::lu_solve_transpose(&lu, 2, &piv, &mut b);
+        check::<T>(20, &c(&[&[2.0], &lua, &pf, &lub]), &w(&b));
+        check::<T>(19, &c(&[&[2.0], &lua, &pf]), &[la::lu_det(&lu, 2, &piv).map_or(0.0, Float::to_f64)]);
+        check::<T>(22, &c(&[&[2.0], &[4.0, 3.0, 6.0, 3.0]]), &[la::matrix_norm1(&v(&[4.0, 3.0, 6.0, 3.0]), 2).map_or(0.0, Float::to_f64)]);
+        let rc = la::lu_rcond1(&lu, 2, &piv, t(9.0), &mut [T::ZERO; 4]).map_or(0.0, Float::to_f64);
+        check::<T>(23, &c(&[&[2.0, 9.0], &lua, &pf]), &[rc]);
+        check::<T>(16, &[3.0, 1.0, 1.0], &[float_of(la::band_len(3, 1, 1))]);
+        let mut ab = v(&[5.0, 7.0, 9.0, 11.0, 13.0, 17.0, 19.0, 23.0, 29.0, 31.0, 37.0, 41.0]);
+        assert_eq!(ab.len(), la::band_len(3, 1, 1));
+        let abf = w(&ab);
+        let mut piv3 = [0_usize; 3];
+        let _ = la::band_lu_factor(&mut ab, 3, 1, 1, &mut piv3);
+        let p3: Vec<f64> = piv3.iter().map(|p| float_of(*p)).collect();
+        check::<T>(17, &c(&[&[3.0, 1.0, 1.0], &abf]), &c(&[&w(&ab), &p3]));
+        let (abw, mut b3) = (w(&ab), v(&[1.0, 2.0, 3.0]));
+        let _ = la::band_lu_solve(&ab, 3, 1, 1, &piv3, &mut b3);
+        check::<T>(18, &c(&[&[3.0, 1.0, 1.0], &abw, &p3, &[1.0, 2.0, 3.0]]), &w(&b3));
+        check::<T>(21, &c(&[&[3.0, 1.0, 1.0], &abw, &p3]), &[la::band_lu_det(&ab, 3, 1, 1, &piv3).map_or(0.0, Float::to_f64)]);
+    }
     fn all<T: Float>() {
         let t = |x: f64| T::from_f64(x);
         let v = |x: &[f64]| -> Vec<T> { x.iter().map(|a| t(*a)).collect() };
@@ -801,7 +835,7 @@ mod tests {
         let c = |a: &[&[f64]]| cat(a);
         let (e, y0, y1) = ([1e-4, 2e-4], [1.0, 2.0], [1.1, 2.1]);
         check::<T>(0, &c(&[&[1e-6, 1e-3, 2.0], &e, &y0, &y1]), &[control::error_norm(&v(&e), &v(&y0), &v(&y1), t(1e-6), t(1e-3)).to_f64()]);
-        let h = control::initial_step(&mut f, t(0.0), t(1.0), &y, &v(&[0.0, -1.0]), 5, &o, &mut [T::ZERO; 4]).map_or(0.0, |h| h.to_f64());
+        let h = control::initial_step(&mut f, t(0.0), t(1.0), &y, &v(&[0.0, -1.0]), 5, &o, &mut [T::ZERO; 4]).map_or(0.0, Float::to_f64);
         check::<T>(1, &c(&[&[0.0, 0.0, 1.0, 5.0], &OPTS, &[2.0, 1.0, 0.0, 0.0, -1.0]]), &[h]);
         let (a0, a1, d0, d1) = ([1.0, 0.0], [0.9, 0.1], [0.0, -1.0], [0.1, -0.9]);
         let mut hv = [T::ZERO; 2];
@@ -843,34 +877,7 @@ mod tests {
         let mut err = [T::ZERO; 2];
         let s = fixed::solve_fixed_richardson(m, f, t(0.0), t(1.0), 10, &mut y, &mut err, &mut work).map_or(vec![], |s| st(&s));
         check::<T>(13, &[1.0, 0.0, 0.0, 1.0, 10.0, 2.0, 1.0, 0.0], &c(&[&w(&y), &w(&err), &s]));
-        let mut lu = v(&[4.0, 3.0, 6.0, 3.0]);
-        let mut piv = [0_usize; 2];
-        let _ = la::lu_factor(&mut lu, 2, &mut piv);
-        let pf: Vec<f64> = piv.iter().map(|p| float_of(*p)).collect();
-        check::<T>(14, &[2.0, 4.0, 3.0, 6.0, 3.0], &c(&[&w(&lu), &pf]));
-        let mut b = v(&[1.0, 2.0]);
-        let _ = la::lu_solve(&lu, 2, &piv, &mut b);
-        let (lua, lub) = (w(&lu), [1.0, 2.0]);
-        check::<T>(15, &c(&[&[2.0], &lua, &pf, &lub]), &w(&b));
-        b = v(&lub);
-        let _ = la::lu_solve_transpose(&lu, 2, &piv, &mut b);
-        check::<T>(20, &c(&[&[2.0], &lua, &pf, &lub]), &w(&b));
-        check::<T>(19, &c(&[&[2.0], &lua, &pf]), &[la::lu_det(&lu, 2, &piv).map_or(0.0, |d| d.to_f64())]);
-        check::<T>(22, &c(&[&[2.0], &[4.0, 3.0, 6.0, 3.0]]), &[la::matrix_norm1(&v(&[4.0, 3.0, 6.0, 3.0]), 2).map_or(0.0, |d| d.to_f64())]);
-        let rc = la::lu_rcond1(&lu, 2, &piv, t(9.0), &mut [T::ZERO; 4]).map_or(0.0, |d| d.to_f64());
-        check::<T>(23, &c(&[&[2.0, 9.0], &lua, &pf]), &[rc]);
-        check::<T>(16, &[3.0, 1.0, 1.0], &[float_of(la::band_len(3, 1, 1))]);
-        let mut ab = v(&[5.0, 7.0, 9.0, 11.0, 13.0, 17.0, 19.0, 23.0, 29.0, 31.0, 37.0, 41.0]);
-        assert_eq!(ab.len(), la::band_len(3, 1, 1));
-        let abf = w(&ab);
-        let mut piv3 = [0_usize; 3];
-        let _ = la::band_lu_factor(&mut ab, 3, 1, 1, &mut piv3);
-        let p3: Vec<f64> = piv3.iter().map(|p| float_of(*p)).collect();
-        check::<T>(17, &c(&[&[3.0, 1.0, 1.0], &abf]), &c(&[&w(&ab), &p3]));
-        let (abw, mut b3) = (w(&ab), v(&[1.0, 2.0, 3.0]));
-        let _ = la::band_lu_solve(&ab, 3, 1, 1, &piv3, &mut b3);
-        check::<T>(18, &c(&[&[3.0, 1.0, 1.0], &abw, &p3, &[1.0, 2.0, 3.0]]), &w(&b3));
-        check::<T>(21, &c(&[&[3.0, 1.0, 1.0], &abw, &p3]), &[la::band_lu_det(&ab, 3, 1, 1, &piv3).map_or(0.0, |d| d.to_f64())]);
+        all_linalg::<T>();
         check::<T>(24, &[2.0], &[float_of(rb::rosenbrock23_work_len(2))]);
         check::<T>(28, &[2.0], &[float_of(rb::rosenbrock23_fd_work_len(2))]);
         let (mut jy, mut jt) = ([T::ZERO; 4], [T::ZERO; 2]);
@@ -928,7 +935,7 @@ mod tests {
         assert_eq!(status(4, &[1.5, 2.0]).0, RM_ODE_WASM_BAD_CALL);
         let mut out = vec![1.0];
         assert!(matches!(call::<f64>(4, &vec![0.0; LIMIT + 1], &mut out), Err(Fault::BadCall(_))));
-        assert!(out.is_empty());
+        assert_eq!(out, [] as [f64; 0]);
     }
     #[test]
     fn the_name_table_has_the_function_count() {
