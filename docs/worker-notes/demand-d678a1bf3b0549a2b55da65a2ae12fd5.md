@@ -8,3 +8,5 @@ Split now fits the line cap; Python boundary lint and 11 tests pass. Full gate c
 Header regeneration check and whitespace check pass; total is 386 handwritten added lines plus 11 generated header lines. Gate is compiling workspace tests.
 Workspace Rust and C ABI unit tests pass so far; remaining gate checks include no_std, C smoke, Go, WebAssembly and Python.
 No_std tests, microcontroller builds, generated header and 320 C smoke checks pass; gate now runs Go checks.
+Gate remains active in Go checks; no failure reported. The dependent continuation still needs wrappers, callback handling, initializer, stubs and Rust-bit comparison tests.
+Gate stopped because staticcheck cache was read-only; rerunning with XDG_CACHE_HOME under target, without changing gate behavior.
