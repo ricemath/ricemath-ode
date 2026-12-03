@@ -100,31 +100,29 @@ my $bad = dies( sub { invoke_perl( 'solve', @{ $bad{solve} } ) } );
 is( [ $bad->status, $bad->position, $bad->field ], [ 2049, 7, 'rtol' ], 'C detail' );
 is( "$bad", 'invalid_input: rtol: must be finite and at least 0',       'error message' );
 
-# Given a callback that dies, when the solver runs, then the exception comes back unchanged.
+# Given captured callbacks, when a call finishes or throws, then captures are released
+# and exceptions (strings or objects) come back unchanged after the C call.
 my $obj = bless {}, 'Local::Failure';
-## no critic (ErrorHandling::RequireCarping) -- callback failures must be rethrown unchanged
-my @die = ( [ 'solve', 'dopri5', sub { die "boom\n" }, 0, 1, [1], undef, zeros(9) ] );
-push @die, [ 'solve_event', 'dopri5', \&decay, sub { die $obj }, 0, 1, [1], undef, zeros(10) ];
-my @caught = map {
-    dies( sub { invoke_perl( @{$_} ) } )
-} @die;
-is( \@caught, [ "boom\n", exact_ref($obj) ], 'callback exceptions' );
-
-# Given a callback capture, when its call finishes or throws, then the binding releases it.
-for my $fails ( 0, 1 ) {
+for my $failure ( undef, "boom\n", $obj ) {
     my $capture = [1];
-    my $weak = $capture;
+    my $weak    = $capture;
     weaken($weak);
-    ## no critic (ErrorHandling::RequireCarping) -- exercise callback exception cleanup
+    ## no critic (ErrorHandling::RequireCarping) -- callback exceptions must be rethrown unchanged
     my $rhs = sub {
-        die "capture failure\n" if $fails && $capture->[0];
+        die $failure if defined $failure && !ref $failure;
         return [ -$_[1][0] * $capture->[0] ];
     };
-    is( dies( sub { invoke_perl( 'solve', 'bs23', $rhs, 0, 1, [1], undef, zeros(6) ) } ),
-        $fails ? "capture failure\n" : undef, 'capturing callback exception is preserved' );
+    my $event = sub { die $failure if ref $failure; return $_[1][0] - $capture->[0] / 2 };
+    is( dies(
+            sub { invoke_perl( 'solve_event', 'bs23', $rhs, $event, 0, 1, [1], undef, zeros(10) ) }
+        ),
+        ref $failure ? exact_ref($failure) : $failure,
+        'callback exception is preserved'
+    );
     undef $rhs;
+    undef $event;
     undef $capture;
-    is( $weak, undef, "completed call releases callback captures (failure=$fails)" );
+    is( $weak, undef, 'completed call releases callback captures' );
 }
 
 open my $fh, '<', $INC{'Math/RiceMath/Ode.pm'} or croak "Cannot read Ode.pm: $!";
