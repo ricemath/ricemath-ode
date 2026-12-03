@@ -13,3 +13,4 @@ Gate stopped because staticcheck cache was read-only; rerunning with XDG_CACHE_H
 Full gate retry uses writable tool caches; checking final result before handoff.
 Writable cache resolves staticcheck failure; Go lint reports zero issues. Gate continues through race tests and cross builds.
 Go race tests pass for core and cgo; cross builds still run. No source changes needed after boundary tests.
+Finished: full gate exits 0 with GATE GREEN; Python lint and 11 boundary tests pass in 0.30 seconds. Public wrappers, initializer, stubs and full Rust-bit tests remain for the owner-approved dependent continuation.
