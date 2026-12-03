@@ -5,7 +5,7 @@
 | Part | Status |
 |---|---|
 | 1: crate, numbered calls and module ABI | Implemented in `wasm/` |
-| 2: JavaScript wrapper | Separate task |
+| 2: JavaScript wrapper | done |
 | 3: gate, types and fixture replay | Separate task |
 | 4: wrapper documentation and example | Separate task |
 
@@ -17,6 +17,110 @@ cargo build --offline --locked --release --target wasm32-unknown-unknown -p rice
 ```
 
 The output is `target/wasm32-unknown-unknown/release/ricemath_ode_wasm.wasm`.
+
+## JavaScript wrapper
+
+`wasm/js/ode.js` is a dependency-free ES module for Node 22 and browsers.
+Its exports are frozen `STATUS` (the C status kinds plus `BAD_CALL: 100`),
+`OdeError`, and asynchronous `load(source)`. Load an `ArrayBuffer`, a typed-array
+view (only its byte range is used), or a compiled `WebAssembly.Module`; no URL
+is fetched. The returned object has exactly `version`, `exports` (raw Wasm
+exports), `functionNames`, `f64`, and `f32`. Function numbers are discovered
+from the module's names. `ode.d.ts` supplies handwritten types; the package is private.
+
+Both precision objects have `call(name, args)`, returning a frozen flat result
+array, and the members below. Arguments follow the ABI table in order; each
+vector is a separate array or numeric typed array, flattened into slots.
+Expand `O` into five required positional numbers: `rtol`, `atol`, `firstStep`,
+`maxStep`, `maxSteps`. No option defaults or numerical formulas run in JavaScript.
+The camelCase members use one table of member names, ABI names and argument names.
+
+| Member | ABI name | Result |
+|---|---|---|
+| errorNorm | error_norm | number |
+| initialStep | initial_step | number |
+| hermite | hermite | vector |
+| step | step | `{y_new, err}` |
+| workLen | work_len | number |
+| solve | solve | `{y, stats}` |
+| solveWith | solve_with | `{y, stats}` |
+| solveDense | solve_dense | `{y_out, y, stats}` |
+| solveIntegral | solve_integral | `{y, integral, stats}` |
+| solveEvent | solve_event | `{y, event}` |
+| solveEventDir | solve_event_dir | `{y, event}` |
+| solveFixed | solve_fixed | `{y, stats}` |
+| richardsonWorkLen | richardson_work_len | number |
+| solveFixedRichardson | solve_fixed_richardson | `{y, err, stats}` |
+| luFactor | lu_factor | `{a, p}` |
+| luSolve | lu_solve | vector |
+| bandLen | band_len | number |
+| bandLuFactor | band_lu_factor | `{ab, p}` |
+| bandLuSolve | band_lu_solve | vector |
+| luDet | lu_det | number |
+| luSolveTranspose | lu_solve_transpose | vector |
+| bandLuDet | band_lu_det | number |
+| matrixNorm1 | matrix_norm1 | number |
+| luRcond1 | lu_rcond1 | number |
+| rosenbrock23WorkLen | rosenbrock23_work_len | number |
+| fdJacobian | fd_jacobian | `{jy, jt}` |
+| rosenbrock23Step | rosenbrock23_step | `{y_new, err}` |
+| rosenbrock23 | rosenbrock23 | `{y, stats}` |
+| rosenbrock23FdWorkLen | rosenbrock23_fd_work_len | number |
+| rosenbrock23Fd | rosenbrock23_fd | `{y, stats}` |
+
+Results and nested objects/arrays are frozen copies, independent of later calls
+and memory growth. `stats` has the Rust fields `steps`, `accepted`, `rejected`,
+`evaluations`, `jacobians`; `event` has `found` (boolean), `t`, `stats`.
+Supply a JavaScript function for each callback argument: `(x, io) => number | void`.
+The borrowed `Float64Array` `io` uses the callback layout below, including t;
+write every output slot and do not retain the view, grow memory, or call another
+member on the same instance during the callback. Event callbacks return g;
+observers return nonzero to stop. Callback exceptions propagate unchanged after
+the module returns, so Rust can release its borrowed buffers before the throw.
+
+A failed module call throws `OdeError` with numeric `status`, the module's status
+name in `code`, the detail field in `input`, and `reason`. Its frozen `detail`
+retains the C record's field names, presence bits, and bigint integer fields.
+Unknown names throw status 100 before any module call; wrapper validation errors
+have code `bad_call`, empty `input`, and no `detail`.
+
+```js
+import { load } from './wasm/js/ode.js';
+// bytes is an ArrayBuffer or typed array supplied by the application.
+const m = await load(bytes);
+console.log(m.version, m.f64.workLen(7, 2));
+const result = m.f64.solveFixed(4, (t, io) => { io[2] = -io[1]; },
+  0, 1, 10, 1, [1]);
+console.log(result.y, result.stats);
+```
+
+After the build above, run these checks from the repository root. The first
+prints `0.1.0 18 10`; the second checks both precisions, error details and the
+exact declaration/member correspondence, and prints `wrapper checks passed`.
+
+```sh
+node --input-type=module -e "import {readFileSync} from 'node:fs'; import {load} from './wasm/js/ode.js'; const m = await load(readFileSync('target/wasm32-unknown-unknown/release/ricemath_ode_wasm.wasm')); console.log(m.version, m.f64.workLen(7,2), m.f64.matrixNorm1(2,[4,3,6,3]));"
+node --input-type=module <<'JS'
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {load, OdeError} from './wasm/js/ode.js';
+const m = await load(readFileSync('target/wasm32-unknown-unknown/release/ricemath_ode_wasm.wasm'));
+for (const p of [m.f64, m.f32]) {
+  assert.equal(p.workLen(7,2), p.call('work_len',[7,2])[0]);
+  assert.equal(p.matrixNorm1(2,[4,3,6,3]), p.call('matrix_norm1',[2,4,3,6,3])[0]);
+  assert.throws(() => p.initialStep(() => {},0,1,3,-1,1e-6,0,Infinity,100000,1,[1],[-1]),
+    e => e instanceof OdeError && e.status === 1 && e.code === 'invalid_input' && e.input === 'rtol');
+  assert.throws(() => p.call('missing',[]), e => e instanceof OdeError && e.status === 100);
+}
+const marker = Error('callback failure');
+assert.throws(() => m.f64.solveFixed(4, () => { throw marker; },0,1,1,1,[1]), e => e === marker);
+assert.equal(m.f64.workLen(7,2),18);
+const body = readFileSync('wasm/js/ode.d.ts','utf8').split('export interface Functions {')[1].split('\n}')[0];
+assert.deepEqual([...body.matchAll(/^  (\w+)\(/gm)].map(x => x[1]), Object.keys(m.f64));
+console.log('wrapper checks passed');
+JS
+nice -n 10 tools/gate.sh
+```
 
 ## Module ABI
 
