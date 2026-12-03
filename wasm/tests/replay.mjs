@@ -2,7 +2,6 @@
 // Usage: node replay.mjs <module.wasm> <fixture_results.tsv>. Standard library only.
 import { readFileSync } from 'node:fs';
 import { load, OdeError } from '../js/ode.js';
-
 const [wasmPath = '', resultsPath = ''] = process.argv.slice(2);
 const view = new Float64Array(1);
 const bits = new BigUint64Array(view.buffer);
@@ -10,16 +9,13 @@ const fromHex = (h) => { bits[0] = BigInt(`0x${h}`); return view[0]; };
 const toHex = (x) => { view[0] = x; return bits[0].toString(16).padStart(16, '0'); };
 const list = (text) => (text === '-' ? [] : text.split(','));
 const fail = (message) => { console.error(`wasm replay: ${message}`); process.exit(1); };
-
 // The callbacks of each function: f is the right-hand side, o an observer that never stops; the rest are numbers.
 const ROLES = { initial_step: 'f', step: '-f', solve: '-f', solve_with: '-fo' };
 /** The test problems of the fixtures, one rounding per operation (f32 rounds to single). */
-const problem = (p, round) => (t, io) => {
+const problem = (p, r) => (t, io) => {
   const n = (io.length - 1) / 2;
-  const y = Array.from(io.subarray(1, 1 + n));
+  const [a, b, u, v] = Array.from(io.subarray(1, 1 + n));
   const d = io.subarray(1 + n);
-  const [a, b, u, v] = y;
-  const r = round;
   if (p === 0) d[0] = -a;
   else if (p === 1) { d[0] = b; d[1] = -a; }
   else if (p === 2) d[0] = r(a * r(1 - a));
@@ -32,13 +28,10 @@ const problem = (p, round) => (t, io) => {
   else d[0] = r(r(-10000 * r(a - r(Math.sin(t)))) + r(Math.cos(t)));
   return 0;
 };
-
-const bytes = readFileSync(wasmPath);
-const compiled = await WebAssembly.compile(bytes);
+const compiled = await WebAssembly.compile(readFileSync(wasmPath));
 const imports = WebAssembly.Module.imports(compiled).map((i) => `${i.module}.${i.name}:${i.kind}`);
 if (imports.join() !== 'env.rm_ode_host_call:function') fail(`unexpected import list: ${imports.join()}`);
 const m = await load(compiled);
-
 const lines = readFileSync(resultsPath, 'utf8').split('\n').filter((l) => l !== '');
 const rows = lines.filter((l) => l.startsWith('R\t')).map((l) => l.split('\t'));
 const end = lines.find((l) => l.startsWith('END '));
@@ -47,7 +40,6 @@ const open = (lines.find((l) => l.startsWith('UNCOVERED ')) ?? 'UNCOVERED ').sli
 const seen = new Set(rows.map((r) => Number(r[2])));
 const missing = m.functionNames.map((_, i) => i).filter((i) => !seen.has(i) && !open.includes(String(i)));
 if (missing.length > 0) fail(`no line for function number ${missing.join(',')}`);
-
 const differences = [];
 for (const [, type, number, label, argText, resultText, status, field] of rows) {
   const name = m.functionNames[Number(number)] ?? '?';
@@ -66,8 +58,7 @@ for (const [, type, number, label, argText, resultText, status, field] of rows) 
     if (!(error instanceof OdeError)) throw error;
     got = { status: String(error.status), out: [], field: error.detail?.field || '-' };
   }
-  const want = { status, out: list(resultText), field };
-  if (got.status !== want.status || got.field !== want.field || got.out.join() !== want.out.join()) {
+  if (got.status !== status || got.field !== field || got.out.join() !== list(resultText).join()) {
     differences.push(`${label} ${type} ${name}: wasm ${got.status}/${got.field}/${got.out.join()} native ${status}/${field}/${resultText}`);
   }
 }
