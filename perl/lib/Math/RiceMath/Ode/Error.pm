@@ -6,7 +6,6 @@ our $VERSION = '0.1.0';
 my @KINDS = qw(invalid_input step_size_too_small too_many_steps non_finite_value
     singular_matrix null_pointer panic unknown_error);
 my @NUMBERS       = qw(expected found index expected_value found_value);
-my $BYTE          = 256;
 my %CLASS_OF_KIND = map {
     ( $_ + 1 => __PACKAGE__ . q{::} . join q{}, map {ucfirst} split /_/msx, $KINDS[$_] )
 } 0 .. $#KINDS;
@@ -22,10 +21,10 @@ use strict 'refs';
 sub new {
     my ( $class, %args )   = @_;
     my ( $status, $flags ) = ( $args{status} // 0, $args{set} // 0 );
-    my $kind = $status % $BYTE;
+    my $kind = $status % 256;
     my $self = { %args, status => $status, kind => $kind, set => $flags };
-    $self->{kind_name} = $kind            ? ( $KINDS[ $kind - 1 ] // 'unknown' ) : undef;
-    $self->{position}  = $status >= $BYTE ? int( $status / $BYTE ) - 1           : undef;
+    $self->{kind_name} = $kind          ? ( $KINDS[ $kind - 1 ] // 'unknown' ) : undef;
+    $self->{position}  = $status >= 256 ? int( $status / 256 ) - 1             : undef;
     for my $i ( 0 .. $#NUMBERS ) {
         $self->{ $NUMBERS[$i] } = ( $flags >> $i ) & 1 ? $args{ $NUMBERS[$i] } : undef;
     }
