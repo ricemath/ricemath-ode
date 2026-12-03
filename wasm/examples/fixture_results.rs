@@ -101,15 +101,10 @@ macro_rules! with_tableau {
     };
 }
 /// The columns of a `cases` row.
+#[rustfmt::skip]
 struct Ctx<'a, T> {
-    name: &'a str,
-    variant: &'a str,
-    extra: &'a str,
-    p: Option<usize>,
-    m: Option<u32>,
-    t0: T,
-    t1: T,
-    o: Options<T>,
+    name: &'a str, variant: &'a str, extra: &'a str,
+    p: Option<usize>, m: Option<u32>, t0: T, t1: T, o: Options<T>,
 }
 impl<'a, T: Float> Ctx<'a, T> {
     #[rustfmt::skip]
@@ -220,21 +215,14 @@ fn solve_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
     let args = [head, vec![c.t0.to_f64(), c.t1.to_f64()], c.ov(), vec![fl(y0.len())], y0].concat();
     Ok(vec![(if with { 6 } else { 5 }, args, core(done.map(|s| [wide(&y), stats(&s)].concat())))])
 }
+#[rustfmt::skip]
 fn lu_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
     let parts = c.extra.split(';').collect::<Vec<_>>();
-    let [n, a, b] = parts.as_slice() else {
-        return Ok(Vec::new());
-    };
-    let list = |s: &str| {
-        s.split(',')
-            .filter_map(|v| v.parse::<f64>().ok())
-            .collect::<Vec<f64>>()
-    };
+    let [n, a, b] = parts.as_slice() else { return Ok(Vec::new()) };
+    let list = |s: &str| s.split(',').filter_map(|v| v.parse::<f64>().ok()).collect::<Vec<f64>>();
     let factor_args = [vec![num(n)], list(a)].concat();
     let factor = via_call::<T>(14, &factor_args)?;
-    if factor.code != 0 {
-        return Ok(vec![(14, factor_args, factor)]);
-    }
+    if factor.code != 0 { return Ok(vec![(14, factor_args, factor)]); }
     let solve_args = [vec![num(n)], factor.out.clone(), list(b)].concat();
     let solved = via_call::<T>(15, &solve_args)?;
     Ok(vec![(14, factor_args, factor), (15, solve_args, solved)])
