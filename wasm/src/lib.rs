@@ -48,7 +48,9 @@ fn whole(v: f64) -> Option<usize> {
     let mant = (bits & ((1 << 52) - 1)) | (1 << 52);
     let value = mant.checked_shr(u32::try_from(-exp).ok()?)?;
     let exact = value.checked_shl(u32::try_from(-exp).ok()?)? == mant;
-    usize::try_from(value).ok().filter(|v| exact && bits >> 63 == 0 && *v <= LIMIT)
+    usize::try_from(value)
+        .ok()
+        .filter(|v| exact && bits >> 63 == 0 && *v <= LIMIT)
 }
 fn float_of(v: usize) -> f64 {
     f64::from(u32::try_from(v).unwrap_or(u32::MAX))
@@ -106,10 +108,19 @@ impl Args<'_> {
         self.floats(self.0.len())
     }
     fn indexes(&mut self, n: usize) -> Result<Vec<usize>, Fault> {
-        self.take(n)?.iter().map(|v| whole(*v).ok_or(Fault::BadCall("not an index"))).collect()
+        self.take(n)?
+            .iter()
+            .map(|v| whole(*v).ok_or(Fault::BadCall("not an index")))
+            .collect()
     }
     fn options<T: Float>(&mut self) -> Result<Options<T>, Fault> {
-        let (rtol, atol, first_step, max_step, max_steps) = (self.float()?, self.float()?, self.float()?, self.float()?, self.small()?);
+        let (rtol, atol, first_step, max_step, max_steps) = (
+            self.float()?,
+            self.float()?,
+            self.float()?,
+            self.float()?,
+            self.small()?,
+        );
         let mut o = Options::default();
         o.rtol = rtol;
         o.atol = atol;
@@ -129,8 +140,17 @@ struct State {
     result: Vec<f64>,
     detail: RmOdeErrorDetail,
 }
-const EMPTY: RmOdeErrorDetail =
-    RmOdeErrorDetail { code: 0, set: 0, expected: 0, found: 0, index: 0, expected_value: 0.0, found_value: 0.0, field: [0; 32], reason: [0; 128] };
+const EMPTY: RmOdeErrorDetail = RmOdeErrorDetail {
+    code: 0,
+    set: 0,
+    expected: 0,
+    found: 0,
+    index: 0,
+    expected_value: 0.0,
+    found_value: 0.0,
+    field: [0; 32],
+    reason: [0; 128],
+};
 
 // The host import: it reads the inputs from the io buffer and writes the outputs after them.
 #[cfg(target_arch = "wasm32")]
@@ -161,7 +181,9 @@ fn invoke<T: Float>(slot: u32, x: T, input: &[&[T]], outs: &mut [&mut [T]]) -> f
         let io = io.borrow();
         let mut rest = io.iter().skip(offset);
         for out in outs.iter_mut() {
-            out.iter_mut().zip(rest.by_ref()).for_each(|(d, v)| *d = T::from_f64(*v));
+            out.iter_mut()
+                .zip(rest.by_ref())
+                .for_each(|(d, v)| *d = T::from_f64(*v));
         }
     });
     result
@@ -180,16 +202,38 @@ fn jacobian<T: Float>(slot: u32) -> impl FnMut(T, &[T], &mut [T], &mut [T]) {
     }
 }
 fn observer<T: Float>(slot: u32) -> impl FnMut(&Accepted<'_, T>) -> bool {
-    move |s| nonzero(invoke(slot, s.t1, &[&[s.t0, s.t1], s.y0, s.y1, s.f0, s.f1], &mut []))
+    move |s| {
+        nonzero(invoke(
+            slot,
+            s.t1,
+            &[&[s.t0, s.t1], s.y0, s.y1, s.f0, s.f1],
+            &mut [],
+        ))
+    }
 }
 macro_rules! tableau {
     ($code:expr, |$tb:ident| $body:expr) => {
         match $code {
-            0 => { let $tb = &BS23; $body.map_err(Fault::from) }
-            1 => { let $tb = &DOPRI5; $body.map_err(Fault::from) }
-            2 => { let $tb = &RKF45; $body.map_err(Fault::from) }
-            3 => { let $tb = &CASH_KARP; $body.map_err(Fault::from) }
-            4 => { let $tb = &RK4; $body.map_err(Fault::from) }
+            0 => {
+                let $tb = &BS23;
+                $body.map_err(Fault::from)
+            }
+            1 => {
+                let $tb = &DOPRI5;
+                $body.map_err(Fault::from)
+            }
+            2 => {
+                let $tb = &RKF45;
+                $body.map_err(Fault::from)
+            }
+            3 => {
+                let $tb = &CASH_KARP;
+                $body.map_err(Fault::from)
+            }
+            4 => {
+                let $tb = &RK4;
+                $body.map_err(Fault::from)
+            }
             _ => Err(Fault::BadCall("unknown method")),
         }
     };
@@ -202,8 +246,18 @@ macro_rules! tableau {
 pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
     out.clear();
     let mut a = Args(args);
-    let done = if args.len() > LIMIT { Err(Fault::BadCall("list too long")) } else { dispatch::<T>(function, &mut a, out) };
-    let result = done.and_then(|()| if a.0.is_empty() { Ok(()) } else { Err(BAD_COUNT) });
+    let done = if args.len() > LIMIT {
+        Err(Fault::BadCall("list too long"))
+    } else {
+        dispatch::<T>(function, &mut a, out)
+    };
+    let result = done.and_then(|()| {
+        if a.0.is_empty() {
+            Ok(())
+        } else {
+            Err(BAD_COUNT)
+        }
+    });
     if result.is_err() {
         out.clear();
     }
@@ -225,9 +279,18 @@ fn dispatch<T: Float>(function: u32, a: &mut Args<'_>, out: &mut Vec<f64>) -> Re
     }
 }
 /// The length functions: `count` integers in, one length out (`band_len` takes `n`, `kl`, `ku`).
-fn lens(a: &mut Args<'_>, out: &mut Vec<f64>, f: impl Fn(usize, usize) -> usize, count: usize) -> Res {
+fn lens(
+    a: &mut Args<'_>,
+    out: &mut Vec<f64>,
+    f: impl Fn(usize, usize) -> usize,
+    count: usize,
+) -> Res {
     let (x, y) = (a.count()?, if count > 1 { a.count()? } else { 0 });
-    let len = if count == 3 { la::band_len(x, y, a.count()?) } else { f(x, y) };
+    let len = if count == 3 {
+        la::band_len(x, y, a.count()?)
+    } else {
+        f(x, y)
+    };
     out.push(float_of(len));
     Ok(())
 }
@@ -238,26 +301,69 @@ fn error_norm<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
     Ok(())
 }
 fn initial_step<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
-    let (slot, t0, t1, q, o, n) = (a.small()?, a.float::<T>()?, a.float::<T>()?, a.small()?, a.options::<T>()?, a.count()?);
+    let (slot, t0, t1, q, o, n) = (
+        a.small()?,
+        a.float::<T>()?,
+        a.float::<T>()?,
+        a.small()?,
+        a.options::<T>()?,
+        a.count()?,
+    );
     let (y, f0) = (a.floats::<T>(n)?, a.floats::<T>(n)?);
     let mut work = zeros::<T>(n.saturating_mul(2))?;
     out.push(control::initial_step(&mut rhs(slot), t0, t1, &y, &f0, q, &o, &mut work)?.to_f64());
     Ok(())
 }
 fn hermite_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
-    let (t, t0, t1, n) = (a.float::<T>()?, a.float::<T>()?, a.float::<T>()?, a.count()?);
-    let (y0, y1, f0, f1) = (a.floats::<T>(n)?, a.floats::<T>(n)?, a.floats::<T>(n)?, a.floats::<T>(n)?);
+    let (t, t0, t1, n) = (
+        a.float::<T>()?,
+        a.float::<T>()?,
+        a.float::<T>()?,
+        a.count()?,
+    );
+    let (y0, y1, f0, f1) = (
+        a.floats::<T>(n)?,
+        a.floats::<T>(n)?,
+        a.floats::<T>(n)?,
+        a.floats::<T>(n)?,
+    );
     let mut o = zeros::<T>(n)?;
-    hermite(&Accepted { t0, t1, y0: &y0, y1: &y1, f0: &f0, f1: &f1 }, t, &mut o);
+    hermite(
+        &Accepted {
+            t0,
+            t1,
+            y0: &y0,
+            y1: &y1,
+            f0: &f0,
+            f1: &f1,
+        },
+        t,
+        &mut o,
+    );
     emit(out, &o);
     Ok(())
 }
 fn step_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
-    let (m, slot, t, h, n) = (a.count()?, a.small()?, a.float::<T>()?, a.float::<T>()?, a.count()?);
+    let (m, slot, t, h, n) = (
+        a.count()?,
+        a.small()?,
+        a.float::<T>()?,
+        a.float::<T>()?,
+        a.count()?,
+    );
     let y = a.floats::<T>(n)?;
     let mut k = a.rest::<T>()?;
     let (mut y_new, mut err) = (zeros::<T>(n)?, zeros::<T>(n)?);
-    tableau!(m, |tb| step(tb, &mut rhs(slot), t, h, &y, &mut k, &mut y_new, &mut err))?;
+    tableau!(m, |tb| step(
+        tb,
+        &mut rhs(slot),
+        t,
+        h,
+        &y,
+        &mut k,
+        &mut y_new,
+        &mut err
+    ))?;
     emit(out, &y_new);
     emit(out, &err);
     Ok(())
@@ -265,18 +371,43 @@ fn step_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
 fn solve_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>, with: bool) -> Res {
     let (m, slot) = (a.count()?, a.small()?);
     let watch = if with { a.small()? } else { 0 };
-    let (t0, t1, o, n) = (a.float::<T>()?, a.float::<T>()?, a.options::<T>()?, a.count()?);
+    let (t0, t1, o, n) = (
+        a.float::<T>()?,
+        a.float::<T>()?,
+        a.options::<T>()?,
+        a.count()?,
+    );
     let mut y = a.floats::<T>(n)?;
     let stats = tableau!(m, |tb| {
         let mut work = zeros::<T>(solve::work_len(tb.stages(), n))?;
-        if with { solve::solve_with(tb, rhs(slot), t0, t1, &mut y, &o, &mut work, observer(watch)) } else { solve(tb, rhs(slot), t0, t1, &mut y, &o, &mut work) }
+        if with {
+            solve::solve_with(
+                tb,
+                rhs(slot),
+                t0,
+                t1,
+                &mut y,
+                &o,
+                &mut work,
+                observer(watch),
+            )
+        } else {
+            solve(tb, rhs(slot), t0, t1, &mut y, &o, &mut work)
+        }
     })?;
     emit(out, &y);
     emit_stats(out, &stats);
     Ok(())
 }
 fn dense_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
-    let (m, slot, t0, o, n, k) = (a.count()?, a.small()?, a.float::<T>()?, a.options::<T>()?, a.count()?, a.count()?);
+    let (m, slot, t0, o, n, k) = (
+        a.count()?,
+        a.small()?,
+        a.float::<T>()?,
+        a.options::<T>()?,
+        a.count()?,
+        a.count()?,
+    );
     let (mut y, t_out) = (a.floats::<T>(n)?, a.floats::<T>(k)?);
     let mut y_out = zeros::<T>(n.saturating_mul(k))?;
     let stats = tableau!(m, |tb| {
@@ -289,7 +420,14 @@ fn dense_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
     Ok(())
 }
 fn integral_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
-    let (m, slot, t0, t1, o, n) = (a.count()?, a.small()?, a.float::<T>()?, a.float::<T>()?, a.options::<T>()?, a.count()?);
+    let (m, slot, t0, t1, o, n) = (
+        a.count()?,
+        a.small()?,
+        a.float::<T>()?,
+        a.float::<T>()?,
+        a.options::<T>()?,
+        a.count()?,
+    );
     let (mut y, mut integral) = (a.floats::<T>(n)?, a.floats::<T>(n)?);
     let stats = tableau!(m, |tb| {
         let mut work = zeros::<T>(solve::work_len(tb.stages(), n))?;
@@ -304,13 +442,26 @@ fn event_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>, directed: bool) ->
     let (m, slot, g) = (a.count()?, a.small()?, a.small()?);
     let (t0, t1, o) = (a.float::<T>()?, a.float::<T>()?, a.options::<T>()?);
     let direction = if directed { a.raw()? } else { 0.0 };
-    let direction = [-1.0_f64, 0.0, 1.0].iter().zip([-1_i8, 0, 1]).find(|(d, _)| d.to_bits() == direction.to_bits()).map(|(_, v)| v);
+    let direction = [-1.0_f64, 0.0, 1.0]
+        .iter()
+        .zip([-1_i8, 0, 1])
+        .find(|(d, _)| d.to_bits() == direction.to_bits())
+        .map(|(_, v)| v);
     let direction = direction.ok_or(Fault::BadCall("direction must be -1, 0 or 1"))?;
     let n = a.count()?;
     let mut y = a.floats::<T>(n)?;
     let found = tableau!(m, |tb| {
         let mut work = zeros::<T>(solve::work_len(tb.stages().saturating_add(1), n))?;
-        event::solve_event_dir(tb, rhs(slot), guard(g), t0, t1, &mut y, &EventOptions::new(&o).with_direction(direction), &mut work)
+        event::solve_event_dir(
+            tb,
+            rhs(slot),
+            guard(g),
+            t0,
+            t1,
+            &mut y,
+            &EventOptions::new(&o).with_direction(direction),
+            &mut work,
+        )
     })?;
     emit(out, &y);
     out.extend([f64::from(u8::from(found.found)), found.t.to_f64()]);
@@ -318,11 +469,22 @@ fn event_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>, directed: bool) ->
     Ok(())
 }
 fn fixed_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>, richardson: bool) -> Res {
-    let (m, slot, t0, t1, steps, n) = (a.count()?, a.small()?, a.float::<T>()?, a.float::<T>()?, a.small()?, a.count()?);
+    let (m, slot, t0, t1, steps, n) = (
+        a.count()?,
+        a.small()?,
+        a.float::<T>()?,
+        a.float::<T>()?,
+        a.small()?,
+        a.count()?,
+    );
     let (mut y, mut err) = (a.floats::<T>(n)?, zeros::<T>(n)?);
     let stats = tableau!(m, |tb| {
         let mut work = zeros::<T>(fixed::richardson_work_len(tb.stages(), n))?;
-        if richardson { fixed::solve_fixed_richardson(tb, rhs(slot), t0, t1, steps, &mut y, &mut err, &mut work) } else { fixed::solve_fixed(tb, rhs(slot), t0, t1, steps, &mut y, &mut work) }
+        if richardson {
+            fixed::solve_fixed_richardson(tb, rhs(slot), t0, t1, steps, &mut y, &mut err, &mut work)
+        } else {
+            fixed::solve_fixed(tb, rhs(slot), t0, t1, steps, &mut y, &mut work)
+        }
     })?;
     emit(out, &y);
     if richardson {
@@ -342,14 +504,22 @@ fn lu_factor<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
 }
 fn lu_solve<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
     let n = a.count()?;
-    let (m, p, mut b) = (a.floats::<T>(n.saturating_mul(n))?, a.indexes(n)?, a.floats::<T>(n)?);
+    let (m, p, mut b) = (
+        a.floats::<T>(n.saturating_mul(n))?,
+        a.indexes(n)?,
+        a.floats::<T>(n)?,
+    );
     la::lu_solve(&m, n, &p, &mut b)?;
     emit(out, &b);
     Ok(())
 }
 fn lu_solve_t<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
     let n = a.count()?;
-    let (m, p, mut b) = (a.floats::<T>(n.saturating_mul(n))?, a.indexes(n)?, a.floats::<T>(n)?);
+    let (m, p, mut b) = (
+        a.floats::<T>(n.saturating_mul(n))?,
+        a.indexes(n)?,
+        a.floats::<T>(n)?,
+    );
     la::lu_solve_transpose(&m, n, &p, &mut b)?;
     emit(out, &b);
     Ok(())
@@ -365,7 +535,11 @@ fn band_factor<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
 }
 fn band_solve<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
     let (n, kl, ku) = (a.count()?, a.count()?, a.count()?);
-    let (ab, p, mut b) = (a.floats::<T>(la::band_len(n, kl, ku))?, a.indexes(n)?, a.floats::<T>(n)?);
+    let (ab, p, mut b) = (
+        a.floats::<T>(la::band_len(n, kl, ku))?,
+        a.indexes(n)?,
+        a.floats::<T>(n)?,
+    );
     la::band_lu_solve(&ab, n, kl, ku, &p, &mut b)?;
     emit(out, &b);
     Ok(())
@@ -373,10 +547,26 @@ fn band_solve<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
 /// `lu_det` (19), `band_lu_det` (21), `matrix_norm1` (22) and `lu_rcond1` (23): one value out.
 fn scalar_linalg<T: Float>(function: u32, a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
     let n = a.count()?;
-    let (kl, ku) = if function == 21 { (a.count()?, a.count()?) } else { (0, 0) };
-    let anorm = if function == 23 { a.float::<T>()? } else { T::ZERO };
-    let m = a.floats::<T>(if function == 21 { la::band_len(n, kl, ku) } else { n.saturating_mul(n) })?;
-    let p = if function == 22 { Vec::new() } else { a.indexes(n)? };
+    let (kl, ku) = if function == 21 {
+        (a.count()?, a.count()?)
+    } else {
+        (0, 0)
+    };
+    let anorm = if function == 23 {
+        a.float::<T>()?
+    } else {
+        T::ZERO
+    };
+    let m = a.floats::<T>(if function == 21 {
+        la::band_len(n, kl, ku)
+    } else {
+        n.saturating_mul(n)
+    })?;
+    let p = if function == 22 {
+        Vec::new()
+    } else {
+        a.indexes(n)?
+    };
     let v = match function {
         19 => la::lu_det(&m, n, &p)?,
         21 => la::band_lu_det(&m, n, kl, ku, &p)?,
@@ -389,26 +579,70 @@ fn scalar_linalg<T: Float>(function: u32, a: &mut Args<'_>, out: &mut Vec<f64>) 
 fn fd_jacobian<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
     let (slot, t, n) = (a.small()?, a.float::<T>()?, a.count()?);
     let (y, f0) = (a.floats::<T>(n)?, a.floats::<T>(n)?);
-    let (mut jy, mut jt, mut work) = (zeros::<T>(n.saturating_mul(n))?, zeros::<T>(n)?, zeros::<T>(n.saturating_mul(2))?);
+    let (mut jy, mut jt, mut work) = (
+        zeros::<T>(n.saturating_mul(n))?,
+        zeros::<T>(n)?,
+        zeros::<T>(n.saturating_mul(2))?,
+    );
     rb::fd_jacobian(&mut rhs(slot), t, &y, &f0, &mut jy, &mut jt, &mut work)?;
     emit(out, &jy);
     emit(out, &jt);
     Ok(())
 }
 fn rosenbrock_step<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
-    let (f, j, t, h, n) = (a.small()?, a.small()?, a.float::<T>()?, a.float::<T>()?, a.count()?);
+    let (f, j, t, h, n) = (
+        a.small()?,
+        a.small()?,
+        a.float::<T>()?,
+        a.float::<T>()?,
+        a.count()?,
+    );
     let y = a.floats::<T>(n)?;
-    let (mut o, mut work, mut pivots) = (zeros::<T>(n.saturating_mul(2))?, zeros::<T>(rb::rosenbrock23_work_len(n))?, index_zeros(n)?);
-    rb::rosenbrock23_step(&mut rhs(f), &mut jacobian(j), t, h, &y, &mut o, &mut work, &mut pivots)?;
+    let (mut o, mut work, mut pivots) = (
+        zeros::<T>(n.saturating_mul(2))?,
+        zeros::<T>(rb::rosenbrock23_work_len(n))?,
+        index_zeros(n)?,
+    );
+    rb::rosenbrock23_step(
+        &mut rhs(f),
+        &mut jacobian(j),
+        t,
+        h,
+        &y,
+        &mut o,
+        &mut work,
+        &mut pivots,
+    )?;
     emit(out, &o);
     Ok(())
 }
 fn rosenbrock_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>, analytic: bool) -> Res {
     let (f, j) = (a.small()?, if analytic { a.small()? } else { 0 });
-    let (t0, t1, o, n) = (a.float::<T>()?, a.float::<T>()?, a.options::<T>()?, a.count()?);
+    let (t0, t1, o, n) = (
+        a.float::<T>()?,
+        a.float::<T>()?,
+        a.options::<T>()?,
+        a.count()?,
+    );
     let mut y = a.floats::<T>(n)?;
-    let (mut work, mut pivots) = (zeros::<T>(rb::rosenbrock23_fd_work_len(n))?, index_zeros(n)?);
-    let stats = if analytic { rb::rosenbrock23(rhs(f), jacobian(j), t0, t1, &mut y, &o, &mut work, &mut pivots) } else { rb::rosenbrock23_fd(rhs(f), t0, t1, &mut y, &o, &mut work, &mut pivots) }?;
+    let (mut work, mut pivots) = (
+        zeros::<T>(rb::rosenbrock23_fd_work_len(n))?,
+        index_zeros(n)?,
+    );
+    let stats = if analytic {
+        rb::rosenbrock23(
+            rhs(f),
+            jacobian(j),
+            t0,
+            t1,
+            &mut y,
+            &o,
+            &mut work,
+            &mut pivots,
+        )
+    } else {
+        rb::rosenbrock23_fd(rhs(f), t0, t1, &mut y, &o, &mut work, &mut pivots)
+    }?;
     emit(out, &y);
     emit_stats(out, &stats);
     Ok(())
@@ -421,10 +655,17 @@ fn run(function: u32, single: bool) -> i32 {
     STATE.with(|state| {
         let mut state = state.borrow_mut();
         let s = &mut *state;
-        let done = if single { call::<f32>(function, &s.args, &mut s.result) } else { call::<f64>(function, &s.args, &mut s.result) };
+        let done = if single {
+            call::<f32>(function, &s.args, &mut s.result)
+        } else {
+            call::<f64>(function, &s.args, &mut s.result)
+        };
         s.detail = match done {
             Ok(()) => EMPTY,
-            Err(Fault::BadCall(_)) => RmOdeErrorDetail { code: RM_ODE_WASM_BAD_CALL, ..EMPTY },
+            Err(Fault::BadCall(_)) => RmOdeErrorDetail {
+                code: RM_ODE_WASM_BAD_CALL,
+                ..EMPTY
+            },
             Err(Fault::Core(c)) => c.detail(),
         };
         s.detail.code
@@ -434,7 +675,9 @@ fn run(function: u32, single: bool) -> i32 {
 #[must_use]
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_ode_wasm_args(count: u32) -> u32 {
-    let Some(count) = usize::try_from(count).ok().filter(|c| *c <= LIMIT) else { return 0 };
+    let Some(count) = usize::try_from(count).ok().filter(|c| *c <= LIMIT) else {
+        return 0;
+    };
     STATE.with(|s| {
         let mut s = s.borrow_mut();
         s.args.clear();
@@ -494,13 +737,20 @@ pub extern "C" fn rm_ode_wasm_function_count() -> u32 {
 #[must_use]
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_ode_wasm_function_name(function: u32) -> u32 {
-    usize::try_from(function).ok().and_then(|f| FUNCTION_NAMES.get(f)).map_or(0, |name| address(name.as_ptr()))
+    usize::try_from(function)
+        .ok()
+        .and_then(|f| FUNCTION_NAMES.get(f))
+        .map_or(0, |name| address(name.as_ptr()))
 }
 /// Returns the address of the NUL-terminated name of a status.
 #[must_use]
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_ode_wasm_status_name(status: i32) -> u32 {
-    address(if status == RM_ODE_WASM_BAD_CALL { c"bad_call".as_ptr() } else { ricemath_ode_capi::rm_ode_error_kind_name(status) })
+    address(if status == RM_ODE_WASM_BAD_CALL {
+        c"bad_call".as_ptr()
+    } else {
+        ricemath_ode_capi::rm_ode_error_kind_name(status)
+    })
 }
 /// Returns the address of the NUL-terminated version of the core crate.
 #[must_use]
