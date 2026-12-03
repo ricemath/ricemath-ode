@@ -82,34 +82,23 @@ sub accepted_hash {
     @step{qw(y0 y1 f0 f1)} = map { read_reals( $st, $_, $n ) } @rest;
     return \%step;
 }
-my %CLOSURE = (
-    f => sub {
-        my ( $st,  $code ) = @_;
-        my ( $fmt, $size ) = @{ $st->{real} }{qw(fmt size)};
-        return sub {
-            my ( $t, $yp, $dyp, $n ) = @_;
-            my $out = guarded( $st,
-                sub { pack "$fmt*", @{ $code->( $t, read_reals( $st, $yp, $n ) ) } } );
-            $out = pack "$fmt*", ($NAN) x $n if !defined $out || length $out != $n * $size;
-            memcpy( $dyp, ( scalar_to_buffer $out )[0], $n * $size );
-            return;
-        };
-    },
-    g => sub {
-        my ( $st, $code ) = @_;
-        return sub {
-            my ( $t, $yp, $n ) = @_;
-            return guarded( $st, sub { 0 + $code->( $t, read_reals( $st, $yp, $n ) ) } ) // $NAN;
-        };
-    },
-    observe => sub {
-        my ( $st, $code ) = @_;
-        return sub {
-            my ($ptr) = @_;
-            return guarded( $st, sub { $code->( accepted_hash( $st, $ptr ) ) ? 1 : 0 } ) // 1;
-        };
-    },
-);
+
+sub closure {
+    my ( $st, $name, $code ) = @_;
+    my ( $fmt, $size ) = @{ $st->{real} }{qw(fmt size)};
+    return sub {
+        my ( $t, $yp, $dyp, $n ) = @_;
+        return guarded( $st, sub { $code->( accepted_hash( $st, $t ) ) ? 1 : 0 } ) // 1
+            if $name eq 'observe';
+        return guarded( $st, sub { 0 + $code->( $t, read_reals( $st, $yp, $dyp ) ) } ) // $NAN
+            if $name eq 'g';
+        my $out
+            = guarded( $st, sub { pack "$fmt*", @{ $code->( $t, read_reals( $st, $yp, $n ) ) } } );
+        $out = pack "$fmt*", ($NAN) x $n if !defined $out || length $out != $n * $size;
+        memcpy( $dyp, ( scalar_to_buffer $out )[0], $n * $size );
+        return;
+    };
+}
 
 # Keep packed bytes alive in the call state and answer their address.
 sub buffer_arg {
@@ -120,14 +109,10 @@ sub buffer_arg {
 
 sub options_arg {
     my ( $st, $name, $given ) = @_;
-    my %o = (
-        rtol       => 1e-3,
-        atol       => 1e-6,
-        first_step => 0,
-        max_step   => 9**9**9,
-        max_steps  => 100_000,
-        %{ $given // {} }
-    );
+    my @fields = qw(rtol atol first_step max_step max_steps);
+    my %o;
+    @o{@fields} = ( 1e-3, 1e-6, 0, 9**9**9, 100_000 );
+    @o{ keys %{ $given // {} } } = values %{ $given // {} };
     my $layout = $st->{real}{fmt} . '4 L' . ( $st->{f32} ? q{} : ' x4' );
     return buffer_arg( $st, $name, pack $layout, @o{qw(rtol atol first_step max_step max_steps)} );
 }
@@ -151,7 +136,7 @@ sub callback_arg {
     my ( $st, $name, $code ) = @_;
     my $type = $name eq 'f' ? 'rm_rhs' : $name eq 'g' ? 'rm_event' : 'rm_observe';
     $type .= '_f32' if $st->{f32} && $name ne 'observe';
-    my $closure = platypus()->closure( $CLOSURE{$name}->( $st, $code ) );
+    my $closure = platypus()->closure( closure( $st, $name, $code ) );
     push @{ $st->{keep} }, $closure;
     return ( $type, $closure );
 }
@@ -176,7 +161,7 @@ sub marshal {
         if $name eq 'method';
     return options_arg( $st, $key, $v )  if $name eq 'options';
     return accepted_arg( $st, $key, $v ) if $name eq 'step';
-    return callback_arg( $st, $key, $v ) if exists $CLOSURE{$name};
+    return callback_arg( $st, $key, $v ) if $name =~ /\A(?:f|g|observe)\z/msx;
     return buffer_arg( $st, $key, pack( $st->{real}{fmt} . q{*}, @{$v} ) );
 }
 
@@ -220,6 +205,9 @@ sub invoke {
 }
 1;
 __END__
+
 =head1 NAME
+
 Math::RiceMath::Ode::FFI - internal FFI::Platypus layer of Math::RiceMath::Ode
+
 =cut
