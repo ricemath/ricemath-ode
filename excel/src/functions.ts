@@ -80,3 +80,201 @@ export function work_len(stages: number, n: number): number {
 export function richardson_work_len(stages: number, n: number): number {
   return call(() => engine().f64.richardsonWorkLen(integer(stages, "stages"), integer(n, "n")));
 }
+
+function values(range: Range, count: number, input: string): number[] {
+  const flat = range.flat();
+  if (flat.length < count) invalid(input);
+  return flat.slice(0, count);
+}
+function swaps(pivots: Range, n: number): number[] {
+  return values(pivots, n, "pivots").map((p) => integer(p, "pivots"));
+}
+const column = (values: readonly number[]): Range => values.map((value) => [value]);
+
+/**
+ * Factor a square matrix with partial pivoting.
+ * @customfunction LU_FACTOR
+ * @param a Row-major matrix, matrix units, at least n*n values.
+ * @param n Matrix dimension, integer, 1 to 16777216.
+ * @param pivots Swap output storage, dimensionless, at least n values.
+ * @returns One row: LU entries in matrix units, then n dimensionless swaps.
+ */
+export function lu_factor(a: Range, n: number, pivots: Range): Range {
+  return call(() => {
+    n = integer(n, "n");
+    values(pivots, n, "pivots");
+    const result = engine().f64.luFactor(n, values(a, n * n, "a"));
+    return [[...result.a, ...result.p]];
+  });
+}
+
+/**
+ * Solve a factored square system.
+ * @customfunction LU_SOLVE
+ * @param a LU factors, matrix units, at least n*n values.
+ * @param n Matrix dimension, integer, 1 to 16777216.
+ * @param pivots Swaps, dimensionless integers in 0 to n-1, at least n values.
+ * @param b Right-hand side, RHS units, at least n values.
+ * @returns Solution column, RHS/matrix units.
+ */
+export function lu_solve(a: Range, n: number, pivots: Range, b: Range): Range {
+  return call(() => {
+    n = integer(n, "n");
+    return column(engine().f64.luSolve(n, values(a, n * n, "a"), swaps(pivots, n), values(b, n, "b")));
+  });
+}
+
+/**
+ * Return the band storage length, saturating on overflow.
+ * @customfunction BAND_LEN
+ * @param n Matrix dimension, integer, 0 to 16777216.
+ * @param kl Subdiagonals, integer, 0 to 16777216.
+ * @param ku Superdiagonals, integer, 0 to 16777216.
+ * @returns Number of storage values, dimensionless.
+ */
+export function band_len(n: number, kl: number, ku: number): number {
+  return call(() => {
+    return engine().f64.bandLen(integer(n, "n"), integer(kl, "kl"), integer(ku, "ku"));
+  });
+}
+
+/**
+ * Factor a matrix in column-major band storage.
+ * @customfunction BAND_LU_FACTOR
+ * @param ab Band storage, matrix units; (2*kl+ku+1)*n values, fill rows first.
+ * @param n Matrix dimension, integer, 1 to 16777216.
+ * @param kl Subdiagonals, integer, 0 to 16777216.
+ * @param ku Superdiagonals, integer, 0 to 16777216.
+ * @param pivots Swap output storage, dimensionless, at least n values.
+ * @returns One row: band factors in matrix units, then n dimensionless swaps.
+ */
+export function band_lu_factor(ab: Range, n: number, kl: number, ku: number, pivots: Range): Range {
+  return call(() => {
+    n = integer(n, "n"); kl = integer(kl, "kl"); ku = integer(ku, "ku");
+    values(pivots, n, "pivots");
+    const result = engine().f64.bandLuFactor(n, kl, ku, values(ab, band_len(n, kl, ku), "ab"));
+    return [[...result.ab, ...result.p]];
+  });
+}
+
+/**
+ * Solve a factored band system.
+ * @customfunction BAND_LU_SOLVE
+ * @param ab Band factors, matrix units, at least band_len(n,kl,ku) values.
+ * @param n Matrix dimension, integer, 1 to 16777216.
+ * @param kl Subdiagonals, integer, 0 to 16777216.
+ * @param ku Superdiagonals, integer, 0 to 16777216.
+ * @param pivots Swaps, integers j to min(n-1,j+kl), at least n values.
+ * @param b Right-hand side, RHS units, at least n values.
+ * @returns Solution column, RHS/matrix units.
+ */
+export function band_lu_solve(ab: Range, n: number, kl: number, ku: number, pivots: Range, b: Range): Range {
+  return call(() => {
+    n = integer(n, "n"); kl = integer(kl, "kl"); ku = integer(ku, "ku");
+    return column(engine().f64.bandLuSolve(n, kl, ku, values(ab, band_len(n, kl, ku), "ab"), swaps(pivots, n), values(b, n, "b")));
+  });
+}
+
+/**
+ * Compute a determinant from square LU factors.
+ * @customfunction LU_DET
+ * @param a LU factors, matrix units, at least n*n values.
+ * @param n Matrix dimension, integer, 1 to 16777216.
+ * @param pivots Swaps, dimensionless integers in 0 to n-1, at least n values.
+ * @returns Determinant, matrix units raised to n.
+ */
+export function lu_det(a: Range, n: number, pivots: Range): number {
+  return call(() => {
+    n = integer(n, "n");
+    return engine().f64.luDet(n, values(a, n * n, "a"), swaps(pivots, n));
+  });
+}
+
+/**
+ * Solve the transpose system from square LU factors.
+ * @customfunction LU_SOLVE_TRANSPOSE
+ * @param a LU factors, matrix units, at least n*n values.
+ * @param n Matrix dimension, integer, 1 to 16777216.
+ * @param pivots Swaps, dimensionless integers in 0 to n-1, at least n values.
+ * @param b Right-hand side, RHS units, at least n values.
+ * @returns Solution column, RHS/matrix units.
+ */
+export function lu_solve_transpose(a: Range, n: number, pivots: Range, b: Range): Range {
+  return call(() => {
+    n = integer(n, "n");
+    return column(engine().f64.luSolveTranspose(n, values(a, n * n, "a"), swaps(pivots, n), values(b, n, "b")));
+  });
+}
+
+/**
+ * Compute a determinant from band LU factors.
+ * @customfunction BAND_LU_DET
+ * @param ab Band factors, matrix units, at least band_len(n,kl,ku) values.
+ * @param n Matrix dimension, integer, 1 to 16777216.
+ * @param kl Subdiagonals, integer, 0 to 16777216.
+ * @param ku Superdiagonals, integer, 0 to 16777216.
+ * @param pivots Swaps, integers j to min(n-1,j+kl), at least n values.
+ * @returns Determinant, matrix units raised to n.
+ */
+export function band_lu_det(ab: Range, n: number, kl: number, ku: number, pivots: Range): number {
+  return call(() => {
+    n = integer(n, "n"); kl = integer(kl, "kl"); ku = integer(ku, "ku");
+    return engine().f64.bandLuDet(n, kl, ku, values(ab, band_len(n, kl, ku), "ab"), swaps(pivots, n));
+  });
+}
+
+/**
+ * Return the largest absolute column sum.
+ * @customfunction MATRIX_NORM1
+ * @param a Row-major original matrix, matrix units, at least n*n values.
+ * @param n Matrix dimension, integer, 1 to 16777216.
+ * @returns Matrix 1-norm, matrix units.
+ */
+export function matrix_norm1(a: Range, n: number): number {
+  return call(() => {
+    n = integer(n, "n");
+    return engine().f64.matrixNorm1(n, values(a, n * n, "a"));
+  });
+}
+
+/**
+ * Estimate the reciprocal matrix 1-norm condition number.
+ * @customfunction LU_RCOND1
+ * @param a LU factors, matrix units, at least n*n values.
+ * @param n Matrix dimension, integer, 1 to 16777216.
+ * @param pivots Swaps, dimensionless integers in 0 to n-1, at least n values.
+ * @param anorm Original matrix 1-norm, matrix units, finite and nonnegative.
+ * @param work Scratch storage, dimensionless, at least 2*n values.
+ * @returns Reciprocal condition estimate, dimensionless; may overflow internally.
+ */
+export function lu_rcond1(a: Range, n: number, pivots: Range, anorm: number, work: Range): number {
+  return call(() => {
+    n = integer(n, "n");
+    values(work, 2 * n, "work");
+    return engine().f64.luRcond1(n, anorm, values(a, n * n, "a"), swaps(pivots, n));
+  });
+}
+
+/**
+ * Return Rosenbrock work length n*n+9*n, saturating on overflow.
+ * @customfunction ROSENBROCK23_WORK_LEN
+ * @param n State dimension, integer, 0 to 16777216.
+ * @returns Number of work values, dimensionless.
+ */
+export function rosenbrock23_work_len(n: number): number {
+  return call(() => {
+    return engine().f64.rosenbrock23WorkLen(integer(n, "n"));
+  });
+}
+
+/**
+ * Return finite-difference Rosenbrock work length, saturating on overflow.
+ * @customfunction ROSENBROCK23_FD_WORK_LEN
+ * @param n State dimension, integer, 0 to 16777216.
+ * @returns Number of work values, dimensionless.
+ */
+export function rosenbrock23_fd_work_len(n: number): number {
+  return call(() => {
+    return engine().f64.rosenbrock23FdWorkLen(integer(n, "n"));
+  });
+}

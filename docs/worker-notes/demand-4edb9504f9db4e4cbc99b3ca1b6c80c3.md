@@ -2,3 +2,4 @@ Will inspect the plan and Excel wrapper contracts, then write failing fixture re
 Will add the twelve requested custom functions within the named Excel files.
 Will validate with focused Node checks and the full project gate; fixture sources remain untouched.
 Inspected wrapper contracts: native results cover only cases files; newer fixtures need separate wrapper comparisons. Callback members and generic call are excluded from custom-function coverage.
+Wrote replay test first and observed missing luFactor failure. Added twelve wrappers; focused Node suite now passes (84 f64 native R lines, 638 callback lines counted separately). Next: complete edge coverage, formatting and full gate.
