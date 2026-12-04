@@ -123,7 +123,7 @@ static int replay(HMODULE dll, const char *path) {
     }
     int bad = ferror(file) != 0 || end != rows || replayed == 0 || diffs != 0;
     free(line); (void)fclose(file);
-    printf("XLL replay: %zu rows, %zu replayed, %zu unregistered/f32, %zu differences\n", rows, replayed, skipped, diffs); return bad;
+    printf("XLL replay: %llu rows, %llu replayed, %llu unregistered/f32, %llu differences\n", (unsigned long long)rows, (unsigned long long)replayed, (unsigned long long)skipped, (unsigned long long)diffs); return bad;
 }
 static void test_new(HMODULE dll) {
     XLOPER12 cells[16] = {0}; for (size_t i = 0; i < 16; ++i) { cells[i].xltype = xltypeNum; }
