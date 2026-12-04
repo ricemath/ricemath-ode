@@ -65,7 +65,7 @@ and `expected`, `found`, `index`, `expected_value` and `found_value` when the C 
 Calls may run in several threads, each with its own lists. The C library has no shared state, each
 call makes its own detail struct, and ctypes releases the interpreter lock during a C call. Callers
 must synchronize any list or callback object that they share. `python/tests/test_threads.py` runs every
-fixture row 4 times in 8 threads, in separate test cases for each function and precision
+fixture row 4 times in 8 threads, in separate test cases for each function
 to keep each case within the one-minute test budget.
 
 ## Equal bits
