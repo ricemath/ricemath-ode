@@ -372,7 +372,8 @@ fn extra<T: Float>(name: &str, f: &[&str]) -> Result<Vec<Line>, String> {
             let factor_args = [head.clone(),data].concat();
             let factor = via_call::<T>(if band {17} else {14},&factor_args)?;
             let mut rows = vec![(if band {17} else {14},factor_args,factor)];
-            let Some((_,_,factor)) = rows.last() else { return Ok(rows) };
+            if !band { rows.extend(one::<T>(22,&[vec![fl(n)],matrix].concat())?); }
+            let Some((_,_,factor)) = rows.first() else { return Ok(rows) };
             if factor.code != 0 { return Ok(rows); }
             let function = match col(f,0) { "lu_det"=>19,"lu_solve_transpose"=>20,"band_lu_det"=>21,"lu_rcond1"=>23,_=>18 };
             if function == 23 { head.push(v(5)); }
