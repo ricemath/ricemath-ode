@@ -46,7 +46,18 @@ static mxArray *call_error_kind(int argc, const mxArray *argv[]) {
 }
 static mxArray *call_error_kind_name(int argc, const mxArray *argv[]) {
     check_args(argc, argv, 1, 0);
-    return mxCreateString(rm_ode_error_kind_name((int32_t)integer_arg(mxGetScalar(argv[1]), -2147483648.0, 2147483648.0)));
+    result = mxCreateCellArray(mxGetNumberOfDimensions(argv[1]),
+        mxGetDimensions(argv[1]));
+    for (size_t i = 0; i < mxGetNumberOfElements(argv[1]); ++i) {
+        mxSetCell(result, (mwIndex)i, mxCreateString(rm_ode_error_kind_name(
+            (int32_t)integer_arg(mxGetPr(argv[1])[i],
+            -2147483648.0, 2147483648.0))));
+    }
+    if (mxGetNumberOfElements(result) == 1) {
+        mxArray *text = mxDuplicateArray(mxGetCell(result, 0));
+        mxDestroyArray(result); return text;
+    }
+    return result;
 }
 static mxArray *call_method_stages(int argc, const mxArray *argv[]) {
     check_args(argc, argv, 1, 0);

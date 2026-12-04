@@ -39,6 +39,10 @@ end
 %! fail('ricemath.ode.validate_options(options)', 'rtol');
 %! assert(ricemath.ode.error_kind(257), 1);
 %! assert(ricemath.ode.error_kind_name(257), 'invalid_input');
+%! assert(ricemath.ode.error_kind_name([257; 0]), {'invalid_input'; 'ok'});
+%! fail('ricemath_ode_mex(''work_len'', false)', 'inputs');
+%! fail('ricemath.ode.work_len(NaN, 1)', 'integer');
+%! fail('ricemath.ode.work_len(1.5, 1)', 'integer');
 
 %!test
 %! contents = fileread('Cargo.toml');
