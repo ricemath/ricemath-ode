@@ -262,25 +262,36 @@ def run_solver(name: str, suffix: str, args: list[float], array: Callable) -> li
     return list(y) + [getattr(stats, key) for key, _ in stats._fields_]
 
 
+class ReplayCall:
+    """A cursor and caller-owned C storage for one supplementary replay call."""
+
+    def __init__(self, name: str, suffix: str, args: list[float], array: Callable) -> None:
+        """Keep each call's cursor, precision and workspace independent."""
+        self.name, self.suffix, self.args, self.array = name, suffix, list(args), array
+        self.scalar = c.c_float if suffix else c.c_double
+        self.values: dict = {"ctx": None}
+
+    def take(self) -> float:
+        """Read the next packed number."""
+        return self.args.pop(0)
+
+    def count(self) -> int:
+        """Read an integer slot."""
+        return int(self.take())
+
+    def vec(self, n: int) -> c.Array:
+        """Read a precision-selected vector."""
+        return self.array([self.take() for _ in range(n)])
+
+    def indexes(self, n: int) -> c.Array:
+        """Read pivot indices without rounding through the selected precision."""
+        return (c.c_size_t * n)(*[self.count() for _ in range(n)])
+
+
 def extended_call(name: str, suffix: str, args: list[float], array: Callable) -> list[float]:
-    """Translate the remaining shared stream layouts into binding declarations."""
-    a = list(args)
-
-    def take():
-        return a.pop(0)
-
-    def count():
-        return int(take())
-
-    def vec(n):
-        return array([take() for _ in range(n)])
-
-    scalar = c.c_float if suffix else c.c_double
-
-    def indexes(n):
-        return (c.c_size_t * n)(*[int(take()) for _ in range(n)])
-
-    values = {"ctx": None}
+    """Translate supplementary layouts into binding declarations."""
+    ctx = ReplayCall(name, suffix, args, array)
+    values, count = ctx.values, ctx.count
     if name in (
         "work_len",
         "richardson_work_len",
@@ -304,12 +315,15 @@ def extended_call(name: str, suffix: str, args: list[float], array: Callable) ->
         )
         return [values["out"].value]
     if name.startswith(("lu_", "band_lu_", "matrix_norm")):
-        return extended_linalg(name, suffix, values, take, count, vec, indexes, scalar, array)
-    return extended_solver(name, suffix, values, take, count, vec, scalar, array)
+        return extended_linalg(ctx)
+    return extended_solver(ctx)
 
 
-def extended_linalg(name, suffix, values, take, count, vec, indexes, scalar, array):
+def extended_linalg(ctx: ReplayCall) -> list[float]:
     """Replay a linear algebra layout with caller-owned buffers."""
+    name, suffix, values = ctx.name, ctx.suffix, ctx.values
+    take, count, vec = ctx.take, ctx.count, ctx.vec
+    indexes, scalar, array = ctx.indexes, ctx.scalar, ctx.array
     n = count()
     kl, ku = (count(), count()) if name.startswith("band_") else (0, 0)
     if name == "lu_rcond1":
@@ -333,13 +347,17 @@ def extended_linalg(name, suffix, values, take, count, vec, indexes, scalar, arr
     return list(values["b"]) if "solve" in name else [values["out"].value]
 
 
-def solver_callbacks(name, suffix, values, take, count, scalar, analytic, event):
+def solver_callbacks(ctx: ReplayCall) -> None:
     """Build analytic Jacobian and event callbacks for the replay."""
+    name, suffix, values = ctx.name, ctx.suffix, ctx.values
+    count, scalar = ctx.count, ctx.scalar
+    analytic = name in ("rosenbrock23", "rosenbrock23_step")
+    event = name in ("solve_event", "solve_event_dir")
     if analytic:
         jp = count()
 
-        def jac(t, y, jy, jt):
-            def r(v):
+        def jac(t: float, y: Sequence[float], jy: c.Array, jt: c.Array) -> None:
+            def r(v: float) -> float:
                 return scalar(v).value
 
             data = (
@@ -364,14 +382,17 @@ def solver_callbacks(name, suffix, values, take, count, scalar, analytic, event)
     if event:
         gp = count()
 
-        def guard(_t, y, _n, _ctx):
+        def guard(_t: float, y: c.Array, _n: int, _ctx: object) -> float:
             return scalar(y[0] - scalar(0.5).value).value if gp == 0 else y[1 if gp == 4 else 0]
 
         values["g"] = _native.TYPES["rm_ode_event_fn" + suffix](guard)
 
 
-def solver_times(name, suffix, values, take, count, fixed):
+def solver_times(ctx: ReplayCall) -> None:
     """Decode times, tolerances and direction in native order."""
+    name, suffix, values = ctx.name, ctx.suffix, ctx.values
+    take, count = ctx.take, ctx.count
+    fixed = name in ("solve_fixed", "solve_fixed_richardson")
     if name == "fd_jacobian":
         values["t"] = take()
     elif name == "rosenbrock23_step":
@@ -390,8 +411,11 @@ def solver_times(name, suffix, values, take, count, fixed):
             values["direction"] = int(take())
 
 
-def solver_buffers(name, values, count, vec, array):
+def solver_buffers(ctx: ReplayCall) -> int:
     """Allocate output and workspace storage for a decoded call."""
+    name, suffix, values = ctx.name, ctx.suffix, ctx.values
+    count, vec, array = ctx.count, ctx.vec, ctx.array
+    event = name in ("solve_event", "solve_event_dir")
     n = count()
     times = count() if name == "solve_dense" else 0
     values["n"], values["y"] = n, vec(n)
@@ -422,18 +446,18 @@ def solver_buffers(name, values, count, vec, array):
     return n
 
 
-def extended_solver(name, suffix, values, take, count, vec, scalar, array):
+def extended_solver(ctx: ReplayCall) -> list[float]:
     """Replay the callback solver layouts."""
-    analytic = name in ("rosenbrock23", "rosenbrock23_step")
-    fixed = name in ("solve_fixed", "solve_fixed_richardson")
+    name, suffix, values = ctx.name, ctx.suffix, ctx.values
+    count = ctx.count
     event = name in ("solve_event", "solve_event_dir")
     if name.startswith("solve"):
         values["method"] = count()
     p = count()
     values["f"] = _functions.callback(problem(p, suffix), _native.TYPES["rm_ode_rhs" + suffix], [])
-    solver_callbacks(name, suffix, values, take, count, scalar, analytic, event)
-    solver_times(name, suffix, values, take, count, fixed)
-    solver_buffers(name, values, count, vec, array)
+    solver_callbacks(ctx)
+    solver_times(ctx)
+    solver_buffers(ctx)
     invoke(name, suffix, values)
     if name == "fd_jacobian":
         return list(values["jy"]) + list(values["jt"])
