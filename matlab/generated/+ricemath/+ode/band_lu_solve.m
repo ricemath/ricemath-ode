@@ -1,4 +1,4 @@
-function result = band_lu_solve(varargin)
+function [result, err] = band_lu_solve(varargin)
 % BAND_LU_SOLVE Call C band_lu_solve.
 % Usage: result = ricemath.ode.band_lu_solve(ab, n, kl, ku, pivots, b)
 % Inputs: real arrays; counts are dimensionless, step sizes use time units.
@@ -8,5 +8,5 @@ function result = band_lu_solve(varargin)
 % f(t,y): n derivatives; jac(t,y): [row-major J; dfdt].
 % g(t,y), observe(t,y): real scalar; nonzero observe stops.
 % Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_ode_call('band_lu_solve', varargin{:});
+    [result, err] = ricemath_ode_call('band_lu_solve', nargout, varargin{:});
 end

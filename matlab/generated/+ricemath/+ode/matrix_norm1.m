@@ -1,4 +1,4 @@
-function result = matrix_norm1(varargin)
+function [result, err] = matrix_norm1(varargin)
 % MATRIX_NORM1 Call C matrix_norm1.
 % Usage: result = ricemath.ode.matrix_norm1(a, n)
 % Inputs: real arrays; counts are dimensionless, step sizes use time units.
@@ -8,5 +8,5 @@ function result = matrix_norm1(varargin)
 % f(t,y): n derivatives; jac(t,y): [row-major J; dfdt].
 % g(t,y), observe(t,y): real scalar; nonzero observe stops.
 % Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_ode_call('matrix_norm1', varargin{:});
+    [result, err] = ricemath_ode_call('matrix_norm1', nargout, varargin{:});
 end

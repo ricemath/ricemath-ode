@@ -6,7 +6,8 @@
 /* Codes: 0 is success. Other codes are kind, or kind + 256 * (k + 1) when argument k
  * (from 0) is at fault. Kinds: 1 invalid input, 2 step size too small, 3 too many steps,
  * 4 non-finite value, 5 singular matrix, 6 null pointer or callback, 7 caught panic,
- * 8 unknown core error. Methods: 0 bs23, 1 dopri5, 2 rkf45, 3 cash_karp, 4 rk4.
+ * 8 unknown core error. Methods: 0 bs23, 1 dopri5, 2 rkf45, 3 cash_karp, 4 rk4,
+ * 5 euler, 6 midpoint, 7 heun, 8 ralston, 9 ssprk3, 10 rk38.
  * Slices: a pointer plus a length. The caller owns every buffer; y is input and output.
  * Callbacks: ctx is passed unchanged. They must not unwind or keep pointers. dfdy is
  * row-major with n*n entries. Output: status 0 writes *out; other statuses leave it.
@@ -30,6 +31,12 @@ extern "C" {
 #define RM_ODE_METHOD_RKF45 2 /* Fehlberg 4(5). */
 #define RM_ODE_METHOD_CASH_KARP 3 /* Cash-Karp 5(4). */
 #define RM_ODE_METHOD_RK4 4 /* Classical Runge-Kutta 4. */
+#define RM_ODE_METHOD_EULER 5 /* Fixed-step euler method. */
+#define RM_ODE_METHOD_MIDPOINT 6 /* Fixed-step midpoint method. */
+#define RM_ODE_METHOD_HEUN 7 /* Fixed-step heun method. */
+#define RM_ODE_METHOD_RALSTON 8 /* Fixed-step ralston method. */
+#define RM_ODE_METHOD_SSPRK3 9 /* Fixed-step ssprk3 method. */
+#define RM_ODE_METHOD_RK38 10 /* Fixed-step rk38 method. */
 #define RM_ODE_DETAIL_EXPECTED 1u /* Numeric detail field presence bits. */
 #define RM_ODE_DETAIL_FOUND 2u /* The found count is present. */
 #define RM_ODE_DETAIL_INDEX 4u /* The index is present. */

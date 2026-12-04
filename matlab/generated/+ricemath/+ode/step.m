@@ -1,4 +1,4 @@
-function result = step(varargin)
+function [result, err] = step(varargin)
 % STEP Call C step.
 % Usage: result = ricemath.ode.step(method, f, t, h, y, n, k)
 % Inputs: real arrays; counts are dimensionless, step sizes use time units.
@@ -8,5 +8,5 @@ function result = step(varargin)
 % f(t,y): n derivatives; jac(t,y): [row-major J; dfdt].
 % g(t,y), observe(t,y): real scalar; nonzero observe stops.
 % Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_ode_call('step', varargin{:});
+    [result, err] = ricemath_ode_call('step', nargout, varargin{:});
 end

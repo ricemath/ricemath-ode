@@ -1,4 +1,4 @@
-function result = lu_factor(varargin)
+function [result, err] = lu_factor(varargin)
 % LU_FACTOR Call C lu_factor.
 % Usage: result = ricemath.ode.lu_factor(a, n)
 % Inputs: real arrays; counts are dimensionless, step sizes use time units.
@@ -8,5 +8,5 @@ function result = lu_factor(varargin)
 % f(t,y): n derivatives; jac(t,y): [row-major J; dfdt].
 % g(t,y), observe(t,y): real scalar; nonzero observe stops.
 % Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_ode_call('lu_factor', varargin{:});
+    [result, err] = ricemath_ode_call('lu_factor', nargout, varargin{:});
 end

@@ -7,6 +7,7 @@
 #[cfg(all(not(feature = "std"), not(target_os = "none")))]
 extern crate std as _;
 use core::ffi::{c_char, c_void};
+use ricemath_ode::fixed::{EULER, HEUN, MIDPOINT, RALSTON, RK38, SSPRK3};
 use ricemath_ode::{Accepted, BS23, CASH_KARP, DOPRI5, Error, Float, Options, RK4, RKF45, Stats};
 // The core functions return errors and do not panic. A static library is the last Rust artifact of a firmware image, so it must hold the handler. Firmware links one Rust static library only.
 #[cfg(all(not(feature = "std"), target_os = "none"))]
@@ -21,6 +22,12 @@ codes! {
     RM_ODE_NON_FINITE_VALUE = 4, "Non-finite derivative."; RM_ODE_SINGULAR_MATRIX = 5, "Singular matrix."; RM_ODE_NULL_POINTER = 6, "Null pointer or callback."; RM_ODE_PANIC = 7, "Caught Rust panic.";
     RM_ODE_UNKNOWN_ERROR = 8, "Unrecognized core error variant."; RM_ODE_METHOD_BS23 = 0, "Bogacki-Shampine 3(2)."; RM_ODE_METHOD_DOPRI5 = 1, "Dormand-Prince 5(4)."; RM_ODE_METHOD_RKF45 = 2, "Fehlberg 4(5).";
     RM_ODE_METHOD_CASH_KARP = 3, "Cash-Karp 5(4)."; RM_ODE_METHOD_RK4 = 4, "Classical Runge-Kutta 4.";
+    RM_ODE_METHOD_EULER = 5, "Fixed-step euler method.";
+    RM_ODE_METHOD_MIDPOINT = 6, "Fixed-step midpoint method.";
+    RM_ODE_METHOD_HEUN = 7, "Fixed-step heun method.";
+    RM_ODE_METHOD_RALSTON = 8, "Fixed-step ralston method.";
+    RM_ODE_METHOD_SSPRK3 = 9, "Fixed-step ssprk3 method.";
+    RM_ODE_METHOD_RK38 = 10, "Fixed-step rk38 method.";
 }
 macro_rules! c_struct {
     ($doc:literal, $name:ident $(<$t:ident>)?, [$($derive:ident),*], {$($field:ident: $ty:ty => $help:literal),*}) => {
@@ -192,7 +199,13 @@ macro_rules! with_method {
             RM_ODE_METHOD_RKF45 => { let $tableau = &RKF45; $body },
             RM_ODE_METHOD_CASH_KARP => { let $tableau = &CASH_KARP; $body },
             RM_ODE_METHOD_RK4 => { let $tableau = &RK4; $body },
-            _ => Err(Error::InvalidInput { name: "method", reason: "must be 0 (bs23), 1 (dopri5), 2 (rkf45), 3 (cash_karp) or 4 (rk4)" }),
+            RM_ODE_METHOD_EULER => { let $tableau = &EULER; $body },
+            RM_ODE_METHOD_MIDPOINT => { let $tableau = &MIDPOINT; $body },
+            RM_ODE_METHOD_HEUN => { let $tableau = &HEUN; $body },
+            RM_ODE_METHOD_RALSTON => { let $tableau = &RALSTON; $body },
+            RM_ODE_METHOD_SSPRK3 => { let $tableau = &SSPRK3; $body },
+            RM_ODE_METHOD_RK38 => { let $tableau = &RK38; $body },
+            _ => Err(Error::InvalidInput { name: "method", reason: "must be a method code from 0 through 10" }),
         }
     };
 }
@@ -635,10 +648,10 @@ mod tests {
     #[test]
     fn codes_lengths_and_text() {
         let mut out = 99;
-        for (method, stages) in [4, 7, 6, 6, 4].into_iter().enumerate() {
+        for (method, stages) in [4, 7, 6, 6, 4, 1, 2, 2, 2, 3, 4].into_iter().enumerate() {
             call!(rm_ode_method_stages(i32::try_from(method).unwrap(), &raw mut out), 0); assert_eq!(out, stages);
         }
-        for method in [5, -1] {
+        for method in [99, -1] {
             out = 99; call!(rm_ode_method_stages(method, &raw mut out), 257); assert_eq!(out, 99);
         }
         call!(rm_ode_work_len(4, 3, &raw mut out), 0); assert_eq!(out, ricemath_ode::work_len(4, 3));
@@ -738,9 +751,9 @@ mod tests {
         assert_eq!([offset_of!(RmOdeErrorDetail, code), offset_of!(RmOdeErrorDetail, set), offset_of!(RmOdeErrorDetail, expected), offset_of!(RmOdeErrorDetail, found), offset_of!(RmOdeErrorDetail, index), offset_of!(RmOdeErrorDetail, expected_value), offset_of!(RmOdeErrorDetail, found_value), offset_of!(RmOdeErrorDetail, field), offset_of!(RmOdeErrorDetail, reason)], [0, 4, 8, 16, 24, 32, 40, 48, 80]);
         let mut d = used_detail(); let mut out = 91;
         for detail in [&raw mut d, ptr::null_mut()] {
-            assert_eq!(invoke!(rm_ode_method_stages(5, &raw mut out, detail)), 257); assert_eq!(out, 91);
+            assert_eq!(invoke!(rm_ode_method_stages(99, &raw mut out, detail)), 257); assert_eq!(out, 91);
         }
-        detail_is(&d, 257, "method", "must be 0 (bs23), 1 (dopri5), 2 (rkf45), 3 (cash_karp) or 4 (rk4)");
+        detail_is(&d, 257, "method", "must be a method code from 0 through 10");
         for detail in [&raw mut d, ptr::null_mut()] {
             assert_eq!(invoke!(rm_ode_method_stages(0, ptr::null_mut(), detail)), 518);
             assert_eq!(invoke!(rm_ode_work_len(4, 1, ptr::null_mut(), detail)), 774);
@@ -794,7 +807,7 @@ mod tests {
             let mut options = options_to(&Options::<f64>::default()); options.rtol = -1.0;
             let (code, field) = match i {
                 0 => (invoke!(rm_ode_validate_options(&raw const options, &raw mut d)), "rtol"),
-                1 => (invoke!(rm_ode_method_stages(5, &raw mut out, &raw mut d)), "method"),
+                1 => (invoke!(rm_ode_method_stages(99, &raw mut out, &raw mut d)), "method"),
                 2 => (invoke!(rm_ode_work_len(1, 1, ptr::null_mut(), &raw mut d)), "out"),
                 _ => (invoke!(rm_ode_default_options(ptr::null_mut(), &raw mut d)), "out"),
             };
