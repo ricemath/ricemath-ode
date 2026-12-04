@@ -4,6 +4,12 @@ function test_replay()
     path = getenv('RICEMATH_ODE_RESULTS');
     assert(~isempty(path), 'RICEMATH_ODE_RESULTS must name fixture_results.tsv');
     lines = strsplit(strtrim(fileread(path)), '\n');
+    global REPLAY_TRIG;
+    REPLAY_TRIG = containers.Map('KeyType', 'double', 'ValueType', 'any');
+    for entry = lines(strncmp(lines, sprintf('T\t'), 2))
+        fields = strsplit(entry{1}, '\t');
+        REPLAY_TRIG(hex2num(fields{2})) = [hex2num(fields{3}), hex2num(fields{4})];
+    end
     count = 0;
     differences = {};
     seen = [];
@@ -271,9 +277,16 @@ function value = jacobian(p, t, y, use_single)
         case 5
             value = [-501; 500; 500; -501; 0; 0];
         otherwise
-            value = [-10000; 10000 * cast(cos(double(t)), class(t)) - ...
-                     cast(sin(double(t)), class(t))];
+            value = [-10000; 10000 * cast(trig_value(t, 2), class(t)) - ...
+                     cast(trig_value(t, 1), class(t))];
     end
+end
+
+function value = trig_value(t, index)
+    % Replay callbacks use the same generated transcendental inputs on every host.
+    global REPLAY_TRIG;
+    pair = REPLAY_TRIG(double(t));
+    value = pair(index);
 end
 
 function value = options(a)
@@ -341,8 +354,8 @@ function dy = problem(p, t, y, use_single)
         case 5
             dy = [-501 * y(1) + 500 * y(2); 500 * y(1) - 501 * y(2)];
         otherwise
-            dy = -10000 * (y(1) - cast(sin(double(t)), class(t))) + ...
-                 cast(cos(double(t)), class(t));
+            dy = -10000 * (y(1) - cast(trig_value(t, 1), class(t))) + ...
+                 cast(trig_value(t, 2), class(t));
     end
 end
 
