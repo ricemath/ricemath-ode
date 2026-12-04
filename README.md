@@ -133,6 +133,7 @@ The package `python/ricemath_ode` calls the C library through the standard-libra
 no dependency. It is not published (no wheel, no PyPI upload). See [docs/python.md](docs/python.md).
 The Perl binding `perl/` uses FFI::Platypus over the C library; see [docs/perl.md](docs/perl.md).
 
+- [Excel XLL](docs/excel-xll.md)
 ## Citations and licence
 
 The method citations in [spec/](spec/) record `read: none`, with `locator: missing` for the papers and books:
