@@ -2,3 +2,5 @@ Implement the assigned root release files and CI workflow without changing the t
 Read repository rules and current gate prerequisites before editing.
 Add release metadata validation with passing and rejected DOI cases.
 Run focused Node tests and the declared tools/gate.sh gate; record results here.
+Added failing release tests, seed metadata, pinned CI actions, runner provisioning, and the isolated standard-library gate check.
+Focused prerequisite/release suite passes all 63 tests; bash syntax checks pass. Started the complete offline gate.
