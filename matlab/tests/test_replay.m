@@ -24,7 +24,11 @@ function test_replay()
     ends = lines(strncmp(lines, 'END ', 4));
     assert(numel(ends), 1);
     assert(count, str2double(ends{1}(5:end)));
-    assert(sort(unique(seen)), [0, 1, 2, 3, 5, 6, 14, 15]);
+    uncovered = lines(strncmp(lines, 'UNCOVERED ', 10));
+    assert(numel(uncovered), 1);
+    missing = str2double(strsplit(uncovered{1}(11:end), ','));
+    assert(sort([unique(seen), missing]), 0:29);
+    fprintf('MATLAB replay: %d native function numbers explicitly UNCOVERED\n', numel(missing));
     fprintf('MATLAB replay: %d R lines, %d functions, %d differences\n', ...
             count, numel(unique(seen)), numel(differences));
     for item = 1:min(10, numel(differences))
@@ -55,9 +59,24 @@ function compare_row(row)
             field = '-';
         end
         assert(field, row{8});
-        if mod(err.status, 256) == 1
-            assert(isfield(err, 'position'));
+        expected_status = str2double(row{7});
+        if expected_status == 1
+            header = fileread('capi/include/ricemath_ode.h');
+            signature = regexp(header, ['rm_ode_' name '\(([^;]*)\);'], 'tokens', 'once');
+            parameters = strsplit(signature{1}, ',');
+            names = regexp(parameters, '\w+$', 'match', 'once');
+            field = err.field;
+            if any(strcmp(field, {'rtol', 'atol', 'first_step', 'max_step', 'max_steps'}))
+                field = 'options';
+            elseif strcmp(field, 'tableau')
+                field = 'method';
+            end
+            position = find(strcmp(names, field));
+            assert(numel(position), 1);
+            expected_status = expected_status + 256 * position;
+            assert(err.position, position - 1);
         end
+        assert(err.status, expected_status);
     end
 end
 
