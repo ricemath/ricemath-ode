@@ -133,7 +133,7 @@ static void test_new(HMODULE dll) {
         switch (id) {
         case 14: status = rm_ode_lu_factor(&a, 1, 1, &pivot, 1, NULL); break;
         case 15: status = rm_ode_lu_solve(&a, 1, 1, &pivot, 1, &b, 1, NULL); break;
-        case 16: status = rm_ode_band_len(1, 0, 0, &len, NULL); value = (double)len; break;
+        case 16: cells[1].val.num = 0; cells[2].val.num = 0; status = rm_ode_band_len(1, 0, 0, &len, NULL); value = (double)len; break;
         case 17: status = rm_ode_band_lu_factor(&a, 1, 1, 0, 0, &pivot, 1, NULL); break;
         case 18: status = rm_ode_band_lu_solve(&a, 1, 1, 0, 0, &pivot, 1, &b, 1, NULL); break;
         case 19: status = rm_ode_lu_det(&a, 1, 1, &pivot, 1, &value, NULL); break;
