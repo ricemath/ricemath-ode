@@ -109,13 +109,21 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
     files = {"miss_hit.cfg": "enable: false\n"}
     for name in bound:
         table.append(binding(name, declarations[name]))
-        usage = "options" if name == "validate_options" else "varargin"
+        usage = ", ".join(re.findall(r"\b(\w+)\s*(?:,|$)", declarations[name]))
+        usage = ", ".join(x for x in usage.split(", ") if x not in {"void", "out", "detail"})
+        if name == "default_options":
+            usage = "[precision_exemplar]"
+        output = "real numeric array with the broadcast input shape"
+        if name in {"default_options", "validate_options"}:
+            output = "options struct: rtol, atol, first_step, max_step, max_steps"
+        if name in {"version", "error_kind_name"}:
+            output = "character string (cell array for nonscalar error codes)"
         files[f"+ricemath/+ode/{name}.m"] = (
             f"function result = {name}(varargin)\n% {name.upper()} Call C {name}.\n"
             f"% Usage: result = ricemath.ode.{name}({usage})\n"
             "% Inputs: real arrays; counts are dimensionless, step sizes use time units.\n"
-            "% default_options accepts an optional single precision exemplar.\n"
-            "% Outputs: numeric array or struct with C field names; single stays single.\n"
+            "% Options: rtol dimensionless, atol in state units, step sizes in time units.\n"
+            f"% Outputs: {output}; single input selects single output.\n"
             "% Errors: ricemath:ode:<kind name>, with C field and reason.\n"
             + COPYRIGHT
             + f"    result = ricemath_ode_call('{name}', varargin{{:}});\nend\n")
