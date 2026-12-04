@@ -11,7 +11,8 @@ function [result, err] = ricemath_ode_call(name, outputs, varargin)
     end
     scalar_names = {'default_options', 'validate_options', 'error_kind', ...
                     'error_kind_name', 'version', 'work_len', 'method_stages', ...
-                    'richardson_work_len', 'rosenbrock23_work_len'};
+                    'richardson_work_len', 'rosenbrock23_work_len', 'band_len', ...
+                    'rosenbrock23_fd_work_len'};
     if ~any(strcmp(name, scalar_names))
         [result, err] = slice_call(name, varargin);
         err = finish_error(err, outputs);

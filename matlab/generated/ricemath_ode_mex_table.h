@@ -131,6 +131,23 @@ static int32_t callback_observe_f32(const rm_ode_accepted_f32 *step, void *ctx) 
     mxDestroyArray(result);
     return stop;
 }
+static mxArray *call_band_len(int argc, const mxArray *argv[], mxArray **error) {
+    check_args(argc, argv, 3, 0);
+    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
+    mxArray *result = NULL;
+    (void)error;
+    result = mxCreateNumericArray(mxGetNumberOfDimensions(argv[1]),
+        mxGetDimensions(argv[1]), single_precision ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
+    const size_t length = mxGetNumberOfElements(argv[1]);
+    for (size_t i = 0; i < length; ++i) {
+        size_t value = 0;
+        rm_ode_error_detail detail = {0};
+        if (check_status(rm_ode_band_len((size_t)integer_arg(mxGetPr(argv[1])[i], 0, (double)SIZE_MAX), (size_t)integer_arg(mxGetPr(argv[2])[i], 0, (double)SIZE_MAX), (size_t)integer_arg(mxGetPr(argv[3])[i], 0, (double)SIZE_MAX), &value, &detail), &detail, error)) { return NULL; }
+        if (single_precision) { ((float *)mxGetData(result))[i] = (float)value; }
+        else { mxGetPr(result)[i] = (double)value; }
+    }
+    return result;
+}
 static mxArray *call_band_lu_det(int argc, const mxArray *argv[], mxArray **error) {
     require(argc == 6 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
@@ -1039,6 +1056,23 @@ static mxArray *call_rosenbrock23_fd(int argc, const mxArray *argv[], mxArray **
         return result;
     }
 }
+static mxArray *call_rosenbrock23_fd_work_len(int argc, const mxArray *argv[], mxArray **error) {
+    check_args(argc, argv, 1, 0);
+    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
+    mxArray *result = NULL;
+    (void)error;
+    result = mxCreateNumericArray(mxGetNumberOfDimensions(argv[1]),
+        mxGetDimensions(argv[1]), single_precision ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
+    const size_t length = mxGetNumberOfElements(argv[1]);
+    for (size_t i = 0; i < length; ++i) {
+        size_t value = 0;
+        rm_ode_error_detail detail = {0};
+        if (check_status(rm_ode_rosenbrock23_fd_work_len((size_t)integer_arg(mxGetPr(argv[1])[i], 0, (double)SIZE_MAX), &value, &detail), &detail, error)) { return NULL; }
+        if (single_precision) { ((float *)mxGetData(result))[i] = (float)value; }
+        else { mxGetPr(result)[i] = (double)value; }
+    }
+    return result;
+}
 static mxArray *call_rosenbrock23_step(int argc, const mxArray *argv[], mxArray **error) {
     require(argc == 7 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
@@ -1852,6 +1886,7 @@ static mxArray *call_work_len(int argc, const mxArray *argv[], mxArray **error) 
 }
 static const struct { const char *name;
     mxArray *(*call)(int, const mxArray **, mxArray **); } entries[] = {
+    {"band_len", call_band_len},
     {"band_lu_det", call_band_lu_det},
     {"band_lu_factor", call_band_lu_factor},
     {"band_lu_solve", call_band_lu_solve},
@@ -1872,6 +1907,7 @@ static const struct { const char *name;
     {"richardson_work_len", call_richardson_work_len},
     {"rosenbrock23", call_rosenbrock23},
     {"rosenbrock23_fd", call_rosenbrock23_fd},
+    {"rosenbrock23_fd_work_len", call_rosenbrock23_fd_work_len},
     {"rosenbrock23_step", call_rosenbrock23_step},
     {"rosenbrock23_work_len", call_rosenbrock23_work_len},
     {"solve", call_solve},
