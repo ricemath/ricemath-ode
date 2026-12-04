@@ -1,0 +1,10 @@
+function result = band_lu_det(varargin)
+% BAND_LU_DET Call C band_lu_det.
+% Usage: result = ricemath.ode.band_lu_det(ab, n, kl, ku, pivots)
+% Inputs: real arrays; counts are dimensionless, step sizes use time units.
+% Options: rtol dimensionless, atol in state units, step sizes in time units.
+% Outputs: real numeric array with the broadcast input shape; single input selects single output.
+% Errors: ricemath:ode:<kind name>, with C field and reason.
+% Copyright (c) 2026 Kevin J. Rice
+    result = ricemath_ode_call('band_lu_det', varargin{:});
+end

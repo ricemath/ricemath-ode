@@ -1,0 +1,10 @@
+function result = band_lu_factor(varargin)
+% BAND_LU_FACTOR Call C band_lu_factor.
+% Usage: result = ricemath.ode.band_lu_factor(ab, n, kl, ku)
+% Inputs: real arrays; counts are dimensionless, step sizes use time units.
+% Options: rtol dimensionless, atol in state units, step sizes in time units.
+% Outputs: real numeric array with the broadcast input shape; single input selects single output.
+% Errors: ricemath:ode:<kind name>, with C field and reason.
+% Copyright (c) 2026 Kevin J. Rice
+    result = ricemath_ode_call('band_lu_factor', varargin{:});
+end
