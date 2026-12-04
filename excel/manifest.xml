@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="TaskPaneApp">
+  <Id>23094c1c-0e28-4c92-9328-3518f9c27886</Id>
+  <Version>0.1.0.0</Version>
+  <ProviderName>ricemath</ProviderName>
+  <DefaultLocale>en-US</DefaultLocale>
+  <DisplayName DefaultValue="ricemath ODE" />
+  <Description DefaultValue="ODE numerical functions." />
+  <Hosts><Host Name="Workbook" /></Hosts>
+  <Requirements><Sets DefaultMinVersion="1.1"><Set Name="CustomFunctionsRuntime" MinVersion="1.1" /><Set Name="SharedRuntime" MinVersion="1.1" /></Sets></Requirements>
+  <!-- localhost is a sideload placeholder; serve the build output over HTTPS. -->
+  <DefaultSettings><SourceLocation DefaultValue="https://localhost:3000/excel/src/functions.html" /></DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Hosts>
+      <Host xsi:type="Workbook">
+        <Runtimes><Runtime resid="Page.Url" lifetime="long" /></Runtimes>
+        <AllFormFactors>
+          <ExtensionPoint xsi:type="CustomFunctions">
+            <Script><SourceLocation resid="Script.Url" /></Script>
+            <Page><SourceLocation resid="Page.Url" /></Page>
+            <Metadata><SourceLocation resid="Metadata.Url" /></Metadata>
+            <Namespace resid="Functions.Namespace" />
+          </ExtensionPoint>
+        </AllFormFactors>
+      </Host>
+    </Hosts>
+    <Resources xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0">
+      <bt:Urls>
+        <bt:Url id="Page.Url" DefaultValue="https://localhost:3000/excel/src/functions.html" />
+        <bt:Url id="Script.Url" DefaultValue="https://localhost:3000/excel/src/register.js" />
+        <bt:Url id="Metadata.Url" DefaultValue="https://localhost:3000/excel/generated/functions.json" />
+      </bt:Urls>
+      <bt:ShortStrings><bt:String id="Functions.Namespace" DefaultValue="ODE" /></bt:ShortStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>
