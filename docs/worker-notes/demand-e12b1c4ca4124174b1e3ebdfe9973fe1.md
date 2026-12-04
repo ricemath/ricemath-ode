@@ -9,3 +9,4 @@ Rust standard/no_std tests, documentation, microcontroller builds, and C smoke/d
 The first full gate stopped at staticcheck because its default cache directory is read-only in this session. Rerunning the unchanged gate with XDG_CACHE_HOME inside target/ supplies a writable cache without changing prerequisites or checks.
 The cache-adjusted full gate has passed its initial lint and Rust checks again. No source changes beyond the authorized XLL includes are needed so far; awaiting the Go and binding checks.
 With the writable cache, staticcheck and golangci-lint passed with zero issues; Go race tests and cross builds also passed. WebAssembly replay matched all 2493 fixture rows; the gate is testing the Python binding next.
+Python passed all 89 tests and Perl passed all 384 tests. MATLAB style, lint, metrics, and MEX C lint passed; the gate is running Octave tests before Excel and XLL validation.
