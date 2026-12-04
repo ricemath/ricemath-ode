@@ -8,3 +8,4 @@ All 64 focused tests pass, including the actual CI workflow contract and action-
 First full gate passed workspace tests but stopped after an in-place edit shifted Bash’s read offset in the running script. Diff and syntax are correct; rerunning the full gate with all source files held unchanged.
 - 2026-12-04T23:33:12Z launcher: no commit for 60 s; 241 s elapsed. Files changed so far: .github/workflows/ci.yml, .github/workflows/gate-prerequisites.mjs, .github/workflows/gate-setup.sh, .zenodo.json, docs/worker-notes/demand-f66618a0dbc84338afdeb425fed3c697.md, tools/gate.sh.
 Unchanged-source gate rerun passed Rust/std/no_std tests, docs, microcontroller builds, and C smoke/examples; now running Go checks. Formatting and diff whitespace checks pass; changes remain below 400 added lines.
+Gate reached Go lint but staticcheck could not write its inherited cache outside the writable sandbox. Rerun with XDG_CACHE_HOME in /tmp; no repository code change is needed.
