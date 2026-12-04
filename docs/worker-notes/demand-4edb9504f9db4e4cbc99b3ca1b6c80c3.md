@@ -13,3 +13,4 @@ All nine Excel Node tests and full Excel formatting pass. The gate passed the co
 Gate continues through existing no_std and cross-language checks; focused Excel checks are green. Waiting for the required final GATE GREEN result.
 Gate stopped at Go staticcheck because its default cache is read-only. Rerunning the unchanged gate with XDG_CACHE_HOME inside target/ so tooling can cache without changing protected paths.
 Gate rerun uses writable target/tool-cache; implementation and fixtures remain unchanged. Tracking its remaining language and Excel checks.
+- 2026-12-04T12:52:15Z launcher: no commit for 60 s; 670 s elapsed. Files changed so far: docs/worker-notes/demand-4edb9504f9db4e4cbc99b3ca1b6c80c3.md, excel/src/functions.ts, excel/tests/lib/fixtures.ts, excel/tests/replay.test.ts.
