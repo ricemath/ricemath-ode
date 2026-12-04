@@ -11,3 +11,4 @@ Unchanged-source gate rerun passed Rust/std/no_std tests, docs, microcontroller 
 Gate reached Go lint but staticcheck could not write its inherited cache outside the writable sandbox. Rerun with XDG_CACHE_HOME in /tmp; no repository code change is needed.
 Writable-cache gate rerun passed all earlier stages and Go staticcheck/golangci-lint with zero issues; Go race tests and benchmarks are running.
 Go race tests and benchmarks passed; cross-platform Go builds are in progress. No further source edits.
+- 2026-12-04T23:37:15Z launcher: no commit for 60 s; 484 s elapsed. Files changed so far: .github/workflows/ci.yml, .github/workflows/gate-prerequisites.mjs, .github/workflows/gate-setup.sh, .zenodo.json, docs/worker-notes/demand-f66618a0dbc84338afdeb425fed3c697.md, tools/gate.sh.
