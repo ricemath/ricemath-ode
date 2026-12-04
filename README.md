@@ -133,6 +133,7 @@ Node usage, callback rules and an example whose output the gate checks.
 The package `python/ricemath_ode` calls the C library through the standard-library `ctypes`, with
 no dependency. It is not published (no wheel, no PyPI upload). See [docs/python.md](docs/python.md).
 The Perl binding `perl/` uses FFI::Platypus over the C library; see [docs/perl.md](docs/perl.md).
+- [Excel XLL](docs/excel-xll.md)
 
 ## Citations and licence
 
