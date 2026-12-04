@@ -93,3 +93,39 @@ await test("build preserves imports and copies every manifest resource", (): voi
   edit(dir, "excel/manifest.xml", "excel/src/functions.html", "excel/src/missing.html");
   assert.notEqual(run(dir, "build", "dist").status, 0);
 });
+
+await test("runtime loads wasm before association and creates Office errors", async (context): Promise<void> => {
+  const wasm = process.env.RICEMATH_ODE_WASM;
+  if (!wasm) { context.skip("wasm is not built"); return; }
+  const { call, engine } = await import("../src/engine.ts");
+  const { OdeError, STATUS } = await import("../../wasm/js/ode.js");
+  let ready: (() => Promise<void>) | undefined;
+  const associated = new Map<string, unknown>();
+  class OfficeError extends Error {
+    readonly code: string;
+    constructor(code: string, message: string) { super(message); this.code = code; }
+  }
+  const originalFetch = globalThis.fetch;
+  Object.assign(globalThis, {
+    Office: { onReady: (callback: () => Promise<void>): void => { ready = callback; } },
+    CustomFunctions: {
+      Error: OfficeError,
+      ErrorCode: { invalidNumber: "invalidNumber", notAvailable: "notAvailable", invalidValue: "invalidValue" },
+      associate: (id: string, fn: unknown): void => { assert.ok(engine()); associated.set(id, fn); },
+    },
+    fetch: async (url: URL): Promise<Response> => {
+      assert.equal(url.pathname.split("/").at(-1), "ode.wasm");
+      return new Response(readFileSync(wasm));
+    },
+  });
+  try {
+    await import("../src/register.ts");
+    assert.equal(associated.size, 0);
+    assert.ok(ready);
+    await ready();
+    assert.equal(associated.size, 16);
+    for (const [status, code] of [[STATUS.INVALID_INPUT, "invalidNumber"], [STATUS.SINGULAR_MATRIX, "invalidValue"]] as const)
+      assert.throws((): unknown => call((): never => { throw new OdeError(status, "test", "n", "bad"); }),
+        (error: unknown): boolean => error instanceof OfficeError && error.code === code);
+  } finally { globalThis.fetch = originalFetch; }
+});
