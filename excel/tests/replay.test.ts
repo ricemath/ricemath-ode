@@ -5,6 +5,7 @@ import { load, OdeError } from "../../wasm/js/ode.js";
 import { setEngine } from "../src/engine.ts";
 import * as functions from "../src/functions.ts";
 import { fixtures, fromBits, results, toBits } from "./lib/fixtures.ts";
+type Fixture = [string, string, string, string, string, string, string, string];
 type Value = number | number[][];
 type Custom = (...args: Value[]) => Value;
 const custom: Record<string, Custom> = functions as unknown as Record<string, Custom>;
@@ -78,11 +79,7 @@ await test("every bound native R line has equal bits or its mapped Excel error",
       );
     else {
       const got = invoke(name, fromBits(input));
-      assert.deepEqual(
-        (typeof got === "number" ? [got] : got.flat()).map(toBits),
-        output === "-" ? [] : output.split(","),
-        `${label}: ${name}`,
-      );
+      assert.deepEqual(bits(got), output === "-" ? [] : output.split(","), `${label}: ${name}`);
     }
     replayed++;
   }
@@ -91,6 +88,9 @@ await test("every bound native R line has equal bits or its mapped Excel error",
     [replayed, "f64 R lines replayed; unbound callback lines:", unbound].join(" "),
   );
 });
+function bits(value: Value): string[] {
+  return (typeof value === "number" ? [value] : value.flat()).map(toBits);
+}
 function equal(name: string, args: number[]): void {
   let expected: readonly number[];
   try {
@@ -104,11 +104,7 @@ function equal(name: string, args: number[]): void {
     return;
   }
   const got = invoke(name, args);
-  assert.deepEqual(
-    (typeof got === "number" ? [got] : got.flat()).map(toBits),
-    expected.map(toBits),
-    name,
-  );
+  assert.deepEqual(bits(got), expected.map(toBits), name);
 }
 function checkRcond(
   row: string[],
@@ -137,16 +133,7 @@ await test("newer f64 linalg fixture rows equal wrapper bits", async (context): 
   for (const [file, rows] of files) {
     if (!/^(band_lu|lu_extras|lu_rcond)\.tsv$/.test(file)) continue;
     for (const row of rows.slice(1)) {
-      const [name, , , size, lower, upper, matrix, rhs] = row as [
-        string,
-        string,
-        string,
-        string,
-        string,
-        string,
-        string,
-        string,
-      ];
+      const [name, , , size, lower, upper, matrix, rhs] = row as Fixture;
       const n = Number(size),
         kl = Number(lower),
         ku = Number(upper);
@@ -174,12 +161,7 @@ await test("newer f64 linalg fixture rows equal wrapper bits", async (context): 
 await test("lengths and invalid integer, pivot and scratch ranges", (): void => {
   for (const n of [0, 1, 3, 16777216])
     for (const name of ["rosenbrock23_work_len", "rosenbrock23_fd_work_len"]) equal(name, [n]);
-  for (const args of [
-    [0, 0, 0],
-    [2, 1, 1],
-    [16777216, 16777216, 16777216],
-  ])
-    equal("band_len", args);
+  for (const n of [0, 2, 16777216]) equal("band_len", [n, n, n]);
   for (const n of [-1, 0.5, Infinity, NaN, 16777217])
     assert.throws((): Value => invoke("lu_det", [n]), /#NUM!/);
   assert.throws((): number => functions.lu_det([[1]], 1, [[0.5]]), /#NUM!.*pivots/);
