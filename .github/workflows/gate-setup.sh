@@ -16,6 +16,7 @@ go install honnef.co/go/tools/cmd/staticcheck@v0.8.2
 go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
 npm install --prefix "$JS_TOOLS" --no-save --package-lock=false \
-  eslint@9.39.1 prettier@3.6.2 typescript-eslint@8.48.1 @types/node@22.19.1
+  eslint@9.39.1 prettier@3.6.2 typescript-eslint@8.48.1 @types/node@22.19.1 \
+  typescript@5.9.3
 cargo fetch --locked
 cargo fetch --locked --manifest-path capi/Cargo.toml
