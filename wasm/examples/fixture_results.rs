@@ -88,7 +88,12 @@ fn host<T: Float>(slot: u32, t: f64, io: &mut [f64]) -> f64 {
         else { io.len().saturating_sub(1) / 2 };
     let y = io.iter().skip(1).take(n).map(|v| T::from_f64(*v)).collect::<Vec<_>>();
     let mut out = vec![T::ZERO; io.len().saturating_sub(n + 1)];
-    if slot < 100 { rhs(p, T::from_f64(t), &y, &mut out); }
+    if slot < 100 {
+        rhs(p, T::from_f64(t), &y, &mut out);
+        if p == 6 { if let (Some(y),Some(d)) = (y.first(),out.first_mut()) {
+            *d = T::from_f64(-10000.0) * (*y - T::from_f64(t.sin())) + T::from_f64(t.cos());
+        }}
+    }
     else {
         let c = T::from_f64;
         match p {
@@ -97,7 +102,7 @@ fn host<T: Float>(slot: u32, t: f64, io: &mut [f64]) -> f64 {
             2 => { out = vec![T::ONE-c(2.0)*y.first().copied().unwrap_or(T::ZERO),T::ZERO]; }
             3 => { out = vec![-c(2.0)*c(t),-c(2.0)*y.first().copied().unwrap_or(T::ZERO)]; }
             5 => { out = vec![c(-501.0),c(500.0),c(500.0),c(-501.0),T::ZERO,T::ZERO]; }
-            6 => { out = vec![c(-10000.0),c(10000.0)*c(t).cos()-c(t).sin()]; }
+            6 => { out = vec![c(-10000.0),c(10000.0)*c(t.cos())-c(t.sin())]; }
             _ => {}
         }
     }
@@ -313,6 +318,7 @@ fn check(f: &[&str], last: &Got) -> Result<(), String> {
 #[rustfmt::skip]
 fn file<T: Float>(text: &str, name: &str, w: &mut impl Write, seen: &mut [bool], count: &mut usize) -> Result<(), String> {
     let ty = if T::MANTISSA_DIGITS == 53 { "f64" } else { "f32" };
+    let mut emitted = std::collections::BTreeSet::new();
     for (number, line) in text.lines().enumerate().filter(|(_, l)| !l.starts_with('#')).skip(1) {
         let f = line.split('\t').collect::<Vec<_>>();
         let lines = rows::<T>(&f)?;
@@ -320,6 +326,7 @@ fn file<T: Float>(text: &str, name: &str, w: &mut impl Write, seen: &mut [bool],
             if !col(&f, 3).starts_with("short_") { check(&f, last).map_err(|e| format!("{name}:{}: {e}", number + 1))?; }
         }
         for (function, args, got) in lines {
+            if !got.native_only && !emitted.insert((function,hex(&args))) { continue; }
             let field = if got.field.is_empty() { "-" } else { &got.field };
             let tag = if got.native_only { "N" } else { "R" };
             let line = format!("{tag}\t{ty}\t{function}\t{name}:{}\t{}\t{}\t{}\t{field}", number + 1, hex(&args), hex(&got.out), got.code);
@@ -339,7 +346,7 @@ fn extra<T: Float>(name: &str, f: &[&str]) -> Result<Vec<Line>, String> {
     let p = PROBLEMS.iter().position(|p| *p == col(f,2)).unwrap_or(0);
     let m = METHODS.iter().position(|m| *m == col(f,1)).unwrap_or(0);
     let mut y = wide(&start::<T>(p));
-    let opts = |rtol,atol| vec![rtol,atol,0.0,f64::INFINITY,100000.0];
+    let opts = |rtol,atol| vec![rtol,atol,0.0,f64::INFINITY,100_000.0];
     match name {
         "fixed_tableaus" | "fixed_richardson" => {
             if p == 2 { y = vec![T::from_f64(0.25).to_f64()]; }
@@ -365,7 +372,7 @@ fn extra<T: Float>(name: &str, f: &[&str]) -> Result<Vec<Line>, String> {
                 let width = 2*kl+ku+1;
                 let mut ab = vec![f64::NAN;n*width];
                 for r in 0..n { for c in r.saturating_sub(kl)..n.min(r+ku+1) {
-                    if let (Some(to),Some(from)) = (ab.get_mut(kl+ku+r-c+c*width),matrix.get(r*n+c)) { *to=*from; }
+                    if let (Some(to),Some(from)) = (ab.get_mut(kl+ku+r-c+c*width),matrix.get(r*n+c)) { *to = *from; }
                 }} ab
             } else { matrix.clone() };
             if col(f,0) == "matrix_norm1" { return one::<T>(22,&[head,data].concat()); }
@@ -396,9 +403,11 @@ fn extra<T: Float>(name: &str, f: &[&str]) -> Result<Vec<Line>, String> {
 #[rustfmt::skip]
 fn extra_file<T: Float>(text: &str, name: &str, w: &mut impl Write, seen: &mut [bool], count: &mut usize) -> Result<(),String> {
     let ty = if T::MANTISSA_DIGITS == 53 {"f64"} else {"f32"};
+    let mut emitted = std::collections::BTreeSet::new();
     for (line, row) in text.lines().enumerate().filter(|(_,l)| !l.starts_with('#')).skip(1) {
         let fields = row.split('\t').collect::<Vec<_>>();
         for (function,args,got) in extra::<T>(name,&fields).map_err(|e| format!("{name}:{}: {e}",line+1))? {
+            if !emitted.insert((function,hex(&args))) { continue; }
             let field = if got.field.is_empty() {"-"} else {&got.field};
             writeln!(w,"R\t{ty}\t{function}\t{name}:{}\t{}\t{}\t{}\t{field}",line+1,hex(&args),hex(&got.out),got.code).map_err(|e| e.to_string())?;
             *count += 1; if let Some(s)=seen.get_mut(usize::try_from(function).unwrap_or(usize::MAX)) {*s=true;}
