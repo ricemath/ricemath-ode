@@ -115,7 +115,7 @@ await test("runtime loads wasm before association and creates Office errors", as
     },
     fetch: async (url: URL): Promise<Response> => {
       assert.equal(url.pathname.split("/").at(-1), "ode.wasm");
-      return new Response(readFileSync(wasm));
+      return new Response(new Uint8Array(readFileSync(wasm)));
     },
   });
   try {

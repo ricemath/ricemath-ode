@@ -5,7 +5,9 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const read = (path) => readFileSync(join(root, path), "utf8");
-const fail = (message) => { throw new Error(message); };
+const fail = (message) => {
+  throw new Error(message);
+};
 function shape(type) {
   if (!["number", "Range"].includes(type)) fail(`Unsupported type ${type}`);
   return { type: "number", dimensionality: type === "Range" ? "matrix" : "scalar" };
@@ -56,17 +58,21 @@ function xmlElements(xml) {
   const tokens = xml.match(/<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<[^>]*>|[^<]+/g) ?? [];
   if (tokens.join("") !== xml) fail("Malformed XML");
   for (const token of tokens) {
-    if (token.startsWith("<!--") || token.startsWith("<?")) continue;
+    if (token.startsWith("<!--")) {
+      if (token.slice(4, -3).includes("--")) fail("Malformed XML comment");
+      continue;
+    }
+    if (token.startsWith("<?xml ") && !elements.length && !roots) continue;
     if (!token.startsWith("<")) {
       if ((!stack.length && token.trim()) || /&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-fA-F]+);)/.test(token)) fail("Malformed XML text");
       continue;
     }
-    const close = /^<\/([\w:.-]+)\s*>$/.exec(token);
+    const close = /^<\/([A-Za-z_:][\w:.-]*)\s*>$/.exec(token);
     if (close) { if (stack.pop() !== close[1]) fail("Mismatched XML tag"); continue; }
-    const open = /^<([\w:.-]+)((?:\s+[\w:.-]+\s*=\s*(?:"[^"<]*"|'[^'<]*'))*)\s*\/?\s*>$/.exec(token);
+    const open = /^<([A-Za-z_:][\w:.-]*)((?:\s+[\w:.-]+\s*=\s*(?:"[^"<]*"|'[^'<]*'))*)\s*\/?\s*>$/.exec(token);
     if (!open) fail("Malformed XML tag");
     const attrs = {};
-    for (const attr of open[2].matchAll(/([\w:.-]+)\s*=\s*["']([^"']*)["']/g)) {
+    for (const attr of open[2].matchAll(/([A-Za-z_:][\w:.-]*)\s*=\s*["']([^"']*)["']/g)) {
       if (Object.hasOwn(attrs, attr[1]) || /&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-fA-F]+);)/.test(attr[2])) fail("Malformed XML attribute");
       attrs[attr[1]] = attr[2];
     }
@@ -88,7 +94,7 @@ function manifest(out) {
   for (const element of elements) {
     const { resid, DefaultValue } = element.attrs;
     if (resid && !elements.some((e) => e.attrs.id === resid)) fail(`Missing resource ${resid}`);
-    const url = element.attrs.SourceLocation ?? (element.name === "bt:Url" || element.name === "SourceLocation" ? DefaultValue : undefined);
+    const url = element.attrs.SourceLocation ?? (DefaultValue?.startsWith("https:") ? DefaultValue : undefined);
     if (!url) continue;
     if (!url.startsWith("https://localhost:3000/")) fail(`Invalid resource URL ${url}`);
     const path = url.slice("https://localhost:3000/".length);
