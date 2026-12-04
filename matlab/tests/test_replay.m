@@ -50,7 +50,11 @@ function compare_row(row)
     else
         assert(isempty(result));
         assert(mod(err.status, 256), str2double(row{7}));
-        assert(err.field, row{8});
+        field = err.field;
+        if isempty(field)
+            field = '-';
+        end
+        assert(field, row{8});
         if mod(err.status, 256) == 1
             assert(isfield(err, 'position'));
         end
