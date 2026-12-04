@@ -1,6 +1,7 @@
 //! Prints the native results of the fixture rows, for the replay under Node (`wasm/tests/replay.mjs`).
-//! One `R` line per call: type, function number, case, arguments, results (16 hex digits of `to_bits`, `-` for none),
-//! status and error field (`-` for none). A callback is a problem number. Native-only storage checks use `N`; then `UNCOVERED` and `END <count>`.
+//! One `R` line per distinct call: type, function number, case, arguments, results (16 hex digits of `to_bits`, `-` for none),
+//! status and error field (`-` for none). A callback is a problem number. Native-only storage/tableau checks use `N`; `T` rows supply shared transcendental callback inputs.
+//! An optional ninth column carries set bits, index, time bits and reason. Then `UNCOVERED` and `END <count>`.
 use ricemath_ode::{Accepted, BS23, CASH_KARP, DOPRI5, Error, Float, Options, RK4, RKF45, Stats};
 use ricemath_ode::{control, solve, step};
 use ricemath_ode_capi::{Fault as CoreFault, fault_of};
@@ -456,6 +457,9 @@ fn extra<T: Float>(name: &str, f: &[&str]) -> Result<Vec<Line>, String> {
             let band = name == "band_lu" || col(f,0) == "band_lu_det";
             let matrix = list(col(f,if name == "lu_rcond" {4} else {6}));
             let mut head = vec![fl(n)];
+            if name=="lu_extras" && col(f,9)=="SingularMatrix" {
+                return one::<T>(20,&[head,matrix,vec![0.0;n],list(col(f,7))].concat());
+            }
             let data = if band {
                 let kl = col(f,4).parse::<usize>().map_err(|e| e.to_string())?;
                 let ku = col(f,5).parse::<usize>().map_err(|e| e.to_string())?;
