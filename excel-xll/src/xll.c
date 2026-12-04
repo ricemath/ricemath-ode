@@ -90,7 +90,7 @@ static int text(XLOPER12 *value, XCHAR *buffer, const char *source) {
 }
 static int register_udf(XLOPER12 *module, const char *fn, const char *type, const char *id, const char *names, const char *help) {
     XLOPER12 fields[11] = {0}, response = {0}; XLOPER12 *args[11]; XCHAR strings[9][256];
-    const char *texts[] = {fn, type, id, names, "ricemath ode", "", "", help};
+    const char *texts[] = {fn, type, id, names, "ricemath ode", "", "", help, help};
     fields[0] = *module; fields[5].xltype = xltypeNum; fields[5].val.num = 1;
     size_t j = 0;
     for (size_t i = 1; i < 11; ++i) if (i != 5) { if (j >= sizeof texts / sizeof texts[0] || !text(&fields[i], strings[j], texts[j])) return 0; ++j; }
