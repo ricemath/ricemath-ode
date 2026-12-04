@@ -8,11 +8,27 @@ export async function example(path: string): Promise<string> {
   setEngine(await load(await readFile(path)));
   setErrorFactory((code, message): Error => new Error(`${code}: ${message}`));
   const rows: [string, () => number | number[][]][] = [
-    ["=ODE.ERROR_NORM({0.1},{1},{1},1,0)", (): number => ode.error_norm([[0.1]], [[1]], [[1]], 1, 0)],
-    ["=ODE.HERMITE({0;1;0;1;0;3},0.5,{0})", (): number[][] =>
-      ode.hermite([[0], [1], [0], [1], [0], [3]], 0.5, [[0]])],
-    ["=ODE.LU_SOLVE({2,0;0,4},2,{0,1},{6;8})", (): number[][] =>
-      ode.lu_solve([[2, 0], [0, 4]], 2, [[0, 1]], [[6], [8]])],
+    [
+      "=ODE.ERROR_NORM({0.1},{1},{1},1,0)",
+      (): number => ode.error_norm([[0.1]], [[1]], [[1]], 1, 0),
+    ],
+    [
+      "=ODE.HERMITE({0;1;0;1;0;3},0.5,{0})",
+      (): number[][] => ode.hermite([[0], [1], [0], [1], [0], [3]], 0.5, [[0]]),
+    ],
+    [
+      "=ODE.LU_SOLVE({2,0;0,4},2,{0,1},{6;8})",
+      (): number[][] =>
+        ode.lu_solve(
+          [
+            [2, 0],
+            [0, 4],
+          ],
+          2,
+          [[0, 1]],
+          [[6], [8]],
+        ),
+    ],
     ["=ODE.BAND_LEN(3,1,1)", (): number => ode.band_len(3, 1, 1)],
     ["=ODE.ROSENBROCK23_WORK_LEN(2)", (): number => ode.rosenbrock23_work_len(2)],
     ["=ODE.WORK_LEN(-1,2)", (): number => ode.work_len(-1, 2)],

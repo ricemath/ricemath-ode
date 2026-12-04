@@ -28,7 +28,11 @@ await test("Given the module, when the example runs, then the documented output 
   assert.ok(path, "RICEMATH_ODE_WASM must name the wasm module");
   const result = spawnSync(
     process.execPath,
-    ["--experimental-strip-types", new URL("../examples/example.ts", import.meta.url).pathname, path],
+    [
+      "--experimental-strip-types",
+      new URL("../examples/example.ts", import.meta.url).pathname,
+      path,
+    ],
     { encoding: "utf8", timeout: 10000 },
   );
   assert.equal(result.status, 0, result.stderr);
@@ -50,8 +54,15 @@ await test("Given the example source, when read, then the ts block is identical"
 });
 await test("Given the guide, when read, then all sections and metadata ids are documented", async (): Promise<void> => {
   for (const heading of [
-    "Status", "Functions", "Errors", "How it works", "Build and sideload", "Lint and tests", "Example",
-  ]) assert.ok(document.includes(`## ${heading}\n`), heading);
+    "Status",
+    "Functions",
+    "Errors",
+    "How it works",
+    "Build and sideload",
+    "Lint and tests",
+    "Example",
+  ])
+    assert.ok(document.includes(`## ${heading}\n`), heading);
   assert.match(document, /owner steps/i);
   assert.ok(!document.includes("TO" + "DO"));
   const metadata: unknown = JSON.parse(
