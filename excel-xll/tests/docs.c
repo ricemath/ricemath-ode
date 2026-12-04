@@ -1,33 +1,23 @@
 /* Included by harness.c: keep the guide tied to registered names and UDF results. */
 static int docs_example(HMODULE dll, char lines[4][160]) {
-    RESOLVE(Norm, norm, "xll_error_norm");
-    RESOLVE(MatrixNorm, matrixnorm, "xll_matrix_norm1");
-    RESOLVE(One, workspace, "xll_rosenbrock23_work_len");
-    RESOLVE(Length, length, "xll_work_len");
-    if (norm == NULL || matrixnorm == NULL || workspace == NULL || length == NULL) { return 0; }
-    XLOPER12 cells[] = {
-        {.val.num = 0.2, .xltype = xltypeNum},
-        {.val.num = 2, .xltype = xltypeNum},
-        {.val.num = 1, .xltype = xltypeNum},
-        {.val.num = 2, .xltype = xltypeNum},
-        {.val.num = 3, .xltype = xltypeNum},
-        {.val.num = 4, .xltype = xltypeNum}
+    /* Native argument vectors are translated to Excel ranges by invoke. */
+    XLOPER12 cells[6] = {0};
+    const size_t ids[] = {0, 22, 24, 4};
+    const char *const labels[] = {"ERROR_NORM", "MATRIX_NORM1", "ROSENBROCK23_WORK_LEN", "WORK_LEN"};
+    const double inputs[4][6] = {
+        {0.1, 0.01, 1, 0.2, 2, 2}, {2, 1, 2, 3, 4, 0}, {2, 0, 0, 0, 0, 0}, {-1, 2, 0, 0, 0, 0}
     };
-    XLOPER12 err = make_range(cells, 1);
-    XLOPER12 state = make_range(cells + 1, 1);
-    XLOPER12 matrix = make_range(cells + 2, 4);
-    XLOPER12 value = snapshot(norm(&err, &state, &state, 0.1, 0.01));
-    if (value.xltype != xltypeNum) { return 0; }
-    (void)snprintf(lines[0], 160, "ODE.ERROR_NORM: %.12g", value.val.num);
-    value = snapshot(matrixnorm(&matrix, 2));
-    if (value.xltype != xltypeNum) { return 0; }
-    (void)snprintf(lines[1], 160, "ODE.MATRIX_NORM1: %.12g", value.val.num);
-    value = snapshot(workspace(2));
-    if (value.xltype != xltypeNum) { return 0; }
-    (void)snprintf(lines[2], 160, "ODE.ROSENBROCK23_WORK_LEN: %.12g", value.val.num);
-    value = snapshot(length(-1, 2));
-    if (value.xltype != xltypeErr || value.val.err != xlerrNum) { return 0; }
-    (void)snprintf(lines[3], 160, "ODE.WORK_LEN: #NUM!");
+    for (size_t i = 0; i < 4; ++i) {
+        for (size_t j = 0; j < 6; ++j) { cells[j].xltype = xltypeNum; cells[j].val.num = inputs[i][j]; }
+        XLOPER12 value = invoke(dll, ids[i], cells, 6);
+        if (i == 3) {
+            if (value.xltype != xltypeErr || value.val.err != xlerrNum) { return 0; }
+            (void)snprintf(lines[i], 160, "ODE.%s: #NUM!", labels[i]);
+        } else {
+            if (value.xltype != xltypeNum) { return 0; }
+            (void)snprintf(lines[i], 160, "ODE.%s: %.12g", labels[i], value.val.num);
+        }
+    }
     for (size_t i = 0; i < 4; ++i) { puts(lines[i]); }
     return 1;
 }

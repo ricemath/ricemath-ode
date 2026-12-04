@@ -11,7 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 static int failures, registrations, released;
-static const char *const names[] = {"ODE.ERROR_NORM", "ODE.HERMITE", "ODE.WORK_LEN", "ODE.RICHARDSON_WORK_LEN", "ODE.LU_FACTOR", "ODE.LU_SOLVE", "ODE.BAND_LEN", "ODE.BAND_LU_FACTOR", "ODE.BAND_LU_SOLVE", "ODE.LU_DET", "ODE.LU_SOLVE_TRANSPOSE", "ODE.BAND_LU_DET", "ODE.MATRIX_NORM1", "ODE.LU_RCOND1", "ODE.ROSENBROCK23_WORK_LEN", "ODE.ROSENBROCK23_FD_WORK_LEN"};
+static const char *const names[] = {"ODE.ERROR_NORM", "ODE.HERMITE", "ODE.WORK_LEN", "ODE.RICHARDSON_WORK_LEN", "ODE.LU_FACTOR", "ODE.LU_SOLVE", "ODE.BAND_LEN", "ODE.BAND_LU_FACTOR", "ODE.BAND_LU_SOLVE", "ODE.LU_DET", "ODE.LU_SOLVE_TRANSPOS <<cut 121 chars by kit>>
 static const char *const types[] = {"QQQQBB$", "QQBQ$", "QBB$", "QBB$", "QQBQ$", "QQBQQ$", "QBBB$", "QQBBBQ$", "QQBBBQQ$", "QQBQ$", "QQBQQ$", "QQBBBQ$", "QQB$", "QQBQBQ$", "QB$", "QB$"};
 static const int counts[] = {15, 13, 12, 12, 13, 14, 13, 15, 16, 13, 14, 15, 12, 15, 11, 11};
 static unsigned seen[16];
@@ -52,7 +52,7 @@ static void number(const XLOPER12 *v, double expected) {
     memcpy(&actual_bits, &v->val.num, sizeof actual_bits); memcpy(&expected_bits, &expected, sizeof expected_bits); check(actual_bits == expected_bits); }
 
 static void invalid(const XLOPER12 *v) { check(v != NULL && v->xltype == xltypeErr && v->val.err == xlerrNum); }
-#define RESOLVE(type, name, symbol) type name; do { FARPROC address = GetProcAddress(dll, symbol); _Static_assert(sizeof (name) == sizeof address, "function pointer size"); memcpy((void *)&(name), (const void *)&address, sizeof (name)); } while (0)
+#define RESOLVE(type, name, symbol) type name; do { FARPROC address = GetProcAddress(dll, symbol); _Static_assert(sizeof (name) == sizeof address, "function pointer size"); memcpy((void *)&(name), (const void *)&address, sizeof (name)); } w <<cut 8 chars by kit>>
 static void test_lengths(HMODULE dll) {
     const char *const exports[] = {"xll_work_len", "xll_richardson_work_len"};
     for (size_t i = 0; i < 2; ++i) {
@@ -70,7 +70,7 @@ static void test_ranges(HMODULE dll) {
     XLOPER12 vector = {.val.array = {cells + 4, 1, 2}, .xltype = xltypeMulti};
     RESOLVE(Norm, norm, "xll_error_norm"); RESOLVE(Hermite, hermite, "xll_hermite");
     check(norm != NULL && hermite != NULL);
-    if (norm != NULL) { double expected = 0; check(rm_ode_error_norm(values + 4, values + 4, values + 4, 2, 0.1, 0.01, &expected, NULL) == 0); number(norm(&vector, &vector, &vector, 0.1, 0.01), expected); invalid(norm(&vector, &vector, &vector, -1, 0)); }
+    if (norm != NULL) { double expected = 0; check(rm_ode_error_norm(values + 4, values + 4, values + 4, 2, 0.1, 0.01, &expected, NULL) == 0); number(norm(&vector, &vector, &vector, 0.1, 0.01), expected); invalid(norm(&vector, &vector, &vec <<cut 15 chars by kit>>
     if (hermite != NULL) {
         double expected[2]; rm_ode_accepted step = {0, 1, values + 4, values + 6, values + 8, values + 10, 2};
         check(rm_ode_hermite(&step, 0.25, expected, 2, NULL) == 0); XLOPER12 *v = hermite(&range, 0.25, &vector);
@@ -80,22 +80,95 @@ static void test_ranges(HMODULE dll) {
         vector.val.array.lparray->xltype = xltypeStr; invalid(hermite(&range, 0.25, &vector));
     }
 }
-#include "replay.c" // NOLINT(bugprone-suspicious-include): Share the harness helpers without changing the gate link command.
-#include "docs.c" // NOLINT(bugprone-suspicious-include): Share guide checks without changing the gate link command.
-int main(int argc, char **argv) {
-    if (argc < 2) { return 1; }
+#include <stdlib.h>
+static const char *const functions[] = {
+    "error_norm", "initial_step", "hermite", "step", "work_len", "solve", "solve_with", "solve_dense", "solve_integral", "solve_event", "solve_event_dir", "solve_fixed", "richardson_work_len", "solve_fixed_richardson", "lu_factor", "lu_solv <<cut 249 chars by kit>>
+};
+static int registered(size_t id) { return id == 0 || id == 2 || id == 4 || id == 12 || (id >= 14 && id <= 24) || id == 28; }
+static XLOPER12 make_range(XLOPER12 *cells, size_t n) {
+    XLOPER12 v = {.val.array = {cells, 1, (int32_t)n}, .xltype = xltypeMulti}; return v;
+}
+typedef XLOPER12 *(WINAPI *One)(double);
+typedef XLOPER12 *(WINAPI *Three)(double, double, double);
+typedef XLOPER12 *(WINAPI *Factor)(XLOPER12 *, double, XLOPER12 *);
+typedef XLOPER12 *(WINAPI *Solve)(XLOPER12 *, double, XLOPER12 *, XLOPER12 *);
+typedef XLOPER12 *(WINAPI *BandFactor)(XLOPER12 *, double, double, double, XLOPER12 *);
+typedef XLOPER12 *(WINAPI *BandSolve)(XLOPER12 *, double, double, double, XLOPER12 *, XLOPER12 *);
+typedef XLOPER12 *(WINAPI *MatrixNorm)(XLOPER12 *, double);
+typedef XLOPER12 *(WINAPI *Rcond)(XLOPER12 *, double, XLOPER12 *, double, XLOPER12 *);
+typedef union { FARPROC address; Length length; One one; Three three; Norm norm; Hermite hermite; Factor factor; Solve solve; BandFactor bandfactor; BandSolve bandsolve; MatrixNorm matrixnorm; Rcond rcond; } Calls;
+static size_t matrix_offset(size_t id) { if (id == 17 || id == 18 || id == 21) { return 3; } return id == 23 ? 2U : 1U; }
+static XLOPER12 snapshot(const XLOPER12 *v) { XLOPER12 empty = {0}; return v == NULL ? empty : *v; }
+static XLOPER12 replay_hermite(Calls call, XLOPER12 *cells) {
+    size_t dim = (size_t)cells[3].val.num;
+    XLOPER12 *step = calloc(6 * dim + 1, sizeof *step); if (step == NULL) { return (XLOPER12){0}; }
+    for (size_t i = 0; i < 6 * dim; ++i) { step[i].xltype = xltypeNum; step[i].val.num = i < 2 * dim ? cells[1 + i / dim].val.num : cells[4 + i - 2 * dim].val.num; }
+    XLOPER12 a = make_range(step, 6 * dim); a.val.array.rows = 6; a.val.array.columns = (int32_t)dim;
+    XLOPER12 b = make_range(step, dim); XLOPER12 v = snapshot(call.hermite(&a, cells[0].val.num, &b)); free(step); return v;
+}
+static XLOPER12 replay_norm(Calls call, XLOPER12 *cells) {
+    size_t dim = (size_t)cells[2].val.num;
+    XLOPER12 a = make_range(cells + 3, dim); XLOPER12 p = make_range(cells + 3 + dim, dim); XLOPER12 b = make_range(cells + 3 + 2 * dim, dim);
+    return snapshot(call.norm(&a, &p, &b, cells[0].val.num, cells[1].val.num));
+}
+static XLOPER12 replay_matrix(Calls call, size_t id, XLOPER12 *cells, size_t count) {
+    double n = cells[0].val.num; size_t dim = n >= 0 && n <= 16777216 ? (size_t)n : 0;
+    size_t offset = matrix_offset(id); size_t len = dim * dim;
+    if (offset == 3 && rm_ode_band_len(dim, (size_t)cells[1].val.num, (size_t)cells[2].val.num, &len, NULL) != 0) { return (XLOPER12){0}; }
+    if (offset + len > count) { return (XLOPER12){0}; }
+    XLOPER12 a = make_range(cells + offset, len); XLOPER12 p = make_range(cells + offset + len, id == 22 ? 0 : dim);
+    XLOPER12 b = make_range(cells + offset + len + p.val.array.columns, dim);
+    switch (id) {
+    case 14: case 19: return snapshot(call.factor(&a, n, &p));
+    case 15: case 20: return snapshot(call.solve(&a, n, &p, &b));
+    case 17: case 21: return snapshot(call.bandfactor(&a, n, cells[1].val.num, cells[2].val.num, &p));
+    case 18: return snapshot(call.bandsolve(&a, n, cells[1].val.num, cells[2].val.num, &p, &b));
+    case 22: return snapshot(call.matrixnorm(&a, n));
+    default: break;
+    }
+    XLOPER12 *work = calloc(2 * dim + 1, sizeof *work); if (work == NULL) { return (XLOPER12){0}; }
+    for (size_t i = 0; i < 2 * dim; ++i) { work[i].xltype = xltypeNum; }
+    b = make_range(work, 2 * dim); XLOPER12 v = snapshot(call.rcond(&a, n, &p, cells[1].val.num, &b)); free(work); return v;
+}
+/* Native vectors put dimensions first; Excel takes explicit ranges. */
+static XLOPER12 invoke(HMODULE dll, size_t id, XLOPER12 *cells, size_t count) {
+    char symbol[80]; (void)snprintf(symbol, sizeof symbol, "xll_%s", functions[id]);
+    Calls call = {.address = GetProcAddress(dll, symbol)}; if (call.address == NULL) { return (XLOPER12){0}; }
+    switch (id) {
+    case 4: case 12: return snapshot(call.length(cells[0].val.num, cells[1].val.num));
+    case 24: case 28: return snapshot(call.one(cells[0].val.num));
+    case 16: return snapshot(call.three(cells[0].val.num, cells[1].val.num, cells[2].val.num));
+    case 0: return replay_norm(call, cells);
+    case 2: return replay_hermite(call, cells);
+    default: return replay_matrix(call, id, cells, count);
+    }
+}
+static int equal_bits(double a, double b) { uint64_t x = 0; uint64_t y = 0; memcpy(&x, &a, sizeof x); memcpy(&y, &b, sizeof y); return x == y; }
+static int same(XLOPER12 v, const XLOPER12 *expected, size_t n, int32_t status) {
 
-    XCHAR path[32768]; if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, argv[1], -1, path, 32768) == 0) { return 1; }
-    HMODULE dll = LoadLibraryW(path); if (dll == NULL) { fprintf(stderr, "LoadLibrary failed: %lu\n", GetLastError()); return 1; }
-    RESOLVE(Lifecycle, open, "xlAutoOpen"); RESOLVE(Lifecycle, close, "xlAutoClose");
-    check(open != NULL && close != NULL); if (open == NULL || close == NULL) { return 1; }
-
-    check(open() == 1); check(registrations == 16); for (size_t i = 0; i < 16; ++i) { check(seen[i] == 1); }
-
-    test_lengths(dll); test_ranges(dll); test_new(dll);
-    int docs_only = argc >= 3 && strcmp(argv[2], "--docs-only") == 0;
-    check(docs_check(dll, docs_only && argc >= 4 ? argv[3] : "docs/excel-xll.md"));
-    if (!docs_only) { check(argc >= 3 && replay(dll, argv[2]) == 0); }
-    check(released > 0); check(close() == 1); check(FreeLibrary(dll) != 0);
-    printf("XLL: %d registrations, %d failures\n", registrations, failures); return failures == 0 ? 0 : 1; }
-
+    if (status != 0) { int32_t kind = rm_ode_error_kind(status); return v.xltype == xltypeErr && v.val.err == (kind == RM_ODE_INVALID_INPUT || kind == RM_ODE_NON_FINITE_VALUE ? xlerrNum : xlerrValue); }
+    if (v.xltype == xltypeMulti) {
+        if (v.val.array.rows != 1 || v.val.array.columns < 0 || (size_t)v.val.array.columns != n) { return 0; }
+        for (size_t i = 0; i < n; ++i) { if (v.val.array.lparray[i].xltype != xltypeNum || !equal_bits(v.val.array.lparray[i].val.num, expected[i].val.num)) { return 0; } }
+        return 1;
+    }
+    return n == 1 && v.xltype == xltypeNum && equal_bits(v.val.num, expected[0].val.num);
+}
+static size_t decode(char *text, XLOPER12 *cells, size_t capacity) {
+    if (strcmp(text, "-") == 0) { return 0; }
+    size_t n = 0; char *end = text;
+    while (*text != '\0' && n < capacity) {
+        uint64_t bits = strtoull(text, &end, 16); if (end == text || (size_t)(end - text) != 16) { return capacity; }
+        cells[n].xltype = xltypeNum; memcpy(&cells[n].val.num, &bits, sizeof bits); ++n;
+        if (*end != ',') { return *end == '\0' ? n : capacity; }
+        text = end + 1;
+    }
+    return capacity;
+}
+static XLOPER12 *replay_storage(size_t capacity) {
+    if (capacity < 16 || capacity > SIZE_MAX / sizeof(XLOPER12)) { return NULL; }
+    return calloc(capacity, sizeof(XLOPER12));
+}
+static int replay_row(HMODULE dll, char **f) {
+    size_t id = (size_t)strtoul(f[2], NULL, 10); size_t input_len = strle
+KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 6134 bytes)
