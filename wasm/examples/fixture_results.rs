@@ -372,6 +372,33 @@ fn file<T: Float>(text: &str, name: &str, w: &mut impl Write, seen: &mut [bool],
     }
     Ok(())
 }
+#[rustfmt::skip]
+fn integral_rows<T: Float>(f: &[&str], m: usize, p: usize, y: &[f64]) -> Result<Vec<Line>,String> {
+    let opts = |rtol,atol| vec![rtol,atol,0.0,f64::INFINITY,100_000.0];
+    let parts = (3..11).map(|i| col(f,i).split(';').collect::<Vec<_>>()).collect::<Vec<_>>();
+    let mut rows = Vec::new();
+    for i in 0..parts.first().map_or(0,Vec::len) {
+        let get = |j:usize| parts.get(j).and_then(|p| p.get(i)).copied().unwrap_or("-");
+        let what=get(0); let mut yy=y.clone(); let mut t0=0.0;let mut t1=num(get(1));let mut o=opts(num(get(2)),num(get(3)));
+        match what {
+            "t0"=>t0=f64::NAN,"t1"=>t1=f64::INFINITY,"empty"=>yy.clear(),
+            "nonfinite"=>{if let Some(v)=yy.first_mut(){*v=f64::NAN;}},
+            "rtol"=>{if let Some(v)=o.first_mut(){*v = -1.0;}},
+            "steps"=>{if let Some(v)=o.last_mut(){*v=1.0;}},_=>{}
+        }
+        let args=[vec![fl(m),fl(p),t0,t1],o,vec![fl(yy.len())],yy,vec![0.0;y.len()]].concat();
+        if what=="integral" || what=="work" {
+            let mut yy=start::<T>(p);let mut integral=vec![T::ZERO;if what=="integral"{0}else{yy.len()}];
+            let mut options=Options::default();options.rtol=T::from_f64(num(get(2)));options.atol=T::from_f64(num(get(3)));
+            let done=with_tableau!(m,|tb|ricemath_ode::dense::solve_integral(tb,|t,y,dy|rhs(p,t,y,dy),T::ZERO,T::from_f64(t1),&mut yy,&mut integral,&options,&mut vec![T::ZERO;if what=="work"{0}else{64}]));
+            let mut got=core(done.map(|_|Vec::new()));got.native_only=true;rows.push((8,args,got));
+        } else {
+            let mut args=args;
+            if what=="empty" {args.pop();}
+            rows.extend(one::<T>(8,&args)?);
+        }
+    } Ok(rows)
+}
 /// Expand each supplementary fixture row into the ABI's argument layout.
 #[rustfmt::skip]
 fn extra<T: Float>(name: &str, f: &[&str]) -> Result<Vec<Line>, String> {
@@ -452,31 +479,7 @@ fn extra<T: Float>(name: &str, f: &[&str]) -> Result<Vec<Line>, String> {
             if function == 18 || function == 20 { head.extend(list(col(f,7))); }
             rows.extend(one::<T>(function,&head)?); Ok(rows)
         }
-        "solve_integral" => {
-            let parts = (3..11).map(|i| col(f,i).split(';').collect::<Vec<_>>()).collect::<Vec<_>>();
-            let mut rows = Vec::new();
-            for i in 0..parts.first().map_or(0,Vec::len) {
-                let get = |j:usize| parts.get(j).and_then(|p| p.get(i)).copied().unwrap_or("-");
-                let what=get(0); let mut yy=y.clone(); let mut t0=0.0;let mut t1=num(get(1));let mut o=opts(num(get(2)),num(get(3)));
-                match what {
-                    "t0"=>t0=f64::NAN,"t1"=>t1=f64::INFINITY,"empty"=>yy.clear(),
-                    "nonfinite"=>{if let Some(v)=yy.first_mut(){*v=f64::NAN;}},
-                    "rtol"=>{if let Some(v)=o.first_mut(){*v=-1.0;}},
-                    "steps"=>{if let Some(v)=o.last_mut(){*v=1.0;}},_=>{}
-                }
-                let args=[vec![fl(m),fl(p),t0,t1],o,vec![fl(yy.len())],yy,vec![0.0;y.len()]].concat();
-                if what=="integral" || what=="work" {
-                    let mut yy=start::<T>(p);let mut integral=vec![T::ZERO;if what=="integral"{0}else{yy.len()}];
-                    let mut options=Options::default();options.rtol=T::from_f64(num(get(2)));options.atol=T::from_f64(num(get(3)));
-                    let done=with_tableau!(m,|tb|ricemath_ode::dense::solve_integral(tb,|t,y,dy|rhs(p,t,y,dy),T::ZERO,T::from_f64(t1),&mut yy,&mut integral,&options,&mut vec![T::ZERO;if what=="work"{0}else{64}]));
-                    let mut got=core(done.map(|_|Vec::new()));got.native_only=true;rows.push((8,args,got));
-                } else {
-                    let mut args=args;
-                    if what=="empty" {args.pop();}
-                    rows.extend(one::<T>(8,&args)?);
-                }
-            } Ok(rows)
-        }
+        "solve_integral" => integral_rows::<T>(f,m,p,&y),
         _ => Err(format!("unknown fixture {name}")),
     }
 }
