@@ -177,8 +177,10 @@ static size_t decode(char *text, XLOPER12 *cells, size_t capacity) {
     return capacity;
 }
 static int replay_row(HMODULE dll, char **f) {
-    size_t id = (size_t)strtoul(f[2], NULL, 10); size_t capacity = strlen(f[4]) + strlen(f[5]) + 16;
-    if (capacity < 16 || capacity > SIZE_MAX / sizeof(XLOPER12)) { return 0; }
+    size_t id = (size_t)strtoul(f[2], NULL, 10); size_t input_len = strlen(f[4]); size_t expected_len = strlen(f[5]);
+    size_t limit = SIZE_MAX / sizeof(XLOPER12) / 2 - 16;
+    if (input_len > limit || expected_len > limit) { return 0; }
+    size_t capacity = input_len + expected_len + 16;
     XLOPER12 *cells = calloc(capacity, sizeof *cells); if (cells == NULL) { return 0; }
     for (size_t i = 0; i < capacity; ++i) { cells[i].xltype = xltypeNum; }
     size_t n = decode(f[4], cells, capacity / 2); size_t m = decode(f[5], cells + capacity / 2, capacity / 2);
