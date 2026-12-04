@@ -14,3 +14,4 @@ Gate rerun passed Go lint and is running Go race tests; waiting for the remainin
 Go race tests and cross builds passed; WebAssembly replay matched all 2493 fixture rows. Gate now validates the remaining bindings before XLL runtime.
 Python tests passed (89); gate continues through Perl and MATLAB checks. No additional implementation changes required so far.
 Full MATLAB gate passed: miss_hit, gateway C lint, package/docs tests, and 2493 replay rows with zero differences. Python 89 tests and Perl 384 tests passed.
+Full gate reached Wine; static linking and both XLL lint files passed. Wine server still tries read-only /run/user/1000 despite XDG_RUNTIME_DIR; investigating its temporary-directory selection.
