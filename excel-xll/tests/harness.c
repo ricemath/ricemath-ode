@@ -1,5 +1,8 @@
 /* Windows host: registration and direct C results must agree with the XLL. */
 #include "xll_abi.h"
+#include <libloaderapi.h>
+#include <minwindef.h>
+#include <errhandlingapi.h>
 #include <windows.h>
 #include <stdint.h>
 #include <stddef.h>
@@ -12,8 +15,11 @@ static const char *const types[] = {"QQQQBB$", "QQBQ$", "QBB$", "QBB$"};
 static unsigned seen[4];
 static void check(int ok) { if (!ok) { ++failures; fprintf(stderr, "check failed at registration/call %d\n", registrations); } }
 static int equal(const XLOPER12 *v, const char *s) {
-    size_t n = strlen(s); if (v->xltype != xltypeStr || v->val.str == NULL || v->val.str[0] != n) return 0;
-    for (size_t i = 0; i < n; ++i) if (v->val.str[i + 1] != (unsigned char)s[i]) return 0;
+    size_t n = strlen(s); if (v->xltype != xltypeStr || v->val.str == NULL || v->val.str[0] != n) { return 0;
+}
+    for (size_t i = 0; i < n; ++i) { if (v->val.str[i + 1] != (unsigned char)s[i]) { return 0;
+}
+}
     return 1;
 }
 __declspec(dllexport) int WINAPI MdCallBack12(int fn, XLOPER12 *out, int n, XLOPER12 **args);
@@ -24,10 +30,12 @@ int WINAPI MdCallBack12(int fn, XLOPER12 *out, int n, XLOPER12 **args) {
     if (fn == xlCoerce && n == 2 && args[0] != NULL && args[0]->xltype == xltypeMulti) { *out = *args[0]; return xlretSuccess; }
     if (fn == xlfRegister) {
         check(n == 11); int matched = 0;
-        if (n == 11) for (size_t i = 0; i < 4; ++i) if (equal(args[3], names[i])) {
+        if (n == 11) { for (size_t i = 0; i < 4; ++i) { if (equal(args[3], names[i])) {
             ++seen[i]; matched = 1; check(equal(args[2], types[i])); check(equal(args[6], "ricemath ode"));
             check(args[10]->xltype == xltypeStr && args[10]->val.str[0] > 0);
         }
+}
+}
         check(matched); ++registrations; out->xltype = xltypeNum; out->val.num = registrations; return xlretSuccess;
     }
     return 1;
@@ -38,17 +46,21 @@ typedef XLOPER12 * (WINAPI *Norm)(XLOPER12 *, XLOPER12 *, XLOPER12 *, double, do
 typedef XLOPER12 * (WINAPI *Hermite)(XLOPER12 *, double, XLOPER12 *);
 static void number(const XLOPER12 *v, double expected) { check(v != NULL && v->xltype == xltypeNum && memcmp(&v->val.num, &expected, sizeof expected) == 0); }
 static void invalid(const XLOPER12 *v) { check(v != NULL && v->xltype == xltypeErr && v->val.err == xlerrNum); }
-#define RESOLVE(type, name, symbol) type name; do { FARPROC address = GetProcAddress(dll, symbol); _Static_assert(sizeof name == sizeof address, "function pointer size"); memcpy((void *)&name, (const void *)&address, sizeof name); } while (0)
+#define RESOLVE(type, name, symbol) type name; do { FARPROC address = GetProcAddress(dll, symbol); _Static_assert(sizeof (name) == sizeof address, "function pointer size"); memcpy((void *)&(name), (const void *)&address, sizeof (name)); } while (0)
 int main(int argc, char **argv) {
-    if (argc < 2) return 1;
+    if (argc < 2) { return 1;
+}
     HMODULE dll = LoadLibraryA(argv[1]); if (dll == NULL) { fprintf(stderr, "LoadLibrary failed: %lu\n", GetLastError()); return 1; }
     RESOLVE(Lifecycle, open, "xlAutoOpen"); RESOLVE(Lifecycle, close, "xlAutoClose");
-    check(open != NULL && close != NULL); if (open == NULL || close == NULL) return 1;
-    check(open() == 1); check(registrations == 4); for (size_t i = 0; i < 4; ++i) check(seen[i] == 1);
+    check(open != NULL && close != NULL); if (open == NULL || close == NULL) { return 1;
+}
+    check(open() == 1); check(registrations == 4); for (size_t i = 0; i < 4; ++i) { check(seen[i] == 1);
+}
     const char *const exports[] = {"xll_work_len", "xll_richardson_work_len"};
     for (size_t i = 0; i < 2; ++i) {
         RESOLVE(Length, call, exports[i]); size_t expected = 0;
-        check(call != NULL); if (call == NULL) continue;
+        check(call != NULL); if (call == NULL) { continue;
+}
         int32_t status = i == 0 ? rm_ode_work_len(7, 2, &expected, NULL) : rm_ode_richardson_work_len(7, 2, &expected, NULL);
         check(status == 0); number(call(7, 2), (double)expected); invalid(call(-1, 2)); invalid(call(1.5, 2)); invalid(call(16777217, 2)); number(call(0, 0), 0);
     }
@@ -62,7 +74,8 @@ int main(int argc, char **argv) {
     if (hermite != NULL) {
         double expected[2]; rm_ode_accepted step = {0, 1, values + 4, values + 6, values + 8, values + 10, 2};
         check(rm_ode_hermite(&step, 0.25, expected, 2, NULL) == 0); XLOPER12 *v = hermite(&range, 0.25, &vector);
-        check(v != NULL && v->xltype == xltypeMulti); if (v != NULL && v->xltype == xltypeMulti) { check(v->val.array.rows == 1 && v->val.array.columns == 2); for (size_t i = 0; i < 2; ++i) number(&v->val.array.lparray[i], expected[i]); }
+        check(v != NULL && v->xltype == xltypeMulti); if (v != NULL && v->xltype == xltypeMulti) { check(v->val.array.rows == 1 && v->val.array.columns == 2); for (size_t i = 0; i < 2; ++i) { number(&v->val.array.lparray[i], expected[i]); 
+}}
         range.val.array.rows = 5; invalid(hermite(&range, 0.25, &vector)); range.val.array.rows = 6;
         cells[4].xltype = xltypeStr; invalid(hermite(&range, 0.25, &vector));
     }
