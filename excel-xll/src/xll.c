@@ -1,7 +1,8 @@
-#include <stddef.h>
 #include "xll_abi.h"
 #include <minwindef.h>
 #include <libloaderapi.h>
+#include <stddef.h>
+#include <corecrt.h>
 #include <stdint.h>
 #include "ricemath_ode.h"
 #include <math.h>
