@@ -10,3 +10,4 @@ Full mutation builds are slow (one observed build took 151 s); I am additionally
 Focused cargo-mutants verification completed: exactly five caught and the equivalent tableau comparison missed, with zero timeouts. Full mutation and gate runs continue.
 - 2026-12-04T12:43:27Z launcher: no commit for 60 s; 397 s elapsed. Files changed so far: docs/mutants/2-dense-options.md, docs/worker-notes/demand-9a28334fb5544f03b491b16cebaaa4dc.md, tests/mutants_2_dense_options.rs.
 The six requested mutations are accounted for in the documentation; broader verification is still running with no new reported failure.
+The full run reported the expected equivalent tableau survivor. Gate standard Rust tests passed, including the regression target in 0.19 s; bindings and remaining gate checks continue.
