@@ -5,7 +5,6 @@ import { cpSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from "no
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
-
 const root = resolve(import.meta.dirname, "../..");
 function copy(): string {
   const dir = mkdtempSync(join(tmpdir(), "ode-addin-"));
@@ -26,7 +25,6 @@ function edit(dir: string, path: string, from: string, to: string): void {
   assert.ok(text.includes(from));
   writeFileSync(file, text.replace(from, to));
 }
-
 await test("metadata matches; changed params fail without writing", (): void => {
   const dir = copy();
   assert.equal(run(dir, "functions-json", "--check").status, 0);
@@ -38,7 +36,6 @@ await test("metadata matches; changed params fail without writing", (): void => 
   assert.match(result.stderr, /ERROR_NORM.*line|line.*ERROR_NORM/);
   assert.equal(readFileSync(path, "utf8"), before);
 });
-
 await test("missing descriptions and param text fail with the function name", (): void => {
   for (const text of [
     "Compute the dimensionless RMS scaled error of a step.",
@@ -51,8 +48,7 @@ await test("missing descriptions and param text fail with the function name", ()
     assert.match(result.stderr, /ERROR_NORM/);
   }
 });
-
-await test("manifest rejects wrong namespace, missing resources, version and malformed XML", (): void => {
+await test("manifest rejects bad namespace, resources, version and XML", (): void => {
   assert.equal(run(root, "check-manifest").status, 0);
   for (const [from, to] of [
     ['DefaultValue="ODE"', 'DefaultValue="OTHER"'],
@@ -67,7 +63,6 @@ await test("manifest rejects wrong namespace, missing resources, version and mal
     assert.match(result.stderr, /namespace|resource|Version|XML/i);
   }
 });
-
 await test("registration map contains precisely the 16 metadata ids", (): void => {
   const json = readFileSync(join(root, "excel/generated/functions.json"), "utf8");
   const metadata: unknown = JSON.parse(json);
@@ -85,7 +80,6 @@ await test("registration map contains precisely the 16 metadata ids", (): void =
   assert.deepEqual(registered.sort(), ids.sort());
   for (const entry of entries) assert.equal(entry[1]?.toLowerCase(), entry[2]);
 });
-
 await test("build preserves imports and copies every manifest resource", (): void => {
   const dir = copy();
   const result = run(dir, "build", "dist");
@@ -105,7 +99,6 @@ await test("build preserves imports and copies every manifest resource", (): voi
   edit(dir, "excel/manifest.xml", "excel/src/functions.html", "excel/src/missing.html");
   assert.notEqual(run(dir, "build", "dist").status, 0);
 });
-
 await test("runtime loads wasm before association", async (context): Promise<void> => {
   const wasm = process.env.RICEMATH_ODE_WASM;
   if (!wasm) {
