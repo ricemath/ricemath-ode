@@ -239,4 +239,37 @@ else
   RICEMATH_ODE_LIB="$PWD/target/release/libricemath_ode_capi.so" RICEMATH_ODE_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
 fi
 
+step "MATLAB: generated files match the C header"
+python3 -I tools/matlab/gen_mex.py --check
+step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
+for f in $(find matlab -name '*.m' | sort); do
+  awk '/mh:ignore_style/ && $0 !~ /mh:ignore_style -- [^[:space:]]/ { bad=1 }
+       /pragma Justify/ && $0 !~ /pragma Justify\([^,]+, *"[^"]+", *"[^"[:space:]][^"]*"\);/ { bad=1 }
+       END { if (bad) print FILENAME ": lint exception requires a reason"; exit bad }' "$f"
+done
+for tool in mh_style mh_lint mh_metric; do
+  if have "$tool"; then
+    if "$tool" --help | grep -q -- --ci; then "$tool" --single --ci matlab/
+    else "$tool" --single --brief matlab/; fi
+  fi
+done
+step "MATLAB: MEX gateway C lint"
+if have mkoctfile; then
+  MATLAB_INC="-Icapi/include -Imatlab/src -Imatlab/generated"
+  OCTAVE_INC=$(mkoctfile -p OCTINCLUDEDIR)
+  if have gcc; then
+    gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $MATLAB_INC -isystem "$OCTAVE_INC" -c matlab/src/mex_core.c -o /dev/null
+  fi
+  if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $MATLAB_INC -isystem "$OCTAVE_INC"; fi
+  if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $MATLAB_INC -I"$OCTAVE_INC" matlab/src/mex_core.c; fi
+fi
+step "MATLAB: mkoctfile --mex build and Octave tests"
+if have octave && have mkoctfile; then
+  cargo build --offline --locked $J --release -p ricemath-ode-capi
+  mkdir -p target/matlab
+  CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_ode_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_ode_mex.mex
+  cargo run --offline --locked $J --quiet -p ricemath-ode-wasm --example fixture_results > target/matlab/fixture_results.tsv
+  RICEMATH_ODE_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
+fi
+
 printf '\nGATE GREEN\n'

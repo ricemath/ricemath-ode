@@ -23,11 +23,19 @@ sub results_path {
 }
 
 # Bit helpers: a value is 16 hex digits of its double bits.
-sub to_hex { return sprintf '%016x', unpack 'Q<', pack 'd<', $_[0] }
-sub from_hex { return unpack 'd<', pack 'Q<', hex $_[0] }
-sub single   { return unpack 'f<', pack 'f<', $_[0] }
-sub hex_list { return @_ ? join q{,}, map { to_hex($_) } @_ : q{-} }
-sub values_of { return $_[0] eq q{-} ? () : map { from_hex($_) } split /,/msx, $_[0] }
+sub to_hex   { my ($value) = @_; return sprintf '%016x', unpack 'Q<', pack 'd<', $value }
+sub from_hex { my ($value) = @_; return unpack 'd<', pack 'Q<', hex $value }
+sub single   { my ($value) = @_; return unpack 'f<', pack 'f<', $value }
+
+sub hex_list {
+    my @values = @_;
+    return @values ? join q{,}, map { to_hex($_) } @values : q{-};
+}
+
+sub values_of {
+    my ($text) = @_;
+    return $text eq q{-} ? () : map { from_hex($_) } split /,/msx, $text;
+}
 
 sub read_results {
     my ($path) = @_;
@@ -38,9 +46,11 @@ sub read_results {
     my %file = ( rows => [], end => undef, open => [] );
     for my $line (@lines) {
         my @f = split /\t/msx, $line, -1;
-        if    ( $f[0] eq 'R' )         { push @{ $file{rows} }, \@f }
+        if    ( $f[0] eq 'R' )              { push @{ $file{rows} }, \@f }
         elsif ( $line =~ /^END\s(\d+)/msx ) { $file{end} = $1 }
-        elsif ( $line =~ /^UNCOVERED\s?(.*)/msx ) { $file{open} = [ grep { length } split /,/msx, $1 ] }
+        elsif ( $line =~ /^UNCOVERED\s?(.*)/msx ) {
+            $file{open} = [ grep {length} split /,/msx, $1 ];
+        }
     }
     return \%file;
 }
@@ -51,26 +61,30 @@ sub problem {
     return sub {
         my ( $t, $y ) = @_;
         my ( $a, $b, $u, $v ) = @{$y};
-        return [ -$a ]                       if $p == 0;
-        return [ $b, -$a ]                   if $p == 1;
-        return [ $r->( $a * $r->( 1 - $a ) ) ] if $p == 2;
+        return [ -$a ]                          if $p == 0;
+        return [ $b, -$a ]                      if $p == 1;
+        return [ $r->( $a * $r->( 1 - $a ) ) ]  if $p == 2;
         return [ $r->( -$r->( 2 * $t ) * $a ) ] if $p == 3;
         if ( $p == 4 ) {
             my $r2 = $r->( $r->( $a * $a ) + $r->( $b * $b ) );
             my $r3 = $r->( $r2 * $r->( sqrt $r2 ) );
             return [ $u, $v, $r->( -$a / $r3 ), $r->( -$b / $r3 ) ];
         }
-        return [ $r->( $r->( -501 * $a ) + $r->( 500 * $b ) ), $r->( $r->( 500 * $a ) + $r->( -501 * $b ) ) ]
+        return [
+            $r->( $r->( -501 * $a ) + $r->( 500 * $b ) ),
+            $r->( $r->( 500 * $a ) + $r->( -501 * $b ) )
+            ]
             if $p == 5;
         return [ $r->( $r->( -10_000 * $r->( $a - $r->( sin $t ) ) ) + $r->( cos $t ) ) ];
     };
 }
 
-sub zeros { return [ (0) x $_[0] ] }
+sub zeros { my ($count) = @_; return [ (0) x $count ] }
 
 sub options_of {
+    my @values = @_;
     my %o;
-    @o{qw(rtol atol first_step max_step max_steps)} = @_;
+    @o{qw(rtol atol first_step max_step max_steps)} = @values;
     return \%o;
 }
 
@@ -101,7 +115,8 @@ my %TABLE = (
             my @o = splice @rest, 0, 5;
             my $n = shift @rest;
             my ( $y, $f0 ) = chunks( $n, 2, @rest );
-            return $c->( problem( $p, $r ), $t0, $t1, $y, $f0, $q, options_of(@o), zeros( 2 * $n ) );
+            return $c->( problem( $p, $r ), $t0, $t1, $y, $f0, $q, options_of(@o),
+                zeros( 2 * $n ) );
         }
     ],
     hermite => [
@@ -129,9 +144,9 @@ my %TABLE = (
         [ 0, 1, 8, 9 ],
         sub {
             my ( $c, $r, $s, $m, $p, $t0, $t1, @rest ) = @_;
-            my @o = splice @rest, 0, 5;
-            my $n = shift @rest;
-            my $work = zeros( Math::RiceMath::Ode->can("work_len$s")->( 8, $n ) );
+            my @o     = splice @rest, 0, 5;
+            my $n     = shift @rest;
+            my $work  = zeros( Math::RiceMath::Ode->can("work_len$s")->( 8, $n ) );
             my $stats = $c->( $m, problem( $p, $r ), $t0, $t1, \@rest, options_of(@o), $work );
             return solved( \@rest, $stats );
         }
@@ -140,12 +155,12 @@ my %TABLE = (
         [ 0, 1, 2, 9, 10 ],
         sub {
             my ( $c, $r, $s, $m, $p, $watch, $t0, $t1, @rest ) = @_;
-            my @o = splice @rest, 0, 5;
-            my $n = shift @rest;
-            my $work = zeros( Math::RiceMath::Ode->can("work_len$s")->( 8, $n ) );
+            my @o     = splice @rest, 0, 5;
+            my $n     = shift @rest;
+            my $work  = zeros( Math::RiceMath::Ode->can("work_len$s")->( 8, $n ) );
             my $stats = $c->(
-                $m, problem( $p, $r ), $t0, $t1, \@rest, options_of(@o), $work,
-                sub { return 0 }
+                $m,  problem( $p, $r ),
+                $t0, $t1, \@rest, options_of(@o), $work, sub { return 0 }
             );
             return solved( \@rest, $stats );
         }
@@ -170,25 +185,29 @@ my %TABLE = (
     ],
 );
 
-sub covered { return grep { exists $TABLE{ $NAMES[$_] } } 0 .. $#NAMES }
+sub covered {
+    return grep { exists $TABLE{ $NAMES[$_] } } 0 .. $#NAMES;
+}
 
 # Runs one R line through the public subs: returns (status, field, hex list of results).
 sub replay {
     my ($row) = @_;
     my ( undef, $type, $number, $label, $arg_text ) = @{$row};
-    my $name  = $NAMES[$number] // croak "$label: unknown function number $number";
-    my $entry = $TABLE{$name}   // croak "$label: no adapter for $name";
-    my $suffix = $type eq 'f32' ? '_f32' : q{};
+    my $name   = $NAMES[$number] // croak "$label: unknown function number $number";
+    my $entry  = $TABLE{$name}   // croak "$label: no adapter for $name";
+    my $suffix = $type eq 'f32' ? '_f32'   : q{};
     my $round  = $type eq 'f32' ? \&single : sub { return $_[0] };
-    my @args = values_of($arg_text);
+    my @args   = values_of($arg_text);
     $args[$_] = int $args[$_] for @{ $entry->[0] };
     my $public = Math::RiceMath::Ode->can( $name . $suffix ) // croak "no public sub $name$suffix";
-    my @got = eval { $entry->[1]->( $public, $round, $suffix, @args ) };
+    my @got    = eval { $entry->[1]->( $public, $round, $suffix, @args ) };
     return ( 0, q{-}, hex_list(@got) ) if !$@;
     my $error = $@;
     croak $error if !ref $error || !$error->isa('Math::RiceMath::Ode::Error');
     my $field = $error->field;
-    return ( $error->status, ( defined $field && length $field ? $field : q{-} ), q{-} );
+
+    # Fixture statuses contain the kind code; compare the detail field separately.
+    return ( $error->kind, ( defined $field && length $field ? $field : q{-} ), q{-} );
 }
 
 1;
