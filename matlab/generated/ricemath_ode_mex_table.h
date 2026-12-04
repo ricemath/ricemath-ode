@@ -46,6 +46,7 @@ static mxArray *call_error_kind(int argc, const mxArray *argv[]) {
 }
 static mxArray *call_error_kind_name(int argc, const mxArray *argv[]) {
     check_args(argc, argv, 1, 0);
+    mxArray *result = NULL;
     result = mxCreateCellArray(mxGetNumberOfDimensions(argv[1]),
         mxGetDimensions(argv[1]));
     for (size_t i = 0; i < mxGetNumberOfElements(argv[1]); ++i) {
