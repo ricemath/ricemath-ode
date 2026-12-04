@@ -214,17 +214,17 @@ function [name, args] = extra_solver(number, a, use_single)
         args = {f, a(2), a(4:3 + n), n, a(4 + n:end)};
     elseif number == 26
         name = 'rosenbrock23_step';
-        args = {f, @(t, y) jacobian(a(2), t, y), a(3), a(4), a(6:end), double(a(5))};
+        args = {f, @(t, y) jacobian(a(2), t, y, use_single), a(3), a(4), a(6:end), double(a(5))};
     else
         analytic = number == 27;
         names = {'rosenbrock23_fd', 'rosenbrock23'};
         name = names{1 + analytic};
         args = {f};
         if analytic
-            args{end + 1} = @(t, y) jacobian(a(2), t, y);
+            args{end + 1} = @(t, y) jacobian(a(2), t, y, use_single);
         end
         args = [args, {a(2 + analytic), a(3 + analytic), a(10 + analytic:end), ...
-                      double(a(9 + analytic)), options(a(4 + analytic:8 + analytic))}];
+                       double(a(9 + analytic)), options(a(4 + analytic:8 + analytic))}];
     end
 end
 
@@ -238,8 +238,12 @@ function value = event_value(p, y)
     end
 end
 
-function value = jacobian(p, t, y)
+function value = jacobian(p, t, y, use_single)
     % Analytic Jacobians in row-major order, followed by time derivatives.
+    if use_single
+        t = single(t);
+        y = single(y);
+    end
     switch p
         case 0
             value = [-1; 0];
@@ -252,7 +256,8 @@ function value = jacobian(p, t, y)
         case 5
             value = [-501; 500; 500; -501; 0; 0];
         otherwise
-            value = [-10000; 10000 * cos(t) - sin(t)];
+            value = [-10000; 10000 * cast(cos(double(t)), class(t)) - ...
+                     cast(sin(double(t)), class(t))];
     end
 end
 
@@ -285,7 +290,7 @@ function value = flatten(result, name)
         value = [double(result.y); double(result.out.found); double(result.out.t); ...
                  s.steps; s.accepted; s.rejected; s.evaluations; s.jacobians];
     elseif any(strcmp(name, {'solve', 'solve_with', 'solve_fixed', 'solve_fixed_richardson', ...
-                              'solve_integral', 'rosenbrock23', 'rosenbrock23_fd'}))
+                             'solve_integral', 'rosenbrock23', 'rosenbrock23_fd'}))
         s = result.out;
         value = double(result.y);
         if strcmp(name, 'solve_integral')
@@ -321,7 +326,8 @@ function dy = problem(p, t, y, use_single)
         case 5
             dy = [-501 * y(1) + 500 * y(2); 500 * y(1) - 501 * y(2)];
         otherwise
-            dy = -10000 * (y(1) - sin(t)) + cos(t);
+            dy = -10000 * (y(1) - cast(sin(double(t)), class(t))) + ...
+                 cast(cos(double(t)), class(t));
     end
 end
 
