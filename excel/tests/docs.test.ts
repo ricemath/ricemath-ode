@@ -80,12 +80,20 @@ await test("Given the guide, when read, then all sections and metadata ids are d
 });
 await test("Given README, when compared with the base, then only the binding bullet is added", async (): Promise<void> => {
   const root = new URL("../../", import.meta.url);
-  const base = spawnSync("git", ["show", "HEAD:README.md"], { cwd: root, encoding: "utf8" });
-  assert.equal(base.status, 0, base.stderr);
+  const diff = spawnSync(
+    "git",
+    ["diff", "--no-ext-diff", "--unified=0", "HEAD", "--", "README.md"],
+    {
+      cwd: root,
+      encoding: "utf8",
+    },
+  );
+  assert.equal(diff.status, 0, diff.stderr);
   const current = await readFile(new URL("README.md", root), "utf8");
-  const bullet = "- [Excel add-in](docs/excel.md)\n";
+  const bullet = "- [Excel add-in](docs/excel.md)";
   assert.equal(current.split(bullet).length, 2);
-  // After the documentation is committed, HEAD already includes the checked bullet.
-  const previous = base.stdout.replace(bullet, "");
-  assert.equal(current.replace(bullet, ""), previous);
+  for (const line of diff.stdout.split("\n")) {
+    if (line.startsWith("---") || line.startsWith("+++")) continue;
+    if (line.startsWith("+") || line.startsWith("-")) assert.equal(line, `+${bullet}`);
+  }
 });
