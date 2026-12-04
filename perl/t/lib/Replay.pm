@@ -10,6 +10,7 @@ my @NAMES = qw(error_norm initial_step hermite step work_len solve solve_with so
     solve_fixed_richardson lu_factor lu_solve band_len band_lu_factor band_lu_solve lu_det
     lu_solve_transpose band_lu_det matrix_norm1 lu_rcond1 rosenbrock23_work_len fd_jacobian
     rosenbrock23_step rosenbrock23 rosenbrock23_fd_work_len rosenbrock23_fd);
+my %TRIG;
 my @STATS = qw(steps accepted rejected evaluations jacobians);
 
 sub names { return @NAMES }
@@ -46,6 +47,7 @@ sub read_results {
     my %file = ( rows => [], end => undef, open => [] );
     for my $line (@lines) {
         my @f = split /\t/msx, $line, -1;
+        if ($f[0] eq 'T') { $TRIG{$f[1]} = [from_hex($f[2]),from_hex($f[3])]; }
         if    ( $f[0] eq 'R' )              { push @{ $file{rows} }, \@f }
         elsif ( $line =~ /^END\s(\d+)/msx ) { $file{end} = $1 }
         elsif ( $line =~ /^UNCOVERED\s?(.*)/msx ) {
@@ -75,7 +77,7 @@ sub problem {
             $r->( $r->( 500 * $a ) + $r->( -501 * $b ) )
             ]
             if $p == 5;
-        return [ $r->( $r->( -10_000 * $r->( $a - $r->( sin $t ) ) ) + $r->( cos $t ) ) ];
+        return [ $r->( $r->( -10_000 * $r->( $a - $r->( $TRIG{to_hex($t)}->[0] ) ) ) + $r->( $TRIG{to_hex($t)}->[1] ) ) ];
     };
 }
 
@@ -233,7 +235,7 @@ sub jacobian {
         return [ $r->( 1 - $r->( 2 * $y->[0] ) ), 0 ]    if $p == 2;
         return [ $r->( -2 * $t ), $r->( -2 * $y->[0] ) ] if $p == 3;
         return [ -501, 500, 500, -501, 0, 0 ]            if $p == 5;
-        return [ -10_000, $r->( $r->( 10_000 * $r->( cos $t ) ) - $r->( sin $t ) ) ];
+        return [ -10_000, $r->( $r->( 10_000 * $r->( $TRIG{to_hex($t)}->[1] ) ) - $r->( $TRIG{to_hex($t)}->[0] ) ) ];
     };
 }
 

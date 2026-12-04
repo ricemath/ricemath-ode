@@ -8,6 +8,9 @@ const bits = new BigUint64Array(view.buffer);
 const fromHex = (h) => { bits[0] = BigInt(`0x${h}`); return view[0]; };
 const toHex = (x) => { view[0] = x; return bits[0].toString(16).padStart(16, '0'); };
 const list = (text) => (text === '-' ? [] : text.split(','));
+const trig = new Map();
+const sin = (t) => trig.get(toHex(t))[0];
+const cos = (t) => trig.get(toHex(t))[1];
 const fail = (message) => { console.error(`wasm replay: ${message}`); process.exit(1); };
 // The callbacks of each function: f is the right-hand side, o an observer that never stops; the rest are numbers.
 const ROLES = { initial_step: 'f', step: '-f', solve: '-f', solve_with: '-fo', solve_dense: '-f', solve_integral: '-f', solve_event: '-fg', solve_event_dir: '-fg', solve_fixed: '-f', solve_fixed_richardson: '-f', fd_jacobian: 'f', rosenbrock23_step: 'fj', rosenbrock23: 'fj', rosenbrock23_fd: 'f' };
@@ -25,7 +28,7 @@ const problem = (p, r) => (t, io) => {
     const r3 = r(r2 * r(Math.sqrt(r2)));
     d[0] = u; d[1] = v; d[2] = r(-a / r3); d[3] = r(-b / r3);
   } else if (p === 5) { d[0] = r(r(-501 * a) + r(500 * b)); d[1] = r(r(500 * a) + r(-501 * b)); }
-  else d[0] = r(r(-10000 * r(a - r(Math.sin(t)))) + r(Math.cos(t)));
+  else d[0] = r(r(-10000 * r(a - r(sin(t)))) + r(cos(t)));
   return 0;
 };
 const compiled = await WebAssembly.compile(readFileSync(wasmPath));
@@ -33,6 +36,9 @@ const imports = WebAssembly.Module.imports(compiled).map((i) => `${i.module}.${i
 if (imports.join() !== 'env.rm_ode_host_call:function') fail(`unexpected import list: ${imports.join()}`);
 const m = await load(compiled);
 const lines = readFileSync(resultsPath, 'utf8').split('\n').filter((l) => l !== '');
+for (const line of lines.filter((l) => l.startsWith('T\t'))) {
+  const [, t, s, c] = line.split('\t'); trig.set(t, [fromHex(s), fromHex(c)]);
+}
 const rows = lines.filter((l) => l.startsWith('R\t')).map((l) => l.split('\t'));
 const end = lines.find((l) => l.startsWith('END '));
 if (!end || Number(end.slice(4)) !== rows.length) fail(`END ${end ?? 'missing'} but ${rows.length} R lines`);
@@ -55,7 +61,7 @@ for (const [, type, number, label, argText, resultText, status, field] of rows) 
       const y = io[1];
       const jac = value === 0 ? [-1, 0] : value === 1 ? [0, 1, -1, 0, 0, 0] :
         value === 2 ? [round(1 - round(2 * y)), 0] : value === 3 ? [round(-2 * t), round(-2 * y)] :
-        value === 5 ? [-501, 500, 500, -501, 0, 0] : [-10000, round(round(10000 * round(Math.cos(t))) - round(Math.sin(t)))];
+        value === 5 ? [-501, 500, 500, -501, 0, 0] : [-10000, round(round(10000 * round(cos(t))) - round(sin(t)))];
       io.set(jac, n + 1);
       return 0;
     };

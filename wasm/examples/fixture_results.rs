@@ -77,10 +77,14 @@ fn via_call<T: Float>(function: u32, args: &[f64]) -> Result<Got, String> {
         Err(Fault::BadCall(why)) => Err(format!("function {function}: bad call: {why}")),
     }
 }
+thread_local! {
+    static TRIG: std::cell::RefCell<std::collections::BTreeMap<u64,(f64,f64)>> = const { std::cell::RefCell::new(std::collections::BTreeMap::new()) };
+}
 /// Native host uses the same packed callback buffers as the WebAssembly host.
 #[rustfmt::skip]
 fn host<T: Float>(slot: u32, t: f64, io: &mut [f64]) -> f64 {
     let p = usize::try_from(slot % 100).unwrap_or(0);
+    if p == 6 { TRIG.with(|table| table.borrow_mut().insert(t.to_bits(),(t.sin(),t.cos()))); }
     if slot >= 300 { return 0.0; }
     if slot >= 200 {
         let y = io.get(1..).unwrap_or_default();
@@ -480,6 +484,11 @@ fn run(w: &mut impl Write) -> Result<(), String> {
         writeln!(w,"R\tf64\t{function}\tlength\t{}\t{}\t0\t-",hex(&args),hex(&got.out)).map_err(|e| e.to_string())?;
         *seen.get_mut(usize::try_from(function).unwrap_or(0)).ok_or("function")? = true; count += 1;
     }
+    TRIG.with(|table| {
+        for (t,(sin,cos)) in table.borrow().iter() {
+            writeln!(w,"T\t{t:016x}\t{:016x}\t{:016x}",sin.to_bits(),cos.to_bits()).map_err(|e|e.to_string())?;
+        } Ok::<(),String>(())
+    })?;
     let open = seen.iter().enumerate().filter(|(_, s)| !**s).map(|(i, _)| i.to_string()).collect::<Vec<_>>();
     writeln!(w, "UNCOVERED {}\nEND {count}", open.join(",")).map_err(|e| e.to_string())?;
     w.flush().map_err(|e| e.to_string())

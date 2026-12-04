@@ -1,7 +1,6 @@
 """Replay native fixture calls through the Python package, comparing widened IEEE bits."""
 
 import ctypes as c
-import math
 import os
 import struct
 from collections.abc import Callable, Sequence
@@ -11,6 +10,9 @@ from typing import NamedTuple
 import pytest
 import ricemath_ode as ode
 from ricemath_ode import _errors, _functions, _native
+
+TRIG: dict[float, tuple[float, float]] = {}
+
 
 # Native function numbers and integer argument positions from wasm/src/lib.rs.
 # Six functions currently expose the package's ctypes API only.
@@ -83,6 +85,11 @@ def read_rows() -> tuple[list[Row], int]:
     path = os.environ.get("RICEMATH_ODE_RESULTS")
     assert path, "RICEMATH_ODE_RESULTS must name the native fixture_results.tsv"
     lines = Path(path).read_text().splitlines()
+    for line in lines:
+        if line.startswith("T\t"):
+            _, t, sin, cos = line.split("\t")
+            values = [struct.unpack(">d", bytes.fromhex(v))[0] for v in (t, sin, cos)]
+            TRIG[values[0]] = values[1], values[2]
     ends = [int(line.removeprefix("END ")) for line in lines if line.startswith("END ")]
     assert len(ends) == 1, "expected exactly one END count"
     rows = []
@@ -120,7 +127,7 @@ def problem(number: int, suffix: str) -> Callable:
             dy[0], dy[1] = r(r(-501 * a) + r(500 * b)), r(r(500 * a) + r(-501 * b))
         else:
             assert number == 6, number
-            dy[0] = r(r(-10000 * r(y[0] - r(math.sin(t)))) + r(math.cos(t)))
+            dy[0] = r(r(-10000 * r(y[0] - r(TRIG[t][0]))) + r(TRIG[t][1]))
 
     return rhs
 
@@ -371,7 +378,7 @@ def solver_callbacks(ctx: ReplayCall) -> None:
                 if jp == 3
                 else [-501, 500, 500, -501, 0, 0]
                 if jp == 5
-                else [-10000, r(r(10000 * r(math.cos(t))) - r(math.sin(t)))]
+                else [-10000, r(r(10000 * r(TRIG[t][1])) - r(TRIG[t][0]))]
             )
             for i, v in enumerate(data[: len(jy)]):
                 jy[i] = v
