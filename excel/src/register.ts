@@ -4,7 +4,7 @@ import * as functions from "./functions.ts";
 
 declare const Office: { onReady(callback: () => Promise<void>): void };
 declare const CustomFunctions: {
-  associate(id: string, fn: (never: never) => unknown): void;
+  associate(id: string, fn: (...args: never[]) => unknown): void;
   Error: new (code: string, message: string) => Error;
   ErrorCode: { invalidNumber: string; notAvailable: string; invalidValue: string };
 };
