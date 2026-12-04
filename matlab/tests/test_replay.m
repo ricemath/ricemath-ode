@@ -26,7 +26,7 @@ function test_replay()
     assert(count, str2double(ends{1}(5:end)));
     uncovered = lines(strncmp(lines, 'UNCOVERED ', 10));
     assert(numel(uncovered), 1);
-    missing = str2double(strsplit(uncovered{1}(11:end), ','));
+    missing = sscanf(uncovered{1}(11:end), '%d,').';
     assert(isempty(missing), 'Every bound function requires a replay row');
     assert(sort(unique(seen)), 0:29);
     fprintf('MATLAB replay: %d native function numbers explicitly UNCOVERED\n', numel(missing));
@@ -103,6 +103,37 @@ function [name, args] = arguments_for(number, a)
                           'y1', a(5 + n:4 + 2 * n), 'f0', a(5 + 2 * n:4 + 3 * n), ...
                           'f1', a(5 + 3 * n:end));
             args = {step, a(1)};
+        case {4, 12, 16, 24, 28}
+            names = {'work_len', 'richardson_work_len', 'band_len', ...
+                     'rosenbrock23_work_len', 'rosenbrock23_fd_work_len'};
+            name = names{find([4 12 16 24 28] == number)};
+            args = num2cell(a);
+        case {17, 18, 21}
+            n = double(a(1));
+            length = n * (2 * double(a(2)) + double(a(3)) + 1);
+            names = {'band_lu_factor', 'band_lu_solve', 'band_lu_det'};
+            name = names{find([17 18 21] == number)};
+            args = {a(4:3 + length), n, double(a(2)), double(a(3))};
+            if number ~= 17
+                args{end + 1} = a(4 + length:3 + length + n);
+                if number == 18
+                    args{end + 1} = a(4 + length + n:end);
+                end
+            end
+        case {19, 20, 22, 23}
+            n = double(a(1));
+            offset = 1 + (number == 23);
+            names = {'lu_det', 'lu_solve_transpose', 'matrix_norm1', 'lu_rcond1'};
+            name = names{find([19 20 22 23] == number)};
+            args = {a(offset + 1:offset + n * n), n};
+            if number ~= 22
+                args{end + 1} = a(offset + n * n + 1:offset + n * n + n);
+            end
+            if number == 20
+                args{end + 1} = a(offset + n * n + n + 1:end);
+            elseif number == 23
+                args{end + 1} = a(2);
+            end
         case {14, 15}
             n = double(a(1));
             matrix = a(2:1 + n * n);
@@ -130,6 +161,8 @@ function [name, args] = solver_arguments(number, a)
         n = double(a(5));
         f = @(t, y) problem(a(2), t, y, single_precision);
         args = {a(1), f, a(3), a(4), a(6:5 + n), n, a(6 + n:end)};
+    elseif any(number == [7 8 9 10 11 13 25 26 27 29])
+        [name, args] = extra_solver(number, a, single_precision);
     else
         start = 5 + (number == 6);
         n = double(a(start + 5));
@@ -144,6 +177,84 @@ function [name, args] = solver_arguments(number, a)
     end
 end
 
+function [name, args] = extra_solver(number, a, use_single)
+    % Decode each remaining public callback layout from the native ABI.
+    offset = 1 + any(number == [9 10]);
+    if any(number == [25 26 27 29])
+        offset = 0;
+    end
+    p = a(offset + 1);
+    f = @(t, y) problem(p, t, y, use_single);
+    if any(number == [11 13])
+        names = {'solve_fixed', 'solve_fixed_richardson'};
+        name = names{1 + (number == 13)};
+        args = {a(1), f, a(3), a(4), double(a(5)), a(7:end), double(a(6))};
+    elseif number == 7
+        name = 'solve_dense';
+        n = double(a(9));
+        args = {a(1), f, a(3), a(11:10 + n), n, a(11 + n:end), options(a(4:8))};
+    elseif number == 8
+        name = 'solve_integral';
+        n = double(a(10));
+        args = {a(1), f, a(3), a(4), a(11:10 + n), n, options(a(5:9))};
+    elseif any(number == [9 10])
+        names = {'solve_event', 'solve_event_dir'};
+        name = names{1 + (number == 10)};
+        npos = 11 + (number == 10);
+        args = {a(1), @(t, y) problem(a(2), t, y, use_single), ...
+                @(t, y) event_value(a(3), y), a(4), a(5), a(npos + 1:end), ...
+                double(a(npos)), options(a(6:10))};
+        if number == 10
+            args{end + 1} = a(11);
+        end
+    elseif number == 25
+        name = 'fd_jacobian';
+        n = double(a(3));
+        args = {f, a(2), a(4:3 + n), n, a(4 + n:end)};
+    elseif number == 26
+        name = 'rosenbrock23_step';
+        args = {f, @(t, y) jacobian(a(2), t, y), a(3), a(4), a(6:end), double(a(5))};
+    else
+        analytic = number == 27;
+        names = {'rosenbrock23_fd', 'rosenbrock23'};
+        name = names{1 + analytic};
+        args = {f};
+        if analytic
+            args{end + 1} = @(t, y) jacobian(a(2), t, y);
+        end
+        args = [args, {a(2 + analytic), a(3 + analytic), a(10 + analytic:end), ...
+                      double(a(9 + analytic)), options(a(4 + analytic:8 + analytic))}];
+    end
+end
+
+function value = event_value(p, y)
+    % Events use integration-order coordinates from the fixture definitions.
+    value = y(1);
+    if p == 0
+        value = value - cast(0.5, class(y));
+    elseif p == 4
+        value = y(2);
+    end
+end
+
+function value = jacobian(p, t, y)
+    % Analytic Jacobians in row-major order, followed by time derivatives.
+    switch p
+        case 0
+            value = [-1; 0];
+        case 1
+            value = [0; 1; -1; 0; 0; 0];
+        case 2
+            value = [1 - 2 * y(1); 0];
+        case 3
+            value = [-2 * t; -2 * y(1)];
+        case 5
+            value = [-501; 500; 500; -501; 0; 0];
+        otherwise
+            value = [-10000; 10000 * cos(t) - sin(t)];
+    end
+end
+
 function value = options(a)
     % Preserve the precision of tolerances while keeping option names explicit.
     value = struct('rtol', a(1), 'atol', a(2), 'first_step', a(3), ...
@@ -154,11 +265,34 @@ function value = flatten(result, name)
     % Return buffers in exactly the order emitted by the native example.
     if strcmp(name, 'step')
         value = [result.y_new; result.err];
-    elseif strcmp(name, 'lu_factor')
-        value = [result.a; result.pivots];
-    elseif any(strcmp(name, {'solve', 'solve_with'}))
+    elseif any(strcmp(name, {'lu_factor', 'band_lu_factor'}))
+        if strcmp(name, 'lu_factor')
+            value = [double(result.a); result.pivots];
+        else
+            value = [double(result.ab); result.pivots];
+        end
+    elseif strcmp(name, 'fd_jacobian')
+        value = [result.jy; result.jt];
+    elseif strcmp(name, 'rosenbrock23_step')
+        value = result;
+    elseif strcmp(name, 'solve_dense')
         s = result.out;
-        value = [double(result.y); s.steps; s.accepted; s.rejected; s.evaluations; s.jacobians];
+        value = [double(result.y_out); double(result.y); s.steps; s.accepted; ...
+                 s.rejected; s.evaluations; s.jacobians];
+    elseif any(strcmp(name, {'solve_event', 'solve_event_dir'}))
+        s = result.out.stats;
+        value = [double(result.y); double(result.out.found); double(result.out.t); ...
+                 s.steps; s.accepted; s.rejected; s.evaluations; s.jacobians];
+    elseif any(strcmp(name, {'solve', 'solve_with', 'solve_fixed', 'solve_fixed_richardson', ...
+                              'solve_integral', 'rosenbrock23', 'rosenbrock23_fd'}))
+        s = result.out;
+        value = double(result.y);
+        if strcmp(name, 'solve_integral')
+            value = [value; double(result.integral)];
+        elseif strcmp(name, 'solve_fixed_richardson')
+            value = [value; double(result.err)];
+        end
+        value = [value; s.steps; s.accepted; s.rejected; s.evaluations; s.jacobians];
     else
         value = result;
     end
