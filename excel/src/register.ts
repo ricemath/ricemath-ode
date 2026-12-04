@@ -1,0 +1,40 @@
+import { load } from "../../wasm/js/ode.js";
+import { setEngine, setErrorFactory } from "./engine.ts";
+import * as functions from "./functions.ts";
+
+declare const Office: { onReady(callback: () => Promise<void>): void };
+declare const CustomFunctions: {
+  associate(id: string, fn: (never: never) => unknown): void;
+  Error: new (code: string, message: string) => Error;
+  ErrorCode: { invalidNumber: string; notAvailable: string; invalidValue: string };
+};
+const registrations = {
+  ERROR_NORM: functions.error_norm,
+  HERMITE: functions.hermite,
+  WORK_LEN: functions.work_len,
+  RICHARDSON_WORK_LEN: functions.richardson_work_len,
+  LU_FACTOR: functions.lu_factor,
+  LU_SOLVE: functions.lu_solve,
+  BAND_LEN: functions.band_len,
+  BAND_LU_FACTOR: functions.band_lu_factor,
+  BAND_LU_SOLVE: functions.band_lu_solve,
+  LU_DET: functions.lu_det,
+  LU_SOLVE_TRANSPOSE: functions.lu_solve_transpose,
+  BAND_LU_DET: functions.band_lu_det,
+  MATRIX_NORM1: functions.matrix_norm1,
+  LU_RCOND1: functions.lu_rcond1,
+  ROSENBROCK23_WORK_LEN: functions.rosenbrock23_work_len,
+  ROSENBROCK23_FD_WORK_LEN: functions.rosenbrock23_fd_work_len,
+};
+Office.onReady(async (): Promise<void> => {
+  const response = await fetch(new URL("ode.wasm", import.meta.url));
+  if (!response.ok) throw new Error(`ODE module fetch failed: ${response.status}`);
+  setEngine(await load(await response.arrayBuffer()));
+  const codes = {
+    "#NUM!": CustomFunctions.ErrorCode.invalidNumber,
+    "#N/A": CustomFunctions.ErrorCode.notAvailable,
+    "#VALUE!": CustomFunctions.ErrorCode.invalidValue,
+  };
+  setErrorFactory((code, message): Error => new CustomFunctions.Error(codes[code], message));
+  for (const [id, fn] of Object.entries(registrations)) CustomFunctions.associate(id, fn);
+});
