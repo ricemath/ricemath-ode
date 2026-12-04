@@ -24,7 +24,7 @@ sub results_path {
 
 # Bit helpers: a value is 16 hex digits of its double bits.
 sub to_hex   { my ($value) = @_; return sprintf '%016x', unpack 'Q<', pack 'd<', $value }
-sub from_hex { my ($value) = @_; return unpack 'd<', pack 'Q<', hex $value }
+sub from_hex { my ($value) = @_; return unpack 'd>', pack 'H*', $value }
 sub single   { my ($value) = @_; return unpack 'f<', pack 'f<', $value }
 
 sub hex_list {
@@ -261,10 +261,27 @@ sub extra_solver {
         $o = options_of( splice @{$a}, 0, 5 );
     }
     my $direction = $name eq 'solve_event_dir' ? shift @{$a} : 0;
-    my $n         = shift @{$a};
-    my $times     = $name eq 'solve_dense' ? shift @{$a} : 0;
-    my $y         = [ splice @{$a}, 0, $n ];
-    my $work      = zeros( $n * $n + 16 * $n );
+    return extra_run(
+        {   name      => $name,
+            call      => $c,
+            args      => $a,
+            head      => \@head,
+            fixed     => $fixed,
+            options   => $o,
+            direction => $direction
+        }
+    );
+}
+
+sub extra_run {
+    my ($ctx) = @_;
+    my ( $name, $c, $a, $head, $fixed, $o, $direction )
+        = @{$ctx}{qw(name call args head fixed options direction)};
+    my @head  = @{$head};
+    my $n     = shift @{$a};
+    my $times = $name eq 'solve_dense' ? shift @{$a} : 0;
+    my $y     = [ splice @{$a}, 0, $n ];
+    my $work  = zeros( $n * $n + 16 * $n );
     if ( $name eq 'fd_jacobian' ) {
         my ( $jy, $jt ) = ( zeros( $n * $n ), zeros($n) );
         $c->( @head, $y, $a, $jy, $jt, $work );

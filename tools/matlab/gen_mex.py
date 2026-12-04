@@ -18,6 +18,9 @@ FIELDS = ["rtol", "atol", "first_step", "max_step", "max_steps"]
 COPYRIGHT = "% Copyright (c) 2026 Kevin J. Rice\n"
 
 
+BASE |= {"band_len", "rosenbrock23_fd_work_len"}
+
+
 def binding(name: str, args: str) -> str:
     """Emit a checked, elementwise C invocation for one scalar signature."""
     inputs = [x.strip() for x in args.split(",") if "*out" not in x and "*detail" not in x]
