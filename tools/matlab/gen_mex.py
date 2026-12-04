@@ -1,5 +1,4 @@
 """Generate the baseline scalar MATLAB bindings from the C declarations."""
-
 import argparse
 import difflib
 import re
@@ -16,6 +15,7 @@ BASE = {
 }
 FIELDS = ["rtol", "atol", "first_step", "max_step", "max_steps"]
 COPYRIGHT = "% Copyright (c) 2026 Kevin J. Rice\n"
+
 
 def binding(name: str, args: str) -> str:
     """Emit a checked, elementwise C invocation for one scalar signature."""
@@ -38,13 +38,16 @@ def binding(name: str, args: str) -> str:
             "    result = mxCreateStructMatrix(1, 1, 5, fields);",
         ]
     elif name == "error_kind_name":
-        code += [
-            (
-                "    return mxCreateString(rm_ode_error_kind_name((int32_t)integer_arg("
-                "mxGetScalar(argv[1]), -2147483648.0, 2147483648.0)));"
-            ),
-            "}",
-        ]
+        code += ["    result = mxCreateCellArray(mxGetNumberOfDimensions(argv[1]),",
+                 "        mxGetDimensions(argv[1]));",
+                 "    for (size_t i = 0; i < mxGetNumberOfElements(argv[1]); ++i) {",
+                 "        mxSetCell(result, (mwIndex)i, mxCreateString(rm_ode_error_kind_name(",
+                 "            (int32_t)integer_arg(mxGetPr(argv[1])[i],",
+                 "            -2147483648.0, 2147483648.0))));", "    }",
+                 "    if (mxGetNumberOfElements(result) == 1) {",
+                 "        mxArray *text = mxDuplicateArray(mxGetCell(result, 0));",
+                 "        mxDestroyArray(result); return text;", "    }",
+                 "    return result;", "}"]
         return "\n".join(code[:2] + code[4:])
     else:
         code += [
@@ -110,12 +113,14 @@ def binding(name: str, args: str) -> str:
         ]
     return "\n".join([*code, "    }", "    return result;", "}"])
 
+
 def generate() -> tuple[dict[str, str], list[str], list[str]]:
     """Parse eligible exports; exclude later functions and pointer-based operations."""
     header = (ROOT / "capi/include/ricemath_ode.h").read_text()
     declarations = dict(re.findall(r"\brm_ode_(\w+)\(([^;]*)\);", header))
     if missing := BASE - declarations.keys():
-        raise ValueError(f"Baseline exports missing: {sorted(missing)}")
+        message = f"Baseline exports missing: {sorted(missing)}"
+        raise ValueError(message)
     names = sorted(name for name in declarations if name in BASE)
     bound = [
         name
@@ -147,6 +152,7 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
     files["ricemath_ode_mex_table.h"] = "\n".join(table)
     return files, bound, sorted(set(names) - set(bound))
 
+
 def main() -> int:
     """Write, compare, or list the generated bindings."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -162,7 +168,7 @@ def main() -> int:
     for name in sorted(existing | files.keys()):
         path = DEST / name
         old = path.read_text() if path.exists() else ""
-        new = files.get(name, "")
+        new = files.get(name, "/* Stale generated file: remove it. */\n")
         if old != new:
             different = True
             if args.check:
@@ -182,6 +188,7 @@ def main() -> int:
             else:
                 path.unlink()
     return int(args.check and different)
+
 
 if __name__ == "__main__":
     raise SystemExit(main())

@@ -58,6 +58,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         mxGetString(prhs[0], name, sizeof(name)) != 0) {
         mexErrMsgIdAndTxt("ricemath:ode:invalid_input", "Expected a function name and one output");
     }
+    if ((strcmp(name, "functions") == 0 && nrhs != 1) ||
+        (strcmp(name, "version") == 0 && nrhs != 1 && nrhs != 2)) {
+        mexErrMsgIdAndTxt("ricemath:ode:invalid_input", "Command takes no inputs");
+    }
     if (strcmp(name, "functions") == 0) {
         plhs[0] = mxCreateCellMatrix(1, sizeof(entries) / sizeof(entries[0]));
         for (size_t i = 0; i < sizeof(entries) / sizeof(entries[0]); ++i) {
