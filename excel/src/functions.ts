@@ -167,16 +167,8 @@ export function band_lu_solve(
     n = integer(n, "n");
     kl = integer(kl, "kl");
     ku = integer(ku, "ku");
-    return column(
-      engine().f64.bandLuSolve(
-        n,
-        kl,
-        ku,
-        values(ab, band_len(n, kl, ku), "ab"),
-        swaps(pivots, n),
-        values(b, n, "b"),
-      ),
-    );
+    const a = values(ab, band_len(n, kl, ku), "ab");
+    return column(engine().f64.bandLuSolve(n, kl, ku, a, swaps(pivots, n), values(b, n, "b")));
   });
 }
 /** Compute a determinant from square LU factors.
@@ -219,13 +211,8 @@ export function band_lu_det(ab: Range, n: number, kl: number, ku: number, pivots
     n = integer(n, "n");
     kl = integer(kl, "kl");
     ku = integer(ku, "ku");
-    return engine().f64.bandLuDet(
-      n,
-      kl,
-      ku,
-      values(ab, band_len(n, kl, ku), "ab"),
-      swaps(pivots, n),
-    );
+    const a = values(ab, band_len(n, kl, ku), "ab");
+    return engine().f64.bandLuDet(n, kl, ku, a, swaps(pivots, n));
   });
 }
 /** Return the largest absolute column sum.

@@ -20,10 +20,8 @@ export async function results(): Promise<string[][]> {
   const rows = lines
     .filter((line): boolean => line.startsWith("R\t"))
     .map((line): string[] => line.split("\t"));
-  assert.equal(
-    lines.find((line): boolean => line.startsWith("END ")),
-    `END ${String(rows.length)}`,
-  );
+  const end = lines.find((line): boolean => line.startsWith("END "));
+  assert.equal(end, `END ${String(rows.length)}`);
   assert.ok(rows.length > 0, "native results must contain R lines");
   return rows.filter((row): boolean => row[1] === "f64");
 }
@@ -34,12 +32,12 @@ export async function fixtures(): Promise<Map<string, string[][]>> {
     for (const name of await readdir(root)) {
       if (!name.endsWith(".tsv")) continue;
       const text = await readFile(new URL(name, root), "utf8");
+      const lines = text
+        .split("\n")
+        .filter((line): boolean => line !== "" && !line.startsWith("#"));
       files.set(
         name,
-        text
-          .split("\n")
-          .filter((line): boolean => line !== "" && !line.startsWith("#"))
-          .map((line): string[] => line.split("\t")),
+        lines.map((line): string[] => line.split("\t")),
       );
     }
   }
