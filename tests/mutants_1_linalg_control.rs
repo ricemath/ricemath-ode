@@ -289,11 +289,15 @@ fn condition_estimate_overflow_still_completes_a_basis_solve() {
 }
 
 #[test]
-fn condition_uniform_probe_does_not_overflow_before_basis_selection() {
-    // A is diagonal, with inverse diagonal 1e308 and 5e307. Its condition is 2.
-    let mut work = [0.0_f64; 4];
-    let r = lu_rcond1(&[1e-308, 0.0, 0.0, 2e-308], 2, &[0, 1], 2e-308, &mut work).unwrap();
-    assert!((r - 0.5).abs() < 1e-15);
-    assert!(work[0] > 9e307);
-    assert_eq!(work[1].to_bits(), 0.0_f64.to_bits());
+fn condition_uniform_probe_selects_the_exact_inverse_column() {
+    // For A / 1e-308 = [[0,0,-4],[-3,-1,0],[2,-3,3]], the selected
+    // inverse column is (-3/11,-2/11,0) * 1e308, with norm 5e308/11.
+    let mut matrix = [
+        0.0_f64, 0.0, -4e-308, -3e-308, -1e-308, 0.0, 2e-308, -3e-308, 3e-308,
+    ];
+    let mut pivots = [0; 3];
+    lu_factor(&mut matrix, 3, &mut pivots).unwrap();
+    let mut work = [0.0; 6];
+    let r = lu_rcond1(&matrix, 3, &pivots, 7e-308, &mut work).unwrap();
+    assert!((r - 11.0 / 35.0).abs() < 1e-15);
 }

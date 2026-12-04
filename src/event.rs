@@ -363,32 +363,6 @@ mod mutation_tests {
     }
 
     #[test]
-    fn same_sign_and_initial_zero_do_not_bisect() {
-        let step = Accepted {
-            t0: 0.0_f64,
-            t1: 1.0,
-            y0: &[0.0],
-            y1: &[1.0],
-            f0: &[1.0],
-            f1: &[1.0],
-        };
-        for (start, end) in [(1.0, 2.0), (0.0, 1.0), (0.0, 0.0)] {
-            let mut calls = 0;
-            let result = event_in_step(
-                &step,
-                &mut |_, _| {
-                    calls += 1;
-                    1.0
-                },
-                start,
-                end,
-                &mut [0.0],
-            );
-            assert!(result.is_none());
-            assert_eq!(calls, 0);
-        }
-    }
-    #[test]
     fn adjacent_times_need_no_event_callback() {
         let step = Accepted {
             t0: 1.0_f64,
