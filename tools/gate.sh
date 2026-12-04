@@ -283,7 +283,8 @@ step "XLL: capi static library (windows-gnu)"
 cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-ode-capi
 step "XLL: cross build with -Werror"
 mkdir -p target/xll
-NATIVE=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-ode-capi --lib --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p')
+# --color never: a colored native-static-libs line glues a reset sequence onto -lsynchronization and the link fails.
+NATIVE=$(cargo rustc --color never --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-ode-capi --lib --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p')
 NATIVE=${NATIVE:--lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt}
 # Static libgcc: the shared XLL otherwise imports libgcc_s_seh-1.dll, which Wine does not
 # search for, and LoadLibrary then fails with module-not-found (126).
