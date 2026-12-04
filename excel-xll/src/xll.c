@@ -40,7 +40,7 @@ static int coerce(XLOPER12 *input, Slice *slice) {
 
     size_t rows = (size_t)v->val.array.rows;
     size_t cols = (size_t)v->val.array.columns;
-    if (cols != 0 && rows > (size_t)PTRDIFF_MAX / sizeof(double) / cols) { return 0; }
+    if (cols != 0 && rows > (size_t)PTRDIFF_MAX / sizeof(XLOPER12) / cols) { return 0; }
 
     slice->n = rows * cols;
     if (slice->n != 0 && v->val.array.lparray == NULL) { return 0; }
