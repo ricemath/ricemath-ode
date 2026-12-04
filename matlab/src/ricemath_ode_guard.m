@@ -2,9 +2,14 @@ function [guarded, failure] = ricemath_ode_guard(callback, kind)
     % RICEMATH_ODE_GUARD Retain callback errors until the native call returns.
     % Copyright (c) 2026 Kevin J. Rice
     saved = [];
-    guarded = @invoke;
-    failure = @() saved;
-    function result = invoke(time, state)
+    guarded = @n_invoke;
+    failure = @n_failure;
+
+    function fault = n_failure()
+        fault = saved;
+    end
+
+    function result = n_invoke(time, state)
         count = numel(state);
         if strcmp(kind, 'jac')
             count = count * count + count;
@@ -25,4 +30,5 @@ function [guarded, failure] = ricemath_ode_guard(callback, kind)
             saved = fault;
         end
     end
+
 end
