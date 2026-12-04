@@ -10,7 +10,7 @@ const toHex = (x) => { view[0] = x; return bits[0].toString(16).padStart(16, '0'
 const list = (text) => (text === '-' ? [] : text.split(','));
 const fail = (message) => { console.error(`wasm replay: ${message}`); process.exit(1); };
 // The callbacks of each function: f is the right-hand side, o an observer that never stops; the rest are numbers.
-const ROLES = { initial_step: 'f', step: '-f', solve: '-f', solve_with: '-fo' };
+const ROLES = { initial_step: 'f', step: '-f', solve: '-f', solve_with: '-fo', solve_dense: '-f', solve_integral: '-f', solve_event: '-fg', solve_event_dir: '-fg', solve_fixed: '-f', solve_fixed_richardson: '-f', fd_jacobian: 'f', rosenbrock23_step: 'fj', rosenbrock23: 'fj', rosenbrock23_fd: 'f' };
 /** The test problems of the fixtures, one rounding per operation (f32 rounds to single). */
 const problem = (p, r) => (t, io) => {
   const n = (io.length - 1) / 2;
@@ -49,6 +49,16 @@ for (const [, type, number, label, argText, resultText, status, field] of rows) 
   const args = list(argText).map((h, i) => {
     const value = fromHex(h);
     if (roles[i] === 'f') return problem(value, round);
+    if (roles[i] === 'g') return (_t, io) => value === 0 ? round(io[1] - round(0.5)) : io[value === 4 ? 2 : 1];
+    if (roles[i] === 'j') return (t, io) => {
+      const n = Math.sqrt(io.length) - 1;
+      const y = io[1];
+      const jac = value === 0 ? [-1, 0] : value === 1 ? [0, 1, -1, 0, 0, 0] :
+        value === 2 ? [round(1 - round(2 * y)), 0] : value === 3 ? [round(-2 * t), round(-2 * y)] :
+        value === 5 ? [-501, 500, 500, -501, 0, 0] : [-10000, round(round(10000 * round(Math.cos(t))) - round(Math.sin(t)))];
+      io.set(jac, n + 1);
+      return 0;
+    };
     return roles[i] === 'o' ? () => 0 : value;
   });
   let got = { status: '0', out: [], field: '-' };

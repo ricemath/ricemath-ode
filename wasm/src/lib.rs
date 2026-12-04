@@ -491,8 +491,7 @@ fn event_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>, directed: bool) ->
     let (m, slot, g) = (a.count()?, a.small()?, a.small()?);
     let (t0, t1, o) = (a.float::<T>()?, a.float::<T>()?, a.options::<T>()?);
     let direction = if directed { a.raw()? } else { 0.0 };
-    let direction = (-128_i8..=127)
-        .find(|v| f64::from(*v).to_bits() == direction.to_bits());
+    let direction = (-128_i8..=127).find(|v| f64::from(*v).to_bits() == direction.to_bits());
     let direction = direction.ok_or(Fault::BadCall("direction must be -1, 0 or 1"))?;
     let n = a.count()?;
     let mut y = a.floats::<T>(n)?;
