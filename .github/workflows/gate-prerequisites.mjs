@@ -82,7 +82,6 @@ function runGate({
     const prefix = join(root, "js-tools");
     mkdirSync(bin);
     mkdirSync(join(root, "tools"));
-    mkdirSync(join(root, ".github/workflows"), { recursive: true });
     copyFileSync(gate, join(root, "tools/gate.sh"));
     symlinkSync("/usr/bin/dirname", join(bin, "dirname"));
     for (const tool of tools) {
@@ -93,8 +92,10 @@ function runGate({
       if (name !== missing)
         mkdirSync(join(prefix, "node_modules", name), { recursive: true });
     }
-    if (workflow !== undefined)
+    if (workflow !== undefined) {
+      mkdirSync(join(root, ".github/workflows"), { recursive: true });
       writeFileSync(join(root, ".github/workflows/ci.yml"), workflow);
+    }
     return spawnSync("/bin/bash", [join(root, "tools/gate.sh")], {
       encoding: "utf8",
       timeout: 3000,
