@@ -1,8 +1,4 @@
-function test_shapes()
-    % TEST_SHAPES Check slice buffers and guarded callbacks.
-    % Copyright (c) 2026 Kevin J. Rice
-end
-
+% Copyright (c) 2026 Kevin J. Rice
 %!test
 %! options = ricemath.ode.default_options();
 %! try
@@ -21,8 +17,7 @@ end
 %! bits_4 = {'4020000000000000'};
 %! bits_9 = {'3ff0000000000000', '4000000000000000'};
 %! cases = {
-%!     'error_norm', {[1; 2], [0; 0], [0; 0], 2, 1, 0}, '', 1, ...
-%!         {'3ff94c583ada5b53'};
+%!     'error_norm', {[1; 2], [0; 0], [0; 0], 2, 1, 0}, '', 1, {'3ff94c583ada5b53'};
 %!     'hermite', {struct('t0', 0, 't1', 1, 'y0', [1; 2], 'y1', [2; 4], ...
 %!         'f0', [1; 2], 'f1', [1; 2]), .5}, '', 1, ...
 %!         {'3ff8000000000000', '4008000000000000'};
@@ -31,16 +26,13 @@ end
 %!     'lu_solve', {[4; 0; 0; 2], 2, [0; 1], [8; 6]}, '', 1, bits_3;
 %!     'lu_det', {[4; 0; 0; 2], 2, [0; 1]}, '', 1, bits_4;
 %!     'lu_solve_transpose', {[4; 0; 0; 2], 2, [0; 1], [8; 6]}, '', 1, bits_3;
-%!     'matrix_norm1', {[4; 0; 0; 2], 2}, '', 1, ...
-%!         {'4010000000000000'};
-%!     'lu_rcond1', {[4; 0; 0; 2], 2, [0; 1], 4}, '', 1, ...
-%!         {'3fe0000000000000'};
+%!     'matrix_norm1', {[4; 0; 0; 2], 2}, '', 1, {'4010000000000000'};
+%!     'lu_rcond1', {[4; 0; 0; 2], 2, [0; 1], 4}, '', 1, {'3fe0000000000000'};
 %!     'band_lu_factor', {[4; 2], 2, 0, 0}, 'ab', 1, ...
 %!         {'4010000000000000', '4000000000000000'};
 %!     'band_lu_solve', {[4; 2], 2, 0, 0, [0; 1], [8; 6]}, '', 1, bits_3;
 %!     'band_lu_det', {[4; 2], 2, 0, 0, [0; 1]}, '', 1, bits_4;
-%!     'initial_step', {f, 0, 1, [1; 2], [0; 0], 2, 2, options}, '', 4, ...
-%!         {'3eb0c6f7a0b5ed8d'};
+%!     'initial_step', {f, 0, 1, [1; 2], [0; 0], 2, 2, options}, '', 4, {'3eb0c6f7a0b5ed8d'};
 %!     'step', {0, f, 0, .1, [1; 2], 2, zeros(8, 1)}, 'y_new', 5, bits_9;
 %!     'solve', {0, f, 0, 1, [1; 2], 2, options}, 'y', 5, bits_9;
 %!     'solve_with', {0, f, observe, 0, 1, [1; 2], 2, options}, 'y', 6, bits_9;
@@ -65,6 +57,16 @@ end
 %!     if ~isempty(cases{item, 3}), result = result.(cases{item, 3}); end
 %!     assert(columns(result), 1);
 %!     assert(cellstr(num2hex(result)), cases{item, 5}(:));
+%!     single_args = args;
+%!     if ~strcmp(name, 'hermite')
+%!         single_args{cases{item, 4}} = single(single_args{cases{item, 4}});
+%!     end
+%!     if ~strcmp(name, 'hermite')
+%!         result = feval(['ricemath.ode.', name], single_args{:});
+%!         if ~isempty(cases{item, 3}), result = result.(cases{item, 3}); end
+%!         assert(isa(result, 'single'));
+%!         assert(num2hex(result), num2hex(single(hex2num(char(cases{item, 5})))));
+%!     end
 %!     bad = args;
 %!     if strcmp(name, 'hermite'), bad{1}.y1 = []; else, bad{cases{item, 4}} = []; end
 %!     try
