@@ -89,7 +89,7 @@ def binding(name: str, args: str) -> str:
             ]
             if count:
                 code += [
-                    f"            value.{field} = ({'uint32_t' if k == 4 else ty})"
+                    f"            value.{field} = {'(uint32_t)' if k == 4 else '(float)' if suffix else ''}"
                     + (
                         "integer_arg(mxGetScalar(argv[5]), 0, 4294967296.0);"
                         if k == 4
@@ -100,7 +100,7 @@ def binding(name: str, args: str) -> str:
             code += [f"            check_status(rm_ode_{name}{suffix}(&value, &detail), &detail);"]
             code += [
                 f"            mxSetFieldByNumber(result, 0, {k},"
-                f" number((double)value.{field}, single_precision));"
+                f" number({'(double)' if suffix or k == 4 else ''}value.{field}, single_precision));"
                 for k, field in enumerate(FIELDS)
             ]
             code += ["        }"]
