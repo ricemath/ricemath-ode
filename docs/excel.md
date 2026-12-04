@@ -2,9 +2,8 @@
 
 ## Status
 
-The private add-in in `excel/` is not published. Nothing has been uploaded to AppSource or npm. It uses the
-existing Rust WebAssembly module; no numerical method is implemented in TypeScript. The separate native XLL
-chain follows this Office.js chain.
+The private add-in in `excel/` is unpublished (no AppSource or npm upload). It uses the Rust WebAssembly
+module for numerical methods. The native XLL chain follows this Office.js chain.
 
 ## Functions
 
@@ -48,11 +47,8 @@ returns a column of state values. Each state or derivative row must contain enou
 is intended for `t` between `t0` and `t1`; outside it extrapolates. Equal endpoint times can produce NaN or
 infinity. `LU_RCOND1` may overflow internally.
 
-Range arguments named `pivots`, `work` or `out` that select storage sizes are inputs, not cells the function
-overwrites. Factorization results spill into a single row; separate the factor entries from the final pivot
-entries before passing them to solve, determinant or condition-estimate functions. Leave room for array
-results to spill. The output of `HERMITE` is capped by the width of its `y0` row even when `out` contains more
-cells.
+Storage-size ranges (`pivots`, `work`, `out`) are inputs, never overwritten. Leave room for spilled arrays.
+Separate the factor entries from the final pivot entries in a factorization row before using them.
 
 The callback-based module functions have no Excel formula form: `initial_step`, `step`, `solve`, `solve_with`,
 `solve_dense`, `solve_integral`, `solve_event`, `solve_event_dir`, `solve_fixed`, `solve_fixed_richardson`,
@@ -70,11 +66,9 @@ The adapter maps module `OdeError` failures to custom-function error cells:
 | Error code `no_value` | `#NUM!` |
 | Other module errors, including singular matrices and bad calls | `#VALUE!` |
 
-The hover message is `input: reason`, preserving the module's input name and reason; either field can be empty
-(giving `: ` when both are empty). For example, a negative stage count gives `#NUM!` with the message `stages:
-invalid range or value`. A singular factorization gives `#VALUE!`. `#N/A` is present in the runtime's
-error-code factory but no current adapter mapping selects it. Exceptions that are not `OdeError` propagate
-unchanged.
+The hover message is `input: reason`; empty fields give `: `. A negative stage count gives `#NUM!` with
+`stages: invalid range or value`; singular factorization gives `#VALUE!`. The runtime factory also supports
+`#N/A`, but no adapter mapping selects it. Exceptions other than `OdeError` propagate unchanged.
 
 ## How it works
 
@@ -95,8 +89,7 @@ errors; the calculated values retain the Rust `f64` bits.
 
 ## Build and sideload
 
-These are **owner steps**, not actions run by the gate in an Excel host. Nothing in this sequence publishes
-the add-in.
+These are **owner steps**, outside the gate. They do not publish the add-in.
 
 1. Install Node 22 or later, the Rust `wasm32-unknown-unknown` target and the
    host JavaScript tools below. From the repository root, build the module:
@@ -124,11 +117,10 @@ the add-in.
    `target/excel/dist/excel/manifest.xml`. After the runtime loads, try
    `=ODE.WORK_LEN(7,2)`; the result is `18`.
 
-The `https://localhost:3000/` URLs in the manifest are sideload placeholders, not a deployment service. The
-local manifest checker verifies XML, namespace, version and referenced local resources. It does not establish
-Office catalog acceptance. Online `office-addin-manifest validate` is a separate owner check, not a gate step;
-run it against the built manifest with owner-provided tooling and network access. HTTPS hosting, certificate
-trust and Excel UI sideloading are also owner checks.
+The manifest URLs at `https://localhost:3000/` are sideload placeholders. The local checker verifies XML,
+namespace, version and local resources, not Office catalog acceptance. Online `office-addin-manifest validate`
+is a separate owner check against the built manifest, using owner-provided tooling and network access.
+HTTPS hosting, certificate trust and Excel UI sideloading are also owner checks.
 
 ## Lint and tests
 
@@ -156,11 +148,9 @@ Missing host tools or the wasm target print `SKIPPED`. The gate never runs `npm 
 exception syntax is `// eslint-disable-next-line <rule> -- <reason>` on the smallest applicable line. This
 example and its tests add no exception.
 
-The Node tests check dispatch, invalid arguments and error mapping, replay native results and fixtures with
-equal bits, check metadata and manifest failures, and check that the runtime loads wasm before association.
-`excel/tests/docs.test.ts` runs the example with `RICEMATH_ODE_WASM`, compares every output line with this
-document, checks the source block and all metadata IDs, and checks the README addition. Its mutation check
-changes an output line in memory and verifies that the assertion names its document line.
+Node tests check dispatch, errors, native/fixture bits, metadata, manifest failures and runtime load order.
+`excel/tests/docs.test.ts` uses `RICEMATH_ODE_WASM` to compare the example output and source with this guide,
+checks every metadata ID and the README addition, and proves a changed output line reports its line number.
 
 After building the module, run the documentation checks alone with:
 
@@ -176,11 +166,9 @@ Run the complete program from the repository root:
 node --experimental-strip-types excel/examples/example.ts target/wasm/ode.wasm
 ```
 
-These formulas use English Excel separators: commas between arguments, commas between columns in array
-constants, and semicolons between rows. Localized Excel may use other separators. The `LU_SOLVE` example
-supplies the factors of a one-by-one matrix and its zero-based swap indices. The result column below lists
-spilled values separated by semicolons. Numbers are printed to 12 significant digits; the error rows show the
-cell codes, with the hover message for `#NUM!`.
+Formulas use English Excel separators: commas between arguments and array columns, semicolons between rows.
+Localized Excel may differ. `LU_SOLVE` uses one-by-one factors and zero-based swaps. Spilled values are
+semicolon-separated; numbers have 12 significant digits. Error rows show codes and the `#NUM!` hover message.
 
 <!-- expected output of excel/examples/example.ts -->
 ```text
