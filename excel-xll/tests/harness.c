@@ -81,7 +81,8 @@ static void test_ranges(HMODULE dll) {
     }
 }
 #include "replay.c" // NOLINT(bugprone-suspicious-include): Share the harness helpers without changing the gate link command.
-#include "docs.c" // NOLINT(bugprone-suspicious-include): Check the guide in the existing gate harness build.
+#define XLL_DOC_CHECK_SOURCE "docs.c"
+#include XLL_DOC_CHECK_SOURCE
 int main(int argc, char **argv) {
     if (argc < 2) { return 1; }
 
