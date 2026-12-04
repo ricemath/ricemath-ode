@@ -10,3 +10,4 @@ The first full gate stopped at staticcheck because its default cache directory i
 The cache-adjusted full gate has passed its initial lint and Rust checks again. No source changes beyond the authorized XLL includes are needed so far; awaiting the Go and binding checks.
 With the writable cache, staticcheck and golangci-lint passed with zero issues; Go race tests and cross builds also passed. WebAssembly replay matched all 2493 fixture rows; the gate is testing the Python binding next.
 Python passed all 89 tests and Perl passed all 384 tests. MATLAB style, lint, metrics, and MEX C lint passed; the gate is running Octave tests before Excel and XLL validation.
+The full gate passed MATLAB replay, all 20 Excel tests, XLL cross compilation, clang-tidy, and cppcheck. Wine stopped before the harness because /run/user/1000 is read-only; testing with XDG_RUNTIME_DIR under target/ before the final full run.
