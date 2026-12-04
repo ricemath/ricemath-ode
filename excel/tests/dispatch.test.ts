@@ -15,10 +15,22 @@ setEngine(ode);
 
 await test("four functions equal f64 wrapper results, including ranges and endpoints", (): void => {
   assert.equal(engine(), ode);
-  const err = [[1e-6, -2e-6], [0, 3e-6]];
-  const y0 = [[1, -2], [3, 4]];
-  const y1 = [[0.5, -1], [2, 3]];
-  assert.equal(error_norm(err, y0, y1, 1e-6, 1e-3), ode.f64.errorNorm(1e-6, 1e-3, 4, err.flat(), y0.flat(), y1.flat()));
+  const err = [
+    [1e-6, -2e-6],
+    [0, 3e-6],
+  ];
+  const y0 = [
+    [1, -2],
+    [3, 4],
+  ];
+  const y1 = [
+    [0.5, -1],
+    [2, 3],
+  ];
+  assert.equal(
+    error_norm(err, y0, y1, 1e-6, 1e-3),
+    ode.f64.errorNorm(1e-6, 1e-3, 4, err.flat(), y0.flat(), y1.flat()),
+  );
   assert.equal(error_norm([], [], [], 1, 0), ode.f64.errorNorm(1, 0, 0, [], [], []));
   for (const stages of [0, 1, 4, 7]) {
     for (const n of [0, 1, 5]) {
@@ -28,7 +40,12 @@ await test("four functions equal f64 wrapper results, including ranges and endpo
   }
   const step = [[0], [1], [0, 2], [1, 3], [0, 1], [3, -1]];
   for (const t of [0, 0.25, 1, 2]) {
-    assert.deepEqual(hermite(step, t, [[0, 0]]), ode.f64.hermite(t, 0, 1, 2, [0, 2], [1, 3], [0, 1], [3, -1]).map((v: number): number[] => [v]));
+    assert.deepEqual(
+      hermite(step, t, [[0, 0]]),
+      ode.f64
+        .hermite(t, 0, 1, 2, [0, 2], [1, 3], [0, 1], [3, -1])
+        .map((v: number): number[] => [v]),
+    );
   }
 });
 
@@ -44,9 +61,33 @@ await test("invalid inputs name the input and map to NUM", (): void => {
 await test("error factory maps OdeError and preserves other exceptions", (): void => {
   const factory = (code: string, message: string): Error => new Error(`${code}: ${message}`);
   setErrorFactory(factory);
-  assert.throws((): unknown => call((): never => { throw new OdeError(STATUS.INVALID_INPUT, "invalid_input", "atol", "negative"); }), /#NUM!.*atol/);
-  assert.throws((): unknown => call((): never => { throw new OdeError(STATUS.NON_FINITE_VALUE, "no_value", "t", "nonfinite"); }), /#NUM!.*t/);
-  assert.throws((): unknown => call((): never => { throw new OdeError(STATUS.SINGULAR_MATRIX, "singular_matrix", "a", "singular"); }), /#VALUE!/);
+  assert.throws(
+    (): unknown =>
+      call((): never => {
+        throw new OdeError(STATUS.INVALID_INPUT, "invalid_input", "atol", "negative");
+      }),
+    /#NUM!.*atol/,
+  );
+  assert.throws(
+    (): unknown =>
+      call((): never => {
+        throw new OdeError(STATUS.NON_FINITE_VALUE, "no_value", "t", "nonfinite");
+      }),
+    /#NUM!.*t/,
+  );
+  assert.throws(
+    (): unknown =>
+      call((): never => {
+        throw new OdeError(STATUS.SINGULAR_MATRIX, "singular_matrix", "a", "singular");
+      }),
+    /#VALUE!/,
+  );
   const original = new Error("callback failure");
-  assert.throws((): unknown => call((): never => { throw original; }), (error: unknown): boolean => error === original);
+  assert.throws(
+    (): unknown =>
+      call((): never => {
+        throw original;
+      }),
+    (error: unknown): boolean => error === original,
+  );
 });
