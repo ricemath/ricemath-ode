@@ -5,9 +5,9 @@
 #include <errhandlingapi.h>
 #include <stringapiset.h>
 #include <winnls.h>
+#include <stdint.h>
 #include <stddef.h>
 #include <corecrt.h>
-#include <stdint.h>
 #include "ricemath_ode.h"
 #include <stdio.h>
 #include <string.h>
