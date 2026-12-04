@@ -379,7 +379,7 @@ fn integral_rows<T: Float>(f: &[&str], m: usize, p: usize, y: &[f64]) -> Result<
     let mut rows = Vec::new();
     for i in 0..parts.first().map_or(0,Vec::len) {
         let get = |j:usize| parts.get(j).and_then(|p| p.get(i)).copied().unwrap_or("-");
-        let what=get(0); let mut yy=y.clone(); let mut t0=0.0;let mut t1=num(get(1));let mut o=opts(num(get(2)),num(get(3)));
+        let what=get(0); let mut yy=y.to_vec(); let mut t0=0.0;let mut t1=num(get(1));let mut o=opts(num(get(2)),num(get(3)));
         match what {
             "t0"=>t0=f64::NAN,"t1"=>t1=f64::INFINITY,"empty"=>yy.clear(),
             "nonfinite"=>{if let Some(v)=yy.first_mut(){*v=f64::NAN;}},
