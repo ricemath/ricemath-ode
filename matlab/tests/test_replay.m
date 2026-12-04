@@ -27,7 +27,8 @@ function test_replay()
     uncovered = lines(strncmp(lines, 'UNCOVERED ', 10));
     assert(numel(uncovered), 1);
     missing = str2double(strsplit(uncovered{1}(11:end), ','));
-    assert(sort([unique(seen), missing]), 0:29);
+    assert(isempty(missing), 'Every bound function requires a replay row');
+    assert(sort(unique(seen)), 0:29);
     fprintf('MATLAB replay: %d native function numbers explicitly UNCOVERED\n', numel(missing));
     fprintf('MATLAB replay: %d R lines, %d functions, %d differences\n', ...
             count, numel(unique(seen)), numel(differences));
