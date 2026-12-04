@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { load, OdeError, STATUS } from "../../wasm/js/ode.js";
@@ -94,4 +95,41 @@ await test("error factory maps OdeError and preserves other exceptions", (): voi
       }),
     (error: unknown): boolean => error === original,
   );
+});
+
+await test("Excel gate skips missing tools and checks lint exception rules and reasons", async (): Promise<void> => {
+  const gate = await readFile(new URL("../../tools/gate.sh", import.meta.url), "utf8");
+  const section = gate.slice(
+    gate.indexOf('JS_TOOLS="${RICEMATH_JS_TOOLS:'),
+    gate.lastIndexOf("printf '\\nGATE GREEN\\n'"),
+  );
+  assert.ok(section.startsWith("JS_TOOLS="));
+  const header =
+    'step() { :; }; have() { echo "SKIPPED: $1 is not installed"; return 1; }; WASM_TARGET=wasm32-unknown-unknown\n';
+  const skipped = spawnSync(
+    "bash",
+    ["-euo", "pipefail", "-c", header + section + "printf '\\nGATE GREEN\\n'"],
+    { encoding: "utf8" },
+  );
+  assert.equal(skipped.status, 0, skipped.stdout + skipped.stderr);
+  for (const tool of ["tsc", "eslint", "prettier", "node"]) {
+    assert.ok(skipped.stdout.includes(`SKIPPED: ${tool} is not installed`));
+  }
+  assert.ok(skipped.stdout.trimEnd().endsWith("GATE GREEN"));
+  const guard = /awk '([\s\S]*?)' "\$f"/.exec(section)?.[1];
+  assert.ok(guard);
+  const directive = ["eslint", "disable"].join("-");
+  for (const suffix of ["", "-next-line", "-next-line no-console", " -- reason"]) {
+    const rejected = spawnSync("awk", [guard, "-"], {
+      input: `// ${directive}${suffix}\n`,
+      encoding: "utf8",
+    });
+    assert.equal(rejected.status, 1, rejected.stderr);
+    assert.match(rejected.stdout, /-:1:/);
+  }
+  const accepted = spawnSync("awk", [guard, "-"], {
+    input: `// ${directive}-next-line no-console -- documented reason\n`,
+    encoding: "utf8",
+  });
+  assert.equal(accepted.status, 0, accepted.stderr);
 });
