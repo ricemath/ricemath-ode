@@ -97,7 +97,7 @@ fn band_last_column_ties_and_pivot_limit() {
     band_lu_factor(&mut one, 1, 0, 0, &mut p).unwrap();
     assert_eq!(p, [0]);
     // Equal absolute candidates must keep the first pivot of [[2, 0], [-2, 1]].
-    let mut ab = [0.0_f64, 0.0, 2.0, -2.0, 0.0, 0.0, 1.0, 0.0];
+    let mut ab = [0.0_f64, 0.0, 2.0, -2.0, 0.0, 0.0, 1.0, 1000.0];
     let mut pivots = [9; 2];
     band_lu_factor(&mut ab, 2, 1, 1, &mut pivots).unwrap();
     assert_eq!(pivots, [0, 1]);
@@ -106,7 +106,7 @@ fn band_last_column_ties_and_pivot_limit() {
         2.0_f64.to_bits()
     );
     assert!(matches!(
-        band_lu_det(&[2.0_f64, 3.0], 2, 0, 0, &[0, 2]),
+        band_lu_det(&ab, 2, 1, 1, &[0, 2]),
         Err(ricemath_ode::Error::InvalidInput { name: "pivots", .. })
     ));
 }

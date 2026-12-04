@@ -388,4 +388,15 @@ mod mutation_tests {
             assert_eq!(calls, 0);
         }
     }
+    #[test]
+    fn adjacent_times_need_no_event_callback() {
+        let step = Accepted { t0: 1.0_f64, t1: f64::from_bits(1.0_f64.to_bits() + 1),
+            y0: &[0.0], y1: &[1.0], f0: &[1.0], f1: &[1.0] };
+        let mut calls = 0;
+        let result = event_in_step(&step, &mut |_, _| { calls += 1; -1.0 },
+            -1.0, 1.0, &mut [0.0]);
+        assert_eq!(result.map(f64::to_bits), Some(1.0_f64.to_bits()));
+        assert_eq!(calls, 0);
+    }
+
 }
