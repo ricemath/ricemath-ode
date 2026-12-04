@@ -8,31 +8,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DEST = ROOT / "matlab/generated"
 BASE = {
-    "default_options",
-    "validate_options",
-    "method_stages",
-    "work_len",
-    "rosenbrock23_work_len",
-    "error_norm",
-    "hermite",
-    "lu_factor",
-    "lu_solve",
-    "step",
-    "initial_step",
-    "solve",
-    "solve_with",
-    "solve_fixed",
-    "solve_dense",
-    "solve_event",
-    "rosenbrock23_step",
-    "rosenbrock23",
-    "solve_integral",
-    "solve_event_dir",
-    "solve_fixed_richardson",
-    "richardson_work_len",
-    "error_kind",
-    "error_kind_name",
-    "version",
+    "default_options", "error_kind", "error_kind_name", "error_norm", "hermite",
+    "initial_step", "lu_factor", "lu_solve", "method_stages", "richardson_work_len",
+    "rosenbrock23", "rosenbrock23_step", "rosenbrock23_work_len", "solve", "solve_dense",
+    "solve_event", "solve_event_dir", "solve_fixed", "solve_fixed_richardson",
+    "solve_integral", "solve_with", "step", "validate_options", "version", "work_len",
 }
 FIELDS = ["rtol", "atol", "first_step", "max_step", "max_steps"]
 COPYRIGHT = "% Copyright (c) 2026 Kevin J. Rice\n"
@@ -80,7 +60,7 @@ def binding(name: str, args: str) -> str:
         "    for (size_t i = 0; i < length; ++i) {",
     ]
     if options:
-        for suffix, ty in (("", "double"), ("_f32", "float")):
+        for suffix in ("", "_f32"):
             condition = "single_precision" if suffix else "!single_precision"
             code += [
                 f"        if ({condition}) {{",
@@ -89,7 +69,8 @@ def binding(name: str, args: str) -> str:
             ]
             if count:
                 code += [
-                    f"            value.{field} = {'(uint32_t)' if k == 4 else '(float)' if suffix else ''}"
+                    f"            value.{field} = "
+                    f"{'(uint32_t)' if k == 4 else '(float)' if suffix else ''}"
                     + (
                         "integer_arg(mxGetScalar(argv[5]), 0, 4294967296.0);"
                         if k == 4
@@ -100,7 +81,8 @@ def binding(name: str, args: str) -> str:
             code += [f"            check_status(rm_ode_{name}{suffix}(&value, &detail), &detail);"]
             code += [
                 f"            mxSetFieldByNumber(result, 0, {k},"
-                f" number({'(double)' if suffix or k == 4 else ''}value.{field}, single_precision));"
+                f" number({'(double)' if suffix or k == 4 else ''}value.{field},"
+                " single_precision));"
                 for k, field in enumerate(FIELDS)
             ]
             code += ["        }"]

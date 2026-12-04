@@ -6,7 +6,8 @@ end
 %!test
 %! % Expected bits from one native Rust run of Options, work_len and rosenbrock23_work_len.
 %! options = ricemath.ode.default_options();
-%! assert(typecast(options.rtol, 'uint64'), bitor(bitshift(uint64(hex2dec('3f50624d')), 32), uint64(hex2dec('d2f1a9fc'))));
+%! assert(typecast(options.rtol, 'uint64'), ...
+%!        bitor(bitshift(uint64(hex2dec('3f50624d')), 32), uint64(hex2dec('d2f1a9fc'))));
 %! assert(typecast(ricemath.ode.work_len(4, 7), 'uint64'), ...
 %!        bitshift(uint64(hex2dec('40450000')), 32));
 %! assert(typecast(ricemath.ode.rosenbrock23_work_len(4), 'uint64'), ...
