@@ -7,3 +7,4 @@ Focused XLL clang-tidy failed on exactly the two unused corecrt.h includes cover
 The full gate has passed workspace Rust tests and reached the no_std test suite. The source diff is restricted to removing the two unused includes, with original trailing whitespace preserved.
 Rust standard/no_std tests, documentation, microcontroller builds, and C smoke/documentation checks passed. The gate is now running the Go checks before the remaining language bindings and XLL validation.
 The first full gate stopped at staticcheck because its default cache directory is read-only in this session. Rerunning the unchanged gate with XDG_CACHE_HOME inside target/ supplies a writable cache without changing prerequisites or checks.
+The cache-adjusted full gate has passed its initial lint and Rust checks again. No source changes beyond the authorized XLL includes are needed so far; awaiting the Go and binding checks.
