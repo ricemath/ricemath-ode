@@ -117,6 +117,8 @@ end
 function [guarded, failure] = callback_guard(callback, kind)
     % Keep callback failures in this invocation's closure, including nested calls.
     saved = [];
+    jacobian = strcmp(kind, 'jac');
+    scalar_output = any(strcmp(kind, {'g', 'observe'}));
     guarded = @Invoke;
     failure = @Failure;
 
@@ -128,24 +130,25 @@ function [guarded, failure] = callback_guard(callback, kind)
     function result = Invoke(time, state)
         % Validate callback output before the native gateway copies it.
         count = numel(state);
-        if strcmp(kind, 'jac')
+        if jacobian
             count = count * count + count;
-        elseif any(strcmp(kind, {'g', 'observe'}))
+        elseif scalar_output
             count = 1;
         end
+        if isempty(saved)
+            try
+                value = callback(time, state);
+                if ~(isnumeric(value) && isreal(value) && ~issparse(value) && ...
+                     isvector(value) && numel(value) == count)
+                    error('ricemath:ode:callback', 'Invalid callback result shape or type');
+                end
+                result = double(value(:));
+                return
+            catch fault
+                saved = fault;
+            end
+        end
         result = NaN(count, 1);
-        if ~isempty(saved)
-            return
-        end
-        try
-            value = callback(time, state);
-            assert(isnumeric(value) && isreal(value) && ~issparse(value) && ...
-                   isvector(value) && numel(value) == count, ...
-                   'ricemath:ode:callback', 'Invalid callback result shape or type');
-            result = double(value(:));
-        catch fault
-            saved = fault;
-        end
     end
 
 end
