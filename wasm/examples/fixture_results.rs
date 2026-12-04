@@ -427,6 +427,11 @@ fn run(w: &mut impl Write) -> Result<(), String> {
     extra_file::<f32>(include_str!("../../tests/data/rosenbrock23_fd_f32.tsv"),"rosenbrock23_fd",w,&mut seen,&mut count)?;
     extra_file::<f64>(include_str!("../../tests/data/solve_integral.tsv"),"solve_integral",w,&mut seen,&mut count)?;
     extra_file::<f32>(include_str!("../../tests/data/solve_integral_f32.tsv"),"solve_integral",w,&mut seen,&mut count)?;
+    for (function,args) in [(4,vec![4.0,1.0]),(12,vec![4.0,1.0]),(16,vec![1.0,0.0,0.0]),(24,vec![1.0]),(28,vec![1.0])] {
+        let got = via_call::<f64>(function,&args)?;
+        writeln!(w,"R\tf64\t{function}\tlength\t{}\t{}\t0\t-",hex(&args),hex(&got.out)).map_err(|e| e.to_string())?;
+        *seen.get_mut(usize::try_from(function).unwrap_or(0)).ok_or("function")? = true; count += 1;
+    }
     let open = seen.iter().enumerate().filter(|(_, s)| !**s).map(|(i, _)| i.to_string()).collect::<Vec<_>>();
     writeln!(w, "UNCOVERED {}\nEND {count}", open.join(",")).map_err(|e| e.to_string())?;
     w.flush().map_err(|e| e.to_string())
