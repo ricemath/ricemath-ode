@@ -85,8 +85,6 @@ int main(int argc, char **argv) {
     if (argc < 2) { return 1; }
 
     XCHAR path[32768]; if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, argv[1], -1, path, 32768) == 0) { return 1; }
-    /* LoadLibrary requires Windows separators for a relative module path. */
-    for (size_t i = 0; path[i] != 0; ++i) { if (path[i] == '/') { path[i] = '\\'; } }
     HMODULE dll = LoadLibraryW(path); if (dll == NULL) { fprintf(stderr, "LoadLibrary failed: %lu\n", GetLastError()); return 1; }
     RESOLVE(Lifecycle, open, "xlAutoOpen"); RESOLVE(Lifecycle, close, "xlAutoClose");
     check(open != NULL && close != NULL); if (open == NULL || close == NULL) { return 1; }
