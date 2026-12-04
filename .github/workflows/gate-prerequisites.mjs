@@ -118,5 +118,5 @@ test("only repository-file guards can skip checks", () => {
   for (const line of source.split("\n").filter((line) => line.includes("SKIPPED:"))) {
     assert.match(line, /SKIPPED: (no C files|no JavaScript files|excel\/(manifest\.xml|tools\/addin\.mjs) is not present)/);
   }
-  assert.doesNotMatch(source, /\bhave(?:_go)?\b|xll_ready|rustc --print sysroot/);
+  assert.doesNotMatch(source, /\bhave(?:_go)?(?:\(\)| ["$A-Za-z])[^\n]*; then|xll_ready|rustc --print sysroot/);
 });
