@@ -175,11 +175,17 @@ fn host(slot: u32, x: f64) -> f64 {
 /// # Errors
 /// Returns the same conversion or core error as [`call`].
 #[cfg(all(not(target_arch = "wasm32"), not(test)))]
-pub fn call_with_host<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>,
-    host: fn(u32, f64, &mut [f64]) -> f64) -> Result<(), Fault> {
+pub fn call_with_host<T: Float>(
+    function: u32,
+    args: &[f64],
+    out: &mut Vec<f64>,
+    host: fn(u32, f64, &mut [f64]) -> f64,
+) -> Result<(), Fault> {
     struct Restore(fn(u32, f64, &mut [f64]) -> f64);
     impl Drop for Restore {
-        fn drop(&mut self) { NATIVE_HOST.with(|host| host.set(self.0)); }
+        fn drop(&mut self) {
+            NATIVE_HOST.with(|host| host.set(self.0));
+        }
     }
     let _restore = Restore(NATIVE_HOST.with(|current| current.replace(host)));
     call::<T>(function, args, out)

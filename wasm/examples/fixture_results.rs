@@ -9,7 +9,19 @@ use std::io::Write;
 use std::process::ExitCode;
 #[rustfmt::skip]
 const PROBLEMS: [&str; 7] = ["decay", "oscillator", "logistic", "gaussian", "kepler", "stiff_linear", "prothero_robinson"];
-const METHODS: [&str; 11] = ["bs23", "dopri5", "rkf45", "cash_karp", "rk4", "euler", "midpoint", "heun", "ralston", "ssprk3", "rk38"];
+const METHODS: [&str; 11] = [
+    "bs23",
+    "dopri5",
+    "rkf45",
+    "cash_karp",
+    "rk4",
+    "euler",
+    "midpoint",
+    "heun",
+    "ralston",
+    "ssprk3",
+    "rk38",
+];
 /// A call: function number, arguments, result.
 type Line = (u32, Vec<f64>, Got);
 struct Got {
@@ -47,10 +59,14 @@ fn via_call<T: Float>(function: u32, args: &[f64]) -> Result<Got, String> {
     let mut out = Vec::new();
     let mut packed = args.to_vec();
     for (index, offset) in match function {
-        6 => &[(2, 300.0)][..], 9 | 10 => &[(2, 200.0)][..],
-        26 | 27 => &[(1, 100.0)][..], _ => &[][..],
+        6 => &[(2, 300.0)][..],
+        9 | 10 => &[(2, 200.0)][..],
+        26 | 27 => &[(1, 100.0)][..],
+        _ => &[][..],
     } {
-        if let Some(slot) = packed.get_mut(*index) { *slot += offset; }
+        if let Some(slot) = packed.get_mut(*index) {
+            *slot += offset;
+        }
     }
     match call_with_host::<T>(function, &packed, &mut out, host::<T>) {
         Ok(()) => Ok(got_ok(out)),
@@ -245,6 +261,34 @@ fn lu_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
     let solved = via_call::<T>(15, &solve_args)?;
     Ok(vec![(14, factor_args, factor), (15, solve_args, solved)])
 }
+#[rustfmt::skip]
+fn other_case<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
+    let Some(p) = c.p else { return Ok(Vec::new()) };
+    let mut y = start::<T>(p);
+    let n = fl(y.len());
+    let mut head = vec![f64::from(c.m.unwrap_or(0)), fl(p)];
+    let (function, tail) = match c.name {
+        "solve_fixed" => (11, vec![c.t0.to_f64(), c.t1.to_f64(), num(c.extra), n]),
+        "solve_dense" => {
+            let times = if c.extra == "-" { vec![c.t1.to_f64()] } else { wide(&c.list()) };
+            head.extend([c.t0.to_f64()]); head.extend(c.ov()); head.extend([n, fl(times.len())]);
+            head.extend(wide(&y)); head.extend(times);
+            return one::<T>(7, &head);
+        }
+        "solve_event" => { head.push(fl(p)); (9, [vec![c.t0.to_f64(),c.t1.to_f64()],c.ov(),vec![n]].concat()) }
+        "rosenbrock23_step" => { head = vec![fl(p),fl(p)]; (26, vec![c.t0.to_f64(),(c.t1-c.t0).to_f64(),n]) }
+        "rosenbrock23" => { head = vec![fl(p),fl(p)]; (27,[vec![c.t0.to_f64(),c.t1.to_f64()],c.ov(),vec![n]].concat()) }
+        _ => return Ok(Vec::new()),
+    };
+    head.extend(tail); head.extend(wide(&y));
+    let mut lines = one::<T>(function, &head)?;
+    if c.variant.starts_with("short_") {
+        // These fixtures deliberately shorten caller storage hidden by the packed ABI.
+        for (_, _, got) in &mut lines { got.native_only = true; }
+    }
+    y.clear();
+    Ok(lines)
+}
 fn rows<T: Float>(f: &[&str]) -> Result<Vec<Line>, String> {
     let c = Ctx::<T>::new(f);
     match c.name {
@@ -254,7 +298,7 @@ fn rows<T: Float>(f: &[&str]) -> Result<Vec<Line>, String> {
         "step" => Ok(step_row(&c)),
         "solve" | "solve_with" => Ok(solve_row(&c)),
         "lu_solve" => lu_row(&c),
-        _ => Ok(Vec::new()),
+        _ => other_case(&c),
     }
 }
 /// The error column of a row against the status of its last call.
@@ -273,7 +317,7 @@ fn file<T: Float>(text: &str, name: &str, w: &mut impl Write, seen: &mut [bool],
         let f = line.split('\t').collect::<Vec<_>>();
         let lines = rows::<T>(&f)?;
         if let Some((_, _, last)) = lines.last() {
-            check(&f, last).map_err(|e| format!("{name}:{}: {e}", number + 1))?;
+            if !col(&f, 3).starts_with("short_") { check(&f, last).map_err(|e| format!("{name}:{}: {e}", number + 1))?; }
         }
         for (function, args, got) in lines {
             let field = if got.field.is_empty() { "-" } else { &got.field };
@@ -287,11 +331,102 @@ fn file<T: Float>(text: &str, name: &str, w: &mut impl Write, seen: &mut [bool],
     }
     Ok(())
 }
+/// Expand each supplementary fixture row into the ABI's argument layout.
+#[rustfmt::skip]
+fn extra<T: Float>(name: &str, f: &[&str]) -> Result<Vec<Line>, String> {
+    let list = |s: &str| s.split([',',';']).filter_map(|x| x.parse::<f64>().ok()).map(|v| T::from_f64(v).to_f64()).collect::<Vec<_>>();
+    let v = |i| num(col(f,i));
+    let p = PROBLEMS.iter().position(|p| *p == col(f,2)).unwrap_or(0);
+    let m = METHODS.iter().position(|m| *m == col(f,1)).unwrap_or(0);
+    let mut y = wide(&start::<T>(p));
+    let opts = |rtol,atol| vec![rtol,atol,0.0,f64::INFINITY,100000.0];
+    match name {
+        "fixed_tableaus" | "fixed_richardson" => {
+            if p == 2 { y = vec![T::from_f64(0.25).to_f64()]; }
+            one::<T>(if name == "fixed_tableaus" {11} else {13}, &[vec![fl(m),fl(p),0.0,1.0,v(3),fl(y.len())],y].concat())
+        }
+        "event_dir" => one::<T>(10,&[vec![fl(m),fl(p),fl(p),v(6),v(7)],opts(v(8),v(9)),vec![v(3),fl(y.len())],y].concat()),
+        "rosenbrock23_fd" => one::<T>(29,&[vec![fl(p),0.0,v(3)],opts(v(4),v(5)),vec![fl(y.len())],y].concat()),
+        "fd_jacobian" => {
+            y = list(col(f,4));
+            let yy = y.iter().map(|v| T::from_f64(*v)).collect::<Vec<_>>();
+            let mut f0 = vec![T::ZERO;y.len()]; rhs(p,T::from_f64(v(3)),&yy,&mut f0);
+            one::<T>(25,&[vec![fl(p),v(3),fl(y.len())],y,wide(&f0)].concat())
+        }
+        "band_lu" | "lu_extras" | "lu_rcond" => {
+            let n = col(f,3).parse::<usize>().map_err(|e| e.to_string())?;
+            let band = name == "band_lu" || col(f,0) == "band_lu_det";
+            let matrix = list(col(f,if name == "lu_rcond" {4} else {6}));
+            let mut head = vec![fl(n)];
+            let data = if band {
+                let kl = col(f,4).parse::<usize>().map_err(|e| e.to_string())?;
+                let ku = col(f,5).parse::<usize>().map_err(|e| e.to_string())?;
+                head.extend([fl(kl),fl(ku)]);
+                let width = 2*kl+ku+1;
+                let mut ab = vec![f64::NAN;n*width];
+                for r in 0..n { for c in r.saturating_sub(kl)..n.min(r+ku+1) {
+                    if let (Some(to),Some(from)) = (ab.get_mut(kl+ku+r-c+c*width),matrix.get(r*n+c)) { *to=*from; }
+                }} ab
+            } else { matrix.clone() };
+            if col(f,0) == "matrix_norm1" { return one::<T>(22,&[head,data].concat()); }
+            let factor_args = [head.clone(),data].concat();
+            let factor = via_call::<T>(if band {17} else {14},&factor_args)?;
+            let mut rows = vec![(if band {17} else {14},factor_args,factor)];
+            let Some((_,_,factor)) = rows.last() else { return Ok(rows) };
+            if factor.code != 0 { return Ok(rows); }
+            let function = match col(f,0) { "lu_det"=>19,"lu_solve_transpose"=>20,"band_lu_det"=>21,"lu_rcond1"=>23,_=>18 };
+            if function == 23 { head.push(v(5)); }
+            head.extend(factor.out.clone());
+            if function == 18 || function == 20 { head.extend(list(col(f,7))); }
+            rows.extend(one::<T>(function,&head)?); Ok(rows)
+        }
+        "solve_integral" => {
+            let parts = (3..11).map(|i| col(f,i).split(';').collect::<Vec<_>>()).collect::<Vec<_>>();
+            let mut rows = Vec::new();
+            for i in 0..parts.first().map_or(0,Vec::len) {
+                let get = |j:usize| parts.get(j).and_then(|p| p.get(i)).copied().unwrap_or("-");
+                if get(0) != "-" { continue; }
+                rows.extend(one::<T>(8,&[vec![fl(m),fl(p),0.0,num(get(1))],opts(num(get(2)),num(get(3))),vec![fl(y.len())],y.clone(),vec![0.0;y.len()]].concat())?);
+            } Ok(rows)
+        }
+        _ => Err(format!("unknown fixture {name}")),
+    }
+}
+#[rustfmt::skip]
+fn extra_file<T: Float>(text: &str, name: &str, w: &mut impl Write, seen: &mut [bool], count: &mut usize) -> Result<(),String> {
+    let ty = if T::MANTISSA_DIGITS == 53 {"f64"} else {"f32"};
+    for (line, row) in text.lines().enumerate().filter(|(_,l)| !l.starts_with('#')).skip(1) {
+        let fields = row.split('\t').collect::<Vec<_>>();
+        for (function,args,got) in extra::<T>(name,&fields).map_err(|e| format!("{name}:{}: {e}",line+1))? {
+            let field = if got.field.is_empty() {"-"} else {&got.field};
+            writeln!(w,"R\t{ty}\t{function}\t{name}:{}\t{}\t{}\t{}\t{field}",line+1,hex(&args),hex(&got.out),got.code).map_err(|e| e.to_string())?;
+            *count += 1; if let Some(s)=seen.get_mut(usize::try_from(function).unwrap_or(usize::MAX)) {*s=true;}
+        }
+    } Ok(())
+}
 #[rustfmt::skip]
 fn run(w: &mut impl Write) -> Result<(), String> {
     let (mut seen, mut count) = (vec![false; FUNCTION_NAMES.len()], 0);
     file::<f64>(include_str!("../../tests/fixtures/cases.tsv"), "cases.tsv", w, &mut seen, &mut count)?;
     file::<f32>(include_str!("../../tests/fixtures/cases_f32.tsv"), "cases_f32.tsv", w, &mut seen, &mut count)?;
+    extra_file::<f64>(include_str!("../../tests/data/band_lu.tsv"),"band_lu",w,&mut seen,&mut count)?;
+    extra_file::<f32>(include_str!("../../tests/data/band_lu_f32.tsv"),"band_lu",w,&mut seen,&mut count)?;
+    extra_file::<f64>(include_str!("../../tests/data/event_dir.tsv"),"event_dir",w,&mut seen,&mut count)?;
+    extra_file::<f32>(include_str!("../../tests/data/event_dir_f32.tsv"),"event_dir",w,&mut seen,&mut count)?;
+    extra_file::<f64>(include_str!("../../tests/data/fd_jacobian.tsv"),"fd_jacobian",w,&mut seen,&mut count)?;
+    extra_file::<f32>(include_str!("../../tests/data/fd_jacobian_f32.tsv"),"fd_jacobian",w,&mut seen,&mut count)?;
+    extra_file::<f64>(include_str!("../../tests/data/fixed_richardson.tsv"),"fixed_richardson",w,&mut seen,&mut count)?;
+    extra_file::<f32>(include_str!("../../tests/data/fixed_richardson_f32.tsv"),"fixed_richardson",w,&mut seen,&mut count)?;
+    extra_file::<f64>(include_str!("../../tests/data/fixed_tableaus.tsv"),"fixed_tableaus",w,&mut seen,&mut count)?;
+    extra_file::<f32>(include_str!("../../tests/data/fixed_tableaus_f32.tsv"),"fixed_tableaus",w,&mut seen,&mut count)?;
+    extra_file::<f64>(include_str!("../../tests/data/lu_extras.tsv"),"lu_extras",w,&mut seen,&mut count)?;
+    extra_file::<f32>(include_str!("../../tests/data/lu_extras_f32.tsv"),"lu_extras",w,&mut seen,&mut count)?;
+    extra_file::<f64>(include_str!("../../tests/data/lu_rcond.tsv"),"lu_rcond",w,&mut seen,&mut count)?;
+    extra_file::<f32>(include_str!("../../tests/data/lu_rcond_f32.tsv"),"lu_rcond",w,&mut seen,&mut count)?;
+    extra_file::<f64>(include_str!("../../tests/data/rosenbrock23_fd.tsv"),"rosenbrock23_fd",w,&mut seen,&mut count)?;
+    extra_file::<f32>(include_str!("../../tests/data/rosenbrock23_fd_f32.tsv"),"rosenbrock23_fd",w,&mut seen,&mut count)?;
+    extra_file::<f64>(include_str!("../../tests/data/solve_integral.tsv"),"solve_integral",w,&mut seen,&mut count)?;
+    extra_file::<f32>(include_str!("../../tests/data/solve_integral_f32.tsv"),"solve_integral",w,&mut seen,&mut count)?;
     let open = seen.iter().enumerate().filter(|(_, s)| !**s).map(|(i, _)| i.to_string()).collect::<Vec<_>>();
     writeln!(w, "UNCOVERED {}\nEND {count}", open.join(",")).map_err(|e| e.to_string())?;
     w.flush().map_err(|e| e.to_string())
