@@ -265,11 +265,21 @@ def run_solver(name: str, suffix: str, args: list[float], array: Callable) -> li
 def extended_call(name: str, suffix: str, args: list[float], array: Callable) -> list[float]:
     """Translate the remaining shared stream layouts into binding declarations."""
     a = list(args)
-    take = lambda: a.pop(0)
-    count = lambda: int(take())
-    vec = lambda n: array([take() for _ in range(n)])
+
+    def take():
+        return a.pop(0)
+
+    def count():
+        return int(take())
+
+    def vec(n):
+        return array([take() for _ in range(n)])
+
     scalar = c.c_float if suffix else c.c_double
-    indexes = lambda n: (c.c_size_t * n)(*[int(take()) for _ in range(n)])
+
+    def indexes(n):
+        return (c.c_size_t * n)(*[int(take()) for _ in range(n)])
+
     values = {"ctx": None}
     if name in (
         "work_len",
@@ -294,39 +304,44 @@ def extended_call(name: str, suffix: str, args: list[float], array: Callable) ->
         )
         return [values["out"].value]
     if name.startswith(("lu_", "band_lu_", "matrix_norm")):
-        n = count()
-        kl, ku = (count(), count()) if name.startswith("band_") else (0, 0)
-        if name == "lu_rcond1":
-            values["anorm"] = take()
-        key = "ab" if name.startswith("band_") else "a"
-        values.update(n=n, kl=kl, ku=ku)
-        values[key] = vec(n * (2 * kl + ku + 1) if key == "ab" else n * n)
-        values[key + "_len"] = len(values[key])
-        if "factor" in name:
-            values["pivots"] = (c.c_size_t * n)()
-        elif name != "matrix_norm1":
-            values["pivots"] = indexes(n)
-        values["pivots_len"] = n
-        if "solve" in name:
-            values["b"], values["b_len"] = vec(n), n
-        values["work"], values["work_len"] = array([0] * (2 * n)), 2 * n
-        values["out"] = scalar()
-        invoke(name, suffix, values)
-        if "factor" in name:
-            return list(values[key]) + list(values["pivots"])
-        return list(values["b"]) if "solve" in name else [values["out"].value]
-    analytic = name in ("rosenbrock23", "rosenbrock23_step")
-    fixed = name in ("solve_fixed", "solve_fixed_richardson")
-    event = name in ("solve_event", "solve_event_dir")
-    if name.startswith("solve"):
-        values["method"] = count()
-    p = count()
-    values["f"] = _functions.callback(problem(p, suffix), _native.TYPES["rm_ode_rhs" + suffix], [])
+        return extended_linalg(name, suffix, values, take, count, vec, indexes, scalar, array)
+    return extended_solver(name, suffix, values, take, count, vec, scalar, array)
+
+
+def extended_linalg(name, suffix, values, take, count, vec, indexes, scalar, array):
+    """Replay a linear algebra layout with caller-owned buffers."""
+    n = count()
+    kl, ku = (count(), count()) if name.startswith("band_") else (0, 0)
+    if name == "lu_rcond1":
+        values["anorm"] = take()
+    key = "ab" if name.startswith("band_") else "a"
+    values.update(n=n, kl=kl, ku=ku)
+    values[key] = vec(n * (2 * kl + ku + 1) if key == "ab" else n * n)
+    values[key + "_len"] = len(values[key])
+    if "factor" in name:
+        values["pivots"] = (c.c_size_t * n)()
+    elif name != "matrix_norm1":
+        values["pivots"] = indexes(n)
+    values["pivots_len"] = n
+    if "solve" in name:
+        values["b"], values["b_len"] = vec(n), n
+    values["work"], values["work_len"] = array([0] * (2 * n)), 2 * n
+    values["out"] = scalar()
+    invoke(name, suffix, values)
+    if "factor" in name:
+        return list(values[key]) + list(values["pivots"])
+    return list(values["b"]) if "solve" in name else [values["out"].value]
+
+
+def solver_callbacks(name, suffix, values, take, count, scalar, analytic, event):
+    """Build analytic Jacobian and event callbacks for the replay."""
     if analytic:
         jp = count()
 
         def jac(t, y, jy, jt):
-            r = lambda v: scalar(v).value
+            def r(v):
+                return scalar(v).value
+
             data = (
                 [-1, 0]
                 if jp == 0
@@ -353,6 +368,10 @@ def extended_call(name: str, suffix: str, args: list[float], array: Callable) ->
             return scalar(y[0] - scalar(0.5).value).value if gp == 0 else y[1 if gp == 4 else 0]
 
         values["g"] = _native.TYPES["rm_ode_event_fn" + suffix](guard)
+
+
+def solver_times(name, suffix, values, take, count, fixed):
+    """Decode times, tolerances and direction in native order."""
     if name == "fd_jacobian":
         values["t"] = take()
     elif name == "rosenbrock23_step":
@@ -369,6 +388,10 @@ def extended_call(name: str, suffix: str, args: list[float], array: Callable) ->
             values["options"] = _native.TYPES["rm_ode_options" + suffix](*o)
         if name == "solve_event_dir":
             values["direction"] = int(take())
+
+
+def solver_buffers(name, values, count, vec, array):
+    """Allocate output and workspace storage for a decoded call."""
     n = count()
     times = count() if name == "solve_dense" else 0
     values["n"], values["y"] = n, vec(n)
@@ -396,6 +419,21 @@ def extended_call(name: str, suffix: str, args: list[float], array: Callable) ->
         values["out"], values["out_len"] = array([0] * (2 * n)), 2 * n
     else:
         values["out"] = _native.TYPES["rm_ode_event" + suffix if event else "rm_ode_stats"]()
+    return n
+
+
+def extended_solver(name, suffix, values, take, count, vec, scalar, array):
+    """Replay the callback solver layouts."""
+    analytic = name in ("rosenbrock23", "rosenbrock23_step")
+    fixed = name in ("solve_fixed", "solve_fixed_richardson")
+    event = name in ("solve_event", "solve_event_dir")
+    if name.startswith("solve"):
+        values["method"] = count()
+    p = count()
+    values["f"] = _functions.callback(problem(p, suffix), _native.TYPES["rm_ode_rhs" + suffix], [])
+    solver_callbacks(name, suffix, values, take, count, scalar, analytic, event)
+    solver_times(name, suffix, values, take, count, fixed)
+    solver_buffers(name, values, count, vec, array)
     invoke(name, suffix, values)
     if name == "fd_jacobian":
         return list(values["jy"]) + list(values["jt"])
