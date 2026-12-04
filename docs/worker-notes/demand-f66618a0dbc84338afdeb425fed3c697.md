@@ -6,3 +6,4 @@ Added failing release tests, seed metadata, pinned CI actions, runner provisioni
 Focused prerequisite/release suite passes all 63 tests; bash syntax checks pass. Started the complete offline gate.
 All 64 focused tests pass, including the actual CI workflow contract and action-pin check. Full gate has passed release validation, fixture/spec checks, Rust lint, and C/JavaScript/Python/shell lint; Rust tests are running.
 First full gate passed workspace tests but stopped after an in-place edit shifted Bash’s read offset in the running script. Diff and syntax are correct; rerunning the full gate with all source files held unchanged.
+- 2026-12-04T23:33:12Z launcher: no commit for 60 s; 241 s elapsed. Files changed so far: .github/workflows/ci.yml, .github/workflows/gate-prerequisites.mjs, .github/workflows/gate-setup.sh, .zenodo.json, docs/worker-notes/demand-f66618a0dbc84338afdeb425fed3c697.md, tools/gate.sh.
