@@ -1,5 +1,8 @@
 /* Windows host: registration and direct C results must agree with the XLL. */
 #include "xll_abi.h"
+#include <windows.h>
+#include <stdint.h>
+#include <stddef.h>
 #include "ricemath_ode.h"
 #include <stdio.h>
 #include <string.h>
@@ -35,7 +38,7 @@ typedef XLOPER12 * (WINAPI *Norm)(XLOPER12 *, XLOPER12 *, XLOPER12 *, double, do
 typedef XLOPER12 * (WINAPI *Hermite)(XLOPER12 *, double, XLOPER12 *);
 static void number(const XLOPER12 *v, double expected) { check(v != NULL && v->xltype == xltypeNum && memcmp(&v->val.num, &expected, sizeof expected) == 0); }
 static void invalid(const XLOPER12 *v) { check(v != NULL && v->xltype == xltypeErr && v->val.err == xlerrNum); }
-#define RESOLVE(type, name, symbol) type name; do { FARPROC address = GetProcAddress(dll, symbol); _Static_assert(sizeof name == sizeof address, "function pointer size"); memcpy(&name, &address, sizeof name); } while (0)
+#define RESOLVE(type, name, symbol) type name; do { FARPROC address = GetProcAddress(dll, symbol); _Static_assert(sizeof name == sizeof address, "function pointer size"); memcpy((void *)&name, (const void *)&address, sizeof name); } while (0)
 int main(int argc, char **argv) {
     if (argc < 2) return 1;
     HMODULE dll = LoadLibraryA(argv[1]); if (dll == NULL) { fprintf(stderr, "LoadLibrary failed: %lu\n", GetLastError()); return 1; }

@@ -1,4 +1,7 @@
 #include "xll_abi.h"
+#include <windows.h>
+#include <stdint.h>
+#include <stddef.h>
 #include "ricemath_ode.h"
 #include <math.h>
 #include <float.h>
@@ -103,7 +106,7 @@ static int register_udf(XLOPER12 *module, const char *fn, const char *type, cons
 __declspec(dllexport) int WINAPI xlAutoOpen(void);
 int WINAPI xlAutoOpen(void) {
     FARPROC callback = GetProcAddress(GetModuleHandleW(NULL), "MdCallBack12");
-    _Static_assert(sizeof excel == sizeof callback, "function pointer size"); memcpy(&excel, &callback, sizeof excel); if (excel == NULL) return 0;
+    _Static_assert(sizeof excel == sizeof callback, "function pointer size"); memcpy((void *)&excel, (const void *)&callback, sizeof excel); if (excel == NULL) return 0;
     XLOPER12 module = {0}; if (excel(xlGetName, &module, 0, NULL) != xlretSuccess) return 0;
     int ok = 1;
 #define UDF(name, id, shape, help) ok = register_udf(&module, "xll_" #name, TYPE_##shape, "ODE." #id, ARGS_##shape, help) && ok;
