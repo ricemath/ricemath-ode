@@ -77,8 +77,9 @@ fn via_call<T: Float>(function: u32, args: &[f64]) -> Result<Got, String> {
         Err(Fault::BadCall(why)) => Err(format!("function {function}: bad call: {why}")),
     }
 }
+type TrigTable = std::collections::BTreeMap<u64, (f64, f64)>;
 thread_local! {
-    static TRIG: std::cell::RefCell<std::collections::BTreeMap<u64,(f64,f64)>> = const { std::cell::RefCell::new(std::collections::BTreeMap::new()) };
+    static TRIG: core::cell::RefCell<TrigTable> = const { core::cell::RefCell::new(std::collections::BTreeMap::new()) };
 }
 /// Native host uses the same packed callback buffers as the WebAssembly host.
 #[rustfmt::skip]
@@ -382,11 +383,35 @@ fn extra<T: Float>(name: &str, f: &[&str]) -> Result<Vec<Line>, String> {
     let opts = |rtol,atol| vec![rtol,atol,0.0,f64::INFINITY,100_000.0];
     match name {
         "fixed_tableaus" | "fixed_richardson" => {
+            if col(f,9) == "error" {
+                let what = col(f,5);
+                let bad = ricemath_ode::Tableau::new("bad",[[0.0]],[1.0],[0.0],[0.0],0,0,false);
+                let steps = if what=="steps" {u32::MAX} else {4};
+                let mut yy=vec![T::ONE]; let mut er=vec![T::ZERO;usize::from(what!="err")];
+                let mut work=vec![T::ZERO;ricemath_ode::fixed::richardson_work_len(4,1)-usize::from(what=="work")];
+                let done = if what=="tableau" {
+                    ricemath_ode::fixed::solve_fixed_richardson(&bad,|_,y,dy|rhs(0,T::ZERO,y,dy),T::ZERO,T::ONE,steps,&mut yy,&mut er,&mut work)
+                } else {
+                    ricemath_ode::fixed::solve_fixed_richardson(&RK4,|_,y,dy|rhs(0,T::ZERO,y,dy),T::ZERO,T::ONE,steps,&mut yy,&mut er,&mut work)
+                };
+                let mut got=core(done.map(|_|Vec::new()));
+                if got.field!=what {return Err(format!("Richardson {what}: {}",got.field));}
+                got.native_only=true; return Ok(vec![(13,vec![fl(m),f64::from(steps)],got)]);
+            }
             if p == 2 { y = vec![T::from_f64(0.25).to_f64()]; }
             one::<T>(if name == "fixed_tableaus" {11} else {13}, &[vec![fl(m),fl(p),0.0,1.0,v(3),fl(y.len())],y].concat())
         }
         "event_dir" => one::<T>(10,&[vec![fl(m),fl(p),fl(p),v(6),v(7)],opts(v(8),v(9)),vec![v(3),fl(y.len())],y].concat()),
-        "rosenbrock23_fd" => one::<T>(29,&[vec![fl(p),0.0,v(3)],opts(v(4),v(5)),vec![fl(y.len())],y].concat()),
+        "rosenbrock23_fd" => {
+            let args=[vec![fl(p),0.0,v(3)],opts(v(4),v(5)),vec![fl(y.len())],y].concat();
+            let field=col(f,7);
+            if field=="InvalidInput:work" || field=="InvalidInput:pivots" {
+                let mut yy=start::<T>(p); let n=yy.len(); let mut o=Options::default();o.rtol=T::from_f64(v(4));o.atol=T::from_f64(v(5));
+                let done=ricemath_ode::rosenbrock23::rosenbrock23_fd(|t,y,dy|rhs(p,t,y,dy),T::ZERO,T::from_f64(v(3)),&mut yy,&o,&mut vec![T::ZERO;ricemath_ode::rosenbrock23::rosenbrock23_fd_work_len(n)-usize::from(field=="InvalidInput:work")],&mut vec![0;n-usize::from(field=="InvalidInput:pivots")]);
+                let mut got=core(done.map(|_|Vec::new()));got.native_only=true;return Ok(vec![(29,args,got)]);
+            }
+            one::<T>(29,&args)
+        },
         "fd_jacobian" => {
             y = list(col(f,4));
             let yy = y.iter().map(|v| T::from_f64(*v)).collect::<Vec<_>>();
@@ -432,8 +457,24 @@ fn extra<T: Float>(name: &str, f: &[&str]) -> Result<Vec<Line>, String> {
             let mut rows = Vec::new();
             for i in 0..parts.first().map_or(0,Vec::len) {
                 let get = |j:usize| parts.get(j).and_then(|p| p.get(i)).copied().unwrap_or("-");
-                if get(0) != "-" { continue; }
-                rows.extend(one::<T>(8,&[vec![fl(m),fl(p),0.0,num(get(1))],opts(num(get(2)),num(get(3))),vec![fl(y.len())],y.clone(),vec![0.0;y.len()]].concat())?);
+                let what=get(0); let mut yy=y.clone(); let mut t0=0.0;let mut t1=num(get(1));let mut o=opts(num(get(2)),num(get(3)));
+                match what {
+                    "t0"=>t0=f64::NAN,"t1"=>t1=f64::INFINITY,"empty"=>yy.clear(),
+                    "nonfinite"=>{if let Some(v)=yy.first_mut(){*v=f64::NAN;}},
+                    "rtol"=>{if let Some(v)=o.first_mut(){*v=-1.0;}},
+                    "steps"=>{if let Some(v)=o.last_mut(){*v=1.0;}},_=>{}
+                }
+                let args=[vec![fl(m),fl(p),t0,t1],o,vec![fl(yy.len())],yy,vec![0.0;y.len()]].concat();
+                if what=="integral" || what=="work" {
+                    let mut yy=start::<T>(p);let mut integral=vec![T::ZERO;if what=="integral"{0}else{yy.len()}];
+                    let mut options=Options::default();options.rtol=T::from_f64(num(get(2)));options.atol=T::from_f64(num(get(3)));
+                    let done=with_tableau!(m,|tb|ricemath_ode::dense::solve_integral(tb,|t,y,dy|rhs(p,t,y,dy),T::ZERO,T::from_f64(t1),&mut yy,&mut integral,&options,&mut vec![T::ZERO;if what=="work"{0}else{64}]));
+                    let mut got=core(done.map(|_|Vec::new()));got.native_only=true;rows.push((8,args,got));
+                } else {
+                    let mut args=args;
+                    if what=="empty" {args.pop();}
+                    rows.extend(one::<T>(8,&args)?);
+                }
             } Ok(rows)
         }
         _ => Err(format!("unknown fixture {name}")),
@@ -446,7 +487,7 @@ fn extra_file<T: Float>(text: &str, name: &str, w: &mut impl Write, seen: &mut [
     for (line, row) in text.lines().enumerate().filter(|(_,l)| !l.starts_with('#')).skip(1) {
         let fields = row.split('\t').collect::<Vec<_>>();
         for (function,args,got) in extra::<T>(name,&fields).map_err(|e| format!("{name}:{}: {e}",line+1))? {
-            if !emitted.insert((function,hex(&args))) { continue; }
+            if !got.native_only && !emitted.insert((function,hex(&args))) { continue; }
             let field = if got.field.is_empty() {"-"} else {&got.field};
             let tag = if got.native_only {"N"} else {"R"};
             let suffix = if ty == "f32" {"_f32"} else {""};
