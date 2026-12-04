@@ -336,9 +336,11 @@ static mxArray *call_error_kind_name(int argc, const mxArray *argv[]) {
             (int32_t)integer_arg(mxGetPr(argv[1])[i],
             -2147483648.0, 2147483648.0))));
     }
-    if (mxGetNumberOfElements(result) != 1) { return result; }
-    mxArray *text = mxDuplicateArray(mxGetCell(result, 0));
-    mxDestroyArray(result); return text;
+    if (mxGetNumberOfElements(result) == 1) {
+        mxArray *text = mxDuplicateArray(mxGetCell(result, 0));
+        mxDestroyArray(result); return text;
+    }
+    return result;
 }
 static mxArray *call_error_norm(int argc, const mxArray *argv[]) {
     require(argc == 7 && mxIsLogicalScalar(argv[0]));

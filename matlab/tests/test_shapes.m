@@ -60,8 +60,6 @@
 %!     single_args = args;
 %!     if ~strcmp(name, 'hermite')
 %!         single_args{cases{item, 4}} = single(single_args{cases{item, 4}});
-%!     end
-%!     if ~strcmp(name, 'hermite')
 %!         result = feval(['ricemath.ode.', name], single_args{:});
 %!         if ~isempty(cases{item, 3}), result = result.(cases{item, 3}); end
 %!         assert(isa(result, 'single'));
