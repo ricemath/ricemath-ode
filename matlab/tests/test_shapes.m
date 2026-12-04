@@ -59,14 +59,11 @@
 %!     if ~isempty(cases{item, 3}), result = result.(cases{item, 3}); end
 %!     assert(columns(result), 1);
 %!     assert(cellstr(num2hex(result)), cases{item, 5}(:));
-%!     single_args = args;
-%!     if ~strcmp(name, 'hermite')
-%!         single_args{cases{item, 4}} = single(single_args{cases{item, 4}});
-%!         result = feval(['ricemath.ode.', name], single_args{:});
-%!         if ~isempty(cases{item, 3}), result = result.(cases{item, 3}); end
-%!         assert(isa(result, 'single'));
-%!         assert(num2hex(result), num2hex(single(hex2num(char(cases{item, 5})))));
-%!     end
+%!     numeric = find(cellfun(@isnumeric, args), 1); args{numeric} = single(args{numeric});
+%!     result = feval(['ricemath.ode.', name], args{:});
+%!     if ~isempty(cases{item, 3}), result = result.(cases{item, 3}); end
+%!     assert(isa(result, 'single'));
+%!     assert(num2hex(result), num2hex(single(hex2num(char(cases{item, 5})))));
 %!     bad = args;
 %!     if strcmp(name, 'hermite'), bad{1}.y1 = []; else, bad{cases{item, 4}} = []; end
 %!     try
@@ -76,3 +73,4 @@
 %!         assert(fault.identifier, 'ricemath:ode:invalid_input');
 %!     end
 %! end
+%! assert(ricemath.ode.error_norm([], [], [], 0, 1, 0), 0);
