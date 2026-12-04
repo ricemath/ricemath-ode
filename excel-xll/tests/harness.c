@@ -13,6 +13,7 @@
 static int failures, registrations, released;
 static const char *const names[] = {"ODE.ERROR_NORM", "ODE.HERMITE", "ODE.WORK_LEN", "ODE.RICHARDSON_WORK_LEN"};
 static const char *const types[] = {"QQQQBB$", "QQBQ$", "QBB$", "QBB$"};
+static const int counts[] = {15, 13, 12, 12};
 static unsigned seen[4];
 static void check(int ok) { if (!ok) { ++failures; fprintf(stderr, "check failed at registration/call %d\n", registrations); } }
 static int equal(const XLOPER12 *v, const char *s) {
@@ -30,9 +31,9 @@ int WINAPI MdCallBack12(int fn, int n, XLOPER12 **args, XLOPER12 *out) {
     if (fn == xlFree) { ++released; return xlretSuccess; }
     if (fn == xlCoerce && n == 2 && args[0] != NULL && args[0]->xltype == xltypeMulti) { *out = *args[0]; return xlretSuccess; }
     if (fn == xlfRegister) {
-        check(n == 11); int matched = 0;
-        if (n == 11) { for (size_t i = 0; i < 4; ++i) { if (equal(args[3], names[i])) {
-            ++seen[i]; matched = 1; check(equal(args[2], types[i])); check(equal(args[6], "ricemath ode"));
+        check(n >= 12 && n <= 15); int matched = 0;
+        if (n >= 12 && n <= 15) { for (size_t i = 0; i < 4; ++i) { if (equal(args[3], names[i])) {
+            ++seen[i]; matched = 1; check(n == counts[i]); check(equal(args[2], types[i])); check(equal(args[6], "ricemath ode"));
             check(args[10]->xltype == xltypeStr && args[10]->val.str[0] > 0);
         }
 }
