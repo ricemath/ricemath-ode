@@ -2,24 +2,22 @@
 
 ## Status
 
-This private add-in supports **64-bit Excel for Windows desktop only**. It is not published. The XLL is never
-code-signed (owner decision D55); the build has no signing step, certificate requirement or certificate
-placeholder.
+This private add-in supports **64-bit Excel for Windows desktop only**. It is not published. The XLL is never code-
+signed (owner decision D55); the build has no signing step, certificate requirement or certificate placeholder.
 
 ## Which route
 
-Use the Office.js add-in in `excel/` where available for Excel on the web, Mac and Windows. Use the XLL for
-Windows desktop without a web server; its native calls are intended for faster calculation on large sheets.
-Speed has not been measured. Both routes use names of the form `ODE.<ID>`, so **load only one route** in
-Excel. The XLL currently exposes the functions below, not the full solver API of the [C library](c-api.md).
+Use the Office.js add-in in `excel/` where available for Excel on the web, Mac and Windows. Use the XLL for Windows
+desktop without a web server; its native calls are intended for faster calculation on large sheets. Speed has not been
+measured. Both routes use names of the form `ODE.<ID>`, so **load only one route** in Excel. The XLL currently exposes
+the functions below, not the full solver API of the [C library](c-api.md).
 
 ## Functions
 
-Arguments appear in registered Excel order. All computations use double precision. Ranges are read row by row
-and must contain finite numbers; text, blanks and cell errors are rejected. Counts, dimensions, stage counts,
-bandwidths and pivots are dimensionless integers from 0 through 16777216; individual functions may require
-positive dimensions. Length results count numeric elements, not bytes. Use consistent state units Y, time
-units T and matrix units A.
+Arguments appear in registered Excel order. All computations use double precision. Ranges are read row by row and must
+contain finite numbers; text, blanks and cell errors are rejected. Counts, dimensions, stage counts, bandwidths and
+pivots are dimensionless integers from 0 through 16777216; individual functions may require positive dimensions. Length
+results count numeric elements, not bytes. Use consistent state units Y, time units T and matrix units A.
 
 | Excel name | Arguments with units | C function |
 |---|---|---|
@@ -40,36 +38,34 @@ units T and matrix units A.
 | `ODE.ROSENBROCK23_WORK_LEN` | `n` (state dimension) | `rm_ode_rosenbrock23_work_len` |
 | `ODE.ROSENBROCK23_FD_WORK_LEN` | `n` (state dimension) | `rm_ode_rosenbrock23_fd_work_len` |
 
-`ERROR_NORM` returns a dimensionless RMS scaled error; `y0` and `y1` must each contain at least as many values
-as `err`. `HERMITE` requires six rows and at least one column. Only the first cell of each time row is used.
-It returns a horizontal array with `min(columns in step, cells in out)` components; outside the step, `t`
-extrapolates. All cells in `out` must be numeric even though their values are replaced in the returned array.
+`ERROR_NORM` returns a dimensionless RMS scaled error; `y0` and `y1` must each contain at least as many values as `err`.
+`HERMITE` requires six rows and at least one column. Only the first cell of each time row is used. It returns a
+horizontal array with `min(columns in step, cells in out)` components; outside the step, `t` extrapolates. All cells in
+`out` must be numeric even though their values are replaced in the returned array.
 
-Matrix inputs are copied; worksheet arguments are not overwritten. Factorization returns a horizontal array
-containing the entire factor storage followed by `n` zero-based pivots. Supply at least `n` numeric cells in
-the `pivots` argument to select storage. Split the returned factors and pivots into separate ranges before
-calling a solve or determinant. Packed factors contain upper entries in A and dimensionless lower multipliers.
-Solves return `n` horizontal values in Y/A; determinants have units A raised to `n`. The 1-norm has units A;
-reciprocal condition estimates are dimensionless. `anorm` is the original matrix's 1-norm, computed before
-factorization.
+Matrix inputs are copied; worksheet arguments are not overwritten. Factorization returns a horizontal array containing
+the entire factor storage followed by `n` zero-based pivots. Supply at least `n` numeric cells in the `pivots` argument
+to select storage. Split the returned factors and pivots into separate ranges before calling a solve or determinant.
+Packed factors contain upper entries in A and dimensionless lower multipliers. Solves return `n` horizontal values in
+Y/A; determinants have units A raised to `n`. The 1-norm has units A; reciprocal condition estimates are dimensionless.
+`anorm` is the original matrix's 1-norm, computed before factorization.
 
-Band storage has `(2*kl + ku + 1)*n` entries. With `w = 2*kl + ku + 1`, store `A[i][j]` at zero-based offset
-`kl + ku + i - j + j*w`; the first `kl` slots of each column reserve fill space. This differs from a full row-
-major matrix. Length functions saturate on integer overflow. Rosenbrock workspace lengths are `n*n + 9*n` and,
-for finite differences, `n*n + 12*n`; these helpers do not run a solver in Excel.
+Band storage has `(2*kl + ku + 1)*n` entries. With `w = 2*kl + ku + 1`, store `A[i][j]` at zero-based offset `kl + ku +
+i - j + j*w`; the first `kl` slots of each column reserve fill space. This differs from a full row- major matrix. Length
+functions saturate on integer overflow. Rosenbrock workspace lengths are `n*n + 9*n` and, for finite differences, `n*n +
+12*n`; these helpers do not run a solver in Excel.
 
-No worksheet function takes a method enum. For correspondence with the C API, method numbers are BS23 = 0,
-DOPRI5 = 1, RKF45 = 2, CASH_KARP = 3, RK4 = 4. C error kinds are ok = 0, invalid_input = 1,
-step_size_too_small = 2, too_many_steps = 3, non_finite_value = 4, singular_matrix = 5, null_pointer = 6,
-panic = 7, unknown_error = 8. These numbers are converted to Excel errors below; they are not worksheet
-results.
+No worksheet function takes a method enum. For correspondence with the C API, method numbers are BS23 = 0, DOPRI5 = 1,
+RKF45 = 2, CASH_KARP = 3, RK4 = 4. C error kinds are ok = 0, invalid_input = 1, step_size_too_small = 2, too_many_steps
+= 3, non_finite_value = 4, singular_matrix = 5, null_pointer = 6, panic = 7, unknown_error = 8. These numbers are
+converted to Excel errors below; they are not worksheet results.
 
 ## Errors
 
-`#NUM!` represents invalid input or a nonfinite input/result: for example a negative count, fractional pivot,
-short range, text cell or invalid tolerance. `#VALUE!` represents other C errors, including a singular matrix,
-or a failure to allocate result storage. Excel can also reject an argument before calling the XLL. The
-worksheet interface does not expose the C error-detail struct.
+`#NUM!` represents invalid input or a nonfinite input/result: for example a negative count, fractional pivot, short
+range, text cell or invalid tolerance. `#VALUE!` represents other C errors, including a singular matrix, or a failure to
+allocate result storage. Excel can also reject an argument before calling the XLL. The worksheet interface does not
+expose the C error-detail struct.
 
 ## Build
 
@@ -79,20 +75,18 @@ Run from the repository root:
 nice -n 10 bash tools/gate.sh
 ```
 
-The gate limits Cargo builds to two jobs, offline with the lockfile. Its XLL steps require
-`x86_64-w64-mingw32-gcc`, the installed Rust target `x86_64-pc-windows-gnu`, and Wine for execution. The
-static-library step runs:
+The gate limits Cargo builds to two jobs, offline with the lockfile. Its XLL steps require `x86_64-w64-mingw32-gcc`, the
+installed Rust target `x86_64-pc-windows-gnu`, and Wine for execution. The static-library step runs:
 
 ```sh
 nice -n 10 cargo build --offline --locked -j 2 --release \
   --target x86_64-pc-windows-gnu -p ricemath-ode-capi
 ```
 
-The gate obtains native link libraries with `cargo rustc --print native-static-libs`, then cross-compiles
-`excel-xll/src/xll.c` as a shared library linked to the C static library. Output is
-**`target/xll/ricemath_ode.xll`**; the test executable is `target/xll/harness.exe`. Missing cross-build
-prerequisites skip the XLL steps; a complete Windows validation requires all prerequisites. A successful gate
-ends with `GATE GREEN`.
+The gate obtains native link libraries with `cargo rustc --print native-static-libs`, then cross-compiles `excel-
+xll/src/xll.c` as a shared library linked to the C static library. Output is **`target/xll/ricemath_ode.xll`**; the test
+executable is `target/xll/harness.exe`. Missing cross-build prerequisites skip the XLL steps; a complete Windows
+validation requires all prerequisites. A successful gate ends with `GATE GREEN`.
 
 ## Install and unblock (owner steps)
 
@@ -104,17 +98,16 @@ ends with `GATE GREEN`.
    in Manage, select **Go**, then **Browse** to the XLL. Enable its checkbox.
 4. Load only one of the XLL and Office.js routes, then enter an `ODE.` formula.
 
-The add-in is never signed (D55). Windows SmartScreen or Excel may warn about an unsigned add-in. The owner
-must decide whether to trust this local build and follow the organization's Excel policy; unblocking does not
-provide a signature.
+The add-in is never signed (D55). Windows SmartScreen or Excel may warn about an unsigned add-in. The owner must decide
+whether to trust this local build and follow the organization's Excel policy; unblocking does not provide a signature.
 
 ## The declarations
 
-`excel-xll/src/xll_abi.h` contains this project's own declarations for the public Excel C interface, in its
-own text from the public reference. No Microsoft SDK file is in the tree or fetched by the build. These
-declarations use the project's `MIT OR Apache-2.0` licence, not an imported SDK licence. No SDK implementation
-is included. Compile-time size checks pin Win64 `XLOPER12` to 32 bytes with its type tag at byte offset 24;
-the harness checks registration and callback use.
+`excel-xll/src/xll_abi.h` contains this project's own declarations for the public Excel C interface, in its own text
+from the public reference. No Microsoft SDK file is in the tree or fetched by the build. These declarations use the
+project's `MIT OR Apache-2.0` licence, not an imported SDK licence. No SDK implementation is included. Compile-time size
+checks pin Win64 `XLOPER12` to 32 bytes with its type tag at byte offset 24; the harness checks registration and
+callback use.
 
 ## Lint and tests
 
@@ -127,14 +120,14 @@ The gate compiles the XLL and harness with GCC's static analyzer and these flags
 -Icapi/include -Iexcel-xll/src
 ```
 
-It runs `clang-tidy` with `excel-xll/.clang-tidy` for the Win64 target and `cppcheck --platform=win64` with
-warning, style, performance and portability checks. Optional lint tools are used when installed. Exceptions
-use only `// NOLINT(<check>): <reason>` or `// cppcheck-suppress <id> ; <reason>`; the repository lint
-baseline must remain consistent.
+It runs `clang-tidy` with `excel-xll/.clang-tidy` for the Win64 target and `cppcheck --platform=win64` with warning,
+style, performance and portability checks. Optional lint tools are used when installed. Exceptions use only `//
+NOLINT(<check>): <reason>` or `// cppcheck-suppress <id> ; <reason>`; the repository lint baseline must remain
+consistent.
 
-The Wine harness checks all 16 registrations, argument signatures, range handling, errors and numerical
-results against direct C calls. It replays applicable f64 fixture results with identical bits; unregistered
-functions and f32 rows are counted separately. The gate creates native fixture results and runs:
+The Wine harness checks all 16 registrations, argument signatures, range handling, errors and numerical results against
+direct C calls. It replays applicable f64 fixture results with identical bits; unregistered functions and f32 rows are
+counted separately. The gate creates native fixture results and runs:
 
 ```sh
 cargo run --offline --locked -j 2 --quiet -p ricemath-ode-wasm \
@@ -145,20 +138,20 @@ WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all \
   target/xll/fixture_results.tsv tests/fixtures
 ```
 
-The Wine prefix is isolated in `target/xll/wine`; the DLL overrides disable `mscoree` and `mshtml`. Run from
-the repository root so documentation and fixture paths resolve. `excel-xll/tests/docs.c` checks that every
-registered Excel id has one function-table row and compares the example below with exported UDF results. It
-reports the first differing line and exits unsuccessfully through the harness. For a focused check without
-fixture replay, replace the results-file argument with `--docs-only`; an optional following path selects a
-copy of this guide for negative tests, such as a changed example line or missing function row.
+The Wine prefix is isolated in `target/xll/wine`; the DLL overrides disable `mscoree` and `mshtml`. Run from the
+repository root so documentation and fixture paths resolve. `excel-xll/tests/docs.c` checks that every registered Excel
+id has one function-table row and compares the example below with exported UDF results. It reports the first differing
+line and exits unsuccessfully through the harness. For a focused check without fixture replay, replace the results-file
+argument with `--docs-only`; an optional following path selects a copy of this guide for negative tests, such as a
+changed example line or missing function row.
 
 ## Example
 
-The harness uses error estimate 0.2, both states 2, `atol=0.1`, `rtol=0.01`; the row-major matrix `[1,2;3,4]`;
-and state dimension 2. Equivalent worksheet calls are `ODE.ERROR_NORM(E1,F1,F1,0.1,0.01)` with E1 = 0.2 and F1
-= 2, `ODE.MATRIX_NORM1(A1:B2,2)` with that matrix in A1:B2, `ODE.ROSENBROCK23_WORK_LEN(2)`, and
-`ODE.WORK_LEN(-1,2)`. The harness prints three modules' scalar results using 12 significant digits (`%.12g`,
-so trailing zeroes are omitted), then the invalid-count error:
+The harness uses error estimate 0.2, both states 2, `atol=0.1`, `rtol=0.01`; the row-major matrix `[1,2;3,4]`; and state
+dimension 2. Equivalent worksheet calls are `ODE.ERROR_NORM(E1,F1,F1,0.1,0.01)` with E1 = 0.2 and F1 = 2,
+`ODE.MATRIX_NORM1(A1:B2,2)` with that matrix in A1:B2, `ODE.ROSENBROCK23_WORK_LEN(2)`, and `ODE.WORK_LEN(-1,2)`. The
+harness prints three modules' scalar results using 12 significant digits (`%.12g`, so trailing zeroes are omitted), then
+the invalid-count error:
 
 <!-- expected output of the XLL harness example -->
 ```text
