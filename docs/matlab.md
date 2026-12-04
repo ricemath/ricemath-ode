@@ -2,14 +2,13 @@
 
 ## Status
 
-The `ricemath.ode` functions are not published. They use one MEX gateway over the [C library](c-api.md). The
-Octave package is a local binary archive; rebuild it for the target platform and Octave ABI. No File Exchange
-upload has been made.
+The `ricemath.ode` functions are not published. They use one MEX gateway over the [C library](c-api.md). The Octave package is a
+local binary archive; rebuild it for the target platform and Octave ABI. No File Exchange upload has been made.
 
 ## Build with Octave
 
-From the repository root, with Rust, Python 3, Octave >= 8.0.0 and `mkoctfile` installed, run the same static
-library and gateway commands as the gate:
+From the repository root, with Rust, Python 3, Octave >= 8.0.0 and `mkoctfile` installed, run the same static library and
+gateway commands as the gate:
 
 ```sh
 nice -n 10 cargo build --offline --locked -j 2 --release -p ricemath-ode-capi
@@ -33,17 +32,16 @@ pkg('install', '-local', archive);
 pkg('load', 'ricemath-ode');
 ```
 
-For package use in a fresh session, `pkg load ricemath-ode` supplies the paths. `build_pkg` reads the version
-from DESCRIPTION and checks it against Cargo.toml. It stages the `.m` helpers from `matlab/src`, generated
-`+ricemath` namespace and MEX binary under the output directory, writes INDEX from the generator's `--list`, and
-includes LICENSE-MIT and LICENSE-APACHE (plus Octave's required COPYING). The staging folder is removed on
-return. The archive remains at `<out_dir>/ricemath-ode-0.1.0.tar.gz`. The builder requires Python 3 for
-`--list`; installation of the resulting binary archive needs neither Rust nor Python.
+For package use in a fresh session, `pkg load ricemath-ode` supplies the paths. `build_pkg` reads the version from DESCRIPTION
+and checks it against Cargo.toml. It stages the `.m` helpers from `matlab/src`, generated `+ricemath` namespace and MEX binary
+under the output directory, writes INDEX from the generator's `--list`, and includes LICENSE-MIT and LICENSE-APACHE (plus
+Octave's required COPYING). The staging folder is removed on return. The archive remains at
+`<out_dir>/ricemath-ode-0.1.0.tar.gz`. The builder requires Python 3 for `--list`; installation of the resulting binary archive
+needs neither Rust nor Python.
 
 ## Build with MATLAB
 
-Build the same Rust static library first. With a configured MATLAB C compiler, the Linux command from the
-repository root is:
+Build the same Rust static library first. With a configured MATLAB C compiler, the Linux command from the repository root is:
 
 ```matlab
 mex('-R2018a', '-Icapi/include', '-Imatlab/src', '-Imatlab/generated', ...
@@ -52,34 +50,29 @@ mex('-R2018a', '-Icapi/include', '-Imatlab/src', '-Imatlab/generated', ...
 addpath('matlab/src', 'matlab/generated', 'target/matlab');
 ```
 
-Adjust platform libraries for other systems. MATLAB compilation and `checkcode` are owner steps (D54): the gate
-has no MATLAB licence and does not run them. The Octave package builder is for Octave; MATLAB uses the checkout
-paths above.
+Adjust platform libraries for other systems. MATLAB compilation and `checkcode` are owner steps (D54): the gate has no MATLAB
+licence and does not run them. The Octave package builder is for Octave; MATLAB uses the checkout paths above.
 
 ## API
 
-Calls use the `ricemath.ode` namespace. In the table, the C export column gives the double export; numeric
-exports also have `_f32` counterparts except the shared count helpers (`work_len`, `richardson_work_len`,
-`rosenbrock23_work_len`, `rosenbrock23_fd_work_len`, `band_len`, `method_stages`). `error_kind`,
-`error_kind_name` and `version` are also shared.
+Calls use the `ricemath.ode` namespace. In the table, the C export column gives the double export; numeric exports also have
+`_f32` counterparts except the shared count helpers (`work_len`, `richardson_work_len`, `rosenbrock23_work_len`,
+`rosenbrock23_fd_work_len`, `band_len`, `method_stages`). `error_kind`, `error_kind_name` and `version` are also shared.
 
-Full real numeric inputs are required. Any `single` input, including a field in options, selects f32; otherwise
-the gateway uses f64. Numeric buffers are returned as columns in the selected precision; inputs are copied, not
-overwritten. Supply row-major flattened matrices, for example `reshape(A.', [], 1)`. Pivot indices are
-zero-based. Scalar helpers broadcast compatible array shapes; slice calls operate on one vector system. Counts
-and method codes are dimensionless, times use the caller's time unit, states use state units, and derivatives
-use state/time.
+Full real numeric inputs are required. Any `single` input, including a field in options, selects f32; otherwise the gateway uses
+f64. Numeric buffers are returned as columns in the selected precision; inputs are copied, not overwritten. Supply row-major
+flattened matrices, for example `reshape(A.', [], 1)`. Pivot indices are zero-based. Scalar helpers broadcast compatible array
+shapes; slice calls operate on one vector system. Counts and method codes are dimensionless, times use the caller's time unit,
+states use state units, and derivatives use state/time.
 
-`f(t,y)` returns an n-vector. `jac(t,y)` returns `[J(: in row-major order); dfdt]`, with n*n+n elements.
-`g(t,y)` and `observe(t,y)` return real scalars; a nonzero observer result stops integration. Callback
-exceptions are rethrown after C returns. `step` below is an accepted-step struct with `t0,t1,y0,y1,f0,f1`
-fields.
+`f(t,y)` returns an n-vector. `jac(t,y)` returns `[J(: in row-major order); dfdt]`, with n*n+n elements. `g(t,y)` and
+`observe(t,y)` return real scalars; a nonzero observer result stops integration. Callback exceptions are rethrown after C
+returns. `step` below is an accepted-step struct with `t0,t1,y0,y1,f0,f1` fields.
 
-All options have `rtol`, `atol`, `first_step`, `max_step`, `max_steps`. Defaults are 1e-3, 1e-6, 0 (automatic),
-Inf and 100000. Relative tolerance is dimensionless; absolute tolerance uses state units. Statistics contain
-`steps`, `accepted`, `rejected`, `evaluations`, `jacobians`, with `steps = accepted + rejected`. In the table,
-`out` in solver results means these statistics, except for event results where `out` has `t`, `found`, `stats`.
-Work buffers are allocated by the gateway.
+All options have `rtol`, `atol`, `first_step`, `max_step`, `max_steps`. Defaults are 1e-3, 1e-6, 0 (automatic), Inf and 100000.
+Relative tolerance is dimensionless; absolute tolerance uses state units. Statistics contain `steps`, `accepted`, `rejected`,
+`evaluations`, `jacobians`, with `steps = accepted + rejected`. In the table, `out` in solver results means these statistics,
+except for event results where `out` has `t`, `found`, `stats`. Work buffers are allocated by the gateway.
 
 | C export | MATLAB call (arguments) | Result fields or value |
 |---|---|---|
@@ -120,49 +113,46 @@ Work buffers are allocated by the gateway.
 | `rm_ode_version` | `ricemath.ode.version()` | Version character string |
 | `rm_ode_work_len` | `ricemath.ode.work_len(stages, n)` | Numeric scalar (broadcast array for scalar helpers) |
 
-Method codes are 0 BS23, 1 DOPRI5, 2 RKF45, 3 CASH_KARP, 4 RK4, 5 Euler, 6 midpoint, 7 Heun, 8 Ralston, 9
-SSPRK3, 10 RK38. Adaptive solves need an embedded error estimate. Dense output and events use cubic Hermite
-interpolation; an initial event zero does not count. Event direction is -1 falling, 0 either, +1 rising in
-integration order.
+Method codes are 0 BS23, 1 DOPRI5, 2 RKF45, 3 CASH_KARP, 4 RK4, 5 Euler, 6 midpoint, 7 Heun, 8 Ralston, 9 SSPRK3, 10 RK38.
+Adaptive solves need an embedded error estimate. Dense output and events use cubic Hermite interpolation; an initial event zero
+does not count. Event direction is -1 falling, 0 either, +1 rising in integration order.
 
 One output, `result = ricemath.ode.solve(...)`, raises on a core failure. Two outputs, `[result, err] =
-ricemath.ode.solve(...)`, return `err = []` on success; on a core failure `result = []` and `err` contains
-`status`, `kind_name`, `field`, `reason`, `message`, and `position` when the C status encodes an argument.
-Positions are zero-based C argument positions. Optional detail fields are `expected`, `found`, `index` (uint64),
-`expected_value`, `found_value` (double), present only when set by C. Singular matrices set `index`; solver
-failures set `found_value` to the time. No h value is supplied.
+ricemath.ode.solve(...)`, return `err = []` on success; on a core failure `result = []` and `err` contains `status`,
+`kind_name`, `field`, `reason`, `message`, and `position` when the C status encodes an argument. Positions are zero-based C
+argument positions. Optional detail fields are `expected`, `found`, `index` (uint64), `expected_value`, `found_value` (double),
+present only when set by C. Singular matrices set `index`; solver failures set `found_value` to the time. No h value is
+supplied.
 
 Exception identifiers are `ricemath:ode:<kind_name>`: `invalid_input`, `step_size_too_small`, `too_many_steps`,
-`non_finite_value`, `singular_matrix`, `null_pointer`, `panic`, `unknown_error`. Wrapper shape/type errors still
-throw `ricemath:ode:invalid_input` in either output form. Callback validation throws `ricemath:ode:callback`;
-user callback exceptions retain their original identifier.
+`non_finite_value`, `singular_matrix`, `null_pointer`, `panic`, `unknown_error`. Wrapper shape/type errors still throw
+`ricemath:ode:invalid_input` in either output form. Callback validation throws `ricemath:ode:callback`; user callback exceptions
+retain their original identifier.
 
 ## Bits
 
-For the same representable inputs and callback values, the MEX gateway preserves Rust core IEEE bits in double
-and single. The wrapper converts callback values to the selected precision at the C boundary. Host
-transcendental callback functions can differ from Rust/libm callbacks; use the fixture callbacks for bit
-comparisons. `matlab/tests/test_replay.m` replays every fixture row against native Rust results, including equal
-result bits, error codes and detail fields.
+For the same representable inputs and callback values, the MEX gateway preserves Rust core IEEE bits in double and single. The
+wrapper converts callback values to the selected precision at the C boundary. Host transcendental callback functions can differ
+from Rust/libm callbacks; use the fixture callbacks for bit comparisons. `matlab/tests/test_replay.m` replays every fixture row
+against native Rust results, including equal result bits, error codes and detail fields.
 
 ## Lint and tests
 
-Run `tools/gate.sh` from the root. It checks generated files with `python3 -I tools/matlab/gen_mex.py --check`,
-runs miss_hit `mh_style`, `mh_lint` and `mh_metric --ci` (or `--brief` where supported), and lints the gateway C
-with gcc, clang-tidy and cppcheck when installed. MATLAB lint exceptions must use `%| pragma Justify(mh_metric,
-"<metric>", "<reason>");` or `% mh:ignore_style -- <reason>`.
+Run `tools/gate.sh` from the root. It checks generated files with `python3 -I tools/matlab/gen_mex.py --check`, runs miss_hit
+`mh_style`, `mh_lint` and `mh_metric --ci` (or `--brief` where supported), and lints the gateway C with gcc, clang-tidy and
+cppcheck when installed. MATLAB lint exceptions must use `%| pragma Justify(mh_metric, "<metric>", "<reason>");` or `%
+mh:ignore_style -- <reason>`.
 
 The gate builds the MEX binary, generates native fixture results and runs every `matlab/tests/test_*.m` through
-`matlab/tests/run_tests.m`. The new tests each run under one minute: `test_docs.m` compares the script and
-output with this page, checks the catalog, and verifies that a changed output line is identified; `test_pkg.m`
-builds and installs the archive with a temporary prefix and registry, loads it in an isolated Octave process,
-calls a helper and a single-precision solver, uninstalls it and removes temporary folders with `onCleanup`. It
-checks that build/install leaves the checkout unchanged.
+`matlab/tests/run_tests.m`. The new tests each run under one minute: `test_docs.m` compares the script and output with this
+page, checks the catalog, and verifies that a changed output line is identified; `test_pkg.m` builds and installs the archive
+with a temporary prefix and registry, loads it in an isolated Octave process, calls a helper and a single-precision solver,
+uninstalls it and removes temporary folders with `onCleanup`. It checks that build/install leaves the checkout unchanged.
 
 ## Example
 
-The checked script is [matlab/examples/example.m](../matlab/examples/example.m). After setting the checkout
-paths, run it to integrate decay, locate an event, solve a linear system and inspect a two-output error:
+The checked script is [matlab/examples/example.m](../matlab/examples/example.m). After setting the checkout paths, run it to
+integrate decay, locate an event, solve a linear system and inspect a two-output error:
 
 ```matlab
 % Example calls through the MATLAB/Octave C gateway.
