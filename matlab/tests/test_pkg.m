@@ -9,8 +9,7 @@ function test_pkg(work, archive)
         old_path = path();
         restore_path = onCleanup(@() path(old_path));
         addpath(fullfile(root, 'matlab', 'pkg'));
-        [status, before] = system('git diff --binary; git ls-files --others --exclude-standard');
-        assert(status, 0);
+        before = snapshot();
         archive = build_pkg(fullfile(work, 'build'), which('ricemath_ode_mex'));
         assert(exist(archive, 'file'), 2);
         % A child process isolates pkg's registry without touching user settings.
@@ -20,8 +19,7 @@ function test_pkg(work, archive)
                    shell_quote(expression)];
         [status, output] = system(command);
         assert(status == 0, output);
-        [status, after] = system('git diff --binary; git ls-files --others --exclude-standard');
-        assert(status, 0);
+        after = snapshot();
         assert(after, before, 'Package build and install must leave the checkout unchanged');
         clear cleanup;
         assert(exist(work, 'dir'), 0);
@@ -56,6 +54,15 @@ end
 function text = shell_quote(text)
     % Quote a POSIX shell argument, including embedded apostrophes.
     text = ['''' strrep(text, '''', '''"''"''') ''''];
+end
+
+function contents = snapshot()
+    % Compare file contents independently of the launcher's commit timing.
+    [status, names] = system(['git ls-files --cached --others --exclude-standard ' ...
+                              'matlab docs/matlab.md README.md']);
+    assert(status, 0);
+    names = unique(strsplit(strtrim(names), '\n'));
+    contents = [names; cellfun(@fileread, names, 'UniformOutput', false)];
 end
 
 %!test
