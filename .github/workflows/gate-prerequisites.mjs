@@ -208,3 +208,20 @@ test("only repository-file guards can skip checks", () => {
     /(?:^|\n)\s*(?:if|elif)\s+[^\n]*\b(?:have|have_go)\b|(?:^|\n)(?:have|have_go)\(\)|xll_ready|rustc --print sysroot/,
   );
 });
+
+test("XLL loader receives a Windows path to the built library", () => {
+  const source = readFileSync(gate, "utf8");
+  const invocation = source.split("\n").find((line) => line.includes("wine target/xll/harness.exe"));
+  assert.ok(invocation);
+  const result = spawnSync("/bin/bash", ["-euo", "pipefail", "-c", `
+    wine() {
+      [ "$1" = target/xll/harness.exe ]
+      [ "$2" = 'target\\xll\\ricemath_ode.xll' ]
+      [ "$3" = target/xll/fixture_results.tsv ]
+      [ "$4" = tests/fixtures ]
+    }
+    ${invocation}
+  `], { encoding: "utf8" });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
