@@ -50,7 +50,7 @@ function [result, err] = slice_call(name, args)
     for item = 1:numel(args)
         if isa(args{item}, 'function_handle')
             [args{item}, failures{end + 1}] = ...
-                ricemath_ode_guard(args{item}, kinds{numel(failures) + 1});
+                callback_guard(args{item}, kinds{numel(failures) + 1});
         else
             [args{item}, single_item] = normalize(args{item});
             use_single = use_single || single_item;
@@ -111,5 +111,40 @@ function err = finish_error(err, outputs)
     err.message = message;
     if outputs < 2
         error(['ricemath:ode:' err.kind_name], '%s', message);
+    end
+end
+
+function [guarded, failure] = callback_guard(callback, kind)
+    % Keep callback failures in this invocation's closure, including nested calls.
+    saved = [];
+    guarded = @invoke;
+    failure = @read_failure;
+
+    function fault = read_failure()
+        % Return the original exception after C has returned.
+        fault = saved;
+    end
+
+    function result = invoke(time, state)
+        % Validate callback output before the native gateway copies it.
+        count = numel(state);
+        if strcmp(kind, 'jac')
+            count = count * count + count;
+        elseif any(strcmp(kind, {'g', 'observe'}))
+            count = 1;
+        end
+        result = NaN(count, 1);
+        if ~isempty(saved)
+            return
+        end
+        try
+            value = callback(time, state);
+            assert(isnumeric(value) && isreal(value) && ~issparse(value) && ...
+                   isvector(value) && numel(value) == count, ...
+                   'ricemath:ode:callback', 'Invalid callback result shape or type');
+            result = double(value(:));
+        catch fault
+            saved = fault;
+        end
     end
 end
