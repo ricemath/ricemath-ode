@@ -9,7 +9,7 @@ function test_pkg()
     local_list = pkg('local_list');
     global_list = pkg('global_list');
     cleanup = onCleanup(@() restore(work, old_path, prefix, archprefix, ...
-                                   local_list, global_list));
+                                    local_list, global_list));
     addpath(fullfile(root, 'matlab', 'pkg'));
     [status, before] = system('git status --short --untracked-files=all');
     assert(status, 0);
