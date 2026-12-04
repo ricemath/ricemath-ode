@@ -17,3 +17,4 @@ Python: 89 tests passed. Perl: 384 tests passed. MATLAB generation, style, lint,
 MEX C lint/build passed; Octave tests remain in progress after a documentation-cache warning. Waiting for the gate exit status.
 MATLAB replay passed 2493 rows with zero differences; all 20 Excel tests passed. Gate is checking the Windows XLL build and lint.
 Gate passed through XLL build/lint, then Wine could not create its server in the inherited read-only runtime directory. Rerun with both cache and runtime directories under /tmp; source stays unchanged.
+Gate with writable cache/runtime passed Rust, C, Go, and WebAssembly again; Python tests are running. Source is unchanged.
