@@ -32,12 +32,16 @@ await test("four functions equal f64 wrapper results, including ranges and endpo
     ode.f64.errorNorm(1e-6, 1e-3, 4, err.flat(), y0.flat(), y1.flat()),
   );
   assert.equal(error_norm([], [], [], 1, 0), ode.f64.errorNorm(1, 0, 0, [], [], []));
-  for (const stages of [0, 1, 4, 7]) {
+  for (const stages of [0, 1, 4, 7, 16777216]) {
     for (const n of [0, 1, 5]) {
       assert.equal(work_len(stages, n), ode.f64.workLen(stages, n));
       assert.equal(richardson_work_len(stages, n), ode.f64.richardsonWorkLen(stages, n));
     }
   }
+  assert.equal(
+    error_norm([[1]], [[2, 99]], [[3, 99]], 1, 0),
+    ode.f64.errorNorm(1, 0, 1, [1], [2], [3]),
+  );
   const step = [[0], [1], [0, 2], [1, 3], [0, 1], [3, -1]];
   for (const t of [0, 0.25, 1, 2]) {
     assert.deepEqual(
@@ -50,7 +54,7 @@ await test("four functions equal f64 wrapper results, including ranges and endpo
 });
 
 await test("invalid inputs name the input and map to NUM", (): void => {
-  for (const value of [-1, 0.5, NaN, Infinity, 2 ** 32]) {
+  for (const value of [-1, 0.5, NaN, Infinity, 16777217, 2 ** 32]) {
     assert.throws((): unknown => work_len(value, 1), /#NUM!.*stages/);
     assert.throws((): unknown => richardson_work_len(4, value), /#NUM!.*n/);
   }
@@ -71,7 +75,7 @@ await test("error factory maps OdeError and preserves other exceptions", (): voi
   assert.throws(
     (): unknown =>
       call((): never => {
-        throw new OdeError(STATUS.NON_FINITE_VALUE, "no_value", "t", "nonfinite");
+        throw new OdeError(STATUS.NON_FINITE_VALUE, "non_finite_value", "t", "nonfinite");
       }),
     /#NUM!.*t/,
   );
