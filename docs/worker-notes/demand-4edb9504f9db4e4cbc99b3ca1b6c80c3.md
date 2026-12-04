@@ -7,3 +7,4 @@ Confirmed all sixteen non-callback named wrapper members are bound. Working thro
 Added newer f64 band/LU fixture comparisons and edge tests for length functions, integer validation, pivots and scratch ranges. Checking typed lint now; next full gate.
 Newer fixtures contain singular and explicit input-error rows; extended comparisons to check mapped errors and scratch/pivot failures rather than treating all rows as successes. Reduced dispatch complexity for lint compliance.
 Focused replay now passes 84 native f64 R lines and 532 newer f64 linalg fixture rows, including mapped error cases. Full gate started with existing local JavaScript tooling; checking final scope and line budget.
+Strict ESLint and focused Node suite pass; unset-results regression fails explicitly as required. Full gate remains in progress; final source compaction preserves coverage and avoids lint exceptions.
