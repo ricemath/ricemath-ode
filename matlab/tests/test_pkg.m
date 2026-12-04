@@ -14,11 +14,11 @@ function test_pkg()
     [status, before] = system('git status --short --untracked-files=all');
     assert(status, 0);
     mex_file = which('ricemath_ode_mex');
-    archive = build_pkg(fullfile(work, 'build'), mex_file);
-    assert(exist(archive, 'file'), 2);
     pkg('prefix', fullfile(work, 'prefix'), fullfile(work, 'arch'));
     pkg('local_list', fullfile(work, 'local_packages'));
     pkg('global_list', fullfile(work, 'global_packages'));
+    archive = build_pkg(fullfile(work, 'build'), mex_file);
+    assert(exist(archive, 'file'), 2);
     pkg('install', '-local', archive);
     rmpath(fullfile(root, 'matlab', 'src'), fullfile(root, 'matlab', 'generated'), ...
            fileparts(mex_file));
