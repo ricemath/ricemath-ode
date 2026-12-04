@@ -94,7 +94,7 @@ def binding(name: str, args: str) -> str:
 def typed_helpers() -> str:
     """Emit both callback ABIs; only guarded handles cross the C call."""
     code = []
-    for suffix, ty in [("", "double"), ("_f32", "float")]:
+    for suffix, ty in (("", "double"), ("_f32", "float")):
         single = str(bool(suffix)).lower()
         code += [ f"static rm_ode_options{suffix} read_options{suffix}(const mxArray *value) {{",
             f"    rm_ode_options{suffix} result = {{0}};" ]
@@ -107,7 +107,7 @@ def typed_helpers() -> str:
             f'    result.t0 = ({ty})scalar(field(value, "t0"));',
             f'    result.t1 = ({ty})scalar(field(value, "t1"));',
             '    result.n = vector_length(field(value, "y0"));' ]
-        for key in ["y0", "y1", "f0", "f1"]:
+        for key in ("y0", "y1", "f0", "f1"):
             code += [ f'    require_length(vector_length(field(value, "{key}")), result.n);',
                 f"    {ty} *{key} = mxCalloc(result.n == 0 ? 1 : result.n, sizeof({ty}));",
                 f'    copy_in(field(value, "{key}"), {key}, result.n, false, {single});',
@@ -120,7 +120,7 @@ def typed_helpers() -> str:
             '    mxSetField(result, 0, "found", mxCreateLogicalScalar(event->found != 0));',
             '    mxSetField(result, 0, "stats", pack_stats(&event->stats));', "    return result;",
             "}" ]
-        for key, slot in [("f", 0), ("jac", 1), ("g", 2)]:
+        for key, slot in (("f", 0), ("jac", 1), ("g", 2)):
             result_type = ty if key == "g" else "void"
             extra = f", {ty} *dy" if key == "f" else f", {ty} *jy, {ty} *jt" if key == "jac" else ""
             code += [ (f"static {result_type} callback_{key}{suffix}({ty} t, "
@@ -154,7 +154,7 @@ def typed_helpers() -> str:
 def parameters(args: str) -> list[tuple[str, str]]:
     """Split declarations without changing their ABI order."""
     return [ (part[: match.start()].strip(), match.group()) for part in args.split(",")
-        if (match := re.search(r"\w+$", part.strip())) for part in [part.strip()] ]
+        if (match := re.search(r"\w+$", part.strip())) for part in (part.strip(),) ]
 
 
 def slice_inputs(name: str, args: str) -> list[str]:
@@ -277,7 +277,7 @@ def slice_binding(name: str, args: str) -> str:
     code = [ f"static mxArray *call_{name}(int argc, const mxArray *argv[]) {{",
         f"    require(argc == {len(slice_inputs(name, args)) + 1} && mxIsLogicalScalar(argv[0]));",
         "    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);" ]
-    for suffix in ["", "_f32"]:
+    for suffix in ("", "_f32"):
         code += [ ("    else {" if suffix else "    if (!single_precision) {"),
             *SliceBinding(name, args, suffix).render(), "    }" ]
     return "\n".join([*code, "}"])
