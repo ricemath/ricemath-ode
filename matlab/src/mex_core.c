@@ -79,12 +79,13 @@ static mxArray *pack_vector(const void *source, size_t length, bool integer, boo
     }
     return result;
 }
-typedef struct { const mxArray *handles[4]; } callback_context;
-static mxArray *callback_call(const callback_context *context, size_t slot, mxArray *time, mxArray *state) {
-    mxArray *inputs[] = {mxDuplicateArray(context->handles[slot]), time, state};
+typedef struct { const mxArray *handles[4]; mxArray *arguments[3]; } callback_context;
+static mxArray *callback_call(callback_context *context, size_t slot, mxArray *time, mxArray *state) {
+    context->arguments[0] = mxDuplicateArray(context->handles[slot]);
+    context->arguments[1] = time; context->arguments[2] = state;
     mxArray *result = NULL;
-    (void)mexCallMATLAB(1, &result, 3, inputs, "feval");
-    for (size_t i = 0; i < 3; ++i) { mxDestroyArray(inputs[i]); }
+    (void)mexCallMATLAB(1, &result, 3, context->arguments, "feval");
+    for (size_t i = 0; i < 3; ++i) { mxDestroyArray(context->arguments[i]); }
     return result;
 }
 static mxArray *pack_stats(const rm_ode_stats *stats) {
