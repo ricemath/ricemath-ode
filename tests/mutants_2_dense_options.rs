@@ -110,6 +110,11 @@ fn negative_times<T: Float>() {
 
 #[test]
 fn dense_does_not_sample_a_future_step_when_ratio_underflows() {
+    // The first step ends at zero; the next sample lies strictly in the second step.
+    // Dividing its positive distance by the first step length underflows to zero,
+    // incorrectly sampling the first polynomial, whose h*f1 overflows to infinity.
+    // An accepted error norm of one shortens the second step enough to keep its
+    // Hermite coefficients finite; its normalized sample coordinate rounds to zero.
     let mut options = Options::<f64>::default();
     options.first_step = 1e200;
     options.rtol = 0.0;

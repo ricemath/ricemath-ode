@@ -1,0 +1,15 @@
+Previously uncaught: 6; killed by this row: 5; equivalent: 1.
+
+| Location | Mutation | Classification and reason |
+|---|---|---|
+| `src/dense.rs:129`, `solve_dense` | `*` to `/` | Killed: division underflows a positive pending-time distance to zero and samples the previous polynomial, producing NaN instead of a finite sample in `dense_does_not_sample_a_future_step_when_ratio_underflows`. |
+| `src/dense.rs:129`, `solve_dense` | `s.t1 - s.t0` to `s.t1 + s.t0` | Killed: a forward interval with negative endpoints reverses the pending-time comparison and leaves output entries unwritten in `dense_negative_times`. |
+| `src/fixed.rs:334`, `solve_fixed_richardson` | accepted-count `+` to `*` | Killed: the one-step coarse run and two-step fine run accept three steps in total, whereas multiplication reports two, in `richardson_counts_both_runs`. |
+| `src/options.rs:85`, `Options::validate` | `+` to `*` | Killed: either tolerance may be zero when the other is positive, as checked by `tolerance_boundaries`. |
+| `src/options.rs:85`, `Options::validate` | `+` to `-` | Killed: equal positive tolerances are valid, as checked by `tolerance_boundaries`. |
+| `src/tableau.rs:106`, `Tableau::step_order` | `<` to `<=` | Equivalent: the only changed branch occurs when `error_order == order`, and both branches return that same `u32` value. |
+
+All named tests are in `tests/mutants_2_dense_options.rs`; the tolerance,
+negative-time and Richardson checks run for both `f32` and `f64`.
+The integration file also replays the existing RK4 fixed-step reference rows.
+No production code or fixture is changed.
