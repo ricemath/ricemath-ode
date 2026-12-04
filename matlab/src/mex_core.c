@@ -32,6 +32,23 @@ static mxArray *number(double value, bool single_precision)
     return result;
 }
 
+static void check_args(int argc, const mxArray *argv[], int count, int optional)
+{
+    if (argc < 1 || !mxIsLogicalScalar(argv[0]) ||
+        (argc != count + 1 && !(optional && argc == 2))) {
+        mexErrMsgIdAndTxt("ricemath:ode:invalid_input", "Wrong number of inputs");
+    }
+    for (int i = 1; i < argc; ++i) {
+        if (!mxIsDouble(argv[i]) || mxIsComplex(argv[i]) || mxIsSparse(argv[i]) ||
+            (i > 1 && mxGetNumberOfElements(argv[i]) != mxGetNumberOfElements(argv[1]))) {
+            mexErrMsgIdAndTxt("ricemath:ode:invalid_input", "Expected equal full real arrays");
+        }
+    }
+    if (count == 5 && mxGetNumberOfElements(argv[1]) != 1) {
+        mexErrMsgIdAndTxt("ricemath:ode:invalid_input", "Options fields must be scalar");
+    }
+}
+
 #include "ricemath_ode_mex_table.h"
 
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]);
