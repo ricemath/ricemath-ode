@@ -1,11 +1,18 @@
 /* Included by harness.c so the existing gate links the fixture replay. */
 #include <stdlib.h>
-#include <inttypes.h>
+#include <stdint.h>
+#include <stddef.h>
+#include <stdio.h>
+#include <string.h>
+#include <libloaderapi.h>
+#include <minwindef.h>
+#include "ricemath_ode.h"
+#include "xll_abi.h"
 static const char *const functions[] = {
     "error_norm", "initial_step", "hermite", "step", "work_len", "solve", "solve_with", "solve_dense", "solve_integral", "solve_event", "solve_event_dir", "solve_fixed", "richardson_work_len", "solve_fixed_richardson", "lu_factor", "lu_solve", "band_len", "band_lu_factor", "band_lu_solve", "lu_det", "lu_solve_transpose", "band_lu_det", "matrix_norm1", "lu_rcond1", "rosenbrock23_work_len", "fd_jacobian", "rosenbrock23_step", "rosenbrock23", "rosenbrock23_fd_work_len", "rosenbrock23_fd"
 };
 static int registered(size_t id) { return id == 0 || id == 2 || id == 4 || id == 12 || (id >= 14 && id <= 24) || id == 28; }
-static XLOPER12 range(XLOPER12 *cells, size_t n) {
+static XLOPER12 make_range(XLOPER12 *cells, size_t n) {
     XLOPER12 v = {.val.array = {cells, 1, (int32_t)n}, .xltype = xltypeMulti}; return v;
 }
 typedef XLOPER12 *(WINAPI *One)(double);
@@ -16,52 +23,62 @@ typedef XLOPER12 *(WINAPI *BandFactor)(XLOPER12 *, double, double, double, XLOPE
 typedef XLOPER12 *(WINAPI *BandSolve)(XLOPER12 *, double, double, double, XLOPER12 *, XLOPER12 *);
 typedef XLOPER12 *(WINAPI *MatrixNorm)(XLOPER12 *, double);
 typedef XLOPER12 *(WINAPI *Rcond)(XLOPER12 *, double, XLOPER12 *, double, XLOPER12 *);
-/* Native argument vectors put dimensions first; Excel takes explicit ranges. */
-static XLOPER12 *invoke(HMODULE dll, size_t id, XLOPER12 *cells, size_t count) {
-    char symbol[80]; (void)snprintf(symbol, sizeof symbol, "xll_%s", functions[id]);
-    double n = count == 0 ? 0 : cells[0].val.num;
-    size_t dim = n >= 0 && n <= 16777216 ? (size_t)n : 0;
-    if (dim > count) { dim = 0; }
-    XLOPER12 a = range(cells, 0); XLOPER12 p = a; XLOPER12 b = a;
-    if (id == 4 || id == 12) { RESOLVE(Length, call, symbol); return call == NULL ? NULL : call(n, cells[1].val.num); }
-    if (id == 24 || id == 28) { RESOLVE(One, call, symbol); return call == NULL ? NULL : call(n); }
-    if (id == 16) { RESOLVE(Three, call, symbol); return call == NULL ? NULL : call(n, cells[1].val.num, cells[2].val.num); }
-    if (id == 0) {
-        dim = (size_t)cells[2].val.num; a = range(cells + 3, dim); p = range(cells + 3 + dim, dim); b = range(cells + 3 + 2 * dim, dim);
-        RESOLVE(Norm, call, symbol); return call == NULL ? NULL : call(&a, &p, &b, cells[0].val.num, cells[1].val.num);
-    }
-    if (id == 2) {
-        dim = (size_t)cells[3].val.num; XLOPER12 *step = calloc(6 * dim + 1, sizeof *step); if (step == NULL) { return NULL; }
-        for (size_t i = 0; i < 6 * dim; ++i) { step[i].xltype = xltypeNum; step[i].val.num = i < 2 * dim ? cells[1 + i / dim].val.num : cells[4 + i - 2 * dim].val.num; }
-        a = range(step, 6 * dim); a.val.array.rows = 6; a.val.array.columns = (int32_t)dim; b = range(step, dim);
-        RESOLVE(Hermite, call, symbol); XLOPER12 *v = call == NULL ? NULL : call(&a, cells[0].val.num, &b); free(step); return v;
-    }
-    int band = id == 17 || id == 18 || id == 21;
-    size_t offset = band != 0 ? 3U : id == 23 ? 2U : 1U;
-    size_t len = dim * dim;
-    if (band != 0 && rm_ode_band_len(dim, (size_t)cells[1].val.num, (size_t)cells[2].val.num, &len, NULL) != 0) { return NULL; }
+typedef union { FARPROC address; Length length; One one; Three three; Norm norm; Hermite hermite; Factor factor; Solve solve; BandFactor bandfactor; BandSolve bandsolve; MatrixNorm matrixnorm; Rcond rcond; } Calls;
+static size_t matrix_offset(size_t id) { if (id == 17 || id == 18 || id == 21) { return 3; } return id == 23 ? 2U : 1U; }
+static XLOPER12 *replay_hermite(Calls call, XLOPER12 *cells) {
+    size_t dim = (size_t)cells[3].val.num;
+    XLOPER12 *step = calloc(6 * dim + 1, sizeof *step); if (step == NULL) { return NULL; }
+    for (size_t i = 0; i < 6 * dim; ++i) { step[i].xltype = xltypeNum; step[i].val.num = i < 2 * dim ? cells[1 + i / dim].val.num : cells[4 + i - 2 * dim].val.num; }
+    XLOPER12 a = make_range(step, 6 * dim); a.val.array.rows = 6; a.val.array.columns = (int32_t)dim;
+    XLOPER12 b = make_range(step, dim); XLOPER12 *v = call.hermite(&a, cells[0].val.num, &b); free(step); return v;
+}
+static XLOPER12 *replay_norm(Calls call, XLOPER12 *cells) {
+    size_t dim = (size_t)cells[2].val.num;
+    XLOPER12 a = make_range(cells + 3, dim); XLOPER12 p = make_range(cells + 3 + dim, dim); XLOPER12 b = make_range(cells + 3 + 2 * dim, dim);
+    return call.norm(&a, &p, &b, cells[0].val.num, cells[1].val.num);
+}
+static XLOPER12 *replay_matrix(Calls call, size_t id, XLOPER12 *cells, size_t count) {
+    double n = cells[0].val.num; size_t dim = n >= 0 && n <= 16777216 ? (size_t)n : 0;
+    size_t offset = matrix_offset(id); size_t len = dim * dim;
+    if (offset == 3 && rm_ode_band_len(dim, (size_t)cells[1].val.num, (size_t)cells[2].val.num, &len, NULL) != 0) { return NULL; }
     if (offset + len > count) { return NULL; }
-    a = range(cells + offset, len); p = range(cells + offset + len, id == 22 ? 0 : dim);
-    b = range(cells + offset + len + p.val.array.columns, dim);
-    if (id == 14 || id == 19) { RESOLVE(Factor, call, symbol); return call == NULL ? NULL : call(&a, n, &p); }
-    if (id == 15 || id == 20) { RESOLVE(Solve, call, symbol); return call == NULL ? NULL : call(&a, n, &p, &b); }
-    if (id == 17 || id == 21) { RESOLVE(BandFactor, call, symbol); return call == NULL ? NULL : call(&a, n, cells[1].val.num, cells[2].val.num, &p); }
-    if (id == 18) { RESOLVE(BandSolve, call, symbol); return call == NULL ? NULL : call(&a, n, cells[1].val.num, cells[2].val.num, &p, &b); }
-    if (id == 22) { RESOLVE(MatrixNorm, call, symbol); return call == NULL ? NULL : call(&a, n); }
+    XLOPER12 a = make_range(cells + offset, len); XLOPER12 p = make_range(cells + offset + len, id == 22 ? 0 : dim);
+    XLOPER12 b = make_range(cells + offset + len + p.val.array.columns, dim);
+    switch (id) {
+    case 14: case 19: return call.factor(&a, n, &p);
+    case 15: case 20: return call.solve(&a, n, &p, &b);
+    case 17: case 21: return call.bandfactor(&a, n, cells[1].val.num, cells[2].val.num, &p);
+    case 18: return call.bandsolve(&a, n, cells[1].val.num, cells[2].val.num, &p, &b);
+    case 22: return call.matrixnorm(&a, n);
+    default: break;
+    }
     XLOPER12 *work = calloc(2 * dim + 1, sizeof *work); if (work == NULL) { return NULL; }
     for (size_t i = 0; i < 2 * dim; ++i) { work[i].xltype = xltypeNum; }
-    b = range(work, 2 * dim); RESOLVE(Rcond, call, symbol);
-    XLOPER12 *v = call == NULL ? NULL : call(&a, n, &p, cells[1].val.num, &b); free(work); return v;
+    b = make_range(work, 2 * dim); XLOPER12 *v = call.rcond(&a, n, &p, cells[1].val.num, &b); free(work); return v;
 }
-static int same(const XLOPER12 *v, XLOPER12 *expected, size_t n, int32_t status) {
+/* Native vectors put dimensions first; Excel takes explicit ranges. */
+static XLOPER12 *invoke(HMODULE dll, size_t id, XLOPER12 *cells, size_t count) {
+    char symbol[80]; (void)snprintf(symbol, sizeof symbol, "xll_%s", functions[id]);
+    Calls call = {.address = GetProcAddress(dll, symbol)}; if (call.address == NULL) { return NULL; }
+    switch (id) {
+    case 4: case 12: return call.length(cells[0].val.num, cells[1].val.num);
+    case 24: case 28: return call.one(cells[0].val.num);
+    case 16: return call.three(cells[0].val.num, cells[1].val.num, cells[2].val.num);
+    case 0: return replay_norm(call, cells);
+    case 2: return replay_hermite(call, cells);
+    default: return replay_matrix(call, id, cells, count);
+    }
+}
+static int equal_bits(double a, double b) { uint64_t x = 0; uint64_t y = 0; memcpy(&x, &a, sizeof x); memcpy(&y, &b, sizeof y); return x == y; }
+static int same(const XLOPER12 *v, const XLOPER12 *expected, size_t n, int32_t status) {
     if (v == NULL) { return 0; }
     if (status != 0) { int32_t kind = rm_ode_error_kind(status); return v->xltype == xltypeErr && v->val.err == (kind == RM_ODE_INVALID_INPUT || kind == RM_ODE_NON_FINITE_VALUE ? xlerrNum : xlerrValue); }
     if (v->xltype == xltypeMulti) {
         if (v->val.array.rows != 1 || v->val.array.columns < 0 || (size_t)v->val.array.columns != n) { return 0; }
-        for (size_t i = 0; i < n; ++i) { if (v->val.array.lparray[i].xltype != xltypeNum || memcmp(&v->val.array.lparray[i].val.num, &expected[i].val.num, sizeof(double)) != 0) { return 0; } }
+        for (size_t i = 0; i < n; ++i) { if (v->val.array.lparray[i].xltype != xltypeNum || !equal_bits(v->val.array.lparray[i].val.num, expected[i].val.num)) { return 0; } }
         return 1;
     }
-    return n == 1 && v->xltype == xltypeNum && memcmp(&v->val.num, &expected[0].val.num, sizeof(double)) == 0;
+    return n == 1 && v->xltype == xltypeNum && equal_bits(v->val.num, expected[0].val.num);
 }
 static size_t decode(char *text, XLOPER12 *cells, size_t capacity) {
     if (strcmp(text, "-") == 0) { return 0; }
@@ -81,21 +98,24 @@ static int replay_row(HMODULE dll, char **f) {
     int ok = n < capacity / 2 && m < capacity / 2 && same(invoke(dll, id, cells, n), cells + capacity / 2, m, (int32_t)strtol(f[6], NULL, 10));
     free(cells); return ok;
 }
+static int fields(char *line, char **f) {
+    char *cursor = line;
+    for (size_t i = 0; i < 8; ++i) { f[i] = cursor; cursor = strchr(cursor, i == 7 ? '\n' : '\t'); if (cursor == NULL) { return 0; } *cursor = '\0'; ++cursor; } return 1;
+}
+static void difference(size_t diffs, size_t id, char **f) { if (diffs < 10) { fprintf(stderr, "XLL replay difference: %s %s status %s\n", functions[id], f[3], f[6]); } }
 static int replay(HMODULE dll, const char *path) {
     FILE *file = fopen(path, "rb"); if (file == NULL) { fprintf(stderr, "XLL replay: missing results file %s\n", path); return 1; }
     char *line = malloc(1048576); if (line == NULL) { (void)fclose(file); return 1; }
-    size_t rows = 0, replayed = 0, skipped = 0, diffs = 0, end = SIZE_MAX;
+    size_t rows = 0; size_t replayed = 0; size_t skipped = 0; size_t diffs = 0; size_t end = SIZE_MAX;
     while (fgets(line, 1048576, file) != NULL) {
         if (strncmp(line, "END ", 4) == 0) { end = (size_t)strtoull(line + 4, NULL, 10); }
         if (strncmp(line, "R\t", 2) != 0) { continue; }
-        ++rows; char *f[8]; char *cursor = line;
-        for (size_t i = 0; i < 8; ++i) { f[i] = cursor; cursor = strchr(cursor, i == 7 ? '\n' : '\t'); if (cursor == NULL) { break; } *cursor = '\0'; ++cursor; }
-        if (cursor == NULL) { ++diffs; continue; }
+        ++rows; char *f[8]; if (!fields(line, f)) { ++diffs; continue; }
         size_t id = (size_t)strtoul(f[2], NULL, 10);
         if (id >= sizeof functions / sizeof functions[0]) { ++diffs; continue; }
         if (strcmp(f[1], "f64") != 0 || !registered(id)) { ++skipped; continue; }
         ++replayed;
-        if (!replay_row(dll, f)) { if (diffs < 10) { fprintf(stderr, "XLL replay difference: %s %s status %s\n", functions[id], f[3], f[6]); } ++diffs; }
+        if (!replay_row(dll, f)) { difference(diffs, id, f); ++diffs; }
     }
     int bad = ferror(file) != 0 || end != rows || replayed == 0 || diffs != 0;
     free(line); (void)fclose(file);
@@ -105,11 +125,10 @@ static void test_new(HMODULE dll) {
     XLOPER12 cells[16] = {0}; for (size_t i = 0; i < 16; ++i) { cells[i].xltype = xltypeNum; }
     for (size_t id = 14; id <= 28; ++id) {
         if (!registered(id)) { continue; }
-        int band = id == 17 || id == 18 || id == 21;
         cells[0].val.num = 1; cells[1].val.num = 0; cells[2].val.num = 0;
-        size_t offset = band != 0 ? 3U : id == 23 ? 2U : 1U;
+        size_t offset = matrix_offset(id);
         cells[offset].val.num = 2; cells[offset + 1].val.num = 0; cells[offset + 2].val.num = 4;
-        double a = 2, b = 4, value = 0, work[2] = {0}; size_t pivot = 0, len = 0; int32_t status = 0;
+        double a = 2; double b = 4; double value = 0; double work[2] = {0}; size_t pivot = 0; size_t len = 0; int32_t status = 0;
         switch (id) {
         case 14: status = rm_ode_lu_factor(&a, 1, 1, &pivot, 1, NULL); break;
         case 15: status = rm_ode_lu_solve(&a, 1, 1, &pivot, 1, &b, 1, NULL); break;
