@@ -53,7 +53,8 @@ function functionsJson(check) {
 }
 // Parse the manifest's XML subset without a dependency; reject DTDs and malformed markup.
 function xmlElements(xml) {
-  const stack = [], elements = [];
+  const stack = [];
+  const elements = [];
   let roots = 0;
   const tokens = xml.match(/<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<[^>]*>|[^<]+/g) ?? [];
   const entity = /&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-fA-F]+);)/;
