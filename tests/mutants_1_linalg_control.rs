@@ -237,3 +237,27 @@ fn inherited_norm_fixture_routes() {
         })
     });
 }
+
+#[test]
+fn condition_estimate_needs_three_rounds() {
+    // The inverse has columns (1/3,1/18,1/6), (0,-1/3,0), (-1/3,1/9,-2/3).
+    // Its largest column sum is 10/9; A has norm 6, hence reciprocal condition 3/20.
+    let mut matrix = [4.0_f64, 0.0, -2.0, 1.0, -3.0, -1.0, 1.0, 0.0, -2.0];
+    let mut pivots = [0; 3];
+    lu_factor(&mut matrix, 3, &mut pivots).unwrap();
+    let mut work = [0.0; 6];
+    let r = lu_rcond1(&matrix, 3, &pivots, 6.0, &mut work).unwrap();
+    assert!((r - 3.0 / 20.0).abs() < 1e-15);
+    // Final solves select the third inverse column and its signed transpose solve.
+    let exact = [
+        -1.0 / 3.0,
+        1.0 / 9.0,
+        -2.0 / 3.0,
+        -4.0 / 9.0,
+        -1.0 / 3.0,
+        10.0 / 9.0,
+    ];
+    for (actual, expected) in work.into_iter().zip(exact) {
+        assert!((actual - expected).abs() < 1e-15);
+    }
+}
