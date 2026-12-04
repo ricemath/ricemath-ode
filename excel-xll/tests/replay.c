@@ -74,7 +74,7 @@ static XLOPER12 invoke(HMODULE dll, size_t id, XLOPER12 *cells, size_t count) {
 }
 static int equal_bits(double a, double b) { uint64_t x = 0; uint64_t y = 0; memcpy(&x, &a, sizeof x); memcpy(&y, &b, sizeof y); return x == y; }
 static int same(XLOPER12 v, const XLOPER12 *expected, size_t n, int32_t status) {
-    
+
     if (status != 0) { int32_t kind = rm_ode_error_kind(status); return v.xltype == xltypeErr && v.val.err == (kind == RM_ODE_INVALID_INPUT || kind == RM_ODE_NON_FINITE_VALUE ? xlerrNum : xlerrValue); }
     if (v.xltype == xltypeMulti) {
         if (v.val.array.rows != 1 || v.val.array.columns < 0 || (size_t)v.val.array.columns != n) { return 0; }
