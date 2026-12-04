@@ -1,4 +1,3 @@
-#include <corecrt.h>
 #include "xll_abi.h"
 #include <minwindef.h>
 #include <libloaderapi.h>
@@ -246,4 +245,3 @@ XLOPER12 *WINAPI xlAddInManagerInfo12(const XLOPER12 *action) {
     if (action == NULL || (action->xltype != xltypeNum && action->xltype != xltypeInt) || (action->xltype == xltypeNum ? action->val.num != 1 : action->val.w != 1)) { return error(RM_ODE_UNKNOWN_ERROR); }
 
     (void)text(&result, title, "ricemath ode"); return &result; }
-

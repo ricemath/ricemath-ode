@@ -1,5 +1,4 @@
 /* Windows host: registration and direct C results must agree with the XLL. */
-#include <corecrt.h>
 #include "xll_abi.h"
 #include <libloaderapi.h>
 #include <minwindef.h>
@@ -252,4 +251,3 @@ int main(int argc, char **argv) {
     if (!docs_only) { check(argc >= 3 && replay(dll, argv[2]) == 0); }
     check(released > 0); check(close() == 1); check(FreeLibrary(dll) != 0);
     printf("XLL: %d registrations, %d failures\n", registrations, failures); return failures == 0 ? 0 : 1; }
-
