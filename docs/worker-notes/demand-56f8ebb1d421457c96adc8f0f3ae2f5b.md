@@ -12,3 +12,5 @@ Retained review header failure is cleared by the focused clang-tidy run. Full ga
 - 2026-12-04T21:44:24Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: docs/worker-notes/demand-56f8ebb1d421457c96adc8f0f3ae2f5b.md, tools/gate.sh.
 Gate rerun passed Go lint and is running Go race tests; waiting for the remaining language and XLL checks.
 Go race tests and cross builds passed; WebAssembly replay matched all 2493 fixture rows. Gate now validates the remaining bindings before XLL runtime.
+Python tests passed (89); gate continues through Perl and MATLAB checks. No additional implementation changes required so far.
+Full MATLAB gate passed: miss_hit, gateway C lint, package/docs tests, and 2493 replay rows with zero differences. Python 89 tests and Perl 384 tests passed.
