@@ -1,6 +1,6 @@
 function result = ricemath_ode_call(name, varargin)
-% RICEMATH_ODE_CALL Broadcast real inputs and call the C gateway.
-% Copyright (c) 2026 Kevin J. Rice
+    % RICEMATH_ODE_CALL Broadcast real inputs and call the C gateway.
+    % Copyright (c) 2026 Kevin J. Rice
     if strcmp(name, 'validate_options')
         options = varargin{1};
         fields = {'rtol', 'atol', 'first_step', 'max_step', 'max_steps'};
