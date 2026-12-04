@@ -2,32 +2,27 @@
 
 ## Status
 
-The private add-in in `excel/` is not published. Nothing has been uploaded to
-AppSource or npm. It uses the existing Rust WebAssembly module; no numerical
-method is implemented in TypeScript. The separate native XLL chain follows this
-Office.js chain.
+The private add-in in `excel/` is not published. Nothing has been uploaded to AppSource or npm. It uses the
+existing Rust WebAssembly module; no numerical method is implemented in TypeScript. The separate native XLL
+chain follows this Office.js chain.
 
 ## Functions
 
-Worksheet names use the namespace `ODE`. All calculations use double precision
-(`f64`); there is no Excel `f32` form. Arguments below are in worksheet order.
-Time and state units are chosen by the workbook author and must be consistent.
-Counts and indices are dimensionless integers. Every count argument is in
-0 through 16777216 inclusive, with `n >= 1` for matrix operations.
+Worksheet names use the namespace `ODE`. All calculations use double precision (`f64`); there is no Excel
+`f32` form. Arguments below are in worksheet order. Time and state units are chosen by the workbook author and
+must be consistent. Counts and indices are dimensionless integers. Every count argument is in 0 through
+16777216 inclusive, with `n >= 1` for matrix operations.
 
-Ranges are read row by row into a flat list unless stated otherwise. Extra
-values beyond the requested size are ignored. A matrix `a` has at least `n*n`
-entries in row-major order. Band storage `ab` has at least
-`L = (2*kl+ku+1)*n` entries, arranged as consecutive columns of length
-`2*kl+ku+1`: the entry at matrix row `i`, column `j` is stored at zero-based
-position `kl+ku+i-j+j*(2*kl+ku+1)`. The first `kl` slots of each column are fill
-space. `kl` and `ku` are the nonnegative lower and upper bandwidths.
+Ranges are read row by row into a flat list unless stated otherwise. Extra values beyond the requested size
+are ignored. A matrix `a` has at least `n*n` entries in row-major order. Band storage `ab` has at least `L =
+(2*kl+ku+1)*n` entries, arranged as consecutive columns of length `2*kl+ku+1`: the entry at matrix row `i`,
+column `j` is stored at zero-based position `kl+ku+i-j+j*(2*kl+ku+1)`. The first `kl` slots of each column are
+fill space. `kl` and `ku` are the nonnegative lower and upper bandwidths.
 
-`a`, `ab` and their factors have matrix units; `b` has right-hand-side units.
-A solution has right-hand-side/matrix units. A pivot range has at least `n`
-values, all dimensionless, **zero-based** swap indices. For square factors,
-index `j` is in `0..n-1`; band swaps are in `j..min(n-1,j+kl)`.
-Use pivots returned with the factors from the corresponding factorization.
+`a`, `ab` and their factors have matrix units; `b` has right-hand-side units. A solution has
+right-hand-side/matrix units. A pivot range has at least `n` values, all dimensionless, **zero-based** swap
+indices. For square factors, index `j` is in `0..n-1`; band swaps are in `j..min(n-1,j+kl)`. Use pivots
+returned with the factors from the corresponding factorization.
 
 | Excel name | Arguments, units and ranges | Rust function |
 |---|---|---|
@@ -48,24 +43,21 @@ Use pivots returned with the factors from the corresponding factorization.
 | `ODE.ROSENBROCK23_WORK_LEN` | `n` (state dimension); returns dimensionless work length `n*n+9*n`, saturating on overflow | `rosenbrock23::rosenbrock23_work_len` |
 | `ODE.ROSENBROCK23_FD_WORK_LEN` | `n` (state dimension); returns a dimensionless finite-difference Rosenbrock work-value count, saturating on overflow | `rosenbrock23::rosenbrock23_fd_work_len` |
 
-`ERROR_NORM` returns a dimensionless RMS scaled error; a step is accepted when
-it is at most 1. `HERMITE` returns a column of state values. Each state or
-derivative row must contain enough components. Interpolation is intended for
-`t` between `t0` and `t1`; outside it extrapolates. Equal endpoint times can
-produce NaN or infinity. `LU_RCOND1` may overflow internally.
+`ERROR_NORM` returns a dimensionless RMS scaled error; a step is accepted when it is at most 1. `HERMITE`
+returns a column of state values. Each state or derivative row must contain enough components. Interpolation
+is intended for `t` between `t0` and `t1`; outside it extrapolates. Equal endpoint times can produce NaN or
+infinity. `LU_RCOND1` may overflow internally.
 
-Range arguments named `pivots`, `work` or `out` that select storage sizes are
-inputs, not cells the function overwrites. Factorization results spill into a
-single row; separate the factor entries from the final pivot entries before
-passing them to solve, determinant or condition-estimate functions. Leave room
-for array results to spill. The output of `HERMITE` is capped by the width of
-its `y0` row even when `out` contains more cells.
+Range arguments named `pivots`, `work` or `out` that select storage sizes are inputs, not cells the function
+overwrites. Factorization results spill into a single row; separate the factor entries from the final pivot
+entries before passing them to solve, determinant or condition-estimate functions. Leave room for array
+results to spill. The output of `HERMITE` is capped by the width of its `y0` row even when `out` contains more
+cells.
 
-The callback-based module functions have no Excel formula form:
-`initial_step`, `step`, `solve`, `solve_with`, `solve_dense`, `solve_integral`,
-`solve_event`, `solve_event_dir`, `solve_fixed`, `solve_fixed_richardson`,
-`fd_jacobian`, `rosenbrock23_step`, `rosenbrock23` and `rosenbrock23_fd`.
-Use the [JavaScript wrapper](wasm.md) for these functions.
+The callback-based module functions have no Excel formula form: `initial_step`, `step`, `solve`, `solve_with`,
+`solve_dense`, `solve_integral`, `solve_event`, `solve_event_dir`, `solve_fixed`, `solve_fixed_richardson`,
+`fd_jacobian`, `rosenbrock23_step`, `rosenbrock23` and `rosenbrock23_fd`. Use the [JavaScript
+wrapper](wasm.md) for these functions.
 
 ## Errors
 
@@ -78,38 +70,33 @@ The adapter maps module `OdeError` failures to custom-function error cells:
 | Error code `no_value` | `#NUM!` |
 | Other module errors, including singular matrices and bad calls | `#VALUE!` |
 
-The hover message is `input: reason`, preserving the module's input name and
-reason; either field can be empty (giving `: ` when both are empty). For example, a negative stage count gives `#NUM!` with the message
-`stages: invalid range or value`. A singular factorization gives `#VALUE!`.
-`#N/A` is present in the runtime's error-code factory but no current adapter
-mapping selects it. Exceptions that are not `OdeError` propagate unchanged.
+The hover message is `input: reason`, preserving the module's input name and reason; either field can be empty
+(giving `: ` when both are empty). For example, a negative stage count gives `#NUM!` with the message `stages:
+invalid range or value`. A singular factorization gives `#VALUE!`. `#N/A` is present in the runtime's
+error-code factory but no current adapter mapping selects it. Exceptions that are not `OdeError` propagate
+unchanged.
 
 ## How it works
 
-`excel/manifest.xml` declares the `ODE` namespace, a shared runtime and the
-custom-function resources. The shared runtime page
-`excel/src/functions.html` loads Office.js and `register.js`. After
-`Office.onReady`, registration fetches `ode.wasm` relative to that script,
-loads it, installs the engine and Excel error factory, and associates all 16
-function IDs. Failed fetches stop registration.
+`excel/manifest.xml` declares the `ODE` namespace, a shared runtime and the custom-function resources. The
+shared runtime page `excel/src/functions.html` loads Office.js and `register.js`. After `Office.onReady`,
+registration fetches `ode.wasm` relative to that script, loads it, installs the engine and Excel error
+factory, and associates all 16 function IDs. Failed fetches stop registration.
 
-`excel/generated/functions.json` is generated from the JSDoc in
-`excel/src/functions.ts` by `excel/tools/addin.mjs functions-json`. Do not edit
-the generated metadata by hand. The build compiles erasable TypeScript,
-preserves ES module imports, copies the wrapper and manifest resources, and
-copies `target/wasm/ode.wasm` to `excel/src/ode.wasm` under the output directory
-when that module exists. A missing module prints `SKIPPED`; such an output
-cannot run the functions in Excel until the module is supplied.
+`excel/generated/functions.json` is generated from the JSDoc in `excel/src/functions.ts` by
+`excel/tools/addin.mjs functions-json`. Do not edit the generated metadata by hand. The build compiles
+erasable TypeScript, preserves ES module imports, copies the wrapper and manifest resources, and copies
+`target/wasm/ode.wasm` to `excel/src/ode.wasm` under the output directory when that module exists. A missing
+module prints `SKIPPED`; such an output cannot run the functions in Excel until the module is supplied.
 
-The dependency-free wrapper in `wasm/js/ode.js` calls the Rust wasm ABI. That
-module uses the Rust numerical core and the C library's error conversion.
-The TypeScript layer only handles ranges, dispatch and Excel errors; the
-calculated values retain the Rust `f64` bits.
+The dependency-free wrapper in `wasm/js/ode.js` calls the Rust wasm ABI. That module uses the Rust numerical
+core and the C library's error conversion. The TypeScript layer only handles ranges, dispatch and Excel
+errors; the calculated values retain the Rust `f64` bits.
 
 ## Build and sideload
 
-These are **owner steps**, not actions run by the gate in an Excel host.
-Nothing in this sequence publishes the add-in.
+These are **owner steps**, not actions run by the gate in an Excel host. Nothing in this sequence publishes
+the add-in.
 
 1. Install Node 22 or later, the Rust `wasm32-unknown-unknown` target and the
    host JavaScript tools below. From the repository root, build the module:
@@ -137,13 +124,11 @@ Nothing in this sequence publishes the add-in.
    `target/excel/dist/excel/manifest.xml`. After the runtime loads, try
    `=ODE.WORK_LEN(7,2)`; the result is `18`.
 
-The `https://localhost:3000/` URLs in the manifest are sideload placeholders,
-not a deployment service. The local manifest checker verifies XML, namespace,
-version and referenced local resources. It does not establish Office catalog
-acceptance. Online `office-addin-manifest validate` is a separate owner check,
-not a gate step; run it against the built manifest with owner-provided tooling
-and network access. HTTPS hosting, certificate trust and Excel UI sideloading
-are also owner checks.
+The `https://localhost:3000/` URLs in the manifest are sideload placeholders, not a deployment service. The
+local manifest checker verifies XML, namespace, version and referenced local resources. It does not establish
+Office catalog acceptance. Online `office-addin-manifest validate` is a separate owner check, not a gate step;
+run it against the built manifest with owner-provided tooling and network access. HTTPS hosting, certificate
+trust and Excel UI sideloading are also owner checks.
 
 ## Lint and tests
 
@@ -153,9 +138,9 @@ Install host-only tools once (not in the gate):
 npm install --prefix ~/.local/share/ricemath-js-tools typescript eslint typescript-eslint prettier @types/node
 ```
 
-The package is private and has no runtime npm dependency. The gate uses this
-prefix by default; `RICEMATH_JS_TOOLS` can select another host-tool prefix.
-Run `nice -n 10 tools/gate.sh` from the repository root. Its Excel steps are:
+The package is private and has no runtime npm dependency. The gate uses this prefix by default;
+`RICEMATH_JS_TOOLS` can select another host-tool prefix. Run `nice -n 10 tools/gate.sh` from the repository
+root. Its Excel steps are:
 
 - `functions.json matches the JSDoc`: regenerate in memory and compare.
 - `tsc --strict --noEmit`: check source and test types with erasable syntax.
@@ -167,18 +152,15 @@ Run `nice -n 10 tools/gate.sh` from the repository root. Its Excel steps are:
   `excel/tests/*.test.ts` with `node:test`, no Excel host needed.
 - `add-in build`: compile and copy assets to `target/excel/dist`.
 
-Missing host tools or the wasm target print `SKIPPED`. The gate never runs
-`npm install`. The only lint exception syntax is
-`// eslint-disable-next-line <rule> -- <reason>` on the smallest applicable
-line. This example and its tests add no exception.
+Missing host tools or the wasm target print `SKIPPED`. The gate never runs `npm install`. The only lint
+exception syntax is `// eslint-disable-next-line <rule> -- <reason>` on the smallest applicable line. This
+example and its tests add no exception.
 
-The Node tests check dispatch, invalid arguments and error mapping, replay
-native results and fixtures with equal bits, check metadata and manifest
-failures, and check that the runtime loads wasm before association.
-`excel/tests/docs.test.ts` runs the example with `RICEMATH_ODE_WASM`, compares
-every output line with this document, checks the source block and all metadata
-IDs, and checks the README addition. Its mutation check changes an output line
-in memory and verifies that the assertion names its document line.
+The Node tests check dispatch, invalid arguments and error mapping, replay native results and fixtures with
+equal bits, check metadata and manifest failures, and check that the runtime loads wasm before association.
+`excel/tests/docs.test.ts` runs the example with `RICEMATH_ODE_WASM`, compares every output line with this
+document, checks the source block and all metadata IDs, and checks the README addition. Its mutation check
+changes an output line in memory and verifies that the assertion names its document line.
 
 After building the module, run the documentation checks alone with:
 
@@ -194,19 +176,18 @@ Run the complete program from the repository root:
 node --experimental-strip-types excel/examples/example.ts target/wasm/ode.wasm
 ```
 
-These formulas use English Excel separators: commas between arguments, commas
-between columns in array constants, and semicolons between rows. Localized Excel
-may use other separators. The `LU_SOLVE` example supplies the factors of a
-diagonal matrix and its zero-based swap indices. The result column below lists
-spilled values separated by semicolons. Numbers are printed to 12 significant
-digits; the error rows show the cell codes, with the hover message for `#NUM!`.
+These formulas use English Excel separators: commas between arguments, commas between columns in array
+constants, and semicolons between rows. Localized Excel may use other separators. The `LU_SOLVE` example
+supplies the factors of a one-by-one matrix and its zero-based swap indices. The result column below lists
+spilled values separated by semicolons. Numbers are printed to 12 significant digits; the error rows show the
+cell codes, with the hover message for `#NUM!`.
 
 <!-- expected output of excel/examples/example.ts -->
 ```text
 Formula | Result (12 significant digits)
 =ODE.ERROR_NORM({0.1},{1},{1},1,0) | 0.100000000000
 =ODE.HERMITE({0;1;0;1;0;3},0.5,{0}) | 0.125000000000
-=ODE.LU_SOLVE({2,0;0,4},2,{0,1},{6;8}) | 3.00000000000; 2.00000000000
+=ODE.LU_SOLVE({2},1,{0},{6}) | 3.00000000000
 =ODE.BAND_LEN(3,1,1) | 12.0000000000
 =ODE.ROSENBROCK23_WORK_LEN(2) | 22.0000000000
 =ODE.WORK_LEN(-1,2) | #NUM!: stages: invalid range or value
@@ -235,17 +216,8 @@ export async function example(path: string): Promise<string> {
       (): number[][] => ode.hermite([[0], [1], [0], [1], [0], [3]], 0.5, [[0]]),
     ],
     [
-      "=ODE.LU_SOLVE({2,0;0,4},2,{0,1},{6;8})",
-      (): number[][] =>
-        ode.lu_solve(
-          [
-            [2, 0],
-            [0, 4],
-          ],
-          2,
-          [[0, 1]],
-          [[6], [8]],
-        ),
+      "=ODE.LU_SOLVE({2},1,{0},{6})",
+      (): number[][] => ode.lu_solve([[2]], 1, [[0]], [[6]]),
     ],
     ["=ODE.BAND_LEN(3,1,1)", (): number => ode.band_len(3, 1, 1)],
     ["=ODE.ROSENBROCK23_WORK_LEN(2)", (): number => ode.rosenbrock23_work_len(2)],

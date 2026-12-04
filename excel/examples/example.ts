@@ -17,17 +17,8 @@ export async function example(path: string): Promise<string> {
       (): number[][] => ode.hermite([[0], [1], [0], [1], [0], [3]], 0.5, [[0]]),
     ],
     [
-      "=ODE.LU_SOLVE({2,0;0,4},2,{0,1},{6;8})",
-      (): number[][] =>
-        ode.lu_solve(
-          [
-            [2, 0],
-            [0, 4],
-          ],
-          2,
-          [[0, 1]],
-          [[6], [8]],
-        ),
+      "=ODE.LU_SOLVE({2},1,{0},{6})",
+      (): number[][] => ode.lu_solve([[2]], 1, [[0]], [[6]]),
     ],
     ["=ODE.BAND_LEN(3,1,1)", (): number => ode.band_len(3, 1, 1)],
     ["=ODE.ROSENBROCK23_WORK_LEN(2)", (): number => ode.rosenbrock23_work_len(2)],
