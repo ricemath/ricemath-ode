@@ -74,3 +74,10 @@ end
 %!         end
 %!     end
 %! end
+
+%!test
+%! [result, err] = ricemath.ode.solve(0, @(t, y) NaN, 1.1, 2, 1, 1, ...
+%!                                   ricemath.ode.default_options());
+%! assert(isempty(result));
+%! assert(err.message, 'non-finite value of f at t = 1.1');
+%! assert(num2hex(err.found_value), num2hex(1.1));
