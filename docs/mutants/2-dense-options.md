@@ -16,3 +16,8 @@ The integration file also replays the existing RK4 fixed-step reference rows.
 and `u32::MAX`, as well as both unequal branches; the equivalence argument
 holds for every integer equality, independently of these examples.
 No production code or fixture is changed.
+
+Validation with cargo-mutants 27.1.0, selecting the six listed mutations and
+running `--cargo-arg=--test=mutants_2_dense_options`: five caught, one missed
+(the equivalent tableau comparison), zero timeouts. The unmutated regression
+target passes all six tests in under one second.
