@@ -74,23 +74,26 @@ static XLOPER12 *norm_call(XLOPER12 *err, XLOPER12 *y0, XLOPER12 *y1, double ato
 }
     release(&e); release(&a); release(&b); return number(value, status);
 }
-static XLOPER12 *hermite_call(XLOPER12 *input, double t, XLOPER12 *out) {
-    Slice s = {0};
-    Slice o = {0}; int32_t status = RM_ODE_INVALID_INPUT;
-    if (coerce(input, &s) && coerce(out, &o) && s.coerced.val.array.rows == 6 && s.coerced.val.array.columns > 0 && finite_number(t)) {
-        size_t cols = (size_t)s.coerced.val.array.columns;
-        size_t n = o.n < cols ? o.n : cols;
-        if (s.n >= 6 * cols && n <= (size_t)INT32_MAX && n <= (size_t)PTRDIFF_MAX / sizeof(XLOPER12)) {
-            rm_ode_accepted step = {s.values[0], s.values[cols], s.values + 2 * cols, s.values + 3 * cols, s.values + 4 * cols, s.values + 5 * cols, n};
-            XLOPER12 *cells = realloc(result_cells, (n == 0 ? 1 : n) * sizeof(XLOPER12));
-            if (cells == NULL) { status = RM_ODE_UNKNOWN_ERROR;
-            } else {
-                result_cells = cells; status = rm_ode_hermite(&step, t, o.values, n, NULL);
-                for (size_t i = 0; i < n && status == 0; ++i) { if (!finite_number(o.values[i])) { status = RM_ODE_NON_FINITE_VALUE; } else { cells[i].xltype = xltypeNum; cells[i].val.num = o.values[i]; } }
-                if (status == 0) { result.xltype = xltypeMulti; result.val.array.lparray = cells; result.val.array.rows = 1; result.val.array.columns = (int32_t)n; }
-            }
-        }
+static int32_t interpolate(Slice *s, double t, Slice *o) {
+    size_t cols = (size_t)s->coerced.val.array.columns;
+    size_t n = o->n < cols ? o->n : cols;
+    if (s->n < 6 * cols || n > (size_t)INT32_MAX || n > (size_t)PTRDIFF_MAX / sizeof(XLOPER12)) { return RM_ODE_INVALID_INPUT; }
+    rm_ode_accepted step = {s->values[0], s->values[cols], s->values + 2 * cols, s->values + 3 * cols, s->values + 4 * cols, s->values + 5 * cols, n};
+    XLOPER12 *cells = realloc(result_cells, (n == 0 ? 1 : n) * sizeof(XLOPER12));
+    if (cells == NULL) { return RM_ODE_UNKNOWN_ERROR; }
+    result_cells = cells;
+    int32_t status = rm_ode_hermite(&step, t, o->values, n, NULL);
+    if (status != 0) { return status; }
+    for (size_t i = 0; i < n; ++i) {
+        if (!finite_number(o->values[i])) { return RM_ODE_NON_FINITE_VALUE; }
+        cells[i].xltype = xltypeNum; cells[i].val.num = o->values[i];
     }
+    result.xltype = xltypeMulti; result.val.array.lparray = cells; result.val.array.rows = 1; result.val.array.columns = (int32_t)n;
+    return 0;
+}
+static XLOPER12 *hermite_call(XLOPER12 *input, double t, XLOPER12 *out) {
+    Slice s = {0}; Slice o = {0}; int32_t status = RM_ODE_INVALID_INPUT;
+    if (coerce(input, &s) && coerce(out, &o) && s.coerced.val.array.rows == 6 && s.coerced.val.array.columns > 0 && finite_number(t)) { status = interpolate(&s, t, &o); }
     release(&s); release(&o); return status == 0 ? &result : error(status);
 }
 #define WRAP_length(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double stages, double n); XLOPER12 *WINAPI xll_##name(double stages, double n) { return length_call(rm_ode_##name, stages, n); }
