@@ -24,8 +24,7 @@ def binding(name: str, args: str) -> str:
     options = "options" in name
     count = 5 if name == "validate_options" else len(inputs)
     count = 0 if name == "default_options" else count
-    code = [
-        f"static mxArray *call_{name}(int argc, const mxArray *argv[]) {{",
+    code = [f"static mxArray *call_{name}(int argc, const mxArray *argv[]) {{",
         f"    check_args(argc, argv, {count}, {int(name == 'default_options')});",
         "    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);",
         "    mxArray *result = NULL;"]
@@ -47,8 +46,7 @@ def binding(name: str, args: str) -> str:
                  "        mxDestroyArray(result); return text;", "    }", "    return result;", "}"]
         return "\n".join(code[:2] + code[3:])
     else:
-        code += [
-            "    result = mxCreateNumericArray(mxGetNumberOfDimensions(argv[1]),",
+        code += ["    result = mxCreateNumericArray(mxGetNumberOfDimensions(argv[1]),",
             (
                 "        mxGetDimensions(argv[1]), single_precision ? mxSINGLE_CLASS :"
                 " mxDOUBLE_CLASS, mxREAL);")]
@@ -58,13 +56,11 @@ def binding(name: str, args: str) -> str:
     if options:
         for suffix in ("", "_f32"):
             condition = "single_precision" if suffix else "!single_precision"
-            code += [
-                f"        if ({condition}) {{",
+            code += [f"        if ({condition}) {{",
                 f"            rm_ode_options{suffix} value = {{0}};",
                 "            rm_ode_error_detail detail = {0};"]
             if count:
-                code += [
-                    f"            value.{field} = "
+                code += [f"            value.{field} = "
                     f"{'(uint32_t)' if k == 4 else '(float)' if suffix else ''}"
                     + (
                         "integer_arg(mxGetScalar(argv[5]), 0, 4294967296.0);"
@@ -72,8 +68,7 @@ def binding(name: str, args: str) -> str:
                         else f"mxGetScalar(argv[{k + 1}]);")
                     for k, field in enumerate(FIELDS)]
             code += [f"            check_status(rm_ode_{name}{suffix}(&value, &detail), &detail);"]
-            code += [
-                f"            mxSetFieldByNumber(result, 0, {k},"
+            code += [f"            mxSetFieldByNumber(result, 0, {k},"
                 f" number({'(double)' if suffix or k == 4 else ''}value.{field},"
                 " single_precision));"
                 for k, field in enumerate(FIELDS)]
@@ -88,8 +83,7 @@ def binding(name: str, args: str) -> str:
         if name == "error_kind":
             code += [f"        const double value = (double)rm_ode_error_kind({values[0]});"]
         else:
-            code += [
-                "        size_t value = 0;", "        rm_ode_error_detail detail = {0};",
+            code += ["        size_t value = 0;", "        rm_ode_error_detail detail = {0};",
                 (
                     f"        check_status(rm_ode_{name}({', '.join(values)}, &value, &detail),"
                     " &detail);")]
@@ -107,8 +101,7 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         message = f"Baseline exports missing: {sorted(missing)}"
         raise ValueError(message)
     names = sorted(name for name in declarations if name in BASE)
-    bound = [
-        name
+    bound = [name
         for name in names
         if name in {"default_options", "validate_options"}
         or not re.search(r"\*(?!out\b|detail\b)", declarations[name])]
@@ -126,8 +119,7 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
             "% Errors: ricemath:ode:<kind name>, with C field and reason.\n"
             + COPYRIGHT
             + f"    result = ricemath_ode_call('{name}', varargin{{:}});\nend\n")
-    table += [
-        "static const struct { const char *name;",
+    table += ["static const struct { const char *name;",
         "    mxArray *(*call)(int, const mxArray **); } entries[] = {"]
     table += [f'    {{"{name}", call_{name}}},' for name in bound if name != "version"]
     table += ['    {"version", NULL}', "};\n"]
