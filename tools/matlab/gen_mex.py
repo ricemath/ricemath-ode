@@ -172,7 +172,7 @@ class SliceBinding:
         self.ty = "float" if suffix else "double"
         self.inputs = slice_inputs(name, args)
         self.body = [ "rm_ode_error_detail detail = {0};",
-            "callback_context context = {{NULL, NULL, NULL, NULL}};", "(void)context;" ]
+            "callback_context context = {0};", "(void)context;" ]
         self.values, self.outputs, self.cleanup = [], [], []
 
     def workspace(self) -> str:
@@ -275,9 +275,9 @@ def slice_binding(name: str, args: str) -> str:
         f"    require(argc == {len(slice_inputs(name, args)) + 1} && mxIsLogicalScalar(argv[0]));",
         "    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);" ]
     for suffix in ["", "_f32"]:
-        code += [ f"    if ({'single_precision' if suffix else '!single_precision'}) {{",
+        code += [ ("    else {" if suffix else "    if (!single_precision) {"),
             *SliceBinding(name, args, suffix).render(), "    }" ]
-    return "\n".join([*code, "    return NULL;", "}"])
+    return "\n".join([*code, "}"])
 
 
 def generate() -> tuple[dict[str, str], list[str], list[str]]:

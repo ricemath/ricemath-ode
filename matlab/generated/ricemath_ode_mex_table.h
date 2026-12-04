@@ -136,7 +136,7 @@ static mxArray *call_band_lu_det(int argc, const mxArray *argv[]) {
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const size_t ab_len = vector_length(argv[1]);
         double *ab = mxCalloc(ab_len == 0 ? 1 : ab_len, sizeof(double));
@@ -157,9 +157,9 @@ static mxArray *call_band_lu_det(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    if (single_precision) {
+    else {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const size_t ab_len = vector_length(argv[1]);
         float *ab = mxCalloc(ab_len == 0 ? 1 : ab_len, sizeof(float));
@@ -180,14 +180,13 @@ static mxArray *call_band_lu_det(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    return NULL;
 }
 static mxArray *call_band_lu_factor(int argc, const mxArray *argv[]) {
     require(argc == 5 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const size_t ab_len = vector_length(argv[1]);
         double *ab = mxCalloc(ab_len == 0 ? 1 : ab_len, sizeof(double));
@@ -207,9 +206,9 @@ static mxArray *call_band_lu_factor(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    if (single_precision) {
+    else {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const size_t ab_len = vector_length(argv[1]);
         float *ab = mxCalloc(ab_len == 0 ? 1 : ab_len, sizeof(float));
@@ -229,14 +228,13 @@ static mxArray *call_band_lu_factor(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    return NULL;
 }
 static mxArray *call_band_lu_solve(int argc, const mxArray *argv[]) {
     require(argc == 7 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const size_t ab_len = vector_length(argv[1]);
         double *ab = mxCalloc(ab_len == 0 ? 1 : ab_len, sizeof(double));
@@ -258,9 +256,9 @@ static mxArray *call_band_lu_solve(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    if (single_precision) {
+    else {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const size_t ab_len = vector_length(argv[1]);
         float *ab = mxCalloc(ab_len == 0 ? 1 : ab_len, sizeof(float));
@@ -282,7 +280,6 @@ static mxArray *call_band_lu_solve(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    return NULL;
 }
 static mxArray *call_default_options(int argc, const mxArray *argv[]) {
     check_args(argc, argv, 0, 1);
@@ -350,7 +347,7 @@ static mxArray *call_error_norm(int argc, const mxArray *argv[]) {
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const size_t err_len = vector_length(argv[1]);
         double *err = mxCalloc(err_len == 0 ? 1 : err_len, sizeof(double));
@@ -378,9 +375,9 @@ static mxArray *call_error_norm(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    if (single_precision) {
+    else {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const size_t err_len = vector_length(argv[1]);
         float *err = mxCalloc(err_len == 0 ? 1 : err_len, sizeof(float));
@@ -408,14 +405,13 @@ static mxArray *call_error_norm(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    return NULL;
 }
 static mxArray *call_fd_jacobian(int argc, const mxArray *argv[]) {
     require(argc == 6 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         require(mxIsClass(argv[1], "function_handle"));
         context.handles[0] = argv[1];
@@ -448,9 +444,9 @@ static mxArray *call_fd_jacobian(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    if (single_precision) {
+    else {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         require(mxIsClass(argv[1], "function_handle"));
         context.handles[0] = argv[1];
@@ -483,14 +479,13 @@ static mxArray *call_fd_jacobian(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    return NULL;
 }
 static mxArray *call_hermite(int argc, const mxArray *argv[]) {
     require(argc == 3 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         rm_ode_accepted accepted = read_accepted(argv[1]);
         const double t = scalar(argv[2]);
@@ -502,9 +497,9 @@ static mxArray *call_hermite(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    if (single_precision) {
+    else {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         rm_ode_accepted_f32 accepted = read_accepted_f32(argv[1]);
         const float t = (float)scalar(argv[2]);
@@ -516,14 +511,13 @@ static mxArray *call_hermite(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    return NULL;
 }
 static mxArray *call_initial_step(int argc, const mxArray *argv[]) {
     require(argc == 9 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         require(mxIsClass(argv[1], "function_handle"));
         context.handles[0] = argv[1];
@@ -553,9 +547,9 @@ static mxArray *call_initial_step(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    if (single_precision) {
+    else {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         require(mxIsClass(argv[1], "function_handle"));
         context.handles[0] = argv[1];
@@ -585,14 +579,13 @@ static mxArray *call_initial_step(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    return NULL;
 }
 static mxArray *call_lu_det(int argc, const mxArray *argv[]) {
     require(argc == 4 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const size_t a_len = vector_length(argv[1]);
         double *a = mxCalloc(a_len == 0 ? 1 : a_len, sizeof(double));
@@ -611,9 +604,9 @@ static mxArray *call_lu_det(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    if (single_precision) {
+    else {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const size_t a_len = vector_length(argv[1]);
         float *a = mxCalloc(a_len == 0 ? 1 : a_len, sizeof(float));
@@ -632,14 +625,13 @@ static mxArray *call_lu_det(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    return NULL;
 }
 static mxArray *call_lu_factor(int argc, const mxArray *argv[]) {
     require(argc == 3 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const size_t a_len = vector_length(argv[1]);
         double *a = mxCalloc(a_len == 0 ? 1 : a_len, sizeof(double));
@@ -657,9 +649,9 @@ static mxArray *call_lu_factor(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    if (single_precision) {
+    else {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const size_t a_len = vector_length(argv[1]);
         float *a = mxCalloc(a_len == 0 ? 1 : a_len, sizeof(float));
@@ -677,14 +669,13 @@ static mxArray *call_lu_factor(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    return NULL;
 }
 static mxArray *call_lu_rcond1(int argc, const mxArray *argv[]) {
     require(argc == 5 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const size_t a_len = vector_length(argv[1]);
         double *a = mxCalloc(a_len == 0 ? 1 : a_len, sizeof(double));
@@ -707,9 +698,9 @@ static mxArray *call_lu_rcond1(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    if (single_precision) {
+    else {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const size_t a_len = vector_length(argv[1]);
         float *a = mxCalloc(a_len == 0 ? 1 : a_len, sizeof(float));
@@ -732,14 +723,13 @@ static mxArray *call_lu_rcond1(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    return NULL;
 }
 static mxArray *call_lu_solve(int argc, const mxArray *argv[]) {
     require(argc == 5 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const size_t a_len = vector_length(argv[1]);
         double *a = mxCalloc(a_len == 0 ? 1 : a_len, sizeof(double));
@@ -759,9 +749,9 @@ static mxArray *call_lu_solve(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    if (single_precision) {
+    else {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const size_t a_len = vector_length(argv[1]);
         float *a = mxCalloc(a_len == 0 ? 1 : a_len, sizeof(float));
@@ -781,14 +771,13 @@ static mxArray *call_lu_solve(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    return NULL;
 }
 static mxArray *call_lu_solve_transpose(int argc, const mxArray *argv[]) {
     require(argc == 5 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const size_t a_len = vector_length(argv[1]);
         double *a = mxCalloc(a_len == 0 ? 1 : a_len, sizeof(double));
@@ -808,9 +797,9 @@ static mxArray *call_lu_solve_transpose(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    if (single_precision) {
+    else {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const size_t a_len = vector_length(argv[1]);
         float *a = mxCalloc(a_len == 0 ? 1 : a_len, sizeof(float));
@@ -830,14 +819,13 @@ static mxArray *call_lu_solve_transpose(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    return NULL;
 }
 static mxArray *call_matrix_norm1(int argc, const mxArray *argv[]) {
     require(argc == 3 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const size_t a_len = vector_length(argv[1]);
         double *a = mxCalloc(a_len == 0 ? 1 : a_len, sizeof(double));
@@ -852,9 +840,9 @@ static mxArray *call_matrix_norm1(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    if (single_precision) {
+    else {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const size_t a_len = vector_length(argv[1]);
         float *a = mxCalloc(a_len == 0 ? 1 : a_len, sizeof(float));
@@ -869,7 +857,6 @@ static mxArray *call_matrix_norm1(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    return NULL;
 }
 static mxArray *call_method_stages(int argc, const mxArray *argv[]) {
     check_args(argc, argv, 1, 0);
@@ -908,7 +895,7 @@ static mxArray *call_rosenbrock23(int argc, const mxArray *argv[]) {
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         require(mxIsClass(argv[1], "function_handle"));
         context.handles[0] = argv[1];
@@ -941,9 +928,9 @@ static mxArray *call_rosenbrock23(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    if (single_precision) {
+    else {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         require(mxIsClass(argv[1], "function_handle"));
         context.handles[0] = argv[1];
@@ -976,14 +963,13 @@ static mxArray *call_rosenbrock23(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    return NULL;
 }
 static mxArray *call_rosenbrock23_fd(int argc, const mxArray *argv[]) {
     require(argc == 7 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         require(mxIsClass(argv[1], "function_handle"));
         context.handles[0] = argv[1];
@@ -1014,9 +1000,9 @@ static mxArray *call_rosenbrock23_fd(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    if (single_precision) {
+    else {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         require(mxIsClass(argv[1], "function_handle"));
         context.handles[0] = argv[1];
@@ -1047,14 +1033,13 @@ static mxArray *call_rosenbrock23_fd(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    return NULL;
 }
 static mxArray *call_rosenbrock23_step(int argc, const mxArray *argv[]) {
     require(argc == 7 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         require(mxIsClass(argv[1], "function_handle"));
         context.handles[0] = argv[1];
@@ -1087,9 +1072,9 @@ static mxArray *call_rosenbrock23_step(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    if (single_precision) {
+    else {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         require(mxIsClass(argv[1], "function_handle"));
         context.handles[0] = argv[1];
@@ -1122,7 +1107,6 @@ static mxArray *call_rosenbrock23_step(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    return NULL;
 }
 static mxArray *call_rosenbrock23_work_len(int argc, const mxArray *argv[]) {
     check_args(argc, argv, 1, 0);
@@ -1145,7 +1129,7 @@ static mxArray *call_solve(int argc, const mxArray *argv[]) {
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const int32_t method = (int32_t)integer_arg(scalar(argv[1]), -2147483648.0, 2147483648.0);
         require(mxIsClass(argv[2], "function_handle"));
@@ -1175,9 +1159,9 @@ static mxArray *call_solve(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    if (single_precision) {
+    else {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const int32_t method = (int32_t)integer_arg(scalar(argv[1]), -2147483648.0, 2147483648.0);
         require(mxIsClass(argv[2], "function_handle"));
@@ -1207,14 +1191,13 @@ static mxArray *call_solve(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    return NULL;
 }
 static mxArray *call_solve_dense(int argc, const mxArray *argv[]) {
     require(argc == 8 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const int32_t method = (int32_t)integer_arg(scalar(argv[1]), -2147483648.0, 2147483648.0);
         require(mxIsClass(argv[2], "function_handle"));
@@ -1251,9 +1234,9 @@ static mxArray *call_solve_dense(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    if (single_precision) {
+    else {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const int32_t method = (int32_t)integer_arg(scalar(argv[1]), -2147483648.0, 2147483648.0);
         require(mxIsClass(argv[2], "function_handle"));
@@ -1290,14 +1273,13 @@ static mxArray *call_solve_dense(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    return NULL;
 }
 static mxArray *call_solve_event(int argc, const mxArray *argv[]) {
     require(argc == 9 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const int32_t method = (int32_t)integer_arg(scalar(argv[1]), -2147483648.0, 2147483648.0);
         require(mxIsClass(argv[2], "function_handle"));
@@ -1329,9 +1311,9 @@ static mxArray *call_solve_event(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    if (single_precision) {
+    else {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const int32_t method = (int32_t)integer_arg(scalar(argv[1]), -2147483648.0, 2147483648.0);
         require(mxIsClass(argv[2], "function_handle"));
@@ -1363,14 +1345,13 @@ static mxArray *call_solve_event(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    return NULL;
 }
 static mxArray *call_solve_event_dir(int argc, const mxArray *argv[]) {
     require(argc == 10 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const int32_t method = (int32_t)integer_arg(scalar(argv[1]), -2147483648.0, 2147483648.0);
         require(mxIsClass(argv[2], "function_handle"));
@@ -1403,9 +1384,9 @@ static mxArray *call_solve_event_dir(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    if (single_precision) {
+    else {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const int32_t method = (int32_t)integer_arg(scalar(argv[1]), -2147483648.0, 2147483648.0);
         require(mxIsClass(argv[2], "function_handle"));
@@ -1438,14 +1419,13 @@ static mxArray *call_solve_event_dir(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    return NULL;
 }
 static mxArray *call_solve_fixed(int argc, const mxArray *argv[]) {
     require(argc == 8 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const int32_t method = (int32_t)integer_arg(scalar(argv[1]), -2147483648.0, 2147483648.0);
         require(mxIsClass(argv[2], "function_handle"));
@@ -1475,9 +1455,9 @@ static mxArray *call_solve_fixed(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    if (single_precision) {
+    else {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const int32_t method = (int32_t)integer_arg(scalar(argv[1]), -2147483648.0, 2147483648.0);
         require(mxIsClass(argv[2], "function_handle"));
@@ -1507,14 +1487,13 @@ static mxArray *call_solve_fixed(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    return NULL;
 }
 static mxArray *call_solve_fixed_richardson(int argc, const mxArray *argv[]) {
     require(argc == 8 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const int32_t method = (int32_t)integer_arg(scalar(argv[1]), -2147483648.0, 2147483648.0);
         require(mxIsClass(argv[2], "function_handle"));
@@ -1548,9 +1527,9 @@ static mxArray *call_solve_fixed_richardson(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    if (single_precision) {
+    else {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const int32_t method = (int32_t)integer_arg(scalar(argv[1]), -2147483648.0, 2147483648.0);
         require(mxIsClass(argv[2], "function_handle"));
@@ -1584,14 +1563,13 @@ static mxArray *call_solve_fixed_richardson(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    return NULL;
 }
 static mxArray *call_solve_integral(int argc, const mxArray *argv[]) {
     require(argc == 8 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const int32_t method = (int32_t)integer_arg(scalar(argv[1]), -2147483648.0, 2147483648.0);
         require(mxIsClass(argv[2], "function_handle"));
@@ -1625,9 +1603,9 @@ static mxArray *call_solve_integral(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    if (single_precision) {
+    else {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const int32_t method = (int32_t)integer_arg(scalar(argv[1]), -2147483648.0, 2147483648.0);
         require(mxIsClass(argv[2], "function_handle"));
@@ -1661,14 +1639,13 @@ static mxArray *call_solve_integral(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    return NULL;
 }
 static mxArray *call_solve_with(int argc, const mxArray *argv[]) {
     require(argc == 9 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const int32_t method = (int32_t)integer_arg(scalar(argv[1]), -2147483648.0, 2147483648.0);
         require(mxIsClass(argv[2], "function_handle"));
@@ -1700,9 +1677,9 @@ static mxArray *call_solve_with(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    if (single_precision) {
+    else {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const int32_t method = (int32_t)integer_arg(scalar(argv[1]), -2147483648.0, 2147483648.0);
         require(mxIsClass(argv[2], "function_handle"));
@@ -1734,14 +1711,13 @@ static mxArray *call_solve_with(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    return NULL;
 }
 static mxArray *call_step(int argc, const mxArray *argv[]) {
     require(argc == 8 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const int32_t method = (int32_t)integer_arg(scalar(argv[1]), -2147483648.0, 2147483648.0);
         require(mxIsClass(argv[2], "function_handle"));
@@ -1773,9 +1749,9 @@ static mxArray *call_step(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    if (single_precision) {
+    else {
         rm_ode_error_detail detail = {0};
-        callback_context context = {{NULL, NULL, NULL, NULL}};
+        callback_context context = {0};
         (void)context;
         const int32_t method = (int32_t)integer_arg(scalar(argv[1]), -2147483648.0, 2147483648.0);
         require(mxIsClass(argv[2], "function_handle"));
@@ -1807,7 +1783,6 @@ static mxArray *call_step(int argc, const mxArray *argv[]) {
         check_status(status, &detail);
         return result;
     }
-    return NULL;
 }
 static mxArray *call_validate_options(int argc, const mxArray *argv[]) {
     check_args(argc, argv, 5, 0);
