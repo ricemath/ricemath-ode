@@ -63,9 +63,9 @@ fn initial_curvature_and_exact_order_zero_step() {
     let mut options = Options::<f64>::default();
     options.atol = 1.0;
     options.rtol = 0.0;
-    // y = 1 + t^2 / 2 has zero initial slope and unit curvature.
+    // y = 1 + 2^29 t^2 has zero initial slope and curvature 2^30.
     let h = initial_step(
-        &mut |t: f64, _: &[f64], out: &mut [f64]| out.fill(t),
+        &mut |t: f64, _: &[f64], out: &mut [f64]| out.fill(1_073_741_824.0 * t),
         0.0,
         1.0,
         &[1.0],
@@ -75,7 +75,7 @@ fn initial_curvature_and_exact_order_zero_step() {
         &mut [0.0; 2],
     )
     .unwrap();
-    assert!((h - 0.0001).abs() <= f64::EPSILON * 0.0001);
+    assert!((h - 0.01 / 1_073_741_824.0).abs() <= f64::EPSILON * h);
     let h = initial_step(
         &mut |_: f64, _: &[f64], out: &mut [f64]| out.fill(2.0),
         0.0,
