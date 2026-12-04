@@ -42,11 +42,14 @@ static int docs_line(FILE *file, const char *expected, size_t line_number) {
     fprintf(stderr, "XLL documentation line %llu: expected '%s', found '%s'\n", (unsigned long long)line_number, expected, actual);
     return 0;
 }
-static void docs_names(const char *line, unsigned *documented) {
+static int docs_names(const char *line, unsigned *documented) {
     for (size_t i = 0; i < sizeof names / sizeof names[0]; ++i) {
         char row[128]; (void)snprintf(row, sizeof row, "| `%s` |", names[i]);
-        if (strncmp(line, row, strlen(row)) == 0) { ++documented[i]; }
+        if (strncmp(line, row, strlen(row)) == 0) { ++documented[i]; return 1; }
     }
+    if (strncmp(line, "| `ODE.", 7) != 0) { return 1; }
+    fprintf(stderr, "XLL documentation: unregistered function row: %s", line);
+    return 0;
 }
 static int docs_check(HMODULE dll, const char *path) {
     char example[4][160];
@@ -57,7 +60,7 @@ static int docs_check(HMODULE dll, const char *path) {
     char line[2048]; size_t line_number = 0; int example_count = 0; int ok = 1;
     while (fgets(line, sizeof line, file) != NULL) {
         ++line_number;
-        docs_names(line, documented);
+        if (!docs_names(line, documented)) { ok = 0; break; }
         line[strcspn(line, "\r\n")] = '\0';
         if (strcmp(line, "<!-- expected output of the XLL harness example -->") != 0) { continue; }
         ++example_count;
