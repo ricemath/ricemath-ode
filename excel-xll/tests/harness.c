@@ -35,15 +35,16 @@ typedef XLOPER12 * (WINAPI *Norm)(XLOPER12 *, XLOPER12 *, XLOPER12 *, double, do
 typedef XLOPER12 * (WINAPI *Hermite)(XLOPER12 *, double, XLOPER12 *);
 static void number(const XLOPER12 *v, double expected) { check(v != NULL && v->xltype == xltypeNum && memcmp(&v->val.num, &expected, sizeof expected) == 0); }
 static void invalid(const XLOPER12 *v) { check(v != NULL && v->xltype == xltypeErr && v->val.err == xlerrNum); }
+#define RESOLVE(type, name, symbol) type name; do { FARPROC address = GetProcAddress(dll, symbol); _Static_assert(sizeof name == sizeof address, "function pointer size"); memcpy(&name, &address, sizeof name); } while (0)
 int main(int argc, char **argv) {
     if (argc < 2) return 1;
     HMODULE dll = LoadLibraryA(argv[1]); if (dll == NULL) { fprintf(stderr, "LoadLibrary failed: %lu\n", GetLastError()); return 1; }
-    Lifecycle open = (Lifecycle)GetProcAddress(dll, "xlAutoOpen"), close = (Lifecycle)GetProcAddress(dll, "xlAutoClose");
+    RESOLVE(Lifecycle, open, "xlAutoOpen"); RESOLVE(Lifecycle, close, "xlAutoClose");
     check(open != NULL && close != NULL); if (open == NULL || close == NULL) return 1;
     check(open() == 1); check(registrations == 4); for (size_t i = 0; i < 4; ++i) check(seen[i] == 1);
     const char *const exports[] = {"xll_work_len", "xll_richardson_work_len"};
     for (size_t i = 0; i < 2; ++i) {
-        Length call = (Length)GetProcAddress(dll, exports[i]); size_t expected = 0;
+        RESOLVE(Length, call, exports[i]); size_t expected = 0;
         check(call != NULL); if (call == NULL) continue;
         int32_t status = i == 0 ? rm_ode_work_len(7, 2, &expected, NULL) : rm_ode_richardson_work_len(7, 2, &expected, NULL);
         check(status == 0); number(call(7, 2), (double)expected); invalid(call(-1, 2)); invalid(call(1.5, 2)); invalid(call(16777217, 2)); number(call(0, 0), 0);
@@ -52,7 +53,7 @@ int main(int argc, char **argv) {
     for (size_t i = 0; i < 12; ++i) { cells[i].xltype = xltypeNum; cells[i].val.num = values[i]; }
     XLOPER12 range = {.val.array = {cells, 6, 2}, .xltype = xltypeMulti};
     XLOPER12 vector = {.val.array = {cells + 4, 1, 2}, .xltype = xltypeMulti};
-    Norm norm = (Norm)GetProcAddress(dll, "xll_error_norm"); Hermite hermite = (Hermite)GetProcAddress(dll, "xll_hermite");
+    RESOLVE(Norm, norm, "xll_error_norm"); RESOLVE(Hermite, hermite, "xll_hermite");
     check(norm != NULL && hermite != NULL);
     if (norm != NULL) { double expected = 0; check(rm_ode_error_norm(values + 4, values + 4, values + 4, 2, 0.1, 0.01, &expected, NULL) == 0); number(norm(&vector, &vector, &vector, 0.1, 0.01), expected); invalid(norm(&vector, &vector, &vector, -1, 0)); }
     if (hermite != NULL) {
