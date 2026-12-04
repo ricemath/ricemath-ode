@@ -205,8 +205,9 @@ class SliceBinding:
         if key == "work":
             count = self.workspace()
         length = f"vector_length({source})" if provided else count
+        allocation = "1" if length == "1" else f"{key}_len == 0 ? 1 : {key}_len"
         self.body += [ f"const size_t {key}_len = {length};",
-            f"{elem} *{key} = mxCalloc({key}_len == 0 ? 1 : {key}_len, sizeof({elem}));" ]
+            f"{elem} *{key} = mxCalloc({allocation}, sizeof({elem}));" ]
         if provided:
             self.body += [f"copy_in({source}, {key}, {key}_len, {integer}, single_precision);"]
         if key != "work" and "const" not in ctype:
