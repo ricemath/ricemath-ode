@@ -34,9 +34,7 @@ def grouped_rows() -> dict[int, list[Row]]:
 
 
 @pytest.mark.parametrize("number", list(FUNCTIONS), ids=lambda number: FUNCTIONS[number][0])
-def test_threads_equal_serial(
-    grouped_rows: dict[int, list[Row]], number: int
-) -> None:
+def test_threads_equal_serial(grouped_rows: dict[int, list[Row]], number: int) -> None:
     """Given each function, when 8 threads replay every row 4 times, then bits agree."""
     start = time.monotonic()
     rows = grouped_rows[number]
