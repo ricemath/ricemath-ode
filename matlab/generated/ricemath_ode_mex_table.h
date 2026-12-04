@@ -11,10 +11,10 @@ static mxArray *call_default_options(int argc, const mxArray *argv[]) {
             rm_ode_options value = {0};
             rm_ode_error_detail detail = {0};
             check_status(rm_ode_default_options(&value, &detail), &detail);
-            mxSetFieldByNumber(result, 0, 0, number((double)value.rtol, single_precision));
-            mxSetFieldByNumber(result, 0, 1, number((double)value.atol, single_precision));
-            mxSetFieldByNumber(result, 0, 2, number((double)value.first_step, single_precision));
-            mxSetFieldByNumber(result, 0, 3, number((double)value.max_step, single_precision));
+            mxSetFieldByNumber(result, 0, 0, number(value.rtol, single_precision));
+            mxSetFieldByNumber(result, 0, 1, number(value.atol, single_precision));
+            mxSetFieldByNumber(result, 0, 2, number(value.first_step, single_precision));
+            mxSetFieldByNumber(result, 0, 3, number(value.max_step, single_precision));
             mxSetFieldByNumber(result, 0, 4, number((double)value.max_steps, single_precision));
         }
         if (single_precision) {
@@ -107,16 +107,16 @@ static mxArray *call_validate_options(int argc, const mxArray *argv[]) {
         if (!single_precision) {
             rm_ode_options value = {0};
             rm_ode_error_detail detail = {0};
-            value.rtol = (double)mxGetScalar(argv[1]);
-            value.atol = (double)mxGetScalar(argv[2]);
-            value.first_step = (double)mxGetScalar(argv[3]);
-            value.max_step = (double)mxGetScalar(argv[4]);
+            value.rtol = mxGetScalar(argv[1]);
+            value.atol = mxGetScalar(argv[2]);
+            value.first_step = mxGetScalar(argv[3]);
+            value.max_step = mxGetScalar(argv[4]);
             value.max_steps = (uint32_t)integer_arg(mxGetScalar(argv[5]), 0, 4294967296.0);
             check_status(rm_ode_validate_options(&value, &detail), &detail);
-            mxSetFieldByNumber(result, 0, 0, number((double)value.rtol, single_precision));
-            mxSetFieldByNumber(result, 0, 1, number((double)value.atol, single_precision));
-            mxSetFieldByNumber(result, 0, 2, number((double)value.first_step, single_precision));
-            mxSetFieldByNumber(result, 0, 3, number((double)value.max_step, single_precision));
+            mxSetFieldByNumber(result, 0, 0, number(value.rtol, single_precision));
+            mxSetFieldByNumber(result, 0, 1, number(value.atol, single_precision));
+            mxSetFieldByNumber(result, 0, 2, number(value.first_step, single_precision));
+            mxSetFieldByNumber(result, 0, 3, number(value.max_step, single_precision));
             mxSetFieldByNumber(result, 0, 4, number((double)value.max_steps, single_precision));
         }
         if (single_precision) {

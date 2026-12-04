@@ -51,7 +51,6 @@ static void check_args(int argc, const mxArray *argv[], int count, int optional)
 
 #include "ricemath_ode_mex_table.h"
 
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]);
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     char name[80];
@@ -62,7 +61,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     if (strcmp(name, "functions") == 0) {
         plhs[0] = mxCreateCellMatrix(1, sizeof(entries) / sizeof(entries[0]));
         for (size_t i = 0; i < sizeof(entries) / sizeof(entries[0]); ++i) {
-            mxSetCell(plhs[0], i, mxCreateString(entries[i].name));
+            mxSetCell(plhs[0], (mwIndex)i, mxCreateString(entries[i].name));
         }
         return;
     }
