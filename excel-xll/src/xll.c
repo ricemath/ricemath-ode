@@ -121,8 +121,8 @@ static int text(XLOPER12 *value, XCHAR *buffer, const char *source) {
     value->xltype = xltypeStr; value->val.str = buffer; return 1; }
 
 static int register_udf(const XLOPER12 *module, const char *fn, const char *type, const char *id, const char *names, const char *help, const char *const *helps, size_t count) {
-    XLOPER12 fields[11] = {0};
-    XLOPER12 response = {0}; XLOPER12 *args[11]; XCHAR strings[9][256];
+    XLOPER12 fields[15] = {0};
+    XLOPER12 response = {0}; XLOPER12 *args[15]; XCHAR strings[13][256];
     const char *texts[] = {fn, type, id, names, "ricemath ode", "", "", help};
     fields[0] = *module; fields[5].xltype = xltypeNum; fields[5].val.num = 1;
     size_t j = 0;
