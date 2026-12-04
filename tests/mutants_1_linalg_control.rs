@@ -261,3 +261,18 @@ fn condition_estimate_needs_three_rounds() {
         assert!((actual - expected).abs() < 1e-15);
     }
 }
+
+#[test]
+fn condition_stop_keeps_the_selected_column_on_tie() {
+    // Inverse columns are (-2/3,-1/3) and (0,1); the first transpose solve
+    // selects column two, whose next transpose solve ties at (-1,1).
+    let mut matrix = [-1.5_f64, 0.0, -0.5, 1.0];
+    let mut pivots = [0; 2];
+    lu_factor(&mut matrix, 2, &mut pivots).unwrap();
+    let mut work = [0.0; 4];
+    let r = lu_rcond1(&matrix, 2, &pivots, 2.0, &mut work).unwrap();
+    assert_eq!(r.to_bits(), 0.5_f64.to_bits());
+    for (actual, expected) in work.into_iter().zip([0.0, 1.0, -1.0, 1.0]) {
+        assert!((actual - expected).abs() < 1e-15);
+    }
+}
