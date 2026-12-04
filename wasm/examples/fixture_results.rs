@@ -354,7 +354,14 @@ fn file<T: Float>(text: &str, name: &str, w: &mut impl Write, seen: &mut [bool],
     let ty = if T::MANTISSA_DIGITS == 53 { "f64" } else { "f32" };
     let mut emitted = std::collections::BTreeSet::new();
     for (number, line) in text.lines().enumerate().filter(|(_, l)| !l.starts_with('#')).skip(1) {
-        let f = line.split('\t').collect::<Vec<_>>();
+        let mut f = line.split('\t').collect::<Vec<_>>();
+        let times = if col(&f,0)=="solve_dense" && col(&f,8)=="-" {
+            text.lines().map(|l| l.split('\t').collect::<Vec<_>>()).filter(|r|
+                col(r,0)=="solve_dense" && col(r,1)==col(&f,1) && col(r,2)==col(&f,2) &&
+                col(r,6)==col(&f,6) && col(r,7)==col(&f,7) && col(r,9)=="0" && col(r,10)=="-")
+                .map(|r|col(&r,5).to_string()).collect::<Vec<_>>().join(",")
+        } else {String::new()};
+        if !times.is_empty() {if let Some(extra)=f.get_mut(8){*extra=&times;}}
         let lines = rows::<T>(&f)?;
         if let Some((_, _, last)) = lines.last() {
             check(&f, last).map_err(|e| format!("{name}:{}: {e}", number + 1))?;

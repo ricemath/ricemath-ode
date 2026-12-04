@@ -14,6 +14,7 @@ function test_replay()
     count = 0;
     differences = {};
     seen = [];
+    sources = {};
     for line = 1:numel(lines)
         if ~strncmp(lines{line}, sprintf('R\t'), 2)
             continue
@@ -22,6 +23,10 @@ function test_replay()
         count = count + 1;
         number = str2double(row{3});
         seen(end + 1) = number;
+        if ~isempty(strfind(row{4}, ':'))
+            source = strsplit(row{4}, ':');
+            sources{end + 1} = source{1};
+        end
         try
             compare_row(row);
         catch fault
@@ -44,6 +49,7 @@ function test_replay()
     clear('global', 'REPLAY_TRIG');
     assert(isempty(missing), 'Every bound function requires a replay row');
     assert(sort(unique(seen)), 0:29);
+    assert(numel(unique(sources)), 20);
     assert(isempty(differences), 'MATLAB fixture replay differs');
 end
 
