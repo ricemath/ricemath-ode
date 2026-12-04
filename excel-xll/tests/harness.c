@@ -176,12 +176,16 @@ static size_t decode(char *text, XLOPER12 *cells, size_t capacity) {
     }
     return capacity;
 }
+static XLOPER12 *replay_storage(size_t capacity) {
+    if (capacity < 16 || capacity > SIZE_MAX / sizeof(XLOPER12)) { return NULL; }
+    return calloc(capacity, sizeof(XLOPER12));
+}
 static int replay_row(HMODULE dll, char **f) {
     size_t id = (size_t)strtoul(f[2], NULL, 10); size_t input_len = strlen(f[4]); size_t expected_len = strlen(f[5]);
     /* Each field must fit the replay reader's one-MiB record buffer. */
     if (input_len > 1048576 || expected_len > 1048576) { return 0; }
     size_t capacity = input_len + expected_len + 16;
-    XLOPER12 *cells = calloc(capacity, sizeof *cells); if (cells == NULL) { return 0; }
+    XLOPER12 *cells = replay_storage(capacity); if (cells == NULL) { return 0; }
     for (size_t i = 0; i < capacity; ++i) { cells[i].xltype = xltypeNum; }
     size_t n = decode(f[4], cells, capacity / 2); size_t m = decode(f[5], cells + capacity / 2, capacity / 2);
     int ok = n < capacity / 2 && m < capacity / 2 && same(invoke(dll, id, cells, n), cells + capacity / 2, m, (int32_t)strtol(f[6], NULL, 10));
