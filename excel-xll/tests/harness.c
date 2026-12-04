@@ -81,6 +81,7 @@ static void test_ranges(HMODULE dll) {
     }
 }
 #include "replay.c" // NOLINT(bugprone-suspicious-include): Share the harness helpers without changing the gate link command.
+#include "docs.c" // NOLINT(bugprone-suspicious-include): Check the guide in the existing gate harness build.
 int main(int argc, char **argv) {
     if (argc < 2) { return 1; }
 
@@ -91,7 +92,10 @@ int main(int argc, char **argv) {
 
     check(open() == 1); check(registrations == 16); for (size_t i = 0; i < 16; ++i) { check(seen[i] == 1); }
 
-    test_lengths(dll); test_ranges(dll); test_new(dll); check(argc >= 3 && replay(dll, argv[2]) == 0);
+    test_lengths(dll); test_ranges(dll); test_new(dll);
+    int docs_only = argc >= 3 && strcmp(argv[2], "--docs-only") == 0;
+    check(docs_check(dll, docs_only && argc >= 4 ? argv[3] : "docs/excel-xll.md"));
+    if (!docs_only) { check(argc >= 3 && replay(dll, argv[2]) == 0); }
     check(released > 0); check(close() == 1); check(FreeLibrary(dll) != 0);
     printf("XLL: %d registrations, %d failures\n", registrations, failures); return failures == 0 ? 0 : 1; }
 
