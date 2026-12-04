@@ -147,4 +147,5 @@ function [guarded, failure] = callback_guard(callback, kind)
             saved = fault;
         end
     end
+
 end
