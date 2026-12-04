@@ -16,7 +16,6 @@ end
 %! assert(isa(options.rtol, 'single'));
 %! assert(typecast(options.rtol, 'uint32'), uint32(hex2dec('3a83126f')));
 %! ricemath.ode.validate_options(options);
-
 %!test
 %! values = ricemath.ode.work_len([4; 7], [1, 2, 3]);
 %! assert(size(values), [2, 3]);
@@ -26,7 +25,6 @@ end
 %! fail('ricemath.ode.work_len(-1, 2)', 'integer');
 %! fail('ricemath.ode.work_len(1i, 2)', 'real');
 %! fail('ricemath.ode.work_len(ones(2), ones(3))', 'shape');
-
 %!test
 %! try
 %!     ricemath.ode.method_stages(99);
@@ -43,7 +41,6 @@ end
 %! fail('ricemath_ode_mex(''work_len'', false)', 'inputs');
 %! fail('ricemath.ode.work_len(NaN, 1)', 'integer');
 %! fail('ricemath.ode.work_len(1.5, 1)', 'integer');
-
 %!test
 %! contents = fileread('Cargo.toml');
 %! version = regexp(contents, 'version = "([^"]+)"', 'tokens', 'once');
