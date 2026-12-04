@@ -7,3 +7,5 @@ Focused Octave documentation and package tests started after building the MEX ga
 Focused tests passed: test_docs 2/2 and test_pkg 1/1, together 1.87 seconds. Full gate continues; only gate link flag and worker notes changed.
 Rust std/no_std, doctests, C lint/build and C examples passed in the gate. Running XLL include lint directly to verify the retained header repair.
 Gate stopped at staticcheck because its default cache is read-only in this sandbox. Rerun with XDG cache/runtime directories under target; no validation checks removed.
+XLL clang-tidy passed for both translation units with stddef.h; no further include edits needed. Gate rerun uses writable cache/runtime directories.
+Retained review header failure is cleared by the focused clang-tidy run. Full gate rerun is still active; reviewing no further source changes while it completes.
