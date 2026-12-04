@@ -1,5 +1,6 @@
 /* Windows host: registration and direct C results must agree with the XLL. */
 #include "xll_abi.h"
+#include <stddef.h>
 #include <libloaderapi.h>
 #include <minwindef.h>
 #include <errhandlingapi.h>
