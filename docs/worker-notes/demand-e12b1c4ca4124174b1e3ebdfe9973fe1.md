@@ -5,3 +5,5 @@ I will run focused regression tests and the full project gate, recording results
 The retained implementation passes all 51 prerequisite regression tests; all required Rust targets are installed here. The full gate is running, and a focused XLL lint check will confirm the authorized unused-header correction.
 Focused XLL clang-tidy failed on exactly the two unused corecrt.h includes covered by the scope extension. Removed only those includes; the full gate will validate lint, compilation, and the Wine harness with the correction.
 The full gate has passed workspace Rust tests and reached the no_std test suite. The source diff is restricted to removing the two unused includes, with original trailing whitespace preserved.
+Rust standard/no_std tests, documentation, microcontroller builds, and C smoke/documentation checks passed. The gate is now running the Go checks before the remaining language bindings and XLL validation.
+The first full gate stopped at staticcheck because its default cache directory is read-only in this session. Rerunning the unchanged gate with XDG_CACHE_HOME inside target/ supplies a writable cache without changing prerequisites or checks.
