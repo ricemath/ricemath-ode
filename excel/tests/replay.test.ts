@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { load } from "../../wasm/js/ode.js";
+import { load, OdeError } from "../../wasm/js/ode.js";
 import { setEngine } from "../src/engine.ts";
 import * as functions from "../src/functions.ts";
 import { fixtures, fromBits, results, toBits } from "./lib/fixtures.ts";
-
 type Value = number | number[][];
 type Custom = (...args: Value[]) => Value;
 const custom: Record<string, Custom> = functions as unknown as Record<string, Custom>;
@@ -18,7 +17,6 @@ const declarations = await readFile(new URL("../../wasm/js/ode.d.ts", import.met
 const signatures = [...declarations.matchAll(/^  (\w+)\((.*)\):/gm)];
 const snake = (member: string): string =>
   member.replace(/[A-Z]/g, (letter): string => `_${letter.toLowerCase()}`);
-
 await test("every non-callback wrapper member has exactly one custom function", async (): Promise<void> => {
   const source = await readFile(new URL("../src/functions.ts", import.meta.url), "utf8");
   for (const [, member = "", args = ""] of signatures) {
@@ -31,11 +29,7 @@ await test("every non-callback wrapper member has exactly one custom function", 
     );
   }
 });
-function invoke(name: string, args: number[]): Value {
-  const fn = custom[name];
-  assert.ok(fn, `missing custom function ${name}`);
-  const [n = 0, kl = 0, ku = 0] = args;
-  if (name.endsWith("work_len") || name === "band_len") return fn(...args);
+function interpolate(name: string, args: number[], fn: Custom): Value {
   if (name === "error_norm") {
     const [atol = 0, rtol = 0, count = 0] = args;
     return fn(
@@ -46,7 +40,7 @@ function invoke(name: string, args: number[]): Value {
       rtol,
     );
   }
-  if (name === "hermite") {
+  {
     const [t = 0, t0 = 0, t1 = 0, count = 0] = args;
     return fn(
       [
@@ -60,6 +54,15 @@ function invoke(name: string, args: number[]): Value {
       [Array<number>(count).fill(0)],
     );
   }
+}
+function invoke(name: string, args: number[]): Value {
+  const fn = custom[name];
+  assert.ok(fn, `missing custom function ${name}`);
+  const n = args[0] ?? 0;
+  const kl = args[1] ?? 0;
+  const ku = args[2] ?? 0;
+  if (name.endsWith("work_len") || name === "band_len") return fn(...args);
+  if (name === "error_norm" || name === "hermite") return interpolate(name, args, fn);
   const band = name.startsWith("band_lu");
   const offset = band ? 3 : name === "lu_rcond1" ? 2 : 1;
   const length = band ? ode.f64.bandLen(n, kl, ku) : n * n;
@@ -102,7 +105,7 @@ await test("every bound native R line has equal bits or its mapped Excel error",
   }
   assert.ok(replayed > 0);
   context.diagnostic(
-    `${replayed} f64 R lines replayed with equal bits or mapped errors; ${unbound} callback lines unbound`,
+    `${String(replayed)} f64 R lines replayed with equal bits or mapped errors; ${String(unbound)} callback lines unbound`,
   );
 });
 await test("fixture reader loads all twenty tab-separated fixture files and none sentinel", async (): Promise<void> => {
@@ -112,12 +115,22 @@ await test("fixture reader loads all twenty tab-separated fixture files and none
   for (const [name, values] of files)
     assert.ok(values.length > 0 && values.every((row): boolean => row.length > 1), name);
 });
-
 function equal(name: string, args: number[]): void {
+  let expected: readonly number[];
+  try {
+    expected = ode.f64.call(name, args);
+  } catch (error) {
+    assert.ok(error instanceof OdeError);
+    assert.throws(
+      (): Value => invoke(name, args),
+      error.status === 1 || error.status === 4 ? /#NUM!/ : /#VALUE!/,
+    );
+    return;
+  }
   const got = invoke(name, args);
   assert.deepEqual(
     (typeof got === "number" ? [got] : got.flat()).map(toBits),
-    ode.f64.call(name, args).map(toBits),
+    expected.map(toBits),
     name,
   );
 }
@@ -141,16 +154,28 @@ await test("newer f64 linalg fixture rows equal wrapper bits", async (context): 
             ab[kl + ku + i - j + j * (2 * kl + ku + 1)] = a[i * n + j] ?? 0;
       const factor = band ? "band_lu_factor" : "lu_factor";
       equal(factor, [...head, ...ab]);
+      count++;
+      if (row.includes("SingularMatrix") || n === 0) continue;
       const factors = ode.f64.call(factor, [...head, ...ab]);
       if (file === "lu_rcond.tsv") {
         equal("matrix_norm1", [n, ...a]);
-        equal(name, [n, Number(upper), ...factors]);
+        const anorm = Number(upper);
+        if (row[6] === "work" || row[6] === "pivots") {
+          const fn = (): number =>
+            functions.lu_rcond1(
+              [factors.slice(0, n * n)],
+              n,
+              row[6] === "pivots" ? [[]] : [factors.slice(n * n)],
+              anorm,
+              row[6] === "work" ? [[]] : [Array<number>(2 * n).fill(0)],
+            );
+          assert.throws(fn, /#NUM!/);
+        } else equal(name, [n, anorm, ...factors]);
       } else equal(name, [...head, ...factors, ...(name.endsWith("det") ? [] : list(rhs))]);
-      count++;
     }
   }
   assert.ok(count > 0);
-  context.diagnostic(`${count} newer f64 linalg fixture rows replayed`);
+  context.diagnostic(`${String(count)} newer f64 linalg fixture rows replayed`);
 });
 await test("lengths and invalid integer, pivot and scratch ranges", (): void => {
   for (const n of [0, 1, 3, 16777216])

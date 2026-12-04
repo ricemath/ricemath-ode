@@ -5,3 +5,4 @@ Inspected wrapper contracts: native results cover only cases files; newer fixtur
 Wrote replay test first and observed missing luFactor failure. Added twelve wrappers; focused Node suite now passes (84 f64 native R lines, 638 callback lines counted separately). Next: complete edge coverage, formatting and full gate.
 Confirmed all sixteen non-callback named wrapper members are bound. Working through strict TypeScript/lint and adding newer linalg fixture comparisons; native result generator remains unchanged.
 Added newer f64 band/LU fixture comparisons and edge tests for length functions, integer validation, pivots and scratch ranges. Checking typed lint now; next full gate.
+Newer fixtures contain singular and explicit input-error rows; extended comparisons to check mapped errors and scratch/pivot failures rather than treating all rows as successes. Reduced dispatch complexity for lint compliance.
