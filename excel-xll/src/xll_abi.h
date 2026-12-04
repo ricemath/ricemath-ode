@@ -24,5 +24,6 @@ enum { xltypeNum = 1, xltypeStr = 2, xltypeErr = 16, xltypeMulti = 64,
     xltypeInt = 2048, xlerrValue = 15, xlerrNum = 36, xlretSuccess = 0,
     xlSpecial = 0x4000, xlFree = xlSpecial, xlCoerce = xlSpecial + 2,
     xlGetName = xlSpecial + 9, xlfRegister = 149 };
-typedef int (WINAPI *Excel12v)(int, XLOPER12 *, int, XLOPER12 **);
+/* MdCallBack12 takes count and argument array before its result pointer. */
+typedef int (WINAPI *ExcelCallback12)(int, int, XLOPER12 **, XLOPER12 *);
 #endif

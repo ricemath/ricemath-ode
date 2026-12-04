@@ -23,8 +23,8 @@ static int equal(const XLOPER12 *v, const char *s) {
 }
     return 1; }
 
-__declspec(dllexport) int WINAPI MdCallBack12(int fn, XLOPER12 *out, int n, XLOPER12 **args);
-int WINAPI MdCallBack12(int fn, XLOPER12 *out, int n, XLOPER12 **args) {
+__declspec(dllexport) int WINAPI MdCallBack12(int fn, int n, XLOPER12 **args, XLOPER12 *out);
+int WINAPI MdCallBack12(int fn, int n, XLOPER12 **args, XLOPER12 *out) {
     static XCHAR module[] = {4, 't', 'e', 's', 't'};
     if (fn == xlGetName) { out->xltype = xltypeStr; out->val.str = module; return xlretSuccess; }
     if (fn == xlFree) { ++released; return xlretSuccess; }

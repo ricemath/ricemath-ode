@@ -9,7 +9,8 @@
 #include <stdlib.h>
 #include <string.h>
 static int finite_number(double value) { return value >= -DBL_MAX && value <= DBL_MAX; }
-static Excel12v excel;
+static ExcelCallback12 callback;
+static int Excel12v(int fn, XLOPER12 *out, int count, XLOPER12 **args) { return callback(fn, count, args, out); }
 static _Thread_local XLOPER12 result;
 static _Thread_local XLOPER12 *result_cells;
 static XLOPER12 *error(int32_t status) {
@@ -28,11 +29,11 @@ static XLOPER12 *number(double value, int32_t status) {
 typedef struct { XLOPER12 coerced; double *values; size_t n; int owned; } Slice;
 static void release(Slice *slice) {
     free(slice->values);
-    if (slice->owned != 0) { XLOPER12 *args[] = {&slice->coerced}; (void)excel(xlFree, NULL, 1, args); }
+    if (slice->owned != 0) { XLOPER12 *args[] = {&slice->coerced}; (void)Excel12v(xlFree, NULL, 1, args); }
 }
 static int coerce(XLOPER12 *input, Slice *slice) {
     XLOPER12 type = {.val.w = xltypeMulti, .xltype = xltypeInt}; XLOPER12 *args[] = {input, &type};
-    if (excel == NULL || input == NULL || excel(xlCoerce, &slice->coerced, 2, args) != xlretSuccess) { return 0; }
+    if (callback == NULL || input == NULL || Excel12v(xlCoerce, &slice->coerced, 2, args) != xlretSuccess) { return 0; }
 
     slice->owned = 1;
     const XLOPER12 *v = &slice->coerced;
@@ -124,21 +125,21 @@ static int register_udf(const XLOPER12 *module, const char *fn, const char *type
 }
     for (size_t i = 0; i < 11; ++i) { args[i] = &fields[i]; }
 
-    int status = excel(xlfRegister, &response, 11, args); XLOPER12 *free_args[] = {&response};
-    int ok = status == xlretSuccess && response.xltype == xltypeNum; (void)excel(xlFree, NULL, 1, free_args); return ok; }
+    int status = Excel12v(xlfRegister, &response, 11, args); XLOPER12 *free_args[] = {&response};
+    int ok = status == xlretSuccess && response.xltype == xltypeNum; (void)Excel12v(xlFree, NULL, 1, free_args); return ok; }
 
 __declspec(dllexport) int WINAPI xlAutoOpen(void);
 int WINAPI xlAutoOpen(void) {
-    FARPROC callback = GetProcAddress(GetModuleHandleW(NULL), "MdCallBack12");
-    _Static_assert(sizeof excel == sizeof callback, "function pointer size"); memcpy((void *)&excel, (const void *)&callback, sizeof excel); if (excel == NULL) { return 0; }
+    FARPROC address = GetProcAddress(GetModuleHandleW(NULL), "MdCallBack12");
+    _Static_assert(sizeof callback == sizeof address, "function pointer size"); memcpy((void *)&callback, (const void *)&address, sizeof callback); if (callback == NULL) { return 0; }
 
-    XLOPER12 module = {0}; if (excel(xlGetName, &module, 0, NULL) != xlretSuccess) { return 0; }
+    XLOPER12 module = {0}; if (Excel12v(xlGetName, &module, 0, NULL) != xlretSuccess) { return 0; }
 
     int ok = 1;
 #define UDF(name, id, shape, help) ok = register_udf(&module, "xll_" #name, TYPE_##shape, "ODE." #id, ARGS_##shape, help) && ok;
 #include "udf_list.h"
 #undef UDF
-    XLOPER12 *args[] = {&module}; (void)excel(xlFree, NULL, 1, args); return ok; }
+    XLOPER12 *args[] = {&module}; (void)Excel12v(xlFree, NULL, 1, args); return ok; }
 
 __declspec(dllexport) int WINAPI xlAutoClose(void);
 int WINAPI xlAutoClose(void) { free(result_cells); result_cells = NULL; return 1; }
