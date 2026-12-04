@@ -305,7 +305,7 @@ sub extra_run {
     }
     my @tail = $fixed ? ($work) : ( $o, $work );
     push @tail, zeros($n) if $name =~ /^rosenbrock/msx;
-    if ( $name eq 'solve_event_dir' ) { @tail = ( $o, $direction, $work ); }
+    if ( $name eq 'solve_event_dir' ) { @tail = ( { %{$o}, direction => $direction }, $work ); }
     my $out = $c->( @head, $y, @tail );
     if ( $name eq 'solve_event' || $name eq 'solve_event_dir' ) {
         return ( @{$y}, $out->{found}, $out->{t}, @{ $out->{stats} }{@STATS} );
