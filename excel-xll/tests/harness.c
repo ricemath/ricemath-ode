@@ -11,7 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 static int failures, registrations, released;
-static const char *const names[] = {"ODE.ERROR_NORM", "ODE.HERMITE", "ODE.WORK_LEN", "ODE.RICHARDSON_WORK_LEN", "ODE.LU_FACTOR", "ODE.LU_SOLVE", "ODE.BAND_LEN", "ODE.BAND_LU_FACTOR", "ODE.BAND_LU_SOLVE", "ODE.LU_DET", "ODE.LU_SOLVE_TRANSPOS <<cut 121 chars by kit>>
+static const char *const names[] = {"ODE.ERROR_NORM", "ODE.HERMITE", "ODE.WORK_LEN", "ODE.RICHARDSON_WORK_LEN", "ODE.LU_FACTOR", "ODE.LU_SOLVE", "ODE.BAND_LEN", "ODE.BAND_LU_FACTOR", "ODE.BAND_LU_SOLVE", "ODE.LU_DET", "ODE.LU_SOLVE_TRANSPOSE", "ODE.BAND_LU_DET", "ODE.MATRIX_NORM1", "ODE.LU_RCOND1", "ODE.ROSENBROCK23_WORK_LEN", "ODE.ROSENBROCK23_FD_WORK_LEN"};
 static const char *const types[] = {"QQQQBB$", "QQBQ$", "QBB$", "QBB$", "QQBQ$", "QQBQQ$", "QBBB$", "QQBBBQ$", "QQBBBQQ$", "QQBQ$", "QQBQQ$", "QQBBBQ$", "QQB$", "QQBQBQ$", "QB$", "QB$"};
 static const int counts[] = {15, 13, 12, 12, 13, 14, 13, 15, 16, 13, 14, 15, 12, 15, 11, 11};
 static unsigned seen[16];
@@ -52,7 +52,7 @@ static void number(const XLOPER12 *v, double expected) {
     memcpy(&actual_bits, &v->val.num, sizeof actual_bits); memcpy(&expected_bits, &expected, sizeof expected_bits); check(actual_bits == expected_bits); }
 
 static void invalid(const XLOPER12 *v) { check(v != NULL && v->xltype == xltypeErr && v->val.err == xlerrNum); }
-#define RESOLVE(type, name, symbol) type name; do { FARPROC address = GetProcAddress(dll, symbol); _Static_assert(sizeof (name) == sizeof address, "function pointer size"); memcpy((void *)&(name), (const void *)&address, sizeof (name)); } w <<cut 8 chars by kit>>
+#define RESOLVE(type, name, symbol) type name; do { FARPROC address = GetProcAddress(dll, symbol); _Static_assert(sizeof (name) == sizeof address, "function pointer size"); memcpy((void *)&(name), (const void *)&address, sizeof (name)); } while (0)
 static void test_lengths(HMODULE dll) {
     const char *const exports[] = {"xll_work_len", "xll_richardson_work_len"};
     for (size_t i = 0; i < 2; ++i) {
@@ -70,7 +70,7 @@ static void test_ranges(HMODULE dll) {
     XLOPER12 vector = {.val.array = {cells + 4, 1, 2}, .xltype = xltypeMulti};
     RESOLVE(Norm, norm, "xll_error_norm"); RESOLVE(Hermite, hermite, "xll_hermite");
     check(norm != NULL && hermite != NULL);
-    if (norm != NULL) { double expected = 0; check(rm_ode_error_norm(values + 4, values + 4, values + 4, 2, 0.1, 0.01, &expected, NULL) == 0); number(norm(&vector, &vector, &vector, 0.1, 0.01), expected); invalid(norm(&vector, &vector, &vec <<cut 15 chars by kit>>
+    if (norm != NULL) { double expected = 0; check(rm_ode_error_norm(values + 4, values + 4, values + 4, 2, 0.1, 0.01, &expected, NULL) == 0); number(norm(&vector, &vector, &vector, 0.1, 0.01), expected); invalid(norm(&vector, &vector, &vector, -1, 0)); }
     if (hermite != NULL) {
         double expected[2]; rm_ode_accepted step = {0, 1, values + 4, values + 6, values + 8, values + 10, 2};
         check(rm_ode_hermite(&step, 0.25, expected, 2, NULL) == 0); XLOPER12 *v = hermite(&range, 0.25, &vector);
@@ -82,7 +82,7 @@ static void test_ranges(HMODULE dll) {
 }
 #include <stdlib.h>
 static const char *const functions[] = {
-    "error_norm", "initial_step", "hermite", "step", "work_len", "solve", "solve_with", "solve_dense", "solve_integral", "solve_event", "solve_event_dir", "solve_fixed", "richardson_work_len", "solve_fixed_richardson", "lu_factor", "lu_solv <<cut 249 chars by kit>>
+    "error_norm", "initial_step", "hermite", "step", "work_len", "solve", "solve_with", "solve_dense", "solve_integral", "solve_event", "solve_event_dir", "solve_fixed", "richardson_work_len", "solve_fixed_richardson", "lu_factor", "lu_solve", "band_len", "band_lu_factor", "band_lu_solve", "lu_det", "lu_solve_transpose", "band_lu_det", "matrix_norm1", "lu_rcond1", "rosenbrock23_work_len", "fd_jacobian", "rosenbrock23_step", "rosenbrock23", "rosenbrock23_fd_work_len", "rosenbrock23_fd"
 };
 static int registered(size_t id) { return id == 0 || id == 2 || id == 4 || id == 12 || (id >= 14 && id <= 24) || id == 28; }
 static XLOPER12 make_range(XLOPER12 *cells, size_t n) {
@@ -170,5 +170,85 @@ static XLOPER12 *replay_storage(size_t capacity) {
     return calloc(capacity, sizeof(XLOPER12));
 }
 static int replay_row(HMODULE dll, char **f) {
-    size_t id = (size_t)strtoul(f[2], NULL, 10); size_t input_len = strle
-KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 6134 bytes)
+    size_t id = (size_t)strtoul(f[2], NULL, 10); size_t input_len = strlen(f[4]); size_t expected_len = strlen(f[5]);
+    /* Each field must fit the replay reader's one-MiB record buffer. */
+    if (input_len > 1048576 || expected_len > 1048576) { return 0; }
+    size_t capacity = input_len + expected_len + 16;
+    XLOPER12 *cells = replay_storage(capacity); if (cells == NULL) { return 0; }
+    for (size_t i = 0; i < capacity; ++i) { cells[i].xltype = xltypeNum; }
+    size_t n = decode(f[4], cells, capacity / 2); size_t m = decode(f[5], cells + capacity / 2, capacity / 2);
+    int ok = n < capacity / 2 && m < capacity / 2 && same(invoke(dll, id, cells, n), cells + capacity / 2, m, (int32_t)strtol(f[6], NULL, 10));
+    free(cells); return ok;
+}
+static int fields(char *line, char **f) {
+    char *cursor = line;
+    for (size_t i = 0; i < 8; ++i) { f[i] = cursor; cursor = strchr(cursor, i == 7 ? '\n' : '\t'); if (cursor == NULL) { return 0; } *cursor = '\0'; ++cursor; } return 1;
+}
+static void difference(size_t diffs, size_t id, char **f) { if (diffs < 10) { fprintf(stderr, "XLL replay difference: %s %s status %s\n", functions[id], f[3], f[6]); } }
+static int replay(HMODULE dll, const char *path) {
+    FILE *file = fopen(path, "rb"); if (file == NULL) { fprintf(stderr, "XLL replay: missing results file %s\n", path); return 1; }
+    char *line = malloc(1048576); if (line == NULL) { (void)fclose(file); return 1; }
+    size_t rows = 0; size_t replayed = 0; size_t skipped = 0; size_t diffs = 0; size_t end = SIZE_MAX;
+    while (fgets(line, 1048576, file) != NULL) {
+        if (strncmp(line, "END ", 4) == 0) { end = (size_t)strtoull(line + 4, NULL, 10); }
+        if (strncmp(line, "R\t", 2) != 0) { continue; }
+        ++rows; char *f[8]; if (!fields(line, f)) { ++diffs; continue; }
+        size_t id = (size_t)strtoul(f[2], NULL, 10);
+        if (id >= sizeof functions / sizeof functions[0]) { ++diffs; continue; }
+        if (strcmp(f[1], "f64") != 0 || !registered(id)) { ++skipped; continue; }
+        ++replayed;
+        if (!replay_row(dll, f)) { difference(diffs, id, f); ++diffs; }
+    }
+    int bad = ferror(file) != 0 || end != rows || replayed == 0 || diffs != 0;
+    free(line); (void)fclose(file);
+    printf("XLL replay: %llu rows, %llu replayed, %llu unregistered/f32, %llu differences\n", (unsigned long long)rows, (unsigned long long)replayed, (unsigned long long)skipped, (unsigned long long)diffs); return bad;
+}
+static void test_new(HMODULE dll) {
+    XLOPER12 cells[16] = {0}; for (size_t i = 0; i < 16; ++i) { cells[i].xltype = xltypeNum; }
+    for (size_t id = 14; id <= 28; ++id) {
+        if (!registered(id)) { continue; }
+        cells[0].val.num = 1; cells[1].val.num = 0; cells[2].val.num = 0;
+        size_t offset = matrix_offset(id);
+        cells[offset].val.num = 2; cells[offset + 1].val.num = 0; cells[offset + 2].val.num = 4;
+        double a = 2; double b = 4; double value = 0; double work[2] = {0}; size_t pivot = 0; size_t len = 0; int32_t status = 0;
+        switch (id) {
+        case 14: status = rm_ode_lu_factor(&a, 1, 1, &pivot, 1, NULL); break;
+        case 15: status = rm_ode_lu_solve(&a, 1, 1, &pivot, 1, &b, 1, NULL); break;
+        case 16: cells[1].val.num = 0; cells[2].val.num = 0; status = rm_ode_band_len(1, 0, 0, &len, NULL); value = (double)len; break;
+        case 17: status = rm_ode_band_lu_factor(&a, 1, 1, 0, 0, &pivot, 1, NULL); break;
+        case 18: status = rm_ode_band_lu_solve(&a, 1, 1, 0, 0, &pivot, 1, &b, 1, NULL); break;
+        case 19: status = rm_ode_lu_det(&a, 1, 1, &pivot, 1, &value, NULL); break;
+        case 20: status = rm_ode_lu_solve_transpose(&a, 1, 1, &pivot, 1, &b, 1, NULL); break;
+        case 21: status = rm_ode_band_lu_det(&a, 1, 1, 0, 0, &pivot, 1, &value, NULL); break;
+        case 22: status = rm_ode_matrix_norm1(&a, 1, 1, &value, NULL); break;
+        case 23: cells[1].val.num = 2; status = rm_ode_lu_rcond1(&a, 1, 1, &pivot, 1, 2, work, 2, &value, NULL); break;
+        case 24: status = rm_ode_rosenbrock23_work_len(1, &len, NULL); value = (double)len; break;
+        case 28: status = rm_ode_rosenbrock23_fd_work_len(1, &len, NULL); value = (double)len; break;
+        default: break;
+        }
+        XLOPER12 expected[2] = {{.val.num = value, .xltype = xltypeNum}, {.val.num = (double)pivot, .xltype = xltypeNum}}; size_t n = 1;
+        if (id == 14 || id == 17) { expected[0].val.num = a; n = 2; }
+        if (id == 15 || id == 18 || id == 20) { expected[0].val.num = b; }
+        int ok = status == 0 && same(invoke(dll, id, cells, 16), expected, n, 0);
+        if (!ok) { fprintf(stderr, "XLL missing or incorrect export: rm_ode_%s\n", functions[id]); } check(ok);
+    }
+}
+
+#include "docs.c" // NOLINT(bugprone-suspicious-include): Share guide checks without changing the gate link command.
+int main(int argc, char **argv) {
+    if (argc < 2) { return 1; }
+
+    XCHAR path[32768]; if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, argv[1], -1, path, 32768) == 0) { return 1; }
+    HMODULE dll = LoadLibraryW(path); if (dll == NULL) { fprintf(stderr, "LoadLibrary failed: %lu\n", GetLastError()); return 1; }
+    RESOLVE(Lifecycle, open, "xlAutoOpen"); RESOLVE(Lifecycle, close, "xlAutoClose");
+    check(open != NULL && close != NULL); if (open == NULL || close == NULL) { return 1; }
+
+    check(open() == 1); check(registrations == 16); for (size_t i = 0; i < 16; ++i) { check(seen[i] == 1); }
+
+    test_lengths(dll); test_ranges(dll); test_new(dll);
+    int docs_only = argc >= 3 && strcmp(argv[2], "--docs-only") == 0;
+    check(docs_check(dll, docs_only && argc >= 4 ? argv[3] : "docs/excel-xll.md"));
+    if (!docs_only) { check(argc >= 3 && replay(dll, argv[2]) == 0); }
+    check(released > 0); check(close() == 1); check(FreeLibrary(dll) != 0);
+    printf("XLL: %d registrations, %d failures\n", registrations, failures); return failures == 0 ? 0 : 1; }
+
