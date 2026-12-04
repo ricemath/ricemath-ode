@@ -4,7 +4,6 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
-
 static void check_status(int32_t status, const rm_ode_error_detail *detail)
 {
     if (status != 0) {
@@ -14,7 +13,6 @@ static void check_status(int32_t status, const rm_ode_error_detail *detail)
         mexErrMsgIdAndTxt(identifier, "%s: %s", detail->field, detail->reason);
     }
 }
-
 static double integer_arg(double value, double lower, double upper)
 {
     if (!isfinite(value) || value < lower || value >= upper || floor(value) != value) {
@@ -22,7 +20,6 @@ static double integer_arg(double value, double lower, double upper)
     }
     return value;
 }
-
 static mxArray *number(double value, bool single_precision)
 {
     mxArray *result = mxCreateNumericMatrix(1, 1,
@@ -31,7 +28,6 @@ static mxArray *number(double value, bool single_precision)
     else { *(double *)mxGetData(result) = value; }
     return result;
 }
-
 static void check_args(int argc, const mxArray *argv[], int count, int optional)
 {
     if (argc < 1 || !mxIsLogicalScalar(argv[0]) ||
@@ -48,9 +44,7 @@ static void check_args(int argc, const mxArray *argv[], int count, int optional)
         mexErrMsgIdAndTxt("ricemath:ode:invalid_input", "Options fields must be scalar");
     }
 }
-
 #include "ricemath_ode_mex_table.h"
-
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     char name[80];

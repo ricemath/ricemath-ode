@@ -2,9 +2,10 @@ function result = ricemath_ode_call(name, varargin)
     % RICEMATH_ODE_CALL Broadcast real inputs and call the C gateway.
     % Copyright (c) 2026 Kevin J. Rice
     if strcmp(name, 'validate_options')
+        assert(numel(varargin) == 1, 'ricemath:ode:invalid_input', 'Expected options');
         options = varargin{1};
         fields = {'rtol', 'atol', 'first_step', 'max_step', 'max_steps'};
-        assert(isstruct(options) && isscalar(options), ...
+        assert(isstruct(options) && isscalar(options) && all(isfield(options, fields)), ...
                'ricemath:ode:invalid_input', 'Expected a scalar options struct');
         varargin = cellfun(@(field) options.(field), fields, 'UniformOutput', false);
     end
