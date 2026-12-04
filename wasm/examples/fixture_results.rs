@@ -407,6 +407,40 @@ fn integral_rows<T: Float>(f: &[&str], m: usize, p: usize, y: &[f64]) -> Result<
         }
     } Ok(rows)
 }
+#[rustfmt::skip]
+fn linalg_rows<T: Float>(name: &str, f: &[&str]) -> Result<Vec<Line>,String> {
+    let list = |s: &str| s.split([',',';']).filter_map(|x| x.parse::<f64>().ok()).map(|v| T::from_f64(v).to_f64()).collect::<Vec<_>>();
+    let v = |i| num(col(f,i));
+    let n = col(f,3).parse::<usize>().map_err(|e| e.to_string())?;
+    let band = name == "band_lu" || col(f,0) == "band_lu_det";
+    let matrix = list(col(f,if name == "lu_rcond" {4} else {6}));
+    let mut head = vec![fl(n)];
+    if name=="lu_extras" && col(f,9)=="SingularMatrix" {
+        return one::<T>(20,&[head,matrix,vec![0.0;n],list(col(f,7))].concat());
+    }
+    let data = if band {
+        let kl = col(f,4).parse::<usize>().map_err(|e| e.to_string())?;
+        let ku = col(f,5).parse::<usize>().map_err(|e| e.to_string())?;
+        head.extend([fl(kl),fl(ku)]);
+        let width = 2*kl+ku+1;
+        let mut ab = vec![f64::NAN;n*width];
+        for r in 0..n { for c in r.saturating_sub(kl)..n.min(r+ku+1) {
+            if let (Some(to),Some(from)) = (ab.get_mut(kl+ku+r-c+c*width),matrix.get(r*n+c)) { *to = *from; }
+        }} ab
+    } else { matrix.clone() };
+    if col(f,0) == "matrix_norm1" { return one::<T>(22,&[head,data].concat()); }
+    let factor_args = [head.clone(),data].concat();
+    let factor = via_call::<T>(if band {17} else {14},&factor_args)?;
+    let mut rows = vec![(if band {17} else {14},factor_args,factor)];
+    if !band { rows.extend(one::<T>(22,&[vec![fl(n)],matrix].concat())?); }
+    let Some((_,_,factor)) = rows.first() else { return Ok(rows) };
+    if factor.code != 0 { return Ok(rows); }
+    let function = match col(f,0) { "lu_det"=>19,"lu_solve_transpose"=>20,"band_lu_det"=>21,"lu_rcond1"=>23,_=>18 };
+    if function == 23 { head.push(v(5)); }
+    head.extend(factor.out.clone());
+    if function == 18 || function == 20 { head.extend(list(col(f,7))); }
+    rows.extend(one::<T>(function,&head)?); Ok(rows)
+}
 /// Expand each supplementary fixture row into the ABI's argument layout.
 #[rustfmt::skip]
 fn extra<T: Float>(name: &str, f: &[&str]) -> Result<Vec<Line>, String> {
@@ -459,37 +493,7 @@ fn extra<T: Float>(name: &str, f: &[&str]) -> Result<Vec<Line>, String> {
             }
             one::<T>(25,&args)
         }
-        "band_lu" | "lu_extras" | "lu_rcond" => {
-            let n = col(f,3).parse::<usize>().map_err(|e| e.to_string())?;
-            let band = name == "band_lu" || col(f,0) == "band_lu_det";
-            let matrix = list(col(f,if name == "lu_rcond" {4} else {6}));
-            let mut head = vec![fl(n)];
-            if name=="lu_extras" && col(f,9)=="SingularMatrix" {
-                return one::<T>(20,&[head,matrix,vec![0.0;n],list(col(f,7))].concat());
-            }
-            let data = if band {
-                let kl = col(f,4).parse::<usize>().map_err(|e| e.to_string())?;
-                let ku = col(f,5).parse::<usize>().map_err(|e| e.to_string())?;
-                head.extend([fl(kl),fl(ku)]);
-                let width = 2*kl+ku+1;
-                let mut ab = vec![f64::NAN;n*width];
-                for r in 0..n { for c in r.saturating_sub(kl)..n.min(r+ku+1) {
-                    if let (Some(to),Some(from)) = (ab.get_mut(kl+ku+r-c+c*width),matrix.get(r*n+c)) { *to = *from; }
-                }} ab
-            } else { matrix.clone() };
-            if col(f,0) == "matrix_norm1" { return one::<T>(22,&[head,data].concat()); }
-            let factor_args = [head.clone(),data].concat();
-            let factor = via_call::<T>(if band {17} else {14},&factor_args)?;
-            let mut rows = vec![(if band {17} else {14},factor_args,factor)];
-            if !band { rows.extend(one::<T>(22,&[vec![fl(n)],matrix].concat())?); }
-            let Some((_,_,factor)) = rows.first() else { return Ok(rows) };
-            if factor.code != 0 { return Ok(rows); }
-            let function = match col(f,0) { "lu_det"=>19,"lu_solve_transpose"=>20,"band_lu_det"=>21,"lu_rcond1"=>23,_=>18 };
-            if function == 23 { head.push(v(5)); }
-            head.extend(factor.out.clone());
-            if function == 18 || function == 20 { head.extend(list(col(f,7))); }
-            rows.extend(one::<T>(function,&head)?); Ok(rows)
-        }
+        "band_lu" | "lu_extras" | "lu_rcond" => linalg_rows::<T>(name,f),
         "solve_integral" => integral_rows::<T>(f,m,p,&y),
         _ => Err(format!("unknown fixture {name}")),
     }
