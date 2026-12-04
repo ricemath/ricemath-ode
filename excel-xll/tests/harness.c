@@ -1,4 +1,5 @@
 /* Windows host: registration and direct C results must agree with the XLL. */
+#include <corecrt.h>
 #include <stddef.h>
 #include "xll_abi.h"
 #include <libloaderapi.h>
