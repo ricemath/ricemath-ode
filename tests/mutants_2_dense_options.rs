@@ -41,7 +41,9 @@ fn tolerance_cases<T: Float>() {
     let mut options = Options::<T>::default();
     for (relative, absolute) in [
         (T::ZERO, T::ONE),
+        (-T::ZERO, T::ONE),
         (T::ONE, T::ZERO),
+        (T::ONE, -T::ZERO),
         (T::ONE, T::ONE),
         (T::ONE, T::TWO),
     ] {
@@ -49,12 +51,16 @@ fn tolerance_cases<T: Float>() {
         options.atol = absolute;
         assert_eq!(options.validate(), Ok(()));
     }
-    options.rtol = T::ZERO;
-    options.atol = T::ZERO;
-    assert!(matches!(
-        options.validate(),
-        Err(Error::InvalidInput { name: "atol", .. })
-    ));
+    for relative in [T::ZERO, -T::ZERO] {
+        for absolute in [T::ZERO, -T::ZERO] {
+            options.rtol = relative;
+            options.atol = absolute;
+            assert!(matches!(
+                options.validate(),
+                Err(Error::InvalidInput { name: "atol", .. })
+            ));
+        }
+    }
 }
 
 #[test]
