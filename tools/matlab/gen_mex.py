@@ -129,7 +129,9 @@ def parameters(args: str) -> list[tuple[str, str]]:
 
 def slice_inputs(name: str, args: str) -> list[str]:
     """Hide caller workspace, lengths and output-only buffers."""
-    hidden = {"ctx", "detail", "work", "out", "y_new", "err", "integral", "jy", "jt"}
+    hidden = {"ctx", "detail", "work", "out", "y_new", "y_out", "integral", "jy", "jt"}
+    if name != "error_norm":
+        hidden.add("err")
     if "factor" in name or "rosenbrock" in name:
         hidden.add("pivots")
     return [key for _, key in parameters(args) if key not in hidden and not key.endswith("_len")]

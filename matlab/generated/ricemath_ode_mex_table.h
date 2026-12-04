@@ -346,25 +346,27 @@ static mxArray *call_error_kind_name(int argc, const mxArray *argv[]) {
     return result;
 }
 static mxArray *call_error_norm(int argc, const mxArray *argv[]) {
-    require(argc == 6 && mxIsLogicalScalar(argv[0]));
+    require(argc == 7 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
         rm_ode_error_detail detail = {0};
         callback_context context = {{NULL, NULL, NULL, NULL}};
         (void)context;
-        const size_t err_len = n;
+        const size_t err_len = vector_length(argv[1]);
         double *err = mxCalloc(err_len == 0 ? 1 : err_len, sizeof(double));
-        const size_t y0_len = vector_length(argv[1]);
+        copy_in(argv[1], err, err_len, false, single_precision);
+        const size_t y0_len = vector_length(argv[2]);
         double *y0 = mxCalloc(y0_len == 0 ? 1 : y0_len, sizeof(double));
-        copy_in(argv[1], y0, y0_len, false, single_precision);
-        const size_t y1_len = vector_length(argv[2]);
+        copy_in(argv[2], y0, y0_len, false, single_precision);
+        const size_t y1_len = vector_length(argv[3]);
         double *y1 = mxCalloc(y1_len == 0 ? 1 : y1_len, sizeof(double));
-        copy_in(argv[2], y1, y1_len, false, single_precision);
-        const size_t n = (size_t)integer_arg(scalar(argv[3]), 0, (double)SIZE_MAX);
-        const double atol = (double)scalar(argv[4]);
-        const double rtol = (double)scalar(argv[5]);
+        copy_in(argv[3], y1, y1_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[4]), 0, (double)SIZE_MAX);
+        const double atol = (double)scalar(argv[5]);
+        const double rtol = (double)scalar(argv[6]);
         const size_t out_len = 1;
         double *out = mxCalloc(out_len == 0 ? 1 : out_len, sizeof(double));
+        require_length(err_len, n);
         require_length(y0_len, n);
         require_length(y1_len, n);
         const int32_t status = rm_ode_error_norm(err, y0, y1, n, atol, rtol, out, &detail);
@@ -380,19 +382,21 @@ static mxArray *call_error_norm(int argc, const mxArray *argv[]) {
         rm_ode_error_detail detail = {0};
         callback_context context = {{NULL, NULL, NULL, NULL}};
         (void)context;
-        const size_t err_len = n;
+        const size_t err_len = vector_length(argv[1]);
         float *err = mxCalloc(err_len == 0 ? 1 : err_len, sizeof(float));
-        const size_t y0_len = vector_length(argv[1]);
+        copy_in(argv[1], err, err_len, false, single_precision);
+        const size_t y0_len = vector_length(argv[2]);
         float *y0 = mxCalloc(y0_len == 0 ? 1 : y0_len, sizeof(float));
-        copy_in(argv[1], y0, y0_len, false, single_precision);
-        const size_t y1_len = vector_length(argv[2]);
+        copy_in(argv[2], y0, y0_len, false, single_precision);
+        const size_t y1_len = vector_length(argv[3]);
         float *y1 = mxCalloc(y1_len == 0 ? 1 : y1_len, sizeof(float));
-        copy_in(argv[2], y1, y1_len, false, single_precision);
-        const size_t n = (size_t)integer_arg(scalar(argv[3]), 0, (double)SIZE_MAX);
-        const float atol = (float)scalar(argv[4]);
-        const float rtol = (float)scalar(argv[5]);
+        copy_in(argv[3], y1, y1_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[4]), 0, (double)SIZE_MAX);
+        const float atol = (float)scalar(argv[5]);
+        const float rtol = (float)scalar(argv[6]);
         const size_t out_len = 1;
         float *out = mxCalloc(out_len == 0 ? 1 : out_len, sizeof(float));
+        require_length(err_len, n);
         require_length(y0_len, n);
         require_length(y1_len, n);
         const int32_t status = rm_ode_error_norm_f32(err, y0, y1, n, atol, rtol, out, &detail);
@@ -1212,7 +1216,7 @@ static mxArray *call_solve(int argc, const mxArray *argv[]) {
     return NULL;
 }
 static mxArray *call_solve_dense(int argc, const mxArray *argv[]) {
-    require(argc == 9 && mxIsLogicalScalar(argv[0]));
+    require(argc == 8 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
         rm_ode_error_detail detail = {0};
@@ -1229,10 +1233,9 @@ static mxArray *call_solve_dense(int argc, const mxArray *argv[]) {
         const size_t t_out_len = vector_length(argv[6]);
         double *t_out = mxCalloc(t_out_len == 0 ? 1 : t_out_len, sizeof(double));
         copy_in(argv[6], t_out, t_out_len, false, single_precision);
-        const size_t y_out_len = vector_length(argv[7]);
+        const size_t y_out_len = product(n, t_out_len);
         double *y_out = mxCalloc(y_out_len == 0 ? 1 : y_out_len, sizeof(double));
-        copy_in(argv[7], y_out, y_out_len, false, single_precision);
-        rm_ode_options options = read_options(argv[8]);
+        rm_ode_options options = read_options(argv[7]);
         size_t work_count = 0;
         size_t stages = 0;
         check_status(rm_ode_method_stages(method, &stages, &detail), &detail);
@@ -1269,10 +1272,9 @@ static mxArray *call_solve_dense(int argc, const mxArray *argv[]) {
         const size_t t_out_len = vector_length(argv[6]);
         float *t_out = mxCalloc(t_out_len == 0 ? 1 : t_out_len, sizeof(float));
         copy_in(argv[6], t_out, t_out_len, false, single_precision);
-        const size_t y_out_len = vector_length(argv[7]);
+        const size_t y_out_len = product(n, t_out_len);
         float *y_out = mxCalloc(y_out_len == 0 ? 1 : y_out_len, sizeof(float));
-        copy_in(argv[7], y_out, y_out_len, false, single_precision);
-        rm_ode_options_f32 options = read_options_f32(argv[8]);
+        rm_ode_options_f32 options = read_options_f32(argv[7]);
         size_t work_count = 0;
         size_t stages = 0;
         check_status(rm_ode_method_stages(method, &stages, &detail), &detail);
