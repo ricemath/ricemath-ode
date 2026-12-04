@@ -282,7 +282,6 @@ XLL_FLAGS="-std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-con
 step "XLL: capi static library (windows-gnu)"
 cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-ode-capi
 step "XLL: cross build with -Werror"
-<<<<<<< HEAD
 mkdir -p target/xll
 # --color never: a colored native-static-libs line glues a reset sequence onto -lsynchronization and the link fails.
 NATIVE=$(cargo rustc --color never --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-ode-capi --lib --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p')
@@ -291,15 +290,6 @@ NATIVE=${NATIVE:--lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt}
 # search for, and LoadLibrary then fails with module-not-found (126).
 "$XLL_CC" $XLL_FLAGS -static-libgcc -shared excel-xll/src/xll.c "target/$XLL_TARGET/release/libricemath_ode_capi.a" $NATIVE -o target/xll/ricemath_ode.xll
 "$XLL_CC" $XLL_FLAGS -static-libgcc excel-xll/tests/harness.c "target/$XLL_TARGET/release/libricemath_ode_capi.a" $NATIVE -o target/xll/harness.exe
-=======
-if xll_ready; then
-  mkdir -p target/xll
-  NATIVE=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-ode-capi --lib --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p')
-  NATIVE=${NATIVE:--lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt}
-  "$XLL_CC" $XLL_FLAGS -static-libgcc -shared excel-xll/src/xll.c "target/$XLL_TARGET/release/libricemath_ode_capi.a" $NATIVE -o target/xll/ricemath_ode.xll
-  "$XLL_CC" $XLL_FLAGS excel-xll/tests/harness.c "target/$XLL_TARGET/release/libricemath_ode_capi.a" $NATIVE -o target/xll/harness.exe
-fi
->>>>>>> 09bad97d01556b38cf180c896ab87007d3b00fdd
 step "XLL: clang-tidy and cppcheck"
 XLL_INCLUDE=$(dirname "$("$XLL_CC" -print-file-name=libkernel32.a)")/../include
 clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- --target=x86_64-w64-mingw32 -std=c11 -isystem "$XLL_INCLUDE" -Icapi/include -Iexcel-xll/src
