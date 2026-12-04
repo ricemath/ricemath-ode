@@ -7,6 +7,7 @@
 #include <winnls.h>
 #include <stdint.h>
 #include <stddef.h>
+#include <corecrt.h>
 #include "ricemath_ode.h"
 #include <stdio.h>
 #include <string.h>
@@ -80,8 +81,7 @@ static void test_ranges(HMODULE dll) {
         vector.val.array.lparray->xltype = xltypeStr; invalid(hermite(&range, 0.25, &vector));
     }
 }
-#define REPLAY_SOURCE "replay.c"
-#include REPLAY_SOURCE
+#include "replay.c" // NOLINT(bugprone-suspicious-include): the gate links one harness translation unit.
 int main(int argc, char **argv) {
     if (argc < 2) { return 1; }
 

@@ -25,60 +25,61 @@ typedef XLOPER12 *(WINAPI *MatrixNorm)(XLOPER12 *, double);
 typedef XLOPER12 *(WINAPI *Rcond)(XLOPER12 *, double, XLOPER12 *, double, XLOPER12 *);
 typedef union { FARPROC address; Length length; One one; Three three; Norm norm; Hermite hermite; Factor factor; Solve solve; BandFactor bandfactor; BandSolve bandsolve; MatrixNorm matrixnorm; Rcond rcond; } Calls;
 static size_t matrix_offset(size_t id) { if (id == 17 || id == 18 || id == 21) { return 3; } return id == 23 ? 2U : 1U; }
-static XLOPER12 *replay_hermite(Calls call, XLOPER12 *cells) {
+static XLOPER12 snapshot(const XLOPER12 *v) { XLOPER12 empty = {0}; return v == NULL ? empty : *v; }
+static XLOPER12 replay_hermite(Calls call, XLOPER12 *cells) {
     size_t dim = (size_t)cells[3].val.num;
-    XLOPER12 *step = calloc(6 * dim + 1, sizeof *step); if (step == NULL) { return NULL; }
+    XLOPER12 *step = calloc(6 * dim + 1, sizeof *step); if (step == NULL) { return (XLOPER12){0}; }
     for (size_t i = 0; i < 6 * dim; ++i) { step[i].xltype = xltypeNum; step[i].val.num = i < 2 * dim ? cells[1 + i / dim].val.num : cells[4 + i - 2 * dim].val.num; }
     XLOPER12 a = make_range(step, 6 * dim); a.val.array.rows = 6; a.val.array.columns = (int32_t)dim;
-    XLOPER12 b = make_range(step, dim); XLOPER12 *v = call.hermite(&a, cells[0].val.num, &b); free(step); return v;
+    XLOPER12 b = make_range(step, dim); XLOPER12 v = snapshot(call.hermite(&a, cells[0].val.num, &b)); free(step); return v;
 }
-static XLOPER12 *replay_norm(Calls call, XLOPER12 *cells) {
+static XLOPER12 replay_norm(Calls call, XLOPER12 *cells) {
     size_t dim = (size_t)cells[2].val.num;
     XLOPER12 a = make_range(cells + 3, dim); XLOPER12 p = make_range(cells + 3 + dim, dim); XLOPER12 b = make_range(cells + 3 + 2 * dim, dim);
-    return call.norm(&a, &p, &b, cells[0].val.num, cells[1].val.num);
+    return snapshot(call.norm(&a, &p, &b, cells[0].val.num, cells[1].val.num));
 }
-static XLOPER12 *replay_matrix(Calls call, size_t id, XLOPER12 *cells, size_t count) {
+static XLOPER12 replay_matrix(Calls call, size_t id, XLOPER12 *cells, size_t count) {
     double n = cells[0].val.num; size_t dim = n >= 0 && n <= 16777216 ? (size_t)n : 0;
     size_t offset = matrix_offset(id); size_t len = dim * dim;
-    if (offset == 3 && rm_ode_band_len(dim, (size_t)cells[1].val.num, (size_t)cells[2].val.num, &len, NULL) != 0) { return NULL; }
-    if (offset + len > count) { return NULL; }
+    if (offset == 3 && rm_ode_band_len(dim, (size_t)cells[1].val.num, (size_t)cells[2].val.num, &len, NULL) != 0) { return (XLOPER12){0}; }
+    if (offset + len > count) { return (XLOPER12){0}; }
     XLOPER12 a = make_range(cells + offset, len); XLOPER12 p = make_range(cells + offset + len, id == 22 ? 0 : dim);
     XLOPER12 b = make_range(cells + offset + len + p.val.array.columns, dim);
     switch (id) {
-    case 14: case 19: return call.factor(&a, n, &p);
-    case 15: case 20: return call.solve(&a, n, &p, &b);
-    case 17: case 21: return call.bandfactor(&a, n, cells[1].val.num, cells[2].val.num, &p);
-    case 18: return call.bandsolve(&a, n, cells[1].val.num, cells[2].val.num, &p, &b);
-    case 22: return call.matrixnorm(&a, n);
+    case 14: case 19: return snapshot(call.factor(&a, n, &p));
+    case 15: case 20: return snapshot(call.solve(&a, n, &p, &b));
+    case 17: case 21: return snapshot(call.bandfactor(&a, n, cells[1].val.num, cells[2].val.num, &p));
+    case 18: return snapshot(call.bandsolve(&a, n, cells[1].val.num, cells[2].val.num, &p, &b));
+    case 22: return snapshot(call.matrixnorm(&a, n));
     default: break;
     }
-    XLOPER12 *work = calloc(2 * dim + 1, sizeof *work); if (work == NULL) { return NULL; }
+    XLOPER12 *work = calloc(2 * dim + 1, sizeof *work); if (work == NULL) { return (XLOPER12){0}; }
     for (size_t i = 0; i < 2 * dim; ++i) { work[i].xltype = xltypeNum; }
-    b = make_range(work, 2 * dim); XLOPER12 *v = call.rcond(&a, n, &p, cells[1].val.num, &b); free(work); return v;
+    b = make_range(work, 2 * dim); XLOPER12 v = snapshot(call.rcond(&a, n, &p, cells[1].val.num, &b)); free(work); return v;
 }
 /* Native vectors put dimensions first; Excel takes explicit ranges. */
-static XLOPER12 *invoke(HMODULE dll, size_t id, XLOPER12 *cells, size_t count) {
+static XLOPER12 invoke(HMODULE dll, size_t id, XLOPER12 *cells, size_t count) {
     char symbol[80]; (void)snprintf(symbol, sizeof symbol, "xll_%s", functions[id]);
-    Calls call = {.address = GetProcAddress(dll, symbol)}; if (call.address == NULL) { return NULL; }
+    Calls call = {.address = GetProcAddress(dll, symbol)}; if (call.address == NULL) { return (XLOPER12){0}; }
     switch (id) {
-    case 4: case 12: return call.length(cells[0].val.num, cells[1].val.num);
-    case 24: case 28: return call.one(cells[0].val.num);
-    case 16: return call.three(cells[0].val.num, cells[1].val.num, cells[2].val.num);
+    case 4: case 12: return snapshot(call.length(cells[0].val.num, cells[1].val.num));
+    case 24: case 28: return snapshot(call.one(cells[0].val.num));
+    case 16: return snapshot(call.three(cells[0].val.num, cells[1].val.num, cells[2].val.num));
     case 0: return replay_norm(call, cells);
     case 2: return replay_hermite(call, cells);
     default: return replay_matrix(call, id, cells, count);
     }
 }
 static int equal_bits(double a, double b) { uint64_t x = 0; uint64_t y = 0; memcpy(&x, &a, sizeof x); memcpy(&y, &b, sizeof y); return x == y; }
-static int same(const XLOPER12 *v, const XLOPER12 *expected, size_t n, int32_t status) {
-    if (v == NULL) { return 0; }
-    if (status != 0) { int32_t kind = rm_ode_error_kind(status); return v->xltype == xltypeErr && v->val.err == (kind == RM_ODE_INVALID_INPUT || kind == RM_ODE_NON_FINITE_VALUE ? xlerrNum : xlerrValue); }
-    if (v->xltype == xltypeMulti) {
-        if (v->val.array.rows != 1 || v->val.array.columns < 0 || (size_t)v->val.array.columns != n) { return 0; }
-        for (size_t i = 0; i < n; ++i) { if (v->val.array.lparray[i].xltype != xltypeNum || !equal_bits(v->val.array.lparray[i].val.num, expected[i].val.num)) { return 0; } }
+static int same(XLOPER12 v, const XLOPER12 *expected, size_t n, int32_t status) {
+    
+    if (status != 0) { int32_t kind = rm_ode_error_kind(status); return v.xltype == xltypeErr && v.val.err == (kind == RM_ODE_INVALID_INPUT || kind == RM_ODE_NON_FINITE_VALUE ? xlerrNum : xlerrValue); }
+    if (v.xltype == xltypeMulti) {
+        if (v.val.array.rows != 1 || v.val.array.columns < 0 || (size_t)v.val.array.columns != n) { return 0; }
+        for (size_t i = 0; i < n; ++i) { if (v.val.array.lparray[i].xltype != xltypeNum || !equal_bits(v.val.array.lparray[i].val.num, expected[i].val.num)) { return 0; } }
         return 1;
     }
-    return n == 1 && v->xltype == xltypeNum && equal_bits(v->val.num, expected[0].val.num);
+    return n == 1 && v.xltype == xltypeNum && equal_bits(v.val.num, expected[0].val.num);
 }
 static size_t decode(char *text, XLOPER12 *cells, size_t capacity) {
     if (strcmp(text, "-") == 0) { return 0; }
