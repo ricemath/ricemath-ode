@@ -22,7 +22,7 @@ export async function results(): Promise<string[][]> {
     .map((line): string[] => line.split("\t"));
   assert.equal(
     lines.find((line): boolean => line.startsWith("END ")),
-    `END ${rows.length}`,
+    `END ${String(rows.length)}`,
   );
   assert.ok(rows.length > 0, "native results must contain R lines");
   return rows.filter((row): boolean => row[1] === "f64");
