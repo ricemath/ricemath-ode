@@ -134,6 +134,7 @@ The package `python/ricemath_ode` calls the C library through the standard-libra
 no dependency. It is not published (no wheel, no PyPI upload). See [docs/python.md](docs/python.md).
 The Perl binding `perl/` uses FFI::Platypus over the C library; see [docs/perl.md](docs/perl.md).
 - [Excel XLL](docs/excel-xll.md)
+- MATLAB/Octave functions: [docs/matlab.md](docs/matlab.md).
 
 ## Citations and licence
 
