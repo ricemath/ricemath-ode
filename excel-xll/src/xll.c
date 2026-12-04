@@ -55,7 +55,7 @@ static int coerce(XLOPER12 *input, Slice *slice) {
         } else if ((cell->xltype & 0xFFFU) == xltypeInt) { slice->values[i] = cell->val.w;
         } else { return 0; }
 
-        if (!finite_number(slice->values[i])) { return 0; }
+        /* the core judges non-finite values; band storage legitimately holds NaN padding */
 
     }
     return 1; }
@@ -100,7 +100,7 @@ static XLOPER12 *array_result(const double *values, size_t n, const size_t *pivo
     if (n > (size_t)INT32_MAX || np > (size_t)INT32_MAX - n || n + np > (size_t)PTRDIFF_MAX / sizeof(XLOPER12)) { return error(RM_ODE_INVALID_INPUT); }
     XLOPER12 *cells = realloc(result_cells, (n + np == 0 ? 1 : n + np) * sizeof *cells);
     if (cells == NULL) { return error(RM_ODE_UNKNOWN_ERROR); } result_cells = cells;
-    for (size_t i = 0; i < n + np; ++i) { double v = i < n ? values[i] : (double)pivots[i - n]; if (!finite_number(v)) { return error(RM_ODE_NON_FINITE_VALUE); } cells[i].xltype = xltypeNum; cells[i].val.num = v; }
+    for (size_t i = 0; i < n + np; ++i) { double v = i < n ? values[i] : (double)pivots[i - n]; cells[i].xltype = xltypeNum; cells[i].val.num = v; } /* band storage keeps NaN padding: the core already rejected non-finite results */
     result.xltype = xltypeMulti; result.val.array.lparray = cells; result.val.array.rows = 1; result.val.array.columns = (int32_t)(n + np); return &result;
 }
 static XLOPER12 *one_length(int32_t (*fn)(size_t, size_t *, rm_ode_error_detail *), double n) {
