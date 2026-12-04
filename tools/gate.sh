@@ -295,9 +295,10 @@ while IFS= read -r f; do
        }
        END { exit bad }' "$f"
 done < <(find excel -type f \( -name '*.ts' -o -name '*.js' -o -name '*.mjs' \) | sort)
-if [ ! -d "$JS_TOOLS/node_modules/typescript-eslint" ]; then
+if ! have eslint; then :
+elif [ ! -d "$JS_TOOLS/node_modules/typescript-eslint" ]; then
   echo "SKIPPED: typescript-eslint is not installed"
-elif have eslint; then
+else
   eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
 fi
 if have prettier; then prettier --config excel/package.json --check excel; fi
