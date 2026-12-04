@@ -4,3 +4,4 @@ I will make only authorized gate, prerequisite-test, optional-tool assertion, or
 I will run focused regression tests and the full project gate, recording results here.
 The retained implementation passes all 51 prerequisite regression tests; all required Rust targets are installed here. The full gate is running, and a focused XLL lint check will confirm the authorized unused-header correction.
 Focused XLL clang-tidy failed on exactly the two unused corecrt.h includes covered by the scope extension. Removed only those includes; the full gate will validate lint, compilation, and the Wine harness with the correction.
+The full gate has passed workspace Rust tests and reached the no_std test suite. The source diff is restricted to removing the two unused includes, with original trailing whitespace preserved.
