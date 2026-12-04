@@ -47,7 +47,7 @@ end
 %!         options = ricemath.ode.default_options(precision{1});
 %!         rhs = @(t, y) -y;
 %!         if kind == 1
-%!             options.first_step = realmin;
+%!             options.first_step = eps(class(precision{1}))^2;
 %!         elseif kind == 2
 %!             options.max_steps = 1;
 %!         else
