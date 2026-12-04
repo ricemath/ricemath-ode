@@ -14,8 +14,9 @@ static bool check_status(int32_t status, const rm_ode_error_detail *detail,
     mxSetField(*error, 0, "field", mxCreateString(detail->field));
     mxSetField(*error, 0, "reason", mxCreateString(detail->reason));
     if (status >= 256) {
+        const int32_t position = status / 256 - 1;
         mxAddField(*error, "position");
-        mxSetField(*error, 0, "position", mxCreateDoubleScalar((double)(status / 256 - 1)));
+        mxSetField(*error, 0, "position", mxCreateDoubleScalar((double)position));
     }
     const char *numeric[] = {"expected", "found", "index", "expected_value", "found_value"};
     for (size_t i = 0; i < 5; ++i) {
@@ -73,6 +74,16 @@ static mxArray *callback_call(callback_context *context, size_t slot, mxArray *t
 static mxArray *pack_stats(const rm_ode_stats *stats) { const char *fields[] = {"steps", "accepted", "rejected", "evaluations", "jacobians"}; const uint32_t values[] = {stats->steps, stats->accepted, stats->rejected, stats->evaluations, stats->jacobians}; mxArray *result = mxCreateStructMatrix(1, 1, 5, fields); for (size_t i = 0; i < 5; ++i) { mxSetField(result, 0, fields[i], mxCreateDoubleScalar((double)values[i])); } return result; }
 static const mxArray *field(const mxArray *value, const char *name) { require(mxIsStruct(value) && mxGetNumberOfElements(value) == 1); const mxArray *result = mxGetField(value, 0, name); require(result != NULL); return result; }
 #include "ricemath_ode_mex_table.h"
+static void finish_call(mxArray *outputs[], int count, mxArray *error) {
+    if (error == NULL) { return; }
+    outputs[0] = mxCreateDoubleMatrix(0, 0, mxREAL);
+    if (count > 1) { mxDestroyArray(outputs[1]); outputs[1] = error; return; }
+    char identifier[96];
+    const int32_t status = (int32_t)mxGetScalar(mxGetField(error, 0, "status"));
+    (void)snprintf(identifier, sizeof(identifier), "ricemath:ode:%s",
+                   rm_ode_error_kind_name(status));
+    mexErrMsgIdAndTxt(identifier, "%s", "C call failed; use the public wrapper for details");
+}
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     char name[80];
     if (nrhs < 1 || nlhs > 2 || !mxIsChar(prhs[0]) ||
@@ -96,17 +107,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
         if (strcmp(name, entries[i].name) == 0) {
             mxArray *error = NULL;
             plhs[0] = entries[i].call(nrhs - 1, prhs + 1, &error);
-            if (error != NULL) {
-                plhs[0] = mxCreateDoubleMatrix(0, 0, mxREAL);
-                if (nlhs > 1) { mxDestroyArray(plhs[1]); plhs[1] = error; }
-                else {
-                    char identifier[96];
-                    const int32_t status = (int32_t)mxGetScalar(mxGetField(error, 0, "status"));
-                    (void)snprintf(identifier, sizeof(identifier), "ricemath:ode:%s",
-                                   rm_ode_error_kind_name(status));
-                    mexErrMsgIdAndTxt(identifier, "%s", "C call failed; use the public wrapper for details");
-                }
-            }
+            finish_call(plhs, nlhs, error);
             return;
         }
     }
