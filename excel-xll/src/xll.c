@@ -115,7 +115,7 @@ static int text(XLOPER12 *value, XCHAR *buffer, const char *source) {
 
     value->xltype = xltypeStr; value->val.str = buffer; return 1; }
 
-static int register_udf(XLOPER12 *module, const char *fn, const char *type, const char *id, const char *names, const char *help) {
+static int register_udf(const XLOPER12 *module, const char *fn, const char *type, const char *id, const char *names, const char *help) {
     XLOPER12 fields[11] = {0};
     XLOPER12 response = {0}; XLOPER12 *args[11]; XCHAR strings[9][256];
     const char *texts[] = {fn, type, id, names, "ricemath ode", "", "", help, help};
@@ -144,8 +144,8 @@ int WINAPI xlAutoOpen(void) {
 
 __declspec(dllexport) int WINAPI xlAutoClose(void);
 int WINAPI xlAutoClose(void) { free(result_cells); result_cells = NULL; return 1; }
-__declspec(dllexport) XLOPER12 *WINAPI xlAddInManagerInfo12(XLOPER12 *action);
-XLOPER12 *WINAPI xlAddInManagerInfo12(XLOPER12 *action) {
+__declspec(dllexport) XLOPER12 *WINAPI xlAddInManagerInfo12(const XLOPER12 *action);
+XLOPER12 *WINAPI xlAddInManagerInfo12(const XLOPER12 *action) {
     static _Thread_local XCHAR title[256];
     if (action == NULL || (action->xltype != xltypeNum && action->xltype != xltypeInt) || (action->xltype == xltypeNum ? action->val.num != 1 : action->val.w != 1)) { return error(RM_ODE_UNKNOWN_ERROR); }
 
