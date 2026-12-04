@@ -83,7 +83,7 @@ for line in citation.splitlines():
         require(key not in fields, f"duplicate CFF field {key}")
         fields[key] = value
 require(fields.get("cff-version") == "1.2.0", "CFF version must be 1.2.0")
-require(fields.get("license") == '\"MIT OR Apache-2.0\"', "CFF license differs")
+require(fields.get("license") == '"MIT OR Apache-2.0"', "CFF license differs")
 title = fields.get("title", "")
 if title.startswith('"') and title.endswith('"'):
     title = title[1:-1]
@@ -91,7 +91,7 @@ require(bool(title), "CFF title is missing")
 for line in citation.splitlines():
     match = re.match(r"\s*(?:-\s*)?(orcid|doi|date-released):\s*(.*)$", line)
     if match:
-        require(match[2].strip() == '\"\"', f"CFF {match[1]} must be empty")
+        require(match[2].strip() == '""', f"CFF {match[1]} must be empty")
 require(isinstance(metadata, dict), "Zenodo metadata must be an object")
 require(metadata.get("title") == title, "titles differ")
 require(metadata.get("license") == "MIT OR Apache-2.0", "Zenodo license differs")
