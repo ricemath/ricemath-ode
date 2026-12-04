@@ -7,3 +7,4 @@ The gate has passed fixture/spec/rustdoc/format checks and reached clippy; the m
 - 2026-12-04T12:39:52Z launcher: no commit for 60 s; 183 s elapsed. Files changed so far: docs/mutants/2-dense-options.md, docs/worker-notes/demand-9a28334fb5544f03b491b16cebaaa4dc.md, tests/mutants_2_dense_options.rs.
 Clippy and lint-standard checks passed; C release build passed and C analysis is running. Mutation testing continues without a reported failure.
 Full mutation builds are slow (one observed build took 151 s); I am additionally isolating the six requested mutations with the regression test target while the full run continues.
+Focused cargo-mutants verification completed: exactly five caught and the equivalent tableau comparison missed, with zero timeouts. Full mutation and gate runs continue.
