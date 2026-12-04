@@ -79,7 +79,7 @@ The adapter maps module `OdeError` failures to custom-function error cells:
 | Other module errors, including singular matrices and bad calls | `#VALUE!` |
 
 The hover message is `input: reason`, preserving the module's input name and
-reason. For example, a negative stage count gives `#NUM!` with the message
+reason; either field can be empty (giving `: ` when both are empty). For example, a negative stage count gives `#NUM!` with the message
 `stages: invalid range or value`. A singular factorization gives `#VALUE!`.
 `#N/A` is present in the runtime's error-code factory but no current adapter
 mapping selects it. Exceptions that are not `OdeError` propagate unchanged.
@@ -199,7 +199,7 @@ between columns in array constants, and semicolons between rows. Localized Excel
 may use other separators. The `LU_SOLVE` example supplies the factors of a
 diagonal matrix and its zero-based swap indices. The result column below lists
 spilled values separated by semicolons. Numbers are printed to 12 significant
-digits; the two error rows show the cell code followed by its hover message.
+digits; the error rows show the cell codes, with the hover message for `#NUM!`.
 
 <!-- expected output of excel/examples/example.ts -->
 ```text
@@ -210,7 +210,7 @@ Formula | Result (12 significant digits)
 =ODE.BAND_LEN(3,1,1) | 12.0000000000
 =ODE.ROSENBROCK23_WORK_LEN(2) | 22.0000000000
 =ODE.WORK_LEN(-1,2) | #NUM!: stages: invalid range or value
-=ODE.LU_FACTOR({0},1,{0}) | #VALUE!: : 
+=ODE.LU_FACTOR({0},1,{0}) | #VALUE!
 ```
 
 The complete source is [excel/examples/example.ts](../excel/examples/example.ts):
@@ -262,7 +262,7 @@ export async function example(path: string): Promise<string> {
         .join("; ");
     } catch (error) {
       if (!(error instanceof Error) || !/^#(?:NUM|VALUE)!:/.test(error.message)) throw error;
-      result = error.message;
+      result = error.message.startsWith("#VALUE!") ? "#VALUE!" : error.message;
     }
     lines.push(`${formula} | ${result}`);
   }
