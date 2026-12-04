@@ -5,3 +5,4 @@ The existing five regression tests pass in 0.05 s; cargo-mutants 27.1.0 is avail
 Added step-order equality and neighboring-order boundary checks, including u32::MAX, and exact dense evaluation/rejection counts; all six focused tests pass in 0.03 s.
 The gate has passed fixture/spec/rustdoc/format checks and reached clippy; the mutation baseline passed, with no missed or timeout result reported yet. Production files remain unchanged.
 - 2026-12-04T12:39:52Z launcher: no commit for 60 s; 183 s elapsed. Files changed so far: docs/mutants/2-dense-options.md, docs/worker-notes/demand-9a28334fb5544f03b491b16cebaaa4dc.md, tests/mutants_2_dense_options.rs.
+Clippy and lint-standard checks passed; C release build passed and C analysis is running. Mutation testing continues without a reported failure.
