@@ -1,4 +1,4 @@
-function result = initial_step(varargin)
+function [result, err] = initial_step(varargin)
 % INITIAL_STEP Call C initial_step.
 % Usage: result = ricemath.ode.initial_step(f, t0, t1, y, f0, n, q, options)
 % Inputs: real arrays; counts are dimensionless, step sizes use time units.
@@ -8,5 +8,5 @@ function result = initial_step(varargin)
 % f(t,y): n derivatives; jac(t,y): [row-major J; dfdt].
 % g(t,y), observe(t,y): real scalar; nonzero observe stops.
 % Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_ode_call('initial_step', varargin{:});
+    [result, err] = ricemath_ode_call('initial_step', nargout, varargin{:});
 end

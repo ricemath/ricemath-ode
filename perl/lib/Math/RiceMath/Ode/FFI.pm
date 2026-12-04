@@ -9,7 +9,19 @@ my $NAN    = 'NaN' + 0;
 my $DETAIL = 'Math::RiceMath::Ode::FFI::Detail';
 my @REAL
     = ( { fmt => 'd', size => 8, type => 'double' }, { fmt => 'f', size => 4, type => 'float' } );
-my %METHOD  = ( bs23 => 0, dopri5 => 1, rkf45 => 2, cash_karp => 3, rk4 => 4 );
+my %METHOD = (
+    bs23      => 0,
+    dopri5    => 1,
+    rkf45     => 2,
+    cash_karp => 3,
+    rk4       => 4,
+    euler     => 5,
+    midpoint  => 6,
+    heun      => 7,
+    ralston   => 8,
+    ssprk3    => 9,
+    rk38      => 10
+);
 my %WRITTEN = map { $_ => 1 } qw(y k y_new work y_out integral out err a ab b jy jt pivots);
 my $PLATYPUS;
 
@@ -153,8 +165,9 @@ sub marshal {
         if $name =~ /\A(?:\w+_len|stages|n|kl|ku)\z/msx;
     return ( $st->{real}{type}, $v ) if $name =~ /\A(?:t|t0|t1|h|atol|rtol|anorm)\z/msx;
     return ( 'uint32',          $v ) if $name eq 'steps' || $name eq 'q';
-    return ( 'int', $v->{direction} // 0 ) if $name eq 'direction';
-    return ( 'int', $METHOD{$v} // ( $v =~ /\A[0-4]\z/msx ? $v : croak "unknown tableau $v" ) )
+    return ( 'int',             $v->{direction} // 0 ) if $name eq 'direction';
+    return ( 'int',
+        $METHOD{$v} // ( $v =~ /\A(?:[0-9]|10)\z/msx ? $v : croak "unknown tableau $v" ) )
         if $name eq 'method';
     return buffer_arg( $st, $key, pack 'J*', @{$v} ) if $name eq 'pivots';
 
