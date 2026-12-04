@@ -5,6 +5,7 @@ use core::cell::RefCell;
 use core::ffi::CStr;
 use core::slice::from_ref;
 use ricemath_ode::event::EventOptions;
+use ricemath_ode::fixed::{EULER, HEUN, MIDPOINT, RALSTON, RK38, SSPRK3};
 use ricemath_ode::linalg as la;
 use ricemath_ode::{Accepted, BS23, CASH_KARP, DOPRI5, Error, Float, Options, RK4, RKF45, Stats};
 use ricemath_ode::{control, dense, event, fixed, hermite, rosenbrock23 as rb, solve, step};
@@ -232,6 +233,30 @@ macro_rules! tableau {
             }
             4 => {
                 let $tb = &RK4;
+                $body.map_err(Fault::from)
+            }
+            5 => {
+                let $tb = &EULER;
+                $body.map_err(Fault::from)
+            }
+            6 => {
+                let $tb = &MIDPOINT;
+                $body.map_err(Fault::from)
+            }
+            7 => {
+                let $tb = &HEUN;
+                $body.map_err(Fault::from)
+            }
+            8 => {
+                let $tb = &RALSTON;
+                $body.map_err(Fault::from)
+            }
+            9 => {
+                let $tb = &SSPRK3;
+                $body.map_err(Fault::from)
+            }
+            10 => {
+                let $tb = &RK38;
                 $body.map_err(Fault::from)
             }
             _ => Err(Fault::BadCall("unknown method")),

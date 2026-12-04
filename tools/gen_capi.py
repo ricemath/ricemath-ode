@@ -36,7 +36,8 @@ INTRO = """\
 /* Codes: 0 is success. Other codes are kind, or kind + 256 * (k + 1) when argument k
  * (from 0) is at fault. Kinds: 1 invalid input, 2 step size too small, 3 too many steps,
  * 4 non-finite value, 5 singular matrix, 6 null pointer or callback, 7 caught panic,
- * 8 unknown core error. Methods: 0 bs23, 1 dopri5, 2 rkf45, 3 cash_karp, 4 rk4.
+ * 8 unknown core error. Methods: 0 bs23, 1 dopri5, 2 rkf45, 3 cash_karp, 4 rk4,
+ * 5 euler, 6 midpoint, 7 heun, 8 ralston, 9 ssprk3, 10 rk38.
  * Slices: a pointer plus a length. The caller owns every buffer; y is input and output.
  * Callbacks: ctx is passed unchanged. They must not unwind or keep pointers. dfdy is
  * row-major with n*n entries. Output: status 0 writes *out; other statuses leave it.

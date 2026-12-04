@@ -81,3 +81,11 @@ end
 %! assert(isempty(result));
 %! assert(err.message, 'non-finite value of f at t = 1.1');
 %! assert(num2hex(err.found_value), num2hex(1.1));
+
+%!test
+%! % Given appended method codes, stage counts preserve the original catalog.
+%! assert(ricemath.ode.method_stages(0:10), [4 7 6 6 4 1 2 2 2 3 4]);
+%! for method = 5:10
+%!     result = ricemath.ode.solve_fixed(method, @(t, y) -y, 0, 1, 8, 1, 1);
+%!     assert(isfinite(result.y));
+%! end
