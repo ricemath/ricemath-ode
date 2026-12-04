@@ -24,10 +24,10 @@ def binding(name: str, args: str) -> str:
     inputs = [] if inputs == ["void"] else inputs
     options = "options" in name
     count = {"validate_options": 5, "default_options": 0}.get(name, len(inputs))
-    code = [f"static mxArray *call_{name}(int argc, const mxArray *argv[]) {{",
+    code = [f"static mxArray *call_{name}(int argc, const mxArray *argv[], mxArray **error) {{",
         f"    check_args(argc, argv, {count}, {int(name == 'default_options')});",
         "    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);",
-        "    mxArray *result = NULL;"]
+        "    mxArray *result = NULL;", "    (void)error;"]
     if name == "version":
         return ""
     if options:
@@ -274,7 +274,7 @@ class SliceBinding:
 
 def slice_binding(name: str, args: str) -> str:
     """Generate typed buffers and exact C calls from pointer declarations."""
-    code = [ f"static mxArray *call_{name}(int argc, const mxArray *argv[]) {{",
+    code = [ f"static mxArray *call_{name}(int argc, const mxArray *argv[], mxArray **error) {{",
         f"    require(argc == {len(slice_inputs(name, args)) + 1} && mxIsLogicalScalar(argv[0]));",
         "    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);" ]
     for suffix in ("", "_f32"):
@@ -310,7 +310,7 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         if name in {"version", "error_kind_name"}:
             output = "character string (cell array for nonscalar error codes)"
         files[f"+ricemath/+ode/{name}.m"] = (
-            f"function result = {name}(varargin)\n% {name.upper()} Call C {name}.\n"
+            f"function [result, err] = {name}(varargin)\n% {name.upper()} Call C {name}.\n"
             f"% Usage: result = ricemath.ode.{name}({usage})\n"
             "% Inputs: real arrays; counts are dimensionless, step sizes use time units.\n"
             "% Options: rtol dimensionless, atol in state units, step sizes in time units.\n"
@@ -319,12 +319,14 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
             + ("% f(t,y): n derivatives; jac(t,y): [row-major J; dfdt].\n"
                "% g(t,y), observe(t,y): real scalar; nonzero observe stops.\n"
                if is_slice else "") + COPYRIGHT
-            + f"    result = ricemath_ode_call('{name}', varargin{{:}});\nend\n" )
+            + f"    [result, err] = ricemath_ode_call('{name}', nargout, varargin{{:}});\nend\n" )
     table += [ "static const struct { const char *name;",
-        "    mxArray *(*call)(int, const mxArray **); } entries[] = {" ]
+        "    mxArray *(*call)(int, const mxArray **, mxArray **); } entries[] = {" ]
     table += [f'    {{"{name}", call_{name}}},' for name in bound if name != "version"]
     table += ['    {"version", NULL}', "};\n"]
-    files["ricemath_ode_mex_table.h"] = "\n".join(table)
+    files["ricemath_ode_mex_table.h"] = re.sub(
+        r"check_status\((.*?)\);", r"if (check_status(\1, error)) { return NULL; }",
+        "\n".join(table), flags=re.DOTALL)
     return files, bound, []
 
 

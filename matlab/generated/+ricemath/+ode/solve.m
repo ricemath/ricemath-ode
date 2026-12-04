@@ -1,4 +1,4 @@
-function result = solve(varargin)
+function [result, err] = solve(varargin)
 % SOLVE Call C solve.
 % Usage: result = ricemath.ode.solve(method, f, t0, t1, y, n, options)
 % Inputs: real arrays; counts are dimensionless, step sizes use time units.
@@ -8,5 +8,5 @@ function result = solve(varargin)
 % f(t,y): n derivatives; jac(t,y): [row-major J; dfdt].
 % g(t,y), observe(t,y): real scalar; nonzero observe stops.
 % Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_ode_call('solve', varargin{:});
+    [result, err] = ricemath_ode_call('solve', nargout, varargin{:});
 end

@@ -4,13 +4,34 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
-static void check_status(int32_t status, const rm_ode_error_detail *detail) {
-    if (status != 0) {
-        char identifier[96];
-        (void)snprintf(identifier, sizeof(identifier), "ricemath:ode:%s",
-                       rm_ode_error_kind_name(status));
-        mexErrMsgIdAndTxt(identifier, "%s: %s", detail->field, detail->reason);
+static bool check_status(int32_t status, const rm_ode_error_detail *detail,
+                         mxArray **error) {
+    if (status == 0) { return false; }
+    const char *fields[] = {"status", "kind_name", "field", "reason"};
+    *error = mxCreateStructMatrix(1, 1, 4, fields);
+    mxSetField(*error, 0, "status", mxCreateDoubleScalar((double)status));
+    mxSetField(*error, 0, "kind_name", mxCreateString(rm_ode_error_kind_name(status)));
+    mxSetField(*error, 0, "field", mxCreateString(detail->field));
+    mxSetField(*error, 0, "reason", mxCreateString(detail->reason));
+    if (status >= 256) {
+        mxAddField(*error, "position");
+        mxSetField(*error, 0, "position", mxCreateDoubleScalar((double)(status / 256 - 1)));
     }
+    const char *numeric[] = {"expected", "found", "index", "expected_value", "found_value"};
+    for (size_t i = 0; i < 5; ++i) {
+        if ((detail->set & (1u << i)) == 0) { continue; }
+        mxAddField(*error, numeric[i]);
+        mxArray *value;
+        if (i < 3) {
+            const uint64_t counts[] = {detail->expected, detail->found, detail->index};
+            value = mxCreateNumericMatrix(1, 1, mxUINT64_CLASS, mxREAL);
+            *(uint64_t *)mxGetData(value) = counts[i];
+        } else {
+            value = mxCreateDoubleScalar(i == 3 ? detail->expected_value : detail->found_value);
+        }
+        mxSetField(*error, 0, numeric[i], value);
+    }
+    return true;
 }
 static double integer_arg(double value, double lower, double upper) {
     if (!isfinite(value) || value < lower || value >= upper || floor(value) != value) {
@@ -54,14 +75,15 @@ static const mxArray *field(const mxArray *value, const char *name) { require(mx
 #include "ricemath_ode_mex_table.h"
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     char name[80];
-    if (nrhs < 1 || nlhs > 1 || !mxIsChar(prhs[0]) ||
+    if (nrhs < 1 || nlhs > 2 || !mxIsChar(prhs[0]) ||
         mxGetString(prhs[0], name, sizeof(name)) != 0) {
-        mexErrMsgIdAndTxt("ricemath:ode:invalid_input", "Expected a function name and one output");
+        mexErrMsgIdAndTxt("ricemath:ode:invalid_input", "Expected a function name and at most two outputs");
     }
     if ((strcmp(name, "functions") == 0 && nrhs != 1) ||
         (strcmp(name, "version") == 0 && nrhs != 1 && nrhs != 2)) {
         mexErrMsgIdAndTxt("ricemath:ode:invalid_input", "Command takes no inputs");
     }
+    if (nlhs > 1) { plhs[1] = mxCreateDoubleMatrix(0, 0, mxREAL); }
     if (strcmp(name, "functions") == 0) {
         plhs[0] = mxCreateCellMatrix(1, sizeof(entries) / sizeof(entries[0]));
         for (size_t i = 0; i < sizeof(entries) / sizeof(entries[0]); ++i) {
@@ -72,7 +94,19 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     if (strcmp(name, "version") == 0) { plhs[0] = mxCreateString(rm_ode_version()); return; }
     for (size_t i = 0; i < sizeof(entries) / sizeof(entries[0]); ++i) {
         if (strcmp(name, entries[i].name) == 0) {
-            plhs[0] = entries[i].call(nrhs - 1, prhs + 1);
+            mxArray *error = NULL;
+            plhs[0] = entries[i].call(nrhs - 1, prhs + 1, &error);
+            if (error != NULL) {
+                plhs[0] = mxCreateDoubleMatrix(0, 0, mxREAL);
+                if (nlhs > 1) { mxDestroyArray(plhs[1]); plhs[1] = error; }
+                else {
+                    char identifier[96];
+                    const int32_t status = (int32_t)mxGetScalar(mxGetField(error, 0, "status"));
+                    (void)snprintf(identifier, sizeof(identifier), "ricemath:ode:%s",
+                                   rm_ode_error_kind_name(status));
+                    mexErrMsgIdAndTxt(identifier, "%s", "C call failed; use the public wrapper for details");
+                }
+            }
             return;
         }
     }
