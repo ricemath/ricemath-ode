@@ -163,8 +163,10 @@ unsafe extern "C" {
 #[cfg(all(not(target_arch = "wasm32"), test))]
 use tests::stub as host;
 #[cfg(all(not(target_arch = "wasm32"), not(test)))]
+type NativeHost = fn(u32, f64, &mut [f64]) -> f64;
+#[cfg(all(not(target_arch = "wasm32"), not(test)))]
 thread_local! {
-    static NATIVE_HOST: core::cell::Cell<fn(u32, f64, &mut [f64]) -> f64> =
+    static NATIVE_HOST: core::cell::Cell<NativeHost> =
         const { core::cell::Cell::new(|_, _, _| f64::NAN) };
 }
 #[cfg(all(not(target_arch = "wasm32"), not(test)))]
