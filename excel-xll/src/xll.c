@@ -95,6 +95,94 @@ static XLOPER12 *hermite_call(XLOPER12 *input, double t, XLOPER12 *out) {
     if (coerce(input, &s) && coerce(out, &o) && s.coerced.val.array.rows == 6 && s.coerced.val.array.columns > 0 && finite_number(t)) { status = interpolate(&s, t, &o); }
     release(&s); release(&o); return status == 0 ? &result : error(status); }
 
+static int integer(double v) { return finite_number(v) && v >= 0 && v <= 16777216 && floor(v) == v; }
+static XLOPER12 *array_result(const double *values, size_t n, const size_t *pivots, size_t np) {
+    if (n > (size_t)INT32_MAX || np > (size_t)INT32_MAX - n || n + np > (size_t)PTRDIFF_MAX / sizeof(XLOPER12)) { return error(RM_ODE_INVALID_INPUT); }
+    XLOPER12 *cells = realloc(result_cells, (n + np == 0 ? 1 : n + np) * sizeof *cells);
+    if (cells == NULL) { return error(RM_ODE_UNKNOWN_ERROR); } result_cells = cells;
+    for (size_t i = 0; i < n + np; ++i) { double v = i < n ? values[i] : (double)pivots[i - n]; if (!finite_number(v)) { return error(RM_ODE_NON_FINITE_VALUE); } cells[i].xltype = xltypeNum; cells[i].val.num = v; }
+    result.xltype = xltypeMulti; result.val.array.lparray = cells; result.val.array.rows = 1; result.val.array.columns = (int32_t)(n + np); return &result;
+}
+static XLOPER12 *one_length(int32_t (*fn)(size_t, size_t *, rm_ode_error_detail *), double n) {
+    if (!integer(n)) { return error(RM_ODE_INVALID_INPUT); } size_t value = 0; int32_t status = fn((size_t)n, &value, NULL); return number((double)value, status);
+}
+static XLOPER12 *band_length(double n, double kl, double ku) {
+    if (!integer(n) || !integer(kl) || !integer(ku)) { return error(RM_ODE_INVALID_INPUT); }
+    size_t value = 0; int32_t status = rm_ode_band_len((size_t)n, (size_t)kl, (size_t)ku, &value, NULL); return number((double)value, status);
+}
+enum { op_lu_factor, op_lu_solve, op_band_lu_factor, op_band_lu_solve, op_lu_det, op_lu_solve_transpose, op_band_lu_det, op_matrix_norm1, op_lu_rcond1 };
+typedef struct { Slice a, p, b; size_t *pivots; size_t n, kl, ku; double anorm, value; } Matrix;
+static int32_t matrix_run(int op, Matrix *m) {
+    switch (op) {
+    case op_lu_factor: return rm_ode_lu_factor(m->a.values, m->a.n, m->n, m->pivots, m->p.n, NULL);
+    case op_lu_solve: return rm_ode_lu_solve(m->a.values, m->a.n, m->n, m->pivots, m->p.n, m->b.values, m->b.n, NULL);
+    case op_band_lu_factor: return rm_ode_band_lu_factor(m->a.values, m->a.n, m->n, m->kl, m->ku, m->pivots, m->p.n, NULL);
+    case op_band_lu_solve: return rm_ode_band_lu_solve(m->a.values, m->a.n, m->n, m->kl, m->ku, m->pivots, m->p.n, m->b.values, m->b.n, NULL);
+    case op_lu_det: return rm_ode_lu_det(m->a.values, m->a.n, m->n, m->pivots, m->p.n, &m->value, NULL);
+    case op_lu_solve_transpose: return rm_ode_lu_solve_transpose(m->a.values, m->a.n, m->n, m->pivots, m->p.n, m->b.values, m->b.n, NULL);
+    case op_band_lu_det: return rm_ode_band_lu_det(m->a.values, m->a.n, m->n, m->kl, m->ku, m->pivots, m->p.n, &m->value, NULL);
+    case op_matrix_norm1: return rm_ode_matrix_norm1(m->a.values, m->a.n, m->n, &m->value, NULL);
+    default: return rm_ode_lu_rcond1(m->a.values, m->a.n, m->n, m->pivots, m->p.n, m->anorm, m->b.values, m->b.n, &m->value, NULL);
+    }
+}
+static int matrix_inputs(Matrix *m, int op, XLOPER12 *a, XLOPER12 *p, XLOPER12 *b) {
+    if (!coerce(a, &m->a) || (p != NULL && !coerce(p, &m->p)) || (b != NULL && !coerce(b, &m->b))) { return 0; }
+    m->pivots = calloc(m->p.n == 0 ? 1 : m->p.n, sizeof *m->pivots); if (m->pivots == NULL) { return 0; }
+    if (op == op_lu_factor || op == op_band_lu_factor) { return 1; }
+    for (size_t i = 0; i < m->p.n; ++i) { if (!integer(m->p.values[i])) { return 0; } m->pivots[i] = (size_t)m->p.values[i]; } return 1;
+}
+static XLOPER12 *matrix_call(int op, XLOPER12 *a, double n, double kl, double ku, XLOPER12 *p, XLOPER12 *b, double anorm) {
+    Matrix m = {0}; int32_t status = RM_ODE_INVALID_INPUT;
+    if (integer(n) && integer(kl) && integer(ku) && finite_number(anorm) && matrix_inputs(&m, op, a, p, b)) {
+        m.n = (size_t)n; m.kl = (size_t)kl; m.ku = (size_t)ku; m.anorm = anorm; status = matrix_run(op, &m);
+    }
+    XLOPER12 *out;
+    if (status != 0) { out = error(status); }
+    else if (op == op_lu_factor || op == op_band_lu_factor) { out = array_result(m.a.values, m.a.n, m.pivots, m.n); }
+    else if (op == op_lu_solve || op == op_lu_solve_transpose || op == op_band_lu_solve) { out = array_result(m.b.values, m.n, NULL, 0); }
+    else { out = number(m.value, 0); }
+    release(&m.a); release(&m.p); release(&m.b); free(m.pivots); return out;
+}
+#define WRAP_onelength(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double n); XLOPER12 *WINAPI xll_##name(double n) { return one_length(rm_ode_##name, n); }
+#define TYPE_onelength "QB$"
+#define ARGS_onelength "n"
+#define COUNT_onelength 1
+#define HELP_onelength "State dimension, dimensionless integer."
+#define WRAP_bandlength(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double n, double kl, double ku); XLOPER12 *WINAPI xll_##name(double n, double kl, double ku) { return band_length(n, kl, ku); }
+#define TYPE_bandlength "QBBB$"
+#define ARGS_bandlength "n,kl,ku"
+#define COUNT_bandlength 3
+#define HELP_bandlength "State dimension, dimensionless integer.", "Lower bandwidth, dimensionless integer.", "Upper bandwidth, dimensionless integer."
+#define WRAP_factor(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, double n, XLOPER12 *p); XLOPER12 *WINAPI xll_##name(XLOPER12 *a, double n, XLOPER12 *p) { return matrix_call(op_##name, a, n, 0, 0, p, NULL, 0); }
+#define TYPE_factor "QQBQ$"
+#define ARGS_factor "a,n,pivots"
+#define COUNT_factor 3
+#define HELP_factor "Row-major factors, matrix units.", "Matrix dimension, dimensionless integer.", "Zero-based pivots, dimensionless integer range; factor uses its length."
+#define WRAP_linsolve(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, double n, XLOPER12 *p, XLOPER12 *b); XLOPER12 *WINAPI xll_##name(XLOPER12 *a, double n, XLOPER12 *p, XLOPER12 *b) { return matrix_call(op_##name, a, n, 0, 0, p, b, 0); }
+#define TYPE_linsolve "QQBQQ$"
+#define ARGS_linsolve "a,n,pivots,b"
+#define COUNT_linsolve 4
+#define HELP_linsolve "Row-major factors, matrix units.", "Matrix dimension, dimensionless integer.", "Zero-based pivots, dimensionless integer range.", "Right-hand side, state units."
+#define WRAP_bandfactor(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, double n, double kl, double ku, XLOPER12 *p); XLOPER12 *WINAPI xll_##name(XLOPER12 *a, double n, double kl, double ku, XLOPER12 *p) { return matrix_call(op_##name, a, n, kl, ku, p, NULL, 0); }
+#define TYPE_bandfactor "QQBBBQ$"
+#define ARGS_bandfactor "ab,n,kl,ku,pivots"
+#define COUNT_bandfactor 5
+#define HELP_bandfactor "Band factors, matrix units.", "Matrix dimension, dimensionless integer.", "Lower bandwidth, dimensionless integer.", "Upper bandwidth, dimensionless integer.", "Zero-based pivots, dimensionless integer range."
+#define WRAP_bandsolve(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, double n, double kl, double ku, XLOPER12 *p, XLOPER12 *b); XLOPER12 *WINAPI xll_##name(XLOPER12 *a, double n, double kl, double ku, XLOPER12 *p, XLOPER12 *b) { return matrix_call(op_##name, a, n, kl, ku, p, b, 0); }
+#define TYPE_bandsolve "QQBBBQQ$"
+#define ARGS_bandsolve "ab,n,kl,ku,pivots,b"
+#define COUNT_bandsolve 6
+#define HELP_bandsolve "Band factors, matrix units.", "Matrix dimension, dimensionless integer.", "Lower bandwidth, dimensionless integer.", "Upper bandwidth, dimensionless integer.", "Zero-based pivots, dimensionless integer range.", "Right-hand side, state units."
+#define WRAP_matrixnorm(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, double n); XLOPER12 *WINAPI xll_##name(XLOPER12 *a, double n) { return matrix_call(op_##name, a, n, 0, 0, NULL, NULL, 0); }
+#define TYPE_matrixnorm "QQB$"
+#define ARGS_matrixnorm "a,n"
+#define COUNT_matrixnorm 2
+#define HELP_matrixnorm "Row-major matrix, matrix units.", "Matrix dimension, dimensionless integer."
+#define WRAP_rcond(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, double n, XLOPER12 *p, double anorm, XLOPER12 *b); XLOPER12 *WINAPI xll_##name(XLOPER12 *a, double n, XLOPER12 *p, double anorm, XLOPER12 *b) { return matrix_call(op_##name, a, n, 0, 0, p, b, anorm); }
+#define TYPE_rcond "QQBQBQ$"
+#define ARGS_rcond "a,n,pivots,anorm,work"
+#define COUNT_rcond 5
+#define HELP_rcond "Row-major factors, matrix units.", "Matrix dimension, dimensionless integer.", "Zero-based pivots, dimensionless integer range.", "Original matrix norm, matrix units.", "Workspace, at least twice n entries."
 #define WRAP_length(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double stages, double n); XLOPER12 *WINAPI xll_##name(double stages, double n) { return length_call(rm_ode_##name, stages, n); }
 #define WRAP_norm(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *e, XLOPER12 *a, XLOPER12 *b, double atol, double rtol); XLOPER12 *WINAPI xll_##name(XLOPER12 *e, XLOPER12 *a, XLOPER12 *b, double atol, double rtol) { return norm_call(e, a, b, atol, rtol); }
 #define WRAP_hermite(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *s, double t, XLOPER12 *o); XLOPER12 *WINAPI xll_##name(XLOPER12 *s, double t, XLOPER12 *o) { return hermite_call(s, t, o); }
@@ -121,15 +209,15 @@ static int text(XLOPER12 *value, XCHAR *buffer, const char *source) {
     value->xltype = xltypeStr; value->val.str = buffer; return 1; }
 
 static int register_udf(const XLOPER12 *module, const char *fn, const char *type, const char *id, const char *names, const char *help, const char *const *helps, size_t count) {
-    XLOPER12 fields[15] = {0};
-    XLOPER12 response = {0}; XLOPER12 *args[15]; XCHAR strings[13][256];
+    XLOPER12 fields[16] = {0};
+    XLOPER12 response = {0}; XLOPER12 *args[16]; XCHAR strings[14][256];
     const char *texts[] = {fn, type, id, names, "ricemath ode", "", "", help};
     fields[0] = *module; fields[5].xltype = xltypeNum; fields[5].val.num = 1;
     size_t j = 0;
     for (size_t i = 1; i < 10; ++i) { if (i != 5) { if (j >= sizeof texts / sizeof texts[0] || !text(&fields[i], strings[j], texts[j])) { return 0; 
 }++j; }
 }
-    if (count > 5) { return 0; }
+    if (count > 6) { return 0; }
     for (size_t i = 0; i < count; ++i) { if (!text(&fields[10 + i], strings[8 + i], helps[i])) { return 0; } }
     for (size_t i = 0; i < 10 + count; ++i) { args[i] = &fields[i]; }
 
