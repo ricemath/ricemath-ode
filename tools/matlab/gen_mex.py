@@ -47,8 +47,7 @@ def binding(name: str, args: str) -> str:
         return "\n".join(code[:2] + code[3:])
     else:
         code += ["    result = mxCreateNumericArray(mxGetNumberOfDimensions(argv[1]),",
-            (
-                "        mxGetDimensions(argv[1]), single_precision ? mxSINGLE_CLASS :"
+            ("        mxGetDimensions(argv[1]), single_precision ? mxSINGLE_CLASS :"
                 " mxDOUBLE_CLASS, mxREAL);")]
     code += [
         "    const size_t length = " + ("1;" if options else "mxGetNumberOfElements(argv[1]);"),
@@ -84,8 +83,7 @@ def binding(name: str, args: str) -> str:
             code += [f"        const double value = (double)rm_ode_error_kind({values[0]});"]
         else:
             code += ["        size_t value = 0;", "        rm_ode_error_detail detail = {0};",
-                (
-                    f"        check_status(rm_ode_{name}({', '.join(values)}, &value, &detail),"
+                (f"        check_status(rm_ode_{name}({', '.join(values)}, &value, &detail),"
                     " &detail);")]
         code += [
             ("        if (single_precision) { ((float *)mxGetData(result))[i] = (float)value; }"),
