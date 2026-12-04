@@ -276,3 +276,24 @@ fn condition_stop_keeps_the_selected_column_on_tie() {
         assert!((actual - expected).abs() < 1e-15);
     }
 }
+
+#[test]
+fn condition_estimate_overflow_still_completes_a_basis_solve() {
+    // Overflow is documented for unscaled arithmetic; a basis solve still has
+    // an exactly zero second component, unlike an overflowing uniform solve.
+    let mut work = [0.0_f64; 4];
+    let r = lu_rcond1(&[1e-310, 0.0, 0.0, 1e-310], 2, &[0, 1], 1.0, &mut work).unwrap();
+    assert_eq!(r.to_bits(), 0.0_f64.to_bits());
+    assert!(work[0].is_infinite() && work[0].is_sign_positive());
+    assert_eq!(work[1].to_bits(), 0.0_f64.to_bits());
+}
+
+#[test]
+fn condition_uniform_probe_does_not_overflow_before_basis_selection() {
+    // A is diagonal, with inverse diagonal 1e308 and 5e307. Its condition is 2.
+    let mut work = [0.0_f64; 4];
+    let r = lu_rcond1(&[1e-308, 0.0, 0.0, 2e-308], 2, &[0, 1], 2e-308, &mut work).unwrap();
+    assert!((r - 0.5).abs() < 1e-15);
+    assert!(work[0] > 9e307);
+    assert_eq!(work[1].to_bits(), 0.0_f64.to_bits());
+}
