@@ -3,7 +3,33 @@ mod common;
 
 use common::Outcome;
 use ricemath_ode::fixed::{EULER, richardson_work_len, solve_fixed_richardson};
-use ricemath_ode::{BS23, Error, Float, Options, solve_dense, work_len};
+use ricemath_ode::{BS23, Error, Float, Options, Tableau, solve_dense, work_len};
+
+#[test]
+fn step_order_at_equal_and_neighboring_orders() {
+    // Equal orders select the same integer whichever branch the comparison takes.
+    for (order, error_order, expected) in [
+        (0, 0, 0),
+        (1, 1, 1),
+        (3, 2, 2),
+        (2, 3, 2),
+        (u32::MAX, u32::MAX, u32::MAX),
+        (u32::MAX, u32::MAX - 1, u32::MAX - 1),
+        (u32::MAX - 1, u32::MAX, u32::MAX - 1),
+    ] {
+        let tableau = Tableau::new(
+            "order boundary",
+            [[0.0]],
+            [1.0],
+            [0.0],
+            [0.0],
+            order,
+            error_order,
+            false,
+        );
+        assert_eq!(tableau.step_order(), expected);
+    }
+}
 
 #[test]
 fn tolerance_boundaries() {
@@ -102,6 +128,8 @@ fn negative_times<T: Float>() {
         .unwrap();
         assert_eq!(stats.steps, 2);
         assert_eq!(stats.accepted, 2);
+        assert_eq!(stats.rejected, 0);
+        assert_eq!(stats.evaluations, 7);
         for (actual, expected) in out.into_iter().zip(times) {
             assert_eq!(actual.to_f64().to_bits(), expected.to_f64().to_bits());
         }
