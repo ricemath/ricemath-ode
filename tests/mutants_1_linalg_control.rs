@@ -8,11 +8,9 @@ use ricemath_ode::{BS23, Options, initial_step, solve_with, work_len};
 
 #[test]
 fn initial_probe_thresholds_and_direction() {
-    let options = Options {
-        atol: 1.0,
-        rtol: 0.0,
-        ..Options::default()
-    };
+    let mut options = Options::<f64>::default();
+    options.atol = 1.0;
+    options.rtol = 0.0;
     // Equality belongs to the ordinary probe branch; each small input selects the fallback.
     for (y, f0, probe) in [
         (1e-5, 1e-5, 0.01),
@@ -21,7 +19,7 @@ fn initial_probe_thresholds_and_direction() {
         (1.0, 1e-5, 1000.0),
         (1.0, 1e-6, 1e-6),
     ] {
-        for direction in [-1.0, 1.0] {
+        for direction in [-1.0_f64, 1.0] {
             let mut calls = 0;
             let mut f = |t: f64, state: &[f64], out: &mut [f64]| {
                 calls += 1;
@@ -62,11 +60,9 @@ fn initial_probe_thresholds_and_direction() {
 
 #[test]
 fn initial_curvature_and_exact_order_zero_step() {
-    let options = Options {
-        atol: 1.0,
-        rtol: 0.0,
-        ..Options::default()
-    };
+    let mut options = Options::<f64>::default();
+    options.atol = 1.0;
+    options.rtol = 0.0;
     // y = 1 + t^2 / 2 has zero initial slope and unit curvature.
     let h = initial_step(
         &mut |t: f64, _: &[f64], out: &mut [f64]| out.fill(t),
@@ -101,7 +97,7 @@ fn band_last_column_ties_and_pivot_limit() {
     band_lu_factor(&mut one, 1, 0, 0, &mut p).unwrap();
     assert_eq!(p, [0]);
     // Equal absolute candidates must keep the first pivot of [[2, 0], [-2, 1]].
-    let mut ab = [0.0, 0.0, 2.0, -2.0, 0.0, 0.0, 1.0, 0.0];
+    let mut ab = [0.0_f64, 0.0, 2.0, -2.0, 0.0, 0.0, 1.0, 0.0];
     let mut pivots = [9; 2];
     band_lu_factor(&mut ab, 2, 1, 1, &mut pivots).unwrap();
     assert_eq!(pivots, [0, 1]);
@@ -178,6 +174,9 @@ fn automatic_start_counts_actual_evaluations() {
     assert_eq!(stats.evaluations, 2 + 3 * stats.steps);
     assert!((y[0] - 0.001).abs() < 1e-18);
     let mut y = [0.0_f64];
+    let mut options = Options::default();
+    options.first_step = 0.25;
+    options.max_step = 0.25;
     let stats = rosenbrock23(
         |_, _, out| out.fill(1.0),
         |_, _, jy, jt| {
@@ -187,11 +186,7 @@ fn automatic_start_counts_actual_evaluations() {
         1.0,
         0.0,
         &mut y,
-        &Options {
-            first_step: 0.25,
-            max_step: 0.25,
-            ..Options::default()
-        },
+        &options,
         &mut [0.0; 10],
         &mut [0],
     )
@@ -203,10 +198,8 @@ fn automatic_start_counts_actual_evaluations() {
 #[test]
 fn direction_filter_ignores_initial_zero() {
     for direction in [-1, 1] {
-        let options = Options {
-            first_step: 1.0,
-            ..Options::default()
-        };
+        let mut options = Options::default();
+        options.first_step = 1.0;
         let mut g_calls = 0;
         let result = solve_event_dir(
             &BS23,
