@@ -68,7 +68,7 @@ static void copy_in(const mxArray *source, void *dest, size_t length, bool integ
     }
 }
 static mxArray *pack_vector(const void *source, size_t length, bool integer, bool single_precision) {
-    mxArray *result = mxCreateNumericMatrix(length, 1, single_precision ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
+    mxArray *result = mxCreateNumericMatrix((mwSize)length, 1, single_precision ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
     for (size_t i = 0; i < length; ++i) {
         const double value = integer ? (double)((const size_t *)source)[i] : single_precision ? (double)((const float *)source)[i] : ((const double *)source)[i];
         if (single_precision) { ((float *)mxGetData(result))[i] = (float)value; }
