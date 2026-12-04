@@ -2,7 +2,7 @@
 
 ## Status
 
-This private add-in supports **64-bit Excel for Windows desktop only**. It is not published. The XLL is never code- signed (owner
+This private add-in supports **64-bit Excel for Windows desktop only**. It is not published. The XLL is never code-signed (owner
 decision D55); the build has no signing step, certificate requirement or certificate placeholder.
 
 ## Which route
@@ -51,9 +51,9 @@ entries in A and dimensionless lower multipliers. Solves return `n` horizontal v
 before factorization.
 
 Band storage has `(2*kl + ku + 1)*n` entries. With `w = 2*kl + ku + 1`, store `A[i][j]` at zero-based offset `kl + ku + i - j +
-j*w`; the first `kl` slots of each column reserve fill space. This differs from a full row- major matrix. Length functions
-saturate on integer overflow. Rosenbrock workspace lengths are `n*n + 9*n` and, for finite differences, `n*n + 12*n`; these
-helpers do not run a solver in Excel.
+j*w`; the first `kl` slots of each column reserve fill space. This differs from a full row-major matrix. Length functions saturate
+on integer overflow. Rosenbrock workspace lengths are `n*n + 9*n` and, for finite differences, `n*n + 12*n`; these helpers do not
+run a solver in Excel.
 
 No worksheet function takes a method enum. For correspondence with the C API, method numbers are BS23 = 0, DOPRI5 = 1, RKF45 = 2,
 CASH_KARP = 3, RK4 = 4. C error kinds are ok = 0, invalid_input = 1, step_size_too_small = 2, too_many_steps = 3, non_finite_value
@@ -83,8 +83,8 @@ nice -n 10 cargo build --offline --locked -j 2 --release \
   --target x86_64-pc-windows-gnu -p ricemath-ode-capi
 ```
 
-The gate obtains native link libraries with `cargo rustc --print native-static-libs`, then cross-compiles `excel- xll/src/xll.c`
-as a shared library linked to the C static library. Output is **`target/xll/ricemath_ode.xll`**; the test executable is
+The gate obtains native link libraries with `cargo rustc --print native-static-libs`, then cross-compiles `excel-xll/src/xll.c` as
+a shared library linked to the C static library. Output is **`target/xll/ricemath_ode.xll`**; the test executable is
 `target/xll/harness.exe`. Missing cross-build prerequisites skip the XLL steps; a complete Windows validation requires all
 prerequisites. A successful gate ends with `GATE GREEN`.
 
