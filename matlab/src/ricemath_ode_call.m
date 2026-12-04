@@ -117,15 +117,15 @@ end
 function [guarded, failure] = callback_guard(callback, kind)
     % Keep callback failures in this invocation's closure, including nested calls.
     saved = [];
-    guarded = @n_invoke;
-    failure = @n_read_failure;
+    guarded = @Invoke;
+    failure = @Failure;
 
-    function fault = n_read_failure()
+    function fault = Failure()
         % Return the original exception after C has returned.
         fault = saved;
     end
 
-    function result = n_invoke(time, state)
+    function result = Invoke(time, state)
         % Validate callback output before the native gateway copies it.
         count = numel(state);
         if strcmp(kind, 'jac')
