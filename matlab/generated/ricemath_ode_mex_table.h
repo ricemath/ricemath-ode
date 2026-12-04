@@ -148,7 +148,7 @@ static mxArray *call_band_lu_det(int argc, const mxArray *argv[]) {
         size_t *pivots = mxCalloc(pivots_len == 0 ? 1 : pivots_len, sizeof(size_t));
         copy_in(argv[5], pivots, pivots_len, true, single_precision);
         const size_t out_len = 1;
-        double *out = mxCalloc(out_len == 0 ? 1 : out_len, sizeof(double));
+        double *out = mxCalloc(1, sizeof(double));
         const int32_t status = rm_ode_band_lu_det(ab, ab_len, n, kl, ku, pivots, pivots_len, out, &detail);
         mxArray *result = pack_vector(out, out_len, false, single_precision);
         mxFree(ab);
@@ -171,7 +171,7 @@ static mxArray *call_band_lu_det(int argc, const mxArray *argv[]) {
         size_t *pivots = mxCalloc(pivots_len == 0 ? 1 : pivots_len, sizeof(size_t));
         copy_in(argv[5], pivots, pivots_len, true, single_precision);
         const size_t out_len = 1;
-        float *out = mxCalloc(out_len == 0 ? 1 : out_len, sizeof(float));
+        float *out = mxCalloc(1, sizeof(float));
         const int32_t status = rm_ode_band_lu_det_f32(ab, ab_len, n, kl, ku, pivots, pivots_len, out, &detail);
         mxArray *result = pack_vector(out, out_len, false, single_precision);
         mxFree(ab);
@@ -362,7 +362,7 @@ static mxArray *call_error_norm(int argc, const mxArray *argv[]) {
         const double atol = scalar(argv[5]);
         const double rtol = scalar(argv[6]);
         const size_t out_len = 1;
-        double *out = mxCalloc(out_len == 0 ? 1 : out_len, sizeof(double));
+        double *out = mxCalloc(1, sizeof(double));
         require_length(err_len, n);
         require_length(y0_len, n);
         require_length(y1_len, n);
@@ -392,7 +392,7 @@ static mxArray *call_error_norm(int argc, const mxArray *argv[]) {
         const float atol = (float)scalar(argv[5]);
         const float rtol = (float)scalar(argv[6]);
         const size_t out_len = 1;
-        float *out = mxCalloc(out_len == 0 ? 1 : out_len, sizeof(float));
+        float *out = mxCalloc(1, sizeof(float));
         require_length(err_len, n);
         require_length(y0_len, n);
         require_length(y1_len, n);
@@ -535,7 +535,7 @@ static mxArray *call_initial_step(int argc, const mxArray *argv[]) {
         const size_t work_len = product(2, n);
         double *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(double));
         const size_t out_len = 1;
-        double *out = mxCalloc(out_len == 0 ? 1 : out_len, sizeof(double));
+        double *out = mxCalloc(1, sizeof(double));
         require_length(y_len, n);
         require_length(f0_len, n);
         const int32_t status = rm_ode_initial_step(callback_f, &context, t0, t1, y, f0, n, q, &options, work, work_len, out, &detail);
@@ -567,7 +567,7 @@ static mxArray *call_initial_step(int argc, const mxArray *argv[]) {
         const size_t work_len = product(2, n);
         float *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(float));
         const size_t out_len = 1;
-        float *out = mxCalloc(out_len == 0 ? 1 : out_len, sizeof(float));
+        float *out = mxCalloc(1, sizeof(float));
         require_length(y_len, n);
         require_length(f0_len, n);
         const int32_t status = rm_ode_initial_step_f32(callback_f_f32, &context, t0, t1, y, f0, n, q, &options, work, work_len, out, &detail);
@@ -595,7 +595,7 @@ static mxArray *call_lu_det(int argc, const mxArray *argv[]) {
         size_t *pivots = mxCalloc(pivots_len == 0 ? 1 : pivots_len, sizeof(size_t));
         copy_in(argv[3], pivots, pivots_len, true, single_precision);
         const size_t out_len = 1;
-        double *out = mxCalloc(out_len == 0 ? 1 : out_len, sizeof(double));
+        double *out = mxCalloc(1, sizeof(double));
         const int32_t status = rm_ode_lu_det(a, a_len, n, pivots, pivots_len, out, &detail);
         mxArray *result = pack_vector(out, out_len, false, single_precision);
         mxFree(a);
@@ -616,7 +616,7 @@ static mxArray *call_lu_det(int argc, const mxArray *argv[]) {
         size_t *pivots = mxCalloc(pivots_len == 0 ? 1 : pivots_len, sizeof(size_t));
         copy_in(argv[3], pivots, pivots_len, true, single_precision);
         const size_t out_len = 1;
-        float *out = mxCalloc(out_len == 0 ? 1 : out_len, sizeof(float));
+        float *out = mxCalloc(1, sizeof(float));
         const int32_t status = rm_ode_lu_det_f32(a, a_len, n, pivots, pivots_len, out, &detail);
         mxArray *result = pack_vector(out, out_len, false, single_precision);
         mxFree(a);
@@ -688,7 +688,7 @@ static mxArray *call_lu_rcond1(int argc, const mxArray *argv[]) {
         const size_t work_len = product(2, n);
         double *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(double));
         const size_t out_len = 1;
-        double *out = mxCalloc(out_len == 0 ? 1 : out_len, sizeof(double));
+        double *out = mxCalloc(1, sizeof(double));
         const int32_t status = rm_ode_lu_rcond1(a, a_len, n, pivots, pivots_len, anorm, work, work_len, out, &detail);
         mxArray *result = pack_vector(out, out_len, false, single_precision);
         mxFree(a);
@@ -713,7 +713,7 @@ static mxArray *call_lu_rcond1(int argc, const mxArray *argv[]) {
         const size_t work_len = product(2, n);
         float *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(float));
         const size_t out_len = 1;
-        float *out = mxCalloc(out_len == 0 ? 1 : out_len, sizeof(float));
+        float *out = mxCalloc(1, sizeof(float));
         const int32_t status = rm_ode_lu_rcond1_f32(a, a_len, n, pivots, pivots_len, anorm, work, work_len, out, &detail);
         mxArray *result = pack_vector(out, out_len, false, single_precision);
         mxFree(a);
@@ -832,7 +832,7 @@ static mxArray *call_matrix_norm1(int argc, const mxArray *argv[]) {
         copy_in(argv[1], a, a_len, false, single_precision);
         const size_t n = (size_t)integer_arg(scalar(argv[2]), 0, (double)SIZE_MAX);
         const size_t out_len = 1;
-        double *out = mxCalloc(out_len == 0 ? 1 : out_len, sizeof(double));
+        double *out = mxCalloc(1, sizeof(double));
         const int32_t status = rm_ode_matrix_norm1(a, a_len, n, out, &detail);
         mxArray *result = pack_vector(out, out_len, false, single_precision);
         mxFree(a);
@@ -849,7 +849,7 @@ static mxArray *call_matrix_norm1(int argc, const mxArray *argv[]) {
         copy_in(argv[1], a, a_len, false, single_precision);
         const size_t n = (size_t)integer_arg(scalar(argv[2]), 0, (double)SIZE_MAX);
         const size_t out_len = 1;
-        float *out = mxCalloc(out_len == 0 ? 1 : out_len, sizeof(float));
+        float *out = mxCalloc(1, sizeof(float));
         const int32_t status = rm_ode_matrix_norm1_f32(a, a_len, n, out, &detail);
         mxArray *result = pack_vector(out, out_len, false, single_precision);
         mxFree(a);
