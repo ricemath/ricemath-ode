@@ -4,8 +4,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
-static void check_status(int32_t status, const rm_ode_error_detail *detail)
-{
+static void check_status(int32_t status, const rm_ode_error_detail *detail) {
     if (status != 0) {
         char identifier[96];
         (void)snprintf(identifier, sizeof(identifier), "ricemath:ode:%s",
@@ -13,23 +12,20 @@ static void check_status(int32_t status, const rm_ode_error_detail *detail)
         mexErrMsgIdAndTxt(identifier, "%s: %s", detail->field, detail->reason);
     }
 }
-static double integer_arg(double value, double lower, double upper)
-{
+static double integer_arg(double value, double lower, double upper) {
     if (!isfinite(value) || value < lower || value >= upper || floor(value) != value) {
         mexErrMsgIdAndTxt("ricemath:ode:invalid_input", "Expected a representable integer");
     }
     return value;
 }
-static mxArray *number(double value, bool single_precision)
-{
+static mxArray *number(double value, bool single_precision) {
     mxArray *result = mxCreateNumericMatrix(1, 1,
         single_precision ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
     if (single_precision) { *(float *)mxGetData(result) = (float)value; }
     else { *(double *)mxGetData(result) = value; }
     return result;
 }
-static void check_args(int argc, const mxArray *argv[], int count, int optional)
-{
+static void check_args(int argc, const mxArray *argv[], int count, int optional) {
     if (argc < 1 || !mxIsLogicalScalar(argv[0]) ||
         (argc != count + 1 && !(optional && argc == 2))) {
         mexErrMsgIdAndTxt("ricemath:ode:invalid_input", "Wrong number of inputs");
@@ -45,8 +41,7 @@ static void check_args(int argc, const mxArray *argv[], int count, int optional)
     }
 }
 #include "ricemath_ode_mex_table.h"
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
-{
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     char name[80];
     if (nrhs < 1 || nlhs > 1 || !mxIsChar(prhs[0]) ||
         mxGetString(prhs[0], name, sizeof(name)) != 0) {
