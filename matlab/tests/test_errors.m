@@ -38,3 +38,39 @@ end
 %!         assert(fault.message, err.message);
 %!     end
 %! end
+
+%!test
+%! % Solver errors expose time, and never suppress the one-output exception.
+%! names = {'step_size_too_small', 'too_many_steps', 'non_finite_value'};
+%! for precision = {0, single(0)}
+%!     for kind = 1:3
+%!         options = ricemath.ode.default_options(precision{1});
+%!         rhs = @(t, y) -y;
+%!         if kind == 1
+%!             options.first_step = realmin;
+%!         elseif kind == 2
+%!             options.max_steps = 1;
+%!         else
+%!             rhs = @(t, y) NaN(size(y));
+%!         end
+%!         args = {0, rhs, 1, 2, cast(1, class(precision{1})), 1, options};
+%!         [result, err] = ricemath.ode.solve(args{:});
+%!         assert(isempty(result));
+%!         assert(err.status, kind + 1);
+%!         assert(err.kind_name, names{kind});
+%!         assert(isfield(err, 'found_value'));
+%!         assert(isfinite(err.found_value));
+%!         assert(~isfield(err, 'index'));
+%!         assert(~isfield(err, 'position'));
+%!         if kind ~= 2
+%!             assert(err.found_value, 1);
+%!         end
+%!         try
+%!             ricemath.ode.solve(args{:});
+%!             error('test:missing', 'Expected an error');
+%!         catch fault
+%!             assert(fault.identifier, ['ricemath:ode:' names{kind}]);
+%!             assert(fault.message, err.message);
+%!         end
+%!     end
+%! end
