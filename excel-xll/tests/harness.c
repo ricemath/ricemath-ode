@@ -81,7 +81,7 @@ static void test_ranges(HMODULE dll) {
         vector.val.array.lparray->xltype = xltypeStr; invalid(hermite(&range, 0.25, &vector));
     }
 }
-#include "replay.c"
+#include "replay.c" // NOLINT(bugprone-suspicious-include): Share the harness helpers without changing the gate link command.
 int main(int argc, char **argv) {
     if (argc < 2) { return 1; }
 
