@@ -12,4 +12,7 @@ Previously uncaught: 6; killed by this row: 5; equivalent: 1.
 All named tests are in `tests/mutants_2_dense_options.rs`; the tolerance,
 negative-time and Richardson checks run for both `f32` and `f64`.
 The integration file also replays the existing RK4 fixed-step reference rows.
+`step_order_at_equal_and_neighboring_orders` checks equal orders at zero, one
+and `u32::MAX`, as well as both unequal branches; the equivalence argument
+holds for every integer equality, independently of these examples.
 No production code or fixture is changed.
