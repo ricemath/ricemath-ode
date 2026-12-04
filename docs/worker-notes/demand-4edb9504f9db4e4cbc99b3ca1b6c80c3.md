@@ -9,3 +9,4 @@ Newer fixtures contain singular and explicit input-error rows; extended comparis
 Focused replay now passes 84 native f64 R lines and 532 newer f64 linalg fixture rows, including mapped error cases. Full gate started with existing local JavaScript tooling; checking final scope and line budget.
 Strict ESLint and focused Node suite pass; unset-results regression fails explicitly as required. Full gate remains in progress; final source compaction preserves coverage and avoids lint exceptions.
 Final TypeScript checks pass with Node types, and the gate has passed initial fixture/spec/lint checks and is running core tests. Only the three authorized Excel files and this required note differ from the checkout base.
+All nine Excel Node tests and full Excel formatting pass. The gate passed the complete default Rust suite and doctests; no_std test build is now running.
