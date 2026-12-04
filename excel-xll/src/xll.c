@@ -55,7 +55,7 @@ static int coerce(XLOPER12 *input, Slice *slice) {
         } else if ((cell->xltype & 0xFFFU) == xltypeInt) { slice->values[i] = cell->val.w;
         } else { return 0; }
 
-        if (!finite_number(slice->values[i])) { return 0; }
+        /* the core judges non-finite values; band storage legitimately holds NaN padding */
 
     }
     return 1; }
