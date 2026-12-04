@@ -337,3 +337,53 @@ where
         Ok(Event::new(false, t1, stats))
     }
 }
+
+#[cfg(test)]
+mod mutation_tests {
+    use super::event_in_step;
+    use crate::outcome::Accepted;
+
+    #[test]
+    fn bisection_zero_stays_on_nonnegative_side() {
+        let step = Accepted {
+            t0: 0.0_f64,
+            t1: 1.0,
+            y0: &[0.0],
+            y1: &[1.0],
+            f0: &[1.0],
+            f1: &[1.0],
+        };
+        let mut state = [0.0];
+        // Positive to negative: the exact midpoint becomes the left bracket.
+        let found = event_in_step(&step, &mut |t, _| 0.5 - t, 0.5, -0.5, &mut state);
+        assert_eq!(found.map(f64::to_bits), Some(0.5_f64.to_bits()));
+        // Negative to positive: the exact midpoint remains the right bracket.
+        let found = event_in_step(&step, &mut |t, _| t - 0.5, -0.5, 0.5, &mut state);
+        assert_eq!(found.map(f64::to_bits), Some((0.5_f64.to_bits()) - 1));
+    }
+
+    #[test]
+    fn adjacent_times_need_no_event_callback() {
+        let step = Accepted {
+            t0: 1.0_f64,
+            t1: f64::from_bits(1.0_f64.to_bits() + 1),
+            y0: &[0.0],
+            y1: &[1.0],
+            f0: &[1.0],
+            f1: &[1.0],
+        };
+        let mut calls = 0;
+        let result = event_in_step(
+            &step,
+            &mut |_, _| {
+                calls += 1;
+                -1.0
+            },
+            -1.0,
+            1.0,
+            &mut [0.0],
+        );
+        assert_eq!(result.map(f64::to_bits), Some(1.0_f64.to_bits()));
+        assert_eq!(calls, 0);
+    }
+}
