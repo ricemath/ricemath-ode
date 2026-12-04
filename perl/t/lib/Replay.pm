@@ -47,8 +47,8 @@ sub read_results {
     my %file = ( rows => [], end => undef, open => [] );
     for my $line (@lines) {
         my @f = split /\t/msx, $line, -1;
-        if ($f[0] eq 'T') { $TRIG{$f[1]} = [from_hex($f[2]),from_hex($f[3])]; }
-        if    ( $f[0] eq 'R' )              { push @{ $file{rows} }, \@f }
+        if    ( $f[0] eq 'T' ) { $TRIG{ $f[1] } = [ from_hex( $f[2] ), from_hex( $f[3] ) ]; }
+        if    ( $f[0] eq 'R' ) { push @{ $file{rows} }, \@f }
         elsif ( $line =~ /^END\s(\d+)/msx ) { $file{end} = $1 }
         elsif ( $line =~ /^UNCOVERED\s?(.*)/msx ) {
             $file{open} = [ grep {length} split /,/msx, $1 ];
@@ -77,7 +77,12 @@ sub problem {
             $r->( $r->( 500 * $a ) + $r->( -501 * $b ) )
             ]
             if $p == 5;
-        return [ $r->( $r->( -10_000 * $r->( $a - $r->( $TRIG{to_hex($t)}->[0] ) ) ) + $r->( $TRIG{to_hex($t)}->[1] ) ) ];
+        return [
+            $r->(
+                      $r->( -10_000 * $r->( $a - $r->( $TRIG{ to_hex($t) }->[0] ) ) )
+                    + $r->( $TRIG{ to_hex($t) }->[1] )
+            )
+        ];
     };
 }
 
@@ -235,7 +240,12 @@ sub jacobian {
         return [ $r->( 1 - $r->( 2 * $y->[0] ) ), 0 ]    if $p == 2;
         return [ $r->( -2 * $t ), $r->( -2 * $y->[0] ) ] if $p == 3;
         return [ -501, 500, 500, -501, 0, 0 ]            if $p == 5;
-        return [ -10_000, $r->( $r->( 10_000 * $r->( $TRIG{to_hex($t)}->[1] ) ) - $r->( $TRIG{to_hex($t)}->[0] ) ) ];
+        return [
+            -10_000,
+            $r->(
+                $r->( 10_000 * $r->( $TRIG{ to_hex($t) }->[1] ) ) - $r->( $TRIG{ to_hex($t) }->[0] )
+            )
+        ];
     };
 }
 

@@ -5,11 +5,12 @@ function test_replay()
     assert(~isempty(path), 'RICEMATH_ODE_RESULTS must name fixture_results.tsv');
     lines = strsplit(strtrim(fileread(path)), '\n');
     global REPLAY_TRIG
-    REPLAY_TRIG = containers.Map('KeyType', 'double', 'ValueType', 'any');
-    for entry = lines(strncmp(lines, sprintf('T\t'), 2))
-        fields = strsplit(entry{1}, '\t');
-        REPLAY_TRIG(hex2num(fields{2})) = [hex2num(fields{3}), hex2num(fields{4})];
-    end
+    entries = lines(strncmp(lines, sprintf('T\t'), 2));
+    parts = cellfun(@(entry) strsplit(entry, '\t'), entries, 'UniformOutput', false);
+    columns = vertcat(parts{:});
+    values = reshape(hex2num(char(columns(:, 2:4))), [], 3);
+    [times, order] = sort(values(:, 1));
+    REPLAY_TRIG = struct('times', times, 'values', values(order, 2:3));
     count = 0;
     differences = {};
     seen = [];
@@ -285,8 +286,9 @@ end
 function value = trig_value(t, index)
     % Replay callbacks use the same generated transcendental inputs on every host.
     global REPLAY_TRIG
-    pair = REPLAY_TRIG(double(t));
-    value = pair(index);
+    row = lookup(REPLAY_TRIG.times, double(t));
+    assert(row > 0 && REPLAY_TRIG.times(row) == double(t), 'Missing callback input');
+    value = REPLAY_TRIG.values(row, index);
 end
 
 function value = options(a)
