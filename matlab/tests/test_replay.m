@@ -41,6 +41,7 @@ function test_replay()
     for item = 1:min(10, numel(differences))
         fprintf('%s\n', differences{item});
     end
+    clear('global', 'REPLAY_TRIG');
     assert(isempty(missing), 'Every bound function requires a replay row');
     assert(sort(unique(seen)), 0:29);
     assert(isempty(differences), 'MATLAB fixture replay differs');
