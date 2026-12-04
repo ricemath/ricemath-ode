@@ -4,12 +4,12 @@
 use ricemath_ode::{Accepted, BS23, CASH_KARP, DOPRI5, Error, Float, Options, RK4, RKF45, Stats};
 use ricemath_ode::{control, solve, step};
 use ricemath_ode_capi::{Fault as CoreFault, fault_of};
-use ricemath_ode_wasm::{FUNCTION_NAMES, Fault, call};
+use ricemath_ode_wasm::{FUNCTION_NAMES, Fault, call_with_host};
 use std::io::Write;
 use std::process::ExitCode;
 #[rustfmt::skip]
 const PROBLEMS: [&str; 7] = ["decay", "oscillator", "logistic", "gaussian", "kepler", "stiff_linear", "prothero_robinson"];
-const METHODS: [&str; 5] = ["bs23", "dopri5", "rkf45", "cash_karp", "rk4"];
+const METHODS: [&str; 11] = ["bs23", "dopri5", "rkf45", "cash_karp", "rk4", "euler", "midpoint", "heun", "ralston", "ssprk3", "rk38"];
 /// A call: function number, arguments, result.
 type Line = (u32, Vec<f64>, Got);
 struct Got {
@@ -45,11 +45,48 @@ fn core<T: Float>(r: Result<Vec<f64>, Error<T>>) -> Got {
 /// The result of the numbered function of the module crate; a bad call is a failure.
 fn via_call<T: Float>(function: u32, args: &[f64]) -> Result<Got, String> {
     let mut out = Vec::new();
-    match call::<T>(function, args, &mut out) {
+    let mut packed = args.to_vec();
+    for (index, offset) in match function {
+        6 => &[(2, 300.0)][..], 9 | 10 => &[(2, 200.0)][..],
+        26 | 27 => &[(1, 100.0)][..], _ => &[][..],
+    } {
+        if let Some(slot) = packed.get_mut(*index) { *slot += offset; }
+    }
+    match call_with_host::<T>(function, &packed, &mut out, host::<T>) {
         Ok(()) => Ok(got_ok(out)),
         Err(Fault::Core(c)) => Ok(got_err(&c)),
         Err(Fault::BadCall(why)) => Err(format!("function {function}: bad call: {why}")),
     }
+}
+/// Native host uses the same packed callback buffers as the WebAssembly host.
+#[rustfmt::skip]
+fn host<T: Float>(slot: u32, t: f64, io: &mut [f64]) -> f64 {
+    let p = usize::try_from(slot % 100).unwrap_or(0);
+    if slot >= 300 { return 0.0; }
+    if slot >= 200 {
+        let y = io.get(1..).unwrap_or_default();
+        return if p == 0 { T::from_f64(*y.first().unwrap_or(&0.0)) - T::from_f64(0.5) }
+            else { T::from_f64(*y.get(usize::from(p == 4)).unwrap_or(&0.0)) }.to_f64();
+    }
+    let n = if slot >= 100 { (0..io.len()).find(|n| n * n + 2 * n + 1 == io.len()).unwrap_or(0) }
+        else { io.len().saturating_sub(1) / 2 };
+    let y = io.iter().skip(1).take(n).map(|v| T::from_f64(*v)).collect::<Vec<_>>();
+    let mut out = vec![T::ZERO; io.len().saturating_sub(n + 1)];
+    if slot < 100 { rhs(p, T::from_f64(t), &y, &mut out); }
+    else {
+        let c = T::from_f64;
+        match p {
+            0 => { if let Some(v) = out.first_mut() { *v = -T::ONE; } }
+            1 => { out = vec![T::ZERO,T::ONE,-T::ONE,T::ZERO,T::ZERO,T::ZERO]; }
+            2 => { out = vec![T::ONE-c(2.0)*y.first().copied().unwrap_or(T::ZERO),T::ZERO]; }
+            3 => { out = vec![-c(2.0)*c(t),-c(2.0)*y.first().copied().unwrap_or(T::ZERO)]; }
+            5 => { out = vec![c(-501.0),c(500.0),c(500.0),c(-501.0),T::ZERO,T::ZERO]; }
+            6 => { out = vec![c(-10000.0),c(10000.0)*c(t).cos()-c(t).sin()]; }
+            _ => {}
+        }
+    }
+    for (v, x) in io.iter_mut().skip(n + 1).zip(out) { *v = x.to_f64(); }
+    0.0
 }
 /// The test problems of the fixtures, in the operation order of `tools/oracle/formulas.py`.
 #[rustfmt::skip]
