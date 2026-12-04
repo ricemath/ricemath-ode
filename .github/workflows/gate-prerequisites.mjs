@@ -236,3 +236,56 @@ test("XLL loader receives a Windows path to the built library", () => {
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stdout + result.stderr);
 });
+
+function checkReleaseFiles(citation, zenodo) {
+  const root = mkdtempSync(join(tmpdir(), "ode-release-"));
+  try {
+    writeFileSync(join(root, "CITATION.cff"), citation);
+    writeFileSync(join(root, ".zenodo.json"), zenodo);
+    const source = readFileSync(gate, "utf8");
+    const block = source.match(
+      /step "release files: CITATION\.cff and \.zenodo\.json"\npython3 -I - <<'PY'\n([\s\S]*?)\nPY/,
+    );
+    assert.ok(block, "gate must validate release files with isolated Python");
+    return spawnSync("python3", ["-I", "-c", block[1]], {
+      cwd: root,
+      encoding: "utf8",
+      timeout: 1000,
+    });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+const citation = readFileSync(new URL("../../CITATION.cff", import.meta.url), "utf8");
+const zenodoPath = new URL("../../.zenodo.json", import.meta.url);
+
+// Given release metadata, when the actual gate check runs, then only blank owner fields pass.
+for (const [label, cff, patch, success] of [
+  ["real files", citation, {}, true],
+  ["CFF DOI", `${citation}\ndoi: "10.1234/example"\n`, {}, false],
+  ["Zenodo DOI", citation, { doi: "10.1234/example" }, false],
+  ["CFF blank fields", `${citation}\ndoi: ""\ndate-released: ""\n  orcid: ""\n`, {}, true],
+  ["CFF ORCID", `${citation}\n  orcid: "filled"\n`, {}, false],
+  ["CFF date", `${citation}\ndate-released: "2026-12-04"\n`, {}, false],
+  ["Zenodo ORCID", citation, { creators: [{ name: "Rice, Kevin J.", orcid: "filled" }] }, false],
+  ["Zenodo date", citation, { publication_date: "2026-12-04" }, false],
+  ["different titles", citation, { title: "other" }, false],
+  ["different license", citation, { license: "MIT" }, false],
+  ["wrong CFF version", citation.replace("1.2.0", "1.1.0"), {}, false],
+]) {
+  test(`release files: ${label}`, () => {
+    const metadata = JSON.parse(readFileSync(zenodoPath, "utf8"));
+    const result = checkReleaseFiles(cff, JSON.stringify({ ...metadata, ...patch }));
+    assert.ifError(result.error);
+    assert.equal(result.status, success ? 0 : 1, result.stdout + result.stderr);
+    if (!success) assert.match(result.stderr, /release files:/);
+  });
+}
+
+test("release files: malformed JSON fails", () => {
+  const result = checkReleaseFiles(citation, "{");
+  assert.ifError(result.error);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /release files:/);
+});
