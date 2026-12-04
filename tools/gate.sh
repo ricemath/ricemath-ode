@@ -216,10 +216,10 @@ for f in $PERL_FILES; do
 done
 
 step "Perl: tests under prove"
-  cargo build --offline --locked $J --release -p ricemath-ode-capi
-  mkdir -p target/perl
-  cargo run --offline --locked $J --quiet -p ricemath-ode-wasm --example fixture_results > target/perl/fixture_results.tsv
-  RICEMATH_ODE_LIB="$PWD/target/release/libricemath_ode_capi.so" RICEMATH_ODE_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
+cargo build --offline --locked $J --release -p ricemath-ode-capi
+mkdir -p target/perl
+cargo run --offline --locked $J --quiet -p ricemath-ode-wasm --example fixture_results > target/perl/fixture_results.tsv
+RICEMATH_ODE_LIB="$PWD/target/release/libricemath_ode_capi.so" RICEMATH_ODE_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
 
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
