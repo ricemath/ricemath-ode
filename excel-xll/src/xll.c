@@ -107,6 +107,12 @@ static XLOPER12 *hermite_call(XLOPER12 *input, double t, XLOPER12 *out) {
 #define ARGS_length "stages,n"
 #define ARGS_norm "err,y0,y1,atol,rtol"
 #define ARGS_hermite "step,t,out"
+#define COUNT_length 2
+#define COUNT_norm 5
+#define COUNT_hermite 3
+#define HELP_length "Tableau stage count, dimensionless integer, 0 to 16777216.", "State dimension, dimensionless integer, 0 to 16777216."
+#define HELP_norm "Error estimates, state units, range read row by row; may be empty.", "Initial state, state units, at least as many values as err.", "Final state, state units, at least as many values as err.", "Absolute tolerance, state units, nonnegative; scale must be nonzero.", "Relative tolerance, dimensionless, nonnegative."
+#define HELP_hermite "Six rows: t0, t1 (one time each), y0, y1 (state units), f0, f1 (state/time).", "Time, preferably within the step; outside extrapolates.", "Output range, state units; its cell count selects the returned component count."
 static int text(XLOPER12 *value, XCHAR *buffer, const char *source) {
     size_t n = strlen(source); if (n > 255) { return 0; }
 
@@ -114,18 +120,20 @@ static int text(XLOPER12 *value, XCHAR *buffer, const char *source) {
 
     value->xltype = xltypeStr; value->val.str = buffer; return 1; }
 
-static int register_udf(const XLOPER12 *module, const char *fn, const char *type, const char *id, const char *names, const char *help) {
+static int register_udf(const XLOPER12 *module, const char *fn, const char *type, const char *id, const char *names, const char *help, const char *const *helps, size_t count) {
     XLOPER12 fields[11] = {0};
     XLOPER12 response = {0}; XLOPER12 *args[11]; XCHAR strings[9][256];
-    const char *texts[] = {fn, type, id, names, "ricemath ode", "", "", help, help};
+    const char *texts[] = {fn, type, id, names, "ricemath ode", "", "", help};
     fields[0] = *module; fields[5].xltype = xltypeNum; fields[5].val.num = 1;
     size_t j = 0;
-    for (size_t i = 1; i < 11; ++i) { if (i != 5) { if (j >= sizeof texts / sizeof texts[0] || !text(&fields[i], strings[j], texts[j])) { return 0; 
+    for (size_t i = 1; i < 10; ++i) { if (i != 5) { if (j >= sizeof texts / sizeof texts[0] || !text(&fields[i], strings[j], texts[j])) { return 0; 
 }++j; }
 }
-    for (size_t i = 0; i < 11; ++i) { args[i] = &fields[i]; }
+    if (count > 5) { return 0; }
+    for (size_t i = 0; i < count; ++i) { if (!text(&fields[10 + i], strings[8 + i], helps[i])) { return 0; } }
+    for (size_t i = 0; i < 10 + count; ++i) { args[i] = &fields[i]; }
 
-    int status = Excel12v(xlfRegister, &response, 11, args); XLOPER12 *free_args[] = {&response};
+    int status = Excel12v(xlfRegister, &response, (int)(10 + count), args); XLOPER12 *free_args[] = {&response};
     int ok = status == xlretSuccess && response.xltype == xltypeNum; (void)Excel12v(xlFree, NULL, 1, free_args); return ok; }
 
 __declspec(dllexport) int WINAPI xlAutoOpen(void);
@@ -136,7 +144,7 @@ int WINAPI xlAutoOpen(void) {
     XLOPER12 module = {0}; if (Excel12v(xlGetName, &module, 0, NULL) != xlretSuccess) { return 0; }
 
     int ok = 1;
-#define UDF(name, id, shape, help) ok = register_udf(&module, "xll_" #name, TYPE_##shape, "ODE." #id, ARGS_##shape, help) && ok;
+#define UDF(name, id, shape, help) ok = register_udf(&module, "xll_" #name, TYPE_##shape, "ODE." #id, ARGS_##shape, help, (const char *const[]){HELP_##shape}, COUNT_##shape) && ok;
 #include "udf_list.h"
 #undef UDF
     XLOPER12 *args[] = {&module}; (void)Excel12v(xlFree, NULL, 1, args); return ok; }
