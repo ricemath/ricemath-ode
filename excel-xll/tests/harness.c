@@ -3,6 +3,8 @@
 #include <libloaderapi.h>
 #include <minwindef.h>
 #include <errhandlingapi.h>
+#include <stringapiset.h>
+#include <winnls.h>
 #include <stdint.h>
 #include <stddef.h>
 #include "ricemath_ode.h"
@@ -74,13 +76,14 @@ static void test_ranges(HMODULE dll) {
         check(v != NULL && v->xltype == xltypeMulti); if (v != NULL && v->xltype == xltypeMulti) { check(v->val.array.rows == 1 && v->val.array.columns == 2); for (size_t i = 0; i < 2; ++i) { number(&v->val.array.lparray[i], expected[i]); 
 }}
         range.val.array.rows = 5; invalid(hermite(&range, 0.25, &vector)); range.val.array.rows = 6;
-        cells[4].xltype = xltypeStr; invalid(hermite(&range, 0.25, &vector));
+        vector.val.array.lparray->xltype = xltypeStr; invalid(hermite(&range, 0.25, &vector));
     }
 }
 int main(int argc, char **argv) {
     if (argc < 2) { return 1; }
 
-    HMODULE dll = LoadLibraryA(argv[1]); if (dll == NULL) { fprintf(stderr, "LoadLibrary failed: %lu\n", GetLastError()); return 1; }
+    WCHAR path[32768]; if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, argv[1], -1, path, 32768) == 0) { return 1; }
+    HMODULE dll = LoadLibraryW(path); if (dll == NULL) { fprintf(stderr, "LoadLibrary failed: %lu\n", GetLastError()); return 1; }
     RESOLVE(Lifecycle, open, "xlAutoOpen"); RESOLVE(Lifecycle, close, "xlAutoClose");
     check(open != NULL && close != NULL); if (open == NULL || close == NULL) { return 1; }
 
