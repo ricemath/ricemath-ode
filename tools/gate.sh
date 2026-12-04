@@ -336,7 +336,7 @@ if xll_ready; then
   mkdir -p target/xll
   NATIVE=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-ode-capi --lib --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p')
   NATIVE=${NATIVE:--lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt}
-  "$XLL_CC" $XLL_FLAGS -shared excel-xll/src/xll.c "target/$XLL_TARGET/release/libricemath_ode_capi.a" $NATIVE -o target/xll/ricemath_ode.xll
+  "$XLL_CC" $XLL_FLAGS -static-libgcc -shared excel-xll/src/xll.c "target/$XLL_TARGET/release/libricemath_ode_capi.a" $NATIVE -o target/xll/ricemath_ode.xll
   "$XLL_CC" $XLL_FLAGS excel-xll/tests/harness.c "target/$XLL_TARGET/release/libricemath_ode_capi.a" $NATIVE -o target/xll/harness.exe
 fi
 step "XLL: clang-tidy and cppcheck"
