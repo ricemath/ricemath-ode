@@ -17,3 +17,4 @@ No new mutation failure or gate error has appeared; no_std compilation and the b
 No_std tests, rustdoc and C smoke checks passed; Go gate checks are running. Mutation progress reached 53 caught plus the equivalent comparison, with no timeouts.
 Go build/vet/format passed; static analysis and the full mutation check continue. There are still no additional reported survivors.
 Gate stopped at staticcheck because its default cache is read-only. I am rerunning with XDG_CACHE_HOME under target/; no source or gate configuration changes are needed.
+Gate retry uses a writable cache in target/. Full mutation verification continues; no new test or production change was needed.
