@@ -111,8 +111,7 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         table.append(binding(name, declarations[name]))
         usage = ", ".join(re.findall(r"\b(\w+)\s*(?:,|$)", declarations[name]))
         usage = ", ".join(x for x in usage.split(", ") if x not in {"void", "out", "detail"})
-        if name == "default_options":
-            usage = "[precision_exemplar]"
+        usage = "[precision_exemplar]" if name == "default_options" else usage
         output = "real numeric array with the broadcast input shape"
         if name in {"default_options", "validate_options"}:
             output = "options struct: rtol, atol, first_step, max_step, max_steps"
