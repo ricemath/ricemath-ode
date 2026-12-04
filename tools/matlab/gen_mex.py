@@ -36,15 +36,16 @@ def binding(name: str, args: str) -> str:
             "    result = mxCreateStructMatrix(1, 1, 5, fields);"]
     elif name == "error_kind_name":
         code += ["    result = mxCreateCellArray(mxGetNumberOfDimensions(argv[1]),",
-                 "        mxGetDimensions(argv[1]));",
-                 "    for (size_t i = 0; i < mxGetNumberOfElements(argv[1]); ++i) {",
-                 "        mxSetCell(result, (mwIndex)i, mxCreateString(rm_ode_error_kind_name(",
-                 "            (int32_t)integer_arg(mxGetPr(argv[1])[i],",
-                 "            -2147483648.0, 2147483648.0))));", "    }",
-                 "    if (mxGetNumberOfElements(result) == 1) {",
-                 "        mxArray *text = mxDuplicateArray(mxGetCell(result, 0));",
-                 "        mxDestroyArray(result); return text;", "    }", "    return result;", "}"]
-        return "\n".join(code[:2] + code[3:])
+            "        mxGetDimensions(argv[1]));",
+            "    for (size_t i = 0; i < mxGetNumberOfElements(argv[1]); ++i) {",
+            "        mxSetCell(result, (mwIndex)i, mxCreateString(rm_ode_error_kind_name(",
+            "            (int32_t)integer_arg(mxGetPr(argv[1])[i],",
+            "            -2147483648.0, 2147483648.0))));", "    }",
+            "    if (mxGetNumberOfElements(result) != 1) { return result; }",
+            "    mxArray *text = mxDuplicateArray(mxGetCell(result, 0));",
+            "    mxDestroyArray(result); return text;", "}"]
+        return "\n".join([*code[:2], *code[3:]])
+
     else:
         code += ["    result = mxCreateNumericArray(mxGetNumberOfDimensions(argv[1]),",
             ("        mxGetDimensions(argv[1]), single_precision ? mxSINGLE_CLASS :"
@@ -301,6 +302,8 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         usage = ", ".join(slice_inputs(name, declarations[name])) if is_slice else usage
         usage = "[precision_exemplar]" if name == "default_options" else usage
         output = "real numeric array with the broadcast input shape"
+        if is_slice:
+            output = "column buffer, or struct of C output buffers and out record"
         if name in {"default_options", "validate_options"}:
             output = "options struct: rtol, atol, first_step, max_step, max_steps"
         if name in {"version", "error_kind_name"}:
