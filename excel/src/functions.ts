@@ -6,7 +6,7 @@ function invalid(input: string): never {
   throw new OdeError(STATUS.INVALID_INPUT, "invalid_input", input, "invalid range or value");
 }
 function integer(value: number, input: string): number {
-  if (!Number.isInteger(value) || value < 0 || value > 0xffffffff) invalid(input);
+  if (!Number.isInteger(value) || value < 0 || value > 16777216) invalid(input);
   return value;
 }
 
@@ -25,7 +25,14 @@ export function error_norm(err: Range, y0: Range, y1: Range, atol: number, rtol:
     const errors = err.flat();
     if (y0.flat().length < errors.length) invalid("y0");
     if (y1.flat().length < errors.length) invalid("y1");
-    return engine().f64.errorNorm(atol, rtol, errors.length, errors, y0.flat(), y1.flat());
+    return engine().f64.errorNorm(
+      atol,
+      rtol,
+      errors.length,
+      errors,
+      y0.flat().slice(0, errors.length),
+      y1.flat().slice(0, errors.length),
+    );
   });
 }
 
@@ -55,8 +62,8 @@ export function hermite(step: Range, t: number, out: Range): Range {
 /**
  * Return the adaptive solver work length, saturating on overflow.
  * @customfunction WORK_LEN
- * @param stages Tableau stage count, dimensionless integer, 0 to 4294967295.
- * @param n State dimension, dimensionless integer, 0 to 4294967295.
+ * @param stages Tableau stage count, dimensionless integer, 0 to 16777216.
+ * @param n State dimension, dimensionless integer, 0 to 16777216.
  * @returns Number of work values, dimensionless.
  */
 export function work_len(stages: number, n: number): number {
@@ -66,8 +73,8 @@ export function work_len(stages: number, n: number): number {
 /**
  * Return the Richardson fixed solver work length, saturating on overflow.
  * @customfunction RICHARDSON_WORK_LEN
- * @param stages Tableau stage count, dimensionless integer, 0 to 4294967295.
- * @param n State dimension, dimensionless integer, 0 to 4294967295.
+ * @param stages Tableau stage count, dimensionless integer, 0 to 16777216.
+ * @param n State dimension, dimensionless integer, 0 to 16777216.
  * @returns Number of work values, dimensionless.
  */
 export function richardson_work_len(stages: number, n: number): number {

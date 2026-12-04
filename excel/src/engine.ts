@@ -22,7 +22,11 @@ export function call<T>(fn: () => T): T {
   } catch (error) {
     if (!(error instanceof OdeError)) throw error;
     const code =
-      error.status === STATUS.INVALID_INPUT || error.code === "no_value" ? "#NUM!" : "#VALUE!";
+      error.status === STATUS.INVALID_INPUT ||
+      error.status === STATUS.NON_FINITE_VALUE ||
+      error.code === "no_value"
+        ? "#NUM!"
+        : "#VALUE!";
     throw errorFactory(code, `${error.input}: ${error.reason}`);
   }
 }
