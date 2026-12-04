@@ -18,3 +18,4 @@ MEX C lint/build passed; Octave tests remain in progress after a documentation-c
 MATLAB replay passed 2493 rows with zero differences; all 20 Excel tests passed. Gate is checking the Windows XLL build and lint.
 Gate passed through XLL build/lint, then Wine could not create its server in the inherited read-only runtime directory. Rerun with both cache and runtime directories under /tmp; source stays unchanged.
 Gate with writable cache/runtime passed Rust, C, Go, and WebAssembly again; Python tests are running. Source is unchanged.
+- 2026-12-04T23:43:17Z launcher: no commit for 60 s; 846 s elapsed. Files changed so far: .github/workflows/ci.yml, .github/workflows/gate-prerequisites.mjs, .github/workflows/gate-setup.sh, .zenodo.json, docs/worker-notes/demand-f66618a0dbc84338afdeb425fed3c697.md, tools/gate.sh.
