@@ -24,6 +24,46 @@ FUNCTIONS = {
     14: ("lu_factor", (0,)),
     15: ("lu_solve", (0,)),
 }
+FUNCTIONS.update(
+    {
+        i: (name, ())
+        for i, name in enumerate(
+            [
+                "error_norm",
+                "initial_step",
+                "hermite",
+                "step",
+                "work_len",
+                "solve",
+                "solve_with",
+                "solve_dense",
+                "solve_integral",
+                "solve_event",
+                "solve_event_dir",
+                "solve_fixed",
+                "richardson_work_len",
+                "solve_fixed_richardson",
+                "lu_factor",
+                "lu_solve",
+                "band_len",
+                "band_lu_factor",
+                "band_lu_solve",
+                "lu_det",
+                "lu_solve_transpose",
+                "band_lu_det",
+                "matrix_norm1",
+                "lu_rcond1",
+                "rosenbrock23_work_len",
+                "fd_jacobian",
+                "rosenbrock23_step",
+                "rosenbrock23",
+                "rosenbrock23_fd_work_len",
+                "rosenbrock23_fd",
+            ]
+        )
+        if i not in FUNCTIONS
+    }
+)
 
 
 class Row(NamedTuple):
@@ -94,7 +134,7 @@ def invoke(name: str, suffix: str, values: dict) -> object:
     )
     assert code == detail.code
     _errors.check(code, detail)
-    return values["out"]
+    return values.get("out")
 
 
 def run_call(row: Row) -> list[float]:
@@ -114,6 +154,8 @@ def run_call(row: Row) -> list[float]:
     def array(values: Sequence[float]) -> c.Array:
         return (scalar * len(values))(*values)
 
+    if row.number not in (0, 1, 2, 3, 5, 6, 14, 15):
+        return extended_call(name, suffix, args, array)
     if name in ("lu_factor", "lu_solve"):
         n = int(args[0])
         a = args[1 : 1 + n * n]
@@ -220,6 +262,157 @@ def run_solver(name: str, suffix: str, args: list[float], array: Callable) -> li
     return list(y) + [getattr(stats, key) for key, _ in stats._fields_]
 
 
+def extended_call(name: str, suffix: str, args: list[float], array: Callable) -> list[float]:
+    """Translate the remaining shared stream layouts into binding declarations."""
+    a = list(args)
+    take = lambda: a.pop(0)
+    count = lambda: int(take())
+    vec = lambda n: array([take() for _ in range(n)])
+    scalar = c.c_float if suffix else c.c_double
+    indexes = lambda n: (c.c_size_t * n)(*[int(take()) for _ in range(n)])
+    values = {"ctx": None}
+    if name in (
+        "work_len",
+        "richardson_work_len",
+        "band_len",
+        "rosenbrock23_work_len",
+        "rosenbrock23_fd_work_len",
+    ):
+        keys = (
+            ("n", "kl", "ku")
+            if name == "band_len"
+            else ("stages", "n")
+            if name in ("work_len", "richardson_work_len")
+            else ("n",)
+        )
+        values.update({key: count() for key in keys})
+        values["out"] = c.c_size_t()
+        invoke(
+            name,
+            "" if name in ("work_len", "richardson_work_len", "rosenbrock23_work_len") else suffix,
+            values,
+        )
+        return [values["out"].value]
+    if name.startswith(("lu_", "band_lu_", "matrix_norm")):
+        n = count()
+        kl, ku = (count(), count()) if name.startswith("band_") else (0, 0)
+        if name == "lu_rcond1":
+            values["anorm"] = take()
+        key = "ab" if name.startswith("band_") else "a"
+        values.update(n=n, kl=kl, ku=ku)
+        values[key] = vec(n * (2 * kl + ku + 1) if key == "ab" else n * n)
+        values[key + "_len"] = len(values[key])
+        if "factor" in name:
+            values["pivots"] = (c.c_size_t * n)()
+        elif name != "matrix_norm1":
+            values["pivots"] = indexes(n)
+        values["pivots_len"] = n
+        if "solve" in name:
+            values["b"], values["b_len"] = vec(n), n
+        values["work"], values["work_len"] = array([0] * (2 * n)), 2 * n
+        values["out"] = scalar()
+        invoke(name, suffix, values)
+        if "factor" in name:
+            return list(values[key]) + list(values["pivots"])
+        return list(values["b"]) if "solve" in name else [values["out"].value]
+    analytic = name in ("rosenbrock23", "rosenbrock23_step")
+    fixed = name in ("solve_fixed", "solve_fixed_richardson")
+    event = name in ("solve_event", "solve_event_dir")
+    if name.startswith("solve"):
+        values["method"] = count()
+    p = count()
+    values["f"] = _functions.callback(problem(p, suffix), _native.TYPES["rm_ode_rhs" + suffix], [])
+    if analytic:
+        jp = count()
+
+        def jac(t, y, jy, jt):
+            r = lambda v: scalar(v).value
+            data = (
+                [-1, 0]
+                if jp == 0
+                else [0, 1, -1, 0, 0, 0]
+                if jp == 1
+                else [r(1 - r(2 * y[0])), 0]
+                if jp == 2
+                else [r(-2 * t), r(-2 * y[0])]
+                if jp == 3
+                else [-501, 500, 500, -501, 0, 0]
+                if jp == 5
+                else [-10000, r(r(10000 * r(math.cos(t))) - r(math.sin(t)))]
+            )
+            for i, v in enumerate(data[: len(jy)]):
+                jy[i] = v
+            for i, v in enumerate(data[len(jy) :]):
+                jt[i] = v
+
+        values["jac"] = _functions.callback(jac, _native.TYPES["rm_ode_jac" + suffix], [])
+    if event:
+        gp = count()
+
+        def guard(_t, y, _n, _ctx):
+            return scalar(y[0] - scalar(0.5).value).value if gp == 0 else y[1 if gp == 4 else 0]
+
+        values["g"] = _native.TYPES["rm_ode_event_fn" + suffix](guard)
+    if name == "fd_jacobian":
+        values["t"] = take()
+    elif name == "rosenbrock23_step":
+        values["t"], values["h"] = take(), take()
+    else:
+        values["t0"] = take()
+        if name != "solve_dense":
+            values["t1"] = take()
+        if fixed:
+            values["steps"] = count()
+        else:
+            o = [take() for _ in range(5)]
+            o[-1] = int(o[-1])
+            values["options"] = _native.TYPES["rm_ode_options" + suffix](*o)
+        if name == "solve_event_dir":
+            values["direction"] = int(take())
+    n = count()
+    times = count() if name == "solve_dense" else 0
+    values["n"], values["y"] = n, vec(n)
+    if name == "solve_dense":
+        values["t_out"], values["t_out_len"] = vec(times), times
+        values["y_out"], values["y_out_len"] = array([0] * (n * times)), n * times
+    if name == "fd_jacobian":
+        values["f0"], values["f0_len"] = vec(n), n
+        values["jy"], values["jy_len"] = array([0] * (n * n)), n * n
+        values["jt"], values["jt_len"] = array([0] * n), n
+    if name == "solve_integral":
+        values["integral"], values["integral_len"] = vec(n), n
+    if name == "solve_fixed_richardson":
+        values["err"], values["err_len"] = array([0] * n), n
+    values["pivots"], values["pivots_len"] = (c.c_size_t * n)(), n
+    work_len = (
+        n * n + 12 * n
+        if name.startswith("rosenbrock")
+        else 2 * n
+        if name == "fd_jacobian"
+        else 16 * n
+    )
+    values["work"], values["work_len"] = array([0] * work_len), work_len
+    if name == "rosenbrock23_step":
+        values["out"], values["out_len"] = array([0] * (2 * n)), 2 * n
+    else:
+        values["out"] = _native.TYPES["rm_ode_event" + suffix if event else "rm_ode_stats"]()
+    invoke(name, suffix, values)
+    if name == "fd_jacobian":
+        return list(values["jy"]) + list(values["jt"])
+    if name == "rosenbrock23_step":
+        return list(values["out"])
+    out = list(values["y_out"]) if name == "solve_dense" else []
+    out += list(values["y"])
+    for key in ("integral", "err"):
+        if key in values:
+            out += list(values[key])
+    stats = values["out"]
+    if event:
+        out += [stats.found, stats.t]
+        stats = stats.stats
+    return out + [getattr(stats, key) for key, _ in stats._fields_]
+
+
 def compare_call(row: Row) -> str | None:
     """Compare one call's bits, exception status and name; return a diagnostic on mismatch."""
     name, _ = FUNCTIONS[row.number]
@@ -273,7 +466,18 @@ def test_every_function_covered() -> None:
     assert {row.number for row in rows} <= FUNCTIONS.keys()
     for name, _ in FUNCTIONS.values():
         for suffix in ("", "_f32"):
-            assert callable(getattr(_native.LIB, "rm_ode_" + name + suffix))
+            assert callable(
+                getattr(
+                    _native.LIB,
+                    "rm_ode_"
+                    + name
+                    + (
+                        ""
+                        if name in ("work_len", "richardson_work_len", "rosenbrock23_work_len")
+                        else suffix
+                    ),
+                )
+            )
 
 
 def test_results_variable_required(monkeypatch: pytest.MonkeyPatch) -> None:
