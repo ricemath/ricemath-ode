@@ -163,8 +163,26 @@ unsafe extern "C" {
 #[cfg(all(not(target_arch = "wasm32"), test))]
 use tests::stub as host;
 #[cfg(all(not(target_arch = "wasm32"), not(test)))]
-fn host(_slot: u32, _x: f64) -> f64 {
-    f64::NAN
+thread_local! {
+    static NATIVE_HOST: core::cell::Cell<fn(u32, f64, &mut [f64]) -> f64> =
+        const { core::cell::Cell::new(|_, _, _| f64::NAN) };
+}
+#[cfg(all(not(target_arch = "wasm32"), not(test)))]
+fn host(slot: u32, x: f64) -> f64 {
+    NATIVE_HOST.with(|host| IO.with(|io| host.get()(slot, x, &mut io.borrow_mut())))
+}
+/// Runs a native replay call with a scoped callback over the ABI input/output buffer.
+/// # Errors
+/// Returns the same conversion or core error as [`call`].
+#[cfg(all(not(target_arch = "wasm32"), not(test)))]
+pub fn call_with_host<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>,
+    host: fn(u32, f64, &mut [f64]) -> f64) -> Result<(), Fault> {
+    struct Restore(fn(u32, f64, &mut [f64]) -> f64);
+    impl Drop for Restore {
+        fn drop(&mut self) { NATIVE_HOST.with(|host| host.set(self.0)); }
+    }
+    let _restore = Restore(NATIVE_HOST.with(|current| current.replace(host)));
+    call::<T>(function, args, out)
 }
 /// Calls the host: the io buffer holds the inputs, then room for the outputs, which are copied back in order.
 fn invoke<T: Float>(slot: u32, x: T, input: &[&[T]], outs: &mut [&mut [T]]) -> f64 {
