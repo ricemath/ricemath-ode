@@ -7,7 +7,6 @@
 #include <winnls.h>
 #include <stdint.h>
 #include <stddef.h>
-#include <corecrt.h>
 #include "ricemath_ode.h"
 #include <stdio.h>
 #include <string.h>
@@ -252,4 +251,3 @@ int main(int argc, char **argv) {
     if (!docs_only) { check(argc >= 3 && replay(dll, argv[2]) == 0); }
     check(released > 0); check(close() == 1); check(FreeLibrary(dll) != 0);
     printf("XLL: %d registrations, %d failures\n", registrations, failures); return failures == 0 ? 0 : 1; }
-
