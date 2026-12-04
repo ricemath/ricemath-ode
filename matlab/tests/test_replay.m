@@ -69,17 +69,21 @@ function [name, args] = arguments_for(number, a)
     % Translate the native stream's packed vectors into public MATLAB arguments.
     switch number
         case 0
-            name = 'error_norm'; n = double(a(3));
+            name = 'error_norm';
+            n = double(a(3));
             args = {a(4:3 + n), a(4 + n:3 + 2 * n), a(4 + 2 * n:end), n, a(1), a(2)};
         case 2
-            name = 'hermite'; n = double(a(4));
+            name = 'hermite';
+            n = double(a(4));
             step = struct('t0', a(2), 't1', a(3), 'y0', a(5:4 + n), ...
                           'y1', a(5 + n:4 + 2 * n), 'f0', a(5 + 2 * n:4 + 3 * n), ...
                           'f1', a(5 + 3 * n:end));
             args = {step, a(1)};
         case {14, 15}
-            n = double(a(1)); matrix = a(2:1 + n * n);
-            name = 'lu_factor'; args = {matrix, n};
+            n = double(a(1));
+            matrix = a(2:1 + n * n);
+            name = 'lu_factor';
+            args = {matrix, n};
             if number == 15
                 name = 'lu_solve';
                 args = {matrix, n, a(2 + n * n:1 + n * n + n), a(2 + n * n + n:end)};
@@ -93,21 +97,25 @@ function [name, args] = solver_arguments(number, a)
     % The callbacks round each operation at the precision selected by the row.
     single_precision = isa(a, 'single');
     if number == 1
-        name = 'initial_step'; n = double(a(10));
+        name = 'initial_step';
+        n = double(a(10));
         f = @(t, y) problem(a(1), t, y, single_precision);
         args = {f, a(2), a(3), a(11:10 + n), a(11 + n:end), n, a(4), options(a(5:9))};
     elseif number == 3
-        name = 'step'; n = double(a(5));
+        name = 'step';
+        n = double(a(5));
         f = @(t, y) problem(a(2), t, y, single_precision);
         args = {a(1), f, a(3), a(4), a(6:5 + n), n, a(6 + n:end)};
     else
-        start = 5 + (number == 6); n = double(a(start + 5));
+        start = 5 + (number == 6);
+        n = double(a(start + 5));
         f = @(t, y) problem(a(2), t, y, single_precision);
         args = {a(1), f, a(start - 2), a(start - 1), a(start + 6:end), ...
                 n, options(a(start:start + 4))};
         name = 'solve';
         if number == 6
-            name = 'solve_with'; args = [args(1:2), {@(t, y) 0}, args(3:end)];
+            name = 'solve_with';
+            args = [args(1:2), {@(t, y) 0}, args(3:end)];
         end
     end
 end
@@ -135,7 +143,8 @@ end
 function dy = problem(p, t, y, use_single)
     % Match the fixture problem's operation order, including intermediate rounding.
     if use_single
-        t = single(t); y = single(y);
+        t = single(t);
+        y = single(y);
     end
     switch p
         case 0
@@ -147,7 +156,8 @@ function dy = problem(p, t, y, use_single)
         case 3
             dy = -(2 * t) * y(1);
         case 4
-            r2 = y(1) * y(1) + y(2) * y(2); r3 = r2 * sqrt(r2);
+            r2 = y(1) * y(1) + y(2) * y(2);
+            r3 = r2 * sqrt(r2);
             dy = [y(3); y(4); -y(1) / r3; -y(2) / r3];
         case 5
             dy = [-501 * y(1) + 500 * y(2); 500 * y(1) - 501 * y(2)];
