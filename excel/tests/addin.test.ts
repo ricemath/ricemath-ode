@@ -106,6 +106,7 @@ await test("runtime loads wasm before association", async (context): Promise<voi
   }
   const { engine } = await import("../src/engine.ts");
   let ready: (() => Promise<void>) | undefined;
+  let status = 503;
   const associated = new Map<string, unknown>();
   const originalFetch = globalThis.fetch;
   Object.assign(globalThis, {
@@ -124,13 +125,16 @@ await test("runtime loads wasm before association", async (context): Promise<voi
     },
     fetch: (url: URL): Promise<Response> => {
       assert.equal(url.pathname.split("/").at(-1), "ode.wasm");
-      return Promise.resolve(new Response(new Uint8Array(readFileSync(wasm))));
+      return Promise.resolve(new Response(new Uint8Array(readFileSync(wasm)), { status }));
     },
   });
   try {
     await import("../src/register.ts");
     assert.equal(associated.size, 0);
     assert.ok(ready);
+    await assert.rejects(ready(), /ODE module fetch failed: 503/);
+    assert.equal(associated.size, 0);
+    status = 200;
     await ready();
     assert.equal(associated.size, 16);
   } finally {
