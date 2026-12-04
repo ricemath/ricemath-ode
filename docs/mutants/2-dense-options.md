@@ -26,3 +26,11 @@ classified as killed above. The unmutated regression target passes all six
 tests in 0.02 seconds.
 Repeating the command with `--iterate` excluded the 194 caught or unviable
 cases and again reported only the equivalent tableau comparison as missed.
+
+The project gate passes all checks preceding execution of the XLL Wine harness,
+including the Rust default and no_std suites and all 89 Python tests.
+It cannot finish in this sandbox: Wine reports
+`wineserver: mkdir /run/user/1000/wine: Read-only file system`, even with a
+writable `XDG_RUNTIME_DIR`. A writable `XDG_CACHE_HOME` under `target/` was
+also needed for staticcheck. The gate did not print `GATE GREEN`; the remaining
+check is the XLL UDF harness under Wine on a host with a writable runtime path.
