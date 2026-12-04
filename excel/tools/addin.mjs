@@ -54,7 +54,12 @@ function functionsJson(check) {
   const line = lines.findIndex((value, index) => value !== old[index]);
   if (line < 0 && old.length === lines.length) return;
   const index = line < 0 ? lines.length : line;
-  const ids = [...lines.slice(0, index + 1).join("\n").matchAll(/"id": "([^"]+)"/g)];
+  const ids = [
+    ...lines
+      .slice(0, index + 1)
+      .join("\n")
+      .matchAll(/"id": "([^"]+)"/g),
+  ];
   fail(`${ids.at(-1)?.[1] ?? "metadata"}: functions.json differs at line ${index + 1}`);
 }
 // Parse the manifest's XML subset without a dependency; reject DTDs and malformed markup.
