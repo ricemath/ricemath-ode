@@ -17,8 +17,13 @@ export async function results(): Promise<string[][]> {
   const path = process.env.RICEMATH_ODE_RESULTS;
   assert.ok(path, "RICEMATH_ODE_RESULTS must name the native results file");
   const lines = (await readFile(path, "utf8")).trimEnd().split("\n");
-  const rows = lines.filter((line): boolean => line.startsWith("R\t")).map((line): string[] => line.split("\t"));
-  assert.equal(lines.find((line): boolean => line.startsWith("END ")), `END ${rows.length}`);
+  const rows = lines
+    .filter((line): boolean => line.startsWith("R\t"))
+    .map((line): string[] => line.split("\t"));
+  assert.equal(
+    lines.find((line): boolean => line.startsWith("END ")),
+    `END ${rows.length}`,
+  );
   assert.ok(rows.length > 0, "native results must contain R lines");
   return rows.filter((row): boolean => row[1] === "f64");
 }
@@ -29,7 +34,13 @@ export async function fixtures(): Promise<Map<string, string[][]>> {
     for (const name of await readdir(root)) {
       if (!name.endsWith(".tsv")) continue;
       const text = await readFile(new URL(name, root), "utf8");
-      files.set(name, text.split("\n").filter((line): boolean => line !== "" && !line.startsWith("#")).map((line): string[] => line.split("\t")));
+      files.set(
+        name,
+        text
+          .split("\n")
+          .filter((line): boolean => line !== "" && !line.startsWith("#"))
+          .map((line): string[] => line.split("\t")),
+      );
     }
   }
   return files;

@@ -120,7 +120,9 @@ export function lu_factor(a: Range, n: number, pivots: Range): Range {
 export function lu_solve(a: Range, n: number, pivots: Range, b: Range): Range {
   return call(() => {
     n = integer(n, "n");
-    return column(engine().f64.luSolve(n, values(a, n * n, "a"), swaps(pivots, n), values(b, n, "b")));
+    return column(
+      engine().f64.luSolve(n, values(a, n * n, "a"), swaps(pivots, n), values(b, n, "b")),
+    );
   });
 }
 
@@ -150,7 +152,9 @@ export function band_len(n: number, kl: number, ku: number): number {
  */
 export function band_lu_factor(ab: Range, n: number, kl: number, ku: number, pivots: Range): Range {
   return call(() => {
-    n = integer(n, "n"); kl = integer(kl, "kl"); ku = integer(ku, "ku");
+    n = integer(n, "n");
+    kl = integer(kl, "kl");
+    ku = integer(ku, "ku");
     values(pivots, n, "pivots");
     const result = engine().f64.bandLuFactor(n, kl, ku, values(ab, band_len(n, kl, ku), "ab"));
     return [[...result.ab, ...result.p]];
@@ -168,10 +172,28 @@ export function band_lu_factor(ab: Range, n: number, kl: number, ku: number, piv
  * @param b Right-hand side, RHS units, at least n values.
  * @returns Solution column, RHS/matrix units.
  */
-export function band_lu_solve(ab: Range, n: number, kl: number, ku: number, pivots: Range, b: Range): Range {
+export function band_lu_solve(
+  ab: Range,
+  n: number,
+  kl: number,
+  ku: number,
+  pivots: Range,
+  b: Range,
+): Range {
   return call(() => {
-    n = integer(n, "n"); kl = integer(kl, "kl"); ku = integer(ku, "ku");
-    return column(engine().f64.bandLuSolve(n, kl, ku, values(ab, band_len(n, kl, ku), "ab"), swaps(pivots, n), values(b, n, "b")));
+    n = integer(n, "n");
+    kl = integer(kl, "kl");
+    ku = integer(ku, "ku");
+    return column(
+      engine().f64.bandLuSolve(
+        n,
+        kl,
+        ku,
+        values(ab, band_len(n, kl, ku), "ab"),
+        swaps(pivots, n),
+        values(b, n, "b"),
+      ),
+    );
   });
 }
 
@@ -202,7 +224,9 @@ export function lu_det(a: Range, n: number, pivots: Range): number {
 export function lu_solve_transpose(a: Range, n: number, pivots: Range, b: Range): Range {
   return call(() => {
     n = integer(n, "n");
-    return column(engine().f64.luSolveTranspose(n, values(a, n * n, "a"), swaps(pivots, n), values(b, n, "b")));
+    return column(
+      engine().f64.luSolveTranspose(n, values(a, n * n, "a"), swaps(pivots, n), values(b, n, "b")),
+    );
   });
 }
 
@@ -218,8 +242,16 @@ export function lu_solve_transpose(a: Range, n: number, pivots: Range, b: Range)
  */
 export function band_lu_det(ab: Range, n: number, kl: number, ku: number, pivots: Range): number {
   return call(() => {
-    n = integer(n, "n"); kl = integer(kl, "kl"); ku = integer(ku, "ku");
-    return engine().f64.bandLuDet(n, kl, ku, values(ab, band_len(n, kl, ku), "ab"), swaps(pivots, n));
+    n = integer(n, "n");
+    kl = integer(kl, "kl");
+    ku = integer(ku, "ku");
+    return engine().f64.bandLuDet(
+      n,
+      kl,
+      ku,
+      values(ab, band_len(n, kl, ku), "ab"),
+      swaps(pivots, n),
+    );
   });
 }
 
