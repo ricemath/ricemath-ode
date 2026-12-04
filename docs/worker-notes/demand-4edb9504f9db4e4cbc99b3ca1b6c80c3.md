@@ -15,3 +15,5 @@ Gate stopped at Go staticcheck because its default cache is read-only. Rerunning
 Gate rerun uses writable target/tool-cache; implementation and fixtures remain unchanged. Tracking its remaining language and Excel checks.
 - 2026-12-04T12:52:15Z launcher: no commit for 60 s; 670 s elapsed. Files changed so far: docs/worker-notes/demand-4edb9504f9db4e4cbc99b3ca1b6c80c3.md, excel/src/functions.ts, excel/tests/lib/fixtures.ts, excel/tests/replay.test.ts.
 Writable cache fixed the gate blocker: Go static analysis reports zero issues; existing Go race tests and benchmarks are running. Excel checks remain green.
+Gate passed Go tests/cross-builds, wasm replay, all 89 Python tests and Perl tests. MATLAB checks are in progress; reduced repeated validation syntax to keep the total change within the line budget.
+Complete: full gate exited 0 with final GATE GREEN; all nine Excel tests pass, replaying 84 native f64 R lines and 532 newer f64 linalg rows. No publishing or git writes performed.

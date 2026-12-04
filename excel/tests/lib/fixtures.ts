@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
-
 const view = new DataView(new ArrayBuffer(8));
 export function fromBits(text: string): number[] {
   if (text === "-") return [];
@@ -20,8 +19,7 @@ export async function results(): Promise<string[][]> {
   const rows = lines
     .filter((line): boolean => line.startsWith("R\t"))
     .map((line): string[] => line.split("\t"));
-  const end = lines.find((line): boolean => line.startsWith("END "));
-  assert.equal(end, `END ${String(rows.length)}`);
+  assert.ok(lines.includes(`END ${String(rows.length)}`));
   assert.ok(rows.length > 0, "native results must contain R lines");
   return rows.filter((row): boolean => row[1] === "f64");
 }

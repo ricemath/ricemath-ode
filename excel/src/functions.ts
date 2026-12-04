@@ -86,9 +86,8 @@ function values(range: Range, count: number, input: string): number[] {
   if (flat.length < count) invalid(input);
   return flat.slice(0, count);
 }
-function swaps(pivots: Range, n: number): number[] {
-  return values(pivots, n, "pivots").map((p) => integer(p, "pivots"));
-}
+const swaps = (pivots: Range, n: number): number[] =>
+  values(pivots, n, "pivots").map((p) => integer(p, "pivots"));
 const column = (values: readonly number[]): Range => values.map((value) => [value]);
 /** Factor a square matrix with partial pivoting.
  * @customfunction LU_FACTOR
@@ -138,9 +137,7 @@ export function band_len(n: number, kl: number, ku: number): number {
  * @returns One row: band factors in matrix units, then n dimensionless swaps. */
 export function band_lu_factor(ab: Range, n: number, kl: number, ku: number, pivots: Range): Range {
   return call(() => {
-    n = integer(n, "n");
-    kl = integer(kl, "kl");
-    ku = integer(ku, "ku");
+    [n, kl, ku] = [integer(n, "n"), integer(kl, "kl"), integer(ku, "ku")];
     values(pivots, n, "pivots");
     const result = engine().f64.bandLuFactor(n, kl, ku, values(ab, band_len(n, kl, ku), "ab"));
     return [[...result.ab, ...result.p]];
@@ -164,9 +161,7 @@ export function band_lu_solve(
   b: Range,
 ): Range {
   return call(() => {
-    n = integer(n, "n");
-    kl = integer(kl, "kl");
-    ku = integer(ku, "ku");
+    [n, kl, ku] = [integer(n, "n"), integer(kl, "kl"), integer(ku, "ku")];
     const a = values(ab, band_len(n, kl, ku), "ab");
     return column(engine().f64.bandLuSolve(n, kl, ku, a, swaps(pivots, n), values(b, n, "b")));
   });
@@ -208,9 +203,7 @@ export function lu_solve_transpose(a: Range, n: number, pivots: Range, b: Range)
  * @returns Determinant, matrix units raised to n. */
 export function band_lu_det(ab: Range, n: number, kl: number, ku: number, pivots: Range): number {
   return call(() => {
-    n = integer(n, "n");
-    kl = integer(kl, "kl");
-    ku = integer(ku, "ku");
+    [n, kl, ku] = [integer(n, "n"), integer(kl, "kl"), integer(ku, "ku")];
     const a = values(ab, band_len(n, kl, ku), "ab");
     return engine().f64.bandLuDet(n, kl, ku, a, swaps(pivots, n));
   });
