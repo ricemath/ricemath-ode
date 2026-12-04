@@ -154,13 +154,9 @@ def main() -> int:
         if old != new:
             different = True
             if args.check:
-                print(
-                    "".join(
-                        difflib.unified_diff(
-                            old.splitlines(keepends=True),
-                            new.splitlines(keepends=True),
-                            fromfile=str(path),
-                            tofile="regenerated")))
+                print("".join(difflib.unified_diff(
+                    old.splitlines(keepends=True), new.splitlines(keepends=True),
+                    fromfile=str(path), tofile="regenerated")))
             elif name in files:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(new)
