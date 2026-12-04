@@ -86,8 +86,9 @@ function unpack(values, kind, n) {
  * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} source
  * @returns {Promise<import('./ode.d.ts').OdeModule>} */
 export async function load(source) {
+  // WebAssembly.compile validates non-shared backing buffers at runtime.
   const module = source instanceof WebAssembly.Module ? source : await WebAssembly.compile(
-    ArrayBuffer.isView(source) ? new Uint8Array(source.buffer, source.byteOffset, source.byteLength) : source);
+    /** @type {BufferSource} */ (ArrayBuffer.isView(source) ? new Uint8Array(source.buffer, source.byteOffset, source.byteLength) : source));
   /** @type {WebAssembly.Exports} */
   let exports;
   /** @type {Callback[]} */
