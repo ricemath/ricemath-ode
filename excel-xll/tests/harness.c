@@ -11,10 +11,10 @@
 #include <stdio.h>
 #include <string.h>
 static int failures, registrations, released;
-static const char *const names[] = {"ODE.ERROR_NORM", "ODE.HERMITE", "ODE.WORK_LEN", "ODE.RICHARDSON_WORK_LEN"};
-static const char *const types[] = {"QQQQBB$", "QQBQ$", "QBB$", "QBB$"};
-static const int counts[] = {15, 13, 12, 12};
-static unsigned seen[4];
+static const char *const names[] = {"ODE.ERROR_NORM", "ODE.HERMITE", "ODE.WORK_LEN", "ODE.RICHARDSON_WORK_LEN", "ODE.LU_FACTOR", "ODE.LU_SOLVE", "ODE.BAND_LEN", "ODE.BAND_LU_FACTOR", "ODE.BAND_LU_SOLVE", "ODE.LU_DET", "ODE.LU_SOLVE_TRANSPOSE", "ODE.BAND_LU_DET", "ODE.MATRIX_NORM1", "ODE.LU_RCOND1", "ODE.ROSENBROCK23_WORK_LEN", "ODE.ROSENBROCK23_FD_WORK_LEN"};
+static const char *const types[] = {"QQQQBB$", "QQBQ$", "QBB$", "QBB$", "QQBQ$", "QQBQQ$", "QBBB$", "QQBBBQ$", "QQBBBQQ$", "QQBQ$", "QQBQQ$", "QQBBBQ$", "QQB$", "QQBQBQ$", "QB$", "QB$"};
+static const int counts[] = {15, 13, 12, 12, 13, 14, 13, 15, 16, 13, 14, 15, 12, 15, 11, 11};
+static unsigned seen[16];
 static void check(int ok) { if (!ok) { ++failures; fprintf(stderr, "check failed at registration/call %d\n", registrations); } }
 static int equal(const XLOPER12 *v, const char *s) {
     size_t n = strlen(s); if (v->xltype != xltypeStr || v->val.str == NULL || v->val.str[0] != n) { return 0; }
@@ -31,8 +31,8 @@ int WINAPI MdCallBack12(int fn, int n, XLOPER12 **args, XLOPER12 *out) {
     if (fn == xlFree) { ++released; return xlretSuccess; }
     if (fn == xlCoerce && n == 2 && args[0] != NULL && args[0]->xltype == xltypeMulti) { *out = *args[0]; return xlretSuccess; }
     if (fn == xlfRegister) {
-        check(n >= 12 && n <= 15); int matched = 0;
-        if (n >= 12 && n <= 15) { for (size_t i = 0; i < 4; ++i) { if (equal(args[3], names[i])) {
+        check(n >= 11 && n <= 16); int matched = 0;
+        if (n >= 11 && n <= 16) { for (size_t i = 0; i < 16; ++i) { if (equal(args[3], names[i])) {
             ++seen[i]; matched = 1; check(n == counts[i]); check(equal(args[2], types[i])); check(equal(args[6], "ricemath ode"));
             check(args[10]->xltype == xltypeStr && args[10]->val.str[0] > 0);
         }
@@ -80,6 +80,7 @@ static void test_ranges(HMODULE dll) {
         vector.val.array.lparray->xltype = xltypeStr; invalid(hermite(&range, 0.25, &vector));
     }
 }
+#include "replay.c" // NOLINT(bugprone-suspicious-include): Share the harness helpers without changing the gate link command.
 int main(int argc, char **argv) {
     if (argc < 2) { return 1; }
 
@@ -88,9 +89,9 @@ int main(int argc, char **argv) {
     RESOLVE(Lifecycle, open, "xlAutoOpen"); RESOLVE(Lifecycle, close, "xlAutoClose");
     check(open != NULL && close != NULL); if (open == NULL || close == NULL) { return 1; }
 
-    check(open() == 1); check(registrations == 4); for (size_t i = 0; i < 4; ++i) { check(seen[i] == 1); }
+    check(open() == 1); check(registrations == 16); for (size_t i = 0; i < 16; ++i) { check(seen[i] == 1); }
 
-    test_lengths(dll); test_ranges(dll);
+    test_lengths(dll); test_ranges(dll); test_new(dll); check(argc >= 3 && replay(dll, argv[2]) == 0);
     check(released > 0); check(close() == 1); check(FreeLibrary(dll) != 0);
     printf("XLL: %d registrations, %d failures\n", registrations, failures); return failures == 0 ? 0 : 1; }
 
