@@ -22,38 +22,21 @@ await test("every non-callback wrapper member has exactly one custom function", 
   for (const [, member = "", args = ""] of signatures) {
     if (member === "call" || args.includes("Callback")) continue;
     assert.equal(typeof custom[snake(member)], "function", `missing custom function for ${member}`);
-    assert.equal(
-      source.split(`@customfunction ${snake(member).toUpperCase()}\n`).length,
-      2,
-      member,
-    );
+    const id = `@customfunction ${snake(member).toUpperCase()}\n`;
+    assert.equal(source.split(id).length, 2, member);
   }
 });
 function interpolate(name: string, args: number[], fn: Custom): Value {
-  if (name === "error_norm") {
-    const [atol = 0, rtol = 0, count = 0] = args;
-    return fn(
-      [args.slice(3, 3 + count)],
-      [args.slice(3 + count, 3 + 2 * count)],
-      [args.slice(3 + 2 * count)],
-      atol,
-      rtol,
-    );
-  }
-  {
-    const [t = 0, t0 = 0, t1 = 0, count = 0] = args;
-    return fn(
-      [
-        [t0],
-        [t1],
-        ...Array.from({ length: 4 }, (_, i): number[] =>
-          args.slice(4 + i * count, 4 + (i + 1) * count),
-        ),
-      ],
-      t,
-      [Array<number>(count).fill(0)],
-    );
-  }
+  const norm = name === "error_norm";
+  const offset = norm ? 3 : 4;
+  const [x = 0, y = 0, z = 0] = args;
+  const n = args[offset - 1] ?? 0;
+  const vectors = Array.from({ length: norm ? 3 : 4 }, (_, i): number[] =>
+    args.slice(offset + i * n, offset + (i + 1) * n),
+  );
+  return norm
+    ? fn(...vectors.map((v): number[][] => [v]), x, y)
+    : fn([[y], [z], ...vectors], x, [Array<number>(n).fill(0)]);
 }
 function invoke(name: string, args: number[]): Value {
   const fn = custom[name];
@@ -134,6 +117,25 @@ function equal(name: string, args: number[]): void {
     name,
   );
 }
+function checkRcond(
+  row: string[],
+  n: number,
+  a: number[],
+  factors: readonly number[],
+  anorm: number,
+): void {
+  equal("matrix_norm1", [n, ...a]);
+  if (row[6] !== "work" && row[6] !== "pivots") {
+    equal("lu_rcond1", [n, anorm, ...factors]);
+    return;
+  }
+  const p = row[6] === "pivots" ? [[]] : [factors.slice(n * n)];
+  const work = row[6] === "work" ? [[]] : [Array<number>(2 * n).fill(0)];
+  assert.throws(
+    (): number => functions.lu_rcond1([factors.slice(0, n * n)], n, p, anorm, work),
+    /#NUM!/,
+  );
+}
 await test("newer f64 linalg fixture rows equal wrapper bits", async (context): Promise<void> => {
   let count = 0;
   for (const [file, rows] of await fixtures()) {
@@ -157,21 +159,8 @@ await test("newer f64 linalg fixture rows equal wrapper bits", async (context): 
       count++;
       if (row.includes("SingularMatrix") || n === 0) continue;
       const factors = ode.f64.call(factor, [...head, ...ab]);
-      if (file === "lu_rcond.tsv") {
-        equal("matrix_norm1", [n, ...a]);
-        const anorm = Number(upper);
-        if (row[6] === "work" || row[6] === "pivots") {
-          const fn = (): number =>
-            functions.lu_rcond1(
-              [factors.slice(0, n * n)],
-              n,
-              row[6] === "pivots" ? [[]] : [factors.slice(n * n)],
-              anorm,
-              row[6] === "work" ? [[]] : [Array<number>(2 * n).fill(0)],
-            );
-          assert.throws(fn, /#NUM!/);
-        } else equal(name, [n, anorm, ...factors]);
-      } else equal(name, [...head, ...factors, ...(name.endsWith("det") ? [] : list(rhs))]);
+      if (file === "lu_rcond.tsv") checkRcond(row, n, a, factors, Number(upper));
+      else equal(name, [...head, ...factors, ...(name.endsWith("det") ? [] : list(rhs))]);
     }
   }
   assert.ok(count > 0);
