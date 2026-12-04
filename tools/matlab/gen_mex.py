@@ -17,7 +17,6 @@ BASE = {
 FIELDS = ["rtol", "atol", "first_step", "max_step", "max_steps"]
 COPYRIGHT = "% Copyright (c) 2026 Kevin J. Rice\n"
 
-
 def binding(name: str, args: str) -> str:
     """Emit a checked, elementwise C invocation for one scalar signature."""
     inputs = [x.strip() for x in args.split(",") if "*out" not in x and "*detail" not in x]
@@ -111,11 +110,12 @@ def binding(name: str, args: str) -> str:
         ]
     return "\n".join([*code, "    }", "    return result;", "}"])
 
-
 def generate() -> tuple[dict[str, str], list[str], list[str]]:
     """Parse eligible exports; exclude later functions and pointer-based operations."""
     header = (ROOT / "capi/include/ricemath_ode.h").read_text()
     declarations = dict(re.findall(r"\brm_ode_(\w+)\(([^;]*)\);", header))
+    if missing := BASE - declarations.keys():
+        raise ValueError(f"Baseline exports missing: {sorted(missing)}")
     names = sorted(name for name in declarations if name in BASE)
     bound = [
         name
@@ -146,7 +146,6 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
     table += ['    {"version", NULL}', "};\n"]
     files["ricemath_ode_mex_table.h"] = "\n".join(table)
     return files, bound, sorted(set(names) - set(bound))
-
 
 def main() -> int:
     """Write, compare, or list the generated bindings."""
@@ -183,7 +182,6 @@ def main() -> int:
             else:
                 path.unlink()
     return int(args.check and different)
-
 
 if __name__ == "__main__":
     raise SystemExit(main())
