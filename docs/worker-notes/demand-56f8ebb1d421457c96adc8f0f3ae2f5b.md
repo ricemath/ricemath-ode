@@ -15,3 +15,8 @@ Go race tests and cross builds passed; WebAssembly replay matched all 2493 fixtu
 Python tests passed (89); gate continues through Perl and MATLAB checks. No additional implementation changes required so far.
 Full MATLAB gate passed: miss_hit, gateway C lint, package/docs tests, and 2493 replay rows with zero differences. Python 89 tests and Perl 384 tests passed.
 Full gate reached Wine; static linking and both XLL lint files passed. Wine server still tries read-only /run/user/1000 despite XDG_RUNTIME_DIR; investigating its temporary-directory selection.
+Gate rerun passed every stage through XLL cross-build, clang-tidy and cppcheck, then Wine failed creating /run/user/1000/wine/server-* on the read-only filesystem.
+Verified the built XLL imports no libgcc DLL using x86_64-w64-mingw32-objdump -p; the static-libgcc fix is effective.
+Fresh Wine prefixes and direct Wine executable invocation with writable TMPDIR and XDG_RUNTIME_DIR still select /run/user/1000/wine; the remaining XLL harness requires a host with a writable Wine runtime.
+Final validation: test_docs 2/2, test_pkg 1/1 (combined 1.87 seconds), MATLAB fixture replay 2493 rows/0 differences; all full-gate stages before Wine passed. Gate did not print GATE GREEN due to the host runtime restriction. No checks were skipped or weakened.
+Stopped with all implementation work present and the Wine harness validation remaining for a writable runtime; no git writes, publishing, or service changes performed.
