@@ -1,3 +1,5 @@
+#ifndef RICEMATH_XLL_REPLAY_C
+#define RICEMATH_XLL_REPLAY_C
 /* Included by harness.c so the existing gate links the fixture replay. */
 #include <stdlib.h>
 #include <stdint.h>
@@ -152,3 +154,5 @@ static void test_new(HMODULE dll) {
         if (!ok) { fprintf(stderr, "XLL missing or incorrect export: rm_ode_%s\n", functions[id]); } check(ok);
     }
 }
+
+#endif
