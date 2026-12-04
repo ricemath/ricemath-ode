@@ -294,7 +294,8 @@ cppcheck --platform=win64 --enable=warning,style,performance,portability --error
 step "XLL: UDF harness under wine"
 cargo run --offline --locked $J --quiet -p ricemath-ode-wasm --example fixture_results > target/xll/fixture_results.tsv
 XLL_START=$SECONDS
-WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_ode.xll target/xll/fixture_results.tsv tests/fixtures
+# LoadLibraryW in the Windows harness needs Windows directory separators.
+WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe 'target\xll\ricemath_ode.xll' target/xll/fixture_results.tsv tests/fixtures
 echo "XLL: wine harness $((SECONDS - XLL_START)) seconds"
 
 printf '\nGATE GREEN\n'
