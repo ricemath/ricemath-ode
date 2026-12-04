@@ -236,9 +236,11 @@ def check_r5(root: pathlib.Path) -> list[str]:
           if p.relative_to(root).parts[0] in ("tools", "tests")]
     if not ruff or not py:
         return []
-    run = subprocess.run([ruff, "check", "--config", "tools/lint/ruff.toml", "--output-format",
-                          "json", "--exit-zero", *py], cwd=root, capture_output=True, text=True,
-                         check=False)
+    # Use fixed command arguments; Ruff discovers Python files in the two checked trees.
+    run = subprocess.run(
+        ["/usr/bin/env", "ruff", "check", "--config", "tools/lint/ruff.toml", "--output-format",
+         "json", "--exit-zero", "--no-respect-gitignore", "tools", "tests"],
+        cwd=root, capture_output=True, text=True, check=False)
     try:
         found = {(str(pathlib.Path(d["filename"]).resolve().relative_to(root.resolve())), d["code"])
                  for d in json.loads(run.stdout or "[]")}

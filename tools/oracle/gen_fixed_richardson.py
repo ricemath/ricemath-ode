@@ -59,8 +59,8 @@ def generate(date: str, dtype: type) -> str:
             xs = exact(problem)
             y0 = [mp.mpf(v) for v in initial]
             for steps in (4, 16, 64):
-                y1, s1 = fo.rk_fixed(tab, problem, mp.mpf(0), mp.mpf(1), steps, y0, constants)
-                y2, s2 = fo.rk_fixed(tab, problem, mp.mpf(0), mp.mpf(1), 2 * steps, y0,
+                y1, s1 = fo.rk_fixed(tab, problem, (mp.mpf(0), mp.mpf(1), steps), y0, constants)
+                y2, s2 = fo.rk_fixed(tab, problem, (mp.mpf(0), mp.mpf(1), 2 * steps), y0,
                                      constants)
                 m1 = mirror.solve_fixed(name, problem, (dtype(0), dtype(1)), steps,
                                         [dtype(v) for v in initial])

@@ -37,7 +37,7 @@ def measured(mirror: Mirror, case: tuple, y: list, tol: tuple) -> tuple:
             total[i] += tt(0.5) * h * (a + b) + (h * h / tt(12)) * (fa - fb)
         return False
     method, problem, end = case
-    _, stats = mirror.drive(method, problem, (tt(0), tt(end)), y, tol, observe)
+    _, stats = mirror.drive(method, problem, ((tt(0), tt(end)), y, tol), observe)
     return total, stats["steps"]
 
 

@@ -10,6 +10,7 @@ or numpy (float64) for a coarse check. Nothing here calls the code of the crate.
 from __future__ import annotations
 
 from fractions import Fraction as Fr
+from functools import partial
 from itertools import combinations_with_replacement
 
 import mpmath as mp
@@ -34,9 +35,10 @@ def lower(rows: list[list[str]], stages: int) -> list[list[Fr]]:
     return a
 
 
-def tableau(name: str, c: list[str], rows: list[list[str]], b: list[str], bhat: list[str] | None,
+def tableau(name: str, c: list[str], rows: list[list[str]], weights: tuple,
             orders: tuple[int, int]) -> dict:
     """Build one tableau: A, b, the error weights e = b - bhat, c and the two orders."""
+    b, bhat = weights
     s = len(c)
     bb = [fr(v) for v in b]
     hat = [fr(v) for v in bhat] if bhat else bb
@@ -51,32 +53,32 @@ TABLEAUX = {
     "bs23": tableau(
         "bs23", ["0", "1/2", "3/4", "1"],
         [["1/2"], ["0", "3/4"], ["2/9", "1/3", "4/9"]],
-        ["2/9", "1/3", "4/9", "0"], ["7/24", "1/4", "1/3", "1/8"], (3, 2)),
+        (["2/9", "1/3", "4/9", "0"], ["7/24", "1/4", "1/3", "1/8"]), (3, 2)),
     "dopri5": tableau(
         "dopri5", ["0", "1/5", "3/10", "4/5", "8/9", "1", "1"],
         [["1/5"], ["3/40", "9/40"], ["44/45", "-56/15", "32/9"],
          ["19372/6561", "-25360/2187", "64448/6561", "-212/729"],
          ["9017/3168", "-355/33", "46732/5247", "49/176", "-5103/18656"],
          ["35/384", "0", "500/1113", "125/192", "-2187/6784", "11/84"]],
-        ["35/384", "0", "500/1113", "125/192", "-2187/6784", "11/84", "0"],
-        ["5179/57600", "0", "7571/16695", "393/640", "-92097/339200", "187/2100", "1/40"], (5, 4)),
+        (["35/384", "0", "500/1113", "125/192", "-2187/6784", "11/84", "0"],
+        ["5179/57600", "0", "7571/16695", "393/640", "-92097/339200", "187/2100", "1/40"]), (5, 4)),
     "rkf45": tableau(
         "rkf45", ["0", "1/4", "3/8", "12/13", "1", "1/2"],
         [["1/4"], ["3/32", "9/32"], ["1932/2197", "-7200/2197", "7296/2197"],
          ["439/216", "-8", "3680/513", "-845/4104"],
          ["-8/27", "2", "-3544/2565", "1859/4104", "-11/40"]],
-        ["16/135", "0", "6656/12825", "28561/56430", "-9/50", "2/55"],
-        ["25/216", "0", "1408/2565", "2197/4104", "-1/5", "0"], (5, 4)),
+        (["16/135", "0", "6656/12825", "28561/56430", "-9/50", "2/55"],
+        ["25/216", "0", "1408/2565", "2197/4104", "-1/5", "0"]), (5, 4)),
     "cash_karp": tableau(
         "cash_karp", ["0", "1/5", "3/10", "3/5", "1", "7/8"],
         [["1/5"], ["3/40", "9/40"], ["3/10", "-9/10", "6/5"],
          ["-11/54", "5/2", "-70/27", "35/27"],
          ["1631/55296", "175/512", "575/13824", "44275/110592", "253/4096"]],
-        ["37/378", "0", "250/621", "125/594", "0", "512/1771"],
-        ["2825/27648", "0", "18575/48384", "13525/55296", "277/14336", "1/4"], (5, 4)),
+        (["37/378", "0", "250/621", "125/594", "0", "512/1771"],
+        ["2825/27648", "0", "18575/48384", "13525/55296", "277/14336", "1/4"]), (5, 4)),
     "rk4": tableau(
         "rk4", ["0", "1/2", "1/2", "1"], [["1/2"], ["0", "1/2"], ["0", "0", "1"]],
-        ["1/6", "1/3", "1/3", "1/6"], None, (4, 0)),
+        (["1/6", "1/3", "1/3", "1/6"], None), (4, 0)),
 }
 
 
@@ -346,8 +348,24 @@ def event_time_s(problem: str, y0: list) -> object:
 # ---------------------------------------------------------------------------------------------
 # Route O of the methods: the stage loop in mpmath with the exact coefficients.
 
-def rk_step(tab: dict, problem: str, t: object, y: list, h: object, k: object) -> tuple:
-    """Return (y_new, err, stages) of one explicit step in mpmath."""
+def rk_step(tab: dict, problem: str, state: tuple, h: object, k: object) -> tuple:
+    """Return (y_new, err, stages); optional state route selects the fixed-point check.
+
+    Route O uses the explicit stage loop. Route S iterates the full stage vector
+    K = f(t + c h, y + h A K), including zeros, until at most stages + 1 sweeps.
+    """
+    t, y, *route = state
+    if route and route[0] == "fixed_point":
+        s, n = tab["stages"], len(y)
+        ks = [[mp.mpf(0)] * n for _ in range(s)]
+        for _ in range(s + 1):
+            ks = [rhs(problem, t + mp.mpf(tab["c"][i]) * h,
+                      [y[m] + h * mp.fsum(mp.mpf(tab["a"][i][j]) * ks[j][m] for j in range(s))
+                       for m in range(n)], k) for i in range(s)]
+        y_new = [y[m] + h * mp.fsum(mp.mpf(tab["b"][j]) * ks[j][m] for j in range(s))
+                 for m in range(n)]
+        err = [h * mp.fsum(mp.mpf(tab["e"][j]) * ks[j][m] for j in range(s)) for m in range(n)]
+        return y_new, err, ks
     s, n = tab["stages"], len(y)
     ks: list[list] = []
     for i in range(s):
@@ -361,32 +379,15 @@ def rk_step(tab: dict, problem: str, t: object, y: list, h: object, k: object) -
     return y_new, err, ks
 
 
-def rk_step_s(tab: dict, problem: str, t: object, y: list, h: object, k: object) -> tuple:
-    """Route S of a step: the stage vector as the fixed point of K = f(t + c h, y + h A K).
-
-    The whole stage vector is iterated with the full matrix A (zeros included) until it does
-    not change; for an explicit method this ends after at most ``stages`` sweeps.
-    """
-    s, n = tab["stages"], len(y)
-    ks = [[mp.mpf(0)] * n for _ in range(s)]
-    for _ in range(s + 1):
-        ks = [rhs(problem, t + mp.mpf(tab["c"][i]) * h,
-                  [y[m] + h * mp.fsum(mp.mpf(tab["a"][i][j]) * ks[j][m] for j in range(s))
-                   for m in range(n)], k) for i in range(s)]
-    y_new = [y[m] + h * mp.fsum(mp.mpf(tab["b"][j]) * ks[j][m] for j in range(s))
-             for m in range(n)]
-    err = [h * mp.fsum(mp.mpf(tab["e"][j]) * ks[j][m] for j in range(s)) for m in range(n)]
-    return y_new, err
-
-
-def rk_fixed(tab: dict, problem: str, t0: object, t1: object, steps: int, y: list,
+def rk_fixed(tab: dict, problem: str, grid: tuple, y: list,
              k: object) -> tuple[list, list]:
     """Return y after ``steps`` equal steps and the rounding scale of each component."""
+    t0, t1, steps = grid
     h = (t1 - t0) / steps
     scale = [abs(v) for v in y]
     t = t0
     for i in range(steps):
-        y_new, _, ks = rk_step(tab, problem, t, y, h, k)
+        y_new, _, ks = rk_step(tab, problem, (t, y), h, k)
         scale = [scale[m] + abs(y_new[m]) + abs(h) * mp.fsum(
             abs(mp.mpf(tab["b"][j]) * ks[j][m]) for j in range(tab["stages"]))
             for m in range(len(y))]
@@ -395,18 +396,18 @@ def rk_fixed(tab: dict, problem: str, t0: object, t1: object, steps: int, y: lis
     return y, scale
 
 
-def hermite(t0: object, t1: object, y0: object, y1: object, f0: object, f1: object,
-            t: object) -> object:
+def hermite(step: tuple, t: object) -> object:
     """Route O of the cubic Hermite form of the crate (one component)."""
+    t0, t1, y0, y1, f0, f1 = step
     h = t1 - t0
     th = (t - t0) / h
     return ((1 - th) * y0 + th * y1
             + th * (th - 1) * ((1 - 2 * th) * (y1 - y0) + (th - 1) * h * f0 + th * h * f1))
 
 
-def hermite_s(t0: object, t1: object, y0: object, y1: object, f0: object, f1: object,
-              t: object) -> object:
+def hermite_s(step: tuple, t: object) -> object:
     """Route S: the Newton form with the divided differences of the doubled nodes."""
+    t0, t1, y0, y1, f0, f1 = step
     h = t1 - t0
     d1 = (y1 - y0) / h
     d2a, d2b = (d1 - f0) / h, (f1 - d1) / h
@@ -428,9 +429,10 @@ def error_norm_s(err: list, y0: list, y1: list, atol: object, rtol: object) -> o
     return mp.norm(mp.matrix(v)) / mp.sqrt(len(v))
 
 
-def initial_step(problem: str, t0: object, t1: object, y0: list, q: int, rtol: object,
-                 atol: object, k: object) -> object:
+def initial_step(problem: str, span: tuple, y0: list, control: tuple, k: object) -> object:
     """Route O of the start step rule of the crate (stated in src/control.rs)."""
+    t0, t1 = span
+    q, rtol, atol = control
     f0 = rhs(problem, t0, y0, k)
     sc = [atol + rtol * abs(v) for v in y0]
     n = len(y0)
@@ -440,8 +442,8 @@ def initial_step(problem: str, t0: object, t1: object, y0: list, q: int, rtol: o
 
     d0, d1 = rms(y0), rms(f0)
     h0 = mp.mpf("1e-6") if d0 < mp.mpf("1e-5") or d1 < mp.mpf("1e-5") else mp.mpf("0.01") * d0 / d1
-    span = abs(t1 - t0)
-    h0 = min(h0, span)
+    interval = abs(t1 - t0)
+    h0 = min(h0, interval)
     direction = 1 if t1 > t0 else -1
     y1 = [a + direction * h0 * b for a, b in zip(y0, f0, strict=True)]
     f1 = rhs(problem, t0 + direction * h0, y1, k)
@@ -451,7 +453,7 @@ def initial_step(problem: str, t0: object, t1: object, y0: list, q: int, rtol: o
         h1 = max(mp.mpf("1e-6"), h0 * mp.mpf("1e-3"))
     else:
         h1 = (mp.mpf("0.01") / big) ** (mp.mpf(1) / (q + 1))
-    return min(100 * h0, h1, span)
+    return min(100 * h0, h1, interval)
 
 
 def lu_solve(a: list[list], b: list) -> list:
@@ -476,13 +478,14 @@ ROS_D = 1 / (2 + mp.sqrt(2))
 ROS_E32 = 6 + mp.sqrt(2)
 
 
-def rosenbrock_step(problem: str, t: object, y: list, h: object, k: object,
+def rosenbrock_step(problem: str, state: tuple, h: object, k: object,
                     *, inverse: bool = False) -> tuple[list, list, list]:
     """Route O of the Rosenbrock 2(3) step of the crate (stated in src/rosenbrock23.rs).
 
     With ``inverse`` set to True the solves use the inverse matrix of W (route S); else they
     use mpmath.lu_solve.
     """
+    t, y = state
     n = len(y)
     dfdy, dfdt = jacobian(problem, t, y, k)
     d = ROS_D
@@ -519,7 +522,7 @@ def rosenbrock_order_check() -> str:
         t0 = mp.mpf("0.3")
         for h in hs:
             ystart = exact(problem, y0, t0)
-            y_new, _, _ = rosenbrock_step(problem, t0, ystart, h, k)
+            y_new, _, _ = rosenbrock_step(problem, (t0, ystart), h, k)
             errs.append(abs(y_new[0] - exact(problem, y0, t0 + h)[0]))
         slope = mp.log(errs[0] / errs[1]) / mp.log(2)
         if not 2.9 < slope < 3.1:
@@ -536,44 +539,34 @@ SCIPY_METHOD = {"bs23": "RK23", "dopri5": "RK45", "rkf45": "RK45", "cash_karp": 
                 "rosenbrock23": "Radau"}
 
 
-def scipy_solve(method: str, problem: str, y0: list, t1: float, rtol: float,
-                atol: float) -> list[float]:
-    """Return scipy.integrate.solve_ivp at t1 (RK23, RK45 or Radau) with the same tolerances."""
-    def f(t: float, y: np.ndarray) -> list:
-        return rhs(problem, t, list(y), NpK(np.float64, float(np.sqrt(3.0))))
-
-    sol = solve_ivp(f, (0.0, t1), [float(v) for v in y0], method=SCIPY_METHOD[method],
-                    rtol=rtol, atol=atol, dense_output=False)
-    if not sol.success:
-        return []
-    return [float(v[-1]) for v in sol.y]
-
-
-def scipy_dense(method: str, problem: str, y0: list, times: list[float], rtol: float,
-                atol: float) -> list[list[float]]:
-    """Return the scipy solve_ivp values at the output times (t_eval)."""
-    def f(t: float, y: np.ndarray) -> list:
-        return rhs(problem, t, list(y), NpK(np.float64, float(np.sqrt(3.0))))
-
-    sol = solve_ivp(f, (0.0, times[-1]), [float(v) for v in y0], method=SCIPY_METHOD[method],
-                    rtol=rtol, atol=atol, t_eval=times)
-    return [[float(v) for v in col] for col in sol.y.T]
-
-
-def scipy_event(method: str, problem: str, y0: list, t1: float, rtol: float,
-                atol: float) -> float | None:
-    """Return the first event time that solve_ivp finds (None: no event)."""
-    def f(t: float, y: np.ndarray) -> list:
-        return rhs(problem, t, list(y), NpK(np.float64, float(np.sqrt(3.0))))
+def scipy_solve(method: str, problem: str, y0: list, request: tuple,
+                tol: tuple[float, float]) -> list | float | None:
+    """Return route X for a solve, dense output or event request using solve_ivp."""
+    mode, target = request
+    rtol, atol = tol
+    f = partial(rhs, problem, k=NpK(np.float64, float(np.sqrt(3.0))))
 
     def g(_t: float, y: np.ndarray) -> float:
         return float(event_g(problem, list(y), float))
 
     g.terminal = True
+    options = {"dense_output": False}
+    t1 = target
+    if mode == "dense":
+        t1 = target[-1]
+        options = {"t_eval": target}
+    elif mode == "event":
+        options = {"events": g}
     sol = solve_ivp(f, (0.0, t1), [float(v) for v in y0], method=SCIPY_METHOD[method],
-                    rtol=rtol, atol=atol, events=g)
-    times = sol.t_events[0]
-    return float(times[0]) if len(times) else None
+                    rtol=rtol, atol=atol, **options)
+    if mode == "dense":
+        return [[float(v) for v in col] for col in sol.y.T]
+    if mode == "event":
+        times = sol.t_events[0]
+        return float(times[0]) if len(times) else None
+    if not sol.success:
+        return []
+    return [float(v[-1]) for v in sol.y]
 
 
 class NpK:
