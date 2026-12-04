@@ -1,6 +1,7 @@
 """Replay native fixture calls through the Python package, comparing widened IEEE bits."""
 
 import ctypes as c
+import math
 import os
 import struct
 from collections.abc import Callable, Sequence

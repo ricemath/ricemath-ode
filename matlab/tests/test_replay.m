@@ -4,7 +4,7 @@ function test_replay()
     path = getenv('RICEMATH_ODE_RESULTS');
     assert(~isempty(path), 'RICEMATH_ODE_RESULTS must name fixture_results.tsv');
     lines = strsplit(strtrim(fileread(path)), '\n');
-    global REPLAY_TRIG;
+    global REPLAY_TRIG
     REPLAY_TRIG = containers.Map('KeyType', 'double', 'ValueType', 'any');
     for entry = lines(strncmp(lines, sprintf('T\t'), 2))
         fields = strsplit(entry{1}, '\t');
@@ -284,7 +284,7 @@ end
 
 function value = trig_value(t, index)
     % Replay callbacks use the same generated transcendental inputs on every host.
-    global REPLAY_TRIG;
+    global REPLAY_TRIG
     pair = REPLAY_TRIG(double(t));
     value = pair(index);
 end
