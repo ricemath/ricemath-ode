@@ -29,6 +29,7 @@ struct Got {
     code: i32,
     field: String,
     native_only: bool,
+    detail: String,
 }
 #[rustfmt::skip]
 fn num(s: &str) -> f64 { s.parse().unwrap_or(f64::NAN) }
@@ -44,12 +45,14 @@ fn hex(v: &[f64]) -> String {
     v.iter().map(|x| format!("{:016x}", x.to_bits())).collect::<Vec<_>>().join(",")
 }
 #[rustfmt::skip]
-fn got_ok(out: Vec<f64>) -> Got { Got { out, code: 0, field: String::new(), native_only: false } }
+fn got_ok(out: Vec<f64>) -> Got { Got { out, code: 0, field: String::new(), native_only: false, detail: "-".to_string() } }
 #[rustfmt::skip]
 fn got_err(c: &CoreFault) -> Got {
     let d = c.detail();
     let field = d.field.iter().map(|b| u8::from_ne_bytes(b.to_ne_bytes())).take_while(|b| *b != 0).map(char::from).collect();
-    Got { out: Vec::new(), code: d.code, field, native_only: false }
+    let reason = d.reason.iter().map(|b| u8::from_ne_bytes(b.to_ne_bytes())).take_while(|b| *b != 0).map(char::from).collect::<String>();
+    let detail = format!("{}|{}|{:016x}|{}",d.set,d.index,d.found_value.to_bits(),if reason.is_empty() {"-"} else {&reason});
+    Got { out: Vec::new(), code: d.code, field, native_only: false, detail }
 }
 fn core<T: Float>(r: Result<Vec<f64>, Error<T>>) -> Got {
     r.map_or_else(|e| got_err(&fault_of(&e, &[])), got_ok)
@@ -286,6 +289,26 @@ fn other_case<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
         _ => return Ok(Vec::new()),
     };
     head.extend(tail); head.extend(wide(&y));
+    if c.variant.starts_with("short_") {
+        let mut work = vec![T::ZERO; 64*y.len()-usize::from(c.variant == "short_work")];
+        let mut pivots = vec![0;y.len()-usize::from(c.variant == "short_pivots")];
+        let done = if function == 27 {
+            work.truncate(ricemath_ode::rosenbrock23_work_len(y.len())-usize::from(c.variant == "short_work"));
+            ricemath_ode::rosenbrock23(|t,y,dy| rhs(p,t,y,dy),|_,_,_,_| {},c.t0,c.t1,&mut y,&c.o,&mut work,&mut pivots)
+        } else {
+            with_tableau!(c.m.unwrap_or(0), |tb| {
+                work.truncate(solve::work_len(tb.stages(),y.len())-usize::from(c.variant == "short_work"));
+                if function == 11 {
+                    ricemath_ode::solve_fixed(tb,|t,y,dy| rhs(p,t,y,dy),c.t0,c.t1,c.extra.parse::<u32>().unwrap_or(0),&mut y,&mut work)
+                } else {
+                    let times = c.list(); let mut out = vec![T::ZERO; y.len()*times.len()-1];
+                    ricemath_ode::solve_dense(tb,|t,y,dy| rhs(p,t,y,dy),c.t0,&mut y,&times,&mut out,&c.o,&mut work)
+                }
+            })
+        };
+        let mut got = core(done.map(|_| Vec::new())); got.native_only = true;
+        return Ok(vec![(function,head,got)]);
+    }
     let mut lines = one::<T>(function, &head)?;
     if c.variant.starts_with("short_") {
         // These fixtures deliberately shorten caller storage hidden by the packed ABI.
@@ -323,13 +346,14 @@ fn file<T: Float>(text: &str, name: &str, w: &mut impl Write, seen: &mut [bool],
         let f = line.split('\t').collect::<Vec<_>>();
         let lines = rows::<T>(&f)?;
         if let Some((_, _, last)) = lines.last() {
-            if !col(&f, 3).starts_with("short_") { check(&f, last).map_err(|e| format!("{name}:{}: {e}", number + 1))?; }
+            check(&f, last).map_err(|e| format!("{name}:{}: {e}", number + 1))?;
         }
         for (function, args, got) in lines {
             if !got.native_only && !emitted.insert((function,hex(&args))) { continue; }
             let field = if got.field.is_empty() { "-" } else { &got.field };
             let tag = if got.native_only { "N" } else { "R" };
             let line = format!("{tag}\t{ty}\t{function}\t{name}:{}\t{}\t{}\t{}\t{field}", number + 1, hex(&args), hex(&got.out), got.code);
+            let line = format!("{line}\t{}",got.detail);
             writeln!(w, "{line}").map_err(|e| e.to_string())?;
             if got.native_only { continue; }
             *count += 1;
@@ -358,7 +382,13 @@ fn extra<T: Float>(name: &str, f: &[&str]) -> Result<Vec<Line>, String> {
             y = list(col(f,4));
             let yy = y.iter().map(|v| T::from_f64(*v)).collect::<Vec<_>>();
             let mut f0 = vec![T::ZERO;y.len()]; rhs(p,T::from_f64(v(3)),&yy,&mut f0);
-            one::<T>(25,&[vec![fl(p),v(3),fl(y.len())],y,wide(&f0)].concat())
+            let args = [vec![fl(p),v(3),fl(y.len())],y,wide(&f0)].concat();
+            if col(f,1) == "E" {
+                let n = yy.len(); let (mut jy,mut jt,mut work)=(vec![T::ZERO;n*n],vec![T::ZERO;n],vec![T::ZERO;2*n]);
+                let mut got = core(ricemath_ode::rosenbrock23::fd_jacobian(&mut |t,y,dy| rhs(p,t,y,dy),T::from_f64(v(3)),&yy,&[],&mut jy,&mut jt,&mut work).map(|()|Vec::new()));
+                got.native_only=true; return Ok(vec![(25,args,got)]);
+            }
+            one::<T>(25,&args)
         }
         "band_lu" | "lu_extras" | "lu_rcond" => {
             let n = col(f,3).parse::<usize>().map_err(|e| e.to_string())?;
@@ -409,7 +439,9 @@ fn extra_file<T: Float>(text: &str, name: &str, w: &mut impl Write, seen: &mut [
         for (function,args,got) in extra::<T>(name,&fields).map_err(|e| format!("{name}:{}: {e}",line+1))? {
             if !emitted.insert((function,hex(&args))) { continue; }
             let field = if got.field.is_empty() {"-"} else {&got.field};
-            writeln!(w,"R\t{ty}\t{function}\t{name}:{}\t{}\t{}\t{}\t{field}",line+1,hex(&args),hex(&got.out),got.code).map_err(|e| e.to_string())?;
+            let tag = if got.native_only {"N"} else {"R"};
+            writeln!(w,"{tag}\t{ty}\t{function}\t{name}:{}\t{}\t{}\t{}\t{field}\t{}",line+1,hex(&args),hex(&got.out),got.code,got.detail).map_err(|e| e.to_string())?;
+            if got.native_only { continue; }
             *count += 1; if let Some(s)=seen.get_mut(usize::try_from(function).unwrap_or(usize::MAX)) {*s=true;}
         }
     } Ok(())

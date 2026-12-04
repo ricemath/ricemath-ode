@@ -88,7 +88,7 @@ def read_rows() -> tuple[list[Row], int]:
     rows = []
     for line in lines:
         if line.startswith("R\t"):
-            _, precision, number, label, arguments, results, status, field = line.split("\t")
+            _, precision, number, label, arguments, results, status, field = line.split("\t")[:8]
             assert precision in ("f32", "f64"), precision
             rows.append(Row(precision, int(number), label, arguments, results, int(status), field))
     return rows, ends[0]
