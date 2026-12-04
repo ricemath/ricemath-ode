@@ -98,25 +98,24 @@ await test("error factory maps OdeError and preserves other exceptions", (): voi
   );
 });
 
-await test("Excel gate skips missing tools and checks lint exception rules and reasons", async (): Promise<void> => {
+await test("Excel gate requires tools and checks lint exception rules and reasons", async (): Promise<void> => {
   const gate = await readFile(new URL("../../tools/gate.sh", import.meta.url), "utf8");
   const section = gate.slice(
-    gate.indexOf('JS_TOOLS="${RICEMATH_JS_TOOLS:'),
+    gate.indexOf('step "Excel: functions.json'),
     gate.lastIndexOf("printf '\\nGATE GREEN\\n'"),
   );
-  assert.ok(section.startsWith("JS_TOOLS="));
-  const header =
-    'step() { :; }; have() { echo "SKIPPED: $1 is not installed"; return 1; }; WASM_TARGET=wasm32-unknown-unknown\n';
-  const skipped = spawnSync(
-    "bash",
-    ["-euo", "pipefail", "-c", header + section + "printf '\\nGATE GREEN\\n'"],
-    { encoding: "utf8" },
-  );
-  assert.equal(skipped.status, 0, skipped.stdout + skipped.stderr);
+  assert.ok(section.startsWith('step "Excel: functions.json'));
+  const helpers = gate.slice(gate.indexOf("fail()"), gate.indexOf("for tool in"));
   for (const tool of ["tsc", "eslint", "prettier", "node"]) {
-    assert.ok(skipped.stdout.includes(`SKIPPED: ${tool} is not installed`));
+    const required = spawnSync(
+      "/bin/bash",
+      ["-euo", "pipefail", "-c", helpers + `PATH=; require_tool ${tool}`],
+      { encoding: "utf8" },
+    );
+    assert.equal(required.status, 1, required.stdout + required.stderr);
+    assert.ok(required.stderr.includes(`gate: ERROR: required tool ${tool} is not installed`));
+    assert.doesNotMatch(required.stdout + required.stderr, /SKIPPED|GATE GREEN/);
   }
-  assert.ok(skipped.stdout.trimEnd().endsWith("GATE GREEN"));
   const guard = /awk '([\s\S]*?)' "\$f"/.exec(section)?.[1];
   assert.ok(guard);
   const directive = ["eslint", "disable"].join("-");
