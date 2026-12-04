@@ -58,7 +58,10 @@ fn richardson_counts<T: Float>() {
             &mut work,
         )
         .unwrap();
-        assert_eq!((stats.steps, stats.accepted, stats.evaluations), (total, total, total));
+        assert_eq!(
+            (stats.steps, stats.accepted, stats.evaluations),
+            (total, total, total)
+        );
         assert_eq!(stats.evaluations, calls);
         assert_eq!((stats.rejected, stats.jacobians), (0, 0));
         assert!((y[0] - T::ONE).abs() <= T::from_f64(4.0) * T::EPSILON);
@@ -74,7 +77,11 @@ fn dense_negative_times() {
 
 fn negative_times<T: Float>() {
     for backward in [false, true] {
-        let times = if backward { [-1.0, -1.5, -2.0] } else { [-2.0, -1.5, -1.0] };
+        let times = if backward {
+            [-1.0, -1.5, -2.0]
+        } else {
+            [-2.0, -1.5, -1.0]
+        };
         let times = times.map(T::from_f64);
         let mut y = [times[0]];
         let mut out = [T::NAN; 3];
@@ -143,7 +150,10 @@ fn replay_fixed_reference_values() {
             &mut y,
             &mut work,
         )?;
-        Ok(Outcome { values: y, steps: Some(stats.steps) })
+        Ok(Outcome {
+            values: y,
+            steps: Some(stats.steps),
+        })
     });
     assert!(report.rows > 0);
 }
