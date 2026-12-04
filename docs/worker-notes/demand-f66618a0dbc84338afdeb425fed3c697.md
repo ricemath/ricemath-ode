@@ -14,3 +14,4 @@ Go race tests and benchmarks passed; cross-platform Go builds are in progress. N
 - 2026-12-04T23:37:15Z launcher: no commit for 60 s; 484 s elapsed. Files changed so far: .github/workflows/ci.yml, .github/workflows/gate-prerequisites.mjs, .github/workflows/gate-setup.sh, .zenodo.json, docs/worker-notes/demand-f66618a0dbc84338afdeb425fed3c697.md, tools/gate.sh.
 Go cross builds passed. WebAssembly types, malformed-storage checks, 2493 bit-equal fixture rows, and documentation example passed; Python bindings checks are running.
 Python: 89 tests passed. Perl: 384 tests passed. MATLAB generation, style, lint, and metrics passed; MEX gateway checks are running.
+MEX C lint/build passed; Octave tests remain in progress after a documentation-cache warning. Waiting for the gate exit status.
