@@ -93,8 +93,7 @@ await test("build preserves imports and copies every manifest resource", (): voi
     "excel/generated/functions.json",
     "excel/manifest.xml",
   ];
-  for (const path of paths)
-    assert.ok(existsSync(join(dir, "dist", path)), path);
+  for (const path of paths) assert.ok(existsSync(join(dir, "dist", path)), path);
   assert.match(result.stdout, /SKIPPED:.*ode.wasm/);
   edit(dir, "excel/manifest.xml", "excel/src/functions.html", "excel/src/missing.html");
   assert.notEqual(run(dir, "build", "dist").status, 0);
@@ -123,9 +122,9 @@ await test("runtime loads wasm before association", async (context): Promise<voi
         associated.set(id, fn);
       },
     },
-    fetch: async (url: URL): Promise<Response> => {
+    fetch: (url: URL): Promise<Response> => {
       assert.equal(url.pathname.split("/").at(-1), "ode.wasm");
-      return new Response(new Uint8Array(readFileSync(wasm)));
+      return Promise.resolve(new Response(new Uint8Array(readFileSync(wasm))));
     },
   });
   try {
