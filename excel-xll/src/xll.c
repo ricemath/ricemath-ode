@@ -79,15 +79,13 @@ static int32_t interpolate(Slice *s, double t, Slice *o) {
     size_t n = o->n < cols ? o->n : cols;
     if (s->n < 6 * cols || n > (size_t)INT32_MAX || n > (size_t)PTRDIFF_MAX / sizeof(XLOPER12)) { return RM_ODE_INVALID_INPUT; }
     rm_ode_accepted step = {s->values[0], s->values[cols], s->values + 2 * cols, s->values + 3 * cols, s->values + 4 * cols, s->values + 5 * cols, n};
+    int32_t status = rm_ode_hermite(&step, t, o->values, n, NULL);
+    if (status != 0) { return status; }
+    for (size_t i = 0; i < n; ++i) { if (!finite_number(o->values[i])) { return RM_ODE_NON_FINITE_VALUE; } }
     XLOPER12 *cells = realloc(result_cells, (n == 0 ? 1 : n) * sizeof(XLOPER12));
     if (cells == NULL) { return RM_ODE_UNKNOWN_ERROR; }
     result_cells = cells;
-    int32_t status = rm_ode_hermite(&step, t, o->values, n, NULL);
-    if (status != 0) { return status; }
-    for (size_t i = 0; i < n; ++i) {
-        if (!finite_number(o->values[i])) { return RM_ODE_NON_FINITE_VALUE; }
-        cells[i].xltype = xltypeNum; cells[i].val.num = o->values[i];
-    }
+    for (size_t i = 0; i < n; ++i) { cells[i].xltype = xltypeNum; cells[i].val.num = o->values[i]; }
     result.xltype = xltypeMulti; result.val.array.lparray = cells; result.val.array.rows = 1; result.val.array.columns = (int32_t)n;
     return 0; }
 
