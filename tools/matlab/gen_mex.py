@@ -7,7 +7,33 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DEST = ROOT / "matlab/generated"
-BASE = {"default_options", "validate_options", "method_stages", "work_len", "rosenbrock23_work_len", "error_norm", "hermite", "lu_factor", "lu_solve", "step", "initial_step", "solve", "solve_with", "solve_fixed", "solve_dense", "solve_event", "rosenbrock23_step", "rosenbrock23", "solve_integral", "solve_event_dir", "solve_fixed_richardson", "richardson_work_len", "error_kind", "error_kind_name", "version"}
+BASE = {
+    "default_options",
+    "validate_options",
+    "method_stages",
+    "work_len",
+    "rosenbrock23_work_len",
+    "error_norm",
+    "hermite",
+    "lu_factor",
+    "lu_solve",
+    "step",
+    "initial_step",
+    "solve",
+    "solve_with",
+    "solve_fixed",
+    "solve_dense",
+    "solve_event",
+    "rosenbrock23_step",
+    "rosenbrock23",
+    "solve_integral",
+    "solve_event_dir",
+    "solve_fixed_richardson",
+    "richardson_work_len",
+    "error_kind",
+    "error_kind_name",
+    "version",
+}
 FIELDS = ["rtol", "atol", "first_step", "max_step", "max_steps"]
 COPYRIGHT = "% Copyright (c) 2026 Kevin J. Rice\n"
 
@@ -19,57 +45,88 @@ def binding(name: str, args: str) -> str:
     options = "options" in name
     count = 5 if name == "validate_options" else len(inputs)
     count = 0 if name == "default_options" else count
-    code = [f"static mxArray *call_{name}(int argc, const mxArray *argv[]) {{",
-            f"    check_args(argc, argv, {count}, {int(name == 'default_options')});",
-            "    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);",
-            "    mxArray *result = NULL;"]
+    code = [
+        f"static mxArray *call_{name}(int argc, const mxArray *argv[]) {{",
+        f"    check_args(argc, argv, {count}, {int(name == 'default_options')});",
+        "    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);",
+        "    mxArray *result = NULL;",
+    ]
     if name == "version":
         return ""
     if options:
-        code += [('    const char *fields[] = {"rtol", "atol", "first_step", "max_step",'
-                 ' "max_steps"};'), "    result = mxCreateStructMatrix(1, 1, 5, fields);"]
+        code += [
+            ('    const char *fields[] = {"rtol", "atol", "first_step", "max_step", "max_steps"};'),
+            "    result = mxCreateStructMatrix(1, 1, 5, fields);",
+        ]
     elif name == "error_kind_name":
-        code += [("    return mxCreateString(rm_ode_error_kind_name((int32_t)integer_arg("
-                 "mxGetScalar(argv[1]), -2147483648.0, 2147483648.0)));"), "}"]
-        return "\n".join(code)
+        code += [
+            (
+                "    return mxCreateString(rm_ode_error_kind_name((int32_t)integer_arg("
+                "mxGetScalar(argv[1]), -2147483648.0, 2147483648.0)));"
+            ),
+            "}",
+        ]
+        return "\n".join(code[:2] + code[4:])
     else:
-        code += ["    result = mxCreateNumericArray(mxGetNumberOfDimensions(argv[1]),",
-                 ("        mxGetDimensions(argv[1]), single_precision ? mxSINGLE_CLASS :"
-                 " mxDOUBLE_CLASS, mxREAL);")]
-    code += ["    const size_t length = " + ("1;" if options else
-             "mxGetNumberOfElements(argv[1]);"), "    for (size_t i = 0; i < length; ++i) {"]
+        code += [
+            "    result = mxCreateNumericArray(mxGetNumberOfDimensions(argv[1]),",
+            (
+                "        mxGetDimensions(argv[1]), single_precision ? mxSINGLE_CLASS :"
+                " mxDOUBLE_CLASS, mxREAL);"
+            ),
+        ]
+    code += [
+        "    const size_t length = " + ("1;" if options else "mxGetNumberOfElements(argv[1]);"),
+        "    for (size_t i = 0; i < length; ++i) {",
+    ]
     if options:
         for suffix, ty in (("", "double"), ("_f32", "float")):
             condition = "single_precision" if suffix else "!single_precision"
-            code += [f"        if ({condition}) {{",
-                     f"            rm_ode_options{suffix} value = {{0}};",
-                     "            rm_ode_error_detail detail = {0};"]
+            code += [
+                f"        if ({condition}) {{",
+                f"            rm_ode_options{suffix} value = {{0}};",
+                "            rm_ode_error_detail detail = {0};",
+            ]
             if count:
-                code += [f"            value.{field} = ({'uint32_t' if k == 4 else ty})"
-                         + ("integer_arg(mxGetScalar(argv[5]), 0, 4294967296.0);" if k == 4
-                            else f"mxGetScalar(argv[{k + 1}]);")
-                         for k, field in enumerate(FIELDS)]
+                code += [
+                    f"            value.{field} = ({'uint32_t' if k == 4 else ty})"
+                    + (
+                        "integer_arg(mxGetScalar(argv[5]), 0, 4294967296.0);"
+                        if k == 4
+                        else f"mxGetScalar(argv[{k + 1}]);"
+                    )
+                    for k, field in enumerate(FIELDS)
+                ]
             code += [f"            check_status(rm_ode_{name}{suffix}(&value, &detail), &detail);"]
-            code += [f"            mxSetFieldByNumber(result, 0, {k},"
-                     f" number((double)value.{field}, single_precision));"
-                     for k, field in enumerate(FIELDS)]
+            code += [
+                f"            mxSetFieldByNumber(result, 0, {k},"
+                f" number((double)value.{field}, single_precision));"
+                for k, field in enumerate(FIELDS)
+            ]
             code += ["        }"]
     else:
         values = []
         for k, item in enumerate(inputs):
             ty = item.split()[0]
-            lower, upper = ("-2147483648.0", "2147483648.0") if ty == "int32_t" else (
-                "0", "(double)SIZE_MAX")
+            lower, upper = (
+                ("-2147483648.0", "2147483648.0") if ty == "int32_t" else ("0", "(double)SIZE_MAX")
+            )
             values.append(f"({ty})integer_arg(mxGetPr(argv[{k + 1}])[i], {lower}, {upper})")
         if name == "error_kind":
             code += [f"        const double value = (double)rm_ode_error_kind({values[0]});"]
         else:
-            code += ["        size_t value = 0;", "        rm_ode_error_detail detail = {0};",
-                     (f"        check_status(rm_ode_{name}({', '.join(values)}, &value, &detail),"
-                     " &detail);")]
-        code += [("        if (single_precision) {"
-                 " ((float *)mxGetData(result))[i] = (float)value; }"),
-                 "        else { mxGetPr(result)[i] = (double)value; }"]
+            code += [
+                "        size_t value = 0;",
+                "        rm_ode_error_detail detail = {0};",
+                (
+                    f"        check_status(rm_ode_{name}({', '.join(values)}, &value, &detail),"
+                    " &detail);"
+                ),
+            ]
+        code += [
+            ("        if (single_precision) { ((float *)mxGetData(result))[i] = (float)value; }"),
+            "        else { mxGetPr(result)[i] = (double)value; }",
+        ]
     return "\n".join([*code, "    }", "    return result;", "}"])
 
 
@@ -78,8 +135,12 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
     header = (ROOT / "capi/include/ricemath_ode.h").read_text()
     declarations = dict(re.findall(r"\brm_ode_(\w+)\(([^;]*)\);", header))
     names = sorted(name for name in declarations if name in BASE)
-    bound = [name for name in names if name in {"default_options", "validate_options"}
-             or not re.search(r"\*(?!out\b|detail\b)", declarations[name])]
+    bound = [
+        name
+        for name in names
+        if name in {"default_options", "validate_options"}
+        or not re.search(r"\*(?!out\b|detail\b)", declarations[name])
+    ]
     table = ["/* Generated by tools/matlab/gen_mex.py. Do not edit. */"]
     files = {"miss_hit.cfg": "enable: false\n"}
     for name in bound:
@@ -92,9 +153,13 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
             "% default_options accepts an optional single precision exemplar.\n"
             "% Outputs: numeric array or struct with C field names; single stays single.\n"
             "% Errors: ricemath:ode:<kind name>, with C field and reason.\n"
-            + COPYRIGHT + f"    result = ricemath_ode_call('{name}', varargin{{:}});\nend\n")
-    table += ["static const struct { const char *name;",
-              "    mxArray *(*call)(int, const mxArray **); } entries[] = {"]
+            + COPYRIGHT
+            + f"    result = ricemath_ode_call('{name}', varargin{{:}});\nend\n"
+        )
+    table += [
+        "static const struct { const char *name;",
+        "    mxArray *(*call)(int, const mxArray **); } entries[] = {",
+    ]
     table += [f'    {{"{name}", call_{name}}},' for name in bound if name != "version"]
     table += ['    {"version", NULL}', "};\n"]
     files["ricemath_ode_mex_table.h"] = "\n".join(table)
@@ -120,8 +185,16 @@ def main() -> int:
         if old != new:
             different = True
             if args.check:
-                print("".join(difflib.unified_diff(old.splitlines(keepends=True), new.splitlines(keepends=True),
-                                                 fromfile=str(path), tofile="regenerated")))
+                print(
+                    "".join(
+                        difflib.unified_diff(
+                            old.splitlines(keepends=True),
+                            new.splitlines(keepends=True),
+                            fromfile=str(path),
+                            tofile="regenerated",
+                        )
+                    )
+                )
             elif name in files:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(new)

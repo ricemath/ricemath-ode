@@ -46,8 +46,6 @@ static mxArray *call_error_kind(int argc, const mxArray *argv[]) {
 }
 static mxArray *call_error_kind_name(int argc, const mxArray *argv[]) {
     check_args(argc, argv, 1, 0);
-    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
-    mxArray *result = NULL;
     return mxCreateString(rm_ode_error_kind_name((int32_t)integer_arg(mxGetScalar(argv[1]), -2147483648.0, 2147483648.0)));
 }
 static mxArray *call_method_stages(int argc, const mxArray *argv[]) {
