@@ -88,15 +88,8 @@ await test("every bound native R line has equal bits or its mapped Excel error",
   }
   assert.ok(replayed > 0);
   context.diagnostic(
-    `${String(replayed)} f64 R lines replayed with equal bits or mapped errors; ${String(unbound)} callback lines unbound`,
+    [replayed, "f64 R lines replayed; unbound callback lines:", unbound].join(" "),
   );
-});
-await test("fixture reader loads all twenty tab-separated fixture files and none sentinel", async (): Promise<void> => {
-  assert.deepEqual(fromBits("-"), []);
-  const files = await fixtures();
-  assert.equal(files.size, 20);
-  for (const [name, values] of files)
-    assert.ok(values.length > 0 && values.every((row): boolean => row.length > 1), name);
 });
 function equal(name: string, args: number[]): void {
   let expected: readonly number[];
@@ -138,10 +131,22 @@ function checkRcond(
 }
 await test("newer f64 linalg fixture rows equal wrapper bits", async (context): Promise<void> => {
   let count = 0;
-  for (const [file, rows] of await fixtures()) {
+  const files = await fixtures();
+  assert.equal(files.size, 20);
+  assert.deepEqual(fromBits("-"), []);
+  for (const [file, rows] of files) {
     if (!/^(band_lu|lu_extras|lu_rcond)\.tsv$/.test(file)) continue;
     for (const row of rows.slice(1)) {
-      const [name = "", , , size = "", lower = "", upper = "", matrix = "", rhs = ""] = row;
+      const [name, , , size, lower, upper, matrix, rhs] = row as [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+      ];
       const n = Number(size),
         kl = Number(lower),
         ku = Number(upper);

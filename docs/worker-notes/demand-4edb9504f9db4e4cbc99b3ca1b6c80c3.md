@@ -6,3 +6,4 @@ Wrote replay test first and observed missing luFactor failure. Added twelve wrap
 Confirmed all sixteen non-callback named wrapper members are bound. Working through strict TypeScript/lint and adding newer linalg fixture comparisons; native result generator remains unchanged.
 Added newer f64 band/LU fixture comparisons and edge tests for length functions, integer validation, pivots and scratch ranges. Checking typed lint now; next full gate.
 Newer fixtures contain singular and explicit input-error rows; extended comparisons to check mapped errors and scratch/pivot failures rather than treating all rows as successes. Reduced dispatch complexity for lint compliance.
+Focused replay now passes 84 native f64 R lines and 532 newer f64 linalg fixture rows, including mapped error cases. Full gate started with existing local JavaScript tooling; checking final scope and line budget.
