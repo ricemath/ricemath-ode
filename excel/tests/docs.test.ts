@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { example } from "../examples/example.ts";
 
 const document = await readFile(new URL("../../docs/excel.md", import.meta.url), "utf8");
@@ -17,8 +18,8 @@ function compareOutput(text: string, actual: string): void {
   const tail = text.slice(start + marker.length);
   const expected = block(tail, "text");
   const firstLine = text.slice(0, text.indexOf(expected, start)).split("\n").length;
-  const lines = expected.trimEnd().split("\n");
-  const output = actual.trimEnd().split("\n");
+  const lines = expected.split("\n");
+  const output = actual.split("\n");
   for (let i = 0; i < Math.max(lines.length, output.length); i++) {
     assert.equal(output[i], lines[i], `docs/excel.md line ${String(firstLine + i)}`);
   }
@@ -30,7 +31,7 @@ await test("Given the module, when the example runs, then the documented output 
     process.execPath,
     [
       "--experimental-strip-types",
-      new URL("../examples/example.ts", import.meta.url).pathname,
+      fileURLToPath(new URL("../examples/example.ts", import.meta.url)),
       path,
     ],
     { encoding: "utf8", timeout: 10000 },
