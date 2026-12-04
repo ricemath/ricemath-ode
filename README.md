@@ -126,6 +126,7 @@ A pure Go port of every function is in `go/` (package `ode`, standard library on
 The private, unpublished WebAssembly module calls the Rust core through a dependency-free
 JavaScript wrapper for f64 and f32. See [docs/wasm.md](docs/wasm.md) for build commands,
 Node usage, callback rules and an example whose output the gate checks.
+- [Excel add-in](docs/excel.md)
 
 ## Python
 
