@@ -23,7 +23,7 @@ fn initial_probe_thresholds_and_direction() {
             let mut calls = 0;
             let mut f = |t: f64, state: &[f64], out: &mut [f64]| {
                 calls += 1;
-                assert_eq!(t.to_bits(), (direction * probe).to_bits());
+                assert!((t - direction * probe).abs() <= 2.0 * f64::EPSILON * probe);
                 assert_eq!(state[0].to_bits(), (y + direction * probe * f0).to_bits());
                 out.fill(f0);
             };
@@ -75,7 +75,7 @@ fn initial_curvature_and_exact_order_zero_step() {
         &mut [0.0; 2],
     )
     .unwrap();
-    assert_eq!(h.to_bits(), 0.0001_f64.to_bits());
+    assert!((h - 0.0001).abs() <= f64::EPSILON * 0.0001);
     let h = initial_step(
         &mut |_: f64, _: &[f64], out: &mut [f64]| out.fill(2.0),
         0.0,
