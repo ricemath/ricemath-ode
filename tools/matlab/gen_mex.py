@@ -22,8 +22,7 @@ def binding(name: str, args: str) -> str:
     inputs = [x.strip() for x in args.split(",") if "*out" not in x and "*detail" not in x]
     inputs = [] if inputs == ["void"] else inputs
     options = "options" in name
-    count = 5 if name == "validate_options" else len(inputs)
-    count = 0 if name == "default_options" else count
+    count = {"validate_options": 5, "default_options": 0}.get(name, len(inputs))
     code = [f"static mxArray *call_{name}(int argc, const mxArray *argv[]) {{",
         f"    check_args(argc, argv, {count}, {int(name == 'default_options')});",
         "    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);",
