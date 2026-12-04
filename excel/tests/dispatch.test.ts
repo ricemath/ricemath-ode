@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import type { SpawnSyncReturns } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { load, OdeError, STATUS } from "../../wasm/js/ode.js";
@@ -120,7 +121,7 @@ await test("Excel gate skips missing tools and checks lint exception rules and r
   assert.ok(guard);
   const directive = ["eslint", "disable"].join("-");
   for (const suffix of ["", "-next-line", "-next-line no-console", " -- reason"]) {
-    const rejected = spawnSync("awk", [guard, "-"], {
+    const rejected: SpawnSyncReturns<string> = spawnSync("awk", [guard, "-"], {
       input: `// ${directive}${suffix}\n`,
       encoding: "utf8",
     });
