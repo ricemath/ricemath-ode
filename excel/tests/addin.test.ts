@@ -27,7 +27,7 @@ function edit(dir: string, path: string, from: string, to: string): void {
   writeFileSync(file, text.replace(from, to));
 }
 
-await test("metadata is current; a changed param names its function and writes nothing", (): void => {
+await test("metadata matches; changed params fail without writing", (): void => {
   const dir = copy();
   assert.equal(run(dir, "functions-json", "--check").status, 0);
   const path = join(dir, "excel/generated/functions.json");
@@ -52,7 +52,7 @@ await test("missing descriptions and param text fail with the function name", ()
   }
 });
 
-await test("manifest rejects wrong namespace, missing resources, version, and malformed XML", (): void => {
+await test("manifest rejects wrong namespace, missing resources, version and malformed XML", (): void => {
   assert.equal(run(root, "check-manifest").status, 0);
   for (const [from, to] of [
     ['DefaultValue="ODE"', 'DefaultValue="OTHER"'],
@@ -75,7 +75,6 @@ await test("registration map contains precisely the 16 metadata ids", (): void =
   assert.ok(Array.isArray(metadata.functions));
   const ids = metadata.functions.map((fn: unknown): string => {
     assert.ok(typeof fn === "object" && fn !== null && "id" in fn);
-    assert.equal(typeof fn.id, "string");
     assert.ok(typeof fn.id === "string");
     return fn.id;
   });
