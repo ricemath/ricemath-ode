@@ -98,6 +98,7 @@ def typed_helpers() -> str:
     """Emit both callback ABIs; only guarded handles cross the C call."""
     code = []
     for suffix, ty in [("", "double"), ("_f32", "float")]:
+        start = len(code)
         code += [f"static rm_ode_options{suffix} read_options{suffix}(const mxArray *value) {{", f"    rm_ode_options{suffix} result = {{0}};"]
         code += [f'    result.{key} = ({"uint32_t" if key == "max_steps" else ty})' + (f'integer_arg(scalar(field(value, "{key}")), 0, 4294967296.0);' if key == "max_steps" else f'scalar(field(value, "{key}"));') for key in FIELDS]
         code += ["    return result;", "}"]
@@ -209,6 +210,8 @@ def slice_binding(name: str, args: str) -> str:
                     outputs.append((key, f"pack_vector({key}, {key}_len, {str(is_size).lower()}, single_precision)"))
                 cleanup.append(f"        mxFree({key});")
         checks = [f"        require_length({key}_len, n);" for ctype, key in parameters(args) if key in inputs and key in {"y", "err", "y0", "y1", "f0", "f1"}]
+        if not suffix:
+            body = [line.replace("(double)scalar", "scalar") for line in body]
         body += checks
         body += [f"        const int32_t status = rm_ode_{name}{suffix}({', '.join(values)});"]
         if len(outputs) == 1:

@@ -362,8 +362,8 @@ static mxArray *call_error_norm(int argc, const mxArray *argv[]) {
         double *y1 = mxCalloc(y1_len == 0 ? 1 : y1_len, sizeof(double));
         copy_in(argv[3], y1, y1_len, false, single_precision);
         const size_t n = (size_t)integer_arg(scalar(argv[4]), 0, (double)SIZE_MAX);
-        const double atol = (double)scalar(argv[5]);
-        const double rtol = (double)scalar(argv[6]);
+        const double atol = scalar(argv[5]);
+        const double rtol = scalar(argv[6]);
         const size_t out_len = 1;
         double *out = mxCalloc(out_len == 0 ? 1 : out_len, sizeof(double));
         require_length(err_len, n);
@@ -419,7 +419,7 @@ static mxArray *call_fd_jacobian(int argc, const mxArray *argv[]) {
         (void)context;
         require(mxIsClass(argv[1], "function_handle"));
         context.handles[0] = argv[1];
-        const double t = (double)scalar(argv[2]);
+        const double t = scalar(argv[2]);
         const size_t y_len = vector_length(argv[3]);
         double *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(double));
         copy_in(argv[3], y, y_len, false, single_precision);
@@ -495,7 +495,7 @@ static mxArray *call_hermite(int argc, const mxArray *argv[]) {
         callback_context context = {{NULL, NULL, NULL, NULL}};
         (void)context;
         rm_ode_accepted accepted = read_accepted(argv[1]);
-        const double t = (double)scalar(argv[2]);
+        const double t = scalar(argv[2]);
         const size_t out_len = accepted.n;
         double *out = mxCalloc(out_len == 0 ? 1 : out_len, sizeof(double));
         const int32_t status = rm_ode_hermite(&accepted, t, out, out_len, &detail);
@@ -529,8 +529,8 @@ static mxArray *call_initial_step(int argc, const mxArray *argv[]) {
         (void)context;
         require(mxIsClass(argv[1], "function_handle"));
         context.handles[0] = argv[1];
-        const double t0 = (double)scalar(argv[2]);
-        const double t1 = (double)scalar(argv[3]);
+        const double t0 = scalar(argv[2]);
+        const double t1 = scalar(argv[3]);
         const size_t y_len = vector_length(argv[4]);
         double *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(double));
         copy_in(argv[4], y, y_len, false, single_precision);
@@ -697,7 +697,7 @@ static mxArray *call_lu_rcond1(int argc, const mxArray *argv[]) {
         const size_t pivots_len = vector_length(argv[3]);
         size_t *pivots = mxCalloc(pivots_len == 0 ? 1 : pivots_len, sizeof(size_t));
         copy_in(argv[3], pivots, pivots_len, true, single_precision);
-        const double anorm = (double)scalar(argv[4]);
+        const double anorm = scalar(argv[4]);
         const size_t work_count = product(2, n);
         const size_t work_len = work_count;
         double *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(double));
@@ -920,8 +920,8 @@ static mxArray *call_rosenbrock23(int argc, const mxArray *argv[]) {
         context.handles[0] = argv[1];
         require(mxIsClass(argv[2], "function_handle"));
         context.handles[1] = argv[2];
-        const double t0 = (double)scalar(argv[3]);
-        const double t1 = (double)scalar(argv[4]);
+        const double t0 = scalar(argv[3]);
+        const double t1 = scalar(argv[4]);
         const size_t y_len = vector_length(argv[5]);
         double *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(double));
         copy_in(argv[5], y, y_len, false, single_precision);
@@ -993,8 +993,8 @@ static mxArray *call_rosenbrock23_fd(int argc, const mxArray *argv[]) {
         (void)context;
         require(mxIsClass(argv[1], "function_handle"));
         context.handles[0] = argv[1];
-        const double t0 = (double)scalar(argv[2]);
-        const double t1 = (double)scalar(argv[3]);
+        const double t0 = scalar(argv[2]);
+        const double t1 = scalar(argv[3]);
         const size_t y_len = vector_length(argv[4]);
         double *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(double));
         copy_in(argv[4], y, y_len, false, single_precision);
@@ -1066,8 +1066,8 @@ static mxArray *call_rosenbrock23_step(int argc, const mxArray *argv[]) {
         context.handles[0] = argv[1];
         require(mxIsClass(argv[2], "function_handle"));
         context.handles[1] = argv[2];
-        const double t = (double)scalar(argv[3]);
-        const double h = (double)scalar(argv[4]);
+        const double t = scalar(argv[3]);
+        const double h = scalar(argv[4]);
         const size_t y_len = vector_length(argv[5]);
         double *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(double));
         copy_in(argv[5], y, y_len, false, single_precision);
@@ -1156,8 +1156,8 @@ static mxArray *call_solve(int argc, const mxArray *argv[]) {
         const int32_t method = (int32_t)integer_arg(scalar(argv[1]), -2147483648.0, 2147483648.0);
         require(mxIsClass(argv[2], "function_handle"));
         context.handles[0] = argv[2];
-        const double t0 = (double)scalar(argv[3]);
-        const double t1 = (double)scalar(argv[4]);
+        const double t0 = scalar(argv[3]);
+        const double t1 = scalar(argv[4]);
         const size_t y_len = vector_length(argv[5]);
         double *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(double));
         copy_in(argv[5], y, y_len, false, single_precision);
@@ -1225,7 +1225,7 @@ static mxArray *call_solve_dense(int argc, const mxArray *argv[]) {
         const int32_t method = (int32_t)integer_arg(scalar(argv[1]), -2147483648.0, 2147483648.0);
         require(mxIsClass(argv[2], "function_handle"));
         context.handles[0] = argv[2];
-        const double t0 = (double)scalar(argv[3]);
+        const double t0 = scalar(argv[3]);
         const size_t y_len = vector_length(argv[4]);
         double *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(double));
         copy_in(argv[4], y, y_len, false, single_precision);
@@ -1310,8 +1310,8 @@ static mxArray *call_solve_event(int argc, const mxArray *argv[]) {
         context.handles[0] = argv[2];
         require(mxIsClass(argv[3], "function_handle"));
         context.handles[2] = argv[3];
-        const double t0 = (double)scalar(argv[4]);
-        const double t1 = (double)scalar(argv[5]);
+        const double t0 = scalar(argv[4]);
+        const double t1 = scalar(argv[5]);
         const size_t y_len = vector_length(argv[6]);
         double *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(double));
         copy_in(argv[6], y, y_len, false, single_precision);
@@ -1383,8 +1383,8 @@ static mxArray *call_solve_event_dir(int argc, const mxArray *argv[]) {
         context.handles[0] = argv[2];
         require(mxIsClass(argv[3], "function_handle"));
         context.handles[2] = argv[3];
-        const double t0 = (double)scalar(argv[4]);
-        const double t1 = (double)scalar(argv[5]);
+        const double t0 = scalar(argv[4]);
+        const double t1 = scalar(argv[5]);
         const size_t y_len = vector_length(argv[6]);
         double *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(double));
         copy_in(argv[6], y, y_len, false, single_precision);
@@ -1456,8 +1456,8 @@ static mxArray *call_solve_fixed(int argc, const mxArray *argv[]) {
         const int32_t method = (int32_t)integer_arg(scalar(argv[1]), -2147483648.0, 2147483648.0);
         require(mxIsClass(argv[2], "function_handle"));
         context.handles[0] = argv[2];
-        const double t0 = (double)scalar(argv[3]);
-        const double t1 = (double)scalar(argv[4]);
+        const double t0 = scalar(argv[3]);
+        const double t1 = scalar(argv[4]);
         const uint32_t steps = (uint32_t)integer_arg(scalar(argv[5]), 0, 4294967296.0);
         const size_t y_len = vector_length(argv[6]);
         double *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(double));
@@ -1525,8 +1525,8 @@ static mxArray *call_solve_fixed_richardson(int argc, const mxArray *argv[]) {
         const int32_t method = (int32_t)integer_arg(scalar(argv[1]), -2147483648.0, 2147483648.0);
         require(mxIsClass(argv[2], "function_handle"));
         context.handles[0] = argv[2];
-        const double t0 = (double)scalar(argv[3]);
-        const double t1 = (double)scalar(argv[4]);
+        const double t0 = scalar(argv[3]);
+        const double t1 = scalar(argv[4]);
         const uint32_t steps = (uint32_t)integer_arg(scalar(argv[5]), 0, 4294967296.0);
         const size_t y_len = vector_length(argv[6]);
         double *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(double));
@@ -1602,8 +1602,8 @@ static mxArray *call_solve_integral(int argc, const mxArray *argv[]) {
         const int32_t method = (int32_t)integer_arg(scalar(argv[1]), -2147483648.0, 2147483648.0);
         require(mxIsClass(argv[2], "function_handle"));
         context.handles[0] = argv[2];
-        const double t0 = (double)scalar(argv[3]);
-        const double t1 = (double)scalar(argv[4]);
+        const double t0 = scalar(argv[3]);
+        const double t1 = scalar(argv[4]);
         const size_t y_len = vector_length(argv[5]);
         double *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(double));
         copy_in(argv[5], y, y_len, false, single_precision);
@@ -1681,8 +1681,8 @@ static mxArray *call_solve_with(int argc, const mxArray *argv[]) {
         context.handles[0] = argv[2];
         require(mxIsClass(argv[3], "function_handle"));
         context.handles[3] = argv[3];
-        const double t0 = (double)scalar(argv[4]);
-        const double t1 = (double)scalar(argv[5]);
+        const double t0 = scalar(argv[4]);
+        const double t1 = scalar(argv[5]);
         const size_t y_len = vector_length(argv[6]);
         double *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(double));
         copy_in(argv[6], y, y_len, false, single_precision);
@@ -1752,8 +1752,8 @@ static mxArray *call_step(int argc, const mxArray *argv[]) {
         const int32_t method = (int32_t)integer_arg(scalar(argv[1]), -2147483648.0, 2147483648.0);
         require(mxIsClass(argv[2], "function_handle"));
         context.handles[0] = argv[2];
-        const double t = (double)scalar(argv[3]);
-        const double h = (double)scalar(argv[4]);
+        const double t = scalar(argv[3]);
+        const double h = scalar(argv[4]);
         const size_t y_len = vector_length(argv[5]);
         double *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(double));
         copy_in(argv[5], y, y_len, false, single_precision);
