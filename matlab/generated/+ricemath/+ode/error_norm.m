@@ -1,4 +1,4 @@
-function result = error_norm(varargin)
+function [result, err] = error_norm(varargin)
 % ERROR_NORM Call C error_norm.
 % Usage: result = ricemath.ode.error_norm(err, y0, y1, n, atol, rtol)
 % Inputs: real arrays; counts are dimensionless, step sizes use time units.
@@ -8,5 +8,5 @@ function result = error_norm(varargin)
 % f(t,y): n derivatives; jac(t,y): [row-major J; dfdt].
 % g(t,y), observe(t,y): real scalar; nonzero observe stops.
 % Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_ode_call('error_norm', varargin{:});
+    [result, err] = ricemath_ode_call('error_norm', nargout, varargin{:});
 end

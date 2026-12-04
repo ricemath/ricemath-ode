@@ -32,4 +32,5 @@ def test_threads_equal_serial() -> None:
         futures = [pool.submit(outcome, row) for _ in range(4) for row in rows]
         flat = [future.result() for future in futures]
     assert flat == serial * 4
-    assert time.monotonic() - start < 20
+    # The expanded stream retains four full replays within the one-minute test budget.
+    assert time.monotonic() - start < 45

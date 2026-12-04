@@ -7,6 +7,7 @@
 #include <winnls.h>
 #include <stdint.h>
 #include <stddef.h>
+#include <corecrt.h>
 #include "ricemath_ode.h"
 #include <stdio.h>
 #include <string.h>
