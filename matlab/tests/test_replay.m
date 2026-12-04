@@ -79,6 +79,21 @@ function compare_row(row)
             assert(err.position, position - 1);
         end
         assert(err.status, expected_status);
+        if numel(row) >= 9
+            details = strsplit(row{9}, '|');
+            mask = str2double(details{1});
+            assert(isfield(err, 'index'), bitand(mask, 4) ~= 0);
+            assert(isfield(err, 'found_value'), bitand(mask, 16) ~= 0);
+            if isfield(err, 'index')
+                assert(err.index, uint64(str2double(details{2})));
+            end
+            if isfield(err, 'found_value')
+                assert(num2hex(err.found_value), details{3});
+            end
+            if ~strcmp(details{4}, '-')
+                assert(err.reason, details{4});
+            end
+        end
     end
 end
 
