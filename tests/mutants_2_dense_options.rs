@@ -113,22 +113,22 @@ fn dense_does_not_sample_a_future_step_when_ratio_underflows() {
     let mut options = Options::<f64>::default();
     options.first_step = 1e200;
     options.rtol = 0.0;
-    options.atol = 1e200;
+    options.atol = 2.375e307;
     let mut y = [0.0];
     let mut out = [f64::NAN; 2];
     let mut work = vec![0.0; work_len(4, 1)];
     let stats = solve_dense(
         &BS23,
-        |t, _, dy| dy.fill(if t > 0.0 { 1e200 } else { 0.0 }),
+        |t, _, dy| dy.fill(if t == 0.0 { 1.9e108 } else { 0.0 }),
         -1e200,
         &mut y,
-        &[0.0, 1e-200],
+        &[1e-200, 1e200],
         &mut out,
         &options,
         &mut work,
     )
     .unwrap();
-    assert_eq!(stats.accepted, 2);
+    assert_eq!(stats.accepted, 3);
     assert_eq!(out[0].to_bits(), 0.0_f64.to_bits());
     assert!(y[0] > 0.5);
     assert_eq!(out[1].to_bits(), y[0].to_bits());
@@ -139,8 +139,9 @@ fn replay_fixed_reference_values() {
     let report = common::replay::<f64, _>("solve_fixed", "rk4", |case| {
         let problem = case.problem().unwrap();
         let mut y = problem.y0::<f64>();
-        let mut work = vec![0.0; work_len(4, y.len())];
-        let steps = case.extra.parse().unwrap();
+        let len = work_len(4, y.len()) - usize::from(case.variant == "short_work");
+        let mut work = vec![0.0; len];
+        let steps = case.count();
         let stats = ricemath_ode::fixed::solve_fixed(
             &ricemath_ode::fixed::RK4,
             |t, y, dy| problem.rhs(t, y, dy),
