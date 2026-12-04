@@ -19,7 +19,10 @@ and `u32::MAX`, as well as both unequal branches; the equivalence argument
 holds for every integer equality, independently of these examples.
 No production code or fixture is changed.
 
-Validation with cargo-mutants 27.1.0, selecting the six listed mutations and
-running `--cargo-arg=--test=mutants_2_dense_options`: five caught, one missed
-(the equivalent tableau comparison), zero timeouts. The unmutated regression
-target passes all six tests in under one second.
+Validation with cargo-mutants 27.1.0 over all four requested source files:
+195 mutants tested, 191 caught, three unviable, one missed (the equivalent
+tableau comparison), zero timeouts. This includes the five listed mutations
+classified as killed above. The unmutated regression target passes all six
+tests in 0.02 seconds.
+Repeating the command with `--iterate` excluded the 194 caught or unviable
+cases and again reported only the equivalent tableau comparison as missed.
