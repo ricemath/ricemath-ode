@@ -203,15 +203,17 @@ fn hermite_row<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
 }
 #[rustfmt::skip]
 fn initial_row<T: Float>(c: &Ctx<'_, T>) -> Vec<Line> {
-    let (Some(p), Ok(q)) = (c.p, c.variant.parse::<u32>()) else { return Vec::new() };
+    let Some(p) = c.p else { return Vec::new() };
+    let q = c.variant.parse::<u32>().unwrap_or(2);
     let y = start::<T>(p);
     let mut f0 = vec![T::ZERO; y.len()];
     rhs(p, c.t0, &y, &mut f0);
-    let mut work = vec![T::ZERO; 2 * y.len()];
+    let mut work = vec![T::ZERO; 2 * y.len() - usize::from(c.variant == "short_work")];
     let h = control::initial_step(&mut |t, y: &[T], dy: &mut [T]| rhs(p, t, y, dy), c.t0, c.t1, &y, &f0, q, &c.o, &mut work);
     let head = vec![fl(p), c.t0.to_f64(), c.t1.to_f64(), f64::from(q)];
     let args = [head, c.ov(), vec![fl(y.len())], wide(&y), wide(&f0)].concat();
-    vec![(1, args, core(h.map(|v| vec![v.to_f64()])))]
+    let mut got=core(h.map(|v|vec![v.to_f64()])); got.native_only=c.variant=="short_work";
+    vec![(1,args,got)]
 }
 #[rustfmt::skip]
 fn step_row<T: Float>(c: &Ctx<'_, T>) -> Vec<Line> {
@@ -281,6 +283,15 @@ fn other_case<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
             let times = if c.extra == "-" { vec![c.t1.to_f64()] } else { wide(&c.list()) };
             head.extend([c.t0.to_f64()]); head.extend(c.ov()); head.extend([n, fl(times.len())]);
             head.extend(wide(&y)); head.extend(times);
+            if c.variant == "short_y_out" {
+                let size = y.len();
+                let got = with_tableau!(c.m.unwrap_or(0), |tb| {
+                    let times = c.list(); let mut out=vec![T::ZERO;y.len()*times.len()-1];
+                    ricemath_ode::solve_dense(tb,|t,y,dy| rhs(p,t,y,dy),c.t0,&mut y,&times,&mut out,&c.o,&mut vec![T::ZERO;solve::work_len(tb.stages(),size)])
+                });
+                let mut got=core(got.map(|_|Vec::new())); got.native_only=true;
+                return Ok(vec![(7,head,got)]);
+            }
             return one::<T>(7, &head);
         }
         "solve_event" => { head.push(fl(p)); (9, [vec![c.t0.to_f64(),c.t1.to_f64()],c.ov(),vec![n]].concat()) }
@@ -309,13 +320,7 @@ fn other_case<T: Float>(c: &Ctx<'_, T>) -> Result<Vec<Line>, String> {
         let mut got = core(done.map(|_| Vec::new())); got.native_only = true;
         return Ok(vec![(function,head,got)]);
     }
-    let mut lines = one::<T>(function, &head)?;
-    if c.variant.starts_with("short_") {
-        // These fixtures deliberately shorten caller storage hidden by the packed ABI.
-        for (_, _, got) in &mut lines { got.native_only = true; }
-    }
-    y.clear();
-    Ok(lines)
+    one::<T>(function, &head)
 }
 fn rows<T: Float>(f: &[&str]) -> Result<Vec<Line>, String> {
     let c = Ctx::<T>::new(f);
@@ -440,7 +445,8 @@ fn extra_file<T: Float>(text: &str, name: &str, w: &mut impl Write, seen: &mut [
             if !emitted.insert((function,hex(&args))) { continue; }
             let field = if got.field.is_empty() {"-"} else {&got.field};
             let tag = if got.native_only {"N"} else {"R"};
-            writeln!(w,"{tag}\t{ty}\t{function}\t{name}:{}\t{}\t{}\t{}\t{field}\t{}",line+1,hex(&args),hex(&got.out),got.code,got.detail).map_err(|e| e.to_string())?;
+            let suffix = if ty == "f32" {"_f32"} else {""};
+            writeln!(w,"{tag}\t{ty}\t{function}\t{name}{suffix}.tsv:{}\t{}\t{}\t{}\t{field}\t{}",line+1,hex(&args),hex(&got.out),got.code,got.detail).map_err(|e| e.to_string())?;
             if got.native_only { continue; }
             *count += 1; if let Some(s)=seen.get_mut(usize::try_from(function).unwrap_or(usize::MAX)) {*s=true;}
         }
