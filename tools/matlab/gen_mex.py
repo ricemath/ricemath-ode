@@ -98,7 +98,6 @@ def typed_helpers() -> str:
     """Emit both callback ABIs; only guarded handles cross the C call."""
     code = []
     for suffix, ty in [("", "double"), ("_f32", "float")]:
-        start = len(code)
         code += [f"static rm_ode_options{suffix} read_options{suffix}(const mxArray *value) {{", f"    rm_ode_options{suffix} result = {{0}};"]
         code += [f'    result.{key} = ({"uint32_t" if key == "max_steps" else ty})' + (f'integer_arg(scalar(field(value, "{key}")), 0, 4294967296.0);' if key == "max_steps" else f'scalar(field(value, "{key}"));') for key in FIELDS]
         code += ["    return result;", "}"]
