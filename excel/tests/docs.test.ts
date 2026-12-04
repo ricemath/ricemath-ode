@@ -43,7 +43,9 @@ await test("Given a changed output line, when compared, then its document line i
   const changed = document.replace(output, output.replace("Formula", "Changed"));
   const line = document.slice(0, document.indexOf(output)).split("\n").length;
   assert.throws(
-    (): void => compareOutput(changed, output),
+    (): void => {
+      compareOutput(changed, output);
+    },
     new RegExp(`docs/excel\\.md line ${String(line)}`),
   );
 });

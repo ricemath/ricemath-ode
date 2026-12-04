@@ -34,7 +34,7 @@ Use pivots returned with the factors from the corresponding factorization.
 | `ODE.ERROR_NORM` | `err` (state-unit estimates, may be empty), `y0`, `y1` (state units, at least as many cells as `err`), `atol` (nonnegative state units), `rtol` (nonnegative, dimensionless); each scale `atol+rtol*max(abs(y0),abs(y1))` must be nonzero | `control::error_norm` |
 | `ODE.HERMITE` | `step` (exactly six rows: `t0`, `t1`, `y0`, `y1`, `f0`, `f1`), `t` (time), `out` (range whose cell count selects the component count, capped by the `y0` row length); endpoint times use their first cell, states have state units and derivatives state/time units | `hermite::hermite` |
 | `ODE.WORK_LEN` | `stages` (tableau stage count), `n` (state dimension); returns a dimensionless work-value count, saturating on overflow | `solve::work_len` |
-| `ODE.RICHARDSON_WORK_LEN` | `stages` (tableau stage count), `n` (state dimension); returns a dimensionless work-value count, saturating on overflow | `richardson::richardson_work_len` |
+| `ODE.RICHARDSON_WORK_LEN` | `stages` (tableau stage count), `n` (state dimension); returns a dimensionless work-value count, saturating on overflow | `fixed::richardson_work_len` |
 | `ODE.LU_FACTOR` | `a` (original square matrix), `n`, `pivots` (placeholder range of at least `n` cells); returns one row of `n*n` LU entries followed by `n` swap indices | `linalg::lu_factor` |
 | `ODE.LU_SOLVE` | `a` (square LU factors), `n`, `pivots` (square swaps), `b` (at least `n` values); returns a solution column | `linalg::lu_solve` |
 | `ODE.BAND_LEN` | `n`, `kl`, `ku`; returns dimensionless band storage length `L`, saturating on overflow | `linalg::band_len` |
@@ -46,7 +46,7 @@ Use pivots returned with the factors from the corresponding factorization.
 | `ODE.MATRIX_NORM1` | `a` (original square matrix), `n`; returns the largest absolute column sum in matrix units | `linalg::matrix_norm1` |
 | `ODE.LU_RCOND1` | `a` (square LU factors), `n`, `pivots` (square swaps), `anorm` (original matrix 1-norm, finite and nonnegative, matrix units), `work` (placeholder range of at least `2*n` cells); returns a dimensionless reciprocal condition estimate | `linalg::lu_rcond1` |
 | `ODE.ROSENBROCK23_WORK_LEN` | `n` (state dimension); returns dimensionless work length `n*n+9*n`, saturating on overflow | `rosenbrock23::rosenbrock23_work_len` |
-| `ODE.ROSENBROCK23_FD_WORK_LEN` | `n` (state dimension); returns a dimensionless finite-difference Rosenbrock work-value count, saturating on overflow | `rosenbrock23_fd::rosenbrock23_fd_work_len` |
+| `ODE.ROSENBROCK23_FD_WORK_LEN` | `n` (state dimension); returns a dimensionless finite-difference Rosenbrock work-value count, saturating on overflow | `rosenbrock23::rosenbrock23_fd_work_len` |
 
 `ERROR_NORM` returns a dimensionless RMS scaled error; a step is accepted when
 it is at most 1. `HERMITE` returns a column of state values. Each state or
