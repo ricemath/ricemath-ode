@@ -98,11 +98,11 @@ function err = finish_error(err, outputs)
         case 'invalid_input'
             message = sprintf('invalid input %s: %s', err.field, err.reason);
         case 'step_size_too_small'
-            message = sprintf('step size too small at t = %.17g', err.found_value);
+            message = sprintf('step size too small at t = %s', decimal(err.found_value));
         case 'too_many_steps'
-            message = sprintf('too many steps, stopped at t = %.17g', err.found_value);
+            message = sprintf('too many steps, stopped at t = %s', decimal(err.found_value));
         case 'non_finite_value'
-            message = sprintf('non-finite value of f at t = %.17g', err.found_value);
+            message = sprintf('non-finite value of f at t = %s', decimal(err.found_value));
         case 'singular_matrix'
             message = sprintf('singular matrix at column %u', err.index);
         otherwise
@@ -111,6 +111,16 @@ function err = finish_error(err, outputs)
     err.message = message;
     if outputs < 2
         error(['ricemath:ode:' err.kind_name], '%s', message);
+    end
+end
+
+function text = decimal(value)
+    % Use the fewest significant digits that preserve the double bits.
+    for digits = 1:17
+        text = sprintf('%.*g', digits, value);
+        if strcmp(num2hex(str2double(text)), num2hex(value))
+            return
+        end
     end
 end
 
