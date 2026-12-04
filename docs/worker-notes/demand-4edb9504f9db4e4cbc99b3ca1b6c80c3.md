@@ -12,3 +12,4 @@ Final TypeScript checks pass with Node types, and the gate has passed initial fi
 All nine Excel Node tests and full Excel formatting pass. The gate passed the complete default Rust suite and doctests; no_std test build is now running.
 Gate continues through existing no_std and cross-language checks; focused Excel checks are green. Waiting for the required final GATE GREEN result.
 Gate stopped at Go staticcheck because its default cache is read-only. Rerunning the unchanged gate with XDG_CACHE_HOME inside target/ so tooling can cache without changing protected paths.
+Gate rerun uses writable target/tool-cache; implementation and fixtures remain unchanged. Tracking its remaining language and Excel checks.
