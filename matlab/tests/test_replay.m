@@ -27,14 +27,15 @@ function test_replay()
     uncovered = lines(strncmp(lines, 'UNCOVERED ', 10));
     assert(numel(uncovered), 1);
     missing = sscanf(uncovered{1}(11:end), '%d,').';
-    assert(isempty(missing), 'Every bound function requires a replay row');
-    assert(sort(unique(seen)), 0:29);
+
     fprintf('MATLAB replay: %d native function numbers explicitly UNCOVERED\n', numel(missing));
     fprintf('MATLAB replay: %d R lines, %d functions, %d differences\n', ...
             count, numel(unique(seen)), numel(differences));
     for item = 1:min(10, numel(differences))
         fprintf('%s\n', differences{item});
     end
+    assert(isempty(missing), 'Every bound function requires a replay row');
+    assert(sort(unique(seen)), 0:29);
     assert(isempty(differences), 'MATLAB fixture replay differs');
 end
 
@@ -274,7 +275,7 @@ function value = flatten(result, name)
     elseif strcmp(name, 'fd_jacobian')
         value = [result.jy; result.jt];
     elseif strcmp(name, 'rosenbrock23_step')
-        value = result;
+        value = result.out;
     elseif strcmp(name, 'solve_dense')
         s = result.out;
         value = [double(result.y_out); double(result.y); s.steps; s.accepted; ...
