@@ -36,16 +36,15 @@ def binding(name: str, args: str) -> str:
             "    result = mxCreateStructMatrix(1, 1, 5, fields);"]
     elif name == "error_kind_name":
         code += ["    result = mxCreateCellArray(mxGetNumberOfDimensions(argv[1]),",
-            "        mxGetDimensions(argv[1]));",
-            "    for (size_t i = 0; i < mxGetNumberOfElements(argv[1]); ++i) {",
-            "        mxSetCell(result, (mwIndex)i, mxCreateString(rm_ode_error_kind_name(",
-            "            (int32_t)integer_arg(mxGetPr(argv[1])[i],",
-            "            -2147483648.0, 2147483648.0))));", "    }",
-            "    if (mxGetNumberOfElements(result) != 1) { return result; }",
-            "    mxArray *text = mxDuplicateArray(mxGetCell(result, 0));",
-            "    mxDestroyArray(result); return text;", "}"]
-        return "\n".join([*code[:2], *code[3:]])
-
+                 "        mxGetDimensions(argv[1]));",
+                 "    for (size_t i = 0; i < mxGetNumberOfElements(argv[1]); ++i) {",
+                 "        mxSetCell(result, (mwIndex)i, mxCreateString(rm_ode_error_kind_name(",
+                 "            (int32_t)integer_arg(mxGetPr(argv[1])[i],",
+                 "            -2147483648.0, 2147483648.0))));", "    }",
+                 "    if (mxGetNumberOfElements(result) == 1) {",
+                 "        mxArray *text = mxDuplicateArray(mxGetCell(result, 0));",
+                 "        mxDestroyArray(result); return text;", "    }", "    return result;", "}"]
+        return "\n".join(code[:2] + code[3:])
     else:
         code += ["    result = mxCreateNumericArray(mxGetNumberOfDimensions(argv[1]),",
             ("        mxGetDimensions(argv[1]), single_precision ? mxSINGLE_CLASS :"
@@ -61,13 +60,17 @@ def binding(name: str, args: str) -> str:
                 "            rm_ode_error_detail detail = {0};"]
             if count:
                 code += [f"            value.{field} = "
-                    f"{'(uint32_t)' if k == 4 else '(float)' if suffix else ''}" + (
-                        "integer_arg(mxGetScalar(argv[5]), 0, 4294967296.0);" if k == 4
-                        else f"mxGetScalar(argv[{k + 1}]);") for k, field in enumerate(FIELDS)]
+                    f"{'(uint32_t)' if k == 4 else '(float)' if suffix else ''}"
+                    + (
+                        "integer_arg(mxGetScalar(argv[5]), 0, 4294967296.0);"
+                        if k == 4
+                        else f"mxGetScalar(argv[{k + 1}]);")
+                    for k, field in enumerate(FIELDS)]
             code += [f"            check_status(rm_ode_{name}{suffix}(&value, &detail), &detail);"]
             code += [f"            mxSetFieldByNumber(result, 0, {k},"
                 f" number({'(double)' if suffix or k == 4 else ''}value.{field},"
-                " single_precision));" for k, field in enumerate(FIELDS)]
+                " single_precision));"
+                for k, field in enumerate(FIELDS)]
             code += ["        }"]
     else:
         values = []
@@ -282,7 +285,7 @@ def slice_binding(name: str, args: str) -> str:
 
 
 def generate() -> tuple[dict[str, str], list[str], list[str]]:
-    """Parse eligible exports; exclude later functions and pointer-based operations."""
+    """Parse every supported export from the C header."""
     header = (ROOT / "capi/include/ricemath_ode.h").read_text()
     declarations = dict(re.findall(r"\brm_ode_(\w+)\(([^;]*)\);", header))
     if missing := BASE - declarations.keys():
@@ -314,7 +317,10 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
             "% Inputs: real arrays; counts are dimensionless, step sizes use time units.\n"
             "% Options: rtol dimensionless, atol in state units, step sizes in time units.\n"
             f"% Outputs: {output}; single input selects single output.\n"
-            "% Errors: ricemath:ode:<kind name>, with C field and reason.\n" + COPYRIGHT
+            "% Errors: ricemath:ode:<kind name>, with C field and reason.\n"
+            + ("% f(t,y): n derivatives; jac(t,y): [row-major J; dfdt].\n"
+               "% g(t,y), observe(t,y): real scalar; nonzero observe stops.\n"
+               if is_slice else "") + COPYRIGHT
             + f"    result = ricemath_ode_call('{name}', varargin{{:}});\nend\n" )
     table += [ "static const struct { const char *name;",
         "    mxArray *(*call)(int, const mxArray **); } entries[] = {" ]
