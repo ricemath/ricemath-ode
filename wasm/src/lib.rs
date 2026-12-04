@@ -5,6 +5,7 @@ use core::cell::RefCell;
 use core::ffi::CStr;
 use core::slice::from_ref;
 use ricemath_ode::event::EventOptions;
+use ricemath_ode::fixed::{EULER, HEUN, MIDPOINT, RALSTON, RK38, SSPRK3};
 use ricemath_ode::linalg as la;
 use ricemath_ode::{Accepted, BS23, CASH_KARP, DOPRI5, Error, Float, Options, RK4, RKF45, Stats};
 use ricemath_ode::{control, dense, event, fixed, hermite, rosenbrock23 as rb, solve, step};
@@ -162,8 +163,34 @@ unsafe extern "C" {
 #[cfg(all(not(target_arch = "wasm32"), test))]
 use tests::stub as host;
 #[cfg(all(not(target_arch = "wasm32"), not(test)))]
-fn host(_slot: u32, _x: f64) -> f64 {
-    f64::NAN
+type NativeHost = fn(u32, f64, &mut [f64]) -> f64;
+#[cfg(all(not(target_arch = "wasm32"), not(test)))]
+thread_local! {
+    static NATIVE_HOST: core::cell::Cell<NativeHost> =
+        const { core::cell::Cell::new(|_, _, _| f64::NAN) };
+}
+#[cfg(all(not(target_arch = "wasm32"), not(test)))]
+fn host(slot: u32, x: f64) -> f64 {
+    NATIVE_HOST.with(|host| IO.with(|io| host.get()(slot, x, &mut io.borrow_mut())))
+}
+/// Runs a native replay call with a scoped callback over the ABI input/output buffer.
+/// # Errors
+/// Returns the same conversion or core error as [`call`].
+#[cfg(all(not(target_arch = "wasm32"), not(test)))]
+pub fn call_with_host<T: Float>(
+    function: u32,
+    args: &[f64],
+    out: &mut Vec<f64>,
+    host: fn(u32, f64, &mut [f64]) -> f64,
+) -> Result<(), Fault> {
+    struct Restore(fn(u32, f64, &mut [f64]) -> f64);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            NATIVE_HOST.with(|host| host.set(self.0));
+        }
+    }
+    let _restore = Restore(NATIVE_HOST.with(|current| current.replace(host)));
+    call::<T>(function, args, out)
 }
 /// Calls the host: the io buffer holds the inputs, then room for the outputs, which are copied back in order.
 fn invoke<T: Float>(slot: u32, x: T, input: &[&[T]], outs: &mut [&mut [T]]) -> f64 {
@@ -232,6 +259,30 @@ macro_rules! tableau {
             }
             4 => {
                 let $tb = &RK4;
+                $body.map_err(Fault::from)
+            }
+            5 => {
+                let $tb = &EULER;
+                $body.map_err(Fault::from)
+            }
+            6 => {
+                let $tb = &MIDPOINT;
+                $body.map_err(Fault::from)
+            }
+            7 => {
+                let $tb = &HEUN;
+                $body.map_err(Fault::from)
+            }
+            8 => {
+                let $tb = &RALSTON;
+                $body.map_err(Fault::from)
+            }
+            9 => {
+                let $tb = &SSPRK3;
+                $body.map_err(Fault::from)
+            }
+            10 => {
+                let $tb = &RK38;
                 $body.map_err(Fault::from)
             }
             _ => Err(Fault::BadCall("unknown method")),
@@ -442,11 +493,7 @@ fn event_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>, directed: bool) ->
     let (m, slot, g) = (a.count()?, a.small()?, a.small()?);
     let (t0, t1, o) = (a.float::<T>()?, a.float::<T>()?, a.options::<T>()?);
     let direction = if directed { a.raw()? } else { 0.0 };
-    let direction = [-1.0_f64, 0.0, 1.0]
-        .iter()
-        .zip([-1_i8, 0, 1])
-        .find(|(d, _)| d.to_bits() == direction.to_bits())
-        .map(|(_, v)| v);
+    let direction = (-128_i8..=127).find(|v| f64::from(*v).to_bits() == direction.to_bits());
     let direction = direction.ok_or(Fault::BadCall("direction must be -1, 0 or 1"))?;
     let n = a.count()?;
     let mut y = a.floats::<T>(n)?;

@@ -1,4 +1,4 @@
-function result = rosenbrock23_fd(varargin)
+function [result, err] = rosenbrock23_fd(varargin)
 % ROSENBROCK23_FD Call C rosenbrock23_fd.
 % Usage: result = ricemath.ode.rosenbrock23_fd(f, t0, t1, y, n, options)
 % Inputs: real arrays; counts are dimensionless, step sizes use time units.
@@ -8,5 +8,5 @@ function result = rosenbrock23_fd(varargin)
 % f(t,y): n derivatives; jac(t,y): [row-major J; dfdt].
 % g(t,y), observe(t,y): real scalar; nonzero observe stops.
 % Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_ode_call('rosenbrock23_fd', varargin{:});
+    [result, err] = ricemath_ode_call('rosenbrock23_fd', nargout, varargin{:});
 end

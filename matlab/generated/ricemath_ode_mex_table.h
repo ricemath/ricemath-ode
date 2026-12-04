@@ -131,7 +131,24 @@ static int32_t callback_observe_f32(const rm_ode_accepted_f32 *step, void *ctx) 
     mxDestroyArray(result);
     return stop;
 }
-static mxArray *call_band_lu_det(int argc, const mxArray *argv[]) {
+static mxArray *call_band_len(int argc, const mxArray *argv[], mxArray **error) {
+    check_args(argc, argv, 3, 0);
+    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
+    mxArray *result = NULL;
+    (void)error;
+    result = mxCreateNumericArray(mxGetNumberOfDimensions(argv[1]),
+        mxGetDimensions(argv[1]), single_precision ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
+    const size_t length = mxGetNumberOfElements(argv[1]);
+    for (size_t i = 0; i < length; ++i) {
+        size_t value = 0;
+        rm_ode_error_detail detail = {0};
+        if (check_status(rm_ode_band_len((size_t)integer_arg(mxGetPr(argv[1])[i], 0, (double)SIZE_MAX), (size_t)integer_arg(mxGetPr(argv[2])[i], 0, (double)SIZE_MAX), (size_t)integer_arg(mxGetPr(argv[3])[i], 0, (double)SIZE_MAX), &value, &detail), &detail, error)) { return NULL; }
+        if (single_precision) { ((float *)mxGetData(result))[i] = (float)value; }
+        else { mxGetPr(result)[i] = (double)value; }
+    }
+    return result;
+}
+static mxArray *call_band_lu_det(int argc, const mxArray *argv[], mxArray **error) {
     require(argc == 6 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
@@ -154,7 +171,7 @@ static mxArray *call_band_lu_det(int argc, const mxArray *argv[]) {
         mxFree(ab);
         mxFree(pivots);
         mxFree(out);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
     else {
@@ -177,11 +194,11 @@ static mxArray *call_band_lu_det(int argc, const mxArray *argv[]) {
         mxFree(ab);
         mxFree(pivots);
         mxFree(out);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
 }
-static mxArray *call_band_lu_factor(int argc, const mxArray *argv[]) {
+static mxArray *call_band_lu_factor(int argc, const mxArray *argv[], mxArray **error) {
     require(argc == 5 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
@@ -203,7 +220,7 @@ static mxArray *call_band_lu_factor(int argc, const mxArray *argv[]) {
         mxSetField(result, 0, "pivots", pack_vector(pivots, pivots_len, true, single_precision));
         mxFree(ab);
         mxFree(pivots);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
     else {
@@ -225,11 +242,11 @@ static mxArray *call_band_lu_factor(int argc, const mxArray *argv[]) {
         mxSetField(result, 0, "pivots", pack_vector(pivots, pivots_len, true, single_precision));
         mxFree(ab);
         mxFree(pivots);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
 }
-static mxArray *call_band_lu_solve(int argc, const mxArray *argv[]) {
+static mxArray *call_band_lu_solve(int argc, const mxArray *argv[], mxArray **error) {
     require(argc == 7 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
@@ -253,7 +270,7 @@ static mxArray *call_band_lu_solve(int argc, const mxArray *argv[]) {
         mxFree(ab);
         mxFree(pivots);
         mxFree(b);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
     else {
@@ -277,14 +294,15 @@ static mxArray *call_band_lu_solve(int argc, const mxArray *argv[]) {
         mxFree(ab);
         mxFree(pivots);
         mxFree(b);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
 }
-static mxArray *call_default_options(int argc, const mxArray *argv[]) {
+static mxArray *call_default_options(int argc, const mxArray *argv[], mxArray **error) {
     check_args(argc, argv, 0, 1);
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     mxArray *result = NULL;
+    (void)error;
     const char *fields[] = {"rtol", "atol", "first_step", "max_step", "max_steps"};
     result = mxCreateStructMatrix(1, 1, 5, fields);
     const size_t length = 1;
@@ -292,7 +310,7 @@ static mxArray *call_default_options(int argc, const mxArray *argv[]) {
         if (!single_precision) {
             rm_ode_options value = {0};
             rm_ode_error_detail detail = {0};
-            check_status(rm_ode_default_options(&value, &detail), &detail);
+            if (check_status(rm_ode_default_options(&value, &detail), &detail, error)) { return NULL; }
             mxSetFieldByNumber(result, 0, 0, number(value.rtol, single_precision));
             mxSetFieldByNumber(result, 0, 1, number(value.atol, single_precision));
             mxSetFieldByNumber(result, 0, 2, number(value.first_step, single_precision));
@@ -302,7 +320,7 @@ static mxArray *call_default_options(int argc, const mxArray *argv[]) {
         if (single_precision) {
             rm_ode_options_f32 value = {0};
             rm_ode_error_detail detail = {0};
-            check_status(rm_ode_default_options_f32(&value, &detail), &detail);
+            if (check_status(rm_ode_default_options_f32(&value, &detail), &detail, error)) { return NULL; }
             mxSetFieldByNumber(result, 0, 0, number((double)value.rtol, single_precision));
             mxSetFieldByNumber(result, 0, 1, number((double)value.atol, single_precision));
             mxSetFieldByNumber(result, 0, 2, number((double)value.first_step, single_precision));
@@ -312,10 +330,11 @@ static mxArray *call_default_options(int argc, const mxArray *argv[]) {
     }
     return result;
 }
-static mxArray *call_error_kind(int argc, const mxArray *argv[]) {
+static mxArray *call_error_kind(int argc, const mxArray *argv[], mxArray **error) {
     check_args(argc, argv, 1, 0);
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     mxArray *result = NULL;
+    (void)error;
     result = mxCreateNumericArray(mxGetNumberOfDimensions(argv[1]),
         mxGetDimensions(argv[1]), single_precision ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
     const size_t length = mxGetNumberOfElements(argv[1]);
@@ -326,9 +345,10 @@ static mxArray *call_error_kind(int argc, const mxArray *argv[]) {
     }
     return result;
 }
-static mxArray *call_error_kind_name(int argc, const mxArray *argv[]) {
+static mxArray *call_error_kind_name(int argc, const mxArray *argv[], mxArray **error) {
     check_args(argc, argv, 1, 0);
     mxArray *result = NULL;
+    (void)error;
     result = mxCreateCellArray(mxGetNumberOfDimensions(argv[1]),
         mxGetDimensions(argv[1]));
     for (size_t i = 0; i < mxGetNumberOfElements(argv[1]); ++i) {
@@ -342,7 +362,7 @@ static mxArray *call_error_kind_name(int argc, const mxArray *argv[]) {
     }
     return result;
 }
-static mxArray *call_error_norm(int argc, const mxArray *argv[]) {
+static mxArray *call_error_norm(int argc, const mxArray *argv[], mxArray **error) {
     require(argc == 7 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
@@ -372,7 +392,7 @@ static mxArray *call_error_norm(int argc, const mxArray *argv[]) {
         mxFree(y0);
         mxFree(y1);
         mxFree(out);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
     else {
@@ -402,11 +422,11 @@ static mxArray *call_error_norm(int argc, const mxArray *argv[]) {
         mxFree(y0);
         mxFree(y1);
         mxFree(out);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
 }
-static mxArray *call_fd_jacobian(int argc, const mxArray *argv[]) {
+static mxArray *call_fd_jacobian(int argc, const mxArray *argv[], mxArray **error) {
     require(argc == 6 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
@@ -441,7 +461,7 @@ static mxArray *call_fd_jacobian(int argc, const mxArray *argv[]) {
         mxFree(jy);
         mxFree(jt);
         mxFree(work);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
     else {
@@ -476,11 +496,11 @@ static mxArray *call_fd_jacobian(int argc, const mxArray *argv[]) {
         mxFree(jy);
         mxFree(jt);
         mxFree(work);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
 }
-static mxArray *call_hermite(int argc, const mxArray *argv[]) {
+static mxArray *call_hermite(int argc, const mxArray *argv[], mxArray **error) {
     require(argc == 3 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
@@ -494,7 +514,7 @@ static mxArray *call_hermite(int argc, const mxArray *argv[]) {
         const int32_t status = rm_ode_hermite(&accepted, t, out, out_len, &detail);
         mxArray *result = pack_vector(out, out_len, false, single_precision);
         mxFree(out);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
     else {
@@ -508,11 +528,11 @@ static mxArray *call_hermite(int argc, const mxArray *argv[]) {
         const int32_t status = rm_ode_hermite_f32(&accepted, t, out, out_len, &detail);
         mxArray *result = pack_vector(out, out_len, false, single_precision);
         mxFree(out);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
 }
-static mxArray *call_initial_step(int argc, const mxArray *argv[]) {
+static mxArray *call_initial_step(int argc, const mxArray *argv[], mxArray **error) {
     require(argc == 9 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
@@ -544,7 +564,7 @@ static mxArray *call_initial_step(int argc, const mxArray *argv[]) {
         mxFree(f0);
         mxFree(work);
         mxFree(out);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
     else {
@@ -576,11 +596,11 @@ static mxArray *call_initial_step(int argc, const mxArray *argv[]) {
         mxFree(f0);
         mxFree(work);
         mxFree(out);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
 }
-static mxArray *call_lu_det(int argc, const mxArray *argv[]) {
+static mxArray *call_lu_det(int argc, const mxArray *argv[], mxArray **error) {
     require(argc == 4 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
@@ -601,7 +621,7 @@ static mxArray *call_lu_det(int argc, const mxArray *argv[]) {
         mxFree(a);
         mxFree(pivots);
         mxFree(out);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
     else {
@@ -622,11 +642,11 @@ static mxArray *call_lu_det(int argc, const mxArray *argv[]) {
         mxFree(a);
         mxFree(pivots);
         mxFree(out);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
 }
-static mxArray *call_lu_factor(int argc, const mxArray *argv[]) {
+static mxArray *call_lu_factor(int argc, const mxArray *argv[], mxArray **error) {
     require(argc == 3 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
@@ -646,7 +666,7 @@ static mxArray *call_lu_factor(int argc, const mxArray *argv[]) {
         mxSetField(result, 0, "pivots", pack_vector(pivots, pivots_len, true, single_precision));
         mxFree(a);
         mxFree(pivots);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
     else {
@@ -666,11 +686,11 @@ static mxArray *call_lu_factor(int argc, const mxArray *argv[]) {
         mxSetField(result, 0, "pivots", pack_vector(pivots, pivots_len, true, single_precision));
         mxFree(a);
         mxFree(pivots);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
 }
-static mxArray *call_lu_rcond1(int argc, const mxArray *argv[]) {
+static mxArray *call_lu_rcond1(int argc, const mxArray *argv[], mxArray **error) {
     require(argc == 5 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
@@ -695,7 +715,7 @@ static mxArray *call_lu_rcond1(int argc, const mxArray *argv[]) {
         mxFree(pivots);
         mxFree(work);
         mxFree(out);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
     else {
@@ -720,11 +740,11 @@ static mxArray *call_lu_rcond1(int argc, const mxArray *argv[]) {
         mxFree(pivots);
         mxFree(work);
         mxFree(out);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
 }
-static mxArray *call_lu_solve(int argc, const mxArray *argv[]) {
+static mxArray *call_lu_solve(int argc, const mxArray *argv[], mxArray **error) {
     require(argc == 5 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
@@ -746,7 +766,7 @@ static mxArray *call_lu_solve(int argc, const mxArray *argv[]) {
         mxFree(a);
         mxFree(pivots);
         mxFree(b);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
     else {
@@ -768,11 +788,11 @@ static mxArray *call_lu_solve(int argc, const mxArray *argv[]) {
         mxFree(a);
         mxFree(pivots);
         mxFree(b);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
 }
-static mxArray *call_lu_solve_transpose(int argc, const mxArray *argv[]) {
+static mxArray *call_lu_solve_transpose(int argc, const mxArray *argv[], mxArray **error) {
     require(argc == 5 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
@@ -794,7 +814,7 @@ static mxArray *call_lu_solve_transpose(int argc, const mxArray *argv[]) {
         mxFree(a);
         mxFree(pivots);
         mxFree(b);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
     else {
@@ -816,11 +836,11 @@ static mxArray *call_lu_solve_transpose(int argc, const mxArray *argv[]) {
         mxFree(a);
         mxFree(pivots);
         mxFree(b);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
 }
-static mxArray *call_matrix_norm1(int argc, const mxArray *argv[]) {
+static mxArray *call_matrix_norm1(int argc, const mxArray *argv[], mxArray **error) {
     require(argc == 3 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
@@ -837,7 +857,7 @@ static mxArray *call_matrix_norm1(int argc, const mxArray *argv[]) {
         mxArray *result = pack_vector(out, out_len, false, single_precision);
         mxFree(a);
         mxFree(out);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
     else {
@@ -854,43 +874,45 @@ static mxArray *call_matrix_norm1(int argc, const mxArray *argv[]) {
         mxArray *result = pack_vector(out, out_len, false, single_precision);
         mxFree(a);
         mxFree(out);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
 }
-static mxArray *call_method_stages(int argc, const mxArray *argv[]) {
+static mxArray *call_method_stages(int argc, const mxArray *argv[], mxArray **error) {
     check_args(argc, argv, 1, 0);
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     mxArray *result = NULL;
+    (void)error;
     result = mxCreateNumericArray(mxGetNumberOfDimensions(argv[1]),
         mxGetDimensions(argv[1]), single_precision ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
     const size_t length = mxGetNumberOfElements(argv[1]);
     for (size_t i = 0; i < length; ++i) {
         size_t value = 0;
         rm_ode_error_detail detail = {0};
-        check_status(rm_ode_method_stages((int32_t)integer_arg(mxGetPr(argv[1])[i], -2147483648.0, 2147483648.0), &value, &detail), &detail);
+        if (check_status(rm_ode_method_stages((int32_t)integer_arg(mxGetPr(argv[1])[i], -2147483648.0, 2147483648.0), &value, &detail), &detail, error)) { return NULL; }
         if (single_precision) { ((float *)mxGetData(result))[i] = (float)value; }
         else { mxGetPr(result)[i] = (double)value; }
     }
     return result;
 }
-static mxArray *call_richardson_work_len(int argc, const mxArray *argv[]) {
+static mxArray *call_richardson_work_len(int argc, const mxArray *argv[], mxArray **error) {
     check_args(argc, argv, 2, 0);
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     mxArray *result = NULL;
+    (void)error;
     result = mxCreateNumericArray(mxGetNumberOfDimensions(argv[1]),
         mxGetDimensions(argv[1]), single_precision ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
     const size_t length = mxGetNumberOfElements(argv[1]);
     for (size_t i = 0; i < length; ++i) {
         size_t value = 0;
         rm_ode_error_detail detail = {0};
-        check_status(rm_ode_richardson_work_len((size_t)integer_arg(mxGetPr(argv[1])[i], 0, (double)SIZE_MAX), (size_t)integer_arg(mxGetPr(argv[2])[i], 0, (double)SIZE_MAX), &value, &detail), &detail);
+        if (check_status(rm_ode_richardson_work_len((size_t)integer_arg(mxGetPr(argv[1])[i], 0, (double)SIZE_MAX), (size_t)integer_arg(mxGetPr(argv[2])[i], 0, (double)SIZE_MAX), &value, &detail), &detail, error)) { return NULL; }
         if (single_precision) { ((float *)mxGetData(result))[i] = (float)value; }
         else { mxGetPr(result)[i] = (double)value; }
     }
     return result;
 }
-static mxArray *call_rosenbrock23(int argc, const mxArray *argv[]) {
+static mxArray *call_rosenbrock23(int argc, const mxArray *argv[], mxArray **error) {
     require(argc == 8 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
@@ -909,7 +931,7 @@ static mxArray *call_rosenbrock23(int argc, const mxArray *argv[]) {
         const size_t n = (size_t)integer_arg(scalar(argv[6]), 0, (double)SIZE_MAX);
         rm_ode_options options = read_options(argv[7]);
         size_t work_count = 0;
-        check_status(rm_ode_rosenbrock23_work_len(n, &work_count, &detail), &detail);
+        if (check_status(rm_ode_rosenbrock23_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
         const size_t work_len = work_count;
         double *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(double));
         const size_t pivots_len = n;
@@ -925,7 +947,7 @@ static mxArray *call_rosenbrock23(int argc, const mxArray *argv[]) {
         mxFree(y);
         mxFree(work);
         mxFree(pivots);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
     else {
@@ -944,7 +966,7 @@ static mxArray *call_rosenbrock23(int argc, const mxArray *argv[]) {
         const size_t n = (size_t)integer_arg(scalar(argv[6]), 0, (double)SIZE_MAX);
         rm_ode_options_f32 options = read_options_f32(argv[7]);
         size_t work_count = 0;
-        check_status(rm_ode_rosenbrock23_work_len(n, &work_count, &detail), &detail);
+        if (check_status(rm_ode_rosenbrock23_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
         const size_t work_len = work_count;
         float *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(float));
         const size_t pivots_len = n;
@@ -960,11 +982,11 @@ static mxArray *call_rosenbrock23(int argc, const mxArray *argv[]) {
         mxFree(y);
         mxFree(work);
         mxFree(pivots);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
 }
-static mxArray *call_rosenbrock23_fd(int argc, const mxArray *argv[]) {
+static mxArray *call_rosenbrock23_fd(int argc, const mxArray *argv[], mxArray **error) {
     require(argc == 7 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
@@ -981,7 +1003,7 @@ static mxArray *call_rosenbrock23_fd(int argc, const mxArray *argv[]) {
         const size_t n = (size_t)integer_arg(scalar(argv[5]), 0, (double)SIZE_MAX);
         rm_ode_options options = read_options(argv[6]);
         size_t work_count = 0;
-        check_status(rm_ode_rosenbrock23_fd_work_len(n, &work_count, &detail), &detail);
+        if (check_status(rm_ode_rosenbrock23_fd_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
         const size_t work_len = work_count;
         double *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(double));
         const size_t pivots_len = n;
@@ -997,7 +1019,7 @@ static mxArray *call_rosenbrock23_fd(int argc, const mxArray *argv[]) {
         mxFree(y);
         mxFree(work);
         mxFree(pivots);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
     else {
@@ -1014,7 +1036,7 @@ static mxArray *call_rosenbrock23_fd(int argc, const mxArray *argv[]) {
         const size_t n = (size_t)integer_arg(scalar(argv[5]), 0, (double)SIZE_MAX);
         rm_ode_options_f32 options = read_options_f32(argv[6]);
         size_t work_count = 0;
-        check_status(rm_ode_rosenbrock23_fd_work_len(n, &work_count, &detail), &detail);
+        if (check_status(rm_ode_rosenbrock23_fd_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
         const size_t work_len = work_count;
         float *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(float));
         const size_t pivots_len = n;
@@ -1030,11 +1052,28 @@ static mxArray *call_rosenbrock23_fd(int argc, const mxArray *argv[]) {
         mxFree(y);
         mxFree(work);
         mxFree(pivots);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
 }
-static mxArray *call_rosenbrock23_step(int argc, const mxArray *argv[]) {
+static mxArray *call_rosenbrock23_fd_work_len(int argc, const mxArray *argv[], mxArray **error) {
+    check_args(argc, argv, 1, 0);
+    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
+    mxArray *result = NULL;
+    (void)error;
+    result = mxCreateNumericArray(mxGetNumberOfDimensions(argv[1]),
+        mxGetDimensions(argv[1]), single_precision ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
+    const size_t length = mxGetNumberOfElements(argv[1]);
+    for (size_t i = 0; i < length; ++i) {
+        size_t value = 0;
+        rm_ode_error_detail detail = {0};
+        if (check_status(rm_ode_rosenbrock23_fd_work_len((size_t)integer_arg(mxGetPr(argv[1])[i], 0, (double)SIZE_MAX), &value, &detail), &detail, error)) { return NULL; }
+        if (single_precision) { ((float *)mxGetData(result))[i] = (float)value; }
+        else { mxGetPr(result)[i] = (double)value; }
+    }
+    return result;
+}
+static mxArray *call_rosenbrock23_step(int argc, const mxArray *argv[], mxArray **error) {
     require(argc == 7 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
@@ -1054,7 +1093,7 @@ static mxArray *call_rosenbrock23_step(int argc, const mxArray *argv[]) {
         const size_t out_len = product(2, n);
         double *out = mxCalloc(out_len == 0 ? 1 : out_len, sizeof(double));
         size_t work_count = 0;
-        check_status(rm_ode_rosenbrock23_work_len(n, &work_count, &detail), &detail);
+        if (check_status(rm_ode_rosenbrock23_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
         const size_t work_len = work_count;
         double *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(double));
         const size_t pivots_len = n;
@@ -1069,7 +1108,7 @@ static mxArray *call_rosenbrock23_step(int argc, const mxArray *argv[]) {
         mxFree(out);
         mxFree(work);
         mxFree(pivots);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
     else {
@@ -1089,7 +1128,7 @@ static mxArray *call_rosenbrock23_step(int argc, const mxArray *argv[]) {
         const size_t out_len = product(2, n);
         float *out = mxCalloc(out_len == 0 ? 1 : out_len, sizeof(float));
         size_t work_count = 0;
-        check_status(rm_ode_rosenbrock23_work_len(n, &work_count, &detail), &detail);
+        if (check_status(rm_ode_rosenbrock23_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
         const size_t work_len = work_count;
         float *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(float));
         const size_t pivots_len = n;
@@ -1104,27 +1143,28 @@ static mxArray *call_rosenbrock23_step(int argc, const mxArray *argv[]) {
         mxFree(out);
         mxFree(work);
         mxFree(pivots);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
 }
-static mxArray *call_rosenbrock23_work_len(int argc, const mxArray *argv[]) {
+static mxArray *call_rosenbrock23_work_len(int argc, const mxArray *argv[], mxArray **error) {
     check_args(argc, argv, 1, 0);
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     mxArray *result = NULL;
+    (void)error;
     result = mxCreateNumericArray(mxGetNumberOfDimensions(argv[1]),
         mxGetDimensions(argv[1]), single_precision ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
     const size_t length = mxGetNumberOfElements(argv[1]);
     for (size_t i = 0; i < length; ++i) {
         size_t value = 0;
         rm_ode_error_detail detail = {0};
-        check_status(rm_ode_rosenbrock23_work_len((size_t)integer_arg(mxGetPr(argv[1])[i], 0, (double)SIZE_MAX), &value, &detail), &detail);
+        if (check_status(rm_ode_rosenbrock23_work_len((size_t)integer_arg(mxGetPr(argv[1])[i], 0, (double)SIZE_MAX), &value, &detail), &detail, error)) { return NULL; }
         if (single_precision) { ((float *)mxGetData(result))[i] = (float)value; }
         else { mxGetPr(result)[i] = (double)value; }
     }
     return result;
 }
-static mxArray *call_solve(int argc, const mxArray *argv[]) {
+static mxArray *call_solve(int argc, const mxArray *argv[], mxArray **error) {
     require(argc == 8 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
@@ -1142,9 +1182,9 @@ static mxArray *call_solve(int argc, const mxArray *argv[]) {
         const size_t n = (size_t)integer_arg(scalar(argv[6]), 0, (double)SIZE_MAX);
         rm_ode_options options = read_options(argv[7]);
         size_t stages = 0;
-        check_status(rm_ode_method_stages(method, &stages, &detail), &detail);
+        if (check_status(rm_ode_method_stages(method, &stages, &detail), &detail, error)) { return NULL; }
         size_t work_count = 0;
-        check_status(rm_ode_work_len(stages, n, &work_count, &detail), &detail);
+        if (check_status(rm_ode_work_len(stages, n, &work_count, &detail), &detail, error)) { return NULL; }
         const size_t work_len = work_count;
         double *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(double));
         rm_ode_stats out = {0};
@@ -1156,7 +1196,7 @@ static mxArray *call_solve(int argc, const mxArray *argv[]) {
         mxSetField(result, 0, "out", pack_stats(&out));
         mxFree(y);
         mxFree(work);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
     else {
@@ -1174,9 +1214,9 @@ static mxArray *call_solve(int argc, const mxArray *argv[]) {
         const size_t n = (size_t)integer_arg(scalar(argv[6]), 0, (double)SIZE_MAX);
         rm_ode_options_f32 options = read_options_f32(argv[7]);
         size_t stages = 0;
-        check_status(rm_ode_method_stages(method, &stages, &detail), &detail);
+        if (check_status(rm_ode_method_stages(method, &stages, &detail), &detail, error)) { return NULL; }
         size_t work_count = 0;
-        check_status(rm_ode_work_len(stages, n, &work_count, &detail), &detail);
+        if (check_status(rm_ode_work_len(stages, n, &work_count, &detail), &detail, error)) { return NULL; }
         const size_t work_len = work_count;
         float *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(float));
         rm_ode_stats out = {0};
@@ -1188,11 +1228,11 @@ static mxArray *call_solve(int argc, const mxArray *argv[]) {
         mxSetField(result, 0, "out", pack_stats(&out));
         mxFree(y);
         mxFree(work);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
 }
-static mxArray *call_solve_dense(int argc, const mxArray *argv[]) {
+static mxArray *call_solve_dense(int argc, const mxArray *argv[], mxArray **error) {
     require(argc == 8 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
@@ -1214,9 +1254,9 @@ static mxArray *call_solve_dense(int argc, const mxArray *argv[]) {
         double *y_out = mxCalloc(y_out_len == 0 ? 1 : y_out_len, sizeof(double));
         rm_ode_options options = read_options(argv[7]);
         size_t stages = 0;
-        check_status(rm_ode_method_stages(method, &stages, &detail), &detail);
+        if (check_status(rm_ode_method_stages(method, &stages, &detail), &detail, error)) { return NULL; }
         size_t work_count = 0;
-        check_status(rm_ode_work_len(stages, n, &work_count, &detail), &detail);
+        if (check_status(rm_ode_work_len(stages, n, &work_count, &detail), &detail, error)) { return NULL; }
         const size_t work_len = work_count;
         double *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(double));
         rm_ode_stats out = {0};
@@ -1231,7 +1271,7 @@ static mxArray *call_solve_dense(int argc, const mxArray *argv[]) {
         mxFree(t_out);
         mxFree(y_out);
         mxFree(work);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
     else {
@@ -1253,9 +1293,9 @@ static mxArray *call_solve_dense(int argc, const mxArray *argv[]) {
         float *y_out = mxCalloc(y_out_len == 0 ? 1 : y_out_len, sizeof(float));
         rm_ode_options_f32 options = read_options_f32(argv[7]);
         size_t stages = 0;
-        check_status(rm_ode_method_stages(method, &stages, &detail), &detail);
+        if (check_status(rm_ode_method_stages(method, &stages, &detail), &detail, error)) { return NULL; }
         size_t work_count = 0;
-        check_status(rm_ode_work_len(stages, n, &work_count, &detail), &detail);
+        if (check_status(rm_ode_work_len(stages, n, &work_count, &detail), &detail, error)) { return NULL; }
         const size_t work_len = work_count;
         float *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(float));
         rm_ode_stats out = {0};
@@ -1270,11 +1310,11 @@ static mxArray *call_solve_dense(int argc, const mxArray *argv[]) {
         mxFree(t_out);
         mxFree(y_out);
         mxFree(work);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
 }
-static mxArray *call_solve_event(int argc, const mxArray *argv[]) {
+static mxArray *call_solve_event(int argc, const mxArray *argv[], mxArray **error) {
     require(argc == 9 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
@@ -1294,9 +1334,9 @@ static mxArray *call_solve_event(int argc, const mxArray *argv[]) {
         const size_t n = (size_t)integer_arg(scalar(argv[7]), 0, (double)SIZE_MAX);
         rm_ode_options options = read_options(argv[8]);
         size_t stages = 0;
-        check_status(rm_ode_method_stages(method, &stages, &detail), &detail);
+        if (check_status(rm_ode_method_stages(method, &stages, &detail), &detail, error)) { return NULL; }
         size_t work_count = 0;
-        check_status(rm_ode_work_len(stages, n, &work_count, &detail), &detail);
+        if (check_status(rm_ode_work_len(stages, n, &work_count, &detail), &detail, error)) { return NULL; }
         const size_t work_len = product(2, work_count);
         double *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(double));
         rm_ode_event out = {0};
@@ -1308,7 +1348,7 @@ static mxArray *call_solve_event(int argc, const mxArray *argv[]) {
         mxSetField(result, 0, "out", pack_event(&out));
         mxFree(y);
         mxFree(work);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
     else {
@@ -1328,9 +1368,9 @@ static mxArray *call_solve_event(int argc, const mxArray *argv[]) {
         const size_t n = (size_t)integer_arg(scalar(argv[7]), 0, (double)SIZE_MAX);
         rm_ode_options_f32 options = read_options_f32(argv[8]);
         size_t stages = 0;
-        check_status(rm_ode_method_stages(method, &stages, &detail), &detail);
+        if (check_status(rm_ode_method_stages(method, &stages, &detail), &detail, error)) { return NULL; }
         size_t work_count = 0;
-        check_status(rm_ode_work_len(stages, n, &work_count, &detail), &detail);
+        if (check_status(rm_ode_work_len(stages, n, &work_count, &detail), &detail, error)) { return NULL; }
         const size_t work_len = product(2, work_count);
         float *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(float));
         rm_ode_event_f32 out = {0};
@@ -1342,11 +1382,11 @@ static mxArray *call_solve_event(int argc, const mxArray *argv[]) {
         mxSetField(result, 0, "out", pack_event_f32(&out));
         mxFree(y);
         mxFree(work);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
 }
-static mxArray *call_solve_event_dir(int argc, const mxArray *argv[]) {
+static mxArray *call_solve_event_dir(int argc, const mxArray *argv[], mxArray **error) {
     require(argc == 10 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
@@ -1367,9 +1407,9 @@ static mxArray *call_solve_event_dir(int argc, const mxArray *argv[]) {
         rm_ode_options options = read_options(argv[8]);
         const int32_t direction = (int32_t)integer_arg(scalar(argv[9]), -2147483648.0, 2147483648.0);
         size_t stages = 0;
-        check_status(rm_ode_method_stages(method, &stages, &detail), &detail);
+        if (check_status(rm_ode_method_stages(method, &stages, &detail), &detail, error)) { return NULL; }
         size_t work_count = 0;
-        check_status(rm_ode_work_len(stages, n, &work_count, &detail), &detail);
+        if (check_status(rm_ode_work_len(stages, n, &work_count, &detail), &detail, error)) { return NULL; }
         const size_t work_len = product(2, work_count);
         double *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(double));
         rm_ode_event out = {0};
@@ -1381,7 +1421,7 @@ static mxArray *call_solve_event_dir(int argc, const mxArray *argv[]) {
         mxSetField(result, 0, "out", pack_event(&out));
         mxFree(y);
         mxFree(work);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
     else {
@@ -1402,9 +1442,9 @@ static mxArray *call_solve_event_dir(int argc, const mxArray *argv[]) {
         rm_ode_options_f32 options = read_options_f32(argv[8]);
         const int32_t direction = (int32_t)integer_arg(scalar(argv[9]), -2147483648.0, 2147483648.0);
         size_t stages = 0;
-        check_status(rm_ode_method_stages(method, &stages, &detail), &detail);
+        if (check_status(rm_ode_method_stages(method, &stages, &detail), &detail, error)) { return NULL; }
         size_t work_count = 0;
-        check_status(rm_ode_work_len(stages, n, &work_count, &detail), &detail);
+        if (check_status(rm_ode_work_len(stages, n, &work_count, &detail), &detail, error)) { return NULL; }
         const size_t work_len = product(2, work_count);
         float *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(float));
         rm_ode_event_f32 out = {0};
@@ -1416,11 +1456,11 @@ static mxArray *call_solve_event_dir(int argc, const mxArray *argv[]) {
         mxSetField(result, 0, "out", pack_event_f32(&out));
         mxFree(y);
         mxFree(work);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
 }
-static mxArray *call_solve_fixed(int argc, const mxArray *argv[]) {
+static mxArray *call_solve_fixed(int argc, const mxArray *argv[], mxArray **error) {
     require(argc == 8 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
@@ -1438,9 +1478,9 @@ static mxArray *call_solve_fixed(int argc, const mxArray *argv[]) {
         copy_in(argv[6], y, y_len, false, single_precision);
         const size_t n = (size_t)integer_arg(scalar(argv[7]), 0, (double)SIZE_MAX);
         size_t stages = 0;
-        check_status(rm_ode_method_stages(method, &stages, &detail), &detail);
+        if (check_status(rm_ode_method_stages(method, &stages, &detail), &detail, error)) { return NULL; }
         size_t work_count = 0;
-        check_status(rm_ode_work_len(stages, n, &work_count, &detail), &detail);
+        if (check_status(rm_ode_work_len(stages, n, &work_count, &detail), &detail, error)) { return NULL; }
         const size_t work_len = work_count;
         double *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(double));
         rm_ode_stats out = {0};
@@ -1452,7 +1492,7 @@ static mxArray *call_solve_fixed(int argc, const mxArray *argv[]) {
         mxSetField(result, 0, "out", pack_stats(&out));
         mxFree(y);
         mxFree(work);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
     else {
@@ -1470,9 +1510,9 @@ static mxArray *call_solve_fixed(int argc, const mxArray *argv[]) {
         copy_in(argv[6], y, y_len, false, single_precision);
         const size_t n = (size_t)integer_arg(scalar(argv[7]), 0, (double)SIZE_MAX);
         size_t stages = 0;
-        check_status(rm_ode_method_stages(method, &stages, &detail), &detail);
+        if (check_status(rm_ode_method_stages(method, &stages, &detail), &detail, error)) { return NULL; }
         size_t work_count = 0;
-        check_status(rm_ode_work_len(stages, n, &work_count, &detail), &detail);
+        if (check_status(rm_ode_work_len(stages, n, &work_count, &detail), &detail, error)) { return NULL; }
         const size_t work_len = work_count;
         float *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(float));
         rm_ode_stats out = {0};
@@ -1484,11 +1524,11 @@ static mxArray *call_solve_fixed(int argc, const mxArray *argv[]) {
         mxSetField(result, 0, "out", pack_stats(&out));
         mxFree(y);
         mxFree(work);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
 }
-static mxArray *call_solve_fixed_richardson(int argc, const mxArray *argv[]) {
+static mxArray *call_solve_fixed_richardson(int argc, const mxArray *argv[], mxArray **error) {
     require(argc == 8 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
@@ -1508,9 +1548,9 @@ static mxArray *call_solve_fixed_richardson(int argc, const mxArray *argv[]) {
         const size_t err_len = n;
         double *err = mxCalloc(err_len == 0 ? 1 : err_len, sizeof(double));
         size_t stages = 0;
-        check_status(rm_ode_method_stages(method, &stages, &detail), &detail);
+        if (check_status(rm_ode_method_stages(method, &stages, &detail), &detail, error)) { return NULL; }
         size_t work_count = 0;
-        check_status(rm_ode_richardson_work_len(stages, n, &work_count, &detail), &detail);
+        if (check_status(rm_ode_richardson_work_len(stages, n, &work_count, &detail), &detail, error)) { return NULL; }
         const size_t work_len = work_count;
         double *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(double));
         rm_ode_stats out = {0};
@@ -1524,7 +1564,7 @@ static mxArray *call_solve_fixed_richardson(int argc, const mxArray *argv[]) {
         mxFree(y);
         mxFree(err);
         mxFree(work);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
     else {
@@ -1544,9 +1584,9 @@ static mxArray *call_solve_fixed_richardson(int argc, const mxArray *argv[]) {
         const size_t err_len = n;
         float *err = mxCalloc(err_len == 0 ? 1 : err_len, sizeof(float));
         size_t stages = 0;
-        check_status(rm_ode_method_stages(method, &stages, &detail), &detail);
+        if (check_status(rm_ode_method_stages(method, &stages, &detail), &detail, error)) { return NULL; }
         size_t work_count = 0;
-        check_status(rm_ode_richardson_work_len(stages, n, &work_count, &detail), &detail);
+        if (check_status(rm_ode_richardson_work_len(stages, n, &work_count, &detail), &detail, error)) { return NULL; }
         const size_t work_len = work_count;
         float *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(float));
         rm_ode_stats out = {0};
@@ -1560,11 +1600,11 @@ static mxArray *call_solve_fixed_richardson(int argc, const mxArray *argv[]) {
         mxFree(y);
         mxFree(err);
         mxFree(work);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
 }
-static mxArray *call_solve_integral(int argc, const mxArray *argv[]) {
+static mxArray *call_solve_integral(int argc, const mxArray *argv[], mxArray **error) {
     require(argc == 8 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
@@ -1584,9 +1624,9 @@ static mxArray *call_solve_integral(int argc, const mxArray *argv[]) {
         double *integral = mxCalloc(integral_len == 0 ? 1 : integral_len, sizeof(double));
         rm_ode_options options = read_options(argv[7]);
         size_t stages = 0;
-        check_status(rm_ode_method_stages(method, &stages, &detail), &detail);
+        if (check_status(rm_ode_method_stages(method, &stages, &detail), &detail, error)) { return NULL; }
         size_t work_count = 0;
-        check_status(rm_ode_work_len(stages, n, &work_count, &detail), &detail);
+        if (check_status(rm_ode_work_len(stages, n, &work_count, &detail), &detail, error)) { return NULL; }
         const size_t work_len = work_count;
         double *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(double));
         rm_ode_stats out = {0};
@@ -1600,7 +1640,7 @@ static mxArray *call_solve_integral(int argc, const mxArray *argv[]) {
         mxFree(y);
         mxFree(integral);
         mxFree(work);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
     else {
@@ -1620,9 +1660,9 @@ static mxArray *call_solve_integral(int argc, const mxArray *argv[]) {
         float *integral = mxCalloc(integral_len == 0 ? 1 : integral_len, sizeof(float));
         rm_ode_options_f32 options = read_options_f32(argv[7]);
         size_t stages = 0;
-        check_status(rm_ode_method_stages(method, &stages, &detail), &detail);
+        if (check_status(rm_ode_method_stages(method, &stages, &detail), &detail, error)) { return NULL; }
         size_t work_count = 0;
-        check_status(rm_ode_work_len(stages, n, &work_count, &detail), &detail);
+        if (check_status(rm_ode_work_len(stages, n, &work_count, &detail), &detail, error)) { return NULL; }
         const size_t work_len = work_count;
         float *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(float));
         rm_ode_stats out = {0};
@@ -1636,11 +1676,11 @@ static mxArray *call_solve_integral(int argc, const mxArray *argv[]) {
         mxFree(y);
         mxFree(integral);
         mxFree(work);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
 }
-static mxArray *call_solve_with(int argc, const mxArray *argv[]) {
+static mxArray *call_solve_with(int argc, const mxArray *argv[], mxArray **error) {
     require(argc == 9 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
@@ -1660,9 +1700,9 @@ static mxArray *call_solve_with(int argc, const mxArray *argv[]) {
         const size_t n = (size_t)integer_arg(scalar(argv[7]), 0, (double)SIZE_MAX);
         rm_ode_options options = read_options(argv[8]);
         size_t stages = 0;
-        check_status(rm_ode_method_stages(method, &stages, &detail), &detail);
+        if (check_status(rm_ode_method_stages(method, &stages, &detail), &detail, error)) { return NULL; }
         size_t work_count = 0;
-        check_status(rm_ode_work_len(stages, n, &work_count, &detail), &detail);
+        if (check_status(rm_ode_work_len(stages, n, &work_count, &detail), &detail, error)) { return NULL; }
         const size_t work_len = work_count;
         double *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(double));
         rm_ode_stats out = {0};
@@ -1674,7 +1714,7 @@ static mxArray *call_solve_with(int argc, const mxArray *argv[]) {
         mxSetField(result, 0, "out", pack_stats(&out));
         mxFree(y);
         mxFree(work);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
     else {
@@ -1694,9 +1734,9 @@ static mxArray *call_solve_with(int argc, const mxArray *argv[]) {
         const size_t n = (size_t)integer_arg(scalar(argv[7]), 0, (double)SIZE_MAX);
         rm_ode_options_f32 options = read_options_f32(argv[8]);
         size_t stages = 0;
-        check_status(rm_ode_method_stages(method, &stages, &detail), &detail);
+        if (check_status(rm_ode_method_stages(method, &stages, &detail), &detail, error)) { return NULL; }
         size_t work_count = 0;
-        check_status(rm_ode_work_len(stages, n, &work_count, &detail), &detail);
+        if (check_status(rm_ode_work_len(stages, n, &work_count, &detail), &detail, error)) { return NULL; }
         const size_t work_len = work_count;
         float *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(float));
         rm_ode_stats out = {0};
@@ -1708,11 +1748,11 @@ static mxArray *call_solve_with(int argc, const mxArray *argv[]) {
         mxSetField(result, 0, "out", pack_stats(&out));
         mxFree(y);
         mxFree(work);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
 }
-static mxArray *call_step(int argc, const mxArray *argv[]) {
+static mxArray *call_step(int argc, const mxArray *argv[], mxArray **error) {
     require(argc == 8 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     if (!single_precision) {
@@ -1746,7 +1786,7 @@ static mxArray *call_step(int argc, const mxArray *argv[]) {
         mxFree(k);
         mxFree(y_new);
         mxFree(err);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
     else {
@@ -1780,14 +1820,15 @@ static mxArray *call_step(int argc, const mxArray *argv[]) {
         mxFree(k);
         mxFree(y_new);
         mxFree(err);
-        check_status(status, &detail);
+        if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
 }
-static mxArray *call_validate_options(int argc, const mxArray *argv[]) {
+static mxArray *call_validate_options(int argc, const mxArray *argv[], mxArray **error) {
     check_args(argc, argv, 5, 0);
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     mxArray *result = NULL;
+    (void)error;
     const char *fields[] = {"rtol", "atol", "first_step", "max_step", "max_steps"};
     result = mxCreateStructMatrix(1, 1, 5, fields);
     const size_t length = 1;
@@ -1800,7 +1841,7 @@ static mxArray *call_validate_options(int argc, const mxArray *argv[]) {
             value.first_step = mxGetScalar(argv[3]);
             value.max_step = mxGetScalar(argv[4]);
             value.max_steps = (uint32_t)integer_arg(mxGetScalar(argv[5]), 0, 4294967296.0);
-            check_status(rm_ode_validate_options(&value, &detail), &detail);
+            if (check_status(rm_ode_validate_options(&value, &detail), &detail, error)) { return NULL; }
             mxSetFieldByNumber(result, 0, 0, number(value.rtol, single_precision));
             mxSetFieldByNumber(result, 0, 1, number(value.atol, single_precision));
             mxSetFieldByNumber(result, 0, 2, number(value.first_step, single_precision));
@@ -1815,7 +1856,7 @@ static mxArray *call_validate_options(int argc, const mxArray *argv[]) {
             value.first_step = (float)mxGetScalar(argv[3]);
             value.max_step = (float)mxGetScalar(argv[4]);
             value.max_steps = (uint32_t)integer_arg(mxGetScalar(argv[5]), 0, 4294967296.0);
-            check_status(rm_ode_validate_options_f32(&value, &detail), &detail);
+            if (check_status(rm_ode_validate_options_f32(&value, &detail), &detail, error)) { return NULL; }
             mxSetFieldByNumber(result, 0, 0, number((double)value.rtol, single_precision));
             mxSetFieldByNumber(result, 0, 1, number((double)value.atol, single_precision));
             mxSetFieldByNumber(result, 0, 2, number((double)value.first_step, single_precision));
@@ -1826,24 +1867,26 @@ static mxArray *call_validate_options(int argc, const mxArray *argv[]) {
     return result;
 }
 
-static mxArray *call_work_len(int argc, const mxArray *argv[]) {
+static mxArray *call_work_len(int argc, const mxArray *argv[], mxArray **error) {
     check_args(argc, argv, 2, 0);
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
     mxArray *result = NULL;
+    (void)error;
     result = mxCreateNumericArray(mxGetNumberOfDimensions(argv[1]),
         mxGetDimensions(argv[1]), single_precision ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
     const size_t length = mxGetNumberOfElements(argv[1]);
     for (size_t i = 0; i < length; ++i) {
         size_t value = 0;
         rm_ode_error_detail detail = {0};
-        check_status(rm_ode_work_len((size_t)integer_arg(mxGetPr(argv[1])[i], 0, (double)SIZE_MAX), (size_t)integer_arg(mxGetPr(argv[2])[i], 0, (double)SIZE_MAX), &value, &detail), &detail);
+        if (check_status(rm_ode_work_len((size_t)integer_arg(mxGetPr(argv[1])[i], 0, (double)SIZE_MAX), (size_t)integer_arg(mxGetPr(argv[2])[i], 0, (double)SIZE_MAX), &value, &detail), &detail, error)) { return NULL; }
         if (single_precision) { ((float *)mxGetData(result))[i] = (float)value; }
         else { mxGetPr(result)[i] = (double)value; }
     }
     return result;
 }
 static const struct { const char *name;
-    mxArray *(*call)(int, const mxArray **); } entries[] = {
+    mxArray *(*call)(int, const mxArray **, mxArray **); } entries[] = {
+    {"band_len", call_band_len},
     {"band_lu_det", call_band_lu_det},
     {"band_lu_factor", call_band_lu_factor},
     {"band_lu_solve", call_band_lu_solve},
@@ -1864,6 +1907,7 @@ static const struct { const char *name;
     {"richardson_work_len", call_richardson_work_len},
     {"rosenbrock23", call_rosenbrock23},
     {"rosenbrock23_fd", call_rosenbrock23_fd},
+    {"rosenbrock23_fd_work_len", call_rosenbrock23_fd_work_len},
     {"rosenbrock23_step", call_rosenbrock23_step},
     {"rosenbrock23_work_len", call_rosenbrock23_work_len},
     {"solve", call_solve},
