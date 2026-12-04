@@ -1,4 +1,4 @@
-function result = rosenbrock23_step(varargin)
+function [result, err] = rosenbrock23_step(varargin)
 % ROSENBROCK23_STEP Call C rosenbrock23_step.
 % Usage: result = ricemath.ode.rosenbrock23_step(f, jac, t, h, y, n)
 % Inputs: real arrays; counts are dimensionless, step sizes use time units.
@@ -8,5 +8,5 @@ function result = rosenbrock23_step(varargin)
 % f(t,y): n derivatives; jac(t,y): [row-major J; dfdt].
 % g(t,y), observe(t,y): real scalar; nonzero observe stops.
 % Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_ode_call('rosenbrock23_step', varargin{:});
+    [result, err] = ricemath_ode_call('rosenbrock23_step', nargout, varargin{:});
 end

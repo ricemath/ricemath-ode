@@ -1,4 +1,4 @@
-function result = ricemath_ode_call(name, varargin)
+function [result, err] = ricemath_ode_call(name, outputs, varargin)
     % RICEMATH_ODE_CALL Broadcast real inputs and call the C gateway.
     % Copyright (c) 2026 Kevin J. Rice
     if strcmp(name, 'validate_options')
@@ -13,7 +13,8 @@ function result = ricemath_ode_call(name, varargin)
                     'error_kind_name', 'version', 'work_len', 'method_stages', ...
                     'richardson_work_len', 'rosenbrock23_work_len'};
     if ~any(strcmp(name, scalar_names))
-        result = slice_call(name, varargin);
+        [result, err] = slice_call(name, varargin);
+        err = finish_error(err, outputs);
         return
     end
     shape = 0;
@@ -32,10 +33,11 @@ function result = ricemath_ode_call(name, varargin)
     for item = 1:numel(varargin)
         varargin{item} = bsxfun(@plus, double(varargin{item}), shape);
     end
-    result = ricemath_ode_mex(name, use_single, varargin{:});
+    [result, err] = ricemath_ode_mex(name, use_single, varargin{:});
+    err = finish_error(err, outputs);
 end
 
-function result = slice_call(name, args)
+function [result, err] = slice_call(name, args)
     % Prepare independent vectors; callback failures take priority over C errors.
     use_single = false;
     failures = {};
@@ -56,7 +58,7 @@ function result = slice_call(name, args)
     end
     native_error = [];
     try
-        result = ricemath_ode_mex(name, use_single, args{:});
+        [result, err] = ricemath_ode_mex(name, use_single, args{:});
     catch fault
         native_error = fault;
     end
@@ -84,5 +86,30 @@ function [value, use_single] = normalize(value)
         assert(isnumeric(value) && isreal(value) && ~issparse(value), ...
                'ricemath:ode:invalid_input', 'Expected a full real numeric vector');
         value = double(value);
+    end
+end
+
+function err = finish_error(err, outputs)
+    % Use the core Display wording with round-trip decimal values.
+    if isempty(err)
+        return
+    end
+    switch err.kind_name
+        case 'invalid_input'
+            message = sprintf('invalid input %s: %s', err.field, err.reason);
+        case 'step_size_too_small'
+            message = sprintf('step size too small at t = %.17g', err.found_value);
+        case 'too_many_steps'
+            message = sprintf('too many steps, stopped at t = %.17g', err.found_value);
+        case 'non_finite_value'
+            message = sprintf('non-finite value of f at t = %.17g', err.found_value);
+        case 'singular_matrix'
+            message = sprintf('singular matrix at column %u', err.index);
+        otherwise
+            message = sprintf('%s: %s: %s', err.kind_name, err.field, err.reason);
+    end
+    err.message = message;
+    if outputs < 2
+        error(['ricemath:ode:' err.kind_name], '%s', message);
     end
 end

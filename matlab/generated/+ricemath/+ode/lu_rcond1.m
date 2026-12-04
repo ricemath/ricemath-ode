@@ -1,4 +1,4 @@
-function result = lu_rcond1(varargin)
+function [result, err] = lu_rcond1(varargin)
 % LU_RCOND1 Call C lu_rcond1.
 % Usage: result = ricemath.ode.lu_rcond1(a, n, pivots, anorm)
 % Inputs: real arrays; counts are dimensionless, step sizes use time units.
@@ -8,5 +8,5 @@ function result = lu_rcond1(varargin)
 % f(t,y): n derivatives; jac(t,y): [row-major J; dfdt].
 % g(t,y), observe(t,y): real scalar; nonzero observe stops.
 % Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_ode_call('lu_rcond1', varargin{:});
+    [result, err] = ricemath_ode_call('lu_rcond1', nargout, varargin{:});
 end
