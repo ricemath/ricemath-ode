@@ -45,7 +45,7 @@ def binding(name: str, args: str) -> str:
                  "    if (mxGetNumberOfElements(result) == 1) {",
                  "        mxArray *text = mxDuplicateArray(mxGetCell(result, 0));",
                  "        mxDestroyArray(result); return text;", "    }", "    return result;", "}"]
-        return "\n".join(code[:2] + code[4:])
+        return "\n".join(code[:2] + code[3:])
     else:
         code += [
             "    result = mxCreateNumericArray(mxGetNumberOfDimensions(argv[1]),",
