@@ -205,7 +205,9 @@ sub replay {
     my $error = $@;
     croak $error if !ref $error || !$error->isa('Math::RiceMath::Ode::Error');
     my $field = $error->field;
-    return ( $error->status, ( defined $field && length $field ? $field : q{-} ), q{-} );
+
+    # Fixture statuses contain the kind code; compare the detail field separately.
+    return ( $error->kind, ( defined $field && length $field ? $field : q{-} ), q{-} );
 }
 
 1;
