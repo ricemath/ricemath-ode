@@ -272,4 +272,89 @@ if have octave && have mkoctfile; then
   RICEMATH_ODE_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
 fi
 
+JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
+PATH="$JS_TOOLS/node_modules/.bin:$PATH"
+export PATH
+step "Excel: functions.json matches the JSDoc"
+if [ -f excel/tools/addin.mjs ]; then
+  if have node; then node excel/tools/addin.mjs functions-json --check; fi
+else echo "SKIPPED: excel/tools/addin.mjs is not present"; fi
+step "Excel: tsc --strict --noEmit"
+if have tsc; then
+  tsc -p excel/tsconfig.json --noEmit
+  if [ -d "$JS_TOOLS/node_modules/@types/node" ]; then
+    tsc --strict --noEmit --target ES2022 --module NodeNext --erasableSyntaxOnly --rewriteRelativeImportExtensions --verbatimModuleSyntax --noUncheckedIndexedAccess --types node --typeRoots "$JS_TOOLS/node_modules/@types" excel/tests/*.test.ts
+  else echo "SKIPPED: @types/node is not installed; Excel test types"; fi
+fi
+step "Excel: eslint (typescript-eslint strict) and prettier --check"
+# Reject unnamed or unexplained suppressions even without eslint.
+while IFS= read -r f; do
+  awk '/eslint-disable/ &&
+       $0 !~ /\/\/ eslint-disable-next-line [@A-Za-z][@A-Za-z0-9_\/-]* -- [^[:space:]]/ {
+         print FILENAME ":" FNR ": lint exception requires a named rule and a reason"; bad = 1
+       }
+       END { exit bad }' "$f"
+done < <(find excel -type f \( -name '*.ts' -o -name '*.js' -o -name '*.mjs' \) | sort)
+if ! have eslint; then :
+elif [ ! -d "$JS_TOOLS/node_modules/typescript-eslint" ]; then
+  echo "SKIPPED: typescript-eslint is not installed"
+else
+  eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
+fi
+if have prettier; then prettier --config excel/package.json --check excel; fi
+step "Excel: manifest check"
+if [ -f excel/manifest.xml ]; then
+  if have node; then node excel/tools/addin.mjs check-manifest; fi
+else echo "SKIPPED: excel/manifest.xml is not present"; fi
+step "Excel: custom functions under Node over the wasm module"
+if ! have node; then :
+elif [ ! -d "$(rustc --print sysroot)/lib/rustlib/$WASM_TARGET" ]; then
+  echo "SKIPPED: the target $WASM_TARGET is not installed"
+else
+  RICEMATH_ODE_WASM="$PWD/target/wasm/ode.wasm" RICEMATH_ODE_RESULTS="$PWD/target/wasm/fixture_results.tsv" node --experimental-strip-types --test excel/tests/*.test.ts
+fi
+step "Excel: add-in build"
+if [ -f excel/tools/addin.mjs ]; then
+  if have node && have tsc; then node excel/tools/addin.mjs build target/excel/dist; fi
+else echo "SKIPPED: excel/tools/addin.mjs is not present"; fi
+
+XLL_CC=x86_64-w64-mingw32-gcc
+XLL_TARGET=x86_64-pc-windows-gnu
+xll_ready() {
+  if ! have "$XLL_CC"; then return 1; fi
+  if [ ! -d "$(rustc --print sysroot)/lib/rustlib/$XLL_TARGET" ]; then
+    echo "SKIPPED: rust target $XLL_TARGET is not installed"; return 1
+  fi
+}
+XLL_FLAGS="-std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer -Icapi/include -Iexcel-xll/src"
+step "XLL: capi static library (windows-gnu)"
+if xll_ready; then
+  cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-ode-capi
+fi
+step "XLL: cross build with -Werror"
+if xll_ready; then
+  mkdir -p target/xll
+  NATIVE=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-ode-capi --lib --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p')
+  NATIVE=${NATIVE:--lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt}
+  "$XLL_CC" $XLL_FLAGS -shared excel-xll/src/xll.c "target/$XLL_TARGET/release/libricemath_ode_capi.a" $NATIVE -o target/xll/ricemath_ode.xll
+  "$XLL_CC" $XLL_FLAGS excel-xll/tests/harness.c "target/$XLL_TARGET/release/libricemath_ode_capi.a" $NATIVE -o target/xll/harness.exe
+fi
+step "XLL: clang-tidy and cppcheck"
+if xll_ready; then
+  XLL_INCLUDE=$(dirname "$("$XLL_CC" -print-file-name=libkernel32.a)")/../include
+  if have clang-tidy; then
+    clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- --target=x86_64-w64-mingw32 -std=c11 -isystem "$XLL_INCLUDE" -Icapi/include -Iexcel-xll/src
+  fi
+  if have cppcheck; then
+    cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c
+  fi
+fi
+step "XLL: UDF harness under wine"
+if xll_ready && have wine; then
+  cargo run --offline --locked $J --quiet -p ricemath-ode-wasm --example fixture_results > target/xll/fixture_results.tsv
+  XLL_START=$SECONDS
+  WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_ode.xll target/xll/fixture_results.tsv tests/fixtures
+  echo "XLL: wine harness $((SECONDS - XLL_START)) seconds"
+fi
+
 printf '\nGATE GREEN\n'
