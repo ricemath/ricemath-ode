@@ -1,8 +1,14 @@
-import { readFileSync, writeFileSync, readdirSync, mkdirSync, copyFileSync, existsSync } from "node:fs";
+import {
+  readFileSync,
+  writeFileSync,
+  readdirSync,
+  mkdirSync,
+  copyFileSync,
+  existsSync,
+} from "node:fs";
 import { spawnSync } from "node:child_process";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const read = (path) => readFileSync(join(root, path), "utf8");
 const fail = (message) => {
@@ -101,20 +107,21 @@ function manifest(out) {
   const guid = /<Id>[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}<\/Id>/i;
   if (!guid.test(xml)) fail("Invalid GUID Id");
   const version = JSON.parse(read("excel/package.json")).version;
-  if (!xml.includes(`<Version>${version}.0</Version>`)) fail("Version must equal package.json plus .0");
+  if (!xml.includes(`<Version>${version}.0</Version>`))
+    fail("Version must equal package.json plus .0");
   const ns = elements.find((e) => e.name === "Namespace")?.attrs.resid;
   const strings = elements.filter((e) => e.name === "bt:String" && e.attrs.id === ns);
   if (!ns || strings[0]?.attrs.DefaultValue !== "ODE") fail("Invalid namespace: expected ODE");
-  for (const { attrs } of elements) {
+  for (const { name, attrs } of elements) {
     if (attrs.resid && !elements.some((e) => e.attrs.id === attrs.resid))
       fail(`Missing resource ${attrs.resid}`);
     const url = attrs.DefaultValue;
-    if (!url?.startsWith("https:")) continue;
+    if (!["bt:Url", "bt:Image", "SourceLocation"].includes(name) || attrs.resid) continue;
     const prefix = "https://localhost:3000/";
-    if (!url.startsWith(prefix)) fail(`Invalid resource URL ${url}`);
+    if (!url?.startsWith(prefix)) fail(`Invalid resource URL ${url}`);
     const path = url.slice(prefix.length);
     const allowed = [...assets, "excel/src/register.js"];
-    const file = out ? path : path.replace(/\.js$/, ".ts");
+    const file = out || existsSync(join(root, path)) ? path : path.replace(/\.js$/, ".ts");
     if (!allowed.includes(path) || !existsSync(join(out ?? root, file)))
       fail(`Missing resource ${path}`);
   }

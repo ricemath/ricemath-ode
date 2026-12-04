@@ -1,7 +1,6 @@
 import { load } from "../../wasm/js/ode.js";
 import { setEngine, setErrorFactory } from "./engine.ts";
 import * as functions from "./functions.ts";
-
 declare const Office: { onReady(callback: () => Promise<void>): void };
 declare const CustomFunctions: {
   associate(id: string, fn: (...args: never[]) => unknown): void;
