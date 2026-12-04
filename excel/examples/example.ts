@@ -44,7 +44,7 @@ export async function example(path: string): Promise<string> {
         .join("; ");
     } catch (error) {
       if (!(error instanceof Error) || !/^#(?:NUM|VALUE)!:/.test(error.message)) throw error;
-      result = error.message;
+      result = error.message.startsWith("#VALUE!") ? "#VALUE!" : error.message;
     }
     lines.push(`${formula} | ${result}`);
   }
