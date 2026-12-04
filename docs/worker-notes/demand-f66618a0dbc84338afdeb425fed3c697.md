@@ -12,3 +12,4 @@ Gate reached Go lint but staticcheck could not write its inherited cache outside
 Writable-cache gate rerun passed all earlier stages and Go staticcheck/golangci-lint with zero issues; Go race tests and benchmarks are running.
 Go race tests and benchmarks passed; cross-platform Go builds are in progress. No further source edits.
 - 2026-12-04T23:37:15Z launcher: no commit for 60 s; 484 s elapsed. Files changed so far: .github/workflows/ci.yml, .github/workflows/gate-prerequisites.mjs, .github/workflows/gate-setup.sh, .zenodo.json, docs/worker-notes/demand-f66618a0dbc84338afdeb425fed3c697.md, tools/gate.sh.
+Go cross builds passed. WebAssembly types, malformed-storage checks, 2493 bit-equal fixture rows, and documentation example passed; Python bindings checks are running.
