@@ -3,7 +3,6 @@
 #include <libloaderapi.h>
 #include <stdint.h>
 #include <stddef.h>
-#include <corecrt.h>
 #include "ricemath_ode.h"
 #include <math.h>
 #include <float.h>
