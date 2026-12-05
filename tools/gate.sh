@@ -55,6 +55,55 @@ for workflow in .github/workflows/*.yml; do
   done < "$workflow"
 done
 
+step "release files: CITATION.cff and .zenodo.json"
+python3 -I - <<'PY'
+import json
+import pathlib
+import re
+import sys
+
+
+def require(condition, message):
+    if not condition:
+        sys.exit(f"release files: {message}")
+
+
+try:
+    metadata = json.loads(pathlib.Path(".zenodo.json").read_text(encoding="utf-8"))
+    citation = pathlib.Path("CITATION.cff").read_text(encoding="utf-8")
+except (OSError, ValueError) as error:
+    sys.exit(f"release files: {error}")
+
+# Read the seed's scalar CFF fields without a YAML dependency.
+fields = {}
+for line in citation.splitlines():
+    match = re.fullmatch(r"([a-z][a-z-]*):\s*(.*?)\s*", line)
+    if match:
+        key, value = match.groups()
+        require(key not in fields, f"duplicate CFF field {key}")
+        fields[key] = value
+require(fields.get("cff-version") == "1.2.0", "CFF version must be 1.2.0")
+require(fields.get("license") == '"MIT OR Apache-2.0"', "CFF license differs")
+title = fields.get("title", "")
+if title.startswith('"') and title.endswith('"'):
+    title = title[1:-1]
+require(bool(title), "CFF title is missing")
+for line in citation.splitlines():
+    match = re.match(r"\s*(?:-\s*)?(orcid|doi|date-released):\s*(.*)$", line)
+    if match:
+        require(match[2].strip() == '""', f"CFF {match[1]} must be empty")
+require(isinstance(metadata, dict), "Zenodo metadata must be an object")
+require(metadata.get("title") == title, "titles differ")
+require(metadata.get("license") == "MIT OR Apache-2.0", "Zenodo license differs")
+for key in ("doi", "publication_date"):
+    require(metadata.get(key) == "", f"Zenodo {key} must be empty")
+creators = metadata.get("creators")
+require(isinstance(creators, list) and bool(creators), "Zenodo creators are missing")
+for creator in creators:
+    require(isinstance(creator, dict) and creator.get("orcid") == "",
+            "Zenodo creator orcid must be empty")
+PY
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
