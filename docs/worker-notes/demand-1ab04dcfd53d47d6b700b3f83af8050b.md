@@ -17,3 +17,7 @@ The final gate is running with writable caches; Go lint has passed with zero iss
 WebAssembly replay passed 2493 equal-bit rows, Python passed 118 tests, and Perl passed 384 tests. The gate has reached MATLAB, Excel, and XLL validation.
 WebAssembly replay passed 2493 equal-bit rows, Python passed 118 tests, and Perl passed 384 tests. The gate has reached MATLAB, Excel, and XLL validation.
 WebAssembly replay passed 2493 equal-bit rows, Python passed 118 tests, and Perl passed 384 tests. The gate has reached MATLAB, Excel, and XLL validation.
+WebAssembly replay passed 2493 equal-bit rows, Python passed 118 tests, and Perl passed 384 tests. The gate has reached MATLAB, Excel, and XLL validation.
+WebAssembly replay passed 2493 equal-bit rows, Python passed 118 tests, and Perl passed 384 tests. The gate has reached MATLAB, Excel, and XLL validation.
+The final gate stopped; I will inspect the returned diagnostic before completing the task.
+All checks through XLL compilation and analyzers passed. Wine could not create its runtime directory under read-only /run/user/1000. I am rerunning the gate with XDG_RUNTIME_DIR redirected into /tmp as well as writable Go caches.
