@@ -238,7 +238,7 @@ mod tests {
             for fraction in [0, 1, 2, 0x003f_ffff, 0x007f_fffe] {
                 let low = f32::from_bits((exponent << 23) | fraction);
                 let high = f32::from_bits(low.to_bits() + 1);
-                let midpoint = (f64::from(low) + f64::from(high)) * 0.5;
+                let midpoint = f64::from(low).midpoint(f64::from(high));
                 let tie = if low.to_bits() & 1 == 0 { low } else { high };
                 for (value, expected) in [
                     (f64::from(low), low),
@@ -258,7 +258,7 @@ mod tests {
                 }
             }
         }
-        let overflow = f64::from(f32::MAX) + libm::pow(2.0, 103.0);
+        let overflow = f64::from(f32::MAX) + f64::from_bits(1126_u64 << 52);
         assert_eq!(
             <f32 as Float>::from_f64(overflow).to_bits(),
             f32::INFINITY.to_bits()
