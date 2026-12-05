@@ -1,1 +1,2 @@
 - Plan: find why tools/gate.sh exits 1 (review: clang-tidy misc-include-cleaner in excel-xll/src/xll.c). Fix the cause, keep mutant tests.
+- 2026-12-05T02:06:18Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-45b5c2f6e7c34fc5b54f292c48a5e2fe.md.
