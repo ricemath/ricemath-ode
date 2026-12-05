@@ -261,6 +261,10 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn narrowing_handles_overflow_and_special_values() {
         let overflow = f64::from(f32::MAX) + f64::from_bits(1126_u64 << 52);
         assert_eq!(
             <f32 as Float>::from_f64(overflow).to_bits(),
