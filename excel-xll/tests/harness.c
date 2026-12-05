@@ -1,12 +1,13 @@
 /* Windows host: registration and direct C results must agree with the XLL. */
-#include <stddef.h>
 #include "xll_abi.h"
+#include <corecrt.h>
 #include <libloaderapi.h>
 #include <minwindef.h>
 #include <errhandlingapi.h>
 #include <stringapiset.h>
 #include <winnls.h>
 #include <stdint.h>
+#include <stddef.h>
 #include "ricemath_ode.h"
 #include <stdio.h>
 #include <string.h>
