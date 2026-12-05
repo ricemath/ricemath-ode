@@ -213,3 +213,67 @@ fn step_order_handles_equal_and_adjacent_orders() {
         assert_eq!(tableau.step_order(), expected);
     }
 }
+
+fn equal_solver_times<T: Float>() {
+    for start in [T::ZERO, -T::ZERO, T::ONE] {
+        for end in [start, -start].into_iter().filter(|end| *end == start) {
+            let mut state = [T::ONE];
+            let mut evaluations = 0;
+            let mut observations = 0;
+            let explicit = solve_with(
+                &BS23,
+                |_, _, dy| {
+                    evaluations += 1;
+                    dy.fill(T::ZERO);
+                },
+                start,
+                end,
+                &mut state,
+                &Options::default(),
+                &mut [T::ZERO; work_len(4, 1)],
+                |_| {
+                    observations += 1;
+                    false
+                },
+            )
+            .unwrap();
+            assert_eq!(state, [T::ONE]);
+            assert_eq!((evaluations, observations), (0, 0));
+            assert_eq!(
+                (explicit.steps, explicit.accepted, explicit.rejected),
+                (0, 0, 0)
+            );
+            assert_eq!((explicit.evaluations, explicit.jacobians), (0, 0));
+
+            let mut jacobians = 0;
+            let stiff = rosenbrock23(
+                |_, _, dy| {
+                    evaluations += 1;
+                    dy.fill(T::ZERO);
+                },
+                |_, _, matrix, time_derivative| {
+                    jacobians += 1;
+                    matrix.fill(T::ZERO);
+                    time_derivative.fill(T::ZERO);
+                },
+                start,
+                end,
+                &mut state,
+                &Options::default(),
+                &mut [T::ZERO; rosenbrock23_work_len(1)],
+                &mut [0],
+            )
+            .unwrap();
+            assert_eq!(state, [T::ONE]);
+            assert_eq!((evaluations, jacobians), (0, 0));
+            assert_eq!((stiff.steps, stiff.accepted, stiff.rejected), (0, 0, 0));
+            assert_eq!((stiff.evaluations, stiff.jacobians), (0, 0));
+        }
+    }
+}
+
+#[test]
+fn equal_solver_times_return_before_direction_selection() {
+    equal_solver_times::<f64>();
+    equal_solver_times::<f32>();
+}

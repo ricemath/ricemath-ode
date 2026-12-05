@@ -1,40 +1,39 @@
-Previously uncaught: 6; killed by this row: 2; equivalent: 4.
+Previously uncaught: 6; killed by this row: 0; equivalent: 6.
 
 | Location | Mutation | Equivalence reason |
 |---|---|---|
-| `src/control.rs`, `initial_step`, direction of `hs` | `t1 > t0` to `t1 >= t0` | Both times are checked finite and equality returns `InvalidInput` before this comparison, so the changed equality branch is unreachable. |
-| `src/event.rs`, `solve_event_dir`, rising crossing | `at_start < T::ZERO` to `at_start <= T::ZERO` | The added case is a signed zero at the step start, which `event_in_step` immediately rejects with `g_start == T::ZERO` without calling the event callback or changing the buffer. |
-| `src/event.rs`, `solve_event_dir`, falling crossing | `at_start > T::ZERO` to `at_start >= T::ZERO` | The added case is a signed zero at the step start, which `event_in_step` immediately rejects with `g_start == T::ZERO` without calling the event callback or changing the buffer. |
-| `src/tableau.rs`, `Tableau::step_order` | `self.error_order < self.order` to `self.error_order <= self.order` | At equality the two branches return the same `u32` order and have no side effects. |
+| `src/control.rs:146`, `initial_step`, direction of `hs` | `t1 > t0` to `t1 >= t0` | Both times are checked finite and equality returns `InvalidInput` before this comparison, so the changed equality branch is unreachable. |
+| `src/event.rs:322`, `solve_event_dir`, rising crossing | `at_start < T::ZERO` to `at_start <= T::ZERO` | The added case is a signed zero at the step start, which `event_in_step` immediately rejects with `g_start == T::ZERO` without calling the event function or changing the state buffer. |
+| `src/event.rs:323`, `solve_event_dir`, falling crossing | `at_start > T::ZERO` to `at_start >= T::ZERO` | The added case is a signed zero at the step start, which `event_in_step` immediately rejects with `g_start == T::ZERO` without calling the event function or changing the state buffer. |
+| `src/rosenbrock23.rs:371`, `drive`, time direction | `t1 > t0` to `t1 >= t0` | Finite equal times return zero statistics before the loop, and unequal finite times give the same direction with either comparison. |
+| `src/solve.rs:222`, `solve_with`, time direction | `t1 > t0` to `t1 >= t0` | Finite equal times return zero statistics before direction selection, and unequal finite times give the same direction with either comparison. |
+| `src/tableau.rs:106`, `Tableau::step_order` | `self.error_order < self.order` to `self.error_order <= self.order` | At equality the two branches return the same `u32` order and have no side effects. |
 
-The two distinguishable mutations change `options.first_step > T::ZERO` to
-`options.first_step >= T::ZERO` in `solve_with` and Rosenbrock `drive`.
-`tests/mutants_3_event_control.rs` exercises automatic selection with both signed
-zeros, a positive first step, forward and backward integration, and both float
-precisions on the exact constant solution of `y' = 0`, `y(0) = 1`.
-It checks successful completion, unchanged state, one accepted step, no rejection,
-callback counts, reported evaluations, and Jacobian counts; the explicit solver
-also checks the observer's times and states.
-The altered code skips automatic selection for zero and returns
-`StepSizeTooSmall` before attempting a step.
+The locations were checked against the cited commit and the current source.
+The solver mutations listed in the packet change time direction; they do not
+change `options.first_step > T::ZERO`. The automatic-first-step regression tests
+exercise those separate, distinguishable mutations and do not count as kills of
+the six listed mutants.
 
-`directional_events_ignore_either_signed_zero_at_start` checks that both directed
-searches ignore both signed zeros without extra event callbacks.
+Observable boundary criteria in `tests/mutants_3_event_control.rs`:
 
-`equal_initial_times_are_rejected_before_direction_selection` checks the
-unreachable equality branch in `initial_step`, including both signed zeros and
-both precisions, and verifies that no derivative callback runs.
-`step_order_handles_equal_and_adjacent_orders` checks equal orders, neighboring
-orders, zero, and the largest representable order without duplicating the method.
+- Given equal initial times, including both signed zeros and both precisions,
+  when `initial_step` runs, then
+  `equal_initial_times_are_rejected_before_direction_selection` proves an invalid
+  `t1` error and no derivative callback.
+- Given equal solver times with the same boundary values, when either solver
+  runs, then `equal_solver_times_return_before_direction_selection` proves
+  successful completion with unchanged state, zero statistics and no derivative,
+  Jacobian or observer callbacks.
+- Given either signed zero at the start of a directed event search, when either
+  direction is selected, then
+  `directional_events_ignore_either_signed_zero_at_start` proves no event and no
+  extra event callbacks.
+- Given equal orders, adjacent orders, zero or the largest representable order,
+  when `step_order` runs, then `step_order_handles_equal_and_adjacent_orders`
+  proves the specified order without duplicating its formula.
 
-Observable regression criteria in `tests/mutants_3_event_control.rs`:
-
-- Given either signed zero as `first_step`, when the explicit solver integrates
-  the exact constant solution in either direction, then
-  `zero_first_step_selects_automatic_explicit_step` proves successful completion,
-  one accepted step, the unchanged state and the automatic probe count for f32
-  and f64.
-- Given the same inputs and a zero Jacobian, when Rosenbrock integrates, then
-  `zero_first_step_selects_automatic_rosenbrock_step` proves successful completion,
-  one accepted step, the unchanged state, the automatic probe count and one
-  Jacobian evaluation for f32 and f64.
+The additional automatic-first-step tests integrate the exact constant solution
+of `y' = 0`, `y(0) = 1`, forward and backward in both precisions. They check both
+signed zeros and a positive first step, successful completion, unchanged state,
+one accepted step, no rejection and callback statistics.
