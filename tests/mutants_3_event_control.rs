@@ -4,7 +4,7 @@ mod common;
 use common::{Case, Outcome};
 use ricemath_ode::event::{EventOptions, solve_event_dir};
 use ricemath_ode::rosenbrock23::{rosenbrock23, rosenbrock23_work_len};
-use ricemath_ode::{BS23, Error, Float, Options, error_norm, solve_with, work_len};
+use ricemath_ode::{BS23, Error, Float, Options, error_norm, initial_step, solve_with, work_len};
 
 fn norm_row<T: Float>(case: &Case) -> Result<Outcome<T>, Error<T>> {
     let values = case.list::<T>();
@@ -163,5 +163,50 @@ fn directional_events_ignore_either_signed_zero_at_start() {
                 (1, 1, 0)
             );
         }
+    }
+}
+
+fn equal_initial_times<T: Float>() {
+    for start in [T::ZERO, -T::ZERO, T::ONE] {
+        for end in [start, -start].into_iter().filter(|end| *end == start) {
+            let mut calls = 0;
+            let result = initial_step(
+                &mut |_, _, dy: &mut [T]| {
+                    calls += 1;
+                    dy.fill(T::ZERO);
+                },
+                start,
+                end,
+                &[T::ONE],
+                &[T::ZERO],
+                2,
+                &Options::default(),
+                &mut [T::ZERO; 2],
+            );
+            assert!(matches!(result, Err(Error::InvalidInput { name: "t1", .. })));
+            assert_eq!(calls, 0);
+        }
+    }
+}
+
+#[test]
+fn equal_initial_times_are_rejected_before_direction_selection() {
+    equal_initial_times::<f64>();
+    equal_initial_times::<f32>();
+}
+
+#[test]
+fn step_order_handles_equal_and_adjacent_orders() {
+    for (order, embedded, expected) in [
+        (0, 0, 0),
+        (3, 2, 2),
+        (3, 3, 3),
+        (3, 4, 3),
+        (u32::MAX, u32::MAX, u32::MAX),
+    ] {
+        let mut tableau = BS23;
+        tableau.order = order;
+        tableau.error_order = embedded;
+        assert_eq!(tableau.step_order(), expected);
     }
 }
