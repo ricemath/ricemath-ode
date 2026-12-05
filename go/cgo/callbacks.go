@@ -32,7 +32,14 @@ type callback interface {
 	observeCall(float64, float64, unsafe.Pointer, unsafe.Pointer, unsafe.Pointer, unsafe.Pointer, C.size_t) C.int32_t
 }
 
-func context(h C.uintptr_t) callback { return cgo.Handle(h).Value().(callback) }
+func context(h C.uintptr_t) callback {
+	cb, ok := cgo.Handle(h).Value().(callback)
+	if !ok {
+		panic("odecgo: invalid callback context")
+	}
+	return cb
+}
+
 func (cb *callbacks[T]) protect(f func()) {
 	defer func() {
 		if v := recover(); v != nil {

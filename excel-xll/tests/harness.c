@@ -1,6 +1,9 @@
 /* Windows host: registration and direct C results must agree with the XLL. */
 #include "xll_abi.h"
+#if defined(__clang__) && __clang_major__ < 19
+/* Clang 18 needs the MinGW declaration header to identify size_t. */
 #include <corecrt.h>
+#endif
 #include <libloaderapi.h>
 #include <minwindef.h>
 #include <errhandlingapi.h>
@@ -235,7 +238,7 @@ static void test_new(HMODULE dll) {
     }
 }
 
-#include "docs.c" // NOLINT(bugprone-suspicious-include): Share guide checks without changing the gate link command.
+#include "docs.h"
 int main(int argc, char **argv) {
     if (argc < 2) { return 1; }
 
