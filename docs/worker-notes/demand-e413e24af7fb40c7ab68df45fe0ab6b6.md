@@ -26,3 +26,7 @@ Final gate rerun retains the same source fix and uses writable cache/runtime dir
 Gate rerun again passed Rust, C, Go and WebAssembly checks; binding and Wine checks continue with writable runtime.
 Python and Perl rerun passed; MATLAB execution is completing before Excel and XLL validation.
 Gate again passed XLL cross build and lint, but Wine still selects read-only /run/user despite XDG_RUNTIME_DIR. Checking Wine launcher environment before final validation.
+Final: added direct corecrt.h includes in excel-xll/src/xll.c and excel-xll/tests/harness.c; original focused lint failed and now passes.
+Validation: full gate passes through XLL cross compilation, clang-tidy and cppcheck, plus Rust/std/no_std, C, Go, WebAssembly, Python, Perl, MATLAB and Excel checks.
+Validation limit: Wine harness cannot start because wineserver chooses read-only /run/user/1001; writable XDG_RUNTIME_DIR did not change that. No GATE GREEN claimed; factory must rerun runtime validation.
+Stopped with source fix complete; fixtures, gate configuration and git metadata unchanged by this worker.
