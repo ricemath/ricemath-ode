@@ -10,3 +10,4 @@ The first full gate stopped at staticcheck because its default cache is read-onl
 - 2026-12-05T00:08:55Z launcher: no commit for 60 s; 333 s elapsed. Files changed so far: docs/worker-notes/demand-1ab04dcfd53d47d6b700b3f83af8050b.md, excel-xll/tests/docs.h, excel-xll/tests/harness.c, go/cgo/callbacks.go, go/cgo/odecgo_test.go, tools/lint/baseline.txt.
 Base comparison confirms the public API files, all fixtures, the already-clean listed Go files, and every XLL documentation helper body are unchanged. The final gate is progressing with both Go caches redirected to /tmp.
 The final gate is running with writable caches; Go lint has passed with zero issues, and race/replay and wrapper checks are in progress.
+The final gate is running with writable caches; Go lint has passed with zero issues, and race/replay and wrapper checks are in progress.
