@@ -56,6 +56,38 @@ fn shrink<T: Float>(en: T, expo: T) -> T {
     }
 }
 
+fn start_step<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
+    tableau: &Tableau<S>,
+    f: &mut F,
+    t0: T,
+    t1: T,
+    y: &[T],
+    options: &Options<T>,
+    k: &mut [T],
+    tail: &mut [T],
+) -> Result<(T, Stats), Error<T>> {
+    let n = y.len();
+    let mut stats = Stats::default();
+    {
+        let (k0, _) = k.split_at_mut(n);
+        f(t0, y, k0);
+        stats.evaluations = 1;
+        if !k0.iter().all(|v| v.is_finite()) {
+            return Err(Error::NonFiniteValue { t: t0 });
+        }
+    }
+    let mut h = if options.first_step > T::ZERO {
+        options.first_step
+    } else {
+        let (k0, _) = k.split_at(n);
+        let q = tableau.step_order();
+        stats.evaluations += 1;
+        initial_step(f, t0, t1, y, k0, q, options, tail)?
+    };
+    h = h.min(options.max_step);
+    Ok((h, stats))
+}
+
 /// Integrates `y' = f(t, y)` from `t0` to `t1` with an embedded pair and an adaptive step size.
 ///
 /// `y` holds `y(t0)` on entry and `y(t1)` on return. `f(t, y, dy)` writes `f(t, y)` into
@@ -140,10 +172,6 @@ pub fn solve<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
 /// (`"tableau"`); `t0`, `t1` not finite; `y` empty or not finite (`"y"`); an option
 /// ([`Options::validate`]); `work` too short (`"work"`). [`Error::NonFiniteValue`] when
 /// `f(t0, y0)` is not finite; [`Error::TooManySteps`]; [`Error::StepSizeTooSmall`].
-#[expect(
-    clippy::too_many_lines,
-    reason = "the driver loop is one method; the parts are named in the doc"
-)]
 /// # Usage
 ///
 /// Use it when you must see each accepted step: to log, to stop early, or to build dense
@@ -193,28 +221,11 @@ where
     options.validate()?;
     let n = y.len();
     check_len("work", work, work_len(S, n))?;
-    let mut stats = Stats::default();
     if t1 == t0 {
-        return Ok(stats);
+        return Ok(Stats::default());
     }
     let (k, tail) = work.split_at_mut(S * n);
-    {
-        let (k0, _) = k.split_at_mut(n);
-        f(t0, y, k0);
-        stats.evaluations = 1;
-        if !k0.iter().all(|v| v.is_finite()) {
-            return Err(Error::NonFiniteValue { t: t0 });
-        }
-    }
-    let mut h = if options.first_step > T::ZERO {
-        options.first_step
-    } else {
-        let (k0, _) = k.split_at(n);
-        let q = tableau.step_order();
-        stats.evaluations += 1;
-        initial_step(&mut f, t0, t1, y, k0, q, options, tail)?
-    };
-    h = h.min(options.max_step);
+    let (mut h, mut stats) = start_step(tableau, &mut f, t0, t1, y, options, k, tail)?;
     let (y_new, rest) = tail.split_at_mut(n);
     let (scratch, _) = rest.split_at_mut(n);
     let calls = u32::try_from(S).unwrap_or(u32::MAX).saturating_sub(1);
