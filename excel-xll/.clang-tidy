@@ -2,5 +2,6 @@ Checks: '-*,misc-*,bugprone-*,cert-*,clang-analyzer-*,performance-*,portability-
 WarningsAsErrors: '*'
 HeaderFilterRegex: 'excel-xll/'
 CheckOptions:
+  misc-include-cleaner.IgnoreHeaders: 'corecrt.*'
   readability-function-cognitive-complexity.Threshold: 20
   readability-function-size.LineThreshold: 80
