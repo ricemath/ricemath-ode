@@ -183,7 +183,10 @@ fn equal_initial_times<T: Float>() {
                 &Options::default(),
                 &mut [T::ZERO; 2],
             );
-            assert!(matches!(result, Err(Error::InvalidInput { name: "t1", .. })));
+            assert!(matches!(
+                result,
+                Err(Error::InvalidInput { name: "t1", .. })
+            ));
             assert_eq!(calls, 0);
         }
     }

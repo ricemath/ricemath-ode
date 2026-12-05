@@ -20,3 +20,9 @@ The altered code skips automatic selection for zero and returns
 
 `directional_events_ignore_either_signed_zero_at_start` checks that both directed
 searches ignore both signed zeros without extra event callbacks.
+
+`equal_initial_times_are_rejected_before_direction_selection` checks the
+unreachable equality branch in `initial_step`, including both signed zeros and
+both precisions, and verifies that no derivative callback runs.
+`step_order_handles_equal_and_adjacent_orders` checks equal orders, neighboring
+orders, zero, and the largest representable order without duplicating the method.
