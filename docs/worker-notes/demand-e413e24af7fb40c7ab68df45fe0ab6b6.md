@@ -13,3 +13,4 @@ Gate stopped at staticcheck because its default cache is read-only; rerunning wi
 Gate rerun uses checkout-local Go and XDG caches; no repository configuration changed.
 - 2026-12-05T00:06:47Z launcher: no commit for 60 s; 366 s elapsed. Files changed so far: docs/python.md, docs/worker-notes/demand-e413e24af7fb40c7ab68df45fe0ab6b6.md, excel-xll/src/xll.c, excel-xll/tests/harness.c, python/tests/test_threads.py, wasm/js/ode.js.
 Writable-cache rerun passed Go static analysis; continuing race tests, cross builds and binding validation.
+Go race tests and cross builds passed; full gate continues through WebAssembly and other language bindings.
