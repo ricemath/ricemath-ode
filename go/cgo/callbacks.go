@@ -39,6 +39,7 @@ func context(h C.uintptr_t) callback {
 	}
 	return cb
 }
+
 func (cb *callbacks[T]) protect(f func()) {
 	defer func() {
 		if v := recover(); v != nil {
