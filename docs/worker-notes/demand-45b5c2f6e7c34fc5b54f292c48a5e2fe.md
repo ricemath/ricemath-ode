@@ -1,0 +1,1 @@
+- Plan: find why tools/gate.sh exits 1 (review: clang-tidy misc-include-cleaner in excel-xll/src/xll.c). Fix the cause, keep mutant tests.
