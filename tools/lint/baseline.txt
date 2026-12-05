@@ -3,4 +3,3 @@
 # exception adds its line in the same change.
 src/float.rs 1
 src/solve.rs 1
-excel-xll/tests/harness.c 1

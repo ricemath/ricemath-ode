@@ -3,3 +3,4 @@ I will fix remaining findings within the task paths while preserving public sign
 I will run focused checks, then the project gate, and record outcomes here.
 The task paths tree/go map to go/ in this checkout; the listed files already have no baseline entries. I am reproducing the active Go findings and checking the C documentation through its including harness.
 Rust clippy and fixture-manifest checks have started successfully. The Go tests visibly discard two fixture parse errors and the callback context uses an unchecked type assertion; I will make these checks explicit without changing valid-input behavior.
+The focused XLL harness compilation passed with all v1 flags and -fanalyzer. I renamed the included documentation fragment to docs.h, removing the suspicious .c include suppression and reducing the baseline by one. The first Go test command used the root directory; I am rerunning it from go/.
