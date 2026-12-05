@@ -26,3 +26,15 @@ unreachable equality branch in `initial_step`, including both signed zeros and
 both precisions, and verifies that no derivative callback runs.
 `step_order_handles_equal_and_adjacent_orders` checks equal orders, neighboring
 orders, zero, and the largest representable order without duplicating the method.
+
+Observable regression criteria in `tests/mutants_3_event_control.rs`:
+
+- Given either signed zero as `first_step`, when the explicit solver integrates
+  the exact constant solution in either direction, then
+  `zero_first_step_selects_automatic_explicit_step` proves successful completion,
+  one accepted step, the unchanged state and the automatic probe count for f32
+  and f64.
+- Given the same inputs and a zero Jacobian, when Rosenbrock integrates, then
+  `zero_first_step_selects_automatic_rosenbrock_step` proves successful completion,
+  one accepted step, the unchanged state, the automatic probe count and one
+  Jacobian evaluation for f32 and f64.
