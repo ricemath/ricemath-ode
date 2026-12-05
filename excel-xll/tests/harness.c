@@ -1,15 +1,16 @@
 /* Windows host: registration and direct C results must agree with the XLL. */
 #include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include "xll_abi.h"
 #include <libloaderapi.h>
 #include <minwindef.h>
 #include <errhandlingapi.h>
 #include <stringapiset.h>
 #include <winnls.h>
-#include <stdint.h>
 #include "ricemath_ode.h"
-#include <stdio.h>
-#include <string.h>
 static int failures, registrations, released;
 static const char *const names[] = {"ODE.ERROR_NORM", "ODE.HERMITE", "ODE.WORK_LEN", "ODE.RICHARDSON_WORK_LEN", "ODE.LU_FACTOR", "ODE.LU_SOLVE", "ODE.BAND_LEN", "ODE.BAND_LU_FACTOR", "ODE.BAND_LU_SOLVE", "ODE.LU_DET", "ODE.LU_SOLVE_TRANSPOSE", "ODE.BAND_LU_DET", "ODE.MATRIX_NORM1", "ODE.LU_RCOND1", "ODE.ROSENBROCK23_WORK_LEN", "ODE.ROSENBROCK23_FD_WORK_LEN"};
 static const char *const types[] = {"QQQQBB$", "QQBQ$", "QBB$", "QBB$", "QQBQ$", "QQBQQ$", "QBBB$", "QQBBBQ$", "QQBBBQQ$", "QQBQ$", "QQBQQ$", "QQBBBQ$", "QQB$", "QQBQBQ$", "QB$", "QB$"};
@@ -80,7 +81,6 @@ static void test_ranges(HMODULE dll) {
         vector.val.array.lparray->xltype = xltypeStr; invalid(hermite(&range, 0.25, &vector));
     }
 }
-#include <stdlib.h>
 static const char *const functions[] = {
     "error_norm", "initial_step", "hermite", "step", "work_len", "solve", "solve_with", "solve_dense", "solve_integral", "solve_event", "solve_event_dir", "solve_fixed", "richardson_work_len", "solve_fixed_richardson", "lu_factor", "lu_solve", "band_len", "band_lu_factor", "band_lu_solve", "lu_det", "lu_solve_transpose", "band_lu_det", "matrix_norm1", "lu_rcond1", "rosenbrock23_work_len", "fd_jacobian", "rosenbrock23_step", "rosenbrock23", "rosenbrock23_fd_work_len", "rosenbrock23_fd"
 };
