@@ -37,3 +37,16 @@ The additional automatic-first-step tests integrate the exact constant solution
 of `y' = 0`, `y(0) = 1`, forward and backward in both precisions. They check both
 signed zeros and a positive first step, successful completion, unchanged state,
 one accepted step, no rejection and callback statistics.
+
+Validation with cargo-mutants 27.1.0 used two workers under the repository CPU
+limit. The initial 365-candidate sweep exhausted temporary storage; all 258
+candidates reported unviable were rerun with temporary builds in the checkout.
+Together the runs give 327 caught, 32 unviable, six missed and no timeouts. Every
+missed mutation is in the table above. A separate run restricted to the six
+listed comparisons also reproduced all six as missed.
+
+All seven regression tests pass (0.02 seconds for the focused run); formatting
+and Rust clippy checks pass. The full gate passes through MATLAB/Octave and Excel
+but stops at `excel-xll/src/xll.c:2`: clang-tidy's `misc-include-cleaner` reports
+`corecrt.h` unused. That file is outside this test-only row, so the gate does not
+reach `GATE GREEN`.
