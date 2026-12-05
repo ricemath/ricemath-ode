@@ -102,7 +102,10 @@ func evaluate[T ode.Float](c row, native bool) ([]T, error) {
 	}
 	if fName == "lu_solve" {
 		parts := strings.Split(c["extra"], ";")
-		n, _ := strconv.Atoi(parts[0])
+		n, err := strconv.Atoi(parts[0])
+		if err != nil {
+			return nil, err
+		}
 		a, b, p := list[T](parts[1]), list[T](parts[2]), make([]int, n)
 		e := factor(a, n, p)
 		if e == nil {
@@ -184,8 +187,10 @@ func stiff[T ode.Float](c row, t0, t1 T, y []T, o *ode.Options[T], f func(T, []T
 		f0 := make([]T, n)
 		f(t0, y, f0)
 		size := 2*n - map[string]int{"short_work": 1}[c["variant"]]
-		q, _ := strconv.ParseUint(c["variant"], 10, 32)
-		q = max(q, 2)
+		q := uint64(2)
+		if parsed, err := strconv.ParseUint(c["variant"], 10, 32); err == nil {
+			q = max(parsed, 2)
+		}
 		h, e := start(f, t0, t1, y, f0, uint32(q), o, make([]T, size))
 		return []T{h}, e
 	}
@@ -328,5 +333,6 @@ func pick[T any](yes bool, a, b T) T {
 func TestCallbackPanic(t *testing.T) {
 	defer func() { check(t, recover() == "callback") }()
 	tab, o := tableau[float64]("bs23"), DefaultOptions[float64]()
-	_, _ = Solve(&tab, func(_ float64, _, _ []float64) { panic("callback") }, 0, 1, []float64{1}, &o, make([]float64, 6))
+	_, err := Solve(&tab, func(_ float64, _, _ []float64) { panic("callback") }, 0, 1, []float64{1}, &o, make([]float64, 6))
+	t.Fatalf("callback did not panic: %v", err)
 }
