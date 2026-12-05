@@ -11,3 +11,4 @@ The first full gate stopped at staticcheck because its default cache is read-onl
 Base comparison confirms the public API files, all fixtures, the already-clean listed Go files, and every XLL documentation helper body are unchanged. The final gate is progressing with both Go caches redirected to /tmp.
 The final gate is running with writable caches; Go lint has passed with zero issues, and race/replay and wrapper checks are in progress.
 The final gate is running with writable caches; Go lint has passed with zero issues, and race/replay and wrapper checks are in progress.
+The final gate is running with writable caches; Go lint has passed with zero issues, and race/replay and wrapper checks are in progress.
