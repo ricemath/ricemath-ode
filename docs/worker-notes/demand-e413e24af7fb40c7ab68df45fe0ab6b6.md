@@ -5,3 +5,5 @@ Keep source changes within the XLL task scope; do not change fixtures or git met
 Inspection: harness already includes stddef.h after Windows headers; reproduce include-cleaner before choosing the minimal fix.
 Reproduced include-cleaner failures for size_t in both XLL C files; testing stddef.h before Windows headers.
 Header reordering did not fix the warning. Preprocessing shows MinGW declares size_t in corecrt.h; added that direct include to both C files.
+Full gate has passed prerequisites, release metadata, fixture/spec checks and initial lint; Rust tests are running.
+Focused XLL clang-tidy now passes for both C files with the unchanged warning-as-error configuration. Awaiting full gate.
