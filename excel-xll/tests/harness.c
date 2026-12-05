@@ -234,7 +234,7 @@ static void test_new(HMODULE dll) {
     }
 }
 
-#include "docs.c" // NOLINT(bugprone-suspicious-include): Share guide checks without changing the gate link command.
+#include "docs.h"
 int main(int argc, char **argv) {
     if (argc < 2) { return 1; }
 

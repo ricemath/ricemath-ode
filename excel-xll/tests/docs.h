@@ -1,4 +1,7 @@
-/* Included by harness.c: keep the guide tied to registered names and UDF results. */
+#ifndef RICEMATH_XLL_TEST_DOCS_H
+#define RICEMATH_XLL_TEST_DOCS_H
+
+/* Included after the harness helpers: keep the guide tied to registered names and UDF results. */
 static int docs_example(HMODULE dll, char lines[4][160]) {
     /* Native argument vectors are translated to Excel ranges by invoke. */
     XLOPER12 cells[6] = {0};
@@ -67,3 +70,5 @@ static int docs_check(HMODULE dll, const char *path) {
     }
     return ok;
 }
+
+#endif
