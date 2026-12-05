@@ -1,5 +1,3 @@
-Fix gate: drop unused corecrt.h include from xll.c
-
-clang-tidy misc-include-cleaner flagged it; gate now ends GATE GREEN.
+Worker notes: final line
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
