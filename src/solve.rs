@@ -140,10 +140,6 @@ pub fn solve<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
 /// (`"tableau"`); `t0`, `t1` not finite; `y` empty or not finite (`"y"`); an option
 /// ([`Options::validate`]); `work` too short (`"work"`). [`Error::NonFiniteValue`] when
 /// `f(t0, y0)` is not finite; [`Error::TooManySteps`]; [`Error::StepSizeTooSmall`].
-#[expect(
-    clippy::too_many_lines,
-    reason = "the driver loop is one method; the parts are named in the doc"
-)]
 /// # Usage
 ///
 /// Use it when you must see each accepted step: to log, to stop early, or to build dense
