@@ -8,6 +8,12 @@ use ricemath_ode::{BS23, Error, Float, Options, error_norm, solve_with, work_len
 
 fn norm_row<T: Float>(case: &Case) -> Result<Outcome<T>, Error<T>> {
     let values = case.list::<T>();
+    if values.len() != 6 {
+        return Err(Error::InvalidInput {
+            name: "extra",
+            reason: "an error norm row needs six values",
+        });
+    }
     let options = case.options::<T>();
     Ok(Outcome {
         values: vec![error_norm(
@@ -37,7 +43,7 @@ fn automatic_explicit<T: Float>() {
             let mut state = [T::ONE];
             let mut calls = 0;
             let mut observed = 0;
-            let stats = solve_with(
+            let report = solve_with(
                 &BS23,
                 |_, _, dy| {
                     calls += 1;
@@ -59,12 +65,12 @@ fn automatic_explicit<T: Float>() {
             )
             .unwrap();
             assert_eq!(state, [T::ONE]);
-            assert_eq!((stats.steps, stats.accepted, stats.rejected), (1, 1, 0));
-            assert_eq!(stats.jacobians, 0);
+            assert_eq!((report.steps, report.accepted, report.rejected), (1, 1, 0));
+            assert_eq!(report.jacobians, 0);
             assert_eq!(observed, 1);
             // Automatic selection probes f once; a positive first step skips it.
             assert_eq!(calls, if first == span { 4 } else { 5 });
-            assert_eq!(stats.evaluations, calls);
+            assert_eq!(report.evaluations, calls);
         }
     }
 }
@@ -84,7 +90,7 @@ fn automatic_rosenbrock<T: Float>() {
             let mut state = [T::ONE];
             let mut calls = 0;
             let mut jacobians = 0;
-            let stats = rosenbrock23(
+            let report = rosenbrock23(
                 |_, _, dy| {
                     calls += 1;
                     dy.fill(T::ZERO);
@@ -103,11 +109,11 @@ fn automatic_rosenbrock<T: Float>() {
             )
             .unwrap();
             assert_eq!(state, [T::ONE]);
-            assert_eq!((stats.steps, stats.accepted, stats.rejected), (1, 1, 0));
+            assert_eq!((report.steps, report.accepted, report.rejected), (1, 1, 0));
             assert_eq!(jacobians, 1);
-            assert_eq!(stats.jacobians, jacobians);
+            assert_eq!(report.jacobians, jacobians);
             assert_eq!(calls, if first == span { 3 } else { 4 });
-            assert_eq!(stats.evaluations, calls);
+            assert_eq!(report.evaluations, calls);
         }
     }
 }
