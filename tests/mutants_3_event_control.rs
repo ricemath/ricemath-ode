@@ -129,7 +129,7 @@ fn directional_events_ignore_either_signed_zero_at_start() {
             let event = solve_event_dir(
                 &BS23,
                 |_, _, dy| dy.fill(0.0),
-                |t, _| {
+                |t: f64, _| {
                     event_calls += 1;
                     if t.to_bits() == 0 {
                         zero
