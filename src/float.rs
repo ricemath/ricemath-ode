@@ -235,9 +235,12 @@ mod tests {
     fn narrowing_rounds_boundaries_to_even() {
         // Sweep every finite exponent and representative even/odd significands.
         for exponent in 0_u32..255 {
-            for fraction in [0, 1, 2, 0x003f_ffff, 0x007f_fffe] {
+            for fraction in [0, 1, 2, 0x003f_ffff, 0x007f_fffe, 0x007f_ffff] {
                 let low = f32::from_bits((exponent << 23) | fraction);
                 let high = f32::from_bits(low.to_bits() + 1);
+                if high.is_infinite() {
+                    continue;
+                }
                 let midpoint = f64::from(low).midpoint(f64::from(high));
                 let tie = if low.to_bits() & 1 == 0 { low } else { high };
                 for (value, expected) in [
