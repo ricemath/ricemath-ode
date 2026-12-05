@@ -232,6 +232,79 @@ mod tests {
     use super::{Float, from_len};
 
     #[test]
+    fn narrowing_rounds_boundaries_to_even() {
+        // Sweep every finite exponent and representative even/odd significands.
+        for exponent in 0_u32..255 {
+            for fraction in [0, 1, 2, 0x003f_ffff, 0x007f_fffe] {
+                let low = f32::from_bits((exponent << 23) | fraction);
+                let high = f32::from_bits(low.to_bits() + 1);
+                let midpoint = (f64::from(low) + f64::from(high)) * 0.5;
+                let tie = if low.to_bits() & 1 == 0 { low } else { high };
+                for (value, expected) in [
+                    (f64::from(low), low),
+                    (f64::from(high), high),
+                    (f64::from_bits(midpoint.to_bits() - 1), low),
+                    (midpoint, tie),
+                    (f64::from_bits(midpoint.to_bits() + 1), high),
+                ] {
+                    assert_eq!(
+                        <f32 as Float>::from_f64(value).to_bits(),
+                        expected.to_bits()
+                    );
+                    assert_eq!(
+                        <f32 as Float>::from_f64(-value).to_bits(),
+                        (-expected).to_bits()
+                    );
+                }
+            }
+        }
+        let overflow = f64::from(f32::MAX) + libm::pow(2.0, 103.0);
+        assert_eq!(
+            <f32 as Float>::from_f64(overflow).to_bits(),
+            f32::INFINITY.to_bits()
+        );
+        assert_eq!(
+            <f32 as Float>::from_f64(f64::from_bits(overflow.to_bits() - 1)).to_bits(),
+            f32::MAX.to_bits()
+        );
+        for value in [0.0, -0.0, f64::INFINITY, f64::NEG_INFINITY] {
+            let expected = if value.is_infinite() {
+                f32::INFINITY
+            } else {
+                0.0
+            };
+            let expected = if value.is_sign_negative() {
+                -expected
+            } else {
+                expected
+            };
+            assert_eq!(
+                <f32 as Float>::from_f64(value).to_bits(),
+                expected.to_bits()
+            );
+        }
+        for bits in [1, (1_u64 << 52) - 1, 0x7fef_ffff_ffff_ffff] {
+            let expected = if bits < 1_u64 << 52 {
+                0.0_f32
+            } else {
+                f32::INFINITY
+            };
+            assert_eq!(
+                <f32 as Float>::from_f64(f64::from_bits(bits)).to_bits(),
+                expected.to_bits()
+            );
+        }
+        for payload in [1, 1_u64 << 29, (1_u64 << 52) - 1] {
+            for sign in [0, 1_u64 << 63] {
+                let value = f64::from_bits(sign | 0x7ff0_0000_0000_0000 | payload);
+                let result = <f32 as Float>::from_f64(value);
+                assert!(result.is_nan());
+                assert_eq!(result.is_sign_negative(), value.is_sign_negative());
+            }
+        }
+    }
+
+    #[test]
     fn libm_functions_are_used() {
         assert_eq!(Float::sqrt(4.0_f64).to_bits(), 2.0_f64.to_bits());
         assert_eq!(Float::sqrt(9.0_f32).to_bits(), 3.0_f32.to_bits());
