@@ -187,11 +187,10 @@ func stiff[T ode.Float](c row, t0, t1 T, y []T, o *ode.Options[T], f func(T, []T
 		f0 := make([]T, n)
 		f(t0, y, f0)
 		size := 2*n - map[string]int{"short_work": 1}[c["variant"]]
-		q, err := strconv.ParseUint(c["variant"], 10, 32)
-		if err != nil {
-			return nil, err
+		q := uint64(2)
+		if parsed, err := strconv.ParseUint(c["variant"], 10, 32); err == nil {
+			q = max(parsed, 2)
 		}
-		q = max(q, 2)
 		h, e := start(f, t0, t1, y, f0, uint32(q), o, make([]T, size))
 		return []T{h}, e
 	}
