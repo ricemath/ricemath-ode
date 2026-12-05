@@ -7,3 +7,4 @@ Reproduced include-cleaner failures for size_t in both XLL C files; testing stdd
 Header reordering did not fix the warning. Preprocessing shows MinGW declares size_t in corecrt.h; added that direct include to both C files.
 Full gate has passed prerequisites, release metadata, fixture/spec checks and initial lint; Rust tests are running.
 Focused XLL clang-tidy now passes for both C files with the unchanged warning-as-error configuration. Awaiting full gate.
+- 2026-12-05T00:04:15Z launcher: no commit for 60 s; 214 s elapsed. Files changed so far: docs/python.md, docs/worker-notes/demand-e413e24af7fb40c7ab68df45fe0ab6b6.md, excel-xll/src/xll.c, excel-xll/tests/harness.c, python/tests/test_threads.py, wasm/js/ode.js.
