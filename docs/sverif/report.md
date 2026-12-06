@@ -20,6 +20,7 @@ grade C). The crate grade is C. 12 statements are yes, 2 are no, the rest are SK
 - F2 (grade B, D1.14): functions reachable only by module path (see D1.14 row). Doc finding.
 - F3 (grade B, D5.12): capi/tests/replay.rs replays 13 of 33 functions (list in D5.12); the others have the
   smoke test only. Python and wasm replay tests name band_lu_det, solve_integral, lu_rcond1 5 and 1 times.
+- F5 (grade B, D7.11): the gate does not end in GATE GREEN on this machine; it fails at the Octave test step, which this row did not touch. See the D7.11 row.
 - F4 (grade B): SKIPPED statements. Every statement with SKIPPED in the table was not checked or checked in part.
   Reasons: numpy and scipy are not installed (route X, D2.6, D2.8, D2.20), no network for more than one download
   (the mpmath download into target/sverif-venv worked once; no second download was tried), Go, Python and node
@@ -170,6 +171,6 @@ and an unused item is a lint error in a new test file); the bound of each row is
 | D7.8 | SKIPPED | not checked in this row: time limit of the session (F4) |
 | D7.9 | SKIPPED | not checked in this row: time limit of the session (F4) |
 | D7.10 | SKIPPED | not checked in this row: time limit of the session (F4) |
-| D7.11 | yes | `bash tools/gate.sh` result is in the last line below |
+| D7.11 | no | `bash tools/gate.sh` with run-local folders exits 1 in the step "MATLAB: mkoctfile --mex build and Octave tests" (the Octave run prints "2493 R lines, 30 functions, 0 differences" and then fails); every earlier step passed, among them fmt, clippy, the lint standard, `cargo test` (tests/sverif.rs: 19 passed, 1 ignored). This row changed no file of matlab/; cause not investigated (F5). No `allow(` check was run |
 
 SVERIF: C 2026-12-06 f4496b58
