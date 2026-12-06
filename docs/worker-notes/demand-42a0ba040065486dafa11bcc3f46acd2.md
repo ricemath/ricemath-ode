@@ -16,3 +16,4 @@ Gate remains active in cross-platform build verification without a reported fail
 Scope check against the original checkout passes: four expansion documents and mandatory worker notes only. Go cross builds and wasm replay/example passed; Python and later binding steps are running.
 Python ctypes tests: 118 passed; Perl tests passed. Gate is verifying MATLAB/Octave and final Excel/XLL checks; no repository fixes were necessary.
 Gate exited 1 at MATLAB/Octave with execution_exception during shutdown, before Excel/XLL. Investigating the exact command and permitted environment; no files outside task paths will be changed.
+Octave runner returns a failure count, so shutdown text alone is inconclusive; rerunning that exact suite with its numeric result displayed before deciding whether the environment blocks the gate.
