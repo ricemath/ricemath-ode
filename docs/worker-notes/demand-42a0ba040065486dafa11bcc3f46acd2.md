@@ -17,3 +17,5 @@ Scope check against the original checkout passes: four expansion documents and m
 Python ctypes tests: 118 passed; Perl tests passed. Gate is verifying MATLAB/Octave and final Excel/XLL checks; no repository fixes were necessary.
 Gate exited 1 at MATLAB/Octave with execution_exception during shutdown, before Excel/XLL. Investigating the exact command and permitted environment; no files outside task paths will be changed.
 Octave runner returns a failure count, so shutdown text alone is inconclusive; rerunning that exact suite with its numeric result displayed before deciding whether the environment blocks the gate.
+Focused Octave suite confirms one failure despite 2493 replay rows and 30 functions with zero differences. Per-file diagnostics are running; earlier docs/error tests pass.
+Isolated failure: test_pkg.m rejects package output inside the checkout, because the requested TMPDIR points into target/. Rerun the unchanged gate with a task-specific external /tmp temporary directory and the same local cache; no source fix is needed.
