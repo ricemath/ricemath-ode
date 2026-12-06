@@ -10,3 +10,4 @@ Focused standard-library checks pass: 14 candidates, three matching-schema propo
 All three drafts also parse with the available YAML parser. Gate passed provenance/fixture/spec consistency, formatting, Rust clippy and lint stages; language test/build stages continue.
 - 2026-12-06T21:03:36Z launcher: no commit for 60 s; 332 s elapsed. Files changed so far: docs/sverif/expansion.md, docs/sverif/proposed/hermite_derivative.yaml, docs/sverif/proposed/solve_batch.yaml, docs/sverif/proposed/solve_scalar.yaml, docs/worker-notes/demand-42a0ba040065486dafa11bcc3f46acd2.md.
 Workspace Rust tests pass; no_std tests and the remaining binding/build checks are in progress. No implementation or fixture changes were made.
+Default/no_std Rust tests, rustdoc, microcontroller and C checks are green. The unchanged gate continues through Go and binding verification.
