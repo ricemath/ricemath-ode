@@ -13,3 +13,4 @@ Workspace Rust tests pass; no_std tests and the remaining binding/build checks a
 Default/no_std Rust tests, rustdoc, microcontroller and C checks are green. The unchanged gate continues through Go and binding verification.
 Go race tests and benchmark smoke checks passed; cross-platform builds and remaining bindings continue. The documentation contract remains complete with explicit upstream research blockers.
 Gate remains active in cross-platform build verification without a reported failure; waiting for its completion before the final scope check.
+Scope check against the original checkout passes: four expansion documents and mandatory worker notes only. Go cross builds and wasm replay/example passed; Python and later binding steps are running.
