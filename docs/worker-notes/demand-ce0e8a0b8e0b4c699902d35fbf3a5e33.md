@@ -1,1 +1,2 @@
 - plan: write docs/sverif/dod.md from PLAN.md, spec/, PROVENANCE.md, signatures only. No download tried (no upstream copy needed; sources named in PROVENANCE).
+- 2026-12-06T20:30:55Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-ce0e8a0b8e0b4c699902d35fbf3a5e33.md.
