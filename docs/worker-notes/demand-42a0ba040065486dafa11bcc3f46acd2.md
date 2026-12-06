@@ -21,3 +21,4 @@ Focused Octave suite confirms one failure despite 2493 replay rows and 30 functi
 Isolated failure: test_pkg.m rejects package output inside the checkout, because the requested TMPDIR points into target/. Rerun the unchanged gate with a task-specific external /tmp temporary directory and the same local cache; no source fix is needed.
 Full gate rerun uses an external task-local temporary directory to satisfy the package isolation contract, retaining the checkout-local cache to avoid shared lock contention. Earlier checks are passing again.
 Gate rerun has passed Rust/C/Go checks with cached builds and moved through wasm to Python/Perl; awaiting the corrected Octave package-isolation test and final stages.
+Second Python run passed all 118 tests; Perl checks passed and the gate has reached MATLAB/Octave with the external temporary directory.
