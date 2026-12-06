@@ -26,3 +26,4 @@ Corrected MATLAB/Octave tests passed; the gate reached Excel function tests. Oct
 MATLAB/Octave package isolation and Excel checks passed in the corrected environment; final Windows XLL verification is in progress.
 Second full gate reached the final Wine XLL harness but exited 1 before GATE GREEN. Inspecting its direct tool output to identify the environmental requirement without changing protected files.
 Wine could not create its server under the read-only runtime filesystem. Retrying only the built XLL harness with a private external runtime directory before rerunning the full unchanged gate.
+Wine ignores the private runtime environment override and still attempts a write under read-only /run/user/1000. The harness cannot run yet; checking executable selection without changing tools, gate or system configuration.
