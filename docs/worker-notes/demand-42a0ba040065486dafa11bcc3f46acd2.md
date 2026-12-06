@@ -6,3 +6,4 @@ Repository evidence shows that the Later list is stale for finite differences an
 - 2026-12-06T21:00:05Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-42a0ba040065486dafa11bcc3f46acd2.md.
 - 2026-12-06T21:01:05Z launcher: no commit for 60 s; 180 s elapsed. Files changed so far: docs/worker-notes/demand-42a0ba040065486dafa11bcc3f46acd2.md.
 Wrote 14 candidates and three proposed specs; all missing external licence/coefficient checks are explicit blockers. Next validate document contracts and run the unchanged gate.
+Focused standard-library checks pass: 14 candidates, three matching-schema proposed specs, all O/X/P routes, complete ranked list, 205 lines. Gate running with local temporary/cache directories; required worker notes are the sole requested path exception.
