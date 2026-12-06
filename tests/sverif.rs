@@ -5,7 +5,8 @@
 
 use ricemath_ode::linalg::{lu_det, lu_factor, lu_solve};
 use ricemath_ode::{
-    BS23, CASH_KARP, DOPRI5, Error, Float, Options, RKF45, Tableau, error_norm, hermite, solve, work_len, Accepted,
+    Accepted, BS23, CASH_KARP, DOPRI5, Error, Float, Options, RKF45, Tableau, error_norm, hermite,
+    solve, work_len,
 };
 
 struct Row {
@@ -17,10 +18,16 @@ struct Row {
 }
 
 fn rows(function: &str) -> Vec<Row> {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/sverif/generated/fresh_points.tsv");
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/sverif/generated/fresh_points.tsv"
+    );
     let text = std::fs::read_to_string(path).expect("fresh_points.tsv");
     let mut out = Vec::new();
-    for line in text.lines().filter(|l| !l.starts_with('#') && !l.starts_with("function")) {
+    for line in text
+        .lines()
+        .filter(|l| !l.starts_with('#') && !l.starts_with("function"))
+    {
         let c: Vec<&str> = line.split('\t').collect();
         if c.first() != Some(&function) {
             continue;
@@ -52,14 +59,27 @@ fn num<T: Float>(s: &str) -> T {
 fn check(r: &Row, got: &[f64], tol: &[f64]) {
     assert_eq!(got.len(), r.o.len());
     for ((g, o), t) in got.iter().zip(&r.o).zip(tol) {
-        assert!((g - o).abs() <= *t, "{} {} {} {:?}: got {g}, oracle {o}, tol {t}", r.function, r.method, r.problem, r.ins);
+        assert!(
+            (g - o).abs() <= *t,
+            "{} {} {} {:?}: got {g}, oracle {o}, tol {t}",
+            r.function,
+            r.method,
+            r.problem,
+            r.ins
+        );
     }
 }
 
 fn error_norm_rows<T: Float>() {
     let eps = T::EPSILON.to_f64();
     for r in rows("error_norm") {
-        let v = error_norm(&vec_of::<T>(&r.ins[0]), &vec_of::<T>(&r.ins[1]), &vec_of::<T>(&r.ins[2]), num(&r.ins[3]), num(&r.ins[4]));
+        let v = error_norm(
+            &vec_of::<T>(&r.ins[0]),
+            &vec_of::<T>(&r.ins[1]),
+            &vec_of::<T>(&r.ins[2]),
+            num(&r.ins[3]),
+            num(&r.ins[4]),
+        );
         check(&r, &[v.to_f64()], &[32.0 * eps * r.o[0].abs()]);
     }
 }
@@ -69,12 +89,21 @@ fn hermite_rows<T: Float>() {
     for r in rows("hermite") {
         let (t0, t1, t): (T, T, T) = (num(&r.ins[0]), num(&r.ins[1]), num(&r.ins[4]));
         let (y, f) = (vec_of::<T>(&r.ins[2]), vec_of::<T>(&r.ins[3]));
-        let step = Accepted { t0, t1, y0: &y[0..1], y1: &y[1..2], f0: &f[0..1], f1: &f[1..2] };
+        let step = Accepted {
+            t0,
+            t1,
+            y0: &y[0..1],
+            y1: &y[1..2],
+            f0: &f[0..1],
+            f1: &f[1..2],
+        };
         let mut out = [T::ZERO];
         hermite(&step, t, &mut out);
         let h = (t1 - t0).to_f64();
         let th = ((t - t0).to_f64() / h).abs();
-        let scale = (y[0].to_f64().abs() + y[1].to_f64().abs() + h.abs() * (f[0].to_f64().abs() + f[1].to_f64().abs()))
+        let scale = (y[0].to_f64().abs()
+            + y[1].to_f64().abs()
+            + h.abs() * (f[0].to_f64().abs() + f[1].to_f64().abs()))
             * (1.0 + th).powi(3);
         check(&r, &[out[0].to_f64()], &[32.0 * eps * scale]);
     }
@@ -107,8 +136,15 @@ fn rhs<T: Float>(problem: &str, y: &[T], dy: &mut [T]) {
 }
 
 fn solve_run<T: Float, const S: usize>(tab: &Tableau<S>, r: &Row) {
-    let floor = if T::EPSILON.to_f64() > 1e-10 { 1e-4 } else { 0.0 };
-    let (rtol, atol) = (r.ins[1].parse::<f64>().unwrap().max(floor), r.ins[2].parse::<f64>().unwrap().max(floor * 1e-2));
+    let floor = if T::EPSILON.to_f64() > 1e-10 {
+        1e-4
+    } else {
+        0.0
+    };
+    let (rtol, atol) = (
+        r.ins[1].parse::<f64>().unwrap().max(floor),
+        r.ins[2].parse::<f64>().unwrap().max(floor * 1e-2),
+    );
     let mut y = vec_of::<T>(&r.ins[3]);
     let n = y.len();
     let mut work = vec![T::ZERO; work_len(S, n)];
@@ -116,7 +152,16 @@ fn solve_run<T: Float, const S: usize>(tab: &Tableau<S>, r: &Row) {
     opts.rtol = T::from_f64(rtol);
     opts.atol = T::from_f64(atol);
     let p = r.problem.clone();
-    solve(tab, |_t: T, y: &[T], dy: &mut [T]| rhs(&p, y, dy), T::ZERO, num(&r.ins[0]), &mut y, &opts, &mut work).expect("solve");
+    solve(
+        tab,
+        |_t: T, y: &[T], dy: &mut [T]| rhs(&p, y, dy),
+        T::ZERO,
+        num(&r.ins[0]),
+        &mut y,
+        &opts,
+        &mut work,
+    )
+    .expect("solve");
     let got: Vec<f64> = y.iter().map(|v| v.to_f64()).collect();
     let tol: Vec<f64> = r.o.iter().map(|o| 64.0 * (atol + rtol * o.abs())).collect();
     check(r, &got, &tol);
@@ -135,29 +180,54 @@ fn solve_rows<T: Float>() {
 
 #[test]
 fn header_names_generator_date_and_mpmath() {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/sverif/generated/fresh_points.tsv");
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/sverif/generated/fresh_points.tsv"
+    );
     let text = std::fs::read_to_string(path).unwrap();
     let first = text.lines().next().unwrap();
-    assert!(first.starts_with("# generator: tools/sverif/fresh_points.py 20"), "{first}");
-    assert!(first.contains(" mpmath 1.") && first.contains(" upstream "), "{first}");
+    assert!(
+        first.starts_with("# generator: tools/sverif/fresh_points.py 20"),
+        "{first}"
+    );
+    assert!(
+        first.contains(" mpmath 1.") && first.contains(" upstream "),
+        "{first}"
+    );
 }
 
 #[test]
-fn fresh_error_norm_f64() { error_norm_rows::<f64>() }
+fn fresh_error_norm_f64() {
+    error_norm_rows::<f64>()
+}
 #[test]
-fn fresh_error_norm_f32() { error_norm_rows::<f32>() }
+fn fresh_error_norm_f32() {
+    error_norm_rows::<f32>()
+}
 #[test]
-fn fresh_hermite_f64() { hermite_rows::<f64>() }
+fn fresh_hermite_f64() {
+    hermite_rows::<f64>()
+}
 #[test]
-fn fresh_hermite_f32() { hermite_rows::<f32>() }
+fn fresh_hermite_f32() {
+    hermite_rows::<f32>()
+}
 #[test]
-fn fresh_lu_solve_f64() { lu_rows::<f64>() }
+fn fresh_lu_solve_f64() {
+    lu_rows::<f64>()
+}
 #[test]
-fn fresh_lu_solve_f32() { lu_rows::<f32>() }
+fn fresh_lu_solve_f32() {
+    lu_rows::<f32>()
+}
 #[test]
-fn fresh_solve_f64() { solve_rows::<f64>() }
+fn fresh_solve_f64() {
+    solve_rows::<f64>()
+}
 #[test]
-fn fresh_solve_f32() { solve_rows::<f32>() }
+fn fresh_solve_f32() {
+    solve_rows::<f32>()
+}
 
 fn decay<T: Float>(_t: T, y: &[T], dy: &mut [T]) {
     dy[0] = -y[0];
@@ -167,7 +237,16 @@ fn decay<T: Float>(_t: T, y: &[T], dy: &mut [T]) {
 fn d3_6_solve_with_equal_times_keeps_y() {
     let mut y = [1.5f64];
     let mut w = vec![0.0; work_len(7, 1)];
-    let s = solve(&DOPRI5, decay, 2.0, 2.0, &mut y, &Options::default(), &mut w).unwrap();
+    let s = solve(
+        &DOPRI5,
+        decay,
+        2.0,
+        2.0,
+        &mut y,
+        &Options::default(),
+        &mut w,
+    )
+    .unwrap();
     assert_eq!(y[0], 1.5);
     assert_eq!(s.steps, 0);
 }
@@ -186,7 +265,16 @@ fn d3_1_solve_non_finite_t1_is_invalid_input() {
 fn d3_4_first_bad_argument_is_named() {
     let mut y = [f64::NAN];
     let mut w = vec![0.0; work_len(7, 1)];
-    let e = solve(&DOPRI5, decay, f64::NAN, 1.0, &mut y, &Options::default(), &mut w).unwrap_err();
+    let e = solve(
+        &DOPRI5,
+        decay,
+        f64::NAN,
+        1.0,
+        &mut y,
+        &Options::default(),
+        &mut w,
+    )
+    .unwrap_err();
     assert!(matches!(e, Error::InvalidInput { name: "t0", .. }), "{e:?}");
 }
 
@@ -208,7 +296,10 @@ fn d3_8_too_many_steps_reports_t_inside_span() {
 fn d2_25_work_slice_one_short_is_invalid_input() {
     let mut y = [1.0f64, 0.0];
     let mut w = vec![0.0; work_len(7, 2) - 1];
-    let f = |_t: f64, y: &[f64], dy: &mut [f64]| { dy[0] = y[1]; dy[1] = -y[0]; };
+    let f = |_t: f64, y: &[f64], dy: &mut [f64]| {
+        dy[0] = y[1];
+        dy[1] = -y[0];
+    };
     let e = solve(&DOPRI5, f, 0.0, 1.0, &mut y, &Options::default(), &mut w).unwrap_err();
     assert!(matches!(e, Error::InvalidInput { .. }), "{e:?}");
     assert_eq!(work_len(7, 2), 18);
@@ -218,7 +309,10 @@ fn d2_25_work_slice_one_short_is_invalid_input() {
 fn d3_11_singular_matrix_names_zero_pivot_column() {
     let mut a = [1.0f64, 2.0, 2.0, 4.0];
     let mut p = [0usize; 2];
-    assert_eq!(lu_factor(&mut a, 2, &mut p), Err(Error::SingularMatrix { column: 1 }));
+    assert_eq!(
+        lu_factor(&mut a, 2, &mut p),
+        Err(Error::SingularMatrix { column: 1 })
+    );
 }
 
 #[test]
@@ -236,7 +330,14 @@ fn d4_13_lu_det_changes_sign_with_row_swap() {
 #[test]
 fn d3_13_hermite_equal_nodes_gives_nan() {
     let (y0, y1, f0, f1) = ([1.0f64], [2.0f64], [0.5f64], [0.5f64]);
-    let step = Accepted { t0: 1.0, t1: 1.0, y0: &y0, y1: &y1, f0: &f0, f1: &f1 };
+    let step = Accepted {
+        t0: 1.0,
+        t1: 1.0,
+        y0: &y0,
+        y1: &y1,
+        f0: &f0,
+        f1: &f1,
+    };
     let mut out = [0.0];
     hermite(&step, 1.0, &mut out);
     assert!(out[0].is_nan());
@@ -258,7 +359,16 @@ fn d4_17_solve_is_deterministic() {
     let run = || {
         let mut y = [1.0f64];
         let mut w = vec![0.0; work_len(7, 1)];
-        let s = solve(&DOPRI5, decay, 0.0, 3.0, &mut y, &Options::default(), &mut w).unwrap();
+        let s = solve(
+            &DOPRI5,
+            decay,
+            0.0,
+            3.0,
+            &mut y,
+            &Options::default(),
+            &mut w,
+        )
+        .unwrap();
         (y[0].to_bits(), s)
     };
     assert_eq!(run(), run());
@@ -267,7 +377,12 @@ fn d4_17_solve_is_deterministic() {
 /// Camel case of a C name: `lu_rcond1` gives `LuRcond1`.
 fn camel(name: &str) -> String {
     name.split('_')
-        .map(|w| w.chars().next().map(|c| c.to_ascii_uppercase().to_string() + &w[1..]).unwrap_or_default())
+        .map(|w| {
+            w.chars()
+                .next()
+                .map(|c| c.to_ascii_uppercase().to_string() + &w[1..])
+                .unwrap_or_default()
+        })
         .collect()
 }
 
@@ -279,12 +394,18 @@ fn d5_9_go_cgo_has_every_c_function() {
     let cgo = std::fs::read_to_string(format!("{root}/go/cgo/odecgo.go")).unwrap();
     let mut missing = Vec::new();
     for part in header.split("rm_ode_").skip(1) {
-        let name: String = part.chars().take_while(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == '_').collect();
+        let name: String = part
+            .chars()
+            .take_while(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == '_')
+            .collect();
         if !part[name.len()..].starts_with('(') || name.ends_with("_f32") {
             continue;
         }
         let go = camel(&name);
-        if !cgo.contains(&format!("func {go}(")) && !cgo.contains(&format!("func {go}[")) && !missing.contains(&go) {
+        if !cgo.contains(&format!("func {go}("))
+            && !cgo.contains(&format!("func {go}["))
+            && !missing.contains(&go)
+        {
             missing.push(go);
         }
     }
