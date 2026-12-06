@@ -1,0 +1,1 @@
+- plan: write docs/sverif/dod.md from PLAN.md, spec/, PROVENANCE.md, signatures only. No download tried (no upstream copy needed; sources named in PROVENANCE).
