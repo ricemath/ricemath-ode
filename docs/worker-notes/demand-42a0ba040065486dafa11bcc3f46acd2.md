@@ -14,3 +14,5 @@ Default/no_std Rust tests, rustdoc, microcontroller and C checks are green. The 
 Go race tests and benchmark smoke checks passed; cross-platform builds and remaining bindings continue. The documentation contract remains complete with explicit upstream research blockers.
 Gate remains active in cross-platform build verification without a reported failure; waiting for its completion before the final scope check.
 Scope check against the original checkout passes: four expansion documents and mandatory worker notes only. Go cross builds and wasm replay/example passed; Python and later binding steps are running.
+Python ctypes tests: 118 passed; Perl tests passed. Gate is verifying MATLAB/Octave and final Excel/XLL checks; no repository fixes were necessary.
+Gate exited 1 at MATLAB/Octave with execution_exception during shutdown, before Excel/XLL. Investigating the exact command and permitted environment; no files outside task paths will be changed.
