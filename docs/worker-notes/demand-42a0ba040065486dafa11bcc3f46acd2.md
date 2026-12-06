@@ -3,3 +3,4 @@ Read the repository plan, provenance and existing done bar before choosing scope
 Use repository evidence only; no network or upstream code is needed.
 Write the requested documents, validate their structure and run the project gate.
 Repository evidence shows that the Later list is stale for finite differences and banded LU; exclude those completed items from new work. Upstream checks are skipped under the session network restriction.
+- 2026-12-06T21:00:05Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-42a0ba040065486dafa11bcc3f46acd2.md.
