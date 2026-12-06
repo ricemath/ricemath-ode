@@ -36,7 +36,7 @@ fn rows(function: &str) -> Vec<Row> {
             function: c[0].to_string(),
             method: c[1].to_string(),
             problem: c[2].to_string(),
-            ins: c[3..9].iter().map(|s| s.to_string()).collect(),
+            ins: c[3..9].iter().map(ToString::to_string).collect(),
             o: list(c[9]),
         });
     }
@@ -120,7 +120,11 @@ fn lu_rows<T: Float>() {
         lu_solve(&a, n, &p, &mut b).expect("solve");
         let big = r.o.iter().fold(0.0f64, |m, v| m.max(v.abs()));
         let got: Vec<f64> = b.iter().map(|v| v.to_f64()).collect();
-        check(&r, &got, &vec![256.0 * eps * (n as f64) * big; n]);
+        check(
+            &r,
+            &got,
+            &vec![256.0 * eps * f64::from(u32::try_from(n).unwrap()) * big; n],
+        );
     }
 }
 
@@ -198,35 +202,35 @@ fn header_names_generator_date_and_mpmath() {
 
 #[test]
 fn fresh_error_norm_f64() {
-    error_norm_rows::<f64>()
+    error_norm_rows::<f64>();
 }
 #[test]
 fn fresh_error_norm_f32() {
-    error_norm_rows::<f32>()
+    error_norm_rows::<f32>();
 }
 #[test]
 fn fresh_hermite_f64() {
-    hermite_rows::<f64>()
+    hermite_rows::<f64>();
 }
 #[test]
 fn fresh_hermite_f32() {
-    hermite_rows::<f32>()
+    hermite_rows::<f32>();
 }
 #[test]
 fn fresh_lu_solve_f64() {
-    lu_rows::<f64>()
+    lu_rows::<f64>();
 }
 #[test]
 fn fresh_lu_solve_f32() {
-    lu_rows::<f32>()
+    lu_rows::<f32>();
 }
 #[test]
 fn fresh_solve_f64() {
-    solve_rows::<f64>()
+    solve_rows::<f64>();
 }
 #[test]
 fn fresh_solve_f32() {
-    solve_rows::<f32>()
+    solve_rows::<f32>();
 }
 
 fn decay<T: Float>(_t: T, y: &[T], dy: &mut [T]) {
