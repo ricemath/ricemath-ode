@@ -23,3 +23,6 @@ Full gate rerun uses an external task-local temporary directory to satisfy the p
 Gate rerun has passed Rust/C/Go checks with cached builds and moved through wasm to Python/Perl; awaiting the corrected Octave package-isolation test and final stages.
 Second Python run passed all 118 tests; Perl checks passed and the gate has reached MATLAB/Octave with the external temporary directory.
 Corrected MATLAB/Octave tests passed; the gate reached Excel function tests. Octave shutdown diagnostics did not indicate a failing exit status.
+MATLAB/Octave package isolation and Excel checks passed in the corrected environment; final Windows XLL verification is in progress.
+Second full gate reached the final Wine XLL harness but exited 1 before GATE GREEN. Inspecting its direct tool output to identify the environmental requirement without changing protected files.
+Wine could not create its server under the read-only runtime filesystem. Retrying only the built XLL harness with a private external runtime directory before rerunning the full unchanged gate.
