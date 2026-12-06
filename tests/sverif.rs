@@ -263,3 +263,30 @@ fn d4_17_solve_is_deterministic() {
     };
     assert_eq!(run(), run());
 }
+
+/// Camel case of a C name: `lu_rcond1` gives `LuRcond1`.
+fn camel(name: &str) -> String {
+    name.split('_')
+        .map(|w| w.chars().next().map(|c| c.to_ascii_uppercase().to_string() + &w[1..]).unwrap_or_default())
+        .collect()
+}
+
+#[test]
+#[ignore = "SVERIF F1: go/cgo lacks 15 functions that the C header declares (D5.9)"]
+fn d5_9_go_cgo_has_every_c_function() {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let header = std::fs::read_to_string(format!("{root}/capi/include/ricemath_ode.h")).unwrap();
+    let cgo = std::fs::read_to_string(format!("{root}/go/cgo/odecgo.go")).unwrap();
+    let mut missing = Vec::new();
+    for part in header.split("rm_ode_").skip(1) {
+        let name: String = part.chars().take_while(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == '_').collect();
+        if !part[name.len()..].starts_with('(') || name.ends_with("_f32") {
+            continue;
+        }
+        let go = camel(&name);
+        if !cgo.contains(&format!("func {go}(")) && !cgo.contains(&format!("func {go}[")) && !missing.contains(&go) {
+            missing.push(go);
+        }
+    }
+    assert!(missing.is_empty(), "go/cgo lacks: {missing:?}");
+}
