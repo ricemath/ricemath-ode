@@ -32,7 +32,7 @@ macro_rules! item {
     ($($t:ty => $wide:ty),*) => {$(
         impl Item for $t {
             fn get(value: &Bound<'_, PyAny>) -> PyResult<Self> {
-                Ok(value.extract::<$t>()?)
+                value.extract::<$t>()
             }
             fn put(self, py: Python<'_>) -> PyResult<Bound<'_, PyAny>> {
                 Ok(<$wide>::from(self).into_pyobject(py)?.into_any())
