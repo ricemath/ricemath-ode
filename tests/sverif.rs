@@ -1684,11 +1684,11 @@ fn d7_3_no_writer_of_fixtures_calls_the_crate() {
     let writers = [["fs::", "write("].concat(), ["File::", "create("].concat()];
     for p in &rs {
         let text = std::fs::read_to_string(p).unwrap();
-        let writes = writers.iter().any(|w| text.contains(w.as_str()));
+        let has_writer = writers.iter().any(|w| text.contains(w.as_str()));
         let names = ["tests/", "fixtures"].concat();
         let data = ["tests/", "data"].concat();
         assert!(
-            !(writes && (text.contains(&names) || text.contains(&data))),
+            !(has_writer && (text.contains(&names) || text.contains(&data))),
             "{} may write a fixture",
             p.display()
         );
