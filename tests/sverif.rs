@@ -1826,7 +1826,7 @@ fn fresh_rosenbrock_step_f32() {
     rosenbrock_rows::<f32>();
 }
 
-/// The smooth nonlinear map of tools/sverif/fresh_points.py (`smooth_map`).
+/// The smooth nonlinear map of `tools/sverif/fresh_points.py` (`smooth_map`).
 fn smooth_map<T: Float>(t: T, y: &[T], dy: &mut [T]) {
     dy[0] = y[0].sin() * y[1] + t * t * y[0];
     dy[1] = (-(y[0] * y[1])).exp() + t.cos() * y[1];
