@@ -120,7 +120,7 @@ func addedMatrix[T ode.Float](name string, seed T, native, bad bool) ([]T, error
 		factor, bandFactor, bandSolve, bandDet = LuFactor[T], BandLuFactor[T], BandLuSolve[T], BandLuDet[T]
 		det, transpose, norm, rcond = LuDet[T], LuSolveTranspose[T], MatrixNorm1[T], LuRcond1[T]
 	}
-	a, p, b := []T{seed + 2, 3, 4, seed + 7}, make([]int, 2), []T{seed - 1, seed + 1}
+	a, p, b := []T{seed / 8, 3, 4, seed + 7}, make([]int, 2), []T{seed - 1, seed + 1}
 	ab := []T{0, 0, a[0], a[2], 0, a[1], a[3], 0}
 	n := 2
 	if bad {
@@ -187,4 +187,34 @@ func TestAddedMatrixErrors(t *testing.T) {
 		_, e2 = ode.LuRcond1(a, 2, p, 1, make([]float64, 4))
 		check(t, reflect.TypeOf(e1) == reflect.TypeOf(e2), e1, e2)
 	}
+}
+
+// Given truncated derivative buffers, when FdJacobian runs, then it validates
+// every length before a callback and leaves the supplied output unchanged.
+func TestAddedShortBuffers(t *testing.T) {
+	for short := range 4 {
+		buffers := [][]float32{{-2}, {7}, {8}, {9, 10}}
+		buffers[short] = buffers[short][:0]
+		want := make([][]float32, len(buffers))
+		for i, b := range buffers {
+			want[i] = append([]float32{}, b...)
+		}
+		calls := 0
+		f := func(_ float32, _, _ []float32) { calls++ }
+		got := FdJacobianF32(f, 0, []float32{2}, buffers[0], buffers[1], buffers[2], buffers[3])
+		expected := ode.FdJacobian(f, 0, []float32{2}, want[0], want[1], want[2], want[3])
+		check(t, sameError(got, expected) && got != nil && calls == 0, short, got, expected, calls)
+		for i, b := range buffers {
+			check(t, reflect.DeepEqual(b, want[i]), short, i, b, want[i])
+		}
+	}
+}
+
+// Given callback failure, when a new finite-difference solver calls C,
+// then the original panic resumes after the callback handle is released.
+func TestAddedCallbackPanic(t *testing.T) {
+	defer func() { check(t, recover() == "finite difference callback") }()
+	f := func(_ float32, _, _ []float32) { panic("finite difference callback") }
+	err := FdJacobianF32(f, 0, []float32{1}, []float32{-1}, make([]float32, 1), make([]float32, 1), make([]float32, 2))
+	t.Fatalf("callback did not panic: %v", err)
 }
