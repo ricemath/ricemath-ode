@@ -1564,11 +1564,7 @@ fn d4_2_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
     }
 }
 
-both_test!(
-    d4_2_tighter_tolerance_every_adaptive_method_both_precisions,
-    each_adaptive,
-    d4_2_run
-);
+both_test! { d4_2_tighter_tolerance_every_adaptive_method_both_precisions, each_adaptive, d4_2_run }
 
 fn d4_3_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
     let eps = T::EPSILON.to_f64();
@@ -1588,11 +1584,7 @@ fn d4_3_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
     }
 }
 
-both_test!(
-    d4_3_linearity_every_adaptive_method_both_precisions,
-    each_adaptive,
-    d4_3_run
-);
+both_test! { d4_3_linearity_every_adaptive_method_both_precisions, each_adaptive, d4_3_run }
 
 fn d4_4_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
     let mut d = Draw(0xD44);
@@ -1607,11 +1599,7 @@ fn d4_4_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
     }
 }
 
-both_test!(
-    d4_4_time_reversal_every_adaptive_method_both_precisions,
-    each_adaptive,
-    d4_4_run
-);
+both_test! { d4_4_time_reversal_every_adaptive_method_both_precisions, each_adaptive, d4_4_run }
 
 fn kepler<T: Float>(_t: T, y: &[T], dy: &mut [T]) {
     let r2 = y[0] * y[0] + y[1] * y[1];
@@ -1653,11 +1641,7 @@ fn d4_5_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
     }
 }
 
-both_test!(
-    d4_5_oscillator_and_kepler_invariants_every_adaptive_method_both_precisions,
-    each_adaptive,
-    d4_5_run
-);
+both_test! { d4_5_oscillator_and_kepler_invariants_every_adaptive_method_both_precisions, each_adaptive, d4_5_run }
 
 fn d4_6_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
     let mut d = Draw(0xD46);
@@ -1670,11 +1654,7 @@ fn d4_6_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
     }
 }
 
-both_test!(
-    d4_6_logistic_closure_every_adaptive_method_both_precisions,
-    each_adaptive,
-    d4_6_run
-);
+both_test! { d4_6_logistic_closure_every_adaptive_method_both_precisions, each_adaptive, d4_6_run }
 
 fn d4_7_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
     let eps = T::EPSILON.to_f64();
@@ -1706,11 +1686,7 @@ fn d4_7_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
     }
 }
 
-both_test!(
-    d4_7_polynomial_exactness_all_eleven_tableaus_both_precisions,
-    each_tableau,
-    d4_7_run
-);
+both_test! { d4_7_polynomial_exactness_all_eleven_tableaus_both_precisions, each_tableau, d4_7_run }
 
 /// An accepted step held in f64: (t0, t1, [y0, y1, f0, f1]).
 type Step = (f64, f64, [Vec<f64>; 4]);
@@ -1757,11 +1733,7 @@ fn d4_8_run<T: Float>() {
     }
 }
 
-both_test!(
-    d4_8_hermite_exact_for_drawn_cubics_both_precisions,
-    no_tableau,
-    d4_8_run
-);
+both_test! { d4_8_hermite_exact_for_drawn_cubics_both_precisions, no_tableau, d4_8_run }
 
 /// Independent float mirror of an adaptive run (PLAN.md D12): its own accept/reject loop and
 /// step-size rule (safety 0.9, factor in [0.2, 10], no growth after a rejection, exponent
@@ -1820,11 +1792,7 @@ fn d4_9_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
     }
 }
 
-both_test!(
-    d4_9_step_counts_match_independent_mirror_both_precisions,
-    each_adaptive,
-    d4_9_run
-);
+both_test! { d4_9_step_counts_match_independent_mirror_both_precisions, each_adaptive, d4_9_run }
 
 fn d4_10_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
     let eps = T::EPSILON.to_f64();
@@ -1875,11 +1843,7 @@ fn d4_10_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
     }
 }
 
-both_test!(
-    d4_10_dense_output_is_observer_step_hermite_both_precisions,
-    each_adaptive,
-    d4_10_run
-);
+both_test! { d4_10_dense_output_is_observer_step_hermite_both_precisions, each_adaptive, d4_10_run }
 
 fn d4_12_run<T: Float>() {
     let eps = T::EPSILON.to_f64();
@@ -1919,11 +1883,7 @@ fn d4_12_run<T: Float>() {
     }
 }
 
-both_test!(
-    d4_12_drawn_round_trip_residuals_n1_to_8_both_precisions,
-    no_tableau,
-    d4_12_run
-);
+both_test! { d4_12_drawn_round_trip_residuals_n1_to_8_both_precisions, no_tableau, d4_12_run }
 
 fn d4_15_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
     let mut d = Draw(0xD415);
@@ -1947,11 +1907,7 @@ fn d4_15_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
     }
 }
 
-both_test!(
-    d4_15_event_time_monotone_under_root_shift_both_precisions,
-    each_adaptive,
-    d4_15_run
-);
+both_test! { d4_15_event_time_monotone_under_root_shift_both_precisions, each_adaptive, d4_15_run }
 
 fn d4_16_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
     let mut d = Draw(0xD416);
@@ -1973,11 +1929,7 @@ fn d4_16_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
     }
 }
 
-both_test!(
-    d4_16_time_rescaling_every_adaptive_method_both_precisions,
-    each_adaptive,
-    d4_16_run
-);
+both_test! { d4_16_time_rescaling_every_adaptive_method_both_precisions, each_adaptive, d4_16_run }
 
 fn d4_18_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
     let eps = T::EPSILON.to_f64();
@@ -2010,8 +1962,4 @@ fn d4_18_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
     }
 }
 
-both_test!(
-    d4_18_richardson_arithmetic_all_eleven_tableaus_both_precisions,
-    each_tableau,
-    d4_18_run
-);
+both_test! { d4_18_richardson_arithmetic_all_eleven_tableaus_both_precisions, each_tableau, d4_18_run }
