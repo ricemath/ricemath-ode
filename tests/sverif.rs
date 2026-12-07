@@ -466,8 +466,7 @@ fn time_call<T: Float>(
     let (t0, t1) = time;
     let mut y = [T::ONE];
     let mut work = vec![T::ZERO; len];
-    let mut out = [T::ZERO; 2];
-    let mut extra = [T::ZERO];
+    let (mut out, mut extra) = ([T::ZERO; 2], [T::ZERO]);
     let mut pivots = [0];
     let mut f = decay::<T>;
     let mut jac = decay_jac::<T>;
@@ -718,6 +717,12 @@ fn d3_11_band_solve_zero_diagonal_finding() {
 fn replay_error_norm_f64_and_f32() {
     fn norm<T: Float>(c: &common::Case) -> Result<common::Outcome<T>, Error<T>> {
         let v = c.list::<T>();
+        if v.len() != 6 {
+            return Err(Error::InvalidInput {
+                name: "extra",
+                reason: "expected six norm inputs",
+            });
+        }
         Ok(common::Outcome {
             values: vec![error_norm(
                 &v[..2],
