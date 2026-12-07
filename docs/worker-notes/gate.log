@@ -1467,4 +1467,38 @@ All checks passed!
 
 == Python: package tests under pytest (ctypes over the C library)
 ........................................................................ [ 61%]
-...............................
+..............................................                           [100%]
+118 passed in 51.68s
+
+== Perl: perl -c and podchecker (perl/)
+perl/examples/example.pl syntax OK
+perl/lib/Math/RiceMath/Ode/Error.pm syntax OK
+perl/lib/Math/RiceMath/Ode/FFI.pm syntax OK
+perl/lib/Math/RiceMath/Ode.pm syntax OK
+perl/Makefile.PL syntax OK
+perl/t/00-dist.t syntax OK
+perl/t/02-part2.t syntax OK
+perl/t/03-part3.t syntax OK
+perl/t/10-replay.t syntax OK
+perl/t/20-docs.t syntax OK
+perl/t/21-dist.t syntax OK
+perl/t/lib/Replay.pm syntax OK
+
+== Perl: perlcritic severity 3 with perl/.perlcriticrc
+perl/examples/example.pl source OK
+perl/lib/Math/RiceMath/Ode/Error.pm source OK
+perl/lib/Math/RiceMath/Ode/FFI.pm source OK
+perl/lib/Math/RiceMath/Ode.pm source OK
+perl/Makefile.PL source OK
+perl/t/00-dist.t source OK
+perl/t/02-part2.t source OK
+perl/t/03-part3.t source OK
+perl/t/10-replay.t source OK
+perl/t/20-docs.t source OK
+perl/t/21-dist.t source OK
+perl/t/lib/Replay.pm source OK
+
+== Perl: perltidy -st shows no change
+
+== Perl: tests under prove
+    Finished `release` profile [optimized] target(s) in 0.02s
