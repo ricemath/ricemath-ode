@@ -8,3 +8,4 @@ pinned actions), test wasm/tests/package.mjs. Why: owner order 2026-12-07. Nothi
 - README example used maxStep 0 (invalid); now DOPRI5 (m=1), maxStep Infinity, maxSteps 100000; it runs (y close to exp(-1)).
 - copied files show as ignored in git status. Direct tsc is blocked by permissions; running tools/gate.sh in background.
 - 2026-12-07T23:09:43Z launcher: no commit for 60 s; 241 s elapsed. Files changed so far: .github/workflows/npm.yml, .gitignore, docs/worker-notes/demand-77f4ba544d3b4e6c8895dcf651bf87ef.md, wasm/build-npm.sh, wasm/js/README.md, wasm/js/ode.d.ts, wasm/js/ode.js, wasm/js/package.json, wasm/tests/package.mjs.
+- 2026-12-07T23:10:43Z launcher: no commit for 60 s; 302 s elapsed. Files changed so far: .github/workflows/npm.yml, .gitignore, docs/worker-notes/demand-77f4ba544d3b4e6c8895dcf651bf87ef.md, wasm/build-npm.sh, wasm/js/README.md, wasm/js/ode.d.ts, wasm/js/ode.js, wasm/js/package.json, wasm/tests/package.mjs.
