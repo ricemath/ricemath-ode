@@ -105,6 +105,17 @@ def mpl(v: list) -> list:
 rows: list[list[str]] = []
 
 
+def check_cramer(a: list, b: list, out: list) -> None:
+    """Check route O independently with determinants, at 70 digits."""
+    matrix = mp.matrix([[mp.mpf(v) for v in row] for row in a])
+    determinant = mp.det(matrix)
+    for column, expected in enumerate(out):
+        replaced = matrix.copy()
+        for row, entry in enumerate(b):
+            replaced[row, column] = mp.mpf(entry)
+        assert mp.almosteq(mp.det(replaced) / determinant, expected)
+
+
 def add(function: str, method: str, problem: str, ins: list, out: list) -> None:
     """Add oracle and independent upstream values for the same rounded inputs."""
     cols = [str(i) for i in ins] + ["-"] * (6 - len(ins))
@@ -130,14 +141,7 @@ def add(function: str, method: str, problem: str, ins: list, out: list) -> None:
             n = int(ins[0])
             a, b = parse(ins[1]).reshape(n, n), parse(ins[2])
             value = np.linalg.solve(a, b)
-            # Cramer's rule is independent of the route O LU solve.
-            matrix = mp.matrix([[mp.mpf(v) for v in row] for row in a.tolist()])
-            determinant = mp.det(matrix)
-            for column, expected in enumerate(out):
-                replaced = matrix.copy()
-                for row, entry in enumerate(b.tolist()):
-                    replaced[row, column] = mp.mpf(entry)
-                assert mp.almosteq(mp.det(replaced) / determinant, expected)
+            check_cramer(a.tolist(), b.tolist(), out)
         else:
             def rhs(_t: float, y: object) -> object:
                 if problem == "decay":
