@@ -922,12 +922,7 @@ fn recheck_report_matches_regression_findings() {
             "{id} must record its closure"
         );
     }
-    for id in ["F4"] {
-        assert!(
-            report.contains(&format!("{id} (open")),
-            "{id} must retain its evidence"
-        );
-    }
+    assert!(report.contains("F4 (open"), "F4 must retain its evidence");
     let source = include_str!("sverif.rs");
     for line in source.lines().filter(|line| line.starts_with("#[ignore =")) {
         let id = line
