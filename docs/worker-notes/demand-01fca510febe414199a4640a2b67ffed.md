@@ -12,3 +12,4 @@ Progress: report updated with route X and edge-case evidence; documentation audi
 Progress: persisted wasm f/g/jac exception and instance-reuse checks in the gate for both precisions. The gate has passed lint checks and is running workspace tests.
 Progress: focused suite remains green (26 passed, 3 documented findings ignored). Full gate has passed workspace numerical tests so far; waiting for binding and platform checks.
 Progress: workspace Rust, C replay/thread and all doc tests passed. no_std tests and cross-platform/binding gate stages are running.
+Progress: full gate remains in progress; verification artifacts and scoped tests are complete, awaiting the remaining platform checks.
