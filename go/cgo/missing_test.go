@@ -94,10 +94,9 @@ func addedDriver[T ode.Float](name string, c row, native, bad bool) ([]T, error)
 		if bad {
 			eo.Direction = 2
 		}
-		g := func(_ T, state []T) T { return state[0] - y[0]/2 }
 		// Capture the initial level before the solver mutates y.
 		level := y[0] / 2
-		g = func(_ T, state []T) T { return state[0] - level }
+		g := func(_ T, state []T) T { return state[0] - level }
 		ev, e := event(&tab, f, g, 0, end, y, &eo, work)
 		err, stats = e, ev.Stats
 		extra = []T{ev.T, pick(ev.Found, T(1), T(0))}
