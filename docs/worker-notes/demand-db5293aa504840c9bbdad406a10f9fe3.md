@@ -4,3 +4,7 @@ Plan: read report.md and followups.md, find open findings and ignored tests in t
 Un-ignore tests whose fix rows merged, run `cargo test --offline --test sverif`, close passing findings.
 Retry SKIPPED statements with mpmath, update the report grade line, rewrite followups.md, run the gate.
 - start: notes written, reading report.
+- sverif: 114 passed, 0 ignored. No #[ignore] to turn on.
+- python3 -I imports mpmath now; generator gave scipy 1.16.3 upstream columns, so the TSV was restored (approved env is 1.18.1). The run of the approved interpreter needed approval and was skipped.
+- D5.12 moved to no (wasm/Python replay only fixture_results.tsv). Grade stays B; followups rewritten as 3 R4 rows.
+- next: commit, then run the gate.
