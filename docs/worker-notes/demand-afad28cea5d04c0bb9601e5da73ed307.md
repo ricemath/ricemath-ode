@@ -25,3 +25,4 @@ The gate is still running MATLAB/Octave checks; no wrapper changes are pending. 
 MATLAB replay passed all 2,493 rows with zero differences. The gate has moved on to Excel TypeScript and XLL verification.
 Excel add-in checks passed. XLL cross compilation passed; the full gate is running its final C lint and runtime checks.
 The gate reached its final Wine harness but the sandbox runtime directory was read-only. Rerunning the unchanged gate with XDG_RUNTIME_DIR in /tmp in addition to writable tool caches.
+The final gate retry is progressing with both cache and runtime directories writable; no repository gate changes were made.
