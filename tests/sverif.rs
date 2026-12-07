@@ -1373,7 +1373,6 @@ fn d5_5_d5_6_every_c_export_is_named_in_a_c_or_wasm_test() {
     );
 }
 
-<<<<<<< HEAD
 // ---- F4 core properties, full scope (D4.2-D4.10, D4.12, D4.15, D4.16, D4.18) ----
 // Problems are drawn by a fixed-seed generator; references are closed forms or the
 // public building blocks recombined here, so no fixture value is typed.
@@ -1667,123 +1666,11 @@ fn herm<T: Float>(s: &Step, t: f64) -> Vec<f64> {
     let st = Accepted {
         t0: T::from_f64(s.0),
         t1: T::from_f64(s.1),
-=======
-// ---- F4 core input and boundary inventories (ODE-SVERIF-FIX-R3-2) ----
-
-fn val<T: Float>(v: f64) -> T {
-    T::from_f64(v)
-}
-
-fn named<V: core::fmt::Debug, T: core::fmt::Debug>(r: &Result<V, Error<T>>, want: &str) -> bool {
-    matches!(r, Err(Error::InvalidInput { name, .. }) if *name == want)
-}
-
-fn is_f32<T: Float>() -> bool {
-    size_of::<T>() == 4
-}
-
-fn neg<T: Float>(_: T, y: &[T], d: &mut [T]) {
-    for (a, b) in d.iter_mut().zip(y) {
-        *a = -*b;
-    }
-}
-
-fn neg_jac<T: Float>(_: T, y: &[T], jy: &mut [T], jt: &mut [T]) {
-    let n = y.len();
-    jy.fill(T::ZERO);
-    for (i, row) in jy.chunks_exact_mut(n.max(1)).enumerate().take(n) {
-        row[i] = -T::ONE;
-    }
-    jt.fill(T::ZERO);
-}
-
-/// The drivers in the numbering of `time_call` (0 is one `step` of size `t1 - t0`).
-const DRIVERS: [usize; 11] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11];
-
-/// Runs driver `kind` on the state `y` with the right-hand side `f`, with enough work.
-fn driver<T: Float, F: FnMut(T, &[T], &mut [T]) + Copy>(
-    kind: usize,
-    f: F,
-    time: (T, T),
-    y: &mut [T],
-    opts: &Options<T>,
-) -> Result<(), Error<T>> {
-    use ricemath_ode::{
-        EventOptions, richardson_work_len, rosenbrock23, rosenbrock23_fd, rosenbrock23_fd_work_len,
-        rosenbrock23_work_len, solve_dense, solve_event, solve_event_dir, solve_fixed_richardson,
-        solve_integral, solve_with,
-    };
-    let (t0, t1) = time;
-    let n = y.len().max(1);
-    let len = work_len(7, n)
-        + n
-        + rosenbrock23_work_len(n)
-        + rosenbrock23_fd_work_len(n)
-        + richardson_work_len(7, n);
-    let mut w = vec![T::ZERO; len];
-    let mut aux = vec![T::ZERO; n];
-    let mut piv = vec![0usize; n];
-    let g = |_: T, y: &[T]| y.first().copied().unwrap_or(T::ZERO) - T::HALF;
-    let eo = EventOptions::new(opts);
-    match kind {
-        0 => {
-            let s = y.len();
-            let mut k = vec![T::ZERO; 7 * s];
-            let mut ff = f;
-            ff(t0, y, &mut k[..s]);
-            let (mut yn, mut e) = (vec![T::ZERO; s], vec![T::ZERO; s]);
-            let r = step(&DOPRI5, &mut ff, t0, t1 - t0, y, &mut k, &mut yn, &mut e);
-            if r.is_ok() {
-                y.copy_from_slice(&yn);
-            }
-            r
-        }
-        1 => solve(&DOPRI5, f, t0, t1, y, opts, &mut w).map(|_| ()),
-        2 => solve_with(&DOPRI5, f, t0, t1, y, opts, &mut w, |_| false).map(|_| ()),
-        3 => solve_fixed(&DOPRI5, f, t0, t1, 4, y, &mut w).map(|_| ()),
-        4 => solve_fixed_richardson(&DOPRI5, f, t0, t1, 4, y, &mut aux, &mut w).map(|_| ()),
-        5 => solve_dense(&DOPRI5, f, t0, y, &[t1], &mut aux, opts, &mut w).map(|_| ()),
-        6 => solve_integral(&DOPRI5, f, t0, t1, y, &mut aux, opts, &mut w).map(|_| ()),
-        7 => solve_event(&DOPRI5, f, g, t0, t1, y, opts, &mut w).map(|_| ()),
-        8 => solve_event_dir(&DOPRI5, f, g, t0, t1, y, &eo, &mut w).map(|_| ()),
-        10 => rosenbrock23(f, neg_jac::<T>, t0, t1, y, opts, &mut w, &mut piv).map(|_| ()),
-        _ => rosenbrock23_fd(f, t0, t1, y, opts, &mut w, &mut piv).map(|_| ()),
-    }
-}
-
-/// Calls every public function and length helper once in the type `T`; returns the count.
-fn every_public_function<T: Float>() -> usize {
-    use ricemath_ode::linalg::{
-        band_len, band_lu_det, band_lu_factor, band_lu_solve, lu_rcond1, matrix_norm1,
-    };
-    use ricemath_ode::{richardson_work_len, rosenbrock23_fd_work_len, rosenbrock23_work_len};
-    let mut called = 0;
-    // step, solve, solve_with, solve_fixed, solve_fixed_richardson, solve_dense,
-    // solve_integral, solve_event, solve_event_dir, rosenbrock23_step, rosenbrock23,
-    // rosenbrock23_fd, fd_jacobian and initial_step.
-    for kind in 0..14 {
-        let r = time_call::<T>(kind, (T::ZERO, T::HALF), &Options::default(), 64);
-        assert!(r.is_ok(), "API {kind}: {r:?}");
-        called += 1;
-    }
-    assert!(work_len(7, 1) > 0 && richardson_work_len(7, 1) > 0);
-    assert!(rosenbrock23_work_len(1) > 0 && rosenbrock23_fd_work_len(1) > 0);
-    assert_eq!(band_len(2, 1, 1), 8);
-    called += 5;
-    assert_eq!(Options::<T>::default().validate(), Ok(()));
-    let e = error_norm::<T>(&[T::ZERO], &[T::ONE], &[T::ONE], T::ONE, T::ZERO);
-    assert_eq!(e.to_f64(), 0.0);
-    let (y0, y1, f0, f1) = ([T::ONE], [val::<T>(2.0)], [T::ONE], [T::ONE]);
-    let st = Accepted {
-        t0: T::ZERO,
-        t1: T::ONE,
->>>>>>> origin/dev-002
         y0: &y0,
         y1: &y1,
         f0: &f0,
         f1: &f1,
     };
-<<<<<<< HEAD
     let mut h = vec![T::ZERO; y0.len()];
     hermite(&st, T::from_f64(t), &mut h);
     fv(&h)
@@ -1921,7 +1808,248 @@ fn d4_10_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
             assert!(
                 max_diff(&got, &h) <= bound,
                 "{name} {p} t={t}: {got:?} {h:?}"
-=======
+            );
+        }
+    }
+}
+
+both_test! { d4_10_dense_output_is_observer_step_hermite_both_precisions, each_adaptive, d4_10_run }
+
+fn d4_12_run<T: Float>() {
+    let eps = T::EPSILON.to_f64();
+    let mut d = Draw(0xD412);
+    for n in 1..=8usize {
+        let nf = f64::from(u32::try_from(n).expect("n"));
+        for _ in 0..4 {
+            // Row-major draws; the diagonal (k a multiple of n + 1) gets 2 n added.
+            let dg = |k: usize| if k % (n + 1) == 0 { 2.0 * nf } else { 0.0 };
+            let m: Vec<T> = (0..n * n)
+                .map(|k| T::from_f64(d.next(-1.0, 1.0) + dg(k)))
+                .collect();
+            let b: Vec<T> = (0..n).map(|_| T::from_f64(d.next(-2.0, 2.0))).collect();
+            let (mut lu, mut piv) = (m.clone(), vec![0usize; n]);
+            lu_factor(&mut lu, n, &mut piv).expect("lu_factor");
+            let (mut x, mut xt) = (b.clone(), b.clone());
+            lu_solve(&lu, n, &piv, &mut x).expect("lu_solve");
+            lu_solve_transpose(&lu, n, &piv, &mut xt).expect("lu_solve_transpose");
+            let g = |i: usize, j: usize| m[i * n + j].to_f64();
+            let gt = |i: usize, j: usize| g(j, i);
+            let n1 = |v: &[T]| v.iter().map(|a| a.to_f64().abs()).sum::<f64>();
+            // 1-norm of A v - b and 1-norm of A, where `at` reads A or its transpose.
+            let res = |v: &[T], at: &dyn Fn(usize, usize) -> f64| {
+                let row = |i: usize| (0..n).map(|j| at(i, j) * v[j].to_f64()).sum::<f64>();
+                (0..n).map(|i| (row(i) - b[i].to_f64()).abs()).sum::<f64>()
+            };
+            let norm = |at: &dyn Fn(usize, usize) -> f64| {
+                let col = |j: usize| (0..n).map(|i| at(i, j).abs()).sum::<f64>();
+                (0..n).map(col).fold(0.0, f64::max)
+            };
+            assert!(res(&x, &g) <= 4.0 * nf * eps * norm(&g) * n1(&x), "n={n}");
+            assert!(
+                res(&xt, &gt) <= 4.0 * nf * eps * norm(&gt) * n1(&xt),
+                "n={n} T"
+            );
+        }
+    }
+}
+
+both_test! { d4_12_drawn_round_trip_residuals_n1_to_8_both_precisions, no_tableau, d4_12_run }
+
+fn d4_15_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
+    let mut d = Draw(0xD415);
+    let (rtol, atol, o) = tols::<T>();
+    let mut levels: Vec<f64> = (0..8).map(|_| d.next(0.05, 0.95)).collect();
+    // Shifting g = y - c down (c decreasing) moves the root of y' = -y, y(0) = 1, to later t.
+    levels.sort_by(|a, b| b.total_cmp(a));
+    let mut prev = f64::NEG_INFINITY;
+    for c in levels {
+        let (mut y, mut w) = ([T::ONE], vec![T::ZERO; work_len(S, 1) + 1]);
+        let g = |_t: T, yy: &[T]| yy[0] - T::from_f64(c);
+        let t1 = T::from_f64(4.0);
+        let ev = solve_event(tab, pf("decay"), g, T::ZERO, t1, &mut y, &o, &mut w).expect("event");
+        let t = ev.t.to_f64();
+        assert!(ev.found && t > prev, "{name} c={c}: {t} after {prev}");
+        assert!(
+            (t + c.ln()).abs() <= 64.0 * (rtol + atol / c),
+            "{name} c={c}: {t}"
+        );
+        prev = t;
+    }
+}
+
+both_test! { d4_15_event_time_monotone_under_root_shift_both_precisions, each_adaptive, d4_15_run }
+
+fn d4_16_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
+    let mut d = Draw(0xD416);
+    let (rtol, atol, o) = tols::<T>();
+    for p in SMOOTH {
+        let y0 = draw_y0(p, &mut d);
+        let t1 = d.next(1.0, 3.0);
+        let a = adapt(tab, pf(p), 0.0, t1, &y0, &o).0;
+        let bound = 64.0 * (atol + rtol * max_abs(&a)) * t1;
+        for c in [0.5, 2.0, 3.0] {
+            let ct = T::from_f64(c);
+            let f = |s: T, z: &[T], dz: &mut [T]| {
+                rhs_t(p, ct * s, z, dz);
+                for v in dz.iter_mut() {
+                    *v = *v * ct;
+                }
+            };
+            let z = adapt(tab, f, 0.0, t1 / c, &y0, &o).0;
+            assert!(max_diff(&a, &z) <= bound, "{name} {p} c={c}: {a:?} {z:?}");
+        }
+    }
+}
+
+both_test! { d4_16_time_rescaling_every_adaptive_method_both_precisions, each_adaptive, d4_16_run }
+
+fn d4_18_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
+    let eps = T::EPSILON.to_f64();
+    let mut d = Draw(0xD418);
+    let fixed = |p: &str, t1: T, steps: u32, y0: &[f64]| {
+        let (mut y, mut w) = (tv::<T>(y0), vec![T::ZERO; work_len(S, y0.len())]);
+        solve_fixed(tab, pf(p), T::ZERO, t1, steps, &mut y, &mut w).expect("solve_fixed");
+        y
+    };
+    let dd = T::from_f64(2f64.powi(i32::try_from(tab.order).unwrap_or(0)) - 1.0);
+    for p in ["decay", "oscillator", "forced"] {
+        for steps in [4u32, 7] {
+            let y0 = draw_y0(p, &mut d);
+            let t1 = T::from_f64(d.next(0.5, 2.0));
+            let (y1, y2) = (fixed(p, t1, steps, &y0), fixed(p, t1, 2 * steps, &y0));
+            let (mut y, mut err) = (tv::<T>(&y0), vec![T::ZERO; y0.len()]);
+            let mut w = vec![T::ZERO; richardson_work_len(S, y0.len())];
+            let (f, z) = (pf(p), T::ZERO);
+            solve_fixed_richardson(tab, f, z, t1, steps, &mut y, &mut err, &mut w).expect("rich");
+            for i in 0..y.len() {
+                let e = (y2[i] - y1[i]) / dd;
+                let (ext, tol) = (y2[i] + e, 4.0 * eps * y2[i].to_f64().abs().max(1.0));
+                let ok = (err[i] - e).abs().to_f64() <= tol && (y[i] - ext).abs().to_f64() <= tol;
+                // y lies between (or within rounding of) y2 and the extrapolated value.
+                let (lo, hi) = (y2[i].min(ext).to_f64() - tol, y2[i].max(ext).to_f64() + tol);
+                let between = (lo..=hi).contains(&y[i].to_f64());
+                assert!(ok && between, "{name} {p} {steps}: {} {} {e}", y[i], err[i]);
+            }
+        }
+    }
+}
+
+both_test! { d4_18_richardson_arithmetic_all_eleven_tableaus_both_precisions, each_tableau, d4_18_run }
+
+// ---- F4 core input and boundary inventories (ODE-SVERIF-FIX-R3-2) ----
+
+fn val<T: Float>(v: f64) -> T {
+    T::from_f64(v)
+}
+
+fn named<V: core::fmt::Debug, T: core::fmt::Debug>(r: &Result<V, Error<T>>, want: &str) -> bool {
+    matches!(r, Err(Error::InvalidInput { name, .. }) if *name == want)
+}
+
+fn is_f32<T: Float>() -> bool {
+    size_of::<T>() == 4
+}
+
+fn neg<T: Float>(_: T, y: &[T], d: &mut [T]) {
+    for (a, b) in d.iter_mut().zip(y) {
+        *a = -*b;
+    }
+}
+
+fn neg_jac<T: Float>(_: T, y: &[T], jy: &mut [T], jt: &mut [T]) {
+    let n = y.len();
+    jy.fill(T::ZERO);
+    for (i, row) in jy.chunks_exact_mut(n.max(1)).enumerate().take(n) {
+        row[i] = -T::ONE;
+    }
+    jt.fill(T::ZERO);
+}
+
+/// The drivers in the numbering of `time_call` (0 is one `step` of size `t1 - t0`).
+const DRIVERS: [usize; 11] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11];
+
+/// Runs driver `kind` on the state `y` with the right-hand side `f`, with enough work.
+fn driver<T: Float, F: FnMut(T, &[T], &mut [T]) + Copy>(
+    kind: usize,
+    f: F,
+    time: (T, T),
+    y: &mut [T],
+    opts: &Options<T>,
+) -> Result<(), Error<T>> {
+    use ricemath_ode::{
+        EventOptions, richardson_work_len, rosenbrock23, rosenbrock23_fd, rosenbrock23_fd_work_len,
+        rosenbrock23_work_len, solve_dense, solve_event, solve_event_dir, solve_fixed_richardson,
+        solve_integral, solve_with,
+    };
+    let (t0, t1) = time;
+    let n = y.len().max(1);
+    let len = work_len(7, n)
+        + n
+        + rosenbrock23_work_len(n)
+        + rosenbrock23_fd_work_len(n)
+        + richardson_work_len(7, n);
+    let mut w = vec![T::ZERO; len];
+    let mut aux = vec![T::ZERO; n];
+    let mut piv = vec![0usize; n];
+    let g = |_: T, y: &[T]| y.first().copied().unwrap_or(T::ZERO) - T::HALF;
+    let eo = EventOptions::new(opts);
+    match kind {
+        0 => {
+            let s = y.len();
+            let mut k = vec![T::ZERO; 7 * s];
+            let mut ff = f;
+            ff(t0, y, &mut k[..s]);
+            let (mut yn, mut e) = (vec![T::ZERO; s], vec![T::ZERO; s]);
+            let r = step(&DOPRI5, &mut ff, t0, t1 - t0, y, &mut k, &mut yn, &mut e);
+            if r.is_ok() {
+                y.copy_from_slice(&yn);
+            }
+            r
+        }
+        1 => solve(&DOPRI5, f, t0, t1, y, opts, &mut w).map(|_| ()),
+        2 => solve_with(&DOPRI5, f, t0, t1, y, opts, &mut w, |_| false).map(|_| ()),
+        3 => solve_fixed(&DOPRI5, f, t0, t1, 4, y, &mut w).map(|_| ()),
+        4 => solve_fixed_richardson(&DOPRI5, f, t0, t1, 4, y, &mut aux, &mut w).map(|_| ()),
+        5 => solve_dense(&DOPRI5, f, t0, y, &[t1], &mut aux, opts, &mut w).map(|_| ()),
+        6 => solve_integral(&DOPRI5, f, t0, t1, y, &mut aux, opts, &mut w).map(|_| ()),
+        7 => solve_event(&DOPRI5, f, g, t0, t1, y, opts, &mut w).map(|_| ()),
+        8 => solve_event_dir(&DOPRI5, f, g, t0, t1, y, &eo, &mut w).map(|_| ()),
+        10 => rosenbrock23(f, neg_jac::<T>, t0, t1, y, opts, &mut w, &mut piv).map(|_| ()),
+        _ => rosenbrock23_fd(f, t0, t1, y, opts, &mut w, &mut piv).map(|_| ()),
+    }
+}
+
+/// Calls every public function and length helper once in the type `T`; returns the count.
+fn every_public_function<T: Float>() -> usize {
+    use ricemath_ode::linalg::{
+        band_len, band_lu_det, band_lu_factor, band_lu_solve, lu_rcond1, matrix_norm1,
+    };
+    use ricemath_ode::{richardson_work_len, rosenbrock23_fd_work_len, rosenbrock23_work_len};
+    let mut called = 0;
+    // step, solve, solve_with, solve_fixed, solve_fixed_richardson, solve_dense,
+    // solve_integral, solve_event, solve_event_dir, rosenbrock23_step, rosenbrock23,
+    // rosenbrock23_fd, fd_jacobian and initial_step.
+    for kind in 0..14 {
+        let r = time_call::<T>(kind, (T::ZERO, T::HALF), &Options::default(), 64);
+        assert!(r.is_ok(), "API {kind}: {r:?}");
+        called += 1;
+    }
+    assert!(work_len(7, 1) > 0 && richardson_work_len(7, 1) > 0);
+    assert!(rosenbrock23_work_len(1) > 0 && rosenbrock23_fd_work_len(1) > 0);
+    assert_eq!(band_len(2, 1, 1), 8);
+    called += 5;
+    assert_eq!(Options::<T>::default().validate(), Ok(()));
+    let e = error_norm::<T>(&[T::ZERO], &[T::ONE], &[T::ONE], T::ONE, T::ZERO);
+    assert_eq!(e.to_f64(), 0.0);
+    let (y0, y1, f0, f1) = ([T::ONE], [val::<T>(2.0)], [T::ONE], [T::ONE]);
+    let st = Accepted {
+        t0: T::ZERO,
+        t1: T::ONE,
+        y0: &y0,
+        y1: &y1,
+        f0: &f0,
+        f1: &f1,
+    };
     let mut o = [T::ZERO];
     hermite(&st, T::ZERO, &mut o);
     assert_eq!(o[0].to_f64(), 1.0);
@@ -2206,136 +2334,11 @@ fn bad_callbacks<T: Float>() {
             assert!(
                 r.is_ok() && !y[0].to_f64().is_finite(),
                 "driver {kind} f = {bad}: {r:?}"
->>>>>>> origin/dev-002
             );
         }
     }
 }
 
-<<<<<<< HEAD
-both_test! { d4_10_dense_output_is_observer_step_hermite_both_precisions, each_adaptive, d4_10_run }
-
-fn d4_12_run<T: Float>() {
-    let eps = T::EPSILON.to_f64();
-    let mut d = Draw(0xD412);
-    for n in 1..=8usize {
-        let nf = f64::from(u32::try_from(n).expect("n"));
-        for _ in 0..4 {
-            // Row-major draws; the diagonal (k a multiple of n + 1) gets 2 n added.
-            let dg = |k: usize| if k % (n + 1) == 0 { 2.0 * nf } else { 0.0 };
-            let m: Vec<T> = (0..n * n)
-                .map(|k| T::from_f64(d.next(-1.0, 1.0) + dg(k)))
-                .collect();
-            let b: Vec<T> = (0..n).map(|_| T::from_f64(d.next(-2.0, 2.0))).collect();
-            let (mut lu, mut piv) = (m.clone(), vec![0usize; n]);
-            lu_factor(&mut lu, n, &mut piv).expect("lu_factor");
-            let (mut x, mut xt) = (b.clone(), b.clone());
-            lu_solve(&lu, n, &piv, &mut x).expect("lu_solve");
-            lu_solve_transpose(&lu, n, &piv, &mut xt).expect("lu_solve_transpose");
-            let g = |i: usize, j: usize| m[i * n + j].to_f64();
-            let gt = |i: usize, j: usize| g(j, i);
-            let n1 = |v: &[T]| v.iter().map(|a| a.to_f64().abs()).sum::<f64>();
-            // 1-norm of A v - b and 1-norm of A, where `at` reads A or its transpose.
-            let res = |v: &[T], at: &dyn Fn(usize, usize) -> f64| {
-                let row = |i: usize| (0..n).map(|j| at(i, j) * v[j].to_f64()).sum::<f64>();
-                (0..n).map(|i| (row(i) - b[i].to_f64()).abs()).sum::<f64>()
-            };
-            let norm = |at: &dyn Fn(usize, usize) -> f64| {
-                let col = |j: usize| (0..n).map(|i| at(i, j).abs()).sum::<f64>();
-                (0..n).map(col).fold(0.0, f64::max)
-            };
-            assert!(res(&x, &g) <= 4.0 * nf * eps * norm(&g) * n1(&x), "n={n}");
-            assert!(
-                res(&xt, &gt) <= 4.0 * nf * eps * norm(&gt) * n1(&xt),
-                "n={n} T"
-            );
-        }
-    }
-}
-
-both_test! { d4_12_drawn_round_trip_residuals_n1_to_8_both_precisions, no_tableau, d4_12_run }
-
-fn d4_15_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
-    let mut d = Draw(0xD415);
-    let (rtol, atol, o) = tols::<T>();
-    let mut levels: Vec<f64> = (0..8).map(|_| d.next(0.05, 0.95)).collect();
-    // Shifting g = y - c down (c decreasing) moves the root of y' = -y, y(0) = 1, to later t.
-    levels.sort_by(|a, b| b.total_cmp(a));
-    let mut prev = f64::NEG_INFINITY;
-    for c in levels {
-        let (mut y, mut w) = ([T::ONE], vec![T::ZERO; work_len(S, 1) + 1]);
-        let g = |_t: T, yy: &[T]| yy[0] - T::from_f64(c);
-        let t1 = T::from_f64(4.0);
-        let ev = solve_event(tab, pf("decay"), g, T::ZERO, t1, &mut y, &o, &mut w).expect("event");
-        let t = ev.t.to_f64();
-        assert!(ev.found && t > prev, "{name} c={c}: {t} after {prev}");
-        assert!(
-            (t + c.ln()).abs() <= 64.0 * (rtol + atol / c),
-            "{name} c={c}: {t}"
-        );
-        prev = t;
-    }
-}
-
-both_test! { d4_15_event_time_monotone_under_root_shift_both_precisions, each_adaptive, d4_15_run }
-
-fn d4_16_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
-    let mut d = Draw(0xD416);
-    let (rtol, atol, o) = tols::<T>();
-    for p in SMOOTH {
-        let y0 = draw_y0(p, &mut d);
-        let t1 = d.next(1.0, 3.0);
-        let a = adapt(tab, pf(p), 0.0, t1, &y0, &o).0;
-        let bound = 64.0 * (atol + rtol * max_abs(&a)) * t1;
-        for c in [0.5, 2.0, 3.0] {
-            let ct = T::from_f64(c);
-            let f = |s: T, z: &[T], dz: &mut [T]| {
-                rhs_t(p, ct * s, z, dz);
-                for v in dz.iter_mut() {
-                    *v = *v * ct;
-                }
-            };
-            let z = adapt(tab, f, 0.0, t1 / c, &y0, &o).0;
-            assert!(max_diff(&a, &z) <= bound, "{name} {p} c={c}: {a:?} {z:?}");
-        }
-    }
-}
-
-both_test! { d4_16_time_rescaling_every_adaptive_method_both_precisions, each_adaptive, d4_16_run }
-
-fn d4_18_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
-    let eps = T::EPSILON.to_f64();
-    let mut d = Draw(0xD418);
-    let fixed = |p: &str, t1: T, steps: u32, y0: &[f64]| {
-        let (mut y, mut w) = (tv::<T>(y0), vec![T::ZERO; work_len(S, y0.len())]);
-        solve_fixed(tab, pf(p), T::ZERO, t1, steps, &mut y, &mut w).expect("solve_fixed");
-        y
-    };
-    let dd = T::from_f64(2f64.powi(i32::try_from(tab.order).unwrap_or(0)) - 1.0);
-    for p in ["decay", "oscillator", "forced"] {
-        for steps in [4u32, 7] {
-            let y0 = draw_y0(p, &mut d);
-            let t1 = T::from_f64(d.next(0.5, 2.0));
-            let (y1, y2) = (fixed(p, t1, steps, &y0), fixed(p, t1, 2 * steps, &y0));
-            let (mut y, mut err) = (tv::<T>(&y0), vec![T::ZERO; y0.len()]);
-            let mut w = vec![T::ZERO; richardson_work_len(S, y0.len())];
-            let (f, z) = (pf(p), T::ZERO);
-            solve_fixed_richardson(tab, f, z, t1, steps, &mut y, &mut err, &mut w).expect("rich");
-            for i in 0..y.len() {
-                let e = (y2[i] - y1[i]) / dd;
-                let (ext, tol) = (y2[i] + e, 4.0 * eps * y2[i].to_f64().abs().max(1.0));
-                let ok = (err[i] - e).abs().to_f64() <= tol && (y[i] - ext).abs().to_f64() <= tol;
-                // y lies between (or within rounding of) y2 and the extrapolated value.
-                let (lo, hi) = (y2[i].min(ext).to_f64() - tol, y2[i].max(ext).to_f64() + tol);
-                let between = (lo..=hi).contains(&y[i].to_f64());
-                assert!(ok && between, "{name} {p} {steps}: {} {} {e}", y[i], err[i]);
-            }
-        }
-    }
-}
-
-both_test! { d4_18_richardson_arithmetic_all_eleven_tableaus_both_precisions, each_tableau, d4_18_run }
-=======
 #[test]
 fn f4_d3_10_nonfinite_callback_for_every_driver() {
     bad_callbacks::<f64>();
@@ -2483,7 +2486,7 @@ fn f4_d3_17_solve_fixed_zero_steps_both_precisions() {
     let mut e = [0.0f32];
     let mut w = vec![0.0f32; 128];
     let big = u32::MAX / 2 + 1;
-    let r = ricemath_ode::solve_fixed_richardson(
+    let r = solve_fixed_richardson(
         &DOPRI5,
         neg::<f32>,
         0.0,
@@ -2896,7 +2899,7 @@ fn observer_stop<T: Float>(k: u32) -> ricemath_ode::Stats {
     let mut w = vec![T::ZERO; work_len(7, 1)];
     let (mut seen, mut end_t, mut end_y) = (0u32, T::ZERO, T::ZERO);
     let o = Options::<T>::default();
-    let st = ricemath_ode::solve_with(
+    let st = solve_with(
         &DOPRI5,
         neg::<T>,
         T::ZERO,
@@ -2939,4 +2942,3 @@ fn f4_d3_27_observer_stop_and_fsal_evaluation_counts() {
     fsal_counts::<f64>();
     fsal_counts::<f32>();
 }
->>>>>>> origin/dev-002
