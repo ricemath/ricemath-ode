@@ -23,7 +23,6 @@ import (
 	"fmt"
 	"math"
 	"runtime/cgo"
-	"unsafe"
 
 	ode "github.com/ricemath/ricemath-ode-rust/go"
 )
@@ -47,14 +46,6 @@ func statusError[T ode.Float](code C.int32_t, d *C.rm_ode_error_detail) error {
 	default:
 		return fmt.Errorf("odecgo: %s (status %d)", C.GoString(C.rm_ode_error_kind_name(code)), int(code))
 	}
-}
-
-// pointer supplies the non-null empty-slice pointer required by the C ABI.
-func pointer[T any](s []T) unsafe.Pointer {
-	if len(s) == 0 {
-		return unsafe.Pointer(new(T))
-	}
-	return unsafe.Pointer(&s[0])
 }
 
 func method[T ode.Float](tab *ode.Tableau[T]) C.int {
@@ -95,13 +86,12 @@ func call[T ode.Float](op int, tab *ode.Tableau[T], cb *callbacks[T], t, end T, 
 		p[i] = C.size_t(x)
 	}
 	single := C.int(0)
-	var zero T
-	if unsafe.Sizeof(zero) == 4 {
+	if isSingle[T]() {
 		single = 1
 	}
 	var shape [3]int
 	copy(shape[:], extra)
-	code := C.invoke(C.int(op), single, method(tab), C.uintptr_t(h), C.double(t), C.double(end), pointer(y), C.size_t(dimension), pointer(a), C.size_t(len(a)), pointer(b), C.size_t(len(b)), pointer(w), C.size_t(len(w)), pointer(v), C.size_t(len(v)), (*C.size_t)(pointer(p)), C.size_t(len(p)), C.uint32_t(count), o, C.size_t(shape[0]), C.size_t(shape[1]), C.int32_t(shape[2]), &r, &d)
+	code := C.invoke(C.int(op), single, method(tab), C.uintptr_t(h), C.double(t), C.double(end), pointer(y), C.size_t(dimension), pointer(a), C.size_t(len(a)), pointer(b), C.size_t(len(b)), pointer(w), C.size_t(len(w)), pointer(v), C.size_t(len(v)), first(p), C.size_t(len(p)), C.uint32_t(count), o, C.size_t(shape[0]), C.size_t(shape[1]), C.int32_t(shape[2]), &r, &d)
 	for i, x := range p {
 		pivots[i] = int(x)
 	}
