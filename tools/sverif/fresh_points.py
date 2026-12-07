@@ -123,8 +123,11 @@ def add(function: str, method: str, problem: str, ins: list, out: list) -> None:
     if UPSTREAM != "none":
         np = importlib.import_module("numpy")
         integrate = importlib.import_module("scipy.integrate")
+
         def parse(value: object) -> object:
+            """Read one TSV input vector as upstream float64 values."""
             return np.array([float(v) for v in str(value).split(";")])
+
         if function == "error_norm":
             err, y0, y1 = (parse(v) for v in ins[:3])
             scaled = err / (float(ins[3]) + float(ins[4]) * np.maximum(abs(y0), abs(y1)))
