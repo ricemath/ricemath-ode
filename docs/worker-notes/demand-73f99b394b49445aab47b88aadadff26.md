@@ -3,3 +3,4 @@
 - The factory gate now reports "gate timed out" after the perl syntax step.
 - Plan: find the gate step after perl syntax checks, run it, find what is slow or hangs, fix it in code/tests.
 - 00:16:44 sverif.rs:1082 already fixed; running full gate with timestamps to find the slow step (factory said timed out in Perl prove step).
+- 2026-12-07T06:17:52Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-73f99b394b49445aab47b88aadadff26.md, tests/sverif.rs.
