@@ -10,3 +10,5 @@ Final Pyright, Ruff and rustfmt checks pass; Python binding tests are still runn
 - 2026-12-07T01:43:26Z launcher: no commit for 60 s; 305 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-01fca510febe414199a4640a2b67ffed.md, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv, tools/gate.sh, tools/sverif/fresh_points.py.
 Perl passed all 384 checks; gate reached Octave after MATLAB lint and MEX compilation. No new source changes needed.
 - 2026-12-07T01:45:34Z launcher: no commit for 60 s; 433 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-01fca510febe414199a4640a2b67ffed.md, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv, tools/gate.sh, tools/sverif/fresh_points.py.
+Octave replay passed all 2,493 rows and Excel passed all 20 tests; XLL static analysis is running before the final Wine harness.
+Finished: typing errors fixed and net change reduced below the reported budget; generator, focused tests and lint checks pass. Full gate exited 1 only at Wine mkdir on read-only /run/user/1000; all preceding stages passed.

@@ -40,7 +40,7 @@ Bounds remain `32 eps scale` for norm/Hermite, `256 eps n max(abs(o))` for LU an
 Focused tests: 26 passed, 3 ignored, 0.06 seconds excluding compilation. Rustdoc: 43 passed.
 C thread tests: 2 passed; serial/four-thread results, bits and details agree in both precisions.
 
-Full gate remains blocked at the final XLL Wine harness: `wineserver` cannot create
+The post-check gate rerun exited 1 at the final XLL Wine harness: `wineserver` cannot create
 `/run/user/1000/wine/server-fc02-14180095` on the read-only filesystem, including with
 workspace/temporary runtime overrides. No check is disabled; no `GATE GREEN` is claimed.
 Earlier staticcheck cache errors were resolved with `target/gate-cache`; 64 prerequisite tests pass.
