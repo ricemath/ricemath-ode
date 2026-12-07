@@ -782,3 +782,98 @@ fn d3_20_growth_case_is_finite_in_both_precisions() {
     run::<f32>();
     run::<f64>();
 }
+
+// ---- F4 inventories (D5.12, D5.13): data/fixture replay coverage and C export coverage ----
+
+fn read_repo(rel: &str) -> String {
+    let p = format!("{}/{}", env!("CARGO_MANIFEST_DIR"), rel);
+    std::fs::read_to_string(&p).unwrap_or_else(|e| panic!("{p}: {e}"))
+}
+
+fn tsv_files(dir: &str) -> Vec<String> {
+    let p = format!("{}/{}", env!("CARGO_MANIFEST_DIR"), dir);
+    let mut v: Vec<String> = std::fs::read_dir(&p)
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .filter(|n| n.ends_with(".tsv"))
+        .collect();
+    v.sort();
+    v
+}
+
+#[test]
+fn d5_12_every_data_and_fixture_file_has_a_c_replay() {
+    let replay = read_repo("capi/tests/replay.rs");
+    for (dir, key) in [("tests/data", "tests/data/"), ("tests/fixtures", "tests/fixtures/")] {
+        let files = tsv_files(dir);
+        assert!(!files.is_empty(), "{dir} has no tsv files");
+        for f in files {
+            let needle = format!("{key}{f}");
+            assert!(replay.contains(&needle), "capi replay does not load {needle}");
+        }
+    }
+}
+
+#[test]
+fn d5_12_every_data_file_is_replayed_by_the_rust_suite() {
+    let mut text = String::new();
+    for e in std::fs::read_dir(format!("{}/tests", env!("CARGO_MANIFEST_DIR"))).unwrap() {
+        let p = e.unwrap().path();
+        if p.extension().is_some_and(|x| x == "rs") {
+            text.push_str(&std::fs::read_to_string(&p).unwrap());
+        }
+    }
+    for f in tsv_files("tests/data") {
+        let stem = f.trim_end_matches(".tsv").trim_end_matches("_f32");
+        assert!(text.contains(stem), "no Rust test names data file stem {stem}");
+    }
+}
+
+#[test]
+fn d5_12_generated_files_are_loaded_by_this_suite() {
+    let me = read_repo("tests/sverif.rs");
+    for f in tsv_files("tests/sverif/generated") {
+        assert!(me.contains(&f), "{f} is not loaded by tests/sverif.rs");
+    }
+}
+
+#[test]
+fn d5_13_fresh_points_have_five_rows_per_function() {
+    // A function with fewer than five fresh rows is a failure, not a silent omission.
+    let text = read_repo("tests/sverif/generated/fresh_points.tsv");
+    let mut counts: std::collections::BTreeMap<String, usize> = Default::default();
+    for l in text.lines().filter(|l| !l.starts_with('#') && !l.starts_with("function")) {
+        if let Some(f) = l.split('\t').next() {
+            *counts.entry(f.to_string()).or_default() += 1;
+        }
+    }
+    assert!(!counts.is_empty());
+    for (f, n) in &counts {
+        assert!(*n >= 5, "fresh_points.tsv has only {n} rows for {f}");
+    }
+}
+
+#[test]
+fn d5_5_d5_6_every_c_export_is_named_in_a_c_or_wasm_test() {
+    let header = read_repo("capi/include/ricemath_ode.h");
+    let mut tests = read_repo("capi/tests/replay.rs");
+    tests.push_str(&read_repo("capi/tests/smoke.c"));
+    tests.push_str(&read_repo("capi/tests/threads.rs"));
+    let wasm = read_repo("wasm/js/ode.js") + &read_repo("wasm/tests/replay.mjs");
+    let mut missing = Vec::new();
+    let mut n = 0;
+    for w in header.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')) {
+        if w.starts_with("rm_ode_") && !w.ends_with("_t") && w.len() > 7 {
+            n += 1;
+            if !tests.contains(w) {
+                missing.push(w.to_string());
+            }
+        }
+    }
+    let _ = &wasm;
+    missing.sort();
+    missing.dedup();
+    assert!(n > 40, "header inventory too small: {n}");
+    assert!(missing.is_empty(), "exports with no C test reference: {missing:?}");
+}
