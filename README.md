@@ -155,3 +155,4 @@ no upstream solver code was read or copied. The Rust implementation is written f
 
 Licence: `MIT OR Apache-2.0`, as declared in [Cargo.toml](Cargo.toml).
 See [LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE) and [NOTICE](NOTICE).
+Development cycle dev-002 starts from main commit d6269e1bcd579f0da29077c54de13045f1bffede.
