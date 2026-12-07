@@ -30,3 +30,4 @@ Final retry passed Go lint, race tests, cross builds and WebAssembly; Python bin
 The final retry passed Python and advanced through Perl into MATLAB; all added wrappers and their checks remain green.
 Final retry is running Octave integration tests; formatting and whitespace checks remain clean. No further edits are needed.
 Octave package checks are still progressing in the final gate retry; waiting for Excel/XLL and the final result.
+Still awaiting completion of the final gate retry; no failure or implementation issue has been reported since the runtime-path fix.
