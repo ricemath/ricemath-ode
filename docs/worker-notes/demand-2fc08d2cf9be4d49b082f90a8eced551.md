@@ -20,3 +20,4 @@ Gate stopped at Go staticcheck because its default cache is read-only. Rerunning
 The unchanged gate is rerunning with a writable local cache; all source and test changes are complete and focused validation is green.
 The cache-adjusted gate has passed Rust/C/no_std validation and reached Go lint again; waiting for the remaining checks without changing the gate.
 The writable-cache workaround succeeded: Go lint reports zero issues. The gate is running Go race tests and benchmarks before the other binding checks.
+Go race tests and benchmarks passed. Gate is running the cross-platform Go builds before WebAssembly and the remaining language bindings.
