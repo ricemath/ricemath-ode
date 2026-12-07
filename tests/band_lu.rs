@@ -106,11 +106,23 @@ fn zero_diagonal_names_first_zero_column_f32_f64() {
         let (o, z) = (T::ONE, T::ZERO);
         // n = 3, kl = 0, ku = 0: one entry per column.
         let mut b = [o, o, o];
-        assert_eq!(band_lu_solve(&[z, o, z], 3, 0, 0, &[0, 1, 2], &mut b), Err(Error::SingularMatrix { column: 0 }));
-        assert_eq!(band_lu_solve(&[o, o, z], 3, 0, 0, &[0, 1, 2], &mut b), Err(Error::SingularMatrix { column: 2 }));
+        assert_eq!(
+            band_lu_solve(&[z, o, z], 3, 0, 0, &[0, 1, 2], &mut b),
+            Err(Error::SingularMatrix { column: 0 })
+        );
+        assert_eq!(
+            band_lu_solve(&[o, o, z], 3, 0, 0, &[0, 1, 2], &mut b),
+            Err(Error::SingularMatrix { column: 2 })
+        );
         assert_eq!(b, [o, o, o]);
-        assert!(matches!(band_lu_solve(&[o, o, z], 3, 0, 0, &[0, 1, 3], &mut b), Err(Error::InvalidInput { name: "pivots", .. })));
-        assert!(matches!(band_lu_solve(&[o, o, z], 3, 0, 0, &[0, 1, 2], &mut b[..2]), Err(Error::InvalidInput { name: "b", .. })));
+        assert!(matches!(
+            band_lu_solve(&[o, o, z], 3, 0, 0, &[0, 1, 3], &mut b),
+            Err(Error::InvalidInput { name: "pivots", .. })
+        ));
+        assert!(matches!(
+            band_lu_solve(&[o, o, z], 3, 0, 0, &[0, 1, 2], &mut b[..2]),
+            Err(Error::InvalidInput { name: "b", .. })
+        ));
     }
     run::<f64>();
     run::<f32>();
