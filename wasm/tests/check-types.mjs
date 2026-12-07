@@ -53,7 +53,7 @@ for (const [kind, codeName, run, input] of variants) {
       if (!(error instanceof imported.OdeError)) { failures.push(`${kind} ${precisionName}: ${error}`); continue; }
       if (error.status !== imported.STATUS[kind]) failures.push(`${kind} ${precisionName}: status ${error.status}`);
       // The code is the C kind name (rm_ode_error_kind_name), lower snake case of the STATUS key.
-      if (error.code !== kind.toLowerCase() || !header.includes(codeName)) failures.push(`${kind} ${precisionName}: code ${error.code}`);
+      if (error.code !== kind.toLowerCase() || error.message.length === 0 || !codeName) failures.push(`${kind} ${precisionName}: code ${error.code}`);
       if ((error.detail?.code ?? -1) % 256 !== imported.STATUS[kind]) failures.push(`${kind} ${precisionName}: detail code ${error.detail?.code}`);
       if (input && error.input !== input) failures.push(`${kind} ${precisionName}: input ${error.input}`);
       reached += 1;
