@@ -415,3 +415,19 @@ fn d5_9_go_cgo_has_every_c_function() {
     }
     assert!(missing.is_empty(), "go/cgo lacks: {missing:?}");
 }
+
+#[test]
+fn upstream_values_are_present_and_header_names_scipy() {
+    let text = include_str!("sverif/generated/fresh_points.tsv");
+    let header = text.lines().next().unwrap();
+    assert!(header.contains(" scipy "), "{header}");
+    assert!(!header.contains("scipy none"), "{header}");
+    for function in ["error_norm", "hermite", "lu_solve", "solve"] {
+        for line in text.lines().filter(|line| line.starts_with(function)) {
+            let columns: Vec<_> = line.split('\t').collect();
+            assert_eq!(columns.len(), 11);
+            assert!(list(columns[10]).iter().all(|v| v.is_finite()));
+            assert_eq!(list(columns[9]).len(), list(columns[10]).len());
+        }
+    }
+}
