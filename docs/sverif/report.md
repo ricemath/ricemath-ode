@@ -78,7 +78,7 @@ functions below have no fixture replay. Each has a measured test file that calls
 
 | Function | Measured by |
 |---|---|
-| band_lu_det | tests/band_lu.rs |
+| band_lu_det | tests/lu_extras.rs |
 | band_lu_factor | tests/band_lu.rs |
 | band_lu_solve | tests/band_lu.rs |
 | fd_jacobian | tests/fd_jacobian.rs |
@@ -86,7 +86,7 @@ functions below have no fixture replay. Each has a measured test file that calls
 | lu_factor | tests/linalg.rs |
 | lu_rcond1 | tests/lu_rcond.rs |
 | lu_solve_transpose | tests/lu_extras.rs |
-| matrix_norm1 | tests/lu_extras.rs |
+| matrix_norm1 | tests/lu_rcond.rs |
 | rosenbrock23_fd | tests/rosenbrock23_fd.rs |
 | solve_event_dir | tests/event_dir.rs |
 | solve_fixed_richardson | tests/fixed_richardson.rs |
