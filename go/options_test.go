@@ -126,10 +126,10 @@ func optionRHS[T Float](name string, time T, y, dy []T) {
 	}
 }
 
-func optionStep[T Float](tab *tableau, problem string, time, h T, y []T) ([]T, []T) {
+func optionStep[T Float](tab *tableau, problem string, time, h T, y []T) (out, estimate []T) {
 	n := len(y)
 	k := make([]T, tab.stages*n)
-	out, estimate := make([]T, n), make([]T, n)
+	out, estimate = make([]T, n), make([]T, n)
 	optionRHS(problem, time, y, k[:n])
 	combine := func(weights []float64, stages int, dst []T) {
 		clear(dst)
