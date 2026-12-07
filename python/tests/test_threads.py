@@ -4,8 +4,8 @@ import struct
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+import pyrmode as ode
 import pytest
-import ricemath_ode as ode
 from test_replay import FUNCTIONS, Row, read_rows, run_call
 
 # The C library has no state: each call makes its own detail struct and its own

@@ -3,9 +3,9 @@
 import struct
 from collections.abc import Sequence
 
+import pyrmode as ode
 import pytest
-import ricemath_ode as ode
-from ricemath_ode import _native
+from pyrmode import _native
 
 # Hex bit patterns recorded from one direct Rust core run, for f64 then f32.
 # Hex patterns omit trailing zero digits; the assertion restores the precision width.

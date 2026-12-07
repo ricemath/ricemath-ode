@@ -2,9 +2,26 @@
 
 ## Status
 
-The package `python/ricemath_ode` is not published. There is no wheel, no PyPI upload and no
-installer. It uses the C library of [docs/c-api.md](c-api.md) and needs Python 3.10 or later with the
-standard library only.
+The import package `pyrmode` is in `python/pyrmode`. Its PyPI distribution `pyrmode` is a set of
+platform wheels (`py3-none-<platform>`) with the C library of [docs/c-api.md](c-api.md) in
+`pyrmode/_lib/`. It needs Python 3.10 or later with the standard library only. The owner does the first
+upload; `.github/workflows/wheels.yml` builds and tests the wheels but publishes nothing.
+
+## Install
+
+```sh
+pip install pyrmode
+```
+
+```python
+import pyrmode
+```
+
+To build the wheel from the checkout (needs cargo, setuptools and wheel):
+
+```sh
+python3 -m pip wheel --no-deps --no-build-isolation -w target/wheels ./python
+```
 
 ## Why ctypes
 
@@ -21,9 +38,10 @@ cargo build --release -p ricemath-ode-capi
 PYTHONPATH=python python3 python/examples/example.py
 ```
 
-The package loads `target/release/libricemath_ode_capi.so` (`.dylib` on macOS, `.dll` on Windows). To use
-another library file, set `RICEMATH_ODE_LIB` to its path. When no library loads, the package raises
-`LibraryNotFoundError` that names both paths.
+The package loads, in this order: the file named by `RICEMATH_ODE_LIB`; the wheel library
+`pyrmode/_lib/libricemath_ode_capi.so` next to `_native.py`; the repository library
+`target/release/libricemath_ode_capi.so` (`.dylib` on macOS, `ricemath_ode_capi.dll` on Windows). When
+no library loads, the package raises `LibraryNotFoundError` that names all three paths.
 
 ## API
 
@@ -84,7 +102,7 @@ name. The gate sets `RICEMATH_ODE_RESULTS` to the file that the native program w
 
 [python/examples/example.py](../python/examples/example.py) prints the same lines as the C example
 [capi/examples/example.c](../capi/examples/example.c). It reaches the adaptive solvers through the
-package's C bindings (`ricemath_ode._native`), because the public functions cover the LU and
+package's C bindings (`pyrmode._native`), because the public functions cover the LU and
 Rosenbrock rows. `python/tests/test_example.py` runs it and compares its output with this block, and
 this block with the C block of [docs/c-api.md](c-api.md):
 
