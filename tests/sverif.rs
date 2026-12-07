@@ -737,7 +737,8 @@ fn recheck_report_matches_regression_findings() {
 }
 
 fn function_doc<'a>(source: &'a str, name: &str) -> &'a str {
-    let before = source.split(&format!("pub fn {name}<")).next().unwrap();
+    let before = source.split(&format!("
+pub fn {name}<")).next().unwrap();
     let start = before
         .rfind(
             "
