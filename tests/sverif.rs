@@ -1644,10 +1644,18 @@ fn d7_1_regenerated_fixtures_match_the_audit_table() {
             differing += 1;
             let stem = row[0].rsplit('/').next().unwrap().trim_end_matches(".tsv");
             let base = stem.trim_end_matches("_f32");
-            assert!(report.contains(&format!("generators of {base} ")) || report.contains(&format!("generators of lu_rcond and {base}")), "{stem} not a finding");
+            assert!(
+                report.contains(&format!("generators of {base} "))
+                    || report.contains(&format!("generators of lu_rcond and {base}")),
+                "{stem} not a finding"
+            );
         }
     }
-    assert!(report.contains(&format!("{} of {} files are byte-equal", table.len() - differing, table.len())));
+    assert!(report.contains(&format!(
+        "{} of {} files are byte-equal",
+        table.len() - differing,
+        table.len()
+    )));
 }
 
 /// Given tools/ and tests/, when every source is read, then no Python tool imports the crate and no Rust
@@ -1714,7 +1722,10 @@ fn d7_4_d7_5_fixture_k_inventory() {
                 let Some(cell) = line.split('\t').nth(i) else {
                     continue;
                 };
-                for v in cell.split([',', ';']).filter(|v| *v != "-" && !v.is_empty()) {
+                for v in cell
+                    .split([',', ';'])
+                    .filter(|v| *v != "-" && !v.is_empty())
+                {
                     let k: f64 = v.parse().unwrap();
                     n += 1;
                     bad += usize::from(!(k > 0.0 && k.log2().fract() == 0.0));
@@ -1722,7 +1733,11 @@ fn d7_4_d7_5_fixture_k_inventory() {
             }
             assert!(n > 0, "{file}: no k");
             if bad > 0 {
-                found.push(vec![format!("{dir}/{file}"), n.to_string(), bad.to_string()]);
+                found.push(vec![
+                    format!("{dir}/{file}"),
+                    n.to_string(),
+                    bad.to_string(),
+                ]);
             }
         }
     }
@@ -1738,7 +1753,12 @@ fn d7_8_route_p_inventory() {
     let mut specs: Vec<_> = std::fs::read_dir(root.join("spec"))
         .unwrap()
         .filter_map(Result::ok)
-        .filter_map(|e| e.file_name().to_str()?.strip_suffix(".yaml").map(str::to_owned))
+        .filter_map(|e| {
+            e.file_name()
+                .to_str()?
+                .strip_suffix(".yaml")
+                .map(str::to_owned)
+        })
         .collect();
     specs.sort();
     let expected: Vec<Vec<String>> = specs
@@ -1746,7 +1766,9 @@ fn d7_8_route_p_inventory() {
         .map(|m| {
             let file = format!("tests/{m}.rs");
             let count = std::fs::read_to_string(root.join(&file))
-                .map_or("no file".to_owned(), |t| t.matches("InvalidInput").count().to_string());
+                .map_or("no file".to_owned(), |t| {
+                    t.matches("InvalidInput").count().to_string()
+                });
             vec![file, count]
         })
         .collect();
