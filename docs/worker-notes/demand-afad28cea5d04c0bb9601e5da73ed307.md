@@ -21,3 +21,4 @@ Full gate Go formatting, staticcheck, golangci-lint, race tests and benchmarks p
 All Go cross builds passed. The full gate is now checking WebAssembly and the other language bindings; no code changes remain.
 WebAssembly checks passed; Python binding tests are still progressing. Full gate verification remains the only pending step.
 Python and Perl checks passed. The gate reached MATLAB validation, with Excel integrations still to follow.
+The gate is still running MATLAB/Octave checks; no wrapper changes are pending. Awaiting the final integration checks and GATE GREEN.
