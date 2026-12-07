@@ -794,7 +794,7 @@ fn tsv_files(dir: &str) -> Vec<String> {
     let p = format!("{}/{}", env!("CARGO_MANIFEST_DIR"), dir);
     let mut v: Vec<String> = std::fs::read_dir(&p)
         .unwrap()
-        .filter_map(std::result::Result::ok)
+        .filter_map(Result::ok)
         .map(|e| e.file_name().to_string_lossy().into_owned())
         .filter(|n| {
             std::path::Path::new(n)
