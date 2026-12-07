@@ -15,3 +15,5 @@ Go pure and cgo race suites pass; static analysis reports zero issues. Gate now 
 All Go cross builds completed; gate is compiling and running WebAssembly. No verification source or test changes remain pending.
 Wasm type check and 2493 equal-bit fixture rows pass; f/g/jac callback exceptions preserved in both precisions and instances remain reusable. Python package checks underway.
 Python 118 tests pass and Perl 384 checks pass. MATLAB generated-file/lint checks pass; Octave execution and Excel/XLL remain.
+Octave gate stage remains active with no new output this interval; continue waiting without changing checks or implementation.
+Gate exited 1 after MATLAB replay reported 2493 rows, 30 functions and zero differences; Octave printed execution_exception during exit. Inspect the exact gate command before deciding whether an environment-only rerun can finish.
