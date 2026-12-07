@@ -63,6 +63,6 @@ def test_core_errors_cover_every_core_kind() -> None:
     """The core cases reach kinds 1 to 5, an invalid input with and without a position."""
     codes = [native.testing_core_error_detail(c)["code"] for c in CORE]
     assert {code & 255 for code in codes} == {1, 2, 3, 4, 5}
-    assert 1 in codes and any(code > 256 and code & 255 == 1 for code in codes)
+    assert sorted({c > 256 for c in codes if c & 255 == 1}) == [False, True]
     with pytest.raises(ValueError, match="no such test case"):
         native.testing_raise_core_error(len(CORE))
