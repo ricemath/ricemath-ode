@@ -821,7 +821,7 @@ fn linalg_both<T: Float>() {
         T::from_f64(3.0),
     ];
     let norm = matrix_norm1(&a, 2).unwrap();
-    assert_eq!(norm.to_f64(), 5.0);
+    assert_eq!(norm.to_f64(), 6.0);
     let mut p = [0usize; 2];
     lu_factor(&mut a, 2, &mut p).unwrap();
     let mut b = [T::from_f64(1.0), T::from_f64(2.0)];
