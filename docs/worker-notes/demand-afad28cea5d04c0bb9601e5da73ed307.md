@@ -27,3 +27,4 @@ Excel add-in checks passed. XLL cross compilation passed; the full gate is runni
 The gate reached its final Wine harness but the sandbox runtime directory was read-only. Rerunning the unchanged gate with XDG_RUNTIME_DIR in /tmp in addition to writable tool caches.
 The final gate retry is progressing with both cache and runtime directories writable; no repository gate changes were made.
 Final retry passed Go lint, race tests, cross builds and WebAssembly; Python binding replay is running again. Awaiting the final Wine harness under the writable runtime path.
+The final retry passed Python and advanced through Perl into MATLAB; all added wrappers and their checks remain green.
