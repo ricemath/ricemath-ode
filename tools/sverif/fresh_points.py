@@ -146,19 +146,23 @@ def add(
     problem: str,
     ins: list,
     out: list,
-    independent: list | None = None,
 ) -> None:
-    """Add oracle and independent values for the same rounded inputs.
-
-    `independent` is a second route computed here (route S); without it, column x is upstream.
-    """
-    cols = [str(i) for i in ins] + ["-"] * (6 - len(ins))
+    """Add oracle and upstream values for the same rounded inputs."""
     upstream = "-"
-    if independent is not None:
-        upstream = lst(independent)
-    elif UPSTREAM != "none":
+    if UPSTREAM != "none":
         upstream = lst([float(v) for v in upstream_value(function, method, problem, ins, out)])
-    rows.append([function, method, problem, *cols, lst(out), upstream])
+    _append((function, method, problem), ins, out, upstream)
+
+
+def add_routes(key: tuple, ins: list, out: list, independent: list) -> None:
+    """Add a row whose column x is a second route computed here (route S), not upstream."""
+    _append(key, ins, out, lst(independent))
+
+
+def _append(key: tuple, ins: list, out: list, x: str) -> None:
+    """Append one row: key (function, method, problem), six inputs, o and x."""
+    cols = [str(i) for i in ins] + ["-"] * (6 - len(ins))
+    rows.append([*key, *cols, lst(out), x])
 
 
 def _parse(value: object) -> list[float]:
@@ -420,7 +424,7 @@ def draw_tableau() -> None:
             assert oracle.order_conditions_hold(tab, tab["bhat"], tab["error_order"])
             assert not oracle.order_conditions_hold(tab, tab["bhat"], tab["error_order"] + 1)
         rows_out = [order, tab["error_order"]]
-        add("tableau", name, "-", [s, int(tab["fsal"])], rows_out, rows_out)
+        add_routes(("tableau", name, "-"), [s, int(tab["fsal"])], rows_out, rows_out)
 
 
 def draw_step() -> None:
@@ -442,10 +446,8 @@ def draw_step() -> None:
                 mp.almosteq(a, b, 1e-40, 1e-40)
                 for a, b in zip(y_new + err, y_s + err_s, strict=True)
             )
-            add(
-                "step",
-                name,
-                problem,
+            add_routes(
+                ("step", name, problem),
                 [fmt(t0), fmt(h), lst(y0)],
                 y_new + err,
                 y_s + err_s,
@@ -471,10 +473,8 @@ def draw_fixed() -> None:
                     y, _, _ = oracle.rk_step(tab, problem, (t, y, "fixed_point"), h, mk)
                     t = (i + 1) * h
                 assert all(mp.almosteq(a, b, 1e-40, 1e-40) for a, b in zip(out, y, strict=True))
-                add(
-                    "fixed",
-                    name,
-                    problem,
+                add_routes(
+                    ("fixed", name, problem),
                     [fmt(t1), steps, lst(y0), lst(scale)],
                     out,
                     y,
