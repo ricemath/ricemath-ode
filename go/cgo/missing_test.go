@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	ode "github.com/ricemath/ricemath-ode-rust/go"
-	"github.com/ricemath/ricemath-ode-rust/go/internal/fixture"
 )
 
 // Given fresh deterministic inputs, when each added API runs in both precisions,
@@ -20,16 +19,8 @@ func TestAddedFunctions(t *testing.T) {
 
 func addedFunctions[T ode.Float](t *testing.T, tolerance float64) {
 	t.Helper()
-	points, err := fixture.Read("../../tests/sverif/generated/fresh_points.tsv")
-	if err != nil {
-		t.Fatal(err)
-	}
 	count := 0
-	for _, fields := range points.Rows {
-		c := row{}
-		for i, name := range points.Columns {
-			c[name] = fields[i]
-		}
+	for _, c := range fixtureRows(t, "../sverif/generated/fresh_points.tsv") {
 		if c["function"] != "solve" || c["problem"] != "decay" || c["method"] != "bs23" {
 			continue
 		}
