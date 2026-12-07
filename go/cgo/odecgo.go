@@ -451,7 +451,7 @@ func LuDet[T ode.Float](a []T, n int, pivots []int) (T, error) {
 }
 
 // LuDetF32 is the f32 entry point of LuDet.
-func LuDetF32(a []f32, n int, pivots []int) (f32, error) { return LuDet[f32](a, n, pivots) }
+func LuDetF32(a []f32, n int, pivots []int) (float32, error) { return LuDet[f32](a, n, pivots) }
 
 // LuSolveTranspose calls Rust; units, storage and errors follow ode.LuSolveTranspose.
 func LuSolveTranspose[T ode.Float](a []T, n int, pivots []int, b []T) error {
@@ -475,7 +475,7 @@ func BandLuDet[T ode.Float](a []T, n, kl, ku int, pivots []int) (T, error) {
 }
 
 // BandLuDetF32 is the f32 entry point of BandLuDet.
-func BandLuDetF32(a []f32, n, kl, ku int, pivots []int) (f32, error) {
+func BandLuDetF32(a []f32, n, kl, ku int, pivots []int) (float32, error) {
 	return BandLuDet[f32](a, n, kl, ku, pivots)
 }
 
@@ -488,7 +488,7 @@ func MatrixNorm1[T ode.Float](a []T, n int) (T, error) {
 }
 
 // MatrixNorm1F32 is the f32 entry point of MatrixNorm1.
-func MatrixNorm1F32(a []f32, n int) (f32, error) { return MatrixNorm1[f32](a, n) }
+func MatrixNorm1F32(a []f32, n int) (float32, error) { return MatrixNorm1[f32](a, n) }
 
 // LuRcond1 calls Rust; units, storage and errors follow ode.LuRcond1.
 func LuRcond1[T ode.Float](a []T, n int, pivots []int, anorm T, work []T) (T, error) {
@@ -499,6 +499,6 @@ func LuRcond1[T ode.Float](a []T, n int, pivots []int, anorm T, work []T) (T, er
 }
 
 // LuRcond1F32 is the f32 entry point of LuRcond1.
-func LuRcond1F32(a []f32, n int, pivots []int, anorm f32, work []f32) (f32, error) {
+func LuRcond1F32(a []f32, n int, pivots []int, anorm f32, work []f32) (float32, error) {
 	return LuRcond1[f32](a, n, pivots, anorm, work)
 }
