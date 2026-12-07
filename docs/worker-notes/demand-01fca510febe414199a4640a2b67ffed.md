@@ -13,3 +13,4 @@ Progress: persisted wasm f/g/jac exception and instance-reuse checks in the gate
 Progress: focused suite remains green (26 passed, 3 documented findings ignored). Full gate has passed workspace numerical tests so far; waiting for binding and platform checks.
 Progress: workspace Rust, C replay/thread and all doc tests passed. no_std tests and cross-platform/binding gate stages are running.
 Progress: full gate remains in progress; verification artifacts and scoped tests are complete, awaiting the remaining platform checks.
+Progress: no_std host tests, rustdoc and microcontroller build passed. Gate is now checking C examples and the remaining language bindings.
