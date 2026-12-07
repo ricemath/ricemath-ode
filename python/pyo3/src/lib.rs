@@ -157,9 +157,18 @@ const SOLVE_INPUTS: [&str; 8] = ["method", "f", "ctx", "t0", "t1", "y", "n", "op
 /// The core errors of the test hooks: one or more of each kind that the core crate returns.
 fn core_cases() -> [Error<f64>; 7] {
     [
-        Error::InvalidInput { name: "t1", reason: "must be finite" },
-        Error::InvalidInput { name: "rtol", reason: "must be positive" },
-        Error::InvalidInput { name: "work", reason: "is too short" },
+        Error::InvalidInput {
+            name: "t1",
+            reason: "must be finite",
+        },
+        Error::InvalidInput {
+            name: "rtol",
+            reason: "must be positive",
+        },
+        Error::InvalidInput {
+            name: "work",
+            reason: "is too short",
+        },
         Error::StepSizeTooSmall { t: 2.0, h: 1e-300 },
         Error::TooManySteps { t: 1.5 },
         Error::NonFiniteValue { t: 0.25 },
