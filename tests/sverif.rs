@@ -1891,7 +1891,9 @@ fn d4_16_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
             let ct = T::from_f64(c);
             let f = |s: T, z: &[T], dz: &mut [T]| {
                 rhs_t(p, ct * s, z, dz);
-                dz.iter_mut().for_each(|v| *v = *v * ct);
+                for v in dz.iter_mut() {
+                    *v = *v * ct;
+                }
             };
             let z = adapt(tab, f, 0.0, t1 / c, &y0, &o).0;
             assert!(max_diff(&a, &z) <= bound, "{name} {p} c={c}: {a:?} {z:?}");
