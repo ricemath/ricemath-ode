@@ -11,3 +11,4 @@ Gate failed on lint `unused_qualifications` at tests/sverif.rs:1082: `ricemath_o
 - 2026-12-07T06:07:46Z launcher: no commit for 60 s; 525 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-73f99b394b49445aab47b88aadadff26.md, tests/sverif.rs.
 - 2026-12-07T06:08:46Z launcher: no commit for 60 s; 586 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-73f99b394b49445aab47b88aadadff26.md, tests/sverif.rs.
 - Removed qualification; cargo fmt joined the call onto one line; full gate running.
+- Full tools/gate.sh run ended GATE GREEN. Done.
