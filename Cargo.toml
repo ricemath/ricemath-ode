@@ -9,6 +9,18 @@ readme = "README.md"
 keywords = ["ode", "runge-kutta", "dormand-prince", "integration", "no-std"]
 categories = ["science", "mathematics", "no-std"]
 repository = "https://github.com/ricemath/ricemath-ode-rust"
+# Files of the crates.io package. tools/gate.sh checks the packed file list and its size.
+# The paths after "/Cargo.toml" are files that a test under tests/ reads (docs/release-checklist-0.1.md).
+include = [
+    "/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
+    "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
+    "/CITATION.cff", "/Cargo.toml",
+    "/docs/c-api.md", "/docs/go.md", "/docs/python.md", "/docs/wasm.md",
+    "/docs/guide/**", "/docs/mutants/**", "/docs/sverif/dod.md", "/docs/sverif/report.md", "/docs/validation-report.json",
+    "/spec/*.yaml", "/tools/**/*.py", "/go/cgo/odecgo.go", "/capi/include/ricemath_ode.h",
+    "/capi/tests/replay.rs", "/capi/tests/smoke.c", "/capi/tests/threads.rs",
+    "/wasm/js/ode.js", "/wasm/tests/replay.mjs",
+]
 # Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
 publish = false
 
