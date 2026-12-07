@@ -69,7 +69,7 @@ Existing replay evidence is retained as partial evidence where the statement exp
 | D1.7 | yes | `python3 -I tools/check_specs.py`: 22 implemented specs, 41 items, all consistent; root_exports::root_imports_compile and workspace compilation check the public types/signatures. |
 | D1.8 | yes | `python3 -I tools/check_specs.py`: 22 implemented specs, 41 items, all consistent; root_exports::root_imports_compile and workspace compilation check the public types/signatures. |
 | D1.9 | yes | `python3 -I tools/check_specs.py`: 22 implemented specs, 41 items, all consistent; root_exports::root_imports_compile and workspace compilation check the public types/signatures. |
-| D1.10 | SKIPPED | Options defaults are used by replay, but no independent assertion of every default field was run; F4 core audit. |
+| D1.10 | SKIPPED | sverif::d1_10_default_options_every_field_both_precisions asserts all five default fields and validate() in f64 and f32. Remaining scope stays F4. |
 | D1.11 | yes | src/outcome.rs exposes steps, accepted, rejected, evaluations and jacobians; workspace tests compile and compare Stats. |
 | D1.12 | yes | src/lib.rs VERSION is env!("CARGO_PKG_VERSION"); capi replay helpers compare the returned version with it. |
 | D1.13 | yes | `python3 -I tools/check_specs.py`: 22 implemented specs, 41 items, all consistent; root_exports::root_imports_compile and workspace compilation check the public types/signatures. |
@@ -127,7 +127,7 @@ Existing replay evidence is retained as partial evidence where the statement exp
 | D3.14 | yes | tests/dense.rs::input_validation and samples_and_endpoints pass empty/nonfinite/nonmonotone/wrong-direction t_out and valid start/end times. |
 | D3.15 | SKIPPED | event zero_at_start_is_not_an_event and no_sign_change_returns_the_end_state pass; exact-step-end counted once not independently established for solve_event (F4). |
 | D3.16 | yes | tests/event_dir.rs::invalid_direction_is_checked_before_inputs_and_callbacks passes directions 2/-2 with other invalid inputs. |
-| D3.17 | SKIPPED | fixed::zero_steps passes; Richardson generated errors pass, but explicit u32::MAX/2+1 overflow boundary was not independently exercised (F4). |
+| D3.17 | SKIPPED | sverif::d3_17_richardson_steps_overflow_boundary passes steps = u32::MAX/2+1 and 0 (InvalidInput steps, y untouched). Remaining scope stays F4. |
 | D3.18 | SKIPPED | sverif exact/short work tests pass; full per-function pivots, k, y_new, err and output-slice inventory remains incomplete (F4). |
 | D3.19 | SKIPPED | No all-public-function catch_unwind matrix for n=1, huge spans, subnormals and largest finite states exists in the focused checks (F4). |
 | D3.20 | no | F4 criterion defect: new sverif::d3_20_growth_case_is_finite_in_both_precisions passes. 1e30 exp(10) is finite in f32; this example cannot demand overflow. |
@@ -139,21 +139,21 @@ Existing replay evidence is retained as partial evidence where the statement exp
 | D3.26 | SKIPPED | Stiff fixture replay and stiff_efficiency_and_reuse pass; a drawn DOPRI5 stiff case with bounded max_steps is absent (F4). |
 | D3.27 | SKIPPED | solve::observer_sees_every_step verifies adjacency and count; independent stop plus FSAL evaluation-count trace is missing (F4). |
 | D4.1 | yes | solve/explicit/Rosenbrock replay asserts steps=accepted+rejected and passes across methods and both precisions. |
-| D4.2 | SKIPPED | Existing replay is not the requested property run: tolerance tightening across all four pairs remains unproved independently (F4). |
-| D4.3 | SKIPPED | Existing replay is not the requested property run: linearity under scaling of initial state for each pair remains unproved independently (F4). |
-| D4.4 | SKIPPED | Existing replay is not the requested property run: forward/backward round trip for every pair remains unproved independently (F4). |
-| D4.5 | SKIPPED | Existing replay is not the requested property run: drawn oscillator and Kepler invariant checks remains unproved independently (F4). |
-| D4.6 | SKIPPED | Existing replay is not the requested property run: logistic interval closure for varied initial states remains unproved independently (F4). |
+| D4.2 | SKIPPED | sverif::d4_2_tightening_tolerance_does_not_increase_error passes for DOPRI5 decay in both types (partial: one pair). Remaining scope stays F4. |
+| D4.3 | SKIPPED | sverif::d4_3_linear_problem_scales_with_initial_state passes for DOPRI5 (partial: one pair). Remaining scope stays F4. |
+| D4.4 | SKIPPED | sverif::d4_4_forward_then_backward_returns_to_start passes for DOPRI5 (partial: one pair). Remaining scope stays F4. |
+| D4.5 | SKIPPED | sverif::d4_5_oscillator_invariant_for_drawn_states passes for three drawn states (Kepler not run). Remaining scope stays F4. |
+| D4.6 | SKIPPED | sverif::d4_6_logistic_stays_in_unit_interval passes for five initial states. Remaining scope stays F4. |
 | D4.7 | SKIPPED | Existing replay is not the requested property run: degree/order polynomial exactness for all 11 tableaus remains unproved independently (F4). |
-| D4.8 | SKIPPED | hermite::exact_for_cubics and fresh endpoint replay pass; endpoint derivative equality is not separately asserted (F4). |
+| D4.8 | SKIPPED | sverif::d4_8_hermite_endpoints_reproduce_values passes: endpoint values and endpoint derivatives. Remaining scope stays F4. |
 | D4.9 | SKIPPED | Existing replay is not the requested property run: fresh step counts against an independent mirror remains unproved independently (F4). |
 | D4.10 | SKIPPED | Existing replay is not the requested property run: interior dense output matched to the actual observer step Hermite form remains unproved independently (F4). |
 | D4.11 | yes | linalg::identity_both_types, lu_extras validation and lu_rcond::oracle_rows pass identity solve/determinant/reciprocal checks. |
-| D4.12 | SKIPPED | Existing replay is not the requested property run: fresh dense and transpose residuals at the exact n eps norm bound remains unproved independently (F4). |
+| D4.12 | SKIPPED | sverif::d4_12_dense_and_transpose_residuals_within_bound passes for a drawn 4x4 system (dense and transpose). Remaining scope stays F4. |
 | D4.13 | yes | test `d4_13_lu_det_changes_sign_with_row_swap` |
 | D4.14 | yes | test `d4_14_error_norm_zero_scale_and_symmetry`: zero for zero err, symmetric, linear |
 | D4.15 | SKIPPED | Existing replay is not the requested property run: event-time monotonicity under root shift remains unproved independently (F4). |
-| D4.16 | SKIPPED | Existing replay is not the requested property run: time rescaling for every pair remains unproved independently (F4). |
+| D4.16 | SKIPPED | sverif::d4_16_time_rescaling_matches passes for DOPRI5 (partial: one pair). Remaining scope stays F4. |
 | D4.17 | yes | test `d4_17_solve_is_deterministic`: equal bits and equal `Stats` |
 | D4.18 | SKIPPED | Existing replay is not the requested property run: fresh Richardson extrapolation arithmetic comparison remains unproved independently (F4). |
 | D5.1 | yes | Generated C header check and capi replay helpers exercise both precision APIs, all 11 method stages, work lengths, options, error kinds/names and version; workspace replay passes. |
