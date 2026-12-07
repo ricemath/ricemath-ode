@@ -19,3 +19,4 @@ Progress: gate stopped at staticcheck because its default cache is read-only. Re
 Progress: final gate rerun uses writable tool-cache paths. All assigned changes are on disk; report will be finalized from the actual gate result.
 Progress: continued the full gate with writable caches; checking each stage result before finalizing the report.
 Progress: continued the full gate with writable caches; checking each stage result before finalizing the report.
+Progress: continued the full gate with writable caches; checking each stage result before finalizing the report.
