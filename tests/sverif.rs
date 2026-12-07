@@ -2035,7 +2035,17 @@ fn mirror<T: Float, const S: usize>(
         };
         let hs = t_new - t;
         forced_osc(t, &y, &mut k[..n]);
-        step(tab, &mut forced_osc, t, hs, &y, &mut k, &mut y_new, &mut err).expect("step");
+        step(
+            tab,
+            &mut forced_osc,
+            t,
+            hs,
+            &y,
+            &mut k,
+            &mut y_new,
+            &mut err,
+        )
+        .expect("step");
         let en = error_norm(&err, &y, &y_new, options.atol, options.rtol);
         if en <= T::ONE {
             out.push((t, t_new));
@@ -2098,7 +2108,11 @@ fn observed_trace<T: Float>() {
         let t1 = T::from_f64(t1);
         let mut options = Options::<T>::default();
         options.first_step = T::from_f64(first);
-        options.rtol = T::from_f64(if T::EPSILON.to_f64() < 1e-10 { 1e-8 } else { 1e-4 });
+        options.rtol = T::from_f64(if T::EPSILON.to_f64() < 1e-10 {
+            1e-8
+        } else {
+            1e-4
+        });
         options.atol = options.rtol;
         clamps_seen += observed_run(&BS23, t1, &options);
         clamps_seen += observed_run(&DOPRI5, t1, &options);
