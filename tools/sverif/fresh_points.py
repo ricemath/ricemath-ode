@@ -614,10 +614,10 @@ def taylor(problem: str, y0: list, t: float) -> list:
 
 def draw_dense() -> None:
     """Rows of dense: in1 t_out grid, in2 y0 (t0 = 0); o = exact y at the grid (by time)."""
-    for problem, y0 in DENSE_STARTS:
+    for problem, start in DENSE_STARTS:
         for sign in (1, -1):
-            if problem == "logistic" and sign < 0:
-                y0 = [0.625]  # keep the backward logistic solution far from its pole
+            # Keep the backward logistic solution far from its pole.
+            y0 = [0.625] if problem == "logistic" and sign < 0 else start
             grid = [r32(sign * v) for v in (0.15, 0.4, 0.55, 0.9, 1.2)]
             out, ind = [], []
             for t in grid:
@@ -628,7 +628,7 @@ def draw_dense() -> None:
 
 
 def event_g_mp(kind: str, y: list, c: object) -> object:
-    """The three event functions of the rows: level, square and sum."""
+    """Return the event function of the rows: level, square or sum."""
     if kind == "level":
         return y[0] - c
     if kind == "square":
@@ -661,8 +661,8 @@ def draw_event() -> None:
         ("sum", "decay", [1.25], 1.0, 2.0),
         ("sum", "gaussian", [0.875], 0.5, -2.0),
     )
-    for kind, problem, y0, c0, t1 in cases:
-        c, t1 = r32(c0), r32(t1)
+    for kind, problem, y0, c0, t1_0 in cases:
+        c, t1 = r32(c0), r32(t1_0)
 
         g = event_on_exact(kind, problem, y0, mp.mpf(c))
 
@@ -698,8 +698,22 @@ def draw_rosenbrock() -> None:
 
 
 def smooth_map(t: object, y: list) -> list:
-    """The smooth nonlinear map of the fd_jacobian rows (also written in tests/sverif.rs)."""
+    """Return the smooth nonlinear map of the fd_jacobian rows (also in tests/sverif.rs)."""
     return [mp.sin(y[0]) * y[1] + t * t * y[0], mp.exp(-(y[0] * y[1])) + mp.cos(t) * y[1]]
+
+
+def partials(tm: object, a: object, b: object) -> list:
+    """Route S of the Jacobian: mpmath.diff of each component in y0, y1 and t."""
+    out = []
+    for i in range(2):
+        out.append(mp.diff(lambda u: smooth_map(tm, [u, b])[i], a))
+        out.append(mp.diff(lambda u: smooth_map(tm, [a, u])[i], b))
+    return out + [mp.diff(lambda u: smooth_map(u, [a, b])[i], tm) for i in range(2)]
+
+
+def norm1(x: object, n: int) -> object:
+    """Return the 1-norm (largest column sum) of an n by n mpmath matrix."""
+    return max(mp.fsum(abs(x[i, j]) for i in range(n)) for j in range(n))
 
 
 def draw_fd_jacobian() -> None:
@@ -716,17 +730,7 @@ def draw_fd_jacobian() -> None:
             2 * tm * a,
             -mp.sin(tm) * b,
         ]
-        ind = [
-            mp.diff(lambda u, i=i: smooth_map(tm, [u, b])[i], a) for i in range(2)
-        ]
-        ind = [
-            ind[0],
-            mp.diff(lambda u: smooth_map(tm, [a, u])[0], b),
-            ind[1],
-            mp.diff(lambda u: smooth_map(tm, [a, u])[1], b),
-            mp.diff(lambda u: smooth_map(u, [a, b])[0], tm),
-            mp.diff(lambda u: smooth_map(u, [a, b])[1], tm),
-        ]
+        ind = partials(tm, a, b)
         assert all(mp.almosteq(p, q, 1e-40, 1e-40) for p, q in zip(exact, ind, strict=True))
         add_routes(("fd_jacobian", "-", "smooth"), [fmt(t), lst(y)], exact, ind)
 
@@ -762,15 +766,14 @@ def draw_rcond() -> None:
             a[i][i] = r32(a[i][i] + (2 if i % 2 else -2))
         m = mp.matrix([mpl(row) for row in a])
         inv = m**-1
-        norm1 = lambda x: max(mp.fsum(abs(x[i, j]) for i in range(n)) for j in range(n))  # noqa: E731
-        o = 1 / (norm1(m) * norm1(inv))
+        o = 1 / (norm1(m, n) * norm1(inv, n))
         cols = []
         for j in range(n):
             e = [mp.mpf(int(i == j)) for i in range(n)]
             cols.append(oracle.lu_solve_s([mpl(row) for row in a], e))
         inv_s = max(mp.fsum(abs(v) for v in col) for col in cols)
         add_routes(("lu_rcond1", "-", "matrix"), [n, lst([v for row in a for v in row])], [o],
-                   [1 / (norm1(m) * inv_s)])
+                   [1 / (norm1(m, n) * inv_s)])
 
 
 def main() -> None:
@@ -805,7 +808,8 @@ def main() -> None:
         "lu_solve; initial_step in1 t1 in2 y0 in3 q in4 rtol in5 atol; richardson as fixed (o: y, "
         "err); dense in1 t_out in2 y0; event (method: g kind) in1 t1 in2 y0 in3 c; rosenbrock as "
         "step; fd_jacobian in1 t in2 y (o: jy, jt); band_solve and band_det in1 n in2 kl in3 ku "
-        "in4 matrix(rows) in5 b; lu_rcond1 in1 n in2 matrix(rows); o: 17 digits of route O; x: upstream value or '-'\n"
+        "in4 matrix(rows) in5 b; lu_rcond1 in1 n in2 matrix(rows); o: 17 digits of route O; "
+        "x: upstream value or '-'\n"
     )
     with OUT.open("w") as fh:
         fh.write(
