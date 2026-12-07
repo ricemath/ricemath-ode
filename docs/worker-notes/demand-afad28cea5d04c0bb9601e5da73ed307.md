@@ -8,3 +8,4 @@ Also reused the existing check assertion helper, reducing four more lines withou
 The writable-cache retry passed Go lint with zero issues, Go race tests, benchmarks and cross-builds. Remaining binding checks are running.
 WebAssembly fixture replay and all 118 Python binding tests passed; the gate has reached Perl checks.
 - 2026-12-07T01:15:49Z launcher: no commit for 60 s; 332 s elapsed. Files changed so far: docs/go.md, docs/worker-notes/demand-afad28cea5d04c0bb9601e5da73ed307.md, go/cgo/doc.go, go/cgo/missing_test.go, go/cgo/odecgo.go, tests/sverif.rs.
+Perl tests (384 assertions) and MATLAB lint passed. MATLAB/Octave integration tests are running before Excel and XLL checks.
