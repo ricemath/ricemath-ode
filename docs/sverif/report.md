@@ -1,188 +1,198 @@
-# SVERIF report: check of release 0.1 against docs/sverif/dod.md
+# SVERIF report: recheck 1
 
-Base commit `f4496b58`. 134 statements. Files: tests/sverif.rs, tools/sverif/fresh_points.py,
-tests/sverif/generated/fresh_points.tsv (72 rows of error_norm, hermite, lu_solve, solve; route O, mpmath 1.4.1,
-70 digits; inputs replayed in f32 and f64; fresh inputs drawn by the generator).
+Recheck date: 2026-12-06. Base commit `60ff172a561395439c28467d1080a6a4c1964bfb`. All 134 original statement ids retained.
+This is an evidence audit; no implementation, spec, original fixture or shared replay helper changed.
 
 ## Result
 
-The follow-up regenerated 72 fresh rows with mpmath 1.4.1 (70 digits), numpy 2.5.5 and scipy 1.18.1; both precisions compare route O and X.
-SciPy uses RK23 for BS23 and RK45 otherwise at row tolerances; the f32 crate tolerance floor means same-tolerance D2.6 is established only for f64.
-All active focused tests pass. Go cgo coverage remains a finding; zero-diagonal LU checks expose F6. Unchecked statements retain explicit SKIPPED reasons.
+Grade C: the singular-factor errors remain wrong (F6). Documentation and verification gaps remain B.
+Passing existing fixtures does not establish fresh-point or exhaustive-input claims; those remain SKIPPED.
+No grade A claim is made for a binding whose required fresh-point/error inventory is incomplete.
 
 ## Findings
 
-- F1 (grade C, D5.9): the Go cgo package has 15 of the 33 C functions less than the header (list in the D5.9 row).
-  Its doc says "Pure Go only" for them, so this may be a design choice; D5.9 states the same functions, so it is a
-  finding. The Go pure package has them. Proof: ignored test `d5_9_go_cgo_has_every_c_function`; output of
-  `cargo test --offline --test sverif -- --ignored`:
-  `go/cgo lacks: ["SolveIntegral", "SolveEventDir", "SolveFixedRichardson", "RichardsonWorkLen", "BandLen", "Rosenbrock23FdWorkLen", "BandLuFactor", "BandLuSolve", "LuDet", "LuSolveTranspose", "BandLuDet", "MatrixNorm1", "LuRcond1", "FdJacobian", "Rosenbrock23Fd"]`
-  and `test result: FAILED. 0 passed; 1 failed`. If an open binding row adds them, the finding is void.
-- F2 (grade B, D1.14): functions reachable only by module path (see D1.14 row). Doc finding.
-- F3 (grade B, D5.12): capi/tests/replay.rs replays 13 of 33 functions (list in D5.12); the others have the
-  smoke test only. Python and wasm replay tests name band_lu_det, solve_integral, lu_rcond1 5 and 1 times.
-- F6 (grade C, D3.11): `lu_solve` and `band_lu_solve` divide by zero in supplied singular factors and return `Ok(())` instead of `SingularMatrix { column: 1 }`.
-  `cargo test --offline --test sverif d3_11_ -- --ignored` runs both minimal reproductions and both fail. The ignored tests are `d3_11_dense_solve_zero_diagonal_finding` and `d3_11_band_solve_zero_diagonal_finding`; production fixes are outside this tests-only task.
-- F7 (grade B, D6.2 to D6.4): `lu_factor` lacks a citation/read state and matrix units; `solve_fixed_richardson` lacks the caller-type f32 rule; `solve_integral` has an Examples heading but no runnable example.
-- F4: unchecked statements remain SKIPPED. Fixture replay does not establish five fresh inputs per function (D5.13) or exhaustive cross-binding error detail equivalence (D5.14).
+- F1 (closed, formerly C, D5.9): `d5_9_go_cgo_has_every_c_function` passes; the 15 missing generic wrappers are present, covering both precisions.
+- F2 (closed, formerly B, D1.14): `tests/root_exports.rs::root_imports_compile` passes all extension imports.
+- F3 (closed, formerly B, C part of D5.12): `cargo test --offline --locked -j 2 -p ricemath-ode-capi --test replay` passes all 20 replay tests, including extensions and helpers in both precisions. Wider binding inventory remains F4.
+- F4 (open, grade B): incomplete fresh oracle/property/binding evidence and audit gaps are itemized as SKIPPED or no below. Installed packages remove the old missing-tool reason, but cannot substitute for missing test harnesses.
+  Criterion defects: D1.21 stale finite-difference scope; D2.24 reciprocal inequality reversed; D3.5 disallows valid zero rtol; D3.20 requests overflow for a finite result; D7.5 contradicts row-specific bounds. These require clarification of verification text, not numerical changes.
+  Concrete audit gaps: D6.5 missing provenance citation inventory; D6.9 validation report omits extension functions. Follow-ups group the remaining evidence by core, bindings and audit.
+- F5 (closed, prior gate/cache issue): no new production fix proposed; final gate evidence is recorded below.
+- F6 (open, grade C, D3.11): both ignored zero-diagonal regressions still fail with `Ok(())` instead of `Err(SingularMatrix { column: 1 })`; no numerical fix made.
+- F7 (open, grade B, D6.2-D6.4, D6.6): LU units/citation, Richardson f32 rule and integral runnable example remain missing; all three new ignored doc regressions fail. Python documentation omits three extension functions.
 
-## Follow-up validation
+- F8 (open, grade B, D7.11): the required run-local TMPDIR conflicts with MATLAB package testing. `matlab/tests/test_pkg.m` fails with `Package output must be outside the checkout`; the full gate exits 1 before Excel/XLL. The same Octave command repeated with an explicit count reports one failed block. No protected test, packaging helper or gate was modified.
 
-The generator calls reference packages for values only; no upstream source was read or copied.
-NumPy computes RMS norms, solves cubic endpoint constraints and dense systems; Cramer's rule checks LU values at 70 digits. SciPy solves each IVP.
-The upstream header regression failed on the old TSV; all 72 regenerated rows have finite upstream values with the route O vector dimensions.
+## Recheck commands and evidence
 
-Bounds remain `32 eps scale` for norm/Hermite, `256 eps n max(abs(o))` for LU and
-`64 (atol + rtol abs(o))` for solves. Upstream comparisons allow twice the route O bound.
-`common::replay` checks original norm fixtures in both precisions with unchanged bounds.
-Focused tests: 26 passed, 3 ignored, 0.06 seconds excluding compilation. Rustdoc: 43 passed.
-C thread tests: 2 passed; serial/four-thread results, bits and details agree in both precisions.
-The post-check gate rerun exited 1 at the final XLL Wine harness: `wineserver` cannot create
-`/run/user/1000/wine/server-fc02-14180095` on the read-only filesystem, including with
-workspace/temporary runtime overrides. No check is disabled; no `GATE GREEN` is claimed.
-Earlier staticcheck cache errors were resolved with `target/gate-cache`; 64 prerequisite tests pass.
-Prior gate stages passed: Rust workspace/no_std/clippy/rustdoc/microcontroller builds;
-C smoke/replay/thread/examples; Go pure/cgo race/cross builds; wasm 2,493 equal-bit rows
-and six callback cases; Python 118 tests; Perl 384 checks; Octave 2,493 equal rows;
-Excel 20 tests; XLL cross compilation/static analysis. F5 did not recur; Wine remains unverified.
+Commands run with `nice -n 10` and Cargo `--offline --locked -j 2` where applicable.
+`cargo test --test sverif`: initial 27 passed, 2 ignored, 0 failed (0.04 s).
+`cargo test --test sverif d3_11_ -- --ignored`: 0 passed, 2 failed (0.00 s), both actual `Ok(())`.
+`cargo test --test sverif d6_ -- --ignored`: 0 passed, 3 failed (0.00 s), doc gaps above.
+The report-consistency regression first failed on the stale F1 status; it is updated with this report.
+`cargo test --test sverif d3_20_growth_case_is_finite_in_both_precisions`: 1 passed (0.00 s).
+
+Default isolated Python cannot import mpmath. The approved oracle environment imports
+mpmath 1.4.1, numpy 2.5.5 and scipy 1.18.1. With that interpreter, `-I tools/sverif/fresh_points.py`
+prints `72 rows, upstream 1.18.1`; the generated TSV is unchanged. No upstream source was read.
+Route O is 70 digits; norm/Hermite/LU/SciPy IVP route X comparisons retain their existing bounds.
+The generator now also checks seven Hermite route O values against independent route S Newton form.
+`formulas.check_tableaux()` passes the five original exact-rational tableaus (4/17/17/17/8 trees).
+`formulas.rosenbrock_order_check()` reports local slopes logistic 3.001 and gaussian 3.002.
+`dir(scipy.integrate)` confirms the named SciPy APIs, including RK23/RK45, LSODA and solve_bvp.
+
+Final focused run: 29 passed, 5 ignored, 0 failed (0.06 s); root import test: 1 passed.
+C replay: 20 passed (4.35 s); C thread tests: 2 passed (5.84 s), serial/four-thread bits and details agree.
+Final configured gate: exit 1 at the Octave suite; no GATE GREEN.
+Invocation: `mkdir -p target/sverif-tmp target/sverif-cache`, then
+`TMPDIR="$PWD/target/sverif-tmp" XDG_CACHE_HOME="$PWD/target/sverif-cache" nice -n 10 bash tools/gate.sh`.
+Rust workspace/no_std/clippy/rustdoc/microcontroller, C smoke/examples, Go pure/cgo race and cross builds,
+wasm types/2,493 equal-bit rows/callback throws, Python 118 tests and Perl 384 checks pass.
+Octave numerical replay reports 2,493 rows, 30 functions and zero differences; the package test fails.
+Verbose non-replay blocks: docs 2/2, errors 5/5, part1 4/4, shapes 2/2, package 0/1.
+The failure is a directory-policy assertion, not the shutdown `execution_exception` diagnostic.
+Excel and XLL were not reached in this run; previous Wine evidence is not claimed as a current result.
 
 ## Statements
 
+`yes` proves the named scope; `SKIPPED` gives the specific missing proof after reinspection.
+Existing replay evidence is retained as partial evidence where the statement explicitly requires new inputs.
+
 | Id | Result | Evidence |
 |---|---|---|
-| D1.1 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D1.2 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D1.3 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D1.4 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D1.5 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D1.6 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D1.7 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D1.8 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D1.9 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D1.10 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D1.11 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D1.12 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D1.13 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D1.14 | no | F2: the root `pub use` lines of src/lib.rs omit `solve_integral`, `solve_fixed_richardson`, `solve_event_dir`, `fd_jacobian`, `rosenbrock23_fd`, `band_lu_*`, `lu_det`, `lu_solve_transpose`, `matrix_norm1`, `lu_rcond1` and the six fixed tableaus; they are reachable by module path only (doc finding) |
-| D1.15 | SKIPPED | partly checked: the tests of this row call error_norm, hermite, lu_factor, lu_solve, solve with f32 and f64 (F4; prior partial evidence retained, remaining checks outside this follow-up) |
-| D1.16 | yes | `grep -rnE "todo!|unimplemented!|panic!|unreachable!" src/` printed nothing |
-| D1.17 | yes | `ls spec | wc -l` is 22; `grep -L "status: implemented" spec/*.yaml` printed nothing |
+| D1.1 | yes | `python3 -I tools/check_specs.py`: 22 implemented specs, 41 items, all consistent; root_exports::root_imports_compile and workspace compilation check the public types/signatures. |
+| D1.2 | yes | `python3 -I tools/check_specs.py`: 22 implemented specs, 41 items, all consistent; root_exports::root_imports_compile and workspace compilation check the public types/signatures. |
+| D1.3 | yes | `python3 -I tools/check_specs.py`: 22 implemented specs, 41 items, all consistent; root_exports::root_imports_compile and workspace compilation check the public types/signatures. |
+| D1.4 | yes | `python3 -I tools/check_specs.py`: 22 implemented specs, 41 items, all consistent; root_exports::root_imports_compile and workspace compilation check the public types/signatures. |
+| D1.5 | yes | `python3 -I tools/check_specs.py`: 22 implemented specs, 41 items, all consistent; root_exports::root_imports_compile and workspace compilation check the public types/signatures. |
+| D1.6 | yes | `python3 -I tools/check_specs.py`: 22 implemented specs, 41 items, all consistent; root_exports::root_imports_compile and workspace compilation check the public types/signatures. |
+| D1.7 | yes | `python3 -I tools/check_specs.py`: 22 implemented specs, 41 items, all consistent; root_exports::root_imports_compile and workspace compilation check the public types/signatures. |
+| D1.8 | yes | `python3 -I tools/check_specs.py`: 22 implemented specs, 41 items, all consistent; root_exports::root_imports_compile and workspace compilation check the public types/signatures. |
+| D1.9 | yes | `python3 -I tools/check_specs.py`: 22 implemented specs, 41 items, all consistent; root_exports::root_imports_compile and workspace compilation check the public types/signatures. |
+| D1.10 | SKIPPED | Options defaults are used by replay, but no independent assertion of every default field was run; F4 core audit. |
+| D1.11 | yes | src/outcome.rs exposes steps, accepted, rejected, evaluations and jacobians; workspace tests compile and compare Stats. |
+| D1.12 | yes | src/lib.rs VERSION is env!("CARGO_PKG_VERSION"); capi replay helpers compare the returned version with it. |
+| D1.13 | yes | `python3 -I tools/check_specs.py`: 22 implemented specs, 41 items, all consistent; root_exports::root_imports_compile and workspace compilation check the public types/signatures. |
+| D1.14 | yes | F2 closed: tests/root_exports.rs::root_imports_compile imports all extensions and fixed tableaus directly from the root and passes. |
+| D1.15 | SKIPPED | Workspace replay calls the numerical APIs in both types; root_imports_compile instantiates extensions in f64 only. No complete per-public-function instantiation inventory; F4. |
+| D1.16 | yes | `grep -rnE "todo! |
+| D1.17 | yes | `ls spec |
 | D1.18 | yes | Cargo.toml: default std, libm only, no dev dependencies, publish false and MIT OR Apache-2.0; src/lib.rs forbids unsafe; gate runs host no_std tests and microcontroller no_std build. |
 | D1.19 | yes | grep of Vec/Box/String/alloc in src/ found one hit, the `ToString` import of a test in src/error.rs |
-| D1.20 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D1.21 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D1.22 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D1.23 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D1.24 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D1.25 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D2.1 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D2.2 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D2.3 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D2.4 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D2.5 | SKIPPED | partly checked: `fresh_solve_f64`, `fresh_solve_f32` pass for BS23, DOPRI5, RKF45, CASH_KARP on decay, oscillator, logistic (12 rows per method); the closed-form problems are those of the oracle, not 3 new ones (F4; prior partial evidence retained, remaining checks outside this follow-up) |
-| D2.6 | SKIPPED | `fresh_solve_f64` passes for all 4 pairs and 48 fresh rows versus scipy 1.18.1 at identical row tolerances; f32 passes the coarse bound too, but its tolerance floor differs from the SciPy run, so same-tolerance f32 validation remains open. |
-| D2.7 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
+| D1.20 | yes | Regenerated fresh_solve_f64 passes BS23/RK23 and DOPRI5/RK45 comparisons on 24 rows, with upstream scipy 1.18.1. |
+| D1.21 | no | F4 scope drift: PLAN.md Later still lists a finite-difference Jacobian, while fd_jacobian and rosenbrock23_fd exist and are exported. No removal of implemented scope is proposed. |
+| D1.22 | SKIPPED | scipy 1.18.1 dir(integrate) confirms LSODA, odeint, ode, complex_ode, solve_bvp, OdeSolution and OdeSolver. SUNDIALS/Hairer text not approved/read; upstream feature inventory remains incomplete (F4). |
+| D1.23 | yes | tests/event_dir.rs::directed_crossings_at_endpoints_and_in_backward_runs and direction_zero_matches_original exercise signed directions and pass; replay covers both types. |
+| D1.24 | yes | src/dense.rs::solve_dense accepts t_out; tests/dense.rs::samples_and_endpoints passes start, intermediate and final times in both directions/types. |
+| D1.25 | yes | check_specs validates module paths; every spec validation test path exists, checked by a standard-library path scan; workspace tests compile them. |
+| D2.1 | SKIPPED | Existing step replay passes, but fresh_points.tsv contains no step rows. No fresh y_new/err comparison for all 11 tableaus; F4 oracle follow-up. |
+| D2.2 | SKIPPED | Existing step replay passes, but fresh_points.tsv contains no step rows. No fresh y_new/err comparison for all 11 tableaus; F4 oracle follow-up. |
+| D2.3 | SKIPPED | formulas.check_tableaux() passes exact tree conditions for BS23, DOPRI5, RKF45, CASH_KARP and RK4; six fixed tableaus are tested for consistency in fixed_tableaus.rs, but a fresh exact-order check of all six was not run (F4). |
+| D2.4 | yes | tests/{step,dopri5,rkf45,cash_karp}.rs::local_error_order pass the embedded local-error ratio checks. |
+| D2.5 | SKIPPED | fresh_solve_f64/f32 pass 48 rows across four methods on decay, oscillator and logistic; the three problem equations already occur in the oracle, so the requirement for three new problems remains unmet (F4). |
+| D2.6 | SKIPPED | 48 fresh f64 rows pass versus SciPy at identical row tolerances; f32 passes a coarse comparison but uses a tolerance floor absent from SciPy. Same-tolerance f32 reference runs remain missing (F4). |
+| D2.7 | SKIPPED | src/solve.rs doc and solve::tests::factors cover the factor bounds; no drawn observer trace independently checks acceptance and the post-rejection clamp together (F4). |
 | D2.8 | yes | `fresh_error_norm_f64/_f32`: 12 fresh vectors including n = 1, versus 70-digit mpmath and independent numpy RMS. `replay_error_norm_f64_and_f32` also checks 23 original rows per precision. |
-| D2.9 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D2.10 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D2.11 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D2.12 | SKIPPED | partly checked: `fresh_hermite_f64/_f32` pass on 7 fresh rows (inside, at the ends, outside) against route O; route S not run (F4; prior partial evidence retained, remaining checks outside this follow-up) |
-| D2.13 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D2.14 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D2.15 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D2.16 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D2.17 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D2.18 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D2.19 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
+| D2.9 | SKIPPED | control replay and mutants_1 initial-step regressions pass sign/order cases; no new initial_step oracle rows were drawn (F4). |
+| D2.10 | SKIPPED | fixed, fixed_tableaus and fixed_richardson replay/convergence tests pass; no three fresh exact-rational fixed-step problems or fresh Richardson oracle point was drawn (F4). |
+| D2.11 | SKIPPED | fixed, fixed_tableaus and fixed_richardson replay/convergence tests pass; no three fresh exact-rational fixed-step problems or fresh Richardson oracle point was drawn (F4). |
+| D2.12 | yes | fresh_points.py now asserts agreement with formulas.hermite_s (Newton doubled nodes) at 70 digits for all seven fresh rows; fresh_hermite_f64/f32 pass versus O and independent NumPy endpoint constraints. |
+| D2.13 | SKIPPED | dense replay and samples_and_endpoints pass endpoints/interior times; no new dense-output oracle grid was drawn (F4). |
+| D2.14 | yes | tests/solve_integral.rs::cubic_integral_and_stats passes the exact cubic integral at 0.5, 2, -1 and 0, including trailing sentinels; oracle_rows passes both types. |
+| D2.15 | SKIPPED | event replay and decay_crosses_one_half pass existing cases; three new event functions with independent findroot evidence remain absent (F4). |
+| D2.16 | yes | event_dir::directed_crossings_at_endpoints_and_in_backward_runs and replay_f64/replay_f32 pass upward/downward filtering, initial zeros and backward crossings. |
+| D2.17 | SKIPPED | rosenbrock23 replay passes and formulas.rosenbrock_order_check reports slopes 3.001/3.002; no fresh stiff inverse-matrix step comparison was drawn (F4). |
+| D2.18 | yes | tests/rosenbrock23.rs::stiff_efficiency_and_reuse passes stiff-linear and Prothero-Robinson accuracy/efficiency checks. |
+| D2.19 | SKIPPED | fd_jacobian::linear_matrix_within_bound, solver_matches_exact_jacobian and rosenbrock23_fd replay pass; fresh smooth nonlinear Jacobian plus independent route S not established (F4). |
 | D2.20 | yes | `fresh_lu_solve_f64/_f32`: n = 1, 2, 3, 4, 6, including a small leading pivot requiring a swap, versus mpmath and numpy.linalg.solve. Generator independently asserts Cramer determinant ratios at 70 digits. |
-| D2.21 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D2.22 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D2.23 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D2.24 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D2.25 | yes | `d2_25_work_lengths_accept_exact_and_reject_one_short`: all four stated helper formulas, n = 1, 2, 5 and four bandwidths; exact versus one-short work storage for all 14 time APIs (including event extra storage and Richardson); band factor storage exact/short. |
-| D2.26 | SKIPPED | partly checked: the f32 fresh rows pass for error_norm, hermite, lu_solve and solve with bound k eps scale (F4; prior partial evidence retained, remaining checks outside this follow-up) |
-| D3.1 | yes | `d3_1_d3_2_all_time_apis_reject_nonfinite_times` and `d3_1_d3_2_option_apis_reject_nonfinite_finite_only_options`: NaN in each time/step scalar and applicable finite-only option, all 14 APIs, f64 and f32; assert InvalidInput and field name. |
-| D3.2 | yes | The same two tests check positive and negative infinity for all time/step scalars and finite-only options, both precisions; max_step positive infinity is permitted and excluded from invalid cases. |
-| D3.3 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D3.4 | SKIPPED | partly checked for `solve` (test `d3_4_...`); 4 other functions not checked (F4; prior partial evidence retained, remaining checks outside this follow-up) |
-| D3.5 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
+| D2.21 | SKIPPED | band_lu and lu_extras replay/dense comparisons/residual checks pass in both types; no fresh band, determinant or transpose matrix rows were drawn (F4). |
+| D2.22 | SKIPPED | band_lu and lu_extras replay/dense comparisons/residual checks pass in both types; no fresh band, determinant or transpose matrix rows were drawn (F4). |
+| D2.23 | SKIPPED | band_lu and lu_extras replay/dense comparisons/residual checks pass in both types; no fresh band, determinant or transpose matrix rows were drawn (F4). |
+| D2.24 | no | F4 criterion defect: spec/lu_rcond.yaml states an inverse-norm estimate; tests/lu_rcond.rs asserts got + bound >= exact reciprocal. D2.24 says at most, the opposite inequality. Do not change the estimator to satisfy that wording. |
+| D2.25 | yes | sverif::d2_25_work_lengths_accept_exact_and_reject_one_short passes n=1,2,5 formulas, four band shapes and exact/short work on all 14 time APIs. |
+| D2.26 | SKIPPED | fresh f32 replay uses type-specific epsilon/tolerance bounds for four functions; no fresh f32 reference for every remaining public numerical function (F4). |
+| D3.1 | yes | sverif::d3_1_d3_2_all_time_apis_reject_nonfinite_times checks all 14 time APIs, both types and each time argument; passes. |
+| D3.2 | SKIPPED | All time arguments and finite-only Options fields pass NaN/+infinity/-infinity checks in both types. Infinity in every other finite-only state/matrix/scalar input is not exhaustively covered (F4). |
+| D3.3 | SKIPPED | Fixture error replay and dense input_validation pass covered empty/NaN cases; no complete empty/NaN/+infinity/-infinity state matrix for all six named APIs (F4). |
+| D3.4 | SKIPPED | sverif first_bad_argument, dense input_validation and event_dir validation precedence pass; no five-function independent two-bad-input matrix (F4). |
+| D3.5 | no | F4 criterion defect: Options permits rtol=0 with positive atol; mutants_2_dense_options::tolerance_boundaries passes both signed zeros. D3.5 incorrectly demands rejection of rtol<=0. |
 | D3.6 | yes | test `d3_6_solve_with_equal_times_keeps_y`: y unchanged, steps = 0 |
-| D3.7 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
+| D3.7 | SKIPPED | Backward fixture replay passes for solve/fixed/Rosenbrock/dense/events, but no fresh backward oracle problem across all five APIs (F4). |
 | D3.8 | yes | test `d3_8_too_many_steps_reports_t_inside_span`: `TooManySteps` with t inside (0, 50) |
-| D3.9 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D3.10 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D3.11 | no | F6: the two ignored zero-diagonal solve reproductions fail (Ok instead of SingularMatrix). Active tests verify lu_factor, band_lu_factor, lu_solve_transpose column 1 and analytic/finite-difference Rosenbrock singular W column 0. |
-| D3.12 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
+| D3.9 | SKIPPED | Driver fixture/error tests exercise StepSizeTooSmall; no fresh y prime = y squared blow-up with the stated h threshold was run (F4). |
+| D3.10 | SKIPPED | solve::tests::input_errors_and_stops covers nonfinite callbacks; no new assertion covers both NaN and infinity and first-stage t on every applicable driver (F4). |
+| D3.11 | no | F6 open: ignored dense_solve_zero_diagonal_finding and band_solve_zero_diagonal_finding both fail: actual Ok(()), expected SingularMatrix column 1. Factor, transpose and Rosenbrock singular regressions pass. |
+| D3.12 | SKIPPED | error::tests::errors_display and error replay pass; no single independent public-call matrix plus Display assertion for all five variants (F4). |
 | D3.13 | SKIPPED | partly checked: `hermite` with t0 = t1 gives NaN (test `d3_13_...`); extrapolation checked by `fresh_hermite_*` at -0.5 and 1.5 steps (F4; prior partial evidence retained, remaining checks outside this follow-up) |
-| D3.14 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D3.15 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D3.16 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D3.17 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D3.18 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D3.19 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D3.20 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D3.21 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D3.22 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D3.23 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D3.24 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D3.25 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D3.26 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D3.27 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D4.1 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D4.2 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D4.3 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D4.4 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D4.5 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D4.6 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D4.7 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D4.8 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D4.9 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D4.10 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D4.11 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D4.12 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
+| D3.14 | yes | tests/dense.rs::input_validation and samples_and_endpoints pass empty/nonfinite/nonmonotone/wrong-direction t_out and valid start/end times. |
+| D3.15 | SKIPPED | event zero_at_start_is_not_an_event and no_sign_change_returns_the_end_state pass; exact-step-end counted once not independently established for solve_event (F4). |
+| D3.16 | yes | tests/event_dir.rs::invalid_direction_is_checked_before_inputs_and_callbacks passes directions 2/-2 with other invalid inputs. |
+| D3.17 | SKIPPED | fixed::zero_steps passes; Richardson generated errors pass, but explicit u32::MAX/2+1 overflow boundary was not independently exercised (F4). |
+| D3.18 | SKIPPED | sverif exact/short work tests pass; full per-function pivots, k, y_new, err and output-slice inventory remains incomplete (F4). |
+| D3.19 | SKIPPED | No all-public-function catch_unwind matrix for n=1, huge spans, subnormals and largest finite states exists in the focused checks (F4). |
+| D3.20 | no | F4 criterion defect: new sverif::d3_20_growth_case_is_finite_in_both_precisions passes. 1e30 exp(10) is finite in f32; this example cannot demand overflow. |
+| D3.21 | SKIPPED | Fresh norm rows reach scale 1e-8, not subnormal states. No independent subnormal solve/norm reference comparison (F4). |
+| D3.22 | SKIPPED | lu_rcond::identity_and_validation covers zero anorm and NaN; full negative-anorm/zero-estimate boundary assertion not established (F4). |
+| D3.23 | yes | lu_extras::validation_and_trailing_storage checks zero determinant for singular factors; sverif::d3_11_dense_and_band_solve_report_zero_pivot checks transpose SingularMatrix. |
+| D3.24 | SKIPPED | fd_jacobian replay and time/work regressions pass; independent short f0/jy/jt and empty-state matrix remains incomplete (F4). |
+| D3.25 | SKIPPED | solve_integral::cubic_integral_and_stats checks zeroing and extra sentinels; accepted contributions after an error are not independently asserted (F4). |
+| D3.26 | SKIPPED | Stiff fixture replay and stiff_efficiency_and_reuse pass; a drawn DOPRI5 stiff case with bounded max_steps is absent (F4). |
+| D3.27 | SKIPPED | solve::observer_sees_every_step verifies adjacency and count; independent stop plus FSAL evaluation-count trace is missing (F4). |
+| D4.1 | yes | solve/explicit/Rosenbrock replay asserts steps=accepted+rejected and passes across methods and both precisions. |
+| D4.2 | SKIPPED | Existing replay is not the requested property run: tolerance tightening across all four pairs remains unproved independently (F4). |
+| D4.3 | SKIPPED | Existing replay is not the requested property run: linearity under scaling of initial state for each pair remains unproved independently (F4). |
+| D4.4 | SKIPPED | Existing replay is not the requested property run: forward/backward round trip for every pair remains unproved independently (F4). |
+| D4.5 | SKIPPED | Existing replay is not the requested property run: drawn oscillator and Kepler invariant checks remains unproved independently (F4). |
+| D4.6 | SKIPPED | Existing replay is not the requested property run: logistic interval closure for varied initial states remains unproved independently (F4). |
+| D4.7 | SKIPPED | Existing replay is not the requested property run: degree/order polynomial exactness for all 11 tableaus remains unproved independently (F4). |
+| D4.8 | SKIPPED | hermite::exact_for_cubics and fresh endpoint replay pass; endpoint derivative equality is not separately asserted (F4). |
+| D4.9 | SKIPPED | Existing replay is not the requested property run: fresh step counts against an independent mirror remains unproved independently (F4). |
+| D4.10 | SKIPPED | Existing replay is not the requested property run: interior dense output matched to the actual observer step Hermite form remains unproved independently (F4). |
+| D4.11 | yes | linalg::identity_both_types, lu_extras validation and lu_rcond::oracle_rows pass identity solve/determinant/reciprocal checks. |
+| D4.12 | SKIPPED | Existing replay is not the requested property run: fresh dense and transpose residuals at the exact n eps norm bound remains unproved independently (F4). |
 | D4.13 | yes | test `d4_13_lu_det_changes_sign_with_row_swap` |
 | D4.14 | yes | test `d4_14_error_norm_zero_scale_and_symmetry`: zero for zero err, symmetric, linear |
-| D4.15 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D4.16 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
+| D4.15 | SKIPPED | Existing replay is not the requested property run: event-time monotonicity under root shift remains unproved independently (F4). |
+| D4.16 | SKIPPED | Existing replay is not the requested property run: time rescaling for every pair remains unproved independently (F4). |
 | D4.17 | yes | test `d4_17_solve_is_deterministic`: equal bits and equal `Stats` |
-| D4.18 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D5.1 | SKIPPED | header read by grep: 33 function names, each with an `_f32` form not individually compared with the Rust list (F4; prior partial evidence retained, remaining checks outside this follow-up) |
-| D5.2 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D5.3 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D5.4 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D5.5 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D5.6 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D5.7 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D5.8 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D5.9 | no | F1: go/cgo/odecgo.go lacks SolveIntegral, SolveEventDir, SolveFixedRichardson, RichardsonWorkLen, BandLen, Rosenbrock23FdWorkLen, BandLuFactor, BandLuSolve, LuDet, LuSolveTranspose, BandLuDet, MatrixNorm1, LuRcond1, FdJacobian, Rosenbrock23Fd; go/cgo/doc.go lists them as "Pure Go only". Ignored test `d5_9_go_cgo_has_every_c_function` |
-| D5.10 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D5.11 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D5.12 | SKIPPED | partly read: capi/tests/replay.rs replays error_norm, hermite, initial_step, lu_factor, lu_solve, rosenbrock23, rosenbrock23_step, solve, solve_dense, solve_event, solve_fixed, solve_with, step only; the other functions are in capi/tests/smoke.c. Go, Python, wasm replay tests were not run (F3, F4) |
-| D5.13 | SKIPPED | Binding fixture and native replay suites are run by the gate, but do not draw five new inputs per function/type. Fresh-point cross-binding coverage is still absent; no full fresh-input equivalence claim is made. |
-| D5.14 | SKIPPED | Existing binding suites exercise invalid inputs and native status/field replay. They do not compare every error detail field for every D3 input across C, wasm, Go and Python; that exhaustive matrix remains open. |
-| D5.15 | SKIPPED | Python test_part2.py::test_callback_exception covers f/jac throws and Go cgo TestCallbackPanic covers RHS panic; the gate verifies f/g/jac throws and subsequent instance reuse for f32 and f64. C void RHS/Jacobian callbacks have no exception protocol; exhaustive f/g/jac failure coverage in every binding remains open. |
+| D4.18 | SKIPPED | Existing replay is not the requested property run: fresh Richardson extrapolation arithmetic comparison remains unproved independently (F4). |
+| D5.1 | yes | Generated C header check and capi replay helpers exercise both precision APIs, all 11 method stages, work lengths, options, error kinds/names and version; workspace replay passes. |
+| D5.2 | yes | Generated C header check and capi replay helpers exercise both precision APIs, all 11 method stages, work lengths, options, error kinds/names and version; workspace replay passes. |
+| D5.3 | yes | Generated C header check and capi replay helpers exercise both precision APIs, all 11 method stages, work lengths, options, error kinds/names and version; workspace replay passes. |
+| D5.4 | yes | Generated C header check and capi replay helpers exercise both precision APIs, all 11 method stages, work lengths, options, error kinds/names and version; workspace replay passes. |
+| D5.5 | SKIPPED | C smoke and replay cover nulls/invalid inputs; no complete null-pointer-per-function and D3 no-abort matrix has been audited (F4). |
+| D5.6 | SKIPPED | Gate wasm type/replay/status checks pass; they do not independently inventory every declaration and reach every error variant (F4). |
+| D5.7 | SKIPPED | Gate wasm type/replay/status checks pass; they do not independently inventory every declaration and reach every error variant (F4). |
+| D5.8 | yes | Go pure exports the named numerical functions and helpers; gate Go builds/tests exercise both precisions. |
+| D5.9 | yes | F1 closed: sverif::d5_9_go_cgo_has_every_c_function passes; Go generic float wrappers provide f64/f32 and the gate builds cgo. |
+| D5.10 | SKIPPED | go/errors.go declares typed variants and Go tests exercise errors; no independent five-variant/detail table was run (F4). |
+| D5.11 | SKIPPED | Python replay tests both precisions; no exhaustive name-and-stub inventory against every C function was independently asserted (F4). |
+| D5.12 | SKIPPED | F3 C gap closed: 20 capi replay tests now cover original and extension data in both precisions and helpers. Entire every-binding data-file coverage remains unaudited; gate equal-bit replays alone do not prove that inventory (F4). |
+| D5.13 | SKIPPED | Fresh generator still has four functions only; no five-input/function/type cross-binding harness exists. Re-running fixture suites cannot establish fresh-input equivalence (F4). |
+| D5.14 | SKIPPED | C replay compares status/detail with native and binding suites cover selected errors; full cross-binding D3 detail-field matrix remains absent (F4). |
+| D5.15 | SKIPPED | wasm gate exercises f/g/jac throws; Python/Go have callback failure tests. C void callbacks must not unwind, so an arbitrary C callback failure cannot be recovered as specified; no full binding matrix (F4). |
 | D5.16 | yes | `cargo test --offline --locked -j 2 -p ricemath-ode-capi --test threads`: threads_f64 and threads_f32 pass; four threads, private storage, three rounds, compare serial bits/status/detail for solve, events, Rosenbrock and LU fixtures. |
-| D5.17 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
+| D5.17 | yes | PLAN.md Rows explicitly includes C, wasm and Python and status says release rows are done; stale Later wording is documented under D1.21, not treated as missing implementation. |
 | D6.1 | yes | Cargo.toml `[lints]` sets `missing_docs = "deny"` (not an attribute in src/lib.rs); `cargo test` and the gate compile with it |
-| D6.2 | no | F7: inspected lu_factor doc in src/linalg.rs: dimensions, input checks and pivot rule are described, but units and citation/read state are absent. The required-section checker passes; headings alone do not prove this statement. |
-| D6.3 | no | F7: src/fixed.rs solve_fixed_richardson docs describe extrapolation, errors and work but omit the f32 caller-type computation rule. No production documentation changed. |
-| D6.4 | no | F7: all 43 runnable Rust doc tests pass, but src/dense.rs solve_integral has only a pointer to tests under Examples and no executable example; therefore not every public function has a runnable doc example. |
-| D6.5 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D6.6 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D6.7 | yes | `grep -rn "/home/\|/Users/" docs src go python wasm capi README.md` printed nothing outside this row |
-| D6.8 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D6.9 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D6.10 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D7.1 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D7.2 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D7.3 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D7.4 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D7.5 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D7.6 | yes | `grep -rn "#\[ignore\|should_panic" tests src`: only the two `should_panic(expected = "failed rows")` of tests/replay_guard.rs; the ignored test of this row has a reason |
-| D7.7 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D7.8 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D7.9 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D7.10 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D7.11 | no | Final `nice -n 10 bash tools/gate.sh` passes every preceding stage, then exits 1 at the XLL Wine harness: wineserver cannot create its server directory under read-only /run/user/1000. Runtime overrides did not resolve it. No check was disabled; GATE GREEN was not reached on this environment. |
+| D6.2 | no | F7 open: d6_2_lu_factor_documents_units_and_citation fails on absent units/read state in the function doc. |
+| D6.3 | no | F7 open: d6_3_richardson_documents_f32_computation fails on absent f32 caller-type rule. |
+| D6.4 | no | F7 open: d6_4_integral_has_runnable_example fails: Examples only points to tests. 43 existing runnable Rust examples pass; their complete oracle-output audit remains missing. |
+| D6.5 | no | F4 provenance inventory gap: spec/lu_rcond.yaml cites Hager (1984), absent from PROVENANCE.md. All spec citations inspected use read:none and locator:missing; no unread source text was accessed. |
+| D6.6 | no | F7 documentation inventory gap: docs/python.md omits solve_integral, solve_event_dir and solve_fixed_richardson (literal name scan); API implementation is exercised separately. |
+| D6.7 | yes | `grep -rn "/home/\ |
+| D6.8 | yes | Cargo.toml version is 0.1.0, VERSION derives from it, CHANGELOG has 0.1.0 and PLAN status says all release rows done. |
+| D6.9 | no | F4 report scope gap: tests/validation_report.rs reproduces 44 lines for the original 22 method/function pairs; it omits extension functions such as solve_integral, band_lu_det and lu_rcond1. |
+| D6.10 | SKIPPED | Provenance declaration retained; current oracle imports approved packages and no denied sources were read in this recheck. Historical absence of copied text cannot be proved by a name grep; citation inventory gap is D6.5 (F4). |
+| D7.1 | SKIPPED | Manifest check passes and fresh generator reruns unchanged; regeneration of every original and extension fixture in isolated output was not run because generators target protected paths (F4). |
+| D7.2 | yes | python3 -I tools/check_fixtures.py: 5 files match tests/fixtures/MANIFEST. |
+| D7.3 | SKIPPED | fresh_points uses oracle/reference packages only; no exhaustive writer audit of all tools/tests was completed (F4). |
+| D7.4 | SKIPPED | Fixture replay uses row bounds and hashes pass; independent audit of every k against mirror error and spec remains incomplete (F4). |
+| D7.5 | no | F4 criterion defect: PLAN D12 permits row-specific k>=16, not a universal 16-eps cap; fresh norm/Hermite bounds are 32 eps and LU is 256 eps n scale. Literal D7.5 conflicts with the fixture-bound rule. |
+| D7.6 | yes | All five ignored sverif tests name open F6/F7; replay_guard should_panic tests have expected text; recheck_report_matches_regression_findings enforces the ignored-finding linkage. |
+| D7.7 | yes | Standard-library scan of every spec validation test path finds no missing file; check_specs and workspace test compilation pass. |
+| D7.8 | SKIPPED | Input replay and focused finite-time/work matrices pass; no per-argument route-P coverage inventory for every function test file (F4). |
+| D7.9 | yes | tests/replay_guard.rs rejects wrong values, counts, error names and missing checks in both precisions; all seven tests pass. |
+| D7.10 | SKIPPED | All three docs/mutants reports list reasons for surviving equivalents and regression suites pass. Three hand-mutated scratch-build spot checks were not rerun (F4). |
+| D7.11 | no | F8: required run-local TMPDIR makes matlab/tests/test_pkg.m fail with Package output must be outside the checkout. Gate exits 1; Excel/XLL are not reached and no GATE GREEN is claimed. |
 
-SVERIF: C 2026-12-06 f4496b58
+SVERIF: C 2026-12-06 60ff172a561395439c28467d1080a6a4c1964bfb
