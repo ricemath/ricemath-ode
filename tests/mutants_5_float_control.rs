@@ -68,24 +68,16 @@ fn solve_returns_at_equal_ends_before_the_direction() {
 #[test]
 fn step_order_with_equal_orders_is_that_order() {
     // `src/tableau.rs:106`: with `error_order == order` both branches give the same value.
-    let equal = Tableau {
-        order: 3,
-        error_order: 3,
-        ..BS23
+    let with_orders = |order: u32, error_order: u32| -> Tableau<4> {
+        let mut t = BS23;
+        t.order = order;
+        t.error_order = error_order;
+        t
     };
+    let equal = with_orders(3, 3);
     assert_eq!(equal.step_order(), 3);
-    let lower = Tableau {
-        order: 3,
-        error_order: 2,
-        ..BS23
-    };
-    assert_eq!(lower.step_order(), 2);
-    let higher = Tableau {
-        order: 2,
-        error_order: 3,
-        ..BS23
-    };
-    assert_eq!(higher.step_order(), 2);
+    assert_eq!(with_orders(3, 2).step_order(), 2);
+    assert_eq!(with_orders(2, 3).step_order(), 2);
     // The step order changes the step size rule, so a solve with each order still ends at t1.
     let mut y = [1.0_f64];
     let mut work = [0.0; work_len(4, 1)];
