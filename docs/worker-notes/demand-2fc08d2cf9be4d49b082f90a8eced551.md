@@ -25,3 +25,5 @@ Go cross-builds and WebAssembly replay passed (2493 matching-bit fixture rows); 
 All 118 Python binding tests passed; Perl lint/tests and the MATLAB/Excel wrapper checks are the remaining gate stages.
 Perl passed all 384 checks. MATLAB generation and lint checks passed; runtime tests are running before the Excel checks.
 MATLAB runtime checks continue; Octave emitted package/help-cache warnings but the gate remains running. No source edits since the documentation fix.
+MATLAB replay passed all 2493 rows with zero differences, and all 20 Excel tests passed. Gate is running the Windows XLL checks.
+The gate passed all checks through XLL build/lint, then Wine could not create its runtime directory on read-only /run/user/1000. Rerunning unchanged gate with writable XDG_RUNTIME_DIR as well as XDG_CACHE_HOME, both under ignored target/.
