@@ -154,3 +154,47 @@ tools/oracle/mirror.py
 
 Both `tests/fixtures/` and `tools/` are included in this package list. The owner decides whether to
 retain them in the published package; any exclusions require a new package-list review.
+
+## crates.io package
+
+Gate step `crates.io package: file list and size` (output line on this tree):
+
+```
+crates.io package: 153 files, archive 455737 bytes
+```
+
+Extra paths in the `include` key of `Cargo.toml` (tuple `EXTRA` of the gate step) and the test that
+reads each:
+
+| Path | Test that reads it |
+| --- | --- |
+| `PLAN.md`, `docs/excel.md`, `docs/excel-xll.md`, `docs/matlab.md`, `docs/perl.md` | `tests/doc_examples.rs` `readme_and_guide_links_resolve` (README and guide link targets) |
+| `docs/c-api.md`, `docs/go.md`, `docs/python.md`, `docs/wasm.md` | `tests/doc_examples.rs` (`include_str!`) |
+| `docs/guide/**` | `tests/doc_examples.rs` (guide pages and their links) |
+| `docs/mutants/**` | `tests/sverif.rs` `mutant_reports_name_existing_tests`, `read_repo("docs/mutants/5-hand-spot-checks.md")` |
+| `docs/sverif/dod.md`, `docs/sverif/report.md` | `tests/sverif.rs` (`include_str!`), `tests/validation_report.rs` |
+| `docs/validation-report.json` | `tests/validation_report.rs` |
+| `spec/*.yaml` | `tests/sverif.rs` `d6_5_spec_citations_are_in_provenance` |
+| `tools/**/*.py` | `tests/sverif.rs` (walk of `tools` for `.py` files), `tests/fn_docs.rs` (`tools/lint/check_fn_docs.py`) |
+| `go/cgo/odecgo.go` | `tests/sverif.rs` `d5_9_go_cgo_has_every_c_function` |
+
+Owner steps for trusted publishing, after the first publish by hand:
+
+1. crates.io, crate `ricemath-ode`, Settings, Trusted Publishing: add GitHub repository
+   `ricemath/ricemath-ode-rust`, workflow `release.yml`, environment `crates-io`.
+2. GitHub, repository settings, Environments: make the environment `crates-io` with required
+   reviewers.
+3. Later versions: push the tag `v<version>`. `.github/workflows/release.yml` runs the gate, checks
+   the tag against `Cargo.toml`, and publishes only a version that is not on crates.io.
+
+Proof (run once, not a gate step):
+
+- `cargo package --allow-dirty --offline`, last line:
+  `    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.66s`
+- `cargo test --offline` in a copy of `package/ricemath-ode-0.1.0/` outside the repository, last
+  line: `error: test failed, to rerun pass `--test sverif``. Open point for the owner: three tests
+  of `tests/sverif.rs` (`d5_12_every_data_and_fixture_file_has_a_c_replay`,
+  `d5_5_d5_6_every_c_export_is_named_in_a_c_or_wasm_test`, `d5_9_go_cgo_has_every_c_function`)
+  read `capi/include/ricemath_ode.h`, `capi/tests/*` and `wasm/*`. `capi/` and `wasm/` are
+  packages of their own (each has a `Cargo.toml`), and `cargo package` never packs files of a nested
+  package, so these files cannot be in the package. Every other test passes in the copy.
