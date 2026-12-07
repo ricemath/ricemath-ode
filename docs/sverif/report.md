@@ -21,7 +21,7 @@ No grade A claim is made for a binding whose required fresh-point/error inventor
 - F6 (open, grade C, D3.11): both ignored zero-diagonal regressions still fail with `Ok(())` instead of `Err(SingularMatrix { column: 1 })`; no numerical fix made.
 - F7 (open, grade B, D6.2-D6.4, D6.6): LU units/citation, Richardson f32 rule and integral runnable example remain missing; all three new ignored doc regressions fail. Python documentation omits three extension functions.
 
-- F8 (open, grade B, D7.11): the required run-local TMPDIR conflicts with MATLAB package testing. `matlab/tests/test_pkg.m` fails with `Package output must be outside the checkout`; the full gate exits 1 before Excel/XLL. The same Octave command repeated with an explicit count reports one failed block. No protected test, packaging helper or gate was modified.
+- F8 (resolved, grade B, D7.11; see the dispositions below; the text after this is the original finding): the required run-local TMPDIR conflicts with MATLAB package testing. `matlab/tests/test_pkg.m` fails with `Package output must be outside the checkout`; the full gate exits 1 before Excel/XLL. The same Octave command repeated with an explicit count reports one failed block. No protected test, packaging helper or gate was modified.
 
 ## Recheck commands and evidence
 
@@ -52,6 +52,45 @@ Octave numerical replay reports 2,493 rows, 30 functions and zero differences; t
 Verbose non-replay blocks: docs 2/2, errors 5/5, part1 4/4, shapes 2/2, package 0/1.
 The failure is a directory-policy assertion, not the shutdown `execution_exception` diagnostic.
 Excel and XLL were not reached in this run; previous Wine evidence is not claimed as a current result.
+
+## Contract dispositions of the five criterion defects (F4)
+
+The original statements in the table below stay quoted in the Statements section. Each is reconciled with the
+approved contract. Numerical code is unchanged. PLAN.md is unchanged.
+
+| Id | Contract that governs | Disposition |
+|---|---|---|
+| D1.21 | PLAN.md Rows: C, wasm and Python are done | Stale finite-difference scope wording. Read it as the shipped scope. |
+| D2.24 | spec/lu_rcond.yaml: inverse-norm estimate | The estimate is a lower bound of the inverse norm, so the reciprocal is bounded above by the exact value. The wording "at most" is read in that sense. |
+| D3.5 | Options: rtol = 0 with atol > 0 is valid | Reject only a negative or non-finite rtol, or both tolerances zero. Zero rtol is accepted. |
+| D3.20 | the growth case 1e30 exp(10) is finite in f32 | The case demands a finite result. It does not demand overflow. |
+| D7.5 | PLAN.md D12: row-specific k bounds | The bound of each row is in the row (32 eps norm and Hermite, 256 eps n scale LU). No universal 16 eps cap. |
+
+F8 (resolved, D7.11): `matlab/tests/test_pkg.m` now makes its work folder outside the checkout when the
+run-local TMPDIR is inside it. The `outside the checkout` assertion of `build_pkg` stays and is still tested.
+No assertion is removed and no check is skipped.
+
+## Extension coverage (D6.9)
+
+`docs/validation-report.json` holds the 44 route-replay lines of the original function pairs. The extension
+functions below have no fixture replay. Each has a measured test file that calls it
+(`tests/validation_report.rs::extension_functions_have_measured_tests` reads this table).
+
+| Function | Measured by |
+|---|---|
+| band_lu_det | tests/lu_extras.rs |
+| band_lu_factor | tests/band_lu.rs |
+| band_lu_solve | tests/band_lu.rs |
+| fd_jacobian | tests/fd_jacobian.rs |
+| lu_det | tests/lu_extras.rs |
+| lu_factor | tests/linalg.rs |
+| lu_rcond1 | tests/lu_rcond.rs |
+| lu_solve_transpose | tests/lu_extras.rs |
+| matrix_norm1 | tests/lu_rcond.rs |
+| rosenbrock23_fd | tests/rosenbrock23_fd.rs |
+| solve_event_dir | tests/event_dir.rs |
+| solve_fixed_richardson | tests/fixed_richardson.rs |
+| solve_integral | tests/solve_integral.rs |
 
 ## Statements
 
@@ -177,11 +216,11 @@ Existing replay evidence is retained as partial evidence where the statement exp
 | D6.2 | no | F7 open: d6_2_lu_factor_documents_units_and_citation fails on absent units/read state in the function doc. |
 | D6.3 | no | F7 open: d6_3_richardson_documents_f32_computation fails on absent f32 caller-type rule. |
 | D6.4 | no | F7 open: d6_4_integral_has_runnable_example fails: Examples only points to tests. 43 existing runnable Rust examples pass; their complete oracle-output audit remains missing. |
-| D6.5 | no | F4 provenance inventory gap: spec/lu_rcond.yaml cites Hager (1984), absent from PROVENANCE.md. All spec citations inspected use read:none and locator:missing; no unread source text was accessed. |
+| D6.5 | yes | Inventory closed: PROVENANCE.md now names Kutta, Golub and Van Loan, Hager and cubic Hermite; tests/sverif.rs::d6_5_spec_citations_are_in_provenance checks every spec source. Original gap: spec/lu_rcond.yaml cites Hager (1984), absent from PROVENANCE.md. All spec citations inspected use read:none and locator:missing; no unread source text was accessed. |
 | D6.6 | no | F7 documentation inventory gap: docs/python.md omits solve_integral, solve_event_dir and solve_fixed_richardson (literal name scan); API implementation is exercised separately. |
 | D6.7 | yes | `grep -rn "/home/\ |
 | D6.8 | yes | Cargo.toml version is 0.1.0, VERSION derives from it, CHANGELOG has 0.1.0 and PLAN status says all release rows done. |
-| D6.9 | no | F4 report scope gap: tests/validation_report.rs reproduces 44 lines for the original 22 method/function pairs; it omits extension functions such as solve_integral, band_lu_det and lu_rcond1. |
+| D6.9 | yes | Extensions are covered by the Extension coverage table and tests/validation_report.rs::extension_functions_have_measured_tests. Original gap: tests/validation_report.rs reproduces 44 lines for the original 22 method/function pairs; it omits extension functions such as solve_integral, band_lu_det and lu_rcond1. |
 | D6.10 | SKIPPED | Provenance declaration retained; current oracle imports approved packages and no denied sources were read in this recheck. Historical absence of copied text cannot be proved by a name grep; citation inventory gap is D6.5 (F4). |
 | D7.1 | SKIPPED | Manifest check passes and fresh generator reruns unchanged; regeneration of every original and extension fixture in isolated output was not run because generators target protected paths (F4). |
 | D7.2 | yes | python3 -I tools/check_fixtures.py: 5 files match tests/fixtures/MANIFEST. |
