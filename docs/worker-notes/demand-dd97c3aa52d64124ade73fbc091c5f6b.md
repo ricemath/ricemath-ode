@@ -4,3 +4,4 @@ Plan: read AGENTS.md, report rows, tests/sverif.rs, public API; write tests; run
 - turn 7: read API/report; next: grep # Errors docs, then append F4 inventory tests to tests/sverif.rs
 - 2026-12-07T09:51:04Z launcher: no commit for 60 s; 121 s elapsed. Files changed so far: docs/worker-notes/demand-dd97c3aa52d64124ade73fbc091c5f6b.md.
 - 2026-12-07T09:52:05Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: docs/worker-notes/demand-dd97c3aa52d64124ade73fbc091c5f6b.md.
+- turn 10: writing ~15 new F4 tests (driver helper, D3.x rows), then cargo test --test sverif
