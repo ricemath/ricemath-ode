@@ -13,9 +13,9 @@ import datetime as dt
 import importlib
 import importlib.metadata
 import importlib.util
+import runpy
 import shutil
 import struct
-import subprocess
 import sys
 import types
 from pathlib import Path
@@ -507,7 +507,7 @@ def draw_lu_extras() -> None:
 
 
 def fnv1a64(data: bytes) -> str:
-    """Return the 64-bit FNV-1a hash of data as 16 hex digits, as tests/sverif.rs does."""
+    """Return the 64-bit FNV-1a hash of data as 16 hex digits (as in tests/sverif.rs)."""
     h = 0xCBF29CE484222325
     for byte in data:
         h = ((h ^ byte) * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
@@ -526,15 +526,12 @@ def regen_audit(scratch: Path, date: str) -> None:
         (scratch / sub).mkdir(parents=True, exist_ok=True)
     for src in sorted((ROOT / "tools" / "oracle").glob("*.py")):
         shutil.copy2(src, oracle / src.name)
+    argv, dps = sys.argv, mp.mp.dps
     for gen in sorted(oracle.glob("gen_*.py")):
-        done = subprocess.run(
-            [sys.executable, "-I", str(gen), "--date", date],
-            cwd=scratch, check=False, capture_output=True, text=True,
-        )
-        if done.returncode:
-            sys.stderr.write(done.stderr)
-            sys.stderr.write(gen.name + " failed\n")
-            sys.exit(1)
+        sys.argv = [str(gen), "--date", date]
+        runpy.run_path(str(gen), run_name="__main__")
+        mp.mp.dps = dps
+    sys.argv = argv
     bad = 0
     for sub in ("tests/fixtures", "tests/data"):
         for got in sorted((scratch / sub).iterdir()):
