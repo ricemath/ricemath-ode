@@ -1373,6 +1373,241 @@ fn d5_5_d5_6_every_c_export_is_named_in_a_c_or_wasm_test() {
     );
 }
 
+// ---- F4 recheck 3: criterion dispositions and generation, writer, k, route P and mutant audits ----
+
+/// The rows of the markdown table that follows `heading` in the report (cells trimmed, header and rule skipped).
+fn report_table(report: &str, heading: &str) -> Vec<Vec<String>> {
+    let after = report.split(heading).nth(1).expect(heading);
+    after
+        .lines()
+        .skip_while(|l| !l.starts_with('|'))
+        .take_while(|l| l.starts_with('|'))
+        .skip(2)
+        .map(|l| {
+            l.trim_matches('|')
+                .split(" | ")
+                .map(|c| c.trim().to_owned())
+                .collect()
+        })
+        .collect()
+}
+
+/// The Statements row of `id`: its status and its note.
+fn statement(report: &str, id: &str) -> (String, String) {
+    let row = report
+        .split("## Statements")
+        .nth(1)
+        .unwrap()
+        .lines()
+        .find(|l| l.starts_with(&format!("| {id} |")))
+        .unwrap_or_else(|| panic!("{id} row missing"));
+    let cells: Vec<_> = row.trim_matches('|').splitn(3, " | ").collect();
+    (cells[1].trim().to_owned(), cells[2].trim().to_owned())
+}
+
+/// The test named in a note as `tests/<file>.rs::<name>` exists as a function of that file.
+fn named_test_exists(note: &str) -> bool {
+    note.split('`')
+        .filter_map(|c| c.split_once(".rs::"))
+        .any(|(file, name)| read_repo(&format!("{file}.rs")).contains(&format!("fn {name}(")))
+}
+
+/// Given the five criterion defects, when dod.md and report.md are read, then the original text stays
+/// and each row is yes against its approved disposition with an existing test.
+#[test]
+fn f4_criterion_rows_are_yes_against_dispositions() {
+    let dod = include_str!("../docs/sverif/dod.md");
+    let report = include_str!("../docs/sverif/report.md");
+    let dispositions = report_table(report, "## Contract dispositions");
+    for id in ["D1.21", "D2.24", "D3.5", "D3.20", "D7.5"] {
+        assert!(dod.contains(&format!("| {id} | ")), "{id} original text");
+        assert!(dispositions.iter().any(|r| r[0] == id), "{id} disposition");
+        let (status, note) = statement(report, id);
+        assert_eq!(status, "yes", "{id}");
+        assert!(note.contains("Approved disposition"), "{id}: {note}");
+        assert!(named_test_exists(&note), "{id}: no existing test in {note}");
+    }
+}
+
+fn fnv1a64(bytes: &[u8]) -> String {
+    let h = bytes.iter().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
+        (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3)
+    });
+    format!("{h:016x}")
+}
+
+/// Given the scratch regeneration (`fresh_points.py --regen-audit`), when its table is read, then it
+/// covers every committed fixture and data file, each `yes` hash equals the committed file and each `no`
+/// is a reported finding.
+#[test]
+fn d7_1_regenerated_fixtures_match_the_audit_table() {
+    let report = include_str!("../docs/sverif/report.md");
+    let table = report_table(report, "### Fixture regeneration (D7.1)");
+    let mut committed: Vec<String> = ["tests/fixtures", "tests/data"]
+        .iter()
+        .flat_map(|d| tsv_files(d).into_iter().map(move |f| format!("{d}/{f}")))
+        .collect();
+    committed.push("tests/fixtures/MANIFEST".to_owned());
+    committed.sort();
+    let mut listed: Vec<String> = table.iter().map(|r| r[0].clone()).collect();
+    listed.sort();
+    assert_eq!(listed, committed);
+    let mut differing = 0;
+    for row in &table {
+        let bytes = std::fs::read(format!("{}/{}", env!("CARGO_MANIFEST_DIR"), row[0])).unwrap();
+        let same = row[1] == bytes.len().to_string() && row[2] == fnv1a64(&bytes);
+        assert_eq!(same, row[3] == "yes", "{}", row[0]);
+        if !same {
+            differing += 1;
+            let stem = row[0].rsplit('/').next().unwrap().trim_end_matches(".tsv");
+            let base = stem.trim_end_matches("_f32");
+            assert!(
+                report.contains(&format!("generators of {base} "))
+                    || report.contains(&format!("generators of lu_rcond and {base}")),
+                "{stem} not a finding"
+            );
+        }
+    }
+    assert!(report.contains(&format!(
+        "{} of {} files are byte-equal",
+        table.len() - differing,
+        table.len()
+    )));
+}
+
+/// Given tools/ and tests/, when every source is read, then no Python tool imports the crate and no Rust
+/// test writes into tests/fixtures or tests/data.
+#[test]
+fn d7_3_no_writer_of_fixtures_calls_the_crate() {
+    fn walk(dir: &std::path::Path, ext: &str, out: &mut Vec<std::path::PathBuf>) {
+        for e in std::fs::read_dir(dir).unwrap().filter_map(Result::ok) {
+            let p = e.path();
+            if p.is_dir() {
+                walk(&p, ext, out);
+            } else if p.extension().is_some_and(|x| x == ext) {
+                out.push(p);
+            }
+        }
+    }
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut py = Vec::new();
+    walk(&root.join("tools"), "py", &mut py);
+    assert!(py.len() >= 12, "{py:?}");
+    for p in &py {
+        let text = std::fs::read_to_string(p).unwrap();
+        assert!(
+            !text.lines().any(|l| {
+                let l = l.trim_start();
+                (l.starts_with("import ") || l.starts_with("from ")) && l.contains("ricemath")
+            }),
+            "{} imports the crate",
+            p.display()
+        );
+    }
+    let mut rs = Vec::new();
+    walk(&root.join("tests"), "rs", &mut rs);
+    let writers = [["fs::", "write("].concat(), ["File::", "create("].concat()];
+    for p in &rs {
+        let text = std::fs::read_to_string(p).unwrap();
+        let has_writer = writers.iter().any(|w| text.contains(w.as_str()));
+        let names = ["tests/", "fixtures"].concat();
+        let data = ["tests/", "data"].concat();
+        assert!(
+            !(has_writer && (text.contains(&names) || text.contains(&data))),
+            "{} may write a fixture",
+            p.display()
+        );
+    }
+}
+
+/// Given every fixture and data file, when each `k` is read, then the files with a k that is not a power
+/// of two are exactly the ones the report lists, with the same counts.
+#[test]
+fn d7_4_d7_5_fixture_k_inventory() {
+    let report = include_str!("../docs/sverif/report.md");
+    let mut found = Vec::new();
+    for dir in ["tests/fixtures", "tests/data"] {
+        for file in tsv_files(dir) {
+            let text = read_repo(&format!("{dir}/{file}"));
+            let mut lines = text.lines().filter(|l| !l.starts_with('#'));
+            let head: Vec<_> = lines.next().unwrap().split('\t').collect();
+            let Some(i) = head.iter().position(|c| *c == "k") else {
+                continue;
+            };
+            let (mut n, mut bad) = (0, 0);
+            for line in lines {
+                let Some(cell) = line.split('\t').nth(i) else {
+                    continue;
+                };
+                for v in cell
+                    .split([',', ';'])
+                    .filter(|v| *v != "-" && !v.is_empty())
+                {
+                    let k: f64 = v.parse().unwrap();
+                    n += 1;
+                    bad += usize::from(!(k > 0.0 && k.log2().fract() == 0.0));
+                }
+            }
+            assert!(n > 0, "{file}: no k");
+            if bad > 0 {
+                found.push(vec![
+                    format!("{dir}/{file}"),
+                    n.to_string(),
+                    bad.to_string(),
+                ]);
+            }
+        }
+    }
+    assert_eq!(report_table(report, "### Fixture k inventory"), found);
+}
+
+/// Given the test file of each spec module, when its `InvalidInput` names are counted, then the report
+/// inventory gives the same count for each file.
+#[test]
+fn d7_8_route_p_inventory() {
+    let report = include_str!("../docs/sverif/report.md");
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut specs: Vec<_> = std::fs::read_dir(root.join("spec"))
+        .unwrap()
+        .filter_map(Result::ok)
+        .filter_map(|e| {
+            e.file_name()
+                .to_str()?
+                .strip_suffix(".yaml")
+                .map(str::to_owned)
+        })
+        .collect();
+    specs.sort();
+    let expected: Vec<Vec<String>> = specs
+        .iter()
+        .map(|m| {
+            let file = format!("tests/{m}.rs");
+            let count = std::fs::read_to_string(root.join(&file))
+                .map_or("no file".to_owned(), |t| {
+                    t.matches("InvalidInput").count().to_string()
+                });
+            vec![file, count]
+        })
+        .collect();
+    assert_eq!(report_table(report, "### Route P inventory"), expected);
+}
+
+/// Given the mutant reports, when the hand spot check record is read, then it holds three killed
+/// mutations, each with an existing test.
+#[test]
+fn d7_10_hand_mutations_are_recorded() {
+    let doc = read_repo("docs/mutants/5-hand-spot-checks.md");
+    let rows = report_table(&doc, "# Hand mutation spot checks");
+    assert_eq!(rows.len(), 3);
+    for row in rows {
+        assert!(row[3].starts_with("killed"), "{row:?}");
+        assert!(named_test_exists(&row[2]), "{row:?}");
+    }
+    let (status, note) = statement(include_str!("../docs/sverif/report.md"), "D7.10");
+    assert_eq!(status, "yes");
+    assert!(note.contains("5-hand-spot-checks.md"));
+}
+
 // ---- fresh core rows of ODE-SVERIF-FIX-R3-1: initial_step, Richardson, dense grids, events,
 // ---- Rosenbrock steps, fd_jacobian, band LU and lu_rcond1 (route O; x is route S) ----
 

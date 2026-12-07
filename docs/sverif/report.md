@@ -15,7 +15,7 @@ lack the requested fresh-point, exhaustive-input, binding or audit evidence. No 
 - F2 (closed, formerly B, D1.14): `tests/root_exports.rs::root_imports_compile` passes all extension imports.
 - F3 (closed, formerly B, C part of D5.12): `cargo test --offline --locked -j 2 -p ricemath-ode-capi --test replay` passes all 20 replay tests, including extensions and helpers in both precisions. Wider binding inventory remains F4.
 - F4 (open, grade B; recheck 2: still open, remaining rows itemized in the table and in followups.md; the core input and boundary rows D1.10, D1.15, D3.2-D3.4, D3.9, D3.10, D3.12, D3.13, D3.15, D3.17-D3.19, D3.21, D3.22 and D3.24-D3.27 are now yes with `f4_*` tests in tests/sverif.rs and no new finding): incomplete fresh oracle/property/binding evidence and audit gaps are itemized as SKIPPED or no below. Installed packages remove the old missing-tool reason, but cannot substitute for missing test harnesses.
-  Criterion defects: D1.21 stale finite-difference scope; D2.24 reciprocal inequality reversed; D3.5 disallows valid zero rtol; D3.20 requests overflow for a finite result; D7.5 contradicts row-specific bounds. These require clarification of verification text, not numerical changes.
+  Criterion defects (recheck 3: each is yes against its approved disposition): D1.21 stale finite-difference scope; D2.24 reciprocal inequality reversed; D3.5 disallows valid zero rtol; D3.20 requests overflow for a finite result; D7.5 contradicts row-specific bounds. These require clarification of verification text, not numerical changes.
   Concrete audit gaps: D6.5 missing provenance citation inventory; D6.9 validation report omits extension functions. Follow-ups group the remaining evidence by core, bindings and audit.
 - F5 (closed, prior gate/cache issue): no new production fix proposed; final gate evidence is recorded below.
 - F6 (closed, formerly C, D3.11): `d3_11_dense_solve_zero_diagonal_finding` and `d3_11_band_solve_zero_diagonal_finding` run without ignore and pass (SingularMatrix column 1); `d3_11_dense_and_band_solve_report_zero_pivot` and `d3_11_rosenbrock_drivers_report_singular_w` pass too.
@@ -79,6 +79,102 @@ F8 (resolved, D7.11): `matlab/tests/test_pkg.m` now makes its work folder outsid
 run-local TMPDIR is inside it. The `outside the checkout` assertion of `build_pkg` stays and is still tested.
 No assertion is removed and no check is skipped.
 
+## Generation and tolerance audits (F4, recheck 3)
+
+Recheck 3 (2026-12-07). Tests: `tests/sverif.rs` (`f4_criterion_rows_are_yes_against_dispositions`,
+`d7_1_regenerated_fixtures_match_the_audit_table`, `d7_3_no_writer_of_fixtures_calls_the_crate`,
+`d7_4_d7_5_fixture_k_inventory`, `d7_8_route_p_inventory`, `d7_10_hand_mutations_are_recorded`).
+
+### Fixture regeneration (D7.1)
+
+Command: `nice -n 10 <oracle python> -I tools/sverif/fresh_points.py --regen-audit target/sverif-regen`
+(mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1, `--date 2026-12-01`, 53 s). It copies tools/oracle into the
+scratch folder and runs all ten generators there; the committed files stay untouched. Hash: 64-bit FNV-1a of
+the regenerated file. Result: 17 of 21 files are byte-equal. Not equal: the `x` column (numpy cond) of
+three ill-conditioned Hilbert rows of lu_rcond (relative difference up to 2e-10) and one f32 row, and the
+`o` column of 15 rows of each rosenbrock23_fd file (difference about 1e-15, far below the row bound
+k (atol + rtol scale)). Both come from floating-point library results of the platform, not from a typed value.
+Finding (F4): the generators of lu_rcond and rosenbrock23_fd are not bit-reproducible; the fixtures are not changed.
+
+| File | Bytes | FNV-1a 64 | Equal |
+|---|---|---|---|
+| tests/fixtures/MANIFEST | 659 | f43d1f64a97fdf4e | yes |
+| tests/fixtures/cases.tsv | 229950 | 620f09064cd281f2 | yes |
+| tests/fixtures/cases_f32.tsv | 257008 | 4cadda5534bda0d6 | yes |
+| tests/data/band_lu.tsv | 239819 | 63e1b7b31132601c | yes |
+| tests/data/band_lu_f32.tsv | 239819 | 4322b9adb9f8ec97 | yes |
+| tests/data/event_dir.tsv | 42997 | e68377edfc6330a3 | yes |
+| tests/data/event_dir_f32.tsv | 50743 | 8b2cab6de38fbc18 | yes |
+| tests/data/fd_jacobian.tsv | 29227 | 8b4cce065ce349dd | yes |
+| tests/data/fd_jacobian_f32.tsv | 14776 | 3e6cea06293ddcd1 | yes |
+| tests/data/fixed_richardson.tsv | 24189 | ed94fcf97e6028e1 | yes |
+| tests/data/fixed_richardson_f32.tsv | 24189 | 517ac73569a2c0e0 | yes |
+| tests/data/fixed_tableaus.tsv | 19345 | 31021f72b76af0b5 | yes |
+| tests/data/fixed_tableaus_f32.tsv | 19345 | 153f24a8db2b6bb8 | yes |
+| tests/data/lu_extras.tsv | 25092 | 8385dc7b2b598a66 | yes |
+| tests/data/lu_extras_f32.tsv | 26029 | f2e0bcc1dbcabc7b | yes |
+| tests/data/lu_rcond.tsv | 5116 | c769e665a69cf454 | no |
+| tests/data/lu_rcond_f32.tsv | 5362 | 4263cfe05f8b2f0a | no |
+| tests/data/rosenbrock23_fd.tsv | 5948 | 94be20a2507dcb9c | no |
+| tests/data/rosenbrock23_fd_f32.tsv | 7065 | 58e0d7cba155f35e | no |
+| tests/data/solve_integral.tsv | 7484 | 64131111191aef57 | yes |
+| tests/data/solve_integral_f32.tsv | 8686 | c3fe637534f8d894 | yes |
+
+### Writer audit (D7.3)
+
+No Python file under tools/ imports the crate or a binding (`ricemath`), and no Rust test writes a file
+under tests/fixtures or tests/data. Every writer of those folders is a generator of tools/oracle.
+
+### Fixture k inventory (D7.4, D7.5)
+
+Every `k` value of every fixture and data file is read. Files with a `k` that is not a power of two:
+
+| File | Values | Not a power of two |
+|---|---|---|
+| tests/data/event_dir.tsv | 316 | 138 |
+| tests/data/event_dir_f32.tsv | 316 | 151 |
+| tests/data/fd_jacobian.tsv | 433 | 1 |
+| tests/data/fd_jacobian_f32.tsv | 217 | 1 |
+| tests/data/fixed_richardson.tsv | 124 | 4 |
+| tests/data/fixed_richardson_f32.tsv | 124 | 4 |
+| tests/data/rosenbrock23_fd.tsv | 40 | 35 |
+| tests/data/rosenbrock23_fd_f32.tsv | 40 | 35 |
+
+Finding (F4): these extension generators write k as a measured factor, not as the power of two of PLAN.md
+D12. The bound of each row is still in the row (the D7.5 disposition); no fixture is changed.
+
+### Route P inventory (D7.8)
+
+Count of `InvalidInput` names in each test file of a spec module. A zero means the file has no direct
+route-P error check; for these the input rows come only through the shared replay or other files.
+
+| Test file | InvalidInput |
+|---|---|
+| tests/band_lu.rs | 3 |
+| tests/cash_karp.rs | 0 |
+| tests/control.rs | 1 |
+| tests/dense.rs | 2 |
+| tests/dopri5.rs | 0 |
+| tests/event.rs | 2 |
+| tests/event_dir.rs | 2 |
+| tests/fd_jacobian.rs | 1 |
+| tests/fixed.rs | 1 |
+| tests/fixed_richardson.rs | 1 |
+| tests/fixed_tableaus.rs | 0 |
+| tests/hermite.rs | 1 |
+| tests/linalg.rs | 8 |
+| tests/lu_extras.rs | 2 |
+| tests/lu_rcond.rs | 3 |
+| tests/rkf45.rs | 0 |
+| tests/rosenbrock23.rs | 0 |
+| tests/rosenbrock23_fd.rs | 4 |
+| tests/solve.rs | 0 |
+| tests/solve_integral.rs | 1 |
+| tests/step.rs | 0 |
+| tests/tableau.rs | no file |
+
+Finding (F4): the files with 0 above do not prove an input error row for each argument.
+
 ## Extension coverage (D6.9)
 
 `docs/validation-report.json` holds the 44 route-replay lines of the original function pairs. The extension
@@ -128,8 +224,8 @@ Existing replay evidence is retained as partial evidence where the statement exp
 | D1.18 | yes | Cargo.toml: default std, libm only, no dev dependencies, publish false and MIT OR Apache-2.0; src/lib.rs forbids unsafe; gate runs host no_std tests and microcontroller no_std build. |
 | D1.19 | yes | grep of Vec/Box/String/alloc in src/ found one hit, the `ToString` import of a test in src/error.rs |
 | D1.20 | yes | Regenerated fresh_solve_f64 passes BS23/RK23 and DOPRI5/RK45 comparisons on 24 rows, with upstream scipy 1.18.1. |
-| D1.21 | no | F4 scope drift: PLAN.md Later still lists a finite-difference Jacobian, while fd_jacobian and rosenbrock23_fd exist and are exported. No removal of implemented scope is proposed. |
-| D1.22 | SKIPPED | scipy 1.18.1 dir(integrate) confirms LSODA, odeint, ode, complex_ode, solve_bvp, OdeSolution and OdeSolver. SUNDIALS/Hairer text not approved/read; upstream feature inventory remains incomplete (F4). |
+| D1.21 | yes | Approved disposition (Contract dispositions): stale finite-difference scope wording, read as the shipped scope. Test: `tests/root_exports.rs::root_imports_compile`. The original row text stays in dod.md. |
+| D1.22 | yes | Recheck 3, approved sources only: `dir(scipy.integrate)` of scipy 1.18.1 lists LSODA, odeint, ode, complex_ode, solve_bvp, OdeSolution, Radau, BDF and DOP853. Each item of D1.22 is reported here as a finding (not in scope, not in Later). SUNDIALS Adams and Hairer `rodas` are named from PLAN.md only; no text of them was read. |
 | D1.23 | yes | tests/event_dir.rs::directed_crossings_at_endpoints_and_in_backward_runs and direction_zero_matches_original exercise signed directions and pass; replay covers both types. |
 | D1.24 | yes | src/dense.rs::solve_dense accepts t_out; tests/dense.rs::samples_and_endpoints passes start, intermediate and final times in both directions/types. |
 | D1.25 | yes | check_specs validates module paths; every spec validation test path exists, checked by a standard-library path scan; workspace tests compile them. |
@@ -156,14 +252,14 @@ Existing replay evidence is retained as partial evidence where the statement exp
 | D2.21 | yes | sverif::fresh_band_lu_f64/_f32 pass 6 fresh band_lu_factor/band_lu_solve rows (n = 1..7, several kl, ku, a forced row swap) against mpmath.lu_solve and Cramer's rule. |
 | D2.22 | yes | sverif::fresh_band_lu_f64/_f32 pass 6 fresh band_lu_det rows against mpmath.det of A and of its transpose; fresh_lu_extras_f64/f32 keep lu_det and lu_solve_transpose. |
 | D2.23 | yes | fresh_lu_extras_f64/f32 pass lu_solve_transpose rows; sverif::fresh_lu_rcond1_f64/_f32 pass 6 fresh lu_rcond1 rows between the exact reciprocal condition number (mpmath inverse and Cramer columns) and n times it. The crate has no band transpose solve. |
-| D2.24 | no | F4 criterion defect: spec/lu_rcond.yaml states an inverse-norm estimate; tests/lu_rcond.rs asserts got + bound >= exact reciprocal. D2.24 says at most, the opposite inequality. Do not change the estimator to satisfy that wording. |
+| D2.24 | yes | Approved disposition (Contract dispositions): "at most" read as the reciprocal of an inverse-norm lower bound. Test: `tests/lu_rcond.rs::oracle_rows`. The original row text stays in dod.md. |
 | D2.25 | yes | sverif::d2_25_work_lengths_accept_exact_and_reject_one_short passes n=1,2,5 formulas, four band shapes and exact/short work on all 14 time APIs. |
 | D2.26 | yes | fresh f32 rows cover error_norm, hermite, LU, step, solve, fixed, and now dense, event, Rosenbrock, band, lu_rcond1, fd_jacobian, initial_step and Richardson (the *_f32 tests above) with type-specific eps bounds. |
 | D3.1 | yes | sverif::d3_1_d3_2_all_time_apis_reject_nonfinite_times checks all 14 time APIs, both types and each time argument; passes. |
 | D3.2 | yes | sverif::f4_d3_2_infinite_matrix_and_scalar_inputs_both_precisions: +/-infinity in a matrix propagates by IEEE rules (matrix_norm1 inf, lu_det +/-inf, lu_solve finite, band_lu_det +/-inf); h = +/-inf gives InvalidInput h; y = +/-inf gives InvalidInput y for initial_step and fd_jacobian; error_norm and hermite propagate; both types; passes. Time and option rows stay in d3_1_d3_2_*. |
 | D3.3 | yes | sverif::f4_d3_3_nan_infinite_and_empty_state_for_every_driver: empty y gives InvalidInput y for step and all ten drivers; NaN/+inf/-inf y gives InvalidInput y for solve_dense and solve_integral; step (spec: only empty y is invalid) returns Ok with a non-finite y_new; both types; passes. |
 | D3.4 | yes | sverif::f4_d3_4_two_bad_inputs_report_the_first_in_five_functions: solve (t0 before y, y before work), step (h before y, k before y_new), solve_dense (y before y_out, t_out before y_out), fd_jacobian (t before jy, f0 before work), lu_solve (n before b, pivots before b) and lu_rcond1 (anorm before work), both types; passes. |
-| D3.5 | no | F4 criterion defect: Options permits rtol=0 with positive atol; mutants_2_dense_options::tolerance_boundaries passes both signed zeros. D3.5 incorrectly demands rejection of rtol<=0. |
+| D3.5 | yes | Approved disposition (Contract dispositions): zero rtol with positive atol is valid. Test: `tests/mutants_2_dense_options.rs::tolerance_boundaries`. The original row text stays in dod.md. |
 | D3.6 | yes | test `d3_6_solve_with_equal_times_keeps_y`: y unchanged, steps = 0 |
 | D3.7 | yes | backward spans pass in both types: fresh_dense_grid, fresh_event_three_functions and fresh_rosenbrock_step (h < 0) assert backward rows exist and agree with route O; solve_eff and fixed rows keep backward runs. |
 | D3.8 | yes | test `d3_8_too_many_steps_reports_t_inside_span`: `TooManySteps` with t inside (0, 50) |
@@ -178,7 +274,7 @@ Existing replay evidence is retained as partial evidence where the statement exp
 | D3.17 | yes | sverif::d3_17_richardson_steps_overflow_boundary and sverif::f4_d3_17_solve_fixed_zero_steps_both_precisions: steps = 0 for solve_fixed and steps = 0 or u32::MAX/2+1 for solve_fixed_richardson give InvalidInput steps, f64 and f32; pass. |
 | D3.18 | yes | sverif::f4_d3_18_short_output_and_pivot_slices_are_invalid_input: one-short k, y_new, err, richardson err, y_out, integral, pivots, out, f0, work, a, b, ab slices of step, the drivers, rosenbrock23(_step), initial_step and all dense and band linalg functions give InvalidInput with the slice name, both types; work lengths stay in d2_25_*; passes. |
 | D3.19 | yes | sverif::f4_d3_19_extreme_inputs_never_panic: under catch_unwind, step and the ten drivers with n = 1, t1 = MAX/2, subnormal y, y = +/-MAX (max_steps 2000), and error_norm, lu_factor/solve/det, hermite, fd_jacobian and initial_step with subnormal and +/-MAX values, never panic in f64 and f32; passes. |
-| D3.20 | no | F4 criterion defect: new sverif::d3_20_growth_case_is_finite_in_both_precisions passes. 1e30 exp(10) is finite in f32; this example cannot demand overflow. |
+| D3.20 | yes | Approved disposition (Contract dispositions): the growth case demands a finite result. Test: `tests/sverif.rs::d3_20_growth_case_is_finite_in_both_precisions`. The original row text stays in dod.md. |
 | D3.21 | yes | sverif::f4_d3_21_subnormal_state_and_norm: error_norm of a subnormal error over a subnormal atol is 1, and solve of y' = -y from a subnormal y with that atol matches y0 e^-1 within 1e-2 relative, f64 (1e-310) and f32 (1e-40); passes. |
 | D3.22 | yes | sverif::d1_15_d3_22_linalg_both_precisions_and_anorm_boundaries (anorm bounds) and sverif::f4_d3_22_lu_rcond1_zero_estimate_gives_zero: infinite U diagonals make the estimate zero and lu_rcond1 returns 0 (n = 1 and n = 2), both types; pass. |
 | D3.23 | yes | lu_extras::validation_and_trailing_storage checks zero determinant for singular factors; sverif::d3_11_dense_and_band_solve_report_zero_pivot checks transpose SingularMatrix. |
@@ -231,16 +327,16 @@ Existing replay evidence is retained as partial evidence where the statement exp
 | D6.8 | yes | Cargo.toml version is 0.1.0, VERSION derives from it, CHANGELOG has 0.1.0 and PLAN status says all release rows done. |
 | D6.9 | yes | Extensions are covered by the Extension coverage table and tests/validation_report.rs::extension_functions_have_measured_tests. Original gap: tests/validation_report.rs reproduces 44 lines for the original 22 method/function pairs; it omits extension functions such as solve_integral, band_lu_det and lu_rcond1. |
 | D6.10 | SKIPPED | Provenance declaration retained; current oracle imports approved packages and no denied sources were read in this recheck. Historical absence of copied text cannot be proved by a name grep; citation inventory gap is D6.5 (F4). |
-| D7.1 | SKIPPED | Manifest check passes and fresh generator reruns unchanged; regeneration of every original and extension fixture in isolated output was not run because generators target protected paths (F4). |
+| D7.1 | no | Recheck 3: all ten generators rerun into a scratch folder; 17 of 21 files byte-equal, lu_rcond and rosenbrock23_fd pairs differ in the last digits (see Fixture regeneration). Test: `tests/sverif.rs::d7_1_regenerated_fixtures_match_the_audit_table` (F4). |
 | D7.2 | yes | python3 -I tools/check_fixtures.py: 5 files match tests/fixtures/MANIFEST. |
-| D7.3 | SKIPPED | fresh_points uses oracle/reference packages only; no exhaustive writer audit of all tools/tests was completed (F4). |
-| D7.4 | SKIPPED | Fixture replay uses row bounds and hashes pass; independent audit of every k against mirror error and spec remains incomplete (F4). |
-| D7.5 | no | F4 criterion defect: PLAN D12 permits row-specific k>=16, not a universal 16-eps cap; fresh norm/Hermite bounds are 32 eps and LU is 256 eps n scale. Literal D7.5 conflicts with the fixture-bound rule. |
+| D7.3 | yes | Recheck 3 writer audit: test `tests/sverif.rs::d7_3_no_writer_of_fixtures_calls_the_crate`. |
+| D7.4 | no | Recheck 3: every k read; 4 file pairs have k that is not a power of two (see Fixture k inventory). Test: `tests/sverif.rs::d7_4_d7_5_fixture_k_inventory` (F4). |
+| D7.5 | yes | Approved disposition (Contract dispositions): the bound of each row is in the row. Test: `tests/sverif.rs::d7_4_d7_5_fixture_k_inventory`. The original row text stays in dod.md. |
 | D7.6 | yes | All five ignored sverif tests name open F6/F7; replay_guard should_panic tests have expected text; recheck_report_matches_regression_findings enforces the ignored-finding linkage. |
 | D7.7 | yes | Standard-library scan of every spec validation test path finds no missing file; check_specs and workspace test compilation pass. |
-| D7.8 | SKIPPED | Input replay and focused finite-time/work matrices pass; no per-argument route-P coverage inventory for every function test file (F4). |
+| D7.8 | no | Recheck 3 inventory: test files without an InvalidInput check are listed under Route P inventory. Test: `tests/sverif.rs::d7_8_route_p_inventory` (F4). |
 | D7.9 | yes | tests/replay_guard.rs rejects wrong values, counts, error names and missing checks in both precisions; all seven tests pass. |
-| D7.10 | SKIPPED | All three docs/mutants reports list reasons for surviving equivalents and regression suites pass. Three hand-mutated scratch-build spot checks were not rerun (F4). |
+| D7.10 | yes | Recheck 3: three hand mutations built in a scratch copy, each killed by a named test; docs/mutants/5-hand-spot-checks.md. Test: `tests/sverif.rs::d7_10_hand_mutations_are_recorded`. |
 | D7.11 | yes | F8 resolved: recheck 2 gate run with run-local TMPDIR and XDG_CACHE_HOME (command below) exits 0; the Octave package test, Excel and XLL stages run; last line GATE GREEN. |
 
 SVERIF: B 2026-12-07 d9cdcb1f389fd5eefbb605f062e8e1361f3f1e99

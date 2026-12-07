@@ -13,7 +13,10 @@ import datetime as dt
 import importlib
 import importlib.metadata
 import importlib.util
+import os
+import shutil
 import struct
+import subprocess
 import sys
 import types
 from pathlib import Path
@@ -504,6 +507,52 @@ def draw_lu_extras() -> None:
         add("lu_solve_t", "-", "matrix", [n, flat, lst(b)], sol)
 
 
+def fnv1a64(data: bytes) -> str:
+    """Return the 64-bit FNV-1a hash of data as 16 hex digits, as tests/sverif.rs does."""
+    h = 0xCBF29CE484222325
+    for byte in data:
+        h = ((h ^ byte) * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
+    return f"{h:016x}"
+
+
+def regen_audit(scratch: Path, date: str) -> None:
+    """Run each tools/oracle generator in a scratch copy and compare its files with the committed.
+
+    The generators write below their own repository root, so a copy of tools/oracle in the scratch
+    folder writes there and the committed tests/fixtures and tests/data stay untouched.
+    """
+    oracle = scratch / "tools" / "oracle"
+    oracle.mkdir(parents=True, exist_ok=True)
+    for sub in ("tests/fixtures", "tests/data"):
+        (scratch / sub).mkdir(parents=True, exist_ok=True)
+    for src in sorted((ROOT / "tools" / "oracle").glob("*.py")):
+        shutil.copy2(src, oracle / src.name)
+    for gen in sorted(oracle.glob("gen_*.py")):
+        # Use fixed command arguments; the generator path and the date go in the environment.
+        done = subprocess.run(
+            ["/usr/bin/env", "python3", "-I", "-c",
+             ("import os, runpy, sys; gen = os.environ['SVERIF_GEN']; "
+              "sys.argv = [gen, '--date', os.environ['SVERIF_DATE']]; "
+              "runpy.run_path(gen, run_name='__main__')")],
+            cwd=scratch, check=False, capture_output=True, text=True,
+            env=os.environ | {"SVERIF_GEN": str(gen), "SVERIF_DATE": date},
+        )
+        if done.returncode:
+            sys.stderr.write(done.stderr)
+            sys.stderr.write(gen.name + " failed\n")
+            sys.exit(1)
+    bad = 0
+    for sub in ("tests/fixtures", "tests/data"):
+        for got in sorted((scratch / sub).iterdir()):
+            committed = ROOT / sub / got.name
+            new = got.read_bytes()
+            same = committed.is_file() and committed.read_bytes() == new
+            bad += not same
+            mark = "yes" if same else "no"
+            sys.stdout.write(f"| {sub}/{got.name} | {len(new)} | {fnv1a64(new)} | {mark} |\n")
+    sys.stdout.write(f"regenerated, differing files: {bad}\n")
+
+
 def initial_step_s(problem: str, t1: float, y0: list, control: tuple) -> object:
     """Route S of the start step: the stated rule written again with mpmath.norm."""
     q, rtol, atol = control
@@ -823,7 +872,12 @@ def main() -> None:
     """Draw every row and write the file."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--upstream-src", default=None)
-    ap.parse_args()
+    ap.add_argument("--regen-audit", default=None, help="scratch folder for the generator rerun")
+    ap.add_argument("--fixture-date", default="2026-12-01")
+    args = ap.parse_args()
+    if args.regen_audit:
+        regen_audit(Path(args.regen_audit).resolve(), args.fixture_date)
+        return
     date = dt.datetime.now(tz=dt.UTC).date().isoformat()
     draw_error_norm()
     draw_hermite()
