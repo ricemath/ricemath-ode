@@ -19,3 +19,4 @@ Gate passed no_std host tests, rustdoc with denied warnings, the microcontroller
 Gate stopped at Go staticcheck because its default cache is read-only. Rerunning the unchanged gate with XDG_CACHE_HOME under ignored target/ so its tools can write caches.
 The unchanged gate is rerunning with a writable local cache; all source and test changes are complete and focused validation is green.
 The cache-adjusted gate has passed Rust/C/no_std validation and reached Go lint again; waiting for the remaining checks without changing the gate.
+The writable-cache workaround succeeded: Go lint reports zero issues. The gate is running Go race tests and benchmarks before the other binding checks.
