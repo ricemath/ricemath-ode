@@ -9,8 +9,8 @@ from pathlib import Path
 from typing import NamedTuple
 
 import pytest
-import ricemath_ode as ode
-from ricemath_ode import _errors, _functions, _native
+import pyrmode as ode
+from pyrmode import _errors, _functions, _native
 
 TRIG: dict[float, tuple[float, float]] = {}
 
