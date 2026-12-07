@@ -655,7 +655,6 @@ fn d3_11_rosenbrock_drivers_report_singular_w() {
 }
 
 #[test]
-#[ignore = "SVERIF F6: lu_solve divides by a zero U diagonal instead of returning SingularMatrix"]
 fn d3_11_dense_solve_zero_diagonal_finding() {
     assert_eq!(
         lu_solve(&[1.0f64, 0.0, 0.0, 0.0], 2, &[0, 1], &mut [1.0, 2.0]),
@@ -664,7 +663,6 @@ fn d3_11_dense_solve_zero_diagonal_finding() {
 }
 
 #[test]
-#[ignore = "SVERIF F6: band_lu_solve divides by a zero U diagonal instead of returning SingularMatrix"]
 fn d3_11_band_solve_zero_diagonal_finding() {
     assert_eq!(
         ricemath_ode::linalg::band_lu_solve(&[1.0f64, 0.0], 2, 0, 0, &[0, 1], &mut [1.0, 2.0]),

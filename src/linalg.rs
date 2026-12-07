@@ -149,8 +149,8 @@ pub fn lu_factor<T: Float>(a: &mut [T], n: usize, pivots: &mut [usize]) -> Resul
 ///
 /// Returns [`Error::InvalidInput`] for zero `n` (`"n"`), an unrepresentable matrix size
 /// or short factors (`"a"`), short pivots (`"pivots"`), or short right-hand side (`"b"`).
-/// A pivot outside `0..n` also gives `"pivots"`. Supply factors from a successful
-/// [`lu_factor`] call, with nonzero diagonal entries.
+/// A pivot outside `0..n` also gives `"pivots"`. A zero U diagonal gives
+/// [`Error::SingularMatrix`] with the first such column, after those checks.
 ///
 /// # Examples
 ///
@@ -182,6 +182,13 @@ pub fn lu_solve<T: Float>(
     }
     check_len("b", b, n)?;
     let (a, _) = a.split_at(size);
+    if let Some(column) = a
+        .chunks_exact(n)
+        .enumerate()
+        .position(|(i, row)| row.get(i).is_some_and(|d| *d == T::ZERO))
+    {
+        return Err(Error::SingularMatrix { column });
+    }
     let (b, _) = b.split_at_mut(n);
     for (i, p) in pivots.iter().enumerate() {
         b.swap(i, *p);
@@ -352,7 +359,8 @@ pub fn band_lu_factor<T: Float>(
 ///
 /// [`Error::InvalidInput`] for zero `n` (`"n"`), a short band storage (`"ab"`), short
 /// pivots or a `pivots[j]` outside `j ..= min(n - 1, j + kl)` (`"pivots"`), or a short
-/// right-hand side (`"b"`). `b` is not changed on an error.
+/// right-hand side (`"b"`); [`Error::SingularMatrix`] with the first column whose U diagonal
+/// is zero. `b` is not changed on an error.
 ///
 /// # Examples
 ///
@@ -393,6 +401,12 @@ pub fn band_lu_solve<T: Float>(
     let (ab, _) = ab.split_at(size);
     let (b, _) = b.split_at_mut(n);
     let diagonal = kl + ku;
+    if let Some(column) = ab
+        .chunks_exact(width)
+        .position(|c| c.get(diagonal).is_some_and(|d| *d == T::ZERO))
+    {
+        return Err(Error::SingularMatrix { column });
+    }
     for (j, (column, p)) in ab.chunks_exact(width).zip(pivots).enumerate() {
         b.swap(j, *p);
         let (done, rest) = b.split_at_mut(j + 1);
