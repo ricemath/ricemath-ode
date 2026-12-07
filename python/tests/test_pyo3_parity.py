@@ -25,6 +25,7 @@ native = importlib.import_module("pyrmode._native_pyo3")
 CTYPES = _functions.FUNCTIONS
 PACKAGE = pathlib.Path(pyrmode.__file__).parent
 INF = float("inf")
+ANY_MESSAGE = r"(?s).*"  # the class, message and fields are compared after the call
 
 
 def params(fn: object) -> list[tuple[str, object]]:
@@ -128,9 +129,9 @@ def test_errors_equal_the_ctypes_layer(suffix: str, case: int) -> None:
     """A failing call raises the same class name, message and fields, and writes the same lists."""
     name, want_args = cases(suffix)[case]
     got_args = cases(suffix)[case][1]
-    with pytest.raises(Exception) as want:  # noqa: PT011 - the class is compared below
+    with pytest.raises(Exception, match=ANY_MESSAGE) as want:
         CTYPES[name + suffix](*want_args)
-    with pytest.raises(Exception) as got:  # noqa: PT011 - the class is compared below
+    with pytest.raises(Exception, match=ANY_MESSAGE) as got:
         getattr(native, name + suffix)(*got_args)
     assert type(got.value).__name__ == type(want.value).__name__
     assert [c.__name__ for c in type(got.value).__mro__] == [
