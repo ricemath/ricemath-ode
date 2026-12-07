@@ -7,3 +7,4 @@ The gate stopped at staticcheck because its default cache is outside the writabl
 Also reused the existing check assertion helper, reducing four more lines without changing assertions. The retry has passed lint and workspace tests and continues through remaining bindings.
 The writable-cache retry passed Go lint with zero issues, Go race tests, benchmarks and cross-builds. Remaining binding checks are running.
 WebAssembly fixture replay and all 118 Python binding tests passed; the gate has reached Perl checks.
+- 2026-12-07T01:15:49Z launcher: no commit for 60 s; 332 s elapsed. Files changed so far: docs/go.md, docs/worker-notes/demand-afad28cea5d04c0bb9601e5da73ed307.md, go/cgo/doc.go, go/cgo/missing_test.go, go/cgo/odecgo.go, tests/sverif.rs.
