@@ -14,3 +14,5 @@ Progress: focused suite remains green (26 passed, 3 documented findings ignored)
 Progress: workspace Rust, C replay/thread and all doc tests passed. no_std tests and cross-platform/binding gate stages are running.
 Progress: full gate remains in progress; verification artifacts and scoped tests are complete, awaiting the remaining platform checks.
 Progress: no_std host tests, rustdoc and microcontroller build passed. Gate is now checking C examples and the remaining language bindings.
+Progress: C smoke/static/shared examples and microcontroller checks passed; the gate is processing Go and subsequent bindings.
+Progress: gate stopped at staticcheck because its default cache is read-only. Rerunning with XDG and golangci caches under target, without disabling checks.
