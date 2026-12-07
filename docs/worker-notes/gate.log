@@ -1,0 +1,528 @@
+
+== gate prerequisite regression tests
+TAP version 13
+# Subtest: missing tool c++ fails before builds
+ok 1 - missing tool c++ fails before builds
+  ---
+  duration_ms: 14.641785
+  type: 'test'
+  ...
+# Subtest: missing tool cargo fails before builds
+ok 2 - missing tool cargo fails before builds
+  ---
+  duration_ms: 7.384766
+  type: 'test'
+  ...
+# Subtest: missing tool cc fails before builds
+ok 3 - missing tool cc fails before builds
+  ---
+  duration_ms: 5.889751
+  type: 'test'
+  ...
+# Subtest: missing tool clang-tidy fails before builds
+ok 4 - missing tool clang-tidy fails before builds
+  ---
+  duration_ms: 6.679464
+  type: 'test'
+  ...
+# Subtest: missing tool cppcheck fails before builds
+ok 5 - missing tool cppcheck fails before builds
+  ---
+  duration_ms: 7.039977
+  type: 'test'
+  ...
+# Subtest: missing tool g++ fails before builds
+ok 6 - missing tool g++ fails before builds
+  ---
+  duration_ms: 7.965737
+  type: 'test'
+  ...
+# Subtest: missing tool gcc fails before builds
+ok 7 - missing tool gcc fails before builds
+  ---
+  duration_ms: 6.441192
+  type: 'test'
+  ...
+# Subtest: missing tool go fails before builds
+ok 8 - missing tool go fails before builds
+  ---
+  duration_ms: 6.47166
+  type: 'test'
+  ...
+# Subtest: missing tool gofumpt fails before builds
+ok 9 - missing tool gofumpt fails before builds
+  ---
+  duration_ms: 7.051615
+  type: 'test'
+  ...
+# Subtest: missing tool goimports fails before builds
+ok 10 - missing tool goimports fails before builds
+  ---
+  duration_ms: 7.843798
+  type: 'test'
+  ...
+# Subtest: missing tool golangci-lint fails before builds
+ok 11 - missing tool golangci-lint fails before builds
+  ---
+  duration_ms: 7.982125
+  type: 'test'
+  ...
+# Subtest: missing tool mh_lint fails before builds
+ok 12 - missing tool mh_lint fails before builds
+  ---
+  duration_ms: 7.741262
+  type: 'test'
+  ...
+# Subtest: missing tool mh_metric fails before builds
+ok 13 - missing tool mh_metric fails before builds
+  ---
+  duration_ms: 6.503422
+  type: 'test'
+  ...
+# Subtest: missing tool mh_style fails before builds
+ok 14 - missing tool mh_style fails before builds
+  ---
+  duration_ms: 6.227606
+  type: 'test'
+  ...
+# Subtest: missing tool mkoctfile fails before builds
+ok 15 - missing tool mkoctfile fails before builds
+  ---
+  duration_ms: 7.043462
+  type: 'test'
+  ...
+# Subtest: missing tool node fails before builds
+ok 16 - missing tool node fails before builds
+  ---
+  duration_ms: 9.2662
+  type: 'test'
+  ...
+# Subtest: missing tool octave fails before builds
+ok 17 - missing tool octave fails before builds
+  ---
+  duration_ms: 10.648825
+  type: 'test'
+  ...
+# Subtest: missing tool perl fails before builds
+ok 18 - missing tool perl fails before builds
+  ---
+  duration_ms: 8.985647
+  type: 'test'
+  ...
+# Subtest: missing tool perlcritic fails before builds
+ok 19 - missing tool perlcritic fails before builds
+  ---
+  duration_ms: 9.115926
+  type: 'test'
+  ...
+# Subtest: missing tool perltidy fails before builds
+ok 20 - missing tool perltidy fails before builds
+  ---
+  duration_ms: 9.859707
+  type: 'test'
+  ...
+# Subtest: missing tool prove fails before builds
+ok 21 - missing tool prove fails before builds
+  ---
+  duration_ms: 9.200829
+  type: 'test'
+  ...
+# Subtest: missing tool python3 fails before builds
+ok 22 - missing tool python3 fails before builds
+  ---
+  duration_ms: 8.853901
+  type: 'test'
+  ...
+# Subtest: missing tool ruff fails before builds
+ok 23 - missing tool ruff fails before builds
+  ---
+  duration_ms: 8.061376
+  type: 'test'
+  ...
+# Subtest: missing tool rustup fails before builds
+ok 24 - missing tool rustup fails before builds
+  ---
+  duration_ms: 8.287205
+  type: 'test'
+  ...
+# Subtest: missing tool staticcheck fails before builds
+ok 25 - missing tool staticcheck fails before builds
+  ---
+  duration_ms: 8.126113
+  type: 'test'
+  ...
+# Subtest: missing tool tsc fails before builds
+ok 26 - missing tool tsc fails before builds
+  ---
+  duration_ms: 9.206798
+  type: 'test'
+  ...
+# Subtest: missing tool wine fails before builds
+ok 27 - missing tool wine fails before builds
+  ---
+  duration_ms: 7.691829
+  type: 'test'
+  ...
+# Subtest: missing tool x86_64-w64-mingw32-gcc fails before builds
+ok 28 - missing tool x86_64-w64-mingw32-gcc fails before builds
+  ---
+  duration_ms: 8.168844
+  type: 'test'
+  ...
+# Subtest: missing tool eslint fails before builds
+ok 29 - missing tool eslint fails before builds
+  ---
+  duration_ms: 11.959588
+  type: 'test'
+  ...
+# Subtest: missing tool prettier fails before builds
+ok 30 - missing tool prettier fails before builds
+  ---
+  duration_ms: 10.558479
+  type: 'test'
+  ...
+# Subtest: missing target thumbv7em-none-eabihf fails before builds
+ok 31 - missing target thumbv7em-none-eabihf fails before builds
+  ---
+  duration_ms: 12.824471
+  type: 'test'
+  ...
+# Subtest: missing target wasm32-unknown-unknown fails before builds
+ok 32 - missing target wasm32-unknown-unknown fails before builds
+  ---
+  duration_ms: 15.954244
+  type: 'test'
+  ...
+# Subtest: missing target x86_64-pc-windows-gnu fails before builds
+ok 33 - missing target x86_64-pc-windows-gnu fails before builds
+  ---
+  duration_ms: 17.106372
+  type: 'test'
+  ...
+# Subtest: failed rustup cannot silently skip targets
+ok 34 - failed rustup cannot silently skip targets
+  ---
+  duration_ms: 11.260519
+  type: 'test'
+  ...
+# Subtest: missing module or component -MFFI::Platypus fails before builds
+ok 35 - missing module or component -MFFI::Platypus fails before builds
+  ---
+  duration_ms: 18.474559
+  type: 'test'
+  ...
+# Subtest: missing module or component -MTest2::V0 fails before builds
+ok 36 - missing module or component -MTest2::V0 fails before builds
+  ---
+  duration_ms: 20.542777
+  type: 'test'
+  ...
+# Subtest: missing module or component pytest fails before builds
+ok 37 - missing module or component pytest fails before builds
+  ---
+  duration_ms: 27.151627
+  type: 'test'
+  ...
+# Subtest: missing module or component fmt fails before builds
+ok 38 - missing module or component fmt fails before builds
+  ---
+  duration_ms: 32.085273
+  type: 'test'
+  ...
+# Subtest: missing module or component clippy fails before builds
+ok 39 - missing module or component clippy fails before builds
+  ---
+  duration_ms: 35.917936
+  type: 'test'
+  ...
+# Subtest: missing Office.js package @types/node fails before builds
+ok 40 - missing Office.js package @types/node fails before builds
+  ---
+  duration_ms: 26.164146
+  type: 'test'
+  ...
+# Subtest: missing Office.js package typescript-eslint fails before builds
+ok 41 - missing Office.js package typescript-eslint fails before builds
+  ---
+  duration_ms: 24.668823
+  type: 'test'
+  ...
+# Subtest: workflow rejects unpinned action actions/checkout@v4
+ok 42 - workflow rejects unpinned action actions/checkout@v4
+  ---
+  duration_ms: 47.353632
+  type: 'test'
+  ...
+# Subtest: workflow rejects unpinned action actions/checkout@1234
+ok 43 - workflow rejects unpinned action actions/checkout@1234
+  ---
+  duration_ms: 41.482567
+  type: 'test'
+  ...
+# Subtest: workflow rejects unpinned action ./local
+ok 44 - workflow rejects unpinned action ./local
+  ---
+  duration_ms: 36.046431
+  type: 'test'
+  ...
+# Subtest: workflow rejects unpinned action docker://image:tag
+ok 45 - workflow rejects unpinned action docker://image:tag
+  ---
+  duration_ms: 45.224954
+  type: 'test'
+  ...
+# Subtest: workflow rejects unpinned action actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+ok 46 - workflow rejects unpinned action actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  ---
+  duration_ms: 36.481963
+  type: 'test'
+  ...
+# Subtest: workflow accepts no workflows
+ok 47 - workflow accepts no workflows
+  ---
+  duration_ms: 51.679908
+  type: 'test'
+  ...
+# Subtest: workflow accepts steps:\\n  - uses: actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \# v4\\n
+ok 48 - workflow accepts steps:\\n  - uses: actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \# v4\\n
+  ---
+  duration_ms: 49.336562
+  type: 'test'
+  ...
+# Subtest: workflow accepts steps:\\n  - uses: owner/repo/path@A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1 \# v1.2\\n
+ok 49 - workflow accepts steps:\\n  - uses: owner/repo/path@A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1 \# v1.2\\n
+  ---
+  duration_ms: 45.128346
+  type: 'test'
+  ...
+# Subtest: only repository-file guards can skip checks
+ok 50 - only repository-file guards can skip checks
+  ---
+  duration_ms: 1.75363
+  type: 'test'
+  ...
+# Subtest: XLL loader receives a Windows path to the built library
+ok 51 - XLL loader receives a Windows path to the built library
+  ---
+  duration_ms: 5.263416
+  type: 'test'
+  ...
+# Subtest: release files: real files
+ok 52 - release files: real files
+  ---
+  duration_ms: 60.491845
+  type: 'test'
+  ...
+# Subtest: release files: CFF DOI
+ok 53 - release files: CFF DOI
+  ---
+  duration_ms: 48.000275
+  type: 'test'
+  ...
+# Subtest: release files: Zenodo DOI
+ok 54 - release files: Zenodo DOI
+  ---
+  duration_ms: 56.329049
+  type: 'test'
+  ...
+# Subtest: release files: CFF blank fields
+ok 55 - release files: CFF blank fields
+  ---
+  duration_ms: 45.962296
+  type: 'test'
+  ...
+# Subtest: release files: CFF ORCID
+ok 56 - release files: CFF ORCID
+  ---
+  duration_ms: 45.298377
+  type: 'test'
+  ...
+# Subtest: release files: CFF date
+ok 57 - release files: CFF date
+  ---
+  duration_ms: 46.034786
+  type: 'test'
+  ...
+# Subtest: release files: Zenodo ORCID
+ok 58 - release files: Zenodo ORCID
+  ---
+  duration_ms: 45.371622
+  type: 'test'
+  ...
+# Subtest: release files: Zenodo date
+ok 59 - release files: Zenodo date
+  ---
+  duration_ms: 50.286976
+  type: 'test'
+  ...
+# Subtest: release files: different titles
+ok 60 - release files: different titles
+  ---
+  duration_ms: 39.771424
+  type: 'test'
+  ...
+# Subtest: release files: different license
+ok 61 - release files: different license
+  ---
+  duration_ms: 53.411191
+  type: 'test'
+  ...
+# Subtest: release files: wrong CFF version
+ok 62 - release files: wrong CFF version
+  ---
+  duration_ms: 47.034859
+  type: 'test'
+  ...
+# Subtest: release files: malformed JSON fails
+ok 63 - release files: malformed JSON fails
+  ---
+  duration_ms: 43.264755
+  type: 'test'
+  ...
+# Subtest: release workflow runs the gate on pushes and pull requests
+ok 64 - release workflow runs the gate on pushes and pull requests
+  ---
+  duration_ms: 55.247767
+  type: 'test'
+  ...
+1..64
+# tests 64
+# suites 0
+# pass 64
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1677.462362
+
+== workflow actions are pinned by full commit hash
+
+== release files: CITATION.cff and .zenodo.json
+
+== fixtures match tests/fixtures/MANIFEST (standard-library check)
+check_fixtures: 5 files match tests/fixtures/MANIFEST
+
+== each public item is in a spec, each spec names a module (standard-library check)
+check_specs: 22 specs (22 implemented), 41 items, all consistent
+
+== public functions have required rustdoc sections (standard-library check)
+public function rustdoc sections: ok
+
+== cargo fmt --check
+
+== cargo clippy -D warnings
+    Checking ricemath-ode v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-94784-962208e256f44756bc99547ace578642/demand-5fce4541137c4f88960359ae6e0ce85c-20261207-044450/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.22s
+
+== lint standard v1
+lint standard v1: ok, 0 baseline exceptions
+lint standard v1: self-test ok (6 planted faults found)
+
+== C lint v1
+    Finished `release` profile [optimized] target(s) in 0.05s
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-94784-962208e256f44756bc99547ace578642/demand-5fce4541137c4f88960359ae6e0ce85c-20261207-044450/work/capi/examples/example.c.
+1512 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-94784-962208e256f44756bc99547ace578642/demand-5fce4541137c4f88960359ae6e0ce85c-20261207-044450/work/capi/tests/smoke.c.
+5633 warnings generated.
+
+== JavaScript lint v1
+
+== Python lint v1
+All checks passed!
+
+== shell lint v1
+
+== cargo test
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running unittests src/lib.rs (target/debug/build/ricemath-ode/535da73d18447428/out/ricemath_ode-535da73d18447428)
+
+running 18 tests
+test control::tests::norm_of_nothing_is_zero ... ok
+test control::tests::start_step_checks_and_limits ... ok
+test error::tests::checks ... ok
+test error::tests::errors_display ... ok
+test event::mutation_tests::adjacent_times_need_no_event_callback ... ok
+test event::mutation_tests::bisection_zero_stays_on_nonnegative_side ... ok
+test float::tests::conversions_constants_and_flags ... ok
+test float::tests::libm_functions_are_used ... ok
+test float::tests::narrowing_handles_overflow_and_special_values ... ok
+test hermite::tests::ends_are_exact ... ok
+test options::tests::validate ... ok
+test outcome::tests::event_parts ... ok
+test solve::tests::factors ... ok
+test solve::tests::input_errors_and_stops ... ok
+test float::tests::narrowing_rounds_boundaries_to_even ... ok
+test step::tests::step_inputs ... ok
+test tests::version_is_set ... ok
+test tableau::tests::bs23_shape ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/band_lu.rs (target/debug/build/ricemath-ode/1dce5af52f7e43d7/out/band_lu-1dce5af52f7e43d7)
+
+running 4 tests
+test diagonal_and_wide_bands ... ok
+test lengths_and_input_errors ... ok
+test zero_diagonal_names_first_zero_column_f32_f64 ... ok
+test replay_data ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/cash_karp.rs (target/debug/build/ricemath-ode/6a1ff43ddca6a811/out/cash_karp-6a1ff43ddca6a811)
+
+running 7 tests
+test local_error_order ... ok
+test adaptive_decay ... ok
+test replay_solve_f32 ... ok
+test replay_step_f32 ... ok
+test replay_step_f64 ... ok
+test tableau_consistency ... ok
+test replay_solve_f64 ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/control.rs (target/debug/build/ricemath-ode/ca35bf6597140d06/out/control-ca35bf6597140d06)
+
+running 2 tests
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/dense.rs (target/debug/build/ricemath-ode/c1fb66d5474e5a7e/out/dense-c1fb66d5474e5a7e)
+
+running 5 tests
+test only_start_times ... ok
+test input_validation ... ok
+test replay_f32 ... ok
+test samples_and_endpoints ... ok
+test replay_f64 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+
+     Running tests/doc_examples.rs (target/debug/build/ricemath-ode/6c841a4ac4e7e4e8/out/doc_examples-6c841a4ac4e7e4e8)
+
+running 15 tests
+test control_ode_error_and_step_size_block_1 ... ok
+test binding_docs_name_extension_functions_and_errors ... ok
+test fixed_step_runge_kutta_block_1 ... ok
+test guide_index_covers_readme_task_groups_and_questions ... ok
+test initial_value_problems_with_runge_kutta_block_1 ... ok
+test guide_rust_blocks_match_tests ... ok
+test locate_ode_events_block_1 ... ok
+test readme_and_crate_indexes_cover_every_root_function ... ok
+test readme_quick_start_block_1 ... ok
+test readme_rust_blocks_match_tests ... ok
+test readme_and_guide_links_resolve ... ok
+test sample_ode_solutions_with_dense_output_block_1 ... ok
+test solve_linear_systems_with_lu_block_1 ... ok
+test solve_stiff_odes_with_rosenbrock23_block_1 ... ok
+test replay_documented_error_norm ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/dopri5.rs (target/debug/build/ricemath-ode/ee554003d8b7d111/out/dopri5-ee554003d8b7d111)
+
+running 7 tests
+test local_error_order ... ok
+test adaptive_decay ... ok
