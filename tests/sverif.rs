@@ -246,6 +246,219 @@ fn fresh_solve_f32() {
     solve_rows::<f32>();
 }
 
+// ---- fresh core rows: step, tableaus, fixed steps, effective-tolerance solves, LU extras ----
+
+fn rhs_t<T: Float>(problem: &str, t: T, y: &[T], dy: &mut [T]) {
+    let half = T::from_f64(0.5);
+    match problem {
+        "decay" => dy[0] = -y[0],
+        "oscillator" => {
+            dy[0] = y[1];
+            dy[1] = -y[0];
+        }
+        "logistic" => dy[0] = y[0] * (T::ONE - y[0]),
+        "gaussian" => dy[0] = -(T::from_f64(2.0) * t) * y[0],
+        "forced" => dy[0] = t.cos() - y[0],
+        "rotdecay" => {
+            dy[0] = -half * y[0] + T::from_f64(2.0) * y[1];
+            dy[1] = T::from_f64(-2.0) * y[0] - half * y[1];
+        }
+        _ => panic!("unknown problem {problem}"),
+    }
+}
+
+/// Run `$f::<T, S>(&TAB, $r)` for the tableau named by the row (all 11 tableaus).
+macro_rules! by_tableau {
+    ($f:ident, $t:ty, $r:expr $(, $arg:expr)*) => {
+        match $r.method.as_str() {
+            "bs23" => $f::<$t, 4>(&BS23, $r $(, $arg)*),
+            "dopri5" => $f::<$t, 7>(&DOPRI5, $r $(, $arg)*),
+            "rkf45" => $f::<$t, 6>(&RKF45, $r $(, $arg)*),
+            "cash_karp" => $f::<$t, 6>(&CASH_KARP, $r $(, $arg)*),
+            "rk4" => $f::<$t, 4>(&RK4, $r $(, $arg)*),
+            "euler" => $f::<$t, 1>(&EULER, $r $(, $arg)*),
+            "midpoint" => $f::<$t, 2>(&MIDPOINT, $r $(, $arg)*),
+            "heun" => $f::<$t, 2>(&HEUN, $r $(, $arg)*),
+            "ralston" => $f::<$t, 2>(&RALSTON, $r $(, $arg)*),
+            "ssprk3" => $f::<$t, 3>(&SSPRK3, $r $(, $arg)*),
+            "rk38" => $f::<$t, 4>(&RK38, $r $(, $arg)*),
+            other => panic!("unknown tableau {other}"),
+        }
+    };
+}
+
+fn tableau_run<T: Float, const S: usize>(tab: &Tableau<S>, r: &Row) {
+    // o and x hold the exact order and the embedded order of the generator.
+    assert_eq!(f64::from(tab.order), r.o[0], "{}", r.method);
+    assert_eq!(f64::from(tab.error_order), r.o[1], "{}", r.method);
+    assert_eq!(tab.stages().to_string(), r.ins[0], "{}", r.method);
+    assert_eq!(u8::from(tab.fsal).to_string(), r.ins[1], "{}", r.method);
+}
+
+#[test]
+fn fresh_tableau_orders_cover_all_eleven() {
+    let all = rows("tableau");
+    assert_eq!(all.len(), 11);
+    for r in &all {
+        by_tableau!(tableau_run, f64, r);
+    }
+}
+
+fn step_run<T: Float, const S: usize>(tab: &Tableau<S>, r: &Row) {
+    let eps = T::EPSILON.to_f64();
+    let (t, h): (T, T) = (num(&r.ins[0]), num(&r.ins[1]));
+    let y = vec_of::<T>(&r.ins[2]);
+    let n = y.len();
+    let (mut k, mut y_new, mut err) = (vec![T::ZERO; S * n], vec![T::ZERO; n], vec![T::ZERO; n]);
+    let p = r.problem.clone();
+    let mut f = |tt: T, yy: &[T], dy: &mut [T]| rhs_t(&p, tt, yy, dy);
+    step(tab, &mut f, t, h, &y, &mut k, &mut y_new, &mut err).expect("step");
+    let ysum: f64 = y.iter().map(|v| v.to_f64().abs()).sum();
+    let hh = h.to_f64().abs();
+    let mut got: Vec<f64> = y_new.iter().map(|v| v.to_f64()).collect();
+    got.extend(err.iter().map(|v| v.to_f64()));
+    let mut tol = vec![64.0 * eps * (1.0 + ysum) * (1.0 + hh); n];
+    tol.extend(vec![64.0 * eps * hh * (1.0 + ysum); n]);
+    check(r, &got, &tol);
+}
+
+fn step_rows<T: Float>() {
+    let all = rows("step");
+    assert_eq!(all.len(), 33);
+    for r in &all {
+        by_tableau!(step_run, T, r);
+    }
+}
+#[test]
+fn fresh_step_f64() {
+    step_rows::<f64>();
+}
+#[test]
+fn fresh_step_f32() {
+    step_rows::<f32>();
+}
+
+fn fixed_run<T: Float, const S: usize>(tab: &Tableau<S>, r: &Row) {
+    let eps = T::EPSILON.to_f64();
+    let mut y = vec_of::<T>(&r.ins[2]);
+    let steps: u32 = r.ins[1].parse().expect("steps");
+    let mut work = vec![T::ZERO; work_len(S, y.len())];
+    let p = r.problem.clone();
+    solve_fixed(
+        tab,
+        |t: T, yy: &[T], dy: &mut [T]| rhs_t(&p, t, yy, dy),
+        T::ZERO,
+        num(&r.ins[0]),
+        steps,
+        &mut y,
+        &mut work,
+    )
+    .expect("solve_fixed");
+    let got: Vec<f64> = y.iter().map(|v| v.to_f64()).collect();
+    let tol: Vec<f64> = list(&r.ins[3]).iter().map(|s| 64.0 * eps * s).collect();
+    check(r, &got, &tol);
+}
+
+fn fixed_rows<T: Float>() {
+    let all = rows("fixed");
+    assert_eq!(all.len(), 42);
+    for r in &all {
+        by_tableau!(fixed_run, T, r);
+    }
+}
+#[test]
+fn fresh_fixed_f64() {
+    fixed_rows::<f64>();
+}
+#[test]
+fn fresh_fixed_f32() {
+    fixed_rows::<f32>();
+}
+
+fn eff_run<T: Float, const S: usize>(tab: &Tableau<S>, r: &Row, tag: &str) {
+    if r.ins[4] != tag {
+        return;
+    }
+    let eps = T::EPSILON.to_f64();
+    // The generator ran SciPy with these very values: no floor is applied here.
+    let (rtol, atol) = (r.ins[1].parse::<f64>().unwrap(), r.ins[2].parse::<f64>().unwrap());
+    let mut y = vec_of::<T>(&r.ins[3]);
+    let mut work = vec![T::ZERO; work_len(S, y.len())];
+    let mut opts = Options::<T>::default();
+    opts.rtol = T::from_f64(rtol);
+    opts.atol = T::from_f64(atol);
+    let p = r.problem.clone();
+    solve(
+        tab,
+        |t: T, yy: &[T], dy: &mut [T]| rhs_t(&p, t, yy, dy),
+        T::ZERO,
+        num(&r.ins[0]),
+        &mut y,
+        &opts,
+        &mut work,
+    )
+    .expect("solve");
+    let got: Vec<f64> = y.iter().map(|v| v.to_f64()).collect();
+    let tol: Vec<f64> = r
+        .o
+        .iter()
+        .map(|o| 64.0 * (atol + rtol * o.abs()) + 64.0 * eps * o.abs())
+        .collect();
+    check(r, &got, &tol);
+}
+
+fn eff_rows<T: Float>(tag: &str) {
+    let all = rows("solve_eff");
+    assert_eq!(all.len(), 144);
+    for r in &all {
+        by_tableau!(eff_run, T, r, tag);
+    }
+}
+#[test]
+fn fresh_solve_effective_tolerance_f64() {
+    eff_rows::<f64>("f64");
+}
+#[test]
+fn fresh_solve_effective_tolerance_f32() {
+    eff_rows::<f32>("f32");
+}
+
+fn lu_extra_rows<T: Float>() {
+    let eps = T::EPSILON.to_f64();
+    for r in rows("lu_det") {
+        let n: usize = r.ins[0].parse().expect("n");
+        let mut a = vec_of::<T>(&r.ins[1]);
+        let mut p = vec![0usize; n];
+        lu_factor(&mut a, n, &mut p).expect("factor");
+        let d = lu_det(&a, n, &p).expect("det").to_f64();
+        let nn = f64::from(u32::try_from(n).unwrap());
+        check(&r, &[d], &[256.0 * eps * nn * nn * r.o[0].abs()]);
+    }
+    for r in rows("lu_solve_t") {
+        let n: usize = r.ins[0].parse().expect("n");
+        let mut a = vec_of::<T>(&r.ins[1]);
+        let mut b = vec_of::<T>(&r.ins[2]);
+        let mut p = vec![0usize; n];
+        lu_factor(&mut a, n, &mut p).expect("factor");
+        lu_solve_transpose(&a, n, &p, &mut b).expect("solve");
+        let big = r.o.iter().fold(0.0f64, |m, v| m.max(v.abs()));
+        let got: Vec<f64> = b.iter().map(|v| v.to_f64()).collect();
+        check(
+            &r,
+            &got,
+            &vec![256.0 * eps * f64::from(u32::try_from(n).unwrap()) * big; n],
+        );
+    }
+}
+#[test]
+fn fresh_lu_extras_f64() {
+    lu_extra_rows::<f64>();
+}
+#[test]
+fn fresh_lu_extras_f32() {
+    lu_extra_rows::<f32>();
+}
+
 fn decay<T: Float>(_t: T, y: &[T], dy: &mut [T]) {
     dy[0] = -y[0];
 }
@@ -478,7 +691,7 @@ fn time_call<T: Float>(
     let g = |_: T, y: &[T]| y[0] - T::HALF;
     let event_opts = EventOptions::new(opts);
     match kind {
-        0 => ricemath_ode::step(&DOPRI5, &mut f, t0, t1, &y, &mut w, &mut aux, &mut out[..1]),
+        0 => step(&DOPRI5, &mut f, t0, t1, &y, &mut w, &mut aux, &mut out[..1]),
         1 => solve(&DOPRI5, f, t0, t1, &mut y, opts, &mut w).map(|_| ()),
         2 => ricemath_ode::solve_with(&DOPRI5, f, t0, t1, &mut y, opts, &mut w, |_| false)
             .map(|_| ()),
