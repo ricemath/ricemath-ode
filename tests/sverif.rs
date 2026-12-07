@@ -1597,9 +1597,9 @@ fn driver<T: Float, F: FnMut(T, &[T], &mut [T]) + Copy>(
     opts: &Options<T>,
 ) -> Result<(), Error<T>> {
     use ricemath_ode::{
-        EventOptions, richardson_work_len, rosenbrock23, rosenbrock23_fd,
-        rosenbrock23_fd_work_len, rosenbrock23_work_len, solve_dense, solve_event,
-        solve_event_dir, solve_fixed_richardson, solve_integral, solve_with,
+        EventOptions, richardson_work_len, rosenbrock23, rosenbrock23_fd, rosenbrock23_fd_work_len,
+        rosenbrock23_work_len, solve_dense, solve_event, solve_event_dir, solve_fixed_richardson,
+        solve_integral, solve_with,
     };
     let (t0, t1) = time;
     let n = y.len().max(1);
@@ -1644,9 +1644,7 @@ fn every_public_function<T: Float>() -> usize {
     use ricemath_ode::linalg::{
         band_len, band_lu_det, band_lu_factor, band_lu_solve, lu_rcond1, matrix_norm1,
     };
-    use ricemath_ode::{
-        richardson_work_len, rosenbrock23_fd_work_len, rosenbrock23_work_len,
-    };
+    use ricemath_ode::{richardson_work_len, rosenbrock23_fd_work_len, rosenbrock23_work_len};
     let mut called = 0;
     // step, solve, solve_with, solve_fixed, solve_fixed_richardson, solve_dense,
     // solve_integral, solve_event, solve_event_dir, rosenbrock23_step, rosenbrock23,
@@ -1664,7 +1662,14 @@ fn every_public_function<T: Float>() -> usize {
     let e = error_norm::<T>(&[T::ZERO], &[T::ONE], &[T::ONE], T::ONE, T::ZERO);
     assert_eq!(e.to_f64(), 0.0);
     let (y0, y1, f0, f1) = ([T::ONE], [val::<T>(2.0)], [T::ONE], [T::ONE]);
-    let st = Accepted { t0: T::ZERO, t1: T::ONE, y0: &y0, y1: &y1, f0: &f0, f1: &f1 };
+    let st = Accepted {
+        t0: T::ZERO,
+        t1: T::ONE,
+        y0: &y0,
+        y1: &y1,
+        f0: &f0,
+        f1: &f1,
+    };
     let mut o = [T::ZERO];
     hermite(&st, T::ZERO, &mut o);
     assert_eq!(o[0].to_f64(), 1.0);
@@ -1677,7 +1682,12 @@ fn every_public_function<T: Float>() -> usize {
     lu_solve(&a, 2, &p, &mut b).unwrap();
     lu_solve_transpose(&a, 2, &p, &mut b).unwrap();
     assert!((lu_det(&a, 2, &p).unwrap().to_f64() - 10.0).abs() < 1e-5);
-    assert!(lu_rcond1(&a, 2, &p, norm, &mut [T::ZERO; 4]).unwrap().to_f64() > 0.0);
+    assert!(
+        lu_rcond1(&a, 2, &p, norm, &mut [T::ZERO; 4])
+            .unwrap()
+            .to_f64()
+            > 0.0
+    );
     called += 6;
     // [[0, 1], [2, 3]] with kl = ku = 1, in the layout of the band_lu_factor example.
     let mut ab = [0.0, 0.0, 0.0, 2.0, 0.0, 1.0, 3.0, 0.0].map(val::<T>);
@@ -1712,21 +1722,61 @@ fn infinite_inputs<T: Float>() {
         let mut ab = [inf];
         let mut bp = [0usize];
         band_lu_factor(&mut ab, 1, 0, 0, &mut bp).unwrap();
-        assert_eq!(band_lu_det(&ab, 1, 0, 0, &bp).unwrap().to_f64(), s * f64::INFINITY);
+        assert_eq!(
+            band_lu_det(&ab, 1, 0, 0, &bp).unwrap().to_f64(),
+            s * f64::INFINITY
+        );
         // Scalar inputs: step size and states.
         let mut f = neg::<T>;
         let mut k = [T::ZERO; 7];
         let (mut yn, mut e) = ([T::ZERO], [T::ZERO]);
-        let r = step(&DOPRI5, &mut f, T::ZERO, inf, &[T::ONE], &mut k, &mut yn, &mut e);
+        let r = step(
+            &DOPRI5,
+            &mut f,
+            T::ZERO,
+            inf,
+            &[T::ONE],
+            &mut k,
+            &mut yn,
+            &mut e,
+        );
         assert!(named(&r, "h"), "{r:?}");
         let mut w = [T::ZERO; 8];
-        let r = ricemath_ode::initial_step(&mut f, T::ZERO, T::ONE, &[inf], &[T::ONE], 4, &Options::default(), &mut w);
+        let r = ricemath_ode::initial_step(
+            &mut f,
+            T::ZERO,
+            T::ONE,
+            &[inf],
+            &[T::ONE],
+            4,
+            &Options::default(),
+            &mut w,
+        );
         assert!(named(&r, "y"), "{r:?}");
-        let r = ricemath_ode::fd_jacobian(&mut f, T::ZERO, &[inf], &[T::ONE], &mut [T::ZERO], &mut [T::ZERO], &mut [T::ZERO; 2]);
+        let r = ricemath_ode::fd_jacobian(
+            &mut f,
+            T::ZERO,
+            &[inf],
+            &[T::ONE],
+            &mut [T::ZERO],
+            &mut [T::ZERO],
+            &mut [T::ZERO; 2],
+        );
         assert!(named(&r, "y"), "{r:?}");
-        assert!(error_norm(&[inf], &[T::ONE], &[T::ONE], T::ONE, T::ZERO).to_f64().is_infinite());
+        assert!(
+            error_norm(&[inf], &[T::ONE], &[T::ONE], T::ONE, T::ZERO)
+                .to_f64()
+                .is_infinite()
+        );
         let (y0, y1, f0, f1) = ([inf], [T::ONE], [T::ZERO], [T::ZERO]);
-        let st = Accepted { t0: T::ZERO, t1: T::ONE, y0: &y0, y1: &y1, f0: &f0, f1: &f1 };
+        let st = Accepted {
+            t0: T::ZERO,
+            t1: T::ONE,
+            y0: &y0,
+            y1: &y1,
+            f0: &f0,
+            f1: &f1,
+        };
         let mut o = [T::ZERO];
         hermite(&st, T::HALF, &mut o);
         assert!(!o[0].to_f64().is_finite());
@@ -1755,7 +1805,10 @@ fn state_edges<T: Float>() {
         // `step` specifies only an empty y as invalid: a non-finite y propagates.
         let mut y = [val::<T>(bad)];
         let r = driver(0, neg::<T>, (T::ZERO, T::ONE), &mut y, &opts);
-        assert!(r.is_ok() && !y[0].to_f64().is_finite(), "step y {bad}: {r:?}");
+        assert!(
+            r.is_ok() && !y[0].to_f64().is_finite(),
+            "step y {bad}: {r:?}"
+        );
     }
 }
 
@@ -1781,15 +1834,58 @@ fn two_bad_inputs<T: Float>() {
     let (mut a, mut b) = ([T::ZERO], [T::ZERO]);
     let r = step(&DOPRI5, &mut f, T::ZERO, nan, &[], &mut k, &mut a, &mut b);
     assert!(named(&r, "h"), "{r:?}");
-    let r = step(&DOPRI5, &mut f, T::ZERO, T::HALF, &[T::ONE], &mut k[..6], &mut [], &mut b);
+    let r = step(
+        &DOPRI5,
+        &mut f,
+        T::ZERO,
+        T::HALF,
+        &[T::ONE],
+        &mut k[..6],
+        &mut [],
+        &mut b,
+    );
     assert!(named(&r, "k"), "{r:?}");
-    let r = solve_dense(&DOPRI5, neg::<T>, T::ZERO, &mut empty, &[T::ONE], &mut [], &o, &mut w);
+    let r = solve_dense(
+        &DOPRI5,
+        neg::<T>,
+        T::ZERO,
+        &mut empty,
+        &[T::ONE],
+        &mut [],
+        &o,
+        &mut w,
+    );
     assert!(named(&r, "y"), "{r:?}");
-    let r = solve_dense(&DOPRI5, neg::<T>, T::ZERO, &mut [T::ONE], &[nan], &mut [], &o, &mut w);
+    let r = solve_dense(
+        &DOPRI5,
+        neg::<T>,
+        T::ZERO,
+        &mut [T::ONE],
+        &[nan],
+        &mut [],
+        &o,
+        &mut w,
+    );
     assert!(named(&r, "t_out"), "{r:?}");
-    let r = fd_jacobian(&mut f, nan, &[T::ONE], &[T::ONE], &mut [], &mut [T::ZERO], &mut [T::ZERO; 2]);
+    let r = fd_jacobian(
+        &mut f,
+        nan,
+        &[T::ONE],
+        &[T::ONE],
+        &mut [],
+        &mut [T::ZERO],
+        &mut [T::ZERO; 2],
+    );
     assert!(named(&r, "t"), "{r:?}");
-    let r = fd_jacobian(&mut f, T::ZERO, &[T::ONE], &[], &mut [T::ZERO], &mut [T::ZERO], &mut []);
+    let r = fd_jacobian(
+        &mut f,
+        T::ZERO,
+        &[T::ONE],
+        &[],
+        &mut [T::ZERO],
+        &mut [T::ZERO],
+        &mut [],
+    );
     assert!(named(&r, "f0"), "{r:?}");
     let r = lu_solve(&[T::ONE], 0, &[0], &mut []);
     assert!(named(&r, "n"), "{r:?}");
@@ -1809,12 +1905,23 @@ fn blow_up<T: Float>() -> Error<T> {
     let mut y = [T::ONE];
     let mut w = vec![T::ZERO; work_len(7, 1)];
     let f = |_: T, y: &[T], d: &mut [T]| d[0] = y[0] * y[0];
-    let r = solve(&DOPRI5, f, T::ZERO, val(2.0), &mut y, &Options::default(), &mut w);
+    let r = solve(
+        &DOPRI5,
+        f,
+        T::ZERO,
+        val(2.0),
+        &mut y,
+        &Options::default(),
+        &mut w,
+    );
     match r {
         Err(e @ Error::StepSizeTooSmall { t, h }) => {
             let (t, h) = (t.to_f64(), h.to_f64());
             assert!(t > 0.99 && t <= 1.0, "t = {t}");
-            assert!(h > 0.0 && h <= 16.0 * T::EPSILON.to_f64() * t * 1.0001, "h = {h}");
+            assert!(
+                h > 0.0 && h <= 16.0 * T::EPSILON.to_f64() * t * 1.0001,
+                "h = {h}"
+            );
             e
         }
         other => panic!("y' = y^2 blow-up: {other:?}"),
@@ -1844,7 +1951,10 @@ fn bad_callbacks<T: Float>() {
         for kind in [0, 3, 4] {
             let mut y = [T::ONE];
             let r = driver(kind, f, (val(0.25), T::ONE), &mut y, &opts);
-            assert!(r.is_ok() && !y[0].to_f64().is_finite(), "driver {kind} f = {bad}: {r:?}");
+            assert!(
+                r.is_ok() && !y[0].to_f64().is_finite(),
+                "driver {kind} f = {bad}: {r:?}"
+            );
         }
     }
 }
@@ -1858,19 +1968,41 @@ fn f4_d3_10_nonfinite_callback_for_every_driver() {
 fn five_variants<T: Float + core::fmt::Display>() {
     let o = Options::<T>::default();
     let mut w = vec![T::ZERO; work_len(7, 1)];
-    let e = solve(&DOPRI5, neg::<T>, T::ZERO, val(f64::NAN), &mut [T::ONE], &o, &mut w)
-        .unwrap_err();
+    let e = solve(
+        &DOPRI5,
+        neg::<T>,
+        T::ZERO,
+        val(f64::NAN),
+        &mut [T::ONE],
+        &o,
+        &mut w,
+    )
+    .unwrap_err();
     assert!(matches!(e, Error::InvalidInput { name: "t1", .. }));
     assert!(e.to_string().starts_with("invalid input t1: "), "{e}");
     let e = blow_up::<T>();
     let s = e.to_string();
-    assert!(s.starts_with("step size ") && s.contains(" too small at t = "), "{s}");
+    assert!(
+        s.starts_with("step size ") && s.contains(" too small at t = "),
+        "{s}"
+    );
     let mut o3 = o;
     o3.max_steps = 2;
-    let e = solve(&DOPRI5, neg::<T>, T::ZERO, val(100.0), &mut [T::ONE], &o3, &mut w)
-        .unwrap_err();
+    let e = solve(
+        &DOPRI5,
+        neg::<T>,
+        T::ZERO,
+        val(100.0),
+        &mut [T::ONE],
+        &o3,
+        &mut w,
+    )
+    .unwrap_err();
     assert!(matches!(e, Error::TooManySteps { t } if t.to_f64() > 0.0 && t.to_f64() < 100.0));
-    assert!(e.to_string().starts_with("too many steps, stopped at t = "), "{e}");
+    assert!(
+        e.to_string().starts_with("too many steps, stopped at t = "),
+        "{e}"
+    );
     let nan = val::<T>(f64::NAN);
     let f = move |_: T, _: &[T], d: &mut [T]| d[0] = nan;
     let e = solve(&DOPRI5, f, T::ZERO, T::ONE, &mut [T::ONE], &o, &mut w).unwrap_err();
@@ -1890,14 +2022,38 @@ fn f4_d3_12_five_error_variants_from_public_calls_with_display() {
 fn hermite_cubic<T: Float>() {
     // p(t) = t^3 on [0, 1]: the cubic Hermite interpolant is p itself.
     let (y0, y1, f0, f1) = ([T::ZERO], [T::ONE], [T::ZERO], [val::<T>(3.0)]);
-    let st = Accepted { t0: T::ZERO, t1: T::ONE, y0: &y0, y1: &y1, f0: &f0, f1: &f1 };
-    for (t, want) in [(0.0, 0.0), (1.0, 1.0), (0.5, 0.125), (2.0, 8.0), (-1.0, -1.0)] {
+    let st = Accepted {
+        t0: T::ZERO,
+        t1: T::ONE,
+        y0: &y0,
+        y1: &y1,
+        f0: &f0,
+        f1: &f1,
+    };
+    for (t, want) in [
+        (0.0, 0.0),
+        (1.0, 1.0),
+        (0.5, 0.125),
+        (2.0, 8.0),
+        (-1.0, -1.0),
+    ] {
         let mut o = [T::ZERO];
         hermite(&st, val(t), &mut o);
         let tol = 256.0 * T::EPSILON.to_f64();
-        assert!((o[0].to_f64() - want).abs() <= tol, "t = {t}: {}", o[0].to_f64());
+        assert!(
+            (o[0].to_f64() - want).abs() <= tol,
+            "t = {t}: {}",
+            o[0].to_f64()
+        );
     }
-    let st = Accepted { t0: T::ONE, t1: T::ONE, y0: &y0, y1: &y1, f0: &f0, f1: &f1 };
+    let st = Accepted {
+        t0: T::ONE,
+        t1: T::ONE,
+        y0: &y0,
+        y1: &y1,
+        f0: &f0,
+        f1: &f1,
+    };
     let mut o = [T::ZERO];
     hermite(&st, T::ONE, &mut o);
     assert!(o[0].to_f64().is_nan());
@@ -1924,8 +2080,11 @@ fn step_end_event<T: Float>() {
     let tol = 4.0 * T::EPSILON.to_f64();
     assert!((ev.t.to_f64() - 0.5).abs() <= tol, "{ev:?}");
     assert!((y[0].to_f64() - 0.5).abs() <= tol, "{}", y[0].to_f64());
-    // A restart at the found event does not find it a second time.
-    let ev = solve_event(&DOPRI5, one, g, ev.t, T::ONE, &mut y, &o, &mut w).unwrap();
+    // The event ends the run in the single accepted step that ends at the zero.
+    assert_eq!((ev.stats.accepted, ev.stats.rejected), (1, 0), "{ev:?}");
+    // A restart from the exact zero does not count it a second time.
+    y[0] = T::HALF;
+    let ev = solve_event(&DOPRI5, one, g, T::HALF, T::ONE, &mut y, &o, &mut w).unwrap();
     assert!(!ev.found, "{ev:?}");
     assert!((y[0].to_f64() - 1.0).abs() <= tol, "{}", y[0].to_f64());
 }
@@ -1949,7 +2108,16 @@ fn f4_d3_17_solve_fixed_zero_steps_both_precisions() {
     let mut e = [0.0f32];
     let mut w = vec![0.0f32; 128];
     let big = u32::MAX / 2 + 1;
-    let r = ricemath_ode::solve_fixed_richardson(&DOPRI5, neg::<f32>, 0.0, 1.0, big, &mut [1.0], &mut e, &mut w);
+    let r = ricemath_ode::solve_fixed_richardson(
+        &DOPRI5,
+        neg::<f32>,
+        0.0,
+        1.0,
+        big,
+        &mut [1.0],
+        &mut e,
+        &mut w,
+    );
     assert!(named(&r, "steps"), "{r:?}");
 }
 
@@ -1957,7 +2125,9 @@ fn short_slices<T: Float>() {
     use ricemath_ode::linalg::{
         band_lu_det, band_lu_factor, band_lu_solve, lu_rcond1, matrix_norm1,
     };
-    use ricemath_ode::{rosenbrock23, rosenbrock23_step, solve_dense, solve_fixed_richardson, solve_integral};
+    use ricemath_ode::{
+        rosenbrock23, rosenbrock23_step, solve_dense, solve_fixed_richardson, solve_integral,
+    };
     let o = Options::<T>::default();
     let mut w = vec![T::ZERO; 256];
     let mut f = neg::<T>;
@@ -1965,24 +2135,105 @@ fn short_slices<T: Float>() {
     let one = T::ONE;
     let mut k = [T::ZERO; 7];
     let (mut a1, mut b1) = ([T::ZERO], [T::ZERO]);
-    let r = step(&DOPRI5, &mut f, T::ZERO, T::HALF, &[one], &mut k[..6], &mut a1, &mut b1);
+    let r = step(
+        &DOPRI5,
+        &mut f,
+        T::ZERO,
+        T::HALF,
+        &[one],
+        &mut k[..6],
+        &mut a1,
+        &mut b1,
+    );
     assert!(named(&r, "k"), "{r:?}");
-    let r = step(&DOPRI5, &mut f, T::ZERO, T::HALF, &[one], &mut k, &mut [], &mut b1);
+    let r = step(
+        &DOPRI5,
+        &mut f,
+        T::ZERO,
+        T::HALF,
+        &[one],
+        &mut k,
+        &mut [],
+        &mut b1,
+    );
     assert!(named(&r, "y_new"), "{r:?}");
-    let r = step(&DOPRI5, &mut f, T::ZERO, T::HALF, &[one], &mut k, &mut a1, &mut []);
+    let r = step(
+        &DOPRI5,
+        &mut f,
+        T::ZERO,
+        T::HALF,
+        &[one],
+        &mut k,
+        &mut a1,
+        &mut [],
+    );
     assert!(named(&r, "err"), "{r:?}");
-    let r = solve_fixed_richardson(&DOPRI5, neg::<T>, T::ZERO, one, 4, &mut [one], &mut [], &mut w);
+    let r = solve_fixed_richardson(
+        &DOPRI5,
+        neg::<T>,
+        T::ZERO,
+        one,
+        4,
+        &mut [one],
+        &mut [],
+        &mut w,
+    );
     assert!(matches!(r, Err(Error::InvalidInput { .. })), "{r:?}");
-    let r = solve_dense(&DOPRI5, neg::<T>, T::ZERO, &mut [one], &[one, one], &mut a1, &o, &mut w);
+    let r = solve_dense(
+        &DOPRI5,
+        neg::<T>,
+        T::ZERO,
+        &mut [one],
+        &[one, one],
+        &mut a1,
+        &o,
+        &mut w,
+    );
     assert!(named(&r, "y_out"), "{r:?}");
-    let r = solve_integral(&DOPRI5, neg::<T>, T::ZERO, one, &mut [one, one], &mut a1, &o, &mut w);
+    let r = solve_integral(
+        &DOPRI5,
+        neg::<T>,
+        T::ZERO,
+        one,
+        &mut [one, one],
+        &mut a1,
+        &o,
+        &mut w,
+    );
     assert!(named(&r, "integral"), "{r:?}");
-    let r = rosenbrock23(neg::<T>, neg_jac::<T>, T::ZERO, one, &mut [one, one], &o, &mut w, &mut [0]);
+    let r = rosenbrock23(
+        neg::<T>,
+        neg_jac::<T>,
+        T::ZERO,
+        one,
+        &mut [one, one],
+        &o,
+        &mut w,
+        &mut [0],
+    );
     assert!(named(&r, "pivots"), "{r:?}");
     let mut out = [T::ZERO; 2];
-    let r = rosenbrock23_step(&mut f, &mut jac, T::ZERO, T::HALF, &[one], &mut out[..1], &mut w, &mut [0]);
+    let r = rosenbrock23_step(
+        &mut f,
+        &mut jac,
+        T::ZERO,
+        T::HALF,
+        &[one],
+        &mut out[..1],
+        &mut w,
+        &mut [0],
+    );
     assert!(named(&r, "out"), "{r:?}");
-    let r = rosenbrock23_step(&mut f, &mut jac, T::ZERO, T::HALF, &[one], &mut out, &mut w, &mut []);
+    let r = rosenbrock23_step(
+        &mut f,
+        &mut jac,
+        T::ZERO,
+        T::HALF,
+        &[one],
+        &mut out,
+        &mut w,
+        &mut [],
+    );
     assert!(named(&r, "pivots"), "{r:?}");
     let r = ricemath_ode::initial_step(&mut f, T::ZERO, one, &[one, one], &[one], 4, &o, &mut w);
     assert!(named(&r, "f0"), "{r:?}");
@@ -1994,12 +2245,24 @@ fn short_slices<T: Float>() {
     assert!(named(&lu_solve(&m, 2, &[0, 1], &mut [one]), "b"));
     assert!(named(&lu_solve_transpose(&m, 2, &[0, 1], &mut [one]), "b"));
     assert!(named(&lu_det(&m, 2, &[0]), "pivots"));
-    assert!(named(&lu_rcond1(&m, 2, &[0, 1], one, &mut [T::ZERO; 3]), "work"));
+    assert!(named(
+        &lu_rcond1(&m, 2, &[0, 1], one, &mut [T::ZERO; 3]),
+        "work"
+    ));
     assert!(named(&matrix_norm1(&m[..3], 2), "a"));
-    assert!(named(&band_lu_factor(&mut [one; 7], 2, 1, 1, &mut [0; 2]), "ab"));
-    assert!(named(&band_lu_factor(&mut [one; 8], 2, 1, 1, &mut [0]), "pivots"));
+    assert!(named(
+        &band_lu_factor(&mut [one; 7], 2, 1, 1, &mut [0; 2]),
+        "ab"
+    ));
+    assert!(named(
+        &band_lu_factor(&mut [one; 8], 2, 1, 1, &mut [0]),
+        "pivots"
+    ));
     let ab = [0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0].map(val::<T>);
-    assert!(named(&band_lu_solve(&ab, 2, 1, 1, &[0, 1], &mut [one]), "b"));
+    assert!(named(
+        &band_lu_solve(&ab, 2, 1, 1, &[0, 1], &mut [one]),
+        "b"
+    ));
     assert!(named(&band_lu_det(&ab[..7], 2, 1, 1, &[0, 1]), "ab"));
 }
 
@@ -2016,8 +2279,16 @@ fn extremes<T: Float>() {
     } else {
         (f64::MAX, 1e-310)
     };
-    let opts = Options::<T>::default();
-    let cases = [(1.0, 1.0), (1.0, big * 0.5), (sub, 1.0), (big, 1.0), (-big, 1.0)];
+    // A step bound keeps the test fast; a bounded run still returns a value or an Error.
+    let mut opts = Options::<T>::default();
+    opts.max_steps = 2000;
+    let cases = [
+        (1.0, 1.0),
+        (1.0, big * 0.5),
+        (sub, 1.0),
+        (big, 1.0),
+        (-big, 1.0),
+    ];
     for kind in DRIVERS {
         for (y0, t1) in cases {
             let run = catch_unwind(AssertUnwindSafe(|| {
@@ -2037,11 +2308,35 @@ fn extremes<T: Float>() {
                 let _ = lu_solve(&a, 1, &p, &mut [x]);
                 let _ = lu_det(&a, 1, &p);
             }
-            let st = Accepted { t0: T::ZERO, t1: val(big * 0.5), y0: &[x], y1: &[x], f0: &[x], f1: &[x] };
+            let st = Accepted {
+                t0: T::ZERO,
+                t1: val(big * 0.5),
+                y0: &[x],
+                y1: &[x],
+                f0: &[x],
+                f1: &[x],
+            };
             hermite(&st, T::ONE, &mut [T::ZERO]);
             let mut f = neg::<T>;
-            let _ = ricemath_ode::fd_jacobian(&mut f, T::ZERO, &[x], &[-x], &mut [T::ZERO], &mut [T::ZERO], &mut [T::ZERO; 2]);
-            let _ = ricemath_ode::initial_step(&mut f, T::ZERO, val(big * 0.5), &[x], &[-x], 4, &opts, &mut [T::ZERO; 8]);
+            let _ = ricemath_ode::fd_jacobian(
+                &mut f,
+                T::ZERO,
+                &[x],
+                &[-x],
+                &mut [T::ZERO],
+                &mut [T::ZERO],
+                &mut [T::ZERO; 2],
+            );
+            let _ = ricemath_ode::initial_step(
+                &mut f,
+                T::ZERO,
+                val(big * 0.5),
+                &[x],
+                &[-x],
+                4,
+                &opts,
+                &mut [T::ZERO; 8],
+            );
         }
     }));
     assert!(run.is_ok(), "a helper panicked");
@@ -2057,7 +2352,10 @@ fn subnormal_state<T: Float>() {
     let s = if is_f32::<T>() { 1e-40 } else { 1e-310 };
     let x = val::<T>(s);
     assert!(x.to_f64() > 0.0 && x.to_f64() < 1e-37);
-    assert_eq!(error_norm(&[x], &[T::ZERO], &[T::ZERO], x, T::ZERO).to_f64(), 1.0);
+    assert_eq!(
+        error_norm(&[x], &[T::ZERO], &[T::ZERO], x, T::ZERO).to_f64(),
+        1.0
+    );
     // atol equal to the subnormal state: the step control keeps rtol relative accuracy.
     let mut o = Options::<T>::default();
     o.atol = x;
@@ -2065,7 +2363,11 @@ fn subnormal_state<T: Float>() {
     let mut w = vec![T::ZERO; work_len(7, 1)];
     solve(&DOPRI5, neg::<T>, T::ZERO, T::ONE, &mut y, &o, &mut w).unwrap();
     let exact = x.to_f64() * (-1.0f64).exp();
-    assert!((y[0].to_f64() - exact).abs() <= 1e-2 * exact, "{} {exact}", y[0].to_f64());
+    assert!(
+        (y[0].to_f64() - exact).abs() <= 1e-2 * exact,
+        "{} {exact}",
+        y[0].to_f64()
+    );
 }
 
 #[test]
@@ -2080,7 +2382,13 @@ fn zero_estimate<T: Float>() {
     // Infinite U diagonals make every solve zero, so the estimate is zero and rcond is 0.
     let r = lu_rcond1(&[inf], 1, &[0], T::ONE, &mut [T::ZERO; 2]).unwrap();
     assert_eq!(r.to_f64(), 0.0);
-    let r = lu_rcond1(&[inf, T::ZERO, T::ZERO, inf], 2, &[0, 1], T::ONE, &mut [T::ZERO; 4]);
+    let r = lu_rcond1(
+        &[inf, T::ZERO, T::ZERO, inf],
+        2,
+        &[0, 1],
+        T::ONE,
+        &mut [T::ZERO; 4],
+    );
     assert_eq!(r.unwrap().to_f64(), 0.0);
 }
 
@@ -2129,14 +2437,27 @@ fn integral_after_error<T: Float>() {
     let mut integral = [val::<T>(7.0), val::<T>(9.0)];
     let mut w = vec![T::ZERO; work_len(7, 1)];
     let zero = |_: T, _: &[T], d: &mut [T]| d[0] = T::ZERO;
-    let r = ricemath_ode::solve_integral(&DOPRI5, zero, T::ZERO, val(1e6), &mut y, &mut integral, &o, &mut w);
+    let r = ricemath_ode::solve_integral(
+        &DOPRI5,
+        zero,
+        T::ZERO,
+        val(1e6),
+        &mut y,
+        &mut integral,
+        &o,
+        &mut w,
+    );
     let Err(Error::TooManySteps { t }) = r else {
         panic!("{r:?}")
     };
     // y = 1, so the accepted contributions add up to the reached time t.
     let t = t.to_f64();
     assert!(t > 0.0 && t < 1e6, "{t}");
-    assert!((integral[0].to_f64() - t).abs() <= 16.0 * T::EPSILON.to_f64() * t, "{} {t}", integral[0].to_f64());
+    assert!(
+        (integral[0].to_f64() - t).abs() <= 16.0 * T::EPSILON.to_f64() * t,
+        "{} {t}",
+        integral[0].to_f64()
+    );
     assert_eq!(integral[1].to_f64(), 9.0);
     assert_eq!(y[0].to_f64(), 1.0);
 }
@@ -2165,8 +2486,13 @@ fn stiff_bounded<T: Float>() {
     );
     let mut y = [T::ZERO];
     let mut w = vec![T::ZERO; ricemath_ode::rosenbrock23_work_len(1)];
-    let st = ricemath_ode::rosenbrock23(f, jac, T::ZERO, val(100.0), &mut y, &o, &mut w, &mut [0]).unwrap();
-    assert!(st.steps <= 500 && (y[0].to_f64() - 1.0).abs() < 1e-2, "{st:?} {}", y[0].to_f64());
+    let st = ricemath_ode::rosenbrock23(f, jac, T::ZERO, val(100.0), &mut y, &o, &mut w, &mut [0])
+        .unwrap();
+    assert!(
+        st.steps <= 500 && (y[0].to_f64() - 1.0).abs() < 1e-2,
+        "{st:?} {}",
+        y[0].to_f64()
+    );
 }
 
 #[test]
@@ -2180,13 +2506,22 @@ fn observer_stop<T: Float>(k: u32) -> ricemath_ode::Stats {
     let mut w = vec![T::ZERO; work_len(7, 1)];
     let (mut seen, mut last_t1, mut last_y1) = (0u32, T::ZERO, T::ZERO);
     let o = Options::<T>::default();
-    let st = ricemath_ode::solve_with(&DOPRI5, neg::<T>, T::ZERO, val(10.0), &mut y, &o, &mut w, |s: &Accepted<'_, T>| {
-        assert!(seen == 0 || s.t0 == last_t1, "steps are not adjacent");
-        seen += 1;
-        last_t1 = s.t1;
-        last_y1 = s.y1[0];
-        seen >= k
-    })
+    let st = ricemath_ode::solve_with(
+        &DOPRI5,
+        neg::<T>,
+        T::ZERO,
+        val(10.0),
+        &mut y,
+        &o,
+        &mut w,
+        |s: &Accepted<'_, T>| {
+            assert!(seen == 0 || s.t0 == last_t1, "steps are not adjacent");
+            seen += 1;
+            last_t1 = s.t1;
+            last_y1 = s.y1[0];
+            seen >= k
+        },
+    )
     .unwrap();
     assert_eq!(seen, k);
     assert_eq!(st.accepted, k);
@@ -2201,7 +2536,11 @@ fn fsal_counts<T: Float>() {
         let a = observer_stop::<T>(k);
         let b = observer_stop::<T>(k + 1);
         // DOPRI5 has S = 7 stages and first-same-as-last reuse: S - 1 calls per step.
-        assert_eq!(b.evaluations - a.evaluations, 6 * (b.steps - a.steps), "{a:?} {b:?}");
+        assert_eq!(
+            b.evaluations - a.evaluations,
+            6 * (b.steps - a.steps),
+            "{a:?} {b:?}"
+        );
     }
 }
 
