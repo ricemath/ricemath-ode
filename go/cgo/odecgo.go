@@ -331,95 +331,123 @@ func Rosenbrock23F32(f func(f32, []f32, []f32), jac func(f32, []f32, []f32, []f3
 
 // RichardsonWorkLen returns saturated work storage for Richardson extrapolation.
 func RichardsonWorkLen(stages, n int) int {
- if stages < 0 || n < 0 { return 0 }
- var out C.size_t
- var d C.rm_ode_error_detail
- C.rm_ode_richardson_work_len(C.size_t(stages), C.size_t(n), &out, &d)
- return int(min(uint64(out), uint64(^uint(0)>>1)))
+	if stages < 0 || n < 0 {
+		return 0
+	}
+	var out C.size_t
+	var d C.rm_ode_error_detail
+	C.rm_ode_richardson_work_len(C.size_t(stages), C.size_t(n), &out, &d)
+	return int(min(uint64(out), uint64(^uint(0)>>1)))
 }
 
 // BandLen returns saturated band storage; negative sizes saturate unless n is zero.
 func BandLen(n, kl, ku int) int {
- if n == 0 { return 0 }
- if n < 0 || kl < 0 || ku < 0 { return int(^uint(0)>>1) }
- var out C.size_t
- var d C.rm_ode_error_detail
- C.rm_ode_band_len(C.size_t(n), C.size_t(kl), C.size_t(ku), &out, &d)
- return int(min(uint64(out), uint64(^uint(0)>>1)))
+	if n == 0 {
+		return 0
+	}
+	if n < 0 || kl < 0 || ku < 0 {
+		return int(^uint(0) >> 1)
+	}
+	var out C.size_t
+	var d C.rm_ode_error_detail
+	C.rm_ode_band_len(C.size_t(n), C.size_t(kl), C.size_t(ku), &out, &d)
+	return int(min(uint64(out), uint64(^uint(0)>>1)))
 }
 
 // Rosenbrock23FdWorkLen returns saturated finite-difference Rosenbrock storage.
 func Rosenbrock23FdWorkLen(n int) int {
- if n < 0 { return 0 }
- var out C.size_t
- var d C.rm_ode_error_detail
- C.rm_ode_rosenbrock23_fd_work_len(C.size_t(n), &out, &d)
- return int(min(uint64(out), uint64(^uint(0)>>1)))
+	if n < 0 {
+		return 0
+	}
+	var out C.size_t
+	var d C.rm_ode_error_detail
+	C.rm_ode_rosenbrock23_fd_work_len(C.size_t(n), &out, &d)
+	return int(min(uint64(out), uint64(^uint(0)>>1)))
 }
 
 // SolveIntegral calls Rust; units, storage and errors follow ode.SolveIntegral.
 func SolveIntegral[T ode.Float](tab *ode.Tableau[T], f func(T, []T, []T), t0, t1 T, y, integral []T, o *ode.Options[T], work []T) (ode.Stats, error) {
-return call(14, tab, &callbacks[T]{rhs: f}, t0, t1, y, integral, nil, work, nil, nil, 0, o, len(y)).state()
+	return call(14, tab, &callbacks[T]{rhs: f}, t0, t1, y, integral, nil, work, nil, nil, 0, o, len(y)).state()
 }
 
 // SolveIntegralF32 is the f32 entry point of SolveIntegral.
-func SolveIntegralF32(tab *ode.Tableau[f32], f func(f32, []f32, []f32), t0, t1 f32, y, integral []f32, o *ode.Options[f32], work []f32) (ode.Stats, error) { return SolveIntegral[f32](tab, f, t0, t1, y, integral, o, work) }
+func SolveIntegralF32(tab *ode.Tableau[f32], f func(f32, []f32, []f32), t0, t1 f32, y, integral []f32, o *ode.Options[f32], work []f32) (ode.Stats, error) {
+	return SolveIntegral[f32](tab, f, t0, t1, y, integral, o, work)
+}
 
 // SolveEventDir calls Rust; units, storage and errors follow ode.SolveEventDir.
 func SolveEventDir[T ode.Float](tab *ode.Tableau[T], f func(T, []T, []T), g func(T, []T) T, t0, t1 T, y []T, eo *ode.EventOptions[T], work []T) (ode.Event[T], error) {
-r := call(15, tab, &callbacks[T]{rhs: f, event: g}, t0, t1, y, nil, nil, work, nil, nil, 0, eo.Solve, len(y), 0, 0, int(eo.Direction))
-return ode.Event[T]{Found: r.found, T: r.value, Stats: r.stats}, r.err
+	r := call(15, tab, &callbacks[T]{rhs: f, event: g}, t0, t1, y, nil, nil, work, nil, nil, 0, eo.Solve, len(y), 0, 0, int(eo.Direction))
+	return ode.Event[T]{Found: r.found, T: r.value, Stats: r.stats}, r.err
 }
 
 // SolveEventDirF32 is the f32 entry point of SolveEventDir.
-func SolveEventDirF32(tab *ode.Tableau[f32], f func(f32, []f32, []f32), g func(f32, []f32) f32, t0, t1 f32, y []f32, eo *ode.EventOptions[f32], work []f32) (ode.Event[f32], error) { return SolveEventDir[f32](tab, f, g, t0, t1, y, eo, work) }
+func SolveEventDirF32(tab *ode.Tableau[f32], f func(f32, []f32, []f32), g func(f32, []f32) f32, t0, t1 f32, y []f32, eo *ode.EventOptions[f32], work []f32) (ode.Event[f32], error) {
+	return SolveEventDir[f32](tab, f, g, t0, t1, y, eo, work)
+}
 
 // SolveFixedRichardson calls Rust; units, storage and errors follow ode.SolveFixedRichardson.
 func SolveFixedRichardson[T ode.Float](tab *ode.Tableau[T], f func(T, []T, []T), t0, t1 T, steps uint32, y, estimate, work []T) (ode.Stats, error) {
-return call(16, tab, &callbacks[T]{rhs: f}, t0, t1, y, estimate, nil, work, nil, nil, steps, nil, len(y)).state()
+	return call(16, tab, &callbacks[T]{rhs: f}, t0, t1, y, estimate, nil, work, nil, nil, steps, nil, len(y)).state()
 }
 
 // SolveFixedRichardsonF32 is the f32 entry point of SolveFixedRichardson.
-func SolveFixedRichardsonF32(tab *ode.Tableau[f32], f func(f32, []f32, []f32), t0, t1 f32, steps uint32, y, estimate, work []f32) (ode.Stats, error) { return SolveFixedRichardson[f32](tab, f, t0, t1, steps, y, estimate, work) }
+func SolveFixedRichardsonF32(tab *ode.Tableau[f32], f func(f32, []f32, []f32), t0, t1 f32, steps uint32, y, estimate, work []f32) (ode.Stats, error) {
+	return SolveFixedRichardson[f32](tab, f, t0, t1, steps, y, estimate, work)
+}
 
 // FdJacobian calls Rust; units, storage and errors follow ode.FdJacobian.
 func FdJacobian[T ode.Float](f func(T, []T, []T), t T, y, f0, jy, jt, work []T) error {
-return call(24, nil, &callbacks[T]{rhs: f}, t, T(0), y, f0, jy, work, jt, nil, 0, nil, len(y)).err
+	return call(24, nil, &callbacks[T]{rhs: f}, t, T(0), y, f0, jy, work, jt, nil, 0, nil, len(y)).err
 }
 
 // FdJacobianF32 is the f32 entry point of FdJacobian.
-func FdJacobianF32(f func(f32, []f32, []f32), t f32, y, f0, jy, jt, work []f32) error { return FdJacobian[f32](f, t, y, f0, jy, jt, work) }
+func FdJacobianF32(f func(f32, []f32, []f32), t f32, y, f0, jy, jt, work []f32) error {
+	return FdJacobian[f32](f, t, y, f0, jy, jt, work)
+}
 
 // Rosenbrock23Fd calls Rust; units, storage and errors follow ode.Rosenbrock23Fd.
 func Rosenbrock23Fd[T ode.Float](f func(T, []T, []T), t0, t1 T, y []T, o *ode.Options[T], work []T, pivots []int) (ode.Stats, error) {
-return call(25, nil, &callbacks[T]{rhs: f}, t0, t1, y, nil, nil, work, nil, pivots, 0, o, len(y)).state()
+	return call(25, nil, &callbacks[T]{rhs: f}, t0, t1, y, nil, nil, work, nil, pivots, 0, o, len(y)).state()
 }
 
 // Rosenbrock23FdF32 is the f32 entry point of Rosenbrock23Fd.
-func Rosenbrock23FdF32(f func(f32, []f32, []f32), t0, t1 f32, y []f32, o *ode.Options[f32], work []f32, pivots []int) (ode.Stats, error) { return Rosenbrock23Fd[f32](f, t0, t1, y, o, work, pivots) }
+func Rosenbrock23FdF32(f func(f32, []f32, []f32), t0, t1 f32, y []f32, o *ode.Options[f32], work []f32, pivots []int) (ode.Stats, error) {
+	return Rosenbrock23Fd[f32](f, t0, t1, y, o, work, pivots)
+}
 
 // BandLuFactor calls Rust; units, storage and errors follow ode.BandLuFactor.
 func BandLuFactor[T ode.Float](a []T, n, kl, ku int, pivots []int) error {
-if n < 0 || kl < 0 || ku < 0 { return ode.BandLuFactor(a, n, kl, ku, pivots) }
-return call(17, nil, nil, T(0), T(0), a, a, nil, nil, nil, pivots, 0, nil, n, kl, ku).err
+	if n < 0 || kl < 0 || ku < 0 {
+		return ode.BandLuFactor(a, n, kl, ku, pivots)
+	}
+	return call(17, nil, nil, T(0), T(0), a, a, nil, nil, nil, pivots, 0, nil, n, kl, ku).err
 }
 
 // BandLuFactorF32 is the f32 entry point of BandLuFactor.
-func BandLuFactorF32(a []f32, n, kl, ku int, pivots []int) error { return BandLuFactor[f32](a, n, kl, ku, pivots) }
+func BandLuFactorF32(a []f32, n, kl, ku int, pivots []int) error {
+	return BandLuFactor[f32](a, n, kl, ku, pivots)
+}
 
 // BandLuSolve calls Rust; units, storage and errors follow ode.BandLuSolve.
 func BandLuSolve[T ode.Float](a []T, n, kl, ku int, pivots []int, b []T) error {
-if n < 0 || kl < 0 || ku < 0 { return ode.BandLuSolve(a, n, kl, ku, pivots, b) }
-return call(18, nil, nil, T(0), T(0), a, a, b, nil, nil, pivots, 0, nil, n, kl, ku).err
+	if n < 0 || kl < 0 || ku < 0 {
+		return ode.BandLuSolve(a, n, kl, ku, pivots, b)
+	}
+	return call(18, nil, nil, T(0), T(0), a, a, b, nil, nil, pivots, 0, nil, n, kl, ku).err
 }
 
 // BandLuSolveF32 is the f32 entry point of BandLuSolve.
-func BandLuSolveF32(a []f32, n, kl, ku int, pivots []int, b []f32) error { return BandLuSolve[f32](a, n, kl, ku, pivots, b) }
+func BandLuSolveF32(a []f32, n, kl, ku int, pivots []int, b []f32) error {
+	return BandLuSolve[f32](a, n, kl, ku, pivots, b)
+}
 
 // LuDet calls Rust; units, storage and errors follow ode.LuDet.
 func LuDet[T ode.Float](a []T, n int, pivots []int) (T, error) {
-if n < 0 { return ode.LuDet(a, n, pivots) }
-return call(19, nil, nil, T(0), T(0), a, a, nil, nil, nil, pivots, 0, nil, n).scalar()
+	if n < 0 {
+		return ode.LuDet(a, n, pivots)
+	}
+	return call(19, nil, nil, T(0), T(0), a, a, nil, nil, nil, pivots, 0, nil, n).scalar()
 }
 
 // LuDetF32 is the f32 entry point of LuDet.
@@ -427,26 +455,36 @@ func LuDetF32(a []f32, n int, pivots []int) (f32, error) { return LuDet[f32](a, 
 
 // LuSolveTranspose calls Rust; units, storage and errors follow ode.LuSolveTranspose.
 func LuSolveTranspose[T ode.Float](a []T, n int, pivots []int, b []T) error {
-if n < 0 { return ode.LuSolveTranspose(a, n, pivots, b) }
-return call(20, nil, nil, T(0), T(0), a, a, b, nil, nil, pivots, 0, nil, n).err
+	if n < 0 {
+		return ode.LuSolveTranspose(a, n, pivots, b)
+	}
+	return call(20, nil, nil, T(0), T(0), a, a, b, nil, nil, pivots, 0, nil, n).err
 }
 
 // LuSolveTransposeF32 is the f32 entry point of LuSolveTranspose.
-func LuSolveTransposeF32(a []f32, n int, pivots []int, b []f32) error { return LuSolveTranspose[f32](a, n, pivots, b) }
+func LuSolveTransposeF32(a []f32, n int, pivots []int, b []f32) error {
+	return LuSolveTranspose[f32](a, n, pivots, b)
+}
 
 // BandLuDet calls Rust; units, storage and errors follow ode.BandLuDet.
 func BandLuDet[T ode.Float](a []T, n, kl, ku int, pivots []int) (T, error) {
-if n < 0 || kl < 0 || ku < 0 { return ode.BandLuDet(a, n, kl, ku, pivots) }
-return call(21, nil, nil, T(0), T(0), a, a, nil, nil, nil, pivots, 0, nil, n, kl, ku).scalar()
+	if n < 0 || kl < 0 || ku < 0 {
+		return ode.BandLuDet(a, n, kl, ku, pivots)
+	}
+	return call(21, nil, nil, T(0), T(0), a, a, nil, nil, nil, pivots, 0, nil, n, kl, ku).scalar()
 }
 
 // BandLuDetF32 is the f32 entry point of BandLuDet.
-func BandLuDetF32(a []f32, n, kl, ku int, pivots []int) (f32, error) { return BandLuDet[f32](a, n, kl, ku, pivots) }
+func BandLuDetF32(a []f32, n, kl, ku int, pivots []int) (f32, error) {
+	return BandLuDet[f32](a, n, kl, ku, pivots)
+}
 
 // MatrixNorm1 calls Rust; units, storage and errors follow ode.MatrixNorm1.
 func MatrixNorm1[T ode.Float](a []T, n int) (T, error) {
-if n < 0 { return ode.MatrixNorm1(a, n) }
-return call(22, nil, nil, T(0), T(0), a, a, nil, nil, nil, nil, 0, nil, n).scalar()
+	if n < 0 {
+		return ode.MatrixNorm1(a, n)
+	}
+	return call(22, nil, nil, T(0), T(0), a, a, nil, nil, nil, nil, 0, nil, n).scalar()
 }
 
 // MatrixNorm1F32 is the f32 entry point of MatrixNorm1.
@@ -454,9 +492,13 @@ func MatrixNorm1F32(a []f32, n int) (f32, error) { return MatrixNorm1[f32](a, n)
 
 // LuRcond1 calls Rust; units, storage and errors follow ode.LuRcond1.
 func LuRcond1[T ode.Float](a []T, n int, pivots []int, anorm T, work []T) (T, error) {
-if n < 0 { return ode.LuRcond1(a, n, pivots, anorm, work) }
-return call(23, nil, nil, anorm, T(0), a, a, nil, work, nil, pivots, 0, nil, n).scalar()
+	if n < 0 {
+		return ode.LuRcond1(a, n, pivots, anorm, work)
+	}
+	return call(23, nil, nil, anorm, T(0), a, a, nil, work, nil, pivots, 0, nil, n).scalar()
 }
 
 // LuRcond1F32 is the f32 entry point of LuRcond1.
-func LuRcond1F32(a []f32, n int, pivots []int, anorm f32, work []f32) (f32, error) { return LuRcond1[f32](a, n, pivots, anorm, work) }
+func LuRcond1F32(a []f32, n int, pivots []int, anorm f32, work []f32) (f32, error) {
+	return LuRcond1[f32](a, n, pivots, anorm, work)
+}
