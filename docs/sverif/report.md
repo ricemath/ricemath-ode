@@ -29,17 +29,14 @@ All active focused tests pass. Go cgo coverage remains a finding; zero-diagonal 
 ## Follow-up validation
 
 The generator calls reference packages for values only; no upstream source was read or copied.
-NumPy computes RMS norms, solves cubic endpoint constraints and dense linear systems;
-Cramer's rule independently checks LU oracle values at 70 digits. SciPy solves each IVP.
-The upstream header regression failed on the old TSV; all 72 regenerated rows have finite
-upstream values with the route O vector dimensions.
+NumPy computes RMS norms, solves cubic endpoint constraints and dense systems; Cramer's rule checks LU values at 70 digits. SciPy solves each IVP.
+The upstream header regression failed on the old TSV; all 72 regenerated rows have finite upstream values with the route O vector dimensions.
 
 Bounds remain `32 eps scale` for norm/Hermite, `256 eps n max(abs(o))` for LU and
 `64 (atol + rtol abs(o))` for solves. Upstream comparisons allow twice the route O bound.
 `common::replay` checks original norm fixtures in both precisions with unchanged bounds.
 Focused tests: 26 passed, 3 ignored, 0.06 seconds excluding compilation. Rustdoc: 43 passed.
 C thread tests: 2 passed; serial/four-thread results, bits and details agree in both precisions.
-
 The post-check gate rerun exited 1 at the final XLL Wine harness: `wineserver` cannot create
 `/run/user/1000/wine/server-fc02-14180095` on the read-only filesystem, including with
 workspace/temporary runtime overrides. No check is disabled; no `GATE GREEN` is claimed.
