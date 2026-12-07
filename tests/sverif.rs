@@ -702,15 +702,30 @@ fn replay_error_norm_f64_and_f32() {
 fn recheck_report_matches_regression_findings() {
     let report = include_str!("../docs/sverif/report.md");
     for id in ["F1", "F2", "F3"] {
-        assert!(report.contains(&format!("{id} (closed")), "{id} must record its closure");
+        assert!(
+            report.contains(&format!("{id} (closed")),
+            "{id} must record its closure"
+        );
     }
     for id in ["F6", "F7"] {
-        assert!(report.contains(&format!("{id} (open")), "{id} must retain its evidence");
+        assert!(
+            report.contains(&format!("{id} (open")),
+            "{id} must retain its evidence"
+        );
     }
     let source = include_str!("sverif.rs");
     for line in source.lines().filter(|line| line.starts_with("#[ignore =")) {
-        let id = line.split("SVERIF ").nth(1).unwrap().split(':').next().unwrap();
-        assert!(report.contains(&format!("{id} (open")), "unreported ignored test: {id}");
+        let id = line
+            .split("SVERIF ")
+            .nth(1)
+            .unwrap()
+            .split(':')
+            .next()
+            .unwrap();
+        assert!(
+            report.contains(&format!("{id} (open")),
+            "unreported ignored test: {id}"
+        );
     }
     let footer: Vec<_> = report.lines().last().unwrap().split_whitespace().collect();
     assert_eq!(footer.len(), 4);
@@ -723,9 +738,13 @@ fn recheck_report_matches_regression_findings() {
 
 fn function_doc<'a>(source: &'a str, name: &str) -> &'a str {
     let before = source.split(&format!("pub fn {name}<")).next().unwrap();
-    let start = before.rfind("
+    let start = before
+        .rfind(
+            "
 }
-").map_or(0, |i| i + 3);
+",
+        )
+        .map_or(0, |i| i + 3);
     &before[start..]
 }
 
@@ -748,4 +767,26 @@ fn d6_3_richardson_documents_f32_computation() {
 fn d6_4_integral_has_runnable_example() {
     let doc = function_doc(include_str!("../src/dense.rs"), "solve_integral");
     assert!(doc.contains("/// ```"), "{doc}");
+}
+
+/// Given the D3.20 growth case, when either precision solves it, then both results are finite.
+#[test]
+fn d3_20_growth_case_is_finite_in_both_precisions() {
+    fn run<T: Float>() {
+        let mut y = [T::from_f64(1e30)];
+        let mut w = [T::ZERO; 9];
+        solve(
+            &DOPRI5,
+            |_, y, dy| dy[0] = y[0],
+            T::ZERO,
+            T::from_f64(10.0),
+            &mut y,
+            &Options::default(),
+            &mut w,
+        )
+        .unwrap();
+        assert!(y[0].is_finite() && y[0] > T::from_f64(1e30));
+    }
+    run::<f32>();
+    run::<f64>();
 }
