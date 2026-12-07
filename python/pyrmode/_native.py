@@ -11,17 +11,30 @@ class LibraryNotFoundError(OSError):
 
 
 def load() -> c.CDLL:
-    """Load the explicit override, or the repository release library."""
-    suffix = ".dylib" if sys.platform == "darwin" else ".dll" if sys.platform == "win32" else ".so"
-    fallback = (
-        Path(__file__).resolve().parents[2] / "target/release" / ("libricemath_ode_capi" + suffix)
-    )
+    """Load the explicit override, the wheel library, or the repository release library."""
+    if sys.platform == "win32":
+        name = "ricemath_ode_capi.dll"
+    else:
+        name = "libricemath_ode_capi" + (".dylib" if sys.platform == "darwin" else ".so")
+    here = Path(__file__).resolve().parent
+    bundled = here / "_lib" / name
+    fallback = here.parents[1] / "target/release" / name
     override = os.environ.get("RICEMATH_ODE_LIB")
-    try:
-        return c.CDLL(override if override is not None else str(fallback))
-    except OSError as exc:
-        message = f"RICEMATH_ODE_LIB={override!r}; repository library={fallback}: {exc}"
-        raise LibraryNotFoundError(message) from exc
+    if override is not None:
+        candidates = [override]
+    else:
+        candidates = [str(p) for p in (bundled, fallback) if p.is_file()] or [str(fallback)]
+    errors = []
+    for path in candidates:
+        try:
+            return c.CDLL(path)
+        except OSError as exc:
+            errors.append(f"{path}: {exc}")
+    message = (
+        f"RICEMATH_ODE_LIB={override!r}; wheel library={bundled}; "
+        f"repository library={fallback}: {'; '.join(errors)}"
+    )
+    raise LibraryNotFoundError(message)
 
 
 TYPES = {
