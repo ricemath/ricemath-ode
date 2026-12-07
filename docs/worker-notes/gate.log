@@ -1696,3 +1696,16 @@ ok 20 - lengths and invalid integer, pivot and scratch ranges
 [1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-90257-5c790473ac354524a7b3b1c89de4074e/demand-b79f118fb11f4619b4ff4883e669af1f-20261206-224928/work/excel-xll/src/xll.c.
 78499 warnings generated.
 [2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-90257-5c790473ac354524a7b3b1c89de4074e/demand-b79f118fb11f4619b4ff4883e669af1f-20261206-224928/work/excel-xll/tests/harness.c.
+159373 warnings generated.
+
+== XLL: UDF harness under wine
+wine: created the configuration directory '/home/kevin/.cache/skybuild-keeper-runs/run-90257-5c790473ac354524a7b3b1c89de4074e/demand-b79f118fb11f4619b4ff4883e669af1f-20261206-224928/work/target/xll/wine'
+ODE.ERROR_NORM: 1.66666666667
+ODE.MATRIX_NORM1: 6
+ODE.ROSENBROCK23_WORK_LEN: 22
+ODE.WORK_LEN: #NUM!
+XLL replay: 2493 rows, 349 replayed, 2144 unregistered/f32, 0 differences
+XLL: 16 registrations, 0 failures
+XLL: wine harness 14 seconds
+
+GATE GREEN
