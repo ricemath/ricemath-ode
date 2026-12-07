@@ -445,6 +445,11 @@ fn upstream_values_are_present_and_header_names_scipy() {
     }
 }
 
+fn decay_jac<T: Float>(_: T, _: &[T], jy: &mut [T], jt: &mut [T]) {
+    jy[0] = -T::ONE;
+    jt[0] = T::ZERO;
+}
+
 // The 14 finite-time APIs share the same problem so each input can be varied alone.
 fn time_call<T: Float>(
     kind: usize,
@@ -465,10 +470,7 @@ fn time_call<T: Float>(
     let mut extra = [T::ZERO];
     let mut pivots = [0];
     let mut f = decay::<T>;
-    let mut jac = |_: T, _: &[T], jy: &mut [T], jt: &mut [T]| {
-        jy[0] = -T::ONE;
-        jt[0] = T::ZERO;
-    };
+    let mut jac = decay_jac::<T>;
     let g = |_: T, y: &[T]| y[0] - T::HALF;
     match kind {
         0 => ricemath_ode::step(
