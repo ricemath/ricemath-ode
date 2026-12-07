@@ -39,7 +39,9 @@ The generator now also checks seven Hermite route O values against independent r
 `formulas.rosenbrock_order_check()` reports local slopes logistic 3.001 and gaussian 3.002.
 `dir(scipy.integrate)` confirms the named SciPy APIs, including RK23/RK45, LSODA and solve_bvp.
 
-Gate and final focused results: pending final rerun.
+Final focused run: 29 passed, 5 ignored, 0 failed (0.06 s); root import test: 1 passed.
+C replay: 20 passed (4.35 s); C thread tests: 2 passed (5.84 s), serial/four-thread bits and details agree.
+Final configured gate: running; outcome will be recorded before hand-in.
 
 ## Statements
 
