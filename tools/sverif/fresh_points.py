@@ -106,9 +106,54 @@ rows: list[list[str]] = []
 
 
 def add(function: str, method: str, problem: str, ins: list, out: list) -> None:
-    """Add one row: inputs padded to 6 columns, the oracle value, no upstream value."""
+    """Add oracle and independent upstream values for the same rounded inputs."""
     cols = [str(i) for i in ins] + ["-"] * (6 - len(ins))
-    rows.append([function, method, problem, *cols, lst(out), "-"])
+    upstream = "-"
+    if UPSTREAM != "none":
+        np = importlib.import_module("numpy")
+        integrate = importlib.import_module("scipy.integrate")
+        parse = lambda value: np.array([float(v) for v in str(value).split(";")])
+        if function == "error_norm":
+            err, y0, y1 = (parse(v) for v in ins[:3])
+            scaled = err / (float(ins[3]) + float(ins[4]) * np.maximum(abs(y0), abs(y1)))
+            value = [np.sqrt(np.mean(scaled**2))]
+        elif function == "hermite":
+            t0, t1 = float(ins[0]), float(ins[1])
+            y, f = parse(ins[2]), parse(ins[3])
+            h = t1 - t0
+            # Solve the endpoint constraints for the polynomial in normalized time.
+            matrix = np.array([[1, 0, 0, 0], [1, 1, 1, 1], [0, 1, 0, 0], [0, 1, 2, 3]])
+            coef = np.linalg.solve(matrix, [y[0], y[1], h * f[0], h * f[1]])
+            value = [np.polynomial.polynomial.polyval((float(ins[4]) - t0) / h, coef)]
+        elif function == "lu_solve":
+            n = int(ins[0])
+            a, b = parse(ins[1]).reshape(n, n), parse(ins[2])
+            value = np.linalg.solve(a, b)
+            # Cramer's rule is independent of the route O LU solve.
+            matrix = mp.matrix([[mp.mpf(v) for v in row] for row in a.tolist()])
+            determinant = mp.det(matrix)
+            for column, expected in enumerate(out):
+                replaced = matrix.copy()
+                for row, entry in enumerate(b.tolist()):
+                    replaced[row, column] = mp.mpf(entry)
+                assert mp.almosteq(mp.det(replaced) / determinant, expected)
+        else:
+            def rhs(_t, y):
+                if problem == "decay":
+                    return -y
+                if problem == "oscillator":
+                    return np.array([y[1], -y[0]])
+                return y * (1 - y)
+
+            result = integrate.solve_ivp(
+                rhs, (0, float(ins[0])), parse(ins[3]),
+                method="RK23" if method == "bs23" else "RK45",
+                rtol=float(ins[1]), atol=float(ins[2]),
+            )
+            assert result.success, result.message
+            value = result.y[:, -1]
+        upstream = lst([float(v) for v in value])
+    rows.append([function, method, problem, *cols, lst(out), upstream])
 
 
 def draw_error_norm() -> None:
@@ -195,7 +240,7 @@ def main() -> None:
     with OUT.open("w") as fh:
         fh.write(
             f"# generator: tools/sverif/fresh_points.py {date} mpmath {mp.__version__} "
-            f"upstream {UPSTREAM}\n"
+            f"scipy {UPSTREAM} upstream {UPSTREAM} precision 70 digits\n"
         )
         fh.write(note)
         fh.write("\t".join(HEAD) + "\n")

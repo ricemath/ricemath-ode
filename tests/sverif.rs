@@ -15,6 +15,7 @@ struct Row {
     problem: String,
     ins: Vec<String>,
     o: Vec<f64>,
+    x: Vec<f64>,
 }
 
 fn rows(function: &str) -> Vec<Row> {
@@ -38,6 +39,7 @@ fn rows(function: &str) -> Vec<Row> {
             problem: c[2].to_string(),
             ins: c[3..9].iter().map(ToString::to_string).collect(),
             o: list(c[9]),
+            x: list(c[10]),
         });
     }
     assert!(!out.is_empty(), "no rows for {function}");
@@ -58,6 +60,7 @@ fn num<T: Float>(s: &str) -> T {
 
 fn check(r: &Row, got: &[f64], tol: &[f64]) {
     assert_eq!(got.len(), r.o.len());
+    assert_eq!(got.len(), r.x.len());
     for ((g, o), t) in got.iter().zip(&r.o).zip(tol) {
         assert!(
             (g - o).abs() <= *t,
@@ -67,6 +70,9 @@ fn check(r: &Row, got: &[f64], tol: &[f64]) {
             r.problem,
             r.ins
         );
+    }
+    for ((g, x), t) in got.iter().zip(&r.x).zip(tol) {
+        assert!((g - x).abs() <= 2.0 * t, "{} {}: got {g}, upstream {x}, bound {}", r.function, r.method, 2.0 * t);
     }
 }
 
