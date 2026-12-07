@@ -1,0 +1,122 @@
+"""Exercise both precisions of the linalg and Rosenbrock C bindings."""
+
+import struct
+from collections.abc import Sequence
+
+import pytest
+import ricemath_ode as ode
+from ricemath_ode import _native
+
+# Hex bit patterns recorded from one direct Rust core run, for f64 then f32.
+# Hex patterns omit trailing zero digits; the assertion restores the precision width.
+EXPECTED = """4|4|4|4|4|3ff|0 0 4 0|4|4|bff 0|3fecf4201a17d889 \
+3f03717bdc38cdde|3fecf4478007ae6f|3fecf4478007ae6f
+401 402 0 4|3ff 3ff|c02|401 3fe|4024|3fb1111111111111|0 0 401 0 0 402 4 0|3ff 3ff|c02|bff 0 0 bff \
+0 0|3fecf4201a17d889 3fecf4201a17d889 3f03717bdc38cdde 3f03717bdc38cdde|3fecf4478007ae6f \
+3fecf4478007ae6f|3fecf4478007ae6f 3fecf4478007ae6f
+4|4|4|4|4|3f8|0 0 4 0|4|4|bf8 0|3f67a101 381b8aab|3f67a23c|3f67a23c
+408 41 0 4|3f8 3f8|c1|408 3f|412|3d888889|0 0 408 0 0 41 4 0|3f8 3f8|c1|bf8 0 0 bf8 0 0|3f67a101 \
+3f67a101 381b8aab 381b8aab|3f67a23c 3f67a23c|3f67a23c 3f67a23c""".splitlines()
+
+_NAMES = """lu_factor lu_solve lu_det lu_solve_transpose matrix_norm1 lu_rcond1
+band_lu_factor band_lu_solve band_lu_det fd_jacobian rosenbrock23_step
+rosenbrock23 rosenbrock23_fd"""
+NAMES: Sequence[str] = _NAMES.split()
+
+
+def rhs(_t: float, y: Sequence[float], dy: list[float]) -> None:
+    """Evaluate the same decay problem as the direct Rust run."""
+    dy[:] = [-v for v in y]
+
+
+def jac(_t: float, y: Sequence[float], jy: list[float], jt: list[float]) -> None:
+    """Write the row-major analytic decay Jacobian."""
+    jy[:] = [-1 if i == j else 0 for i in range(len(y)) for j in range(len(y))]
+    jt[:] = [0] * len(y)
+
+
+def run(name: str, suffix: str, n: int, f: object = rhs, j: object = jac) -> list:
+    """Run one wrapper with its caller-owned buffers and return observable output."""
+    call = getattr(ode, name + suffix)
+    a, b, pivots = ([2] if n == 1 else [0, 2, 4, 8]), ([4] if n == 1 else [2, 12]), [0] * n
+    ab = [0, 0, 2, 0] if n == 1 else [0, 0, 0, 4, 0, 2, 8, 0]
+    y, work, out, jy, jt = [1] * n, [0] * (n * n + 12 * n), [0] * (2 * n), [0] * (n * n), [0] * n
+    options = _native.TYPES["rm_ode_options" + suffix](1e-3, 1e-6, 0, float("inf"), 100000)
+    if name.startswith("lu_") and name != "lu_factor":
+        getattr(ode, "lu_factor" + suffix)(a, n, pivots)
+    if name in ("band_lu_solve", "band_lu_det"):
+        getattr(ode, "band_lu_factor" + suffix)(ab, n, 1, 1, pivots)
+    arguments, output = {
+        "lu_factor": ((a, n, pivots), a),
+        "lu_solve": ((a, n, pivots, b), b),
+        "lu_det": ((a, n, pivots), []),
+        "lu_solve_transpose": ((a, n, pivots, b), b),
+        "matrix_norm1": ((a, n), []),
+        "lu_rcond1": ((a, n, pivots, 2 if n == 1 else 10, work), []),
+        "band_lu_factor": ((ab, n, 1, 1, pivots), ab),
+        "band_lu_solve": ((ab, n, 1, 1, pivots, b), b),
+        "band_lu_det": ((ab, n, 1, 1, pivots), []),
+        "fd_jacobian": ((f, 0, y, [-1] * n, jy, jt, work), jy + jt),
+        "rosenbrock23_step": ((f, j, 0, 0.1, y, out, work, pivots), out),
+        "rosenbrock23": ((f, j, 0, 0.1, y, options, work, pivots), y),
+        "rosenbrock23_fd": ((f, 0, 0.1, y, options, work, pivots), y),
+    }[name]
+    result = call(*arguments)
+    return jy + jt if name == "fd_jacobian" else output or [result]
+
+
+@pytest.mark.parametrize("name", NAMES)
+@pytest.mark.parametrize("suffix", ["", "_f32"])
+@pytest.mark.parametrize("n", [1, 2])
+def test_core_bits(name: str, suffix: str, n: int) -> None:
+    """Given two valid inputs, when each wrapper runs, then direct Rust bits match."""
+    assert getattr(ode, "band_len" + suffix)(n, 1, 1) == 4 * n
+    assert getattr(ode, "rosenbrock23_work_len" + suffix)(n) == n * n + 9 * n
+    assert getattr(ode, "rosenbrock23_fd_work_len" + suffix)(n) == n * n + 12 * n
+    code = "f" if suffix else "d"
+    actual = [
+        format(int.from_bytes(struct.pack("<" + code, v), "little"), "x")
+        for v in run(name, suffix, n)
+    ]
+    expected = EXPECTED[(2 if suffix else 0) + n - 1].split("|")[NAMES.index(name)]
+    assert actual == [
+        v.ljust(8 if suffix else 16, "0") if v != "0" else v for v in expected.split()
+    ]
+
+
+@pytest.mark.parametrize("suffix", ["", "_f32"])
+@pytest.mark.parametrize(
+    "name", ["fd_jacobian", "rosenbrock23_step", "rosenbrock23", "rosenbrock23_fd"]
+)
+@pytest.mark.parametrize("which", ["f", "jac"])
+def test_callback_exception(name: str, suffix: str, which: str) -> None:
+    """Given a failing callback, when C returns, then the same exception is raised."""
+    if which == "jac" and name in ("fd_jacobian", "rosenbrock23_fd"):
+        return
+    error = RuntimeError("callback failed")
+
+    def fail(*_args: object) -> None:
+        raise error
+
+    with pytest.raises(RuntimeError) as caught:
+        run(name, suffix, 1, fail if which == "f" else rhs, fail if which == "jac" else jac)
+    assert caught.value is error
+
+
+@pytest.mark.parametrize("suffix", ["", "_f32"])
+@pytest.mark.parametrize("linear", [True, False])
+def test_errors(suffix: str, *, linear: bool) -> None:
+    """Given invalid module inputs, when called, then C status and detail survive."""
+    name, args, expected = (
+        ("lu_factor", ([], 0, []), (769, "n", "must be positive", 2))
+        if linear
+        else (
+            "rosenbrock23_step",
+            (rhs, jac, float("nan"), 0.1, [1], [], [], [0]),
+            (1025, "t", "must be finite", 3),
+        )
+    )
+    with pytest.raises(ode.InvalidInputError) as caught:
+        getattr(ode, name + suffix)(*args)
+    error = caught.value
+    assert (error.status, error.name, error.reason, error.position) == expected

@@ -1,0 +1,28 @@
+# Spec of public items; checked by tools/check_specs.py.
+name: rosenbrock23_fd
+module: rosenbrock23
+status: implemented
+row: ODE-ROSENBROCK23-FD-DRIVER
+items: [rosenbrock23_fd, rosenbrock23_fd_work_len]
+signatures: |
+  pub const fn rosenbrock23_fd_work_len(n: usize) -> usize
+  pub fn rosenbrock23_fd<T: Float, F: FnMut(T, &[T], &mut [T])>(f: F, t0: T, t1: T, y: &mut [T], options: &Options<T>, work: &mut [T], pivots: &mut [usize]) -> Result<Stats, Error<T>>
+summary: "adaptive Rosenbrock 2(3) solve with a forward-difference Jacobian from fd_jacobian; needs only f"
+fixture: ../data/rosenbrock23_fd.tsv rosenbrock23_fd
+formula: "the steps and the step size rule of rosenbrock23; each attempt calls fd_jacobian at (t, y) with f0 = f(t, y), n + 1 calls of f; work = rosenbrock23_work_len(n) + 3 n"
+range_note: "as rosenbrock23; work at least n n + 12 n; pivots at least n"
+citations:
+  - source: "scipy (BSD-3-Clause), scipy 1.18.1, scipy.integrate.solve_ivp"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "the exact solution of the test problem, mpmath at 70 digits; bound k (atol + rtol |o|), k = 4 times the error of a numpy mirror with the forward-difference Jacobian, at least 1"
+    test: tests/rosenbrock23_fd.rs
+  - route: X
+    what: "scipy.integrate.solve_ivp Radau with the same rtol and atol, within 100 bounds"
+    test: tests/rosenbrock23_fd.rs
+  - route: P
+    what: "within 10 tolerance units of rosenbrock23 with the exact jac on each problem; a linear f gives the same accepted steps"
+    test: tests/rosenbrock23_fd.rs
+types: [f32, f64]

@@ -1,0 +1,30 @@
+# Draft only; serial composition, independent member controllers.
+name: solve_batch
+module: batch
+status: proposed
+row: PROPOSED-SOLVE-BATCH
+items: [solve_batch]
+signatures: |
+  pub fn solve_batch<T: Float, F: FnMut(usize, T, &[T], &mut [T]), const S: usize>(tableau: &Tableau<S>, f: F, t0: T, t1: T, n: usize, y: &mut [T], stats: &mut [Stats], options: &Options<T>, work: &mut [T]) -> Result<(), Error<T>>
+summary: "serial independent IVPs with common times/options and caller-owned member-major state"
+fixture: "pending generator row: solve_batch.tsv and solve_batch_f32.tsv, O/X columns and D12 bounds"
+formula: "members=y.len()/n; for j in increasing order call solve with f(j,t,state,derivative), y[j*n..(j+1)*n] and the same reusable work; each member has independent adaptive control; write stats[j] only after success"
+range_note: "preflight tableau, finite t0/t1, n>0, nonempty finite y with exact multiple of n, stats at least members, options, work_len(S,n), in that order; InvalidInput names tableau/t0/t1/n/y/stats or inherited options/work field; no mutation on preflight failure; on solve error retain completed members and stats, failing member's solve state, and leave later members/stats untouched; failing member stats unchanged; same Error as solve with no member index (caller can capture callback index); equal endpoints write default Stats for each member; extra stats untouched; units as solve"
+citations:
+  - source: "Serial composition of spec/solve.yaml; no external text read"
+    locator: missing
+    read: none
+  - source: "scipy 1.18.1, scipy.integrate.solve_ivp, BSD-3-Clause; proposed route X only"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "independent mpmath 1.4.1 at 70 digits closed-form ensembles with different initial values and per-member parameters; f32/f64; D12 tolerance bounds from independent mirrors"
+    test: tests/solve_batch.rs
+  - route: X
+    what: "separate scipy 1.18.1 RK23/RK45 solve_ivp call per member; never a single combined system with shared error norm"
+    test: tests/solve_batch.rs
+  - route: P
+    what: "batch_matches_serial and failure_prefix: compare bits/Stats/callback member order to separate solve calls; first/middle/last failure, backward/zero spans, n=0, empty/nondivisible state, short stats/work, invalid options, surplus stats and no mutation on preflight error; tests under one minute"
+    test: tests/solve_batch.rs
+types: [f32, f64]

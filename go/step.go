@@ -1,0 +1,41 @@
+package ode
+
+func combine[T Float](weights []float64, k []T, n int, out []T) {
+	clear(out)
+	for j, w := range weights[:min(len(weights), len(k)/n)] {
+		for m := range out {
+			out[m] += T(T(w) * k[j*n+m])
+		}
+	}
+}
+
+// Step computes yNew=y+h*sum(B*k), estimate=h*sum(E*k) in state units; h has time units, k starts with f(t,y). InvalidInputError checks finite t/h, nonempty y, then k, y_new and err lengths in order.
+func Step[T Float](tab *Tableau[T], f func(T, []T, []T), t, h T, y, k, yNew, estimate []T) error {
+	if e := firstError(checkFinite("t", t), checkFinite("h", h)); e != nil {
+		return e
+	}
+	n := len(y)
+	if n == 0 {
+		return &InvalidInputError{Name: "y", Reason: "must hold at least one value"}
+	}
+	if e := firstError(checkLen("k", k, saturatedProduct(tab.Stages(), n)), checkLen("y_new", yNew, n), checkLen("err", estimate, n)); e != nil {
+		return e
+	}
+	k, yNew, estimate = k[:tab.Stages()*n], yNew[:n], estimate[:n]
+	for i := 1; i < tab.Stages(); i++ {
+		combine(tab.A[i], k[:i*n], n, yNew)
+		for m := range yNew {
+			yNew[m] = y[m] + T(h*yNew[m])
+		}
+		f(t+T(T(tab.C[i])*h), yNew, k[i*n:(i+1)*n])
+	}
+	combine(tab.B, k, n, yNew)
+	for m := range yNew {
+		yNew[m] = y[m] + T(h*yNew[m])
+	}
+	combine(tab.E, k, n, estimate)
+	for m := range estimate {
+		estimate[m] = h * estimate[m]
+	}
+	return nil
+}

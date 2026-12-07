@@ -47,10 +47,33 @@ impl<T: Float> Default for Options<T> {
 impl<T: Float> Options<T> {
     /// Checks the fields in the order `rtol`, `atol`, `first_step`, `max_step`, `max_steps`.
     ///
+    /// # Usage
+    ///
+    /// The solvers call it for you; call it yourself to check an [`Options`] value early.
+    /// `rtol` and `atol` must be finite and at least 0 with a sum above 0; `first_step` finite
+    /// and at least 0; `max_step` above 0 (infinity is allowed); `max_steps` at least 1. A
+    /// common mistake is `rtol = 0` and `atol = 0` together.
+    ///
     /// # Errors
     ///
     /// [`Error::InvalidInput`] naming the first field that is wrong (`rtol + atol = 0` is an
     /// error of `atol`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_ode::{Error, Options};
+    /// let mut options = Options::<f64>::default();
+    /// assert!(options.validate().is_ok());
+    /// options.rtol = 0.0;
+    /// options.atol = 0.0;
+    /// assert!(matches!(options.validate(), Err(Error::InvalidInput { name: "atol", .. })));
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`solve`](crate::solve()): the driver that checks the options
+    /// - [`initial_step`](crate::initial_step): also checks the options
     pub fn validate(&self) -> Result<(), Error<T>> {
         let non_negative = |v: T| v.is_finite() && v >= T::ZERO;
         if !non_negative(self.rtol) {

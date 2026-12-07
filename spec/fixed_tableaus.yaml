@@ -1,0 +1,31 @@
+name: fixed_tableaus
+module: fixed
+status: implemented
+row: ODE-FIXED-LOW-ORDER-TABLEAUS
+items: [EULER, MIDPOINT, HEUN, RALSTON, SSPRK3, RK38]
+signatures: |
+  pub const EULER: Tableau<1>
+  pub const MIDPOINT: Tableau<2>
+  pub const HEUN: Tableau<2>
+  pub const RALSTON: Tableau<2>
+  pub const SSPRK3: Tableau<3>
+  pub const RK38: Tableau<4>
+summary: "Fixed-step explicit methods of orders one through four, without error estimates"
+fixture: ../data/fixed_tableaus.tsv solve_fixed heun
+formula: "Explicit Runge-Kutta stages with the rational coefficients documented in fixed.rs"
+range_note: "Use solve_fixed or step; error_order is zero and fsal is false"
+citations:
+  - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "70-digit mpmath discrete solves, exact rational coefficients; bounds from NumPy mirrors, f32 and f64"
+    test: tests/fixed_tableaus.rs
+  - route: X
+    what: "DOP853 rtol=1e-13 atol=1e-15 continuous endpoints; compare observed global errors with oracle global errors"
+    test: tests/fixed_tableaus.rs
+  - route: P
+    what: "Exact rooted-tree order checks through the declared order and failure at the next; Rust row sums, weights, explicitness, counters and decay order within 0.3"
+    test: tests/fixed_tableaus.rs
+types: [f32, f64]

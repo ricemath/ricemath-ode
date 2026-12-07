@@ -1,0 +1,27 @@
+# Draft only; this checked API has stronger shape checks than hermite.
+name: hermite_derivative
+module: hermite
+status: proposed
+row: PROPOSED-HERMITE-DERIVATIVE
+items: [hermite_derivative]
+signatures: |
+  pub fn hermite_derivative<T: Float>(step: &Accepted<'_, T>, t: T, out: &mut [T]) -> Result<(), Error<T>>
+summary: "the time derivative of the accepted step's cubic interpolant, without RHS evaluations"
+fixture: "pending generator row: hermite_derivative.tsv and hermite_derivative_f32.tsv, O/X columns and eps-scale bounds"
+formula: "h=t1-t0; u=(t-t0)/h; out=(6u*u-6u)*(y0-y1)/h + (3u*u-4u+1)*f0 + (3u*u-2u)*f1; at t0/t1 copy f0/f1 exactly; derivative of interpolant, not a new evaluation of f"
+range_note: "check step first: finite distinct endpoints and finite nonzero h, nonempty finite y0, y1/f0/f1 exactly n and finite; then finite t with finite u, then out length at least n; InvalidInput names step, t or out; inputs checked before writes; extrapolation allowed; computed non-finite output gives NonFiniteValue at t and may leave a prefix; surplus out untouched; units state/time"
+citations:
+  - source: "Differentiation of the cubic Hermite definition in spec/hermite.yaml; no external text read"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "mpmath 1.4.1 at 70 digits differentiates independently constructed Newton polynomial; bound k*eps*scale, scale=sum of absolute derivative basis contributions, with endpoint derivative scale; generator measures k per D12 for both types"
+    test: tests/hermite_derivative.rs
+  - route: X
+    what: "numpy 2.5.5 float64 solves the four interpolation constraints in shifted/scaled monomial basis, then differentiates; compare at generated interior/exterior points independently of Rust"
+    test: tests/hermite_derivative.rs
+  - route: P
+    what: "cubic_derivative_exactness and endpoint_derivatives: exact cubics within generated bounds, exact endpoint copies, backward h and constant curves; degenerate/overflow h, NaN, mismatched and short slices, non-finite extrapolation, surplus storage; tests under one minute"
+    test: tests/hermite_derivative.rs
+types: [f32, f64]

@@ -1,0 +1,134 @@
+"""Write tests/data/fd_jacobian.tsv and _f32.tsv.
+
+Run: python -I tools/oracle/gen_fd_jacobian.py --date D.
+
+Route O: closed forms and mpmath.diff at 70 digits. Route X: scipy approx_fprime.
+Bound: see the file header.
+"""
+
+from __future__ import annotations
+
+import argparse
+import importlib
+import math
+import pathlib
+import sys
+
+import mpmath as mp  # type: ignore[import-not-found]  # pyright: ignore[reportMissingImports]
+import numpy as np
+import scipy  # type: ignore[import-not-found]  # pyright: ignore[reportMissingImports]
+from scipy.optimize import approx_fprime  # type: ignore[import-not-found]  # pyright: ignore[reportMissingImports]
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+fo = importlib.import_module("formulas")
+pow2ceil = importlib.import_module("gen_fixtures").pow2ceil
+
+VERSION = "1.1"
+OUT = pathlib.Path(__file__).resolve().parents[2] / "tests" / "data"
+_RAW = {
+    "oscillator": "0 1 0;0.5 0.3 -0.7;1 -2 1.5;2.5 0.001 0.002;-1 10 -10;4 0.5 0.5",
+    "logistic": "0 0.1;0.5 0.5;1 0.9;2 -0.3;3 2;0.25 0.001",
+    "kepler": "0 0.5 0 0 1.7320508075688772;1 0.4 0.3 -0.5 1.2;2 -0.6 0.2 0.3 -1;"
+    "3 1 1 0.1 0.1;4 2 -1 0.5 0.5;0.5 0.7 -0.1 0 1.5",
+    "stiff_linear": "0 2 0;0.1 1 1;0.5 0.5 -0.5;1 1e-3 2e-3;2 -3 4;5 10 0.1",
+    "prothero_robinson": "0 0;0.5 0.4;1 0.8;2 -1;3 0.1;-1 -0.8",
+}
+POINTS = {
+    k: [(float(r[0]), [float(v) for v in r[1:]]) for r in map(str.split, s.split(";"))]
+    for k, s in _RAW.items()
+}
+
+
+def exact(problem: str, t: float, y: list[float]) -> list[list[float]]:
+    """Reuse closed-form Jacobians; differentiate Kepler at 70 digits (route O)."""
+    k = fo.MpK(math.sqrt(3.0))
+    n = len(y)
+    args = [*map(mp.mpf, y), mp.mpf(t)]
+
+    if problem != "kepler":
+        jy, jt = fo.jacobian(problem, args[n], args[:n], k)
+        return [[*map(float, jy[i * n : (i + 1) * n]), float(jt[i])] for i in range(n)]
+    return [
+        [
+            float(mp.diff(lambda *a, index=i: fo.rhs(problem, a[n], list(a[:n]), k)[index],
+                          args, tuple(int(c == j) for c in range(n + 1))))
+            for j in range(n + 1)
+        ]
+        for i in range(n)
+    ]
+
+
+def mirror(dtype: type, problem: str, t: float, y: list[float]) -> list[list[float]]:
+    """Return the forward-difference Jacobian in numpy floats (the crate formula)."""
+    k = fo.NpK(dtype, float(np.sqrt(3.0)))
+    eps = np.sqrt(dtype(np.finfo(dtype).eps))
+    x = [*map(dtype, y), dtype(t)]
+    n = len(y)
+    f0 = [dtype(v) for v in fo.rhs(problem, x[n], x[:n], k)]
+    cols = []
+    for j, base in enumerate(x):
+        h = eps * max(abs(base), dtype(1.0))
+        h = (base + h) - base
+        z = [*x[:j], base + h, *x[j + 1 :]]
+        f1 = [dtype(v) for v in fo.rhs(problem, z[n], z[:n], k)]
+        cols.append([(a - b) / h for a, b in zip(f1, f0, strict=True)])
+    return [list(r) for r in zip(*cols, strict=True)]
+
+
+def build(dtype: type, date: str) -> list[str]:
+    """Return generated oracle, mirror and error rows with their bounds."""
+    name = np.dtype(dtype).name
+    eps = float(np.sqrt(np.finfo(dtype).eps))
+    rule = (
+        "# bound: |d - o| <= k sqrt(eps) max(1, |o|, scale); scale = max |f| / max(1, |y_j|); "
+        "k = power of two >= 4 x the error of a numpy float mirror, at least 4"
+    )
+    lines = [
+        (f"# generator: tools/oracle/gen_fd_jacobian.py {VERSION}; "
+         f"python {sys.version.split()[0]}; mpmath {mp.__version__}; numpy {np.__version__}; "
+         f"scipy {scipy.__version__}; date {date}; type {name}"),
+        rule,
+        ("# route O: closed forms and mpmath.diff at 70 digits; "
+         "route X: scipy.optimize.approx_fprime (j = n: df/dt)"),
+        "function\troute\tproblem\tt\ty\ti\tj\to\tk\tscale",
+    ]
+    for problem, points in POINTS.items():
+        for t, y in points:
+            n = len(y)
+            ex = exact(problem, t, y)
+            mi = mirror(dtype, problem, t, y)
+            k = fo.NpK(np.float64, math.sqrt(3.0))
+            x = approx_fprime(
+                np.array([*y, t]), lambda v, p=problem, n=n, k=k: fo.rhs(p, v[n], v[:n], k)
+            )
+            x = np.asarray(x).reshape(n, n + 1)
+            fmax = max(abs(float(v)) for v in fo.rhs(problem, t, y, k))
+            ys = ";".join(repr(v) for v in y)
+            for i in range(n):
+                for j in range(n + 1):
+                    o = ex[i][j]
+                    scale = fmax / max(1.0, abs(y[j] if j < n else 1.0))
+                    unit = eps * max(1.0, abs(o), scale)
+                    routes = [("O", o)] + ([("X", float(x[i, j]))] if dtype is np.float64 else [])
+                    for route, value in routes:
+                        error = max(abs(mi[i][j] - value), abs(value - o))
+                        kk = pow2ceil(max(4.0, 4.0 * error / unit))
+                        lines.append(
+                            f"fd_jacobian\t{route}\t{problem}\t{t!r}\t{ys}\t{i}\t{j}"
+                            f"\t{value!r}\t{kk!r}\t{scale!r}"
+                        )
+    lines.append("fd_jacobian\tE\t-\t0.0\t1.0\t0\t0\tInvalidInput:f0\t0.0\t0.0")
+    return lines
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--date", required=True)
+    day = ap.parse_args().date
+    OUT.mkdir(parents=True, exist_ok=True)
+    with mp.workdps(fo.DPS):
+        for dt, fname in (
+            (np.float64, "fd_jacobian.tsv"),
+            (np.float32, "fd_jacobian_f32.tsv"),
+        ):
+            (OUT / fname).write_text("\n".join(build(dt, day)) + "\n")

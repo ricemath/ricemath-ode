@@ -16,6 +16,19 @@ const FAC_MIN: f64 = 0.2;
 const FAC_MAX: f64 = 10.0;
 
 /// The length of the work slice of [`solve`] and [`solve_with`]: `(stages + 2) * n`.
+///
+/// # Usage
+/// Allocate this many values for a tableau's stage count and state dimension `n`.
+/// Arithmetic saturates on overflow.
+///
+/// # Examples
+/// ```
+/// use ricemath_ode::{BS23, work_len};
+/// assert_eq!(work_len(BS23.stages(), 2), 12);
+/// ```
+///
+/// # See also
+/// [`solve`], [`solve_with`], [`Tableau::stages`].
 #[must_use]
 pub const fn work_len(stages: usize, n: usize) -> usize {
     (stages.saturating_add(2)).saturating_mul(n)
@@ -43,17 +56,58 @@ fn shrink<T: Float>(en: T, expo: T) -> T {
     }
 }
 
+fn start_step<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
+    tableau: &Tableau<S>,
+    f: &mut F,
+    t0: T,
+    t1: T,
+    y: &[T],
+    options: &Options<T>,
+    k: &mut [T],
+    tail: &mut [T],
+) -> Result<(T, Stats), Error<T>> {
+    let n = y.len();
+    let mut stats = Stats::default();
+    {
+        let (k0, _) = k.split_at_mut(n);
+        f(t0, y, k0);
+        stats.evaluations = 1;
+        if !k0.iter().all(|v| v.is_finite()) {
+            return Err(Error::NonFiniteValue { t: t0 });
+        }
+    }
+    let mut h = if options.first_step > T::ZERO {
+        options.first_step
+    } else {
+        let (k0, _) = k.split_at(n);
+        let q = tableau.step_order();
+        stats.evaluations += 1;
+        initial_step(f, t0, t1, y, k0, q, options, tail)?
+    };
+    h = h.min(options.max_step);
+    Ok((h, stats))
+}
+
 /// Integrates `y' = f(t, y)` from `t0` to `t1` with an embedded pair and an adaptive step size.
 ///
 /// `y` holds `y(t0)` on entry and `y(t1)` on return. `f(t, y, dy)` writes `f(t, y)` into
 /// `dy`. `work` holds at least [`work_len`]`(S, y.len())` values. This is [`solve_with`]
 /// with an observer that never stops the run.
 ///
+/// # Usage
+///
+/// Use it as the default adaptive solver when you need the state at `t1`. Use
+/// [`solve_dense`](crate::solve_dense) for output at several times, [`solve_event`](crate::solve_event) to stop at an event, and
+/// [`solve_fixed`](crate::solve_fixed) for a fixed step. `t0`, `t1` are times (`t1 < t0` integrates backwards).
+/// Error control uses `Options::rtol` (no unit) and `Options::atol` (unit of `y`); the result is
+/// within a small multiple of `atol + rtol * |y|`, not exact. Use `f64` for tolerances below
+/// about `1e-5`. A common mistake is `atol = 0` with a state that passes through 0.
+///
 /// # Errors
 ///
 /// As [`solve_with`].
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
 /// use ricemath_ode::{BS23, Options, solve, work_len};
@@ -67,6 +121,14 @@ fn shrink<T: Float>(en: T, expo: T) -> T {
 /// assert!((y[0] - (-1.0_f64).exp()).abs() < 1e-8);
 /// assert_eq!(stats.steps, stats.accepted + stats.rejected);
 /// ```
+///
+/// # See also
+///
+/// - [`solve_with`]: the same with an observer
+/// - [`solve_dense`](crate::solve_dense): output at chosen times
+/// - [`solve_event`](crate::solve_event): stop at an event
+/// - [`solve_fixed`](crate::solve_fixed): fixed step
+/// - [`rosenbrock23`](crate::rosenbrock23()): for stiff problems
 pub fn solve<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
     tableau: &Tableau<S>,
     f: F,
@@ -110,10 +172,31 @@ pub fn solve<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
 /// (`"tableau"`); `t0`, `t1` not finite; `y` empty or not finite (`"y"`); an option
 /// ([`Options::validate`]); `work` too short (`"work"`). [`Error::NonFiniteValue`] when
 /// `f(t0, y0)` is not finite; [`Error::TooManySteps`]; [`Error::StepSizeTooSmall`].
-#[expect(
-    clippy::too_many_lines,
-    reason = "the driver loop is one method; the parts are named in the doc"
-)]
+/// # Usage
+///
+/// Use it when you must see each accepted step: to log, to stop early, or to build dense
+/// output ([`hermite`](crate::hermite())). `observe` gets each accepted step as an [`Accepted`] and returns `true`
+/// to stop; `y` then holds the state at that step end. Inputs and tolerances are as for
+/// [`solve`]. A common mistake is to keep the slices of the [`Accepted`] after `observe` returns.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_ode::{BS23, Options, solve_with, work_len};
+/// let mut y = [1.0_f64];
+/// let mut work = [0.0; work_len(4, 1)];
+/// let mut seen = 0_u32;
+/// let stats = solve_with(&BS23, |_t, y, dy| dy[0] = -y[0], 0.0, 1.0, &mut y,
+///     &Options::default(), &mut work, |_step| { seen += 1; false }).unwrap();
+/// assert_eq!(seen, stats.accepted);
+/// assert!((y[0] - libm::exp(-1.0)).abs() < 1e-2);
+/// ```
+///
+/// # See also
+///
+/// - [`solve`]: no observer
+/// - [`solve_dense`](crate::solve_dense): dense output on top of this function
+/// - [`hermite`](crate::hermite()): interpolate inside an observed step
 pub fn solve_with<T, F, O, const S: usize>(
     tableau: &Tableau<S>,
     mut f: F,
@@ -138,28 +221,11 @@ where
     options.validate()?;
     let n = y.len();
     check_len("work", work, work_len(S, n))?;
-    let mut stats = Stats::default();
     if t1 == t0 {
-        return Ok(stats);
+        return Ok(Stats::default());
     }
     let (k, tail) = work.split_at_mut(S * n);
-    {
-        let (k0, _) = k.split_at_mut(n);
-        f(t0, y, k0);
-        stats.evaluations = 1;
-        if !k0.iter().all(|v| v.is_finite()) {
-            return Err(Error::NonFiniteValue { t: t0 });
-        }
-    }
-    let mut h = if options.first_step > T::ZERO {
-        options.first_step
-    } else {
-        let (k0, _) = k.split_at(n);
-        let q = tableau.step_order();
-        stats.evaluations += 1;
-        initial_step(&mut f, t0, t1, y, k0, q, options, tail)?
-    };
-    h = h.min(options.max_step);
+    let (mut h, mut stats) = start_step(tableau, &mut f, t0, t1, y, options, k, tail)?;
     let (y_new, rest) = tail.split_at_mut(n);
     let (scratch, _) = rest.split_at_mut(n);
     let calls = u32::try_from(S).unwrap_or(u32::MAX).saturating_sub(1);

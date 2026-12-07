@@ -43,9 +43,10 @@ class Mirror:
         """Return f(t, y) in the type."""
         return [self.t(v) for v in rhs(problem, t, y, self.k)]
 
-    def step(self, name: str, problem: str, t: object, y: list, f0: list,
+    def step(self, name: str, problem: str, state: tuple, f0: list,
              h: object) -> tuple[list, list, list]:
         """Return (y_new, err, stages) of one explicit step (src/step.rs order)."""
+        t, y = state
         tab = TABLEAUX[name]
         s, n, z = tab["stages"], len(y), self.t(0.0)
         ks = [list(f0)]
@@ -82,9 +83,11 @@ class Mirror:
         sc = [atol + rtol * max(abs(a), abs(b)) for a, b in zip(y0, y1, strict=True)]
         return self.rms_scaled(err, sc)
 
-    def initial_step(self, problem: str, t0: object, t1: object, y0: list, f0: list, q: int,
+    def initial_step(self, problem: str, span: tuple, state: tuple, q: int,
                      tol: tuple) -> tuple[object, int]:
         """Return the start step of src/control.rs and the number of f calls (1)."""
+        t0, t1 = span
+        y0, f0 = state
         rtol, atol = tol
         tt = self.t
         sc = [atol + rtol * abs(v) for v in y0]
@@ -127,10 +130,11 @@ class Mirror:
         tt = self.t
         return max(tt(FAC_MIN), tt(SAFETY) * en ** expo) if np.isfinite(en) else tt(FAC_MIN)
 
-    def drive(self, name: str, problem: str, span: tuple, y: list, tol: tuple,
+    def drive(self, name: str, problem: str, setup: tuple,
               observe: Callable[[tuple], bool] | None = None,
               max_steps: int = 100000) -> tuple[list, dict]:
         """Run the adaptive driver of src/solve.rs; ``observe`` sees each accepted step."""
+        span, y, tol = setup
         t0, t1 = span
         tab = TABLEAUX[name]
         s, tt = tab["stages"], self.t
@@ -138,7 +142,7 @@ class Mirror:
         if t1 == t0:
             return list(y), stats
         f0 = self.rhs(problem, t0, y)
-        h, calls = self.initial_step(problem, t0, t1, y, f0, self.q(tab), tol)
+        h, calls = self.initial_step(problem, (t0, t1), (y, f0), self.q(tab), tol)
         stats["evaluations"] = 1 + calls
         expo = -(tt(1.0) / tt(self.q(tab) + 1))
         t, rejected_last = t0, False
@@ -150,7 +154,7 @@ class Mirror:
             last = h >= abs(t1 - t)
             t_new = t1 if last else (t + h if t1 > t0 else t - h)
             hs = t_new - t
-            y_new, err, ks = self.step(name, problem, t, y, f0, hs)
+            y_new, err, ks = self.step(name, problem, (t, y), f0, hs)
             stats["evaluations"] += s - 1
             stats["steps"] += 1
             en = self.error_norm(err, y, y_new, tol[1], tol[0])
@@ -181,7 +185,7 @@ class Mirror:
         for i in range(steps):
             t = t0 + self.t(i) * h
             f0 = self.rhs(problem, t, y)
-            y, _, _ = self.step(name, problem, t, y, f0, h)
+            y, _, _ = self.step(name, problem, (t, y), f0, h)
         return y
 
     def dense(self, name: str, problem: str, y: list, times: list, tol: tuple) -> list:
@@ -202,7 +206,7 @@ class Mirror:
         if times[0] == self.t(0.0):
             out[0] = list(y)
             state["next"] = 1
-        self.drive(name, problem, (self.t(0.0), times[-1]), y, tol, observe)
+        self.drive(name, problem, ((self.t(0.0), times[-1]), y, tol), observe)
         return out
 
     def event(self, name: str, problem: str, y: list, t1: object, tol: tuple) -> tuple:
@@ -232,7 +236,7 @@ class Mirror:
             found["t"], found["y"] = lo, self.hermite(step, lo)
             return True
 
-        y_end, _ = self.drive(name, problem, (self.t(0.0), t1), y, tol, observe)
+        y_end, _ = self.drive(name, problem, ((self.t(0.0), t1), y, tol), observe)
         if found:
             return True, found["t"], found["y"]
         return False, t1, y_end
@@ -304,7 +308,7 @@ class Mirror:
         if t1 == t0:
             return list(y), stats
         f0 = self.rhs(problem, t0, y)
-        h, calls = self.initial_step(problem, t0, t1, y, f0, 2, tol)
+        h, calls = self.initial_step(problem, (t0, t1), (y, f0), 2, tol)
         stats["evaluations"] += calls
         expo = -(tt(1.0) / tt(3.0))
         t, rejected_last = t0, False
