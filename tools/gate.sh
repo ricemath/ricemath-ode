@@ -325,43 +325,8 @@ mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-ode-wasm --example fixture_results > target/python/fixture_results.tsv
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_ODE_LIB="$PWD/target/release/libricemath_ode_capi.so" RICEMATH_ODE_RESULTS="$PWD/target/python/fixture_results.tsv" RICEMATH_ODE_PYO3_DIR="$PWD/target/pyo3/module" python3 -m pytest -q -p no:cacheprovider python/tests
 
-step "Python: wheel build, install and replay"
-python3 -c 'import setuptools, wheel' >/dev/null 2>&1 ||
-  fail "required Python modules setuptools and wheel are not installed (wheel step)"
-{
-  cmp LICENSE-MIT python/LICENSE-MIT
-  cmp LICENSE-APACHE python/LICENSE-APACHE
-  mkdir -p target/wheels
-  find target/wheels -maxdepth 1 -name 'pyrmode-*.whl' -delete
-  CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 PYTHONDONTWRITEBYTECODE=1 \
-    python3 -m pip wheel -q --no-deps --no-build-isolation --no-index -w target/wheels ./python
-  set -- target/wheels/pyrmode-0.1.0-py3-none-*.whl
-  test "$#" -eq 1 && test -f "$1" || fail "expected exactly one pyrmode-0.1.0-py3-none-*.whl wheel"
-  WHEEL="$1"
-  case "$WHEEL" in *-any.whl) fail "the pyrmode wheel must be platform-specific: $WHEEL" ;; esac
-  python3 -I - "$WHEEL" <<'PY'
-import sys
-import zipfile
-
-names = zipfile.ZipFile(sys.argv[1]).namelist()
-lib = [n for n in names if n.startswith("pyrmode/_lib/") and "ricemath_ode_capi" in n]
-assert len(lib) == 1, names
-assert "pyrmode/py.typed" in names, names
-PY
-  python3 -m venv --system-site-packages --clear target/wheel-venv
-  target/wheel-venv/bin/python -m pip install -q --no-deps --no-index --force-reinstall "$WHEEL"
-  mkdir -p target/wheel-run
-  WHEEL_ROOT="$PWD"
-  (
-    cd target/wheel-run
-    env -u RICEMATH_ODE_LIB -u PYTHONPATH PYTHONDONTWRITEBYTECODE=1 \
-      RICEMATH_ODE_RESULTS="$WHEEL_ROOT/target/python/fixture_results.tsv" \
-      "$WHEEL_ROOT/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider \
-      --rootdir=. "$WHEEL_ROOT/python/tests/test_replay.py"
-    env -u RICEMATH_ODE_LIB -u PYTHONPATH "$WHEEL_ROOT/target/wheel-venv/bin/python" -c \
-      'import pyrmode._native as n; assert "/_lib/" in n.LIB._name, n.LIB._name'
-  )
-}
+step "Python: maturin wheel (pyo3 module and ctypes layer), install and replay through pyo3"
+bash tools/python_wheel.sh
 
 PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) | sort)
 
