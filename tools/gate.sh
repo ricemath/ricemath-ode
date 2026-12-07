@@ -262,7 +262,9 @@ cargo run --offline --locked $J --quiet -p ricemath-ode-wasm --example fixture_r
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_ODE_LIB="$PWD/target/release/libricemath_ode_capi.so" RICEMATH_ODE_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
 
 step "Python: wheel build, install and replay"
-if python3 -c 'import setuptools, wheel' >/dev/null 2>&1; then
+python3 -c 'import setuptools, wheel' >/dev/null 2>&1 ||
+  fail "required Python modules setuptools and wheel are not installed (wheel step)"
+{
   cmp LICENSE-MIT python/LICENSE-MIT
   cmp LICENSE-APACHE python/LICENSE-APACHE
   mkdir -p target/wheels
@@ -295,9 +297,7 @@ PY
     env -u RICEMATH_ODE_LIB -u PYTHONPATH "$WHEEL_ROOT/target/wheel-venv/bin/python" -c \
       'import pyrmode._native as n; assert "/_lib/" in n.LIB._name, n.LIB._name'
   )
-else
-  echo "SKIPPED: setuptools or wheel is not installed"
-fi
+}
 
 PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) | sort)
 
