@@ -8,6 +8,7 @@ Sources an agent may read for this repository. Add a row here first, after a lic
 | numpy | 2.5.5 | BSD-3-Clause | documentation | the float64 and float32 mirror of the methods in the generator (tolerance factors); route X values of `lu_solve` and `error_norm` |
 | scipy (`scipy.integrate.solve_ivp`) | 1.18.1 | BSD-3-Clause | documentation | route X values (RK23, RK45, Radau); called only, source not read |
 | Bogacki and Shampine (1989); Dormand and Prince (1980); Fehlberg (1969); Cash and Karp (1990); Shampine and Reichelt (1997); Hairer, Norsett and Wanner, Solving Ordinary Differential Equations I | as published | papers and book (cite, no text copied) | text | the methods; not read for the seed (`read: none`), not on the machine of the seed session |
+| Kutta (1901); Golub and Van Loan, Matrix Computations; Hager (1984); published cubic Hermite interpolation | as published | papers and book (cite, no text copied) | text | cited by spec files for the classical methods, Gaussian elimination, the reciprocal condition estimate and Hermite interpolation; `read: none`, no locator is given |
 
 The Rust code is written new from the mathematics: the Butcher tableaux (exact rational coefficients,
 each checked against every order condition in exact arithmetic by the generator), the step size rule and

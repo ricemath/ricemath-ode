@@ -758,6 +758,109 @@ fn d6_4_integral_has_runnable_example() {
     assert!(doc.contains("/// ```"), "{doc}");
 }
 
+/// Given every spec citation, when PROVENANCE.md is read, then each source is named and no locator is given.
+#[test]
+fn d6_5_spec_citations_are_in_provenance() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let provenance = std::fs::read_to_string(root.join("PROVENANCE.md")).unwrap();
+    let mut checked = 0;
+    for entry in std::fs::read_dir(root.join("spec")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_none_or(|e| e != "yaml") {
+            continue;
+        }
+        let text = std::fs::read_to_string(&path).unwrap();
+        for line in text.lines() {
+            let t = line.trim();
+            if let Some(locator) = t.strip_prefix("locator:") {
+                let locator = locator.trim().trim_matches('"');
+                assert!(
+                    locator == "missing" || locator.starts_with("route X"),
+                    "{}: locator {locator}",
+                    path.display()
+                );
+            }
+            let Some(source) = t.strip_prefix("- source:") else {
+                continue;
+            };
+            let source = source.trim().trim_matches('"');
+            if source.contains("no source text read") {
+                continue;
+            }
+            let key = if source.contains("Hermite") {
+                "Hermite"
+            } else {
+                source
+                    .split(',')
+                    .next()
+                    .unwrap()
+                    .split(" (")
+                    .next()
+                    .unwrap()
+            };
+            assert!(
+                provenance.contains(key),
+                "{}: {key} not in PROVENANCE.md",
+                path.display()
+            );
+            checked += 1;
+        }
+    }
+    assert!(checked >= 20, "checked only {checked} citations");
+}
+
+/// Given the five criterion defects, when the report is read, then each original statement stays in
+/// dod.md and the report gives its contract-based disposition.
+#[test]
+fn f4_criterion_defects_keep_original_text_with_dispositions() {
+    let dod = include_str!("../docs/sverif/dod.md");
+    let report = include_str!("../docs/sverif/report.md");
+    let section = report
+        .split("## Contract dispositions")
+        .nth(1)
+        .expect("disposition section")
+        .split("\n## ")
+        .next()
+        .unwrap();
+    for id in ["D1.21", "D2.24", "D3.5", "D3.20", "D7.5"] {
+        assert!(
+            dod.contains(&format!("| {id} |")),
+            "{id} original text missing"
+        );
+        assert!(
+            section.contains(&format!("| {id} |")),
+            "{id} disposition missing"
+        );
+    }
+    assert!(report.contains("F8 (resolved"));
+}
+
+/// Given the three mutant reports, when read, then each names a test file that exists.
+#[test]
+fn mutant_reports_name_existing_tests() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    for (doc, test) in [
+        (
+            "docs/mutants/1-linalg-control.md",
+            "tests/mutants_1_linalg_control.rs",
+        ),
+        (
+            "docs/mutants/2-dense-options.md",
+            "tests/mutants_2_dense_options.rs",
+        ),
+        (
+            "docs/mutants/3-event-control.md",
+            "tests/mutants_3_event_control.rs",
+        ),
+    ] {
+        assert!(
+            std::fs::metadata(root.join(doc)).unwrap().len() > 0,
+            "{doc}"
+        );
+        assert!(root.join(test).is_file(), "{test}");
+    }
+}
+
 /// Given the D3.20 growth case, when either precision solves it, then both results are finite.
 #[test]
 fn d3_20_growth_case_is_finite_in_both_precisions() {
