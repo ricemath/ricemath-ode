@@ -1553,3 +1553,146 @@ All matched files use Prettier code style!
 
 == Excel: custom functions under Node over the wasm module
 TAP version 13
+# Subtest: metadata matches; changed params fail without writing
+ok 1 - metadata matches; changed params fail without writing
+  ---
+  duration_ms: 118.427704
+  type: 'test'
+  ...
+# Subtest: missing descriptions and param text fail with the function name
+ok 2 - missing descriptions and param text fail with the function name
+  ---
+  duration_ms: 135.40987
+  type: 'test'
+  ...
+# Subtest: manifest rejects bad namespace, resources, version and XML
+ok 3 - manifest rejects bad namespace, resources, version and XML
+  ---
+  duration_ms: 299.764842
+  type: 'test'
+  ...
+# Subtest: registration map contains precisely the 16 metadata ids
+ok 4 - registration map contains precisely the 16 metadata ids
+  ---
+  duration_ms: 2.500354
+  type: 'test'
+  ...
+# Subtest: build preserves imports and copies every manifest resource
+ok 5 - build preserves imports and copies every manifest resource
+  ---
+  duration_ms: 3540.451638
+  type: 'test'
+  ...
+# Subtest: runtime loads wasm before association
+ok 6 - runtime loads wasm before association
+  ---
+  duration_ms: 85.502275
+  type: 'test'
+  ...
+# Subtest: engine requires initialization
+ok 7 - engine requires initialization
+  ---
+  duration_ms: 2.383619
+  type: 'test'
+  ...
+# Subtest: four functions equal f64 wrapper results, including ranges and endpoints
+ok 8 - four functions equal f64 wrapper results, including ranges and endpoints
+  ---
+  duration_ms: 7.662272
+  type: 'test'
+  ...
+# Subtest: invalid inputs name the input and map to NUM
+ok 9 - invalid inputs name the input and map to NUM
+  ---
+  duration_ms: 1.516092
+  type: 'test'
+  ...
+# Subtest: error factory maps OdeError and preserves other exceptions
+ok 10 - error factory maps OdeError and preserves other exceptions
+  ---
+  duration_ms: 0.9687
+  type: 'test'
+  ...
+# Subtest: Excel gate requires tools and checks lint exception rules and reasons
+ok 11 - Excel gate requires tools and checks lint exception rules and reasons
+  ---
+  duration_ms: 53.797809
+  type: 'test'
+  ...
+# Subtest: Given the module, when the example runs, then the documented output matches
+ok 12 - Given the module, when the example runs, then the documented output matches
+  ---
+  duration_ms: 126.945052
+  type: 'test'
+  ...
+# Subtest: Given a changed output line, when compared, then its document line is named
+ok 13 - Given a changed output line, when compared, then its document line is named
+  ---
+  duration_ms: 1.993771
+  type: 'test'
+  ...
+# Subtest: Given the example source, when read, then the ts block is identical
+ok 14 - Given the example source, when read, then the ts block is identical
+  ---
+  duration_ms: 8.123245
+  type: 'test'
+  ...
+# Subtest: Given the guide, when read, then all sections and metadata ids are documented
+ok 15 - Given the guide, when read, then all sections and metadata ids are documented
+  ---
+  duration_ms: 2.298676
+  type: 'test'
+  ...
+# Subtest: Given README, when compared with the base, then only the binding bullet is added
+ok 16 - Given README, when compared with the base, then only the binding bullet is added
+  ---
+  duration_ms: 8.999067
+  type: 'test'
+  ...
+# Subtest: every non-callback wrapper member has exactly one custom function
+ok 17 - every non-callback wrapper member has exactly one custom function
+  ---
+  duration_ms: 7.579347
+  type: 'test'
+  ...
+# Subtest: every bound native R line has equal bits or its mapped Excel error
+ok 18 - every bound native R line has equal bits or its mapped Excel error
+  ---
+  duration_ms: 52.32427
+  type: 'test'
+  ...
+# 349 f64 R lines replayed; unbound callback lines: 918
+# Subtest: newer f64 linalg fixture rows equal wrapper bits
+ok 19 - newer f64 linalg fixture rows equal wrapper bits
+  ---
+  duration_ms: 186.586258
+  type: 'test'
+  ...
+# 532 newer f64 linalg fixture rows replayed
+# Subtest: lengths and invalid integer, pivot and scratch ranges
+ok 20 - lengths and invalid integer, pivot and scratch ranges
+  ---
+  duration_ms: 1.061881
+  type: 'test'
+  ...
+1..20
+# tests 20
+# suites 0
+# pass 20
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5398.966659
+
+== Excel: add-in build
+
+== XLL: capi static library (windows-gnu)
+    Finished `release` profile [optimized] target(s) in 0.02s
+
+== XLL: cross build with -Werror
+
+== XLL: clang-tidy and cppcheck
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-90257-5c790473ac354524a7b3b1c89de4074e/demand-b79f118fb11f4619b4ff4883e669af1f-20261206-224928/work/excel-xll/src/xll.c.
+78499 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-90257-5c790473ac354524a7b3b1c89de4074e/demand-b79f118fb11f4619b4ff4883e669af1f-20261206-224928/work/excel-xll/tests/harness.c.
