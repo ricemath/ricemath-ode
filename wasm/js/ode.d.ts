@@ -68,4 +68,5 @@ export interface OdeModule {
   readonly f64: Functions;
   readonly f32: Functions;
 }
-export function load(source: ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<OdeModule>;
+/** With no argument, loads ode.wasm packaged next to ode.js (node:fs in Node, fetch in a browser). */
+export function load(source?:ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<OdeModule>;

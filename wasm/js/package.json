@@ -1,9 +1,14 @@
 {
   "name": "@ricemath/ode",
-  "private": true,
+  "version": "0.1.0",
+  "description": "ODE solvers of ricemath-ode as a WebAssembly module with a dependency-free JavaScript wrapper",
   "type": "module",
   "main": "./ode.js",
   "types": "./ode.d.ts",
   "exports": { ".": { "types": "./ode.d.ts", "import": "./ode.js" } },
+  "files": ["ode.js", "ode.d.ts", "ode.wasm", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"],
+  "publishConfig": { "access": "public" },
+  "repository": { "type": "git", "url": "git+https://github.com/ricemath/ricemath-ode-rust.git", "directory": "wasm/js" },
+  "engines": { "node": ">=22" },
   "license": "MIT OR Apache-2.0"
 }
