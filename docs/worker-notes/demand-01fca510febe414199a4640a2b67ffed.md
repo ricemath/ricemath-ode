@@ -10,3 +10,4 @@ Progress: singularity checks exposed two core findings: dense and band LU solves
 Progress: all 26 active focused tests pass in 0.07 seconds; both ignored zero-pivot reproductions fail as expected. The complete gate is running; generator lint is being tightened without exceptions.
 Progress: report updated with route X and edge-case evidence; documentation audit found missing citation/units, omitted f32 arithmetic rule and a non-executable Examples section. Binding fixture coverage will be reported separately from unproved fresh-point equivalence.
 Progress: persisted wasm f/g/jac exception and instance-reuse checks in the gate for both precisions. The gate has passed lint checks and is running workspace tests.
+Progress: focused suite remains green (26 passed, 3 documented findings ignored). Full gate has passed workspace numerical tests so far; waiting for binding and platform checks.
