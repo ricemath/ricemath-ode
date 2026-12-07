@@ -916,18 +916,13 @@ fn replay_error_norm_f64_and_f32() {
 #[test]
 fn recheck_report_matches_regression_findings() {
     let report = include_str!("../docs/sverif/report.md");
-    for id in ["F1", "F2", "F3"] {
+    for id in ["F1", "F2", "F3", "F6", "F7"] {
         assert!(
             report.contains(&format!("{id} (closed")),
             "{id} must record its closure"
         );
     }
-    for id in ["F6", "F7"] {
-        assert!(
-            report.contains(&format!("{id} (open")),
-            "{id} must retain its evidence"
-        );
-    }
+    assert!(report.contains("F4 (open"), "F4 must retain its evidence");
     let source = include_str!("sverif.rs");
     for line in source.lines().filter(|line| line.starts_with("#[ignore =")) {
         let id = line
