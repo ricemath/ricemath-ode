@@ -145,7 +145,8 @@ func DefaultOptions[T ode.Float]() ode.Options[T] {
 	var o C.rm_ode_options
 	var d C.rm_ode_error_detail
 	code := C.rm_ode_default_options(&o, &d)
-	if e := statusError[T](code, &d); e != nil {
+	e := statusError[T](code, &d)
+	if e != nil {
 		panic(e)
 	}
 	return ode.Options[T]{Rtol: T(o.rtol), Atol: T(o.atol), FirstStep: T(o.first_step), MaxStep: T(o.max_step), MaxSteps: uint32(o.max_steps)}
@@ -156,7 +157,8 @@ func DefaultOptionsF32() ode.Options[f32] {
 	var o C.rm_ode_options_f32
 	var d C.rm_ode_error_detail
 	code := C.rm_ode_default_options_f32(&o, &d)
-	if e := statusError[f32](code, &d); e != nil {
+	e := statusError[f32](code, &d)
+	if e != nil {
 		panic(e)
 	}
 	return ode.Options[f32]{Rtol: f32(o.rtol), Atol: f32(o.atol), FirstStep: f32(o.first_step), MaxStep: f32(o.max_step), MaxSteps: uint32(o.max_steps)}
