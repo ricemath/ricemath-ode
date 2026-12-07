@@ -78,7 +78,8 @@ for (const [what, run] of calls) {
   if (module.f64.solveFixed(4, decay, 0, 1, 10, 1, [1]).y.length !== 1) failures.push(`after ${what}: instance unusable`);
 }
 const pack = JSON.parse(text('package.json'));
-if (pack.private !== true) failures.push('package.json: not private');
+// The package is published as @ricemath/ode (wasm/tests/package.mjs checks the tarball); it stays dependency-free.
+if ('private' in pack) failures.push('package.json: has private');
 for (const key of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
   if (key in pack) failures.push(`package.json: has ${key}`);
 }

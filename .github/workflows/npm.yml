@@ -1,0 +1,37 @@
+# Publishes the npm package @ricemath/ode from wasm/js/. npm trusted publishing (OIDC) only: no stored
+# token or other secret. The owner links this workflow to the package on npmjs.com before the first tag.
+name: npm
+on:
+  push:
+    tags: ["npm-v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - run: |
+          rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
+          rustup default 1.100.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      # npm trusted publishing needs npm 11.5.1 or later.
+      - run: npm install -g npm@11
+      - name: tag is npm-v plus the version of wasm/js/package.json
+        if: github.event_name == 'push'
+        run: test "${GITHUB_REF_NAME}" = "npm-v$(node -p "require('./wasm/js/package.json').version")"
+      - run: bash wasm/build-npm.sh
+      - name: replay of the recorded results
+        run: |
+          mkdir -p target/wasm
+          cargo run --locked --quiet -p ricemath-ode-wasm --example fixture_results > target/wasm/fixture_results.tsv
+          node wasm/tests/replay.mjs wasm/js/ode.wasm target/wasm/fixture_results.tsv
+      - name: package test
+        run: RICEMATH_ODE_RESULTS="$PWD/target/wasm/fixture_results.tsv" node --test wasm/tests/package.mjs
+      - run: npm publish --access public
+        working-directory: wasm/js
