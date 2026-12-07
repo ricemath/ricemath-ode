@@ -27,3 +27,4 @@ Perl passed all 384 checks. MATLAB generation and lint checks passed; runtime te
 MATLAB runtime checks continue; Octave emitted package/help-cache warnings but the gate remains running. No source edits since the documentation fix.
 MATLAB replay passed all 2493 rows with zero differences, and all 20 Excel tests passed. Gate is running the Windows XLL checks.
 The gate passed all checks through XLL build/lint, then Wine could not create its runtime directory on read-only /run/user/1000. Rerunning unchanged gate with writable XDG_RUNTIME_DIR as well as XDG_CACHE_HOME, both under ignored target/.
+Final full gate run is using writable local cache/runtime directories; no gate changes or source changes were needed for either environment restriction.
