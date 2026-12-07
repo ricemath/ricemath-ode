@@ -372,7 +372,7 @@ return ode.Event[T]{Found: r.found, T: r.value, Stats: r.stats}, r.err
 }
 
 // SolveEventDirF32 is the f32 entry point of SolveEventDir.
-func SolveEventDirF32(tab *ode.Tableau[f32], f func(f32, []f32, []f32), g func(f32, []f32) f32, t0, t1 f32, y []f32, eo *ode.EventOptions[f32], work []f32) (ode.Event[T], error) { return SolveEventDir[f32](tab, f, g, t0, t1, y, eo, work) }
+func SolveEventDirF32(tab *ode.Tableau[f32], f func(f32, []f32, []f32), g func(f32, []f32) f32, t0, t1 f32, y []f32, eo *ode.EventOptions[f32], work []f32) (ode.Event[f32], error) { return SolveEventDir[f32](tab, f, g, t0, t1, y, eo, work) }
 
 // SolveFixedRichardson calls Rust; units, storage and errors follow ode.SolveFixedRichardson.
 func SolveFixedRichardson[T ode.Float](tab *ode.Tableau[T], f func(T, []T, []T), t0, t1 T, steps uint32, y, estimate, work []T) (ode.Stats, error) {
