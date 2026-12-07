@@ -12,3 +12,5 @@ No fixture or shared implementation changes were needed. Validation continues wi
 Cgo lint now reports zero issues. Workspace Rust tests have passed in the gate; remaining checks include no_std and language bindings.
 All Go packages passed race-enabled tests (cgo 15.973 s). The full gate continues through no_std builds and remaining binding checks.
 The gate passed no_std and C examples and reached Go build/lint. No remaining implementation changes are identified.
+The gate stopped at staticcheck because its default cache is read-only in this sandbox. Rerunning the unchanged gate with writable temporary tool-cache directories.
+Implementation and tests are complete. The gate retry uses temporary caches only; final verification is pending its exit status.
