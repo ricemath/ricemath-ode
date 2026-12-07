@@ -25,3 +25,6 @@ Progress: continued the full gate with writable caches; checking each stage resu
 Progress: continued the full gate with writable caches; checking each stage result before finalizing the report.
 Progress: continued the full gate with writable caches; checking each stage result before finalizing the report.
 Progress: continued the full gate with writable caches; checking each stage result before finalizing the report.
+Progress: continued the full gate with writable caches; checking each stage result before finalizing the report.
+Progress: continued the full gate with writable caches; checking each stage result before finalizing the report.
+Progress: all gate stages through XLL lint passed. Wine could not create its runtime socket under read-only /run/user; rerunning with XDG_RUNTIME_DIR under target as well as writable caches.
