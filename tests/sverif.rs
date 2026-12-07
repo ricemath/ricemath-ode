@@ -382,7 +382,10 @@ fn eff_run<T: Float, const S: usize>(tab: &Tableau<S>, r: &Row, tag: &str) {
     }
     let eps = T::EPSILON.to_f64();
     // The generator ran SciPy with these very values: no floor is applied here.
-    let (rtol, atol) = (r.ins[1].parse::<f64>().unwrap(), r.ins[2].parse::<f64>().unwrap());
+    let (rtol, atol) = (
+        r.ins[1].parse::<f64>().unwrap(),
+        r.ins[2].parse::<f64>().unwrap(),
+    );
     let mut y = vec_of::<T>(&r.ins[3]);
     let mut work = vec![T::ZERO; work_len(S, y.len())];
     let mut opts = Options::<T>::default();
@@ -400,11 +403,10 @@ fn eff_run<T: Float, const S: usize>(tab: &Tableau<S>, r: &Row, tag: &str) {
     )
     .expect("solve");
     let got: Vec<f64> = y.iter().map(|v| v.to_f64()).collect();
-    let tol: Vec<f64> = r
-        .o
-        .iter()
-        .map(|o| 64.0 * (atol + rtol * o.abs()) + 64.0 * eps * o.abs())
-        .collect();
+    let tol: Vec<f64> =
+        r.o.iter()
+            .map(|o| 64.0 * (atol + rtol * o.abs()) + 64.0 * eps * o.abs())
+            .collect();
     check(r, &got, &tol);
 }
 

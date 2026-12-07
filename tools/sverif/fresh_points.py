@@ -39,7 +39,19 @@ oracle = importlib.import_module("formulas")  # the oracle of the crate; read on
 mp.mp.dps = 70
 FIX = ROOT / "tests" / "fixtures"
 OUT = ROOT / "tests" / "sverif" / "generated" / "fresh_points.tsv"
-HEAD = ["function", "method", "problem", "in1", "in2", "in3", "in4", "in5", "in6", "o", "x"]
+HEAD = [
+    "function",
+    "method",
+    "problem",
+    "in1",
+    "in2",
+    "in3",
+    "in4",
+    "in5",
+    "in6",
+    "o",
+    "x",
+]
 
 
 class Lcg:
@@ -71,7 +83,14 @@ def fixture_keys() -> set:
             if line.startswith(("#", "function")):
                 continue
             c = line.split("\t")
-            keys.add((c[0], c[2], c[8], tuple(None if v == "-" else float(v) for v in c[4:8])))
+            keys.add(
+                (
+                    c[0],
+                    c[2],
+                    c[8],
+                    tuple(None if v == "-" else float(v) for v in c[4:8]),
+                )
+            )
     return keys
 
 
@@ -81,7 +100,12 @@ KEYS = fixture_keys()
 def fresh(function: str, problem: str, nums: tuple) -> bool:
     """Return True when no fixture row has this input after rounding to f64 or f32."""
     for rnd in (float, r32):
-        key = (function, problem, "-", tuple(None if v is None else rnd(v) for v in nums))
+        key = (
+            function,
+            problem,
+            "-",
+            tuple(None if v is None else rnd(v) for v in nums),
+        )
         if key in KEYS:
             return False
     return True
@@ -122,7 +146,12 @@ def check_cramer(a: list, b: list, out: list) -> None:
 
 
 def add(
-    function: str, method: str, problem: str, ins: list, out: list, route_x: list | None = None
+    function: str,
+    method: str,
+    problem: str,
+    ins: list,
+    out: list,
+    route_x: list | None = None,
 ) -> None:
     """Add oracle and independent values for the same rounded inputs (route_x: a given route)."""
     cols = [str(i) for i in ins] + ["-"] * (6 - len(ins))
@@ -139,7 +168,9 @@ def add(
 
         if function == "error_norm":
             err, y0, y1 = (parse(v) for v in ins[:3])
-            scaled = err / (float(ins[3]) + float(ins[4]) * np.maximum(abs(y0), abs(y1)))
+            scaled = err / (
+                float(ins[3]) + float(ins[4]) * np.maximum(abs(y0), abs(y1))
+            )
             value = [np.sqrt(np.mean(scaled**2))]
         elif function == "hermite":
             t0, t1 = float(ins[0]), float(ins[1])
@@ -157,7 +188,11 @@ def add(
         elif function in ("lu_det", "lu_solve_t"):
             n = int(ins[0])
             a = parse(ins[1]).reshape(n, n)
-            value = [np.linalg.det(a)] if function == "lu_det" else np.linalg.solve(a.T, parse(ins[2]))
+            value = (
+                [np.linalg.det(a)]
+                if function == "lu_det"
+                else np.linalg.solve(a.T, parse(ins[2]))
+            )
         else:
 
             def rhs(_t: float, y: NDArray[np.float64]) -> NDArray[np.float64]:
@@ -170,7 +205,9 @@ def add(
                 if problem == "forced":
                     return np.cos(_t) - y
                 if problem == "rotdecay":
-                    return np.array([-0.5 * y[0] + 2.0 * y[1], -2.0 * y[0] - 0.5 * y[1]])
+                    return np.array(
+                        [-0.5 * y[0] + 2.0 * y[1], -2.0 * y[0] - 0.5 * y[1]]
+                    )
                 return y * (1 - y)
 
             result = integrate.solve_ivp(
@@ -196,7 +233,9 @@ def draw_error_norm() -> None:
             y1 = [r32(v + rnd(-1, 1) * scale * 1e-2) for v in y0]
             atol, rtol = rnd(1e-9, 1e-6), rnd(1e-6, 1e-3)
             if fresh("error_norm", "-", (atol, rtol)):
-                value = oracle.error_norm(mpl(err), mpl(y0), mpl(y1), mp.mpf(atol), mp.mpf(rtol))
+                value = oracle.error_norm(
+                    mpl(err), mpl(y0), mpl(y1), mp.mpf(atol), mp.mpf(rtol)
+                )
                 add(
                     "error_norm",
                     "-",
@@ -237,13 +276,22 @@ def draw_lu_solve() -> None:
             a[0][0], a[1][0] = r32(a[1][0] * 0.01), r32(a[0][0] * 50)
         b = [rnd(-3, 3) for _ in range(n)]
         sol = oracle.lu_solve([mpl(row) for row in a], mpl(b))
-        add("lu_solve", "-", "matrix", [n, lst([v for row in a for v in row]), lst(b)], sol)
+        add(
+            "lu_solve",
+            "-",
+            "matrix",
+            [n, lst([v for row in a for v in row]), lst(b)],
+            sol,
+        )
 
 
 def draw_solve() -> None:
     """Rows of solve: in1 t1, in2 rtol, in3 atol, in4 y0 (t0 = 0); tiny span, tight rtol, pi."""
     starts = (("decay", [2.5]), ("oscillator", [0.5, -1.25]), ("logistic", [0.375]))
-    spans = [(r32(a), r32(b)) for a, b in ((1e-4, 1e-8), (2.7, 1e-6), (3.2, 1e-5), (7.3, 1e-4))]
+    spans = [
+        (r32(a), r32(b))
+        for a, b in ((1e-4, 1e-8), (2.7, 1e-6), (3.2, 1e-5), (7.3, 1e-4))
+    ]
     atol = r32(1e-9)
     for method in ("bs23", "dopri5", "rkf45", "cash_karp"):
         for problem, y0 in starts:
@@ -252,7 +300,13 @@ def draw_solve() -> None:
                 if same and not fresh("solve", problem, (0.0, t1, rtol, atol)):
                     continue
                 ex = oracle.exact(problem, mpl(y0), mp.mpf(t1))
-                add("solve", method, problem, [fmt(t1), fmt(rtol), fmt(atol), lst(y0)], ex)
+                add(
+                    "solve",
+                    method,
+                    problem,
+                    [fmt(t1), fmt(rtol), fmt(atol), lst(y0)],
+                    ex,
+                )
 
 
 def exact_new(problem: str, y0: list, t: float) -> list:
@@ -302,7 +356,11 @@ def draw_solve_eff() -> None:
                     rt, at = max(rtol, floor), max(r32(1e-9), floor * 1e-2)
                     ex = exact_new(problem, y0, t1)
                     add(
-                        "solve_eff", method, problem, [fmt(t1), fmt(rt), fmt(at), lst(y0), prec], ex
+                        "solve_eff",
+                        method,
+                        problem,
+                        [fmt(t1), fmt(rt), fmt(at), lst(y0), prec],
+                        ex,
                     )
 
 
@@ -313,9 +371,15 @@ def extra_tableaux() -> dict:
         "euler": t("euler", ["0"], [], (["1"], None), (1, 0)),
         "midpoint": t("midpoint", ["0", "1/2"], [["1/2"]], (["0", "1"], None), (2, 0)),
         "heun": t("heun", ["0", "1"], [["1"]], (["1/2", "1/2"], None), (2, 0)),
-        "ralston": t("ralston", ["0", "2/3"], [["2/3"]], (["1/4", "3/4"], None), (2, 0)),
+        "ralston": t(
+            "ralston", ["0", "2/3"], [["2/3"]], (["1/4", "3/4"], None), (2, 0)
+        ),
         "ssprk3": t(
-            "ssprk3", ["0", "1", "1/2"], [["1"], ["1/4", "1/4"]], (["1/6", "1/6", "2/3"], None), (3, 0)
+            "ssprk3",
+            ["0", "1", "1/2"],
+            [["1"], ["1/4", "1/4"]],
+            (["1/6", "1/6", "2/3"], None),
+            (3, 0),
         ),
         "rk38": t(
             "rk38",
@@ -355,7 +419,9 @@ def draw_tableau() -> None:
         assert not oracle.order_conditions_hold(tab, tab["b"], order + 1)
         if tab["error_order"]:
             assert oracle.order_conditions_hold(tab, tab["bhat"], tab["error_order"])
-            assert not oracle.order_conditions_hold(tab, tab["bhat"], tab["error_order"] + 1)
+            assert not oracle.order_conditions_hold(
+                tab, tab["bhat"], tab["error_order"] + 1
+            )
         rows_out = [order, tab["error_order"]]
         add("tableau", name, "-", [s, int(tab["fsal"])], rows_out, rows_out)
 
@@ -363,22 +429,42 @@ def draw_tableau() -> None:
 def draw_step() -> None:
     """Rows of step: in1 t, in2 h, in3 y; o = y_new;err (stage loop), x = route S (fixed point)."""
     mk = oracle.MpK(mp.sqrt(3))
-    starts = (("oscillator", [0.8125, -0.4375]), ("logistic", [0.3125]), ("gaussian", [1.1875]))
+    starts = (
+        ("oscillator", [0.8125, -0.4375]),
+        ("logistic", [0.3125]),
+        ("gaussian", [1.1875]),
+    )
     for name, exact_tab in ALL_TABLEAUX.items():
         tab = to_mp(exact_tab)
         for problem, y0 in starts:
             t0, h = rnd(-1.5, 1.5), rnd(0.02, 0.4) * (1 if len(rows) % 2 else -1)
             state = (mp.mpf(t0), mpl(y0))
             y_new, err, _ = oracle.rk_step(tab, problem, state, mp.mpf(h), mk)
-            y_s, err_s, _ = oracle.rk_step(tab, problem, (*state, "fixed_point"), mp.mpf(h), mk)
-            assert all(mp.almosteq(a, b, 1e-40, 1e-40) for a, b in zip(y_new + err, y_s + err_s))
-            add("step", name, problem, [fmt(t0), fmt(h), lst(y0)], y_new + err, y_s + err_s)
+            y_s, err_s, _ = oracle.rk_step(
+                tab, problem, (*state, "fixed_point"), mp.mpf(h), mk
+            )
+            assert all(
+                mp.almosteq(a, b, 1e-40, 1e-40)
+                for a, b in zip(y_new + err, y_s + err_s)
+            )
+            add(
+                "step",
+                name,
+                problem,
+                [fmt(t0), fmt(h), lst(y0)],
+                y_new + err,
+                y_s + err_s,
+            )
 
 
 def draw_fixed() -> None:
     """Rows of fixed: in1 t1 (t0 = 0, may be negative), in2 steps, in3 y0, in4 scale; o, x as step."""
     mk = oracle.MpK(mp.sqrt(3))
-    starts = (("oscillator", [0.6875, 0.3125]), ("logistic", [0.4375]), ("gaussian", [0.9375]))
+    starts = (
+        ("oscillator", [0.6875, 0.3125]),
+        ("logistic", [0.4375]),
+        ("gaussian", [0.9375]),
+    )
     for name in ("euler", "midpoint", "heun", "ralston", "ssprk3", "rk38", "rk4"):
         tab = to_mp(ALL_TABLEAUX[name])
         for problem, y0 in starts:
@@ -390,7 +476,14 @@ def draw_fixed() -> None:
                     y, _, _ = oracle.rk_step(tab, problem, (t, y, "fixed_point"), h, mk)
                     t = (i + 1) * h
                 assert all(mp.almosteq(a, b, 1e-40, 1e-40) for a, b in zip(out, y))
-                add("fixed", name, problem, [fmt(t1), steps, lst(y0), lst(scale)], out, y)
+                add(
+                    "fixed",
+                    name,
+                    problem,
+                    [fmt(t1), steps, lst(y0), lst(scale)],
+                    out,
+                    y,
+                )
 
 
 def draw_lu_extras() -> None:
@@ -404,7 +497,10 @@ def draw_lu_extras() -> None:
         b = [rnd(-3, 3) for _ in range(n)]
         flat = lst([v for row in a for v in row])
         det = mp.det(mp.matrix([[mp.mpf(v) for v in row] for row in a]))
-        assert mp.almosteq(det, mp.det(mp.matrix([[mp.mpf(a[j][i]) for j in range(n)] for i in range(n)])))
+        assert mp.almosteq(
+            det,
+            mp.det(mp.matrix([[mp.mpf(a[j][i]) for j in range(n)] for i in range(n)])),
+        )
         add("lu_det", "-", "matrix", [n, flat, lst(b)], [det])
         at = [[a[j][i] for j in range(n)] for i in range(n)]
         sol = oracle.lu_solve([mpl(row) for row in at], mpl(b))
