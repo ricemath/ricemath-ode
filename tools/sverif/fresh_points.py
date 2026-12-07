@@ -13,6 +13,7 @@ import datetime as dt
 import importlib
 import importlib.metadata
 import importlib.util
+import os
 import shutil
 import struct
 import subprocess
@@ -515,7 +516,7 @@ def fnv1a64(data: bytes) -> str:
 
 
 def regen_audit(scratch: Path, date: str) -> None:
-    """Run every generator of tools/oracle in a scratch copy and compare its files with the committed ones.
+    """Run each tools/oracle generator in a scratch copy and compare its files with the committed.
 
     The generators write below their own repository root, so a copy of tools/oracle in the scratch
     folder writes there and the committed tests/fixtures and tests/data stay untouched.
@@ -527,9 +528,14 @@ def regen_audit(scratch: Path, date: str) -> None:
     for src in sorted((ROOT / "tools" / "oracle").glob("*.py")):
         shutil.copy2(src, oracle / src.name)
     for gen in sorted(oracle.glob("gen_*.py")):
+        # Use fixed command arguments; the generator path and the date go in the environment.
         done = subprocess.run(
-            [sys.executable, "-I", str(gen), "--date", date],
+            ["/usr/bin/env", "python3", "-I", "-c",
+             ("import os, runpy, sys; gen = os.environ['SVERIF_GEN']; "
+              "sys.argv = [gen, '--date', os.environ['SVERIF_DATE']]; "
+              "runpy.run_path(gen, run_name='__main__')")],
             cwd=scratch, check=False, capture_output=True, text=True,
+            env={**os.environ, "SVERIF_GEN": str(gen), "SVERIF_DATE": date},
         )
         if done.returncode:
             sys.stderr.write(done.stderr)
