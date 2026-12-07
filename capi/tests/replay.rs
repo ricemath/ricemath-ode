@@ -79,6 +79,10 @@ unsafe extern "C" fn rhs<T: Float>(t: T, y: *const T, dy: *mut T, n: usize, c: *
 unsafe extern "C" fn jac<T: Float>(t: T, y: *const T, jy: *mut T, jt: *mut T, n: usize, c: *mut c_void) { prob(c).jac(t, view(y, n), view_mut(jy, n * n), view_mut(jt, n)); }
 unsafe extern "C" fn event<T: Float>(t: T, y: *const T, n: usize, c: *mut c_void) -> T { prob(c).event(t, view(y, n)) }
 unsafe extern "C" fn observe<T>(_step: *const RmOdeAccepted<T>, _c: *mut c_void) -> i32 { 0 }
+unsafe extern "C" fn cubic<T: Float>(t: T, _y: *const T, dy: *mut T, n: usize, _c: *mut c_void) { view_mut(dy, n)[0] = T::from_f64(3.0) * t * t; }
+unsafe extern "C" fn directed_event<T: Float>(t: T, y: *const T, n: usize, c: *mut c_void) -> T {
+    if prob(c) == Problem::Kepler { view(y, n)[1] } else { prob(c).event(t, view(y, n)) }
+}
 fn bits<T: Float>(v: &[T]) -> Bits { v.iter().map(|x| x.to_f64().to_bits()).collect() }
 fn sb(s: &RmOdeStats) -> Bits { [s.steps, s.accepted, s.rejected, s.evaluations, s.jacobians].map(u64::from).to_vec() }
 fn eb<T: Float>(t: T, found: i32, s: &RmOdeStats) -> Bits { [vec![t.to_f64().to_bits(), u64::from(found.unsigned_abs())], sb(s)].concat() }
@@ -314,6 +318,68 @@ macro_rules! body {
                 assert_replay(check(&r, &["a", "a_len", "n", "pivots", "pivots_len", "anorm", "work", "work_len", "out"], core, call));
             }
         }
+        pub(crate) fn extensions(text: &str) {
+            for c in records(text) {
+                let integral = c[0] == "solve_integral"; let directed = c[0] == "solve_event_dir";
+                let runs = if integral { c[3].split(';').count() } else { 1 };
+                for run in 0..runs {
+                    let field = |i: usize| if integral && i >= 3 { c[i].split(';').nth(run).unwrap() } else { c[i] };
+                    let mut r = data_row(c[0], "-"); r.method = c[1].into();
+                    r.problem = if c[2] == "cubic" { "decay" } else { c[2] }.into();
+                    if integral {
+                        r.variant = field(3).into(); r.t1 = num(field(4)); r.rtol = num(field(5)); r.atol = num(field(6));
+                        if r.variant != "-" { r.error = match r.variant.as_str() { "empty" | "nonfinite" => "InvalidInput:y".into(), "steps" => "TooManySteps".into(), name => format!("InvalidInput:{name}") }; }
+                    } else if directed {
+                        r.t0 = num(c[6]); r.t1 = num(c[7]); r.rtol = num(c[8]); r.atol = num(c[9]); r.error = c[5].into();
+                    } else {
+                        r.extra = c[3].into();
+                        if c[9] == "error" { r.error = format!("InvalidInput:{}", c[5]); r.variant = c[5].into(); }
+                    }
+                    let (p, mut y0, _, stages) = start(&r);
+                    if c[2] == "cubic" { y0.fill(T::ZERO); }
+                    if !integral && !directed && c[2] == "logistic" { y0.fill(T::from_f64(0.25)); }
+                    let n = y0.len(); let mut o = r.options::<T>(); let mut t0 = r.t0::<T>(); let mut t1 = r.t1::<T>();
+                    let mut wl = if !integral && !directed { ricemath_ode::richardson_work_len(stages, n) } else { ricemath_ode::work_len(stages, n) };
+                    let mut output_len = n;
+                    match r.variant.as_str() {
+                        "t0" => t0 = T::from_f64(f64::NAN), "t1" => t1 = T::from_f64(f64::INFINITY),
+                        "empty" => y0.clear(), "nonfinite" => y0[0] = T::from_f64(f64::NAN),
+                        "integral" | "err" => output_len = 0, "rtol" => o.rtol = -T::ONE,
+                        "work" => wl = wl.saturating_sub(1), "steps" if integral => o.max_steps = 1, _ => (),
+                    }
+                    let n = y0.len(); let co = options_to(&o);
+                    let steps = if r.variant == "steps" { u32::MAX } else { r.count() };
+                    let direction: i32 = if directed { c[3].parse().unwrap() } else { 0 };
+                    let f = |t: T, y: &[T], dy: &mut [T]| if c[2] == "cubic" { dy[0] = T::from_f64(3.0) * t * t; } else { p.rhs(t, y, dy); };
+                    let g = |t: T, y: &[T]| if p == Problem::Kepler { y[1] } else { p.event(t, y) };
+                    let init = || (y0.clone(), z(output_len), z(wl));
+                    let core = || {
+                        let (mut y, mut output, mut w) = init();
+                        let res = with_tab!(r.code(), |tb| if integral {
+                            ricemath_ode::solve_integral(tb, f, t0, t1, &mut y, &mut output, &o, &mut w).map(|st| sb(&stats_to(&st)))
+                        } else if directed {
+                            ricemath_ode::solve_event_dir(tb, f, g, t0, t1, &mut y, &ricemath_ode::EventOptions::new(&o).with_direction(direction), &mut w).map(|ev| eb(ev.t, i32::from(ev.found), &stats_to(&ev.stats)))
+                        } else { ricemath_ode::solve_fixed_richardson(tb, f, t0, t1, steps, &mut y, &mut output, &mut w).map(|st| sb(&stats_to(&st))) });
+                        (res, [bits(&y), bits(&output)].concat())
+                    };
+                    // SAFETY: callbacks and all buffers remain live for the entire call.
+                    let call = |d| {
+                        let (mut y, mut output, mut w) = init(); let mut st = MARK;
+                        let mut ev = RmOdeEvent { t: T::from_f64(MARK_T), found: 7, stats: MARK };
+                        let cb = if c[2] == "cubic" { cubic::<T> } else { rhs::<T> };
+                        let code = if integral { unsafe { c_integral(r.code(), Some(cb), ctx(&p), t0, t1, y.as_mut_ptr(), n, output.as_mut_ptr(), output.len(), &raw const co, w.as_mut_ptr(), wl, &raw mut st, d) } }
+                        else if directed { unsafe { c_dir(r.code(), Some(cb), Some(directed_event::<T>), ctx(&p), t0, t1, y.as_mut_ptr(), n, &raw const co, direction, w.as_mut_ptr(), wl, &raw mut ev, d) } }
+                        else { unsafe { c_rich(r.code(), Some(cb), ctx(&p), t0, t1, steps, y.as_mut_ptr(), n, output.as_mut_ptr(), output.len(), w.as_mut_ptr(), wl, &raw mut st, d) } };
+                        (code, [bits(&y), bits(&output)].concat(), if directed { eb(ev.t, ev.found, &ev.stats) } else { sb(&st) }, if directed { eb(T::from_f64(MARK_T), 7, &MARK) } else { sb(&MARK) })
+                    };
+                    let names: &[&str] = if integral { &["method", "f", "ctx", "t0", "t1", "y", "n", "integral", "integral_len", "options", "work", "work_len", "out"] }
+                        else if directed { &["method", "f", "g", "ctx", "t0", "t1", "y", "n", "options", "direction", "work", "work_len", "out"] }
+                        else { &["method", "f", "ctx", "t0", "t1", "steps", "y", "n", "err", "err_len", "work", "work_len", "out"] };
+                    // The invalid-tableau row is replayed separately: C exposes only valid named tableaus.
+                    if r.variant != "tableau" { assert_replay(check(&r, names, core, call)); }
+                }
+            }
+        }
         pub(crate) fn run(r: &Row) -> Vec<String> {
             match r.function.as_str() {
                 "step" => row_step(r), "solve" | "solve_with" => row_solve(r), "solve_fixed" => row_fixed(r), "solve_dense" => row_dense(r), "solve_event" => row_event(r),
@@ -358,4 +424,10 @@ fn replay(file: &str, text: &str, run: fn(&Row) -> Vec<String>, total: usize, wa
 #[test] fn band_lu_f32() { single::matrices(include_str!("../../tests/data/band_lu_f32.tsv")); }
 #[test] fn lu_extras_f32() { single::matrices(include_str!("../../tests/data/lu_extras_f32.tsv")); }
 #[test] fn lu_rcond_f32() { single::condition(include_str!("../../tests/data/lu_rcond_f32.tsv")); }
+#[test] fn solve_integral_f64() { double::extensions(include_str!("../../tests/data/solve_integral.tsv")); }
+#[test] fn event_dir_f64() { double::extensions(include_str!("../../tests/data/event_dir.tsv")); }
+#[test] fn fixed_richardson_f64() { double::extensions(include_str!("../../tests/data/fixed_richardson.tsv")); }
+#[test] fn solve_integral_f32() { single::extensions(include_str!("../../tests/data/solve_integral_f32.tsv")); }
+#[test] fn event_dir_f32() { single::extensions(include_str!("../../tests/data/event_dir_f32.tsv")); }
+#[test] fn fixed_richardson_f32() { single::extensions(include_str!("../../tests/data/fixed_richardson_f32.tsv")); }
 }
