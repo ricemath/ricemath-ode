@@ -53,6 +53,12 @@ Arguments are positional or by name. Lengths are taken from the lists.
 Right-hand sides are Python callables `f(t, y, dy)` with `y` a tuple and `dy` an output view; a
 Jacobian is `jac(t, y, dfdy, dfdt)`. An exception in a callback is raised again after the C call ends.
 
+Extension names: the C exports `rm_ode_solve_integral`, `rm_ode_solve_event_dir` and
+`rm_ode_solve_fixed_richardson` (and `_f32` twins) are declared in `_native.py` under the Python names
+`solve_integral`, `solve_event_dir` and `solve_fixed_richardson`. They have no wrapper row in the table
+above. The argument order is that of [docs/c-api.md](c-api.md); `richardson_work_len` maps to
+`rm_ode_richardson_work_len`. Error mapping is as below for all of them.
+
 Errors: `OdeError` is the base class. The C error kinds 1 to 8 are `InvalidInputError`,
 `StepSizeTooSmallError`, `TooManyStepsError`, `NonFiniteValueError`, `SingularMatrixError`,
 `NullPointerError`, `PanicError` and `UnknownError`. `InvalidInputError` and `NullPointerError` are also

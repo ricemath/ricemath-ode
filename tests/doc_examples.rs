@@ -363,3 +363,40 @@ fn control_ode_error_and_step_size_block_1() {
     println!("scaled error = {norm}, first step magnitude = {h}");
     assert!(h > 0.0 && h <= 5.0);
 }
+
+/// Given the binding docs, when they are read, then each extension function and the error mapping are named.
+#[test]
+fn binding_docs_name_extension_functions_and_errors() {
+    let python = include_str!("../docs/python.md");
+    for name in [
+        "solve_integral",
+        "solve_event_dir",
+        "solve_fixed_richardson",
+        "OdeError",
+        "SingularMatrixError",
+    ] {
+        assert!(python.contains(name), "python.md lacks {name}");
+    }
+    for (doc, names) in [
+        (
+            include_str!("../docs/c-api.md"),
+            [
+                "rm_ode_solve_integral",
+                "rm_ode_solve_event_dir",
+                "rm_ode_solve_fixed_richardson",
+            ],
+        ),
+        (
+            include_str!("../docs/go.md"),
+            ["SolveIntegral", "SolveEventDir", "SolveFixedRichardson"],
+        ),
+        (
+            include_str!("../docs/wasm.md"),
+            ["solveIntegral", "solveEventDir", "solveFixedRichardson"],
+        ),
+    ] {
+        for name in names {
+            assert!(doc.contains(name), "binding doc lacks {name}");
+        }
+    }
+}
