@@ -17,13 +17,8 @@ import struct
 import sys
 import types
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 import mpmath as mp
-
-if TYPE_CHECKING:
-    import numpy as np
-    from numpy.typing import NDArray
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "oracle"))
@@ -151,77 +146,82 @@ def add(
     problem: str,
     ins: list,
     out: list,
-    route_x: list | None = None,
 ) -> None:
-    """Add oracle and independent values for the same rounded inputs (route_x: a given route)."""
+    """Add oracle and independent values for the same rounded inputs."""
     cols = [str(i) for i in ins] + ["-"] * (6 - len(ins))
     upstream = "-"
-    if route_x is not None:
-        upstream = lst(route_x)
-    elif UPSTREAM != "none":
-        np = importlib.import_module("numpy")
-        integrate = importlib.import_module("scipy.integrate")
-
-        def parse(value: object) -> NDArray[np.float64]:
-            """Read one TSV input vector as upstream float64 values."""
-            return np.array([float(v) for v in str(value).split(";")])
-
-        if function == "error_norm":
-            err, y0, y1 = (parse(v) for v in ins[:3])
-            scaled = err / (
-                float(ins[3]) + float(ins[4]) * np.maximum(abs(y0), abs(y1))
-            )
-            value = [np.sqrt(np.mean(scaled**2))]
-        elif function == "hermite":
-            t0, t1 = float(ins[0]), float(ins[1])
-            y, f = parse(ins[2]), parse(ins[3])
-            h = t1 - t0
-            # Solve the endpoint constraints for the polynomial in normalized time.
-            matrix = np.array([[1, 0, 0, 0], [1, 1, 1, 1], [0, 1, 0, 0], [0, 1, 2, 3]])
-            coef = np.linalg.solve(matrix, [y[0], y[1], h * f[0], h * f[1]])
-            value = [np.polynomial.polynomial.polyval((float(ins[4]) - t0) / h, coef)]
-        elif function == "lu_solve":
-            n = int(ins[0])
-            a, b = parse(ins[1]).reshape(n, n), parse(ins[2])
-            value = np.linalg.solve(a, b)
-            check_cramer(a.tolist(), b.tolist(), out)
-        elif function in ("lu_det", "lu_solve_t"):
-            n = int(ins[0])
-            a = parse(ins[1]).reshape(n, n)
-            value = (
-                [np.linalg.det(a)]
-                if function == "lu_det"
-                else np.linalg.solve(a.T, parse(ins[2]))
-            )
-        else:
-
-            def rhs(_t: float, y: NDArray[np.float64]) -> NDArray[np.float64]:
-                if problem == "decay":
-                    return -y
-                if problem == "oscillator":
-                    return np.array([y[1], -y[0]])
-                if problem == "gaussian":
-                    return -2.0 * _t * y
-                if problem == "forced":
-                    return np.cos(_t) - y
-                if problem == "rotdecay":
-                    return np.array(
-                        [-0.5 * y[0] + 2.0 * y[1], -2.0 * y[0] - 0.5 * y[1]]
-                    )
-                return y * (1 - y)
-
-            result = integrate.solve_ivp(
-                rhs,
-                (0, float(ins[0])),
-                parse(ins[3]),
-                method="RK23" if method == "bs23" else "RK45",
-                rtol=float(ins[1]),
-                atol=float(ins[2]),
-            )
-            assert result.success, result.message
-            value = result.y[:, -1]
-        upstream = lst([float(v) for v in value])
+    if UPSTREAM != "none":
+        upstream = lst([float(v) for v in upstream_value(function, method, problem, ins, out)])
     rows.append([function, method, problem, *cols, lst(out), upstream])
+
+
+def _parse(value: object) -> list[float]:
+    """Read one TSV input vector as upstream float64 values."""
+    return [float(v) for v in str(value).split(";")]
+
+
+def _up_linear(function: str, ins: list, out: list) -> list:
+    """Upstream route of the matrix rows."""
+    np = importlib.import_module("numpy")
+    n = int(ins[0])
+    a = np.array(_parse(ins[1])).reshape(n, n)
+    if function == "lu_det":
+        return [np.linalg.det(a)]
+    if function == "lu_solve_t":
+        return list(np.linalg.solve(a.T, np.array(_parse(ins[2]))))
+    b = np.array(_parse(ins[2]))
+    value = np.linalg.solve(a, b)
+    check_cramer(a.tolist(), b.tolist(), out)
+    return list(value)
+
+
+def _up_scalar(function: str, ins: list) -> list:
+    """Upstream route of the error norm and Hermite rows."""
+    np = importlib.import_module("numpy")
+    if function == "error_norm":
+        err, y0, y1 = (np.array(_parse(v)) for v in ins[:3])
+        scaled = err / (float(ins[3]) + float(ins[4]) * np.maximum(abs(y0), abs(y1)))
+        return [np.sqrt(np.mean(scaled**2))]
+    t0, t1 = float(ins[0]), float(ins[1])
+    y, f = _parse(ins[2]), _parse(ins[3])
+    h = t1 - t0
+    # Solve the endpoint constraints for the polynomial in normalized time.
+    matrix = np.array([[1, 0, 0, 0], [1, 1, 1, 1], [0, 1, 0, 0], [0, 1, 2, 3]])
+    coef = np.linalg.solve(matrix, [y[0], y[1], h * f[0], h * f[1]])
+    return [np.polynomial.polynomial.polyval((float(ins[4]) - t0) / h, coef)]
+
+
+def _up_solve(method: str, problem: str, ins: list) -> list:
+    """Upstream route of the solve rows."""
+    np = importlib.import_module("numpy")
+    integrate = importlib.import_module("scipy.integrate")
+    rhs_by_problem = {
+        "decay": lambda _t, y: -y,
+        "oscillator": lambda _t, y: np.array([y[1], -y[0]]),
+        "gaussian": lambda t, y: -2.0 * t * y,
+        "forced": lambda t, y: np.cos(t) - y,
+        "rotdecay": lambda _t, y: np.array([-0.5 * y[0] + 2.0 * y[1], -2.0 * y[0] - 0.5 * y[1]]),
+    }
+    rhs = rhs_by_problem.get(problem, lambda _t, y: y * (1 - y))
+    result = integrate.solve_ivp(
+        rhs,
+        (0, float(ins[0])),
+        np.array(_parse(ins[3])),
+        method="RK23" if method == "bs23" else "RK45",
+        rtol=float(ins[1]),
+        atol=float(ins[2]),
+    )
+    assert result.success, result.message
+    return list(result.y[:, -1])
+
+
+def upstream_value(function: str, method: str, problem: str, ins: list, out: list) -> list:
+    """Compute the independent upstream route for one row."""
+    if function in ("lu_solve", "lu_det", "lu_solve_t"):
+        return _up_linear(function, ins, out)
+    if function in ("error_norm", "hermite"):
+        return _up_scalar(function, ins)
+    return _up_solve(method, problem, ins)
 
 
 def draw_error_norm() -> None:
@@ -233,9 +233,7 @@ def draw_error_norm() -> None:
             y1 = [r32(v + rnd(-1, 1) * scale * 1e-2) for v in y0]
             atol, rtol = rnd(1e-9, 1e-6), rnd(1e-6, 1e-3)
             if fresh("error_norm", "-", (atol, rtol)):
-                value = oracle.error_norm(
-                    mpl(err), mpl(y0), mpl(y1), mp.mpf(atol), mp.mpf(rtol)
-                )
+                value = oracle.error_norm(mpl(err), mpl(y0), mpl(y1), mp.mpf(atol), mp.mpf(rtol))
                 add(
                     "error_norm",
                     "-",
@@ -288,10 +286,7 @@ def draw_lu_solve() -> None:
 def draw_solve() -> None:
     """Rows of solve: in1 t1, in2 rtol, in3 atol, in4 y0 (t0 = 0); tiny span, tight rtol, pi."""
     starts = (("decay", [2.5]), ("oscillator", [0.5, -1.25]), ("logistic", [0.375]))
-    spans = [
-        (r32(a), r32(b))
-        for a, b in ((1e-4, 1e-8), (2.7, 1e-6), (3.2, 1e-5), (7.3, 1e-4))
-    ]
+    spans = [(r32(a), r32(b)) for a, b in ((1e-4, 1e-8), (2.7, 1e-6), (3.2, 1e-5), (7.3, 1e-4))]
     atol = r32(1e-9)
     for method in ("bs23", "dopri5", "rkf45", "cash_karp"):
         for problem, y0 in starts:
@@ -371,9 +366,7 @@ def extra_tableaux() -> dict:
         "euler": t("euler", ["0"], [], (["1"], None), (1, 0)),
         "midpoint": t("midpoint", ["0", "1/2"], [["1/2"]], (["0", "1"], None), (2, 0)),
         "heun": t("heun", ["0", "1"], [["1"]], (["1/2", "1/2"], None), (2, 0)),
-        "ralston": t(
-            "ralston", ["0", "2/3"], [["2/3"]], (["1/4", "3/4"], None), (2, 0)
-        ),
+        "ralston": t("ralston", ["0", "2/3"], [["2/3"]], (["1/4", "3/4"], None), (2, 0)),
         "ssprk3": t(
             "ssprk3",
             ["0", "1", "1/2"],
@@ -419,9 +412,7 @@ def draw_tableau() -> None:
         assert not oracle.order_conditions_hold(tab, tab["b"], order + 1)
         if tab["error_order"]:
             assert oracle.order_conditions_hold(tab, tab["bhat"], tab["error_order"])
-            assert not oracle.order_conditions_hold(
-                tab, tab["bhat"], tab["error_order"] + 1
-            )
+            assert not oracle.order_conditions_hold(tab, tab["bhat"], tab["error_order"] + 1)
         rows_out = [order, tab["error_order"]]
         add("tableau", name, "-", [s, int(tab["fsal"])], rows_out, rows_out)
 
@@ -440,12 +431,10 @@ def draw_step() -> None:
             t0, h = rnd(-1.5, 1.5), rnd(0.02, 0.4) * (1 if len(rows) % 2 else -1)
             state = (mp.mpf(t0), mpl(y0))
             y_new, err, _ = oracle.rk_step(tab, problem, state, mp.mpf(h), mk)
-            y_s, err_s, _ = oracle.rk_step(
-                tab, problem, (*state, "fixed_point"), mp.mpf(h), mk
-            )
+            y_s, err_s, _ = oracle.rk_step(tab, problem, (*state, "fixed_point"), mp.mpf(h), mk)
             assert all(
                 mp.almosteq(a, b, 1e-40, 1e-40)
-                for a, b in zip(y_new + err, y_s + err_s)
+                for a, b in zip(y_new + err, y_s + err_s, strict=True)
             )
             add(
                 "step",
@@ -458,7 +447,7 @@ def draw_step() -> None:
 
 
 def draw_fixed() -> None:
-    """Rows of fixed: in1 t1 (t0 = 0, may be negative), in2 steps, in3 y0, in4 scale; o, x as step."""
+    """Rows of fixed: in1 t1 (t0 = 0, may be < 0), in2 steps, in3 y0, in4 scale; o, x as step."""
     mk = oracle.MpK(mp.sqrt(3))
     starts = (
         ("oscillator", [0.6875, 0.3125]),
@@ -475,7 +464,7 @@ def draw_fixed() -> None:
                 for i in range(steps):
                     y, _, _ = oracle.rk_step(tab, problem, (t, y, "fixed_point"), h, mk)
                     t = (i + 1) * h
-                assert all(mp.almosteq(a, b, 1e-40, 1e-40) for a, b in zip(out, y))
+                assert all(mp.almosteq(a, b, 1e-40, 1e-40) for a, b in zip(out, y, strict=True))
                 add(
                     "fixed",
                     name,
