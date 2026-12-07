@@ -6,14 +6,9 @@ tests/sverif/generated/fresh_points.tsv (72 rows of error_norm, hermite, lu_solv
 
 ## Result
 
-The follow-up ODE-SVERIF-FIX-3-SKIPPED-CHECKS regenerated all 72 fresh rows with
-mpmath 1.4.1 (70 digits), numpy 2.5.5 and scipy 1.18.1. Both precisions compare
-against route O and route X. SciPy uses RK23 for BS23 and RK45 for the other pairs;
-it runs at the row tolerances. The f32 crate solves retain their documented tolerance
-floor, so the same-tolerance route X assertion of D2.6 is established for f64.
-All active focused tests pass. The original Go cgo coverage finding remains, and
-zero-diagonal LU solve checks expose F6. Statements outside this follow-up's named
-checks retain SKIPPED with an explicit scope reason below.
+The follow-up regenerated 72 fresh rows with mpmath 1.4.1 (70 digits), numpy 2.5.5 and scipy 1.18.1; both precisions compare route O and X.
+SciPy uses RK23 for BS23 and RK45 otherwise at row tolerances; the f32 crate tolerance floor means same-tolerance D2.6 is established only for f64.
+All active focused tests pass. Go cgo coverage remains a finding; zero-diagonal LU checks expose F6. Unchecked statements retain explicit SKIPPED reasons.
 
 ## Findings
 
@@ -26,20 +21,10 @@ checks retain SKIPPED with an explicit scope reason below.
 - F2 (grade B, D1.14): functions reachable only by module path (see D1.14 row). Doc finding.
 - F3 (grade B, D5.12): capi/tests/replay.rs replays 13 of 33 functions (list in D5.12); the others have the
   smoke test only. Python and wasm replay tests name band_lu_det, solve_integral, lu_rcond1 5 and 1 times.
-- F6 (grade C, D3.11): `lu_solve` and `band_lu_solve` divide by zero in supplied
-  singular factors and return `Ok(())`, rather than `SingularMatrix { column: 1 }`.
-  `cargo test --offline --test sverif d3_11_ -- --ignored` runs the two minimal
-  reproductions: both fail with actual `Ok(())` versus expected singular error.
-  Tests `d3_11_dense_solve_zero_diagonal_finding` and
-  `d3_11_band_solve_zero_diagonal_finding` are ignored with the finding as their reason.
-  The production implementation is outside this tests-only task.
-- F7 (grade B, D6.2 to D6.4): function documentation is incomplete under the stricter
-  verification statements: `lu_factor` has no citation/read state or stated matrix
-  units; `solve_fixed_richardson` does not state the caller-type f32 arithmetic rule;
-  `solve_integral` has an Examples heading referring to tests but no runnable example.
-- F4: unchecked statements remain explicitly SKIPPED; passing fixture replay does not
-  establish the five fresh inputs per function required by D5.13, or exhaustive
-  cross-binding error detail equivalence required by D5.14.
+- F6 (grade C, D3.11): `lu_solve` and `band_lu_solve` divide by zero in supplied singular factors and return `Ok(())` instead of `SingularMatrix { column: 1 }`.
+  `cargo test --offline --test sverif d3_11_ -- --ignored` runs both minimal reproductions and both fail. The ignored tests are `d3_11_dense_solve_zero_diagonal_finding` and `d3_11_band_solve_zero_diagonal_finding`; production fixes are outside this tests-only task.
+- F7 (grade B, D6.2 to D6.4): `lu_factor` lacks a citation/read state and matrix units; `solve_fixed_richardson` lacks the caller-type f32 rule; `solve_integral` has an Examples heading but no runnable example.
+- F4: unchecked statements remain SKIPPED. Fixture replay does not establish five fresh inputs per function (D5.13) or exhaustive cross-binding error detail equivalence (D5.14).
 
 ## Follow-up validation
 
