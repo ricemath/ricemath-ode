@@ -146,11 +146,17 @@ def add(
     problem: str,
     ins: list,
     out: list,
+    independent: list | None = None,
 ) -> None:
-    """Add oracle and independent values for the same rounded inputs."""
+    """Add oracle and independent values for the same rounded inputs.
+
+    `independent` is a second route computed here (route S); without it, column x is upstream.
+    """
     cols = [str(i) for i in ins] + ["-"] * (6 - len(ins))
     upstream = "-"
-    if UPSTREAM != "none":
+    if independent is not None:
+        upstream = lst(independent)
+    elif UPSTREAM != "none":
         upstream = lst([float(v) for v in upstream_value(function, method, problem, ins, out)])
     rows.append([function, method, problem, *cols, lst(out), upstream])
 
@@ -477,7 +483,8 @@ def draw_fixed() -> None:
 
 def draw_lu_extras() -> None:
     """Rows of lu_det and lu_solve_t (A^T x = b): in1 n, in2 matrix by rows, in3 b."""
-    for n in (1, 2, 3, 5):
+    # Five sizes: tests/sverif.rs requires at least five fresh rows for each function.
+    for n in (1, 2, 3, 4, 5):
         a = [[rnd(-1, 1) for _ in range(n)] for _ in range(n)]
         for i in range(n):
             a[i][i] = r32(a[i][i] + (n + 1) * (1 if i % 2 else -1))
