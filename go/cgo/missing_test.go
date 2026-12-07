@@ -38,9 +38,7 @@ func addedFunctions[T ode.Float](t *testing.T, tolerance float64) {
 				if ea != nil {
 					continue
 				}
-				if len(a) != len(b) {
-					t.Fatalf("%s: lengths differ", name)
-				}
+				check(t, len(a) == len(b), name, "lengths differ")
 				for i, x := range a {
 					y := b[i]
 					if math.IsNaN(float64(y)) || math.Abs(float64(x-y)) > tolerance*math.Max(1, math.Abs(float64(x))) {
@@ -50,9 +48,7 @@ func addedFunctions[T ode.Float](t *testing.T, tolerance float64) {
 			}
 		}
 	}
-	if count == 0 {
-		t.Fatal("no fresh decay points")
-	}
+	check(t, count > 0, "no fresh decay points")
 }
 
 func addedResult[T ode.Float](name string, c row, native, bad bool) ([]T, error) {
