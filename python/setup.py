@@ -2,7 +2,6 @@
 
 import os
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 
@@ -37,8 +36,11 @@ class BuildWithLibrary(build_py):
         if cargo is None:
             message = "cargo is required to build the pyrmode wheel"
             raise RuntimeError(message)
-        command = [cargo, "build", "--release", "--locked", "-p", "ricemath-ode-capi"]
-        subprocess.run(command, cwd=ROOT, check=True)  # noqa: S603
+        manifest = str(ROOT / "Cargo.toml")
+        self.spawn(
+            [cargo, "build", "--release", "--locked", "--manifest-path", manifest]
+            + ["-p", "ricemath-ode-capi"]
+        )
         triple = os.environ.get("CARGO_BUILD_TARGET")
         release = ROOT / "target" / triple / "release" if triple else ROOT / "target" / "release"
         source = release / library_name()
