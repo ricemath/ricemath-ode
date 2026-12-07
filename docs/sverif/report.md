@@ -58,7 +58,13 @@ checks the original norm fixtures in both precisions without changing their boun
 `cargo test --offline --doc`: 43 passed; C thread tests: 2 passed, serial and four-thread
 results, bits and error details agree for both precisions.
 
-Full-gate result: pending final run.
+Full-gate result: pending final run. Read-only default `staticcheck` and Wine
+runtime directories stopped two earlier attempts; the gate now keeps caches and
+runtime sockets under caller-owned `target/` storage, with all checks enabled.
+The completed binding stages passed: Go pure/cgo race tests, wasm 2,493 replay
+rows with equal bits, six wasm callback throw/reuse cases, Python 118 tests,
+Perl 384 checks, Octave 2,493 replay lines with no differences, Excel 20 tests,
+and XLL compilation/static analysis. Wine execution is the final outstanding check.
 
 ## Statements
 
@@ -174,7 +180,7 @@ Full-gate result: pending final run.
 | D5.12 | SKIPPED | partly read: capi/tests/replay.rs replays error_norm, hermite, initial_step, lu_factor, lu_solve, rosenbrock23, rosenbrock23_step, solve, solve_dense, solve_event, solve_fixed, solve_with, step only; the other functions are in capi/tests/smoke.c. Go, Python, wasm replay tests were not run (F3, F4) |
 | D5.13 | SKIPPED | Binding fixture and native replay suites are run by the gate, but do not draw five new inputs per function/type. Fresh-point cross-binding coverage is still absent; no full fresh-input equivalence claim is made. |
 | D5.14 | SKIPPED | Existing binding suites exercise invalid inputs and native status/field replay. They do not compare every error detail field for every D3 input across C, wasm, Go and Python; that exhaustive matrix remains open. |
-| D5.15 | SKIPPED | Python test_part2.py::test_callback_exception covers f/jac throws and Go cgo TestCallbackPanic covers RHS panic; wasm throw checks are run separately below. C void RHS/Jacobian callbacks have no exception protocol; exhaustive f/g/jac failure coverage in every binding remains open. |
+| D5.15 | SKIPPED | Python test_part2.py::test_callback_exception covers f/jac throws and Go cgo TestCallbackPanic covers RHS panic; the gate verifies f/g/jac throws and subsequent instance reuse for f32 and f64. C void RHS/Jacobian callbacks have no exception protocol; exhaustive f/g/jac failure coverage in every binding remains open. |
 | D5.16 | yes | `cargo test --offline --locked -j 2 -p ricemath-ode-capi --test threads`: threads_f64 and threads_f32 pass; four threads, private storage, three rounds, compare serial bits/status/detail for solve, events, Rosenbrock and LU fixtures. |
 | D5.17 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
 | D6.1 | yes | Cargo.toml `[lints]` sets `missing_docs = "deny"` (not an attribute in src/lib.rs); `cargo test` and the gate compile with it |

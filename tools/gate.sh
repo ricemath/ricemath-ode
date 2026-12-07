@@ -36,6 +36,12 @@ cargo fmt --version >/dev/null 2>&1 || fail "required Rust component rustfmt is 
 cargo clippy --version >/dev/null 2>&1 || fail "required Rust component clippy is not installed"
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
+# Keep test caches and Wine sockets in caller-owned build storage.
+export XDG_CACHE_HOME="$PWD/target/gate-cache"
+export GOLANGCI_LINT_CACHE="$XDG_CACHE_HOME/golangci"
+export XDG_RUNTIME_DIR="$PWD/target/gate-runtime"
+mkdir -p "$XDG_CACHE_HOME"
+mkdir -p -m 700 "$XDG_RUNTIME_DIR"
 J="-j 2"
 
 step() { printf '\n== %s\n' "$*"; }
