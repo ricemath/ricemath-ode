@@ -43,35 +43,26 @@ checks retain SKIPPED with an explicit scope reason below.
 
 ## Follow-up validation
 
-The generator calls the reference packages only for values; no upstream source was
-read or copied. NumPy computes the RMS norm, solves endpoint constraints for a cubic
-polynomial, and solves each dense linear system. The generator also checks each LU
-oracle result with Cramer's rule at 70 digits. SciPy solves each initial-value problem.
-The upstream header regression failed on the old TSV before regeneration. All 72
-rows now have finite upstream values, with the same vector dimensions as route O.
+The generator calls reference packages for values only; no upstream source was read or copied.
+NumPy computes RMS norms, solves cubic endpoint constraints and dense linear systems;
+Cramer's rule independently checks LU oracle values at 70 digits. SciPy solves each IVP.
+The upstream header regression failed on the old TSV; all 72 regenerated rows have finite
+upstream values with the route O vector dimensions.
 
 Bounds remain `32 eps scale` for norm/Hermite, `256 eps n max(abs(o))` for LU and
-`64 (atol + rtol abs(o))` for solves. Comparisons with upstream allow twice the route O
-bound to cover independent rounding and step control. `tests/common::replay` additionally
-checks the original norm fixtures in both precisions without changing their bounds.
-`cargo test --offline --test sverif` runs in less than one second (excluding compilation).
-`cargo test --offline --doc`: 43 passed; C thread tests: 2 passed, serial and four-thread
-results, bits and error details agree for both precisions.
+`64 (atol + rtol abs(o))` for solves. Upstream comparisons allow twice the route O bound.
+`common::replay` checks original norm fixtures in both precisions with unchanged bounds.
+Focused tests: 26 passed, 3 ignored, 0.06 seconds excluding compilation. Rustdoc: 43 passed.
+C thread tests: 2 passed; serial/four-thread results, bits and details agree in both precisions.
 
-Full-gate result: **blocked by the execution environment**, exit 1 at the final
-XLL Wine harness. `wineserver` cannot create
-`/run/user/1000/wine/server-fc02-14180095` on the read-only filesystem. Both
-workspace and short temporary runtime overrides leave it selecting that path.
-No check is disabled and the gate does not print `GATE GREEN` here. The earlier
-staticcheck cache failure is resolved by keeping test caches in `target/gate-cache`.
-The gate prerequisite regression suite still passes all 64 cases.
-
-All preceding gate stages passed: Rust workspace and no_std tests, clippy, rustdoc,
-microcontroller builds, C smoke/replay/thread/examples, Go pure/cgo race tests and
-cross builds, wasm 2,493 replay rows with equal bits, six wasm callback throw/reuse
-cases, Python 118 tests, Perl 384 checks, Octave 2,493 replay lines with no
-differences, Excel 20 tests, and XLL cross compilation/static analysis.
-The prior Octave failure (F5) is not reproduced. Wine execution remains unverified.
+Full gate remains blocked at the final XLL Wine harness: `wineserver` cannot create
+`/run/user/1000/wine/server-fc02-14180095` on the read-only filesystem, including with
+workspace/temporary runtime overrides. No check is disabled; no `GATE GREEN` is claimed.
+Earlier staticcheck cache errors were resolved with `target/gate-cache`; 64 prerequisite tests pass.
+Prior gate stages passed: Rust workspace/no_std/clippy/rustdoc/microcontroller builds;
+C smoke/replay/thread/examples; Go pure/cgo race/cross builds; wasm 2,493 equal-bit rows
+and six callback cases; Python 118 tests; Perl 384 checks; Octave 2,493 equal rows;
+Excel 20 tests; XLL cross compilation/static analysis. F5 did not recur; Wine remains unverified.
 
 ## Statements
 

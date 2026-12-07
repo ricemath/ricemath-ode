@@ -151,6 +151,7 @@ def add(function: str, method: str, problem: str, ins: list, out: list) -> None:
             value = np.linalg.solve(a, b)
             check_cramer(a.tolist(), b.tolist(), out)
         else:
+
             def rhs(_t: float, y: NDArray[np.float64]) -> NDArray[np.float64]:
                 if problem == "decay":
                     return -y
@@ -159,9 +160,12 @@ def add(function: str, method: str, problem: str, ins: list, out: list) -> None:
                 return y * (1 - y)
 
             result = integrate.solve_ivp(
-                rhs, (0, float(ins[0])), parse(ins[3]),
+                rhs,
+                (0, float(ins[0])),
+                parse(ins[3]),
                 method="RK23" if method == "bs23" else "RK45",
-                rtol=float(ins[1]), atol=float(ins[2]),
+                rtol=float(ins[1]),
+                atol=float(ins[2]),
             )
             assert result.success, result.message
             value = result.y[:, -1]
