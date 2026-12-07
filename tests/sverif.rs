@@ -1469,7 +1469,11 @@ fn is_f32<T: Float>() -> bool {
 
 /// (rtol, atol, options) per precision.
 fn tols<T: Float>() -> (f64, f64, Options<T>) {
-    let (r, a) = if is_f32::<T>() { (1e-4, 1e-6) } else { (1e-8, 1e-10) };
+    let (r, a) = if is_f32::<T>() {
+        (1e-4, 1e-6)
+    } else {
+        (1e-8, 1e-10)
+    };
     (r, a, opts(r, a))
 }
 
@@ -1576,7 +1580,10 @@ fn d4_3_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
         for c in [3.0, -0.25, 1e3, -7.5] {
             let got = adapt(tab, f, 0.0, 1.5, &[c], &o).0[0];
             let bound = 128.0 * eps * (c * base).abs();
-            assert!((got - c * base).abs() <= bound, "{name} a={a} c={c}: {got} {base}");
+            assert!(
+                (got - c * base).abs() <= bound,
+                "{name} a={a} c={c}: {got} {base}"
+            );
         }
     }
 }
@@ -1678,11 +1685,24 @@ fn d4_7_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
         let (mut k, mut yn, mut err) = (vec![T::ZERO; S], [T::ZERO], [T::ZERO]);
         // `step` takes the first stage f(t0, y0) in k[0..n].
         f(a, &y, &mut k[..1]);
-        step(tab, &mut f, a, T::from_f64(h), &y, &mut k, &mut yn, &mut err).expect("step");
+        step(
+            tab,
+            &mut f,
+            a,
+            T::from_f64(h),
+            &y,
+            &mut k,
+            &mut yn,
+            &mut err,
+        )
+        .expect("step");
         let e = i32::try_from(deg + 1).unwrap_or(0);
         let want = y0 + ((t0 + h).powi(e) - t0.powi(e)) / f64::from(deg + 1);
         let (got, bound) = (yn[0].to_f64(), 16.0 * eps * want.abs().max(1.0));
-        assert!((got - want).abs() <= bound, "{name} degree {deg}: {got} {want}");
+        assert!(
+            (got - want).abs() <= bound,
+            "{name} degree {deg}: {got} {want}"
+        );
     }
 }
 
@@ -1723,12 +1743,16 @@ fn d4_8_run<T: Float>() {
         // Inputs are rounded to T first; the reference uses the rounded times.
         let (a, b) = (T::from_f64(t0).to_f64(), T::from_f64(t1).to_f64());
         let s: Step = (a, b, [vec![p(a)], vec![p(b)], vec![dp(a)], vec![dp(b)]]);
-        let scale = c.iter().map(|v| v.abs()).sum::<f64>() * t1.abs().max(t0.abs()).max(1.0).powi(3);
+        let scale =
+            c.iter().map(|v| v.abs()).sum::<f64>() * t1.abs().max(t0.abs()).max(1.0).powi(3);
         assert_eq!(herm::<T>(&s, a)[0], T::from_f64(p(a)).to_f64());
         for j in 1..=8 {
             let t = T::from_f64(t0 + (t1 - t0) * f64::from(j) / 8.0).to_f64();
             let (got, want) = (herm::<T>(&s, t)[0], p(t));
-            assert!((got - want).abs() <= 64.0 * eps * scale, "{c:?} t={t}: {got} {want}");
+            assert!(
+                (got - want).abs() <= 64.0 * eps * scale,
+                "{c:?} t={t}: {got} {want}"
+            );
         }
     }
 }
@@ -1810,7 +1834,9 @@ fn d4_10_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
         let y0 = draw_y0(p, &mut d);
         let n = y0.len();
         let t1 = d.next(1.0, 4.0);
-        let mut ts: Vec<f64> = (0..6).map(|_| T::from_f64(d.next(0.0, t1)).to_f64()).collect();
+        let mut ts: Vec<f64> = (0..6)
+            .map(|_| T::from_f64(d.next(0.0, t1)).to_f64())
+            .collect();
         ts.sort_by(f64::total_cmp);
         ts.push(T::from_f64(t1).to_f64());
         // The observer records each accepted step of the plain run.
@@ -1818,7 +1844,11 @@ fn d4_10_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
         let (mut y, mut yd) = (tv::<T>(&y0), tv::<T>(&y0));
         let mut w = vec![T::ZERO; work_len(S, n)];
         let obs = |a: &Accepted<'_, T>| {
-            kept.push((a.t0.to_f64(), a.t1.to_f64(), [a.y0, a.y1, a.f0, a.f1].map(fv)));
+            kept.push((
+                a.t0.to_f64(),
+                a.t1.to_f64(),
+                [a.y0, a.y1, a.f0, a.f1].map(fv),
+            ));
             false
         };
         let t1t = T::from_f64(t1);
@@ -1827,11 +1857,20 @@ fn d4_10_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
         let tout = tv::<T>(&ts);
         solve_dense(tab, pf(p), T::ZERO, &mut yd, &tout, &mut out, &o, &mut w).expect("dense");
         let bound = 4.0 * eps * max_abs(&fv(&y)).max(1.0);
-        assert!(max_diff(&fv(&yd), &fv(&y)) <= bound, "{name} {p} end: {yd:?} {y:?}");
+        assert!(
+            max_diff(&fv(&yd), &fv(&y)) <= bound,
+            "{name} {p} end: {yd:?} {y:?}"
+        );
         for (j, t) in ts.iter().enumerate() {
-            let s = kept.iter().find(|s| s.0 <= *t && *t <= s.1).expect("covering step");
+            let s = kept
+                .iter()
+                .find(|s| s.0 <= *t && *t <= s.1)
+                .expect("covering step");
             let (got, h) = (fv(&out[j * n..(j + 1) * n]), herm::<T>(s, *t));
-            assert!(max_diff(&got, &h) <= bound, "{name} {p} t={t}: {got:?} {h:?}");
+            assert!(
+                max_diff(&got, &h) <= bound,
+                "{name} {p} t={t}: {got:?} {h:?}"
+            );
         }
     }
 }
@@ -1850,7 +1889,9 @@ fn d4_12_run<T: Float>() {
         for _ in 0..4 {
             // Row-major draws; the diagonal (k a multiple of n + 1) gets 2 n added.
             let dg = |k: usize| if k % (n + 1) == 0 { 2.0 * nf } else { 0.0 };
-            let m: Vec<T> = (0..n * n).map(|k| T::from_f64(d.next(-1.0, 1.0) + dg(k))).collect();
+            let m: Vec<T> = (0..n * n)
+                .map(|k| T::from_f64(d.next(-1.0, 1.0) + dg(k)))
+                .collect();
             let b: Vec<T> = (0..n).map(|_| T::from_f64(d.next(-2.0, 2.0))).collect();
             let (mut lu, mut piv) = (m.clone(), vec![0usize; n]);
             lu_factor(&mut lu, n, &mut piv).expect("lu_factor");
@@ -1870,7 +1911,10 @@ fn d4_12_run<T: Float>() {
                 (0..n).map(col).fold(0.0, f64::max)
             };
             assert!(res(&x, &g) <= 4.0 * nf * eps * norm(&g) * n1(&x), "n={n}");
-            assert!(res(&xt, &gt) <= 4.0 * nf * eps * norm(&gt) * n1(&xt), "n={n} T");
+            assert!(
+                res(&xt, &gt) <= 4.0 * nf * eps * norm(&gt) * n1(&xt),
+                "n={n} T"
+            );
         }
     }
 }
@@ -1895,7 +1939,10 @@ fn d4_15_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
         let ev = solve_event(tab, pf("decay"), g, T::ZERO, t1, &mut y, &o, &mut w).expect("event");
         let t = ev.t.to_f64();
         assert!(ev.found && t > prev, "{name} c={c}: {t} after {prev}");
-        assert!((t + c.ln()).abs() <= 64.0 * (rtol + atol / c), "{name} c={c}: {t}");
+        assert!(
+            (t + c.ln()).abs() <= 64.0 * (rtol + atol / c),
+            "{name} c={c}: {t}"
+        );
         prev = t;
     }
 }
