@@ -8,3 +8,4 @@ Type checking and Ruff checks pass; approved-package regeneration retained 72 re
 Gate passed Go race/cross builds and all 2,493 wasm replay rows. Diff statistics show a net reduction of 61 lines before required notes; no verification coverage was removed.
 Final Pyright, Ruff and rustfmt checks pass; Python binding tests are still running in the full gate.
 - 2026-12-07T01:43:26Z launcher: no commit for 60 s; 305 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-01fca510febe414199a4640a2b67ffed.md, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv, tools/gate.sh, tools/sverif/fresh_points.py.
+Perl passed all 384 checks; gate reached Octave after MATLAB lint and MEX compilation. No new source changes needed.
