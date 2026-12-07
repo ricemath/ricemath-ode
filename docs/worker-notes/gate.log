@@ -526,3 +526,1044 @@ test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
 running 7 tests
 test local_error_order ... ok
 test adaptive_decay ... ok
+test replay_solve_f32 ... ok
+test replay_step_f32 ... ok
+test replay_step_f64 ... ok
+test tableau_consistency ... ok
+test replay_solve_f64 ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/event.rs (target/debug/build/ricemath-ode/42d1477000629e37/out/event-42d1477000629e37)
+
+running 6 tests
+test no_sign_change_returns_the_end_state ... ok
+test decay_crosses_one_half ... ok
+test replay_f32 ... ok
+test short_work_is_invalid_input ... ok
+test zero_at_start_is_not_an_event ... ok
+test replay_f64 ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/event_dir.rs (target/debug/build/ricemath-ode/83aa79525da6148c/out/event_dir-83aa79525da6148c)
+
+running 5 tests
+test directed_crossings_at_endpoints_and_in_backward_runs ... ok
+test invalid_direction_is_checked_before_inputs_and_callbacks ... ok
+test direction_zero_matches_original ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+
+     Running tests/fd_jacobian.rs (target/debug/build/ricemath-ode/5eac56d1bfc1e86f/out/fd_jacobian-5eac56d1bfc1e86f)
+
+running 4 tests
+test linear_matrix_within_bound ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+test solver_matches_exact_jacobian ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/fixed.rs (target/debug/build/ricemath-ode/299243460f797130/out/fixed-299243460f797130)
+
+running 6 tests
+test equal_endpoints ... ok
+test fixed_stats ... ok
+test global_error_order ... ok
+test replay_f64 ... ok
+test zero_steps ... ok
+test replay_f32 ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/fixed_richardson.rs (target/debug/build/ricemath-ode/046c097ce9c4c957/out/fixed_richardson-046c097ce9c4c957)
+
+running 3 tests
+test replay_f32 ... ok
+test route_p_rk4_decay ... ok
+test replay_f64 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/fixed_tableaus.rs (target/debug/build/ricemath-ode/480ebddd62f5a0d3/out/fixed_tableaus-480ebddd62f5a0d3)
+
+running 2 tests
+test replay_f64 ... ok
+test replay_f32 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/fn_docs.rs (target/debug/build/ricemath-ode/b6da4a98c6ccf08b/out/fn_docs-b6da4a98c6ccf08b)
+
+running 1 test
+test required_sections_and_rust_syntax ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
+
+     Running tests/hermite.rs (target/debug/build/ricemath-ode/fd79a5e1f9108d11/out/hermite-fd79a5e1f9108d11)
+
+running 3 tests
+test exact_for_cubics ... ok
+test replay_f64 ... ok
+test replay_f32 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/linalg.rs (target/debug/build/ricemath-ode/056b656c28c86419/out/linalg-056b656c28c86419)
+
+running 9 tests
+test extra_storage_and_reused_factors ... ok
+test identity_both_types ... ok
+test input_errors ... ok
+test oversized_dimension_and_invalid_pivot ... ok
+test pivoted_residual ... ok
+test replay_f64 ... ok
+test singular_column ... ok
+test zero_diagonal_names_first_zero_column_f32_f64 ... ok
+test replay_f32 ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/lu_extras.rs (target/debug/build/ricemath-ode/823d640b9f54ccfe/out/lu_extras-823d640b9f54ccfe)
+
+running 2 tests
+test validation_and_trailing_storage ... ok
+test oracle_rows ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/lu_rcond.rs (target/debug/build/ricemath-ode/de4b6f281aaf5773/out/lu_rcond-de4b6f281aaf5773)
+
+running 2 tests
+test identity_and_validation ... ok
+test oracle_rows ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/mutants_1_linalg_control.rs (target/debug/build/ricemath-ode/d5be3ee9e08fc760/out/mutants_1_linalg_control-d5be3ee9e08fc760)
+
+running 12 tests
+test band_last_column_ties_and_pivot_limit ... ok
+test automatic_start_counts_actual_evaluations ... ok
+test condition_estimate_needs_three_rounds ... ok
+test condition_estimate_overflow_still_completes_a_basis_solve ... ok
+test condition_estimate_preserves_first_maximum ... ok
+test condition_stop_keeps_the_selected_column_on_tie ... ok
+test condition_uniform_probe_selects_the_exact_inverse_column ... ok
+test finite_difference_callbacks_use_forward_representable_points ... ok
+test direction_filter_ignores_initial_zero ... ok
+test initial_curvature_and_exact_order_zero_step ... ok
+test initial_probe_thresholds_and_direction ... ok
+test inherited_norm_fixture_routes ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/mutants_2_dense_options.rs (target/debug/build/ricemath-ode/0bbe0081040f1a2f/out/mutants_2_dense_options-0bbe0081040f1a2f)
+
+running 6 tests
+test dense_does_not_sample_a_future_step_when_ratio_underflows ... ok
+test dense_negative_times ... ok
+test richardson_counts_both_runs ... ok
+test step_order_at_equal_and_neighboring_orders ... ok
+test tolerance_boundaries ... ok
+test replay_fixed_reference_values ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/mutants_3_event_control.rs (target/debug/build/ricemath-ode/c5fce32e249c9d16/out/mutants_3_event_control-c5fce32e249c9d16)
+
+running 7 tests
+test equal_initial_times_are_rejected_before_direction_selection ... ok
+test directional_events_ignore_either_signed_zero_at_start ... ok
+test equal_solver_times_return_before_direction_selection ... ok
+test step_order_handles_equal_and_adjacent_orders ... ok
+test zero_first_step_selects_automatic_explicit_step ... ok
+test zero_first_step_selects_automatic_rosenbrock_step ... ok
+test replay_control_norm ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/mutants_4_float_event.rs (target/debug/build/ricemath-ode/cf3d4c4342aaed0c/out/mutants_4_float_event-cf3d4c4342aaed0c)
+
+running 5 tests
+test infinities_and_signed_zeros_keep_their_bits ... ok
+test boundary_between_subnormal_and_normal_is_exact ... ok
+test quiet_nan_keeps_its_high_payload_bit ... ok
+test quiet_nan_stays_the_quiet_nan ... ok
+test signaling_nan_is_quieted ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/replay_guard.rs (target/debug/build/ricemath-ode/e0568da0aa5f34bc/out/replay_guard-e0568da0aa5f34bc)
+
+running 7 tests
+test exact_data_passes_every_function_f64 ... ok
+test exact_data_passes_every_function_f32 ... ok
+test rejects_a_solve_off_by_a_small_factor - should panic ... ok
+test rejects_a_missing_input_check - should panic ... ok
+test rejects_a_wrong_error_name - should panic ... ok
+test rejects_an_f32_value_off_in_the_last_bits - should panic ... ok
+test rejects_a_wrong_step_count - should panic ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+
+     Running tests/rkf45.rs (target/debug/build/ricemath-ode/7bfc8f3ef33cfc04/out/rkf45-7bfc8f3ef33cfc04)
+
+running 7 tests
+test local_error_order ... ok
+test adaptive_decay ... ok
+test replay_solve_f32 ... ok
+test replay_step_f32 ... ok
+test replay_solve_f64 ... ok
+test tableau_consistency ... ok
+test replay_step_f64 ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/root_exports.rs (target/debug/build/ricemath-ode/360a4101074c0f21/out/root_exports-360a4101074c0f21)
+
+running 1 test
+test root_imports_compile ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/rosenbrock23.rs (target/debug/build/ricemath-ode/896d74b2628381fa/out/rosenbrock23-896d74b2628381fa)
+
+running 5 tests
+test local_error_order ... ok
+test replay_f32 ... ok
+test singular_matrix ... ok
+test stiff_efficiency_and_reuse ... ok
+test replay_f64 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running tests/rosenbrock23_fd.rs (target/debug/build/ricemath-ode/72bb24bf932f20b7/out/rosenbrock23_fd-72bb24bf932f20b7)
+
+running 4 tests
+test linear_f_same_accepted_steps ... ok
+test matches_exact_jacobian_driver ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/solve.rs (target/debug/build/ricemath-ode/21a4c3a3c3e3a80c/out/solve-21a4c3a3c3e3a80c)
+
+running 3 tests
+test observer_sees_every_step ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running tests/solve_integral.rs (target/debug/build/ricemath-ode/0f8a61f521d323c6/out/solve_integral-0f8a61f521d323c6)
+
+running 2 tests
+test cubic_integral_and_stats ... ok
+test oracle_rows ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running tests/step.rs (target/debug/build/ricemath-ode/2775c4b0df9417d0/out/step-2775c4b0df9417d0)
+
+running 3 tests
+test local_error_order ... ok
+test replay_f64 ... ok
+test replay_f32 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/sverif.rs (target/debug/build/ricemath-ode/a90bbaf16375f7ca/out/sverif-a90bbaf16375f7ca)
+
+running 94 tests
+test d1_10_default_options_every_field_both_precisions ... ok
+test d1_15_d3_22_linalg_both_precisions_and_anorm_boundaries ... ok
+test d1_15_every_time_api_instantiates_and_runs_in_both_precisions ... ok
+test d2_25_work_lengths_accept_exact_and_reject_one_short ... ok
+test d3_11_band_solve_zero_diagonal_finding ... ok
+test d3_11_dense_and_band_solve_report_zero_pivot ... ok
+test d3_11_dense_solve_zero_diagonal_finding ... ok
+test d2_25_work_slice_one_short_is_invalid_input ... ok
+test d3_11_rosenbrock_drivers_report_singular_w ... ok
+test d3_11_singular_matrix_names_zero_pivot_column ... ok
+test d3_13_hermite_equal_nodes_gives_nan ... ok
+test d3_17_richardson_steps_overflow_boundary ... ok
+test d3_1_d3_2_option_apis_reject_nonfinite_finite_only_options ... ok
+test d3_1_d3_2_all_time_apis_reject_nonfinite_times ... ok
+test d3_1_solve_non_finite_t1_is_invalid_input ... ok
+test d3_2_d3_3_nonfinite_state_rejected_by_drivers_in_both_precisions ... ok
+test d3_20_growth_case_is_finite_in_both_precisions ... ok
+test d3_3_empty_state_is_rejected_or_trivial_without_panic ... ok
+test d3_4_first_bad_argument_is_named ... ok
+test d3_6_solve_with_equal_times_keeps_y ... ok
+test d3_8_too_many_steps_reports_t_inside_span ... ok
+test d4_12_drawn_round_trip_residuals_n1_to_8_both_precisions ... ok
+test d4_13_lu_det_changes_sign_with_row_swap ... ok
+test d4_14_error_norm_zero_scale_and_symmetry ... ok
+test d4_15_event_time_monotone_under_root_shift_both_precisions ... ok
+test d4_10_dense_output_is_observer_step_hermite_both_precisions ... ok
+test d4_17_solve_is_deterministic ... ok
+test d4_18_richardson_arithmetic_all_eleven_tableaus_both_precisions ... ok
+test d4_16_time_rescaling_every_adaptive_method_both_precisions ... ok
+test d4_2_tighter_tolerance_every_adaptive_method_both_precisions ... ok
+test d4_4_time_reversal_every_adaptive_method_both_precisions ... ok
+test d4_3_linearity_every_adaptive_method_both_precisions ... ok
+test d4_6_logistic_closure_every_adaptive_method_both_precisions ... ok
+test d4_7_polynomial_exactness_all_eleven_tableaus_both_precisions ... ok
+test d4_8_hermite_exact_for_drawn_cubics_both_precisions ... ok
+test d4_5_oscillator_and_kepler_invariants_every_adaptive_method_both_precisions ... ok
+test d5_12_every_data_and_fixture_file_has_a_c_replay ... ok
+test d5_12_every_data_file_is_replayed_by_the_rust_suite ... ok
+test d5_12_generated_files_are_loaded_by_this_suite ... ok
+test d5_13_fresh_points_have_five_rows_per_function ... ok
+test d5_5_d5_6_every_c_export_is_named_in_a_c_or_wasm_test ... ok
+test d5_9_go_cgo_has_every_c_function ... ok
+test d6_2_lu_factor_documents_units_and_citation ... ok
+test d6_3_richardson_documents_f32_computation ... ok
+test d6_4_integral_has_runnable_example ... ok
+test d6_5_spec_citations_are_in_provenance ... ok
+test d7_10_hand_mutations_are_recorded ... ok
+test d7_1_regenerated_fixtures_match_the_audit_table ... ok
+test d7_3_no_writer_of_fixtures_calls_the_crate ... ok
+test d4_9_step_counts_match_independent_mirror_both_precisions ... ok
+test d7_8_route_p_inventory ... ok
+test f4_criterion_defects_keep_original_text_with_dispositions ... ok
+test f4_criterion_rows_are_yes_against_dispositions ... ok
+test f4_d1_15_every_public_function_runs_in_both_precisions ... ok
+test d7_4_d7_5_fixture_k_inventory ... ok
+test f4_d3_10_nonfinite_callback_for_every_driver ... ok
+test f4_d3_13_hermite_nodes_midpoint_extrapolation_and_equal_nodes ... ok
+test f4_d3_15_event_exactly_at_a_step_end_is_found_once ... ok
+test f4_d3_17_solve_fixed_zero_steps_both_precisions ... ok
+test f4_d3_12_five_error_variants_from_public_calls_with_display ... ok
+test f4_d3_18_short_output_and_pivot_slices_are_invalid_input ... ok
+test f4_d3_21_subnormal_state_and_norm ... ok
+test f4_d3_22_lu_rcond1_zero_estimate_gives_zero ... ok
+test f4_d3_24_fd_jacobian_short_slices_and_empty_state ... ok
+test f4_d3_25_integral_keeps_accepted_contributions_after_an_error ... ok
+test f4_d3_26_dopri5_stiff_case_stops_at_bounded_max_steps ... ok
+test f4_d3_27_observer_stop_and_fsal_evaluation_counts ... ok
+test f4_d3_2_infinite_matrix_and_scalar_inputs_both_precisions ... ok
+test f4_d3_3_nan_infinite_and_empty_state_for_every_driver ... ok
+test f4_d3_4_two_bad_inputs_report_the_first_in_five_functions ... ok
+test f4_d3_9_y_squared_blow_up_is_step_size_too_small ... ok
+test fresh_error_norm_f32 ... ok
+test fresh_error_norm_f64 ... ok
+test fresh_fixed_f32 ... ok
+test fresh_fixed_f64 ... ok
+test fresh_hermite_f32 ... ok
+test fresh_hermite_f64 ... ok
+test fresh_lu_extras_f32 ... ok
+test fresh_lu_extras_f64 ... ok
+test fresh_lu_solve_f32 ... ok
+test fresh_lu_solve_f64 ... ok
+test fresh_solve_effective_tolerance_f32 ... ok
+test fresh_solve_effective_tolerance_f64 ... ok
+test fresh_solve_f32 ... ok
+test fresh_solve_f64 ... ok
+test fresh_step_f32 ... ok
+test fresh_step_f64 ... ok
+test fresh_tableau_orders_cover_all_eleven ... ok
+test header_names_generator_date_and_mpmath ... ok
+test mutant_reports_name_existing_tests ... ok
+test recheck_report_matches_regression_findings ... ok
+test replay_error_norm_f64_and_f32 ... ok
+test upstream_values_are_present_and_header_names_scipy ... ok
+test f4_d3_19_extreme_inputs_never_panic ... ok
+
+test result: ok. 94 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+
+     Running tests/validation_report.rs (target/debug/build/ricemath-ode/29cf01fd05480fb7/out/validation_report-29cf01fd05480fb7)
+
+running 2 tests
+test extension_functions_have_measured_tests ... ok
+test validation_report ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.64s
+
+     Running unittests src/lib.rs (target/debug/build/ricemath-ode-capi/2811ff18243fed38/out/ricemath_ode_capi-2811ff18243fed38)
+
+running 28 tests
+test tests::advanced_f32::errors_preserve_outputs_and_details ... ok
+test tests::advanced_f32::dense_matches_core ... ok
+test tests::advanced_f32::rosenbrock_matches_core ... ok
+test tests::advanced_f64::dense_matches_core ... ok
+test tests::advanced_f64::errors_preserve_outputs_and_details ... ok
+test tests::advanced_f32::event_matches_core ... ok
+test tests::advanced_f64::rosenbrock_matches_core ... ok
+test tests::codes_lengths_and_text ... ok
+test tests::core_details_and_utf8 ... ok
+test tests::detail_layout_and_method ... ok
+test tests::details_f32 ... ok
+test tests::details_f64 ... ok
+test tests::double::layouts ... ok
+test tests::double::norm_and_hermite_bits ... ok
+test tests::double::options_and_errors ... ok
+test tests::panic_and_threads ... ok
+test tests::single::layouts ... ok
+test tests::single::norm_and_hermite_bits ... ok
+test tests::single::options_and_errors ... ok
+test tests::solvers_f32::boundary_nulls_and_success_detail ... ok
+test tests::advanced_f64::event_matches_core ... ok
+test tests::solvers_f32::errors_and_details ... ok
+test tests::solvers_f32::step_initial_and_lu ... ok
+test tests::solvers_f64::boundary_nulls_and_success_detail ... ok
+test tests::solvers_f64::errors_and_details ... ok
+test tests::solvers_f32::solvers_match_core ... ok
+test tests::solvers_f64::step_initial_and_lu ... ok
+test tests::solvers_f64::solvers_match_core ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/null_pointer.rs (target/debug/build/ricemath-ode-capi/d772ca82892e2793/out/null_pointer-d772ca82892e2793)
+
+running 2 tests
+test suite::d5_5_null_detail_is_accepted_and_null_output_is_still_reported ... ok
+test suite::d5_5_every_c_function_returns_null_pointer_without_abort ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/replay.rs (target/debug/build/ricemath-ode-capi/eaa6108c39e49a64/out/replay-eaa6108c39e49a64)
+
+running 20 tests
+test suite::band_lu_f32 ... ok
+test suite::band_lu_f64 ... ok
+test suite::event_dir_f32 ... ok
+test suite::fd_jacobian_f32 ... ok
+test suite::fd_jacobian_f64 ... ok
+test suite::fixed_richardson_f32 ... ok
+test suite::fixed_richardson_f64 ... ok
+test suite::helpers_f32 ... ok
+test suite::helpers_f64 ... ok
+test suite::lu_extras_f32 ... ok
+test suite::lu_extras_f64 ... ok
+test suite::lu_rcond_f32 ... ok
+test suite::lu_rcond_f64 ... ok
+test suite::event_dir_f64 ... ok
+test suite::replay_f32 ... ok
+test suite::rosenbrock23_fd_f32 ... ok
+test suite::rosenbrock23_fd_f64 ... ok
+test suite::solve_integral_f32 ... ok
+test suite::solve_integral_f64 ... ok
+test suite::replay_f64 ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.76s
+
+     Running tests/threads.rs (target/debug/build/ricemath-ode-capi/a621982c75baf552/out/threads-a621982c75baf552)
+
+running 2 tests
+test suite::threads_f32 ... ok
+test suite::threads_f64 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.78s
+
+     Running unittests src/lib.rs (target/debug/build/ricemath-ode-wasm/deb9d6434e9da40d/out/ricemath_ode_wasm-deb9d6434e9da40d)
+
+running 5 tests
+test tests::core_errors_give_their_c_code_and_field ... ok
+test tests::a_wrong_call_gives_100_and_an_empty_result ... ok
+test tests::every_function_gives_the_core_bits_f64 ... ok
+test tests::the_name_table_has_the_function_count ... ok
+test tests::every_function_gives_the_core_bits_f32 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests ricemath_ode
+
+running 44 tests
+test src/control.rs - control::error_norm (line 40) ... ok
+test src/cash_karp.rs - cash_karp::CASH_KARP (line 42) ... ok
+test src/control.rs - control::initial_step (line 99) ... ok
+test src/dense.rs - dense::solve_dense (line 67) ... ok
+test src/dense.rs - dense::solve_integral (line 152) ... ok
+test src/dopri5.rs - dopri5::DOPRI5 (line 43) ... ok
+test src/event.rs - event::EventOptions<'a,T>::new (line 63) ... ok
+test src/event.rs - event::EventOptions<'a,T>::with_direction (line 93) ... ok
+test src/event.rs - event::solve_event (line 198) ... ok
+test src/event.rs - event::solve_event_dir (line 268) ... ok
+test src/fixed.rs - fixed::RK4 (line 30) ... ok
+test src/fixed.rs - fixed::richardson_work_len (line 246) ... ok
+test src/fixed.rs - fixed::solve_fixed (line 185) ... ok
+test src/hermite.rs - hermite::hermite (line 32) ... ok
+test src/fixed.rs - fixed::solve_fixed_richardson (line 280) ... ok
+test src/lib.rs - (line 41) ... ok
+test src/linalg.rs - linalg::band_len (line 238) ... ok
+test src/linalg.rs - linalg::band_lu_det (line 527) ... ok
+test src/linalg.rs - linalg::band_lu_factor (line 291) ... ok
+test src/linalg.rs - linalg::band_lu_solve (line 374) ... ok
+test src/linalg.rs - linalg::lu_det (line 456) ... ok
+test src/linalg.rs - linalg::lu_factor (line 86) ... ok
+test src/linalg.rs - linalg::lu_rcond1 (line 589) ... ok
+test src/linalg.rs - linalg::lu_solve (line 164) ... ok
+test src/linalg.rs - linalg::lu_solve_transpose (line 478) ... ok
+test src/lib.rs - (line 49) ... ok
+test src/linalg.rs - linalg::matrix_norm1 (line 560) ... ok
+test src/options.rs - options::Options (line 15) ... ok
+test src/outcome.rs - outcome::Event<T>::new (line 59) ... ok
+test src/options.rs - options::Options<T>::validate (line 64) ... ok
+test src/rkf45.rs - rkf45::RKF45 (line 43) ... ok
+test src/rosenbrock23.rs - rosenbrock23::fd_jacobian (line 50) ... ok
+test src/rosenbrock23.rs - rosenbrock23::rosenbrock23_fd (line 445) ... ok
+test src/rosenbrock23.rs - rosenbrock23::rosenbrock23 (line 282) ... ok
+test src/rosenbrock23.rs - rosenbrock23::rosenbrock23_fd_work_len (line 415) ... ok
+test src/rosenbrock23.rs - rosenbrock23::rosenbrock23_step (line 199) ... ok
+test src/rosenbrock23.rs - rosenbrock23::rosenbrock23_work_len (line 20) ... ok
+test src/solve.rs - solve::solve (line 112) ... ok
+test src/solve.rs - solve::solve_with (line 184) ... ok
+test src/solve.rs - solve::work_len (line 25) ... ok
+test src/step.rs - step::step (line 51) ... ok
+test src/tableau.rs - tableau::Tableau<S>::new (line 42) ... ok
+test src/tableau.rs - tableau::Tableau<S>::stages (line 79) ... ok
+test src/tableau.rs - tableau::Tableau<S>::step_order (line 97) ... ok
+
+test result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+all doctests ran in 0.85s; merged doctests compilation took 0.79s
+   Doc-tests ricemath_ode_capi
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ricemath_ode_wasm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+== cargo test --no-default-features (no_std mode on the host)
+   Compiling ricemath-ode v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-94784-962208e256f44756bc99547ace578642/demand-5fce4541137c4f88960359ae6e0ce85c-20261207-044450/work)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.84s
+     Running unittests src/lib.rs (target/debug/build/ricemath-ode/bd2ff6a9a2d184f4/out/ricemath_ode-bd2ff6a9a2d184f4)
+
+running 17 tests
+test control::tests::norm_of_nothing_is_zero ... ok
+test control::tests::start_step_checks_and_limits ... ok
+test error::tests::checks ... ok
+test event::mutation_tests::adjacent_times_need_no_event_callback ... ok
+test event::mutation_tests::bisection_zero_stays_on_nonnegative_side ... ok
+test float::tests::conversions_constants_and_flags ... ok
+test float::tests::libm_functions_are_used ... ok
+test float::tests::narrowing_handles_overflow_and_special_values ... ok
+test hermite::tests::ends_are_exact ... ok
+test options::tests::validate ... ok
+test outcome::tests::event_parts ... ok
+test solve::tests::factors ... ok
+test solve::tests::input_errors_and_stops ... ok
+test step::tests::step_inputs ... ok
+test tableau::tests::bs23_shape ... ok
+test tests::version_is_set ... ok
+test float::tests::narrowing_rounds_boundaries_to_even ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/band_lu.rs (target/debug/build/ricemath-ode/9055386812a1dd15/out/band_lu-9055386812a1dd15)
+
+running 4 tests
+test lengths_and_input_errors ... ok
+test diagonal_and_wide_bands ... ok
+test zero_diagonal_names_first_zero_column_f32_f64 ... ok
+test replay_data ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/cash_karp.rs (target/debug/build/ricemath-ode/3dab3999f555ee00/out/cash_karp-3dab3999f555ee00)
+
+running 7 tests
+test local_error_order ... ok
+test adaptive_decay ... ok
+test replay_solve_f32 ... ok
+test replay_step_f32 ... ok
+test replay_step_f64 ... ok
+test tableau_consistency ... ok
+test replay_solve_f64 ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/control.rs (target/debug/build/ricemath-ode/998a419d9f7b51db/out/control-998a419d9f7b51db)
+
+running 2 tests
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/dense.rs (target/debug/build/ricemath-ode/2d3e4c86bbeb257f/out/dense-2d3e4c86bbeb257f)
+
+running 5 tests
+test input_validation ... ok
+test only_start_times ... ok
+test replay_f32 ... ok
+test samples_and_endpoints ... ok
+test replay_f64 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+
+     Running tests/doc_examples.rs (target/debug/build/ricemath-ode/7a94d452f6220726/out/doc_examples-7a94d452f6220726)
+
+running 15 tests
+test control_ode_error_and_step_size_block_1 ... ok
+test binding_docs_name_extension_functions_and_errors ... ok
+test fixed_step_runge_kutta_block_1 ... ok
+test guide_index_covers_readme_task_groups_and_questions ... ok
+test initial_value_problems_with_runge_kutta_block_1 ... ok
+test locate_ode_events_block_1 ... ok
+test guide_rust_blocks_match_tests ... ok
+test readme_and_crate_indexes_cover_every_root_function ... ok
+test readme_quick_start_block_1 ... ok
+test readme_rust_blocks_match_tests ... ok
+test readme_and_guide_links_resolve ... ok
+test sample_ode_solutions_with_dense_output_block_1 ... ok
+test solve_linear_systems_with_lu_block_1 ... ok
+test solve_stiff_odes_with_rosenbrock23_block_1 ... ok
+test replay_documented_error_norm ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/dopri5.rs (target/debug/build/ricemath-ode/3c08081e51a610c9/out/dopri5-3c08081e51a610c9)
+
+running 7 tests
+test local_error_order ... ok
+test adaptive_decay ... ok
+test replay_solve_f32 ... ok
+test replay_step_f32 ... ok
+test replay_solve_f64 ... ok
+test replay_step_f64 ... ok
+test tableau_consistency ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/event.rs (target/debug/build/ricemath-ode/173664866f4621a5/out/event-173664866f4621a5)
+
+running 6 tests
+test decay_crosses_one_half ... ok
+test no_sign_change_returns_the_end_state ... ok
+test replay_f32 ... ok
+test short_work_is_invalid_input ... ok
+test zero_at_start_is_not_an_event ... ok
+test replay_f64 ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/event_dir.rs (target/debug/build/ricemath-ode/2c09bcfc2d4aba38/out/event_dir-2c09bcfc2d4aba38)
+
+running 5 tests
+test directed_crossings_at_endpoints_and_in_backward_runs ... ok
+test invalid_direction_is_checked_before_inputs_and_callbacks ... ok
+test direction_zero_matches_original ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+
+     Running tests/fd_jacobian.rs (target/debug/build/ricemath-ode/4268df9b30b015d4/out/fd_jacobian-4268df9b30b015d4)
+
+running 4 tests
+test linear_matrix_within_bound ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+test solver_matches_exact_jacobian ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/fixed.rs (target/debug/build/ricemath-ode/e68b4968075ec924/out/fixed-e68b4968075ec924)
+
+running 6 tests
+test equal_endpoints ... ok
+test fixed_stats ... ok
+test global_error_order ... ok
+test replay_f64 ... ok
+test zero_steps ... ok
+test replay_f32 ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/fixed_richardson.rs (target/debug/build/ricemath-ode/7f0539ee83fc89cd/out/fixed_richardson-7f0539ee83fc89cd)
+
+running 3 tests
+test replay_f64 ... ok
+test route_p_rk4_decay ... ok
+test replay_f32 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/fixed_tableaus.rs (target/debug/build/ricemath-ode/9520a8219320a862/out/fixed_tableaus-9520a8219320a862)
+
+running 2 tests
+test replay_f64 ... ok
+test replay_f32 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/fn_docs.rs (target/debug/build/ricemath-ode/f99fd6315db909f4/out/fn_docs-f99fd6315db909f4)
+
+running 1 test
+test required_sections_and_rust_syntax ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.91s
+
+     Running tests/hermite.rs (target/debug/build/ricemath-ode/124d2e5b205bfee4/out/hermite-124d2e5b205bfee4)
+
+running 3 tests
+test exact_for_cubics ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/linalg.rs (target/debug/build/ricemath-ode/37b25dee609a2dc0/out/linalg-37b25dee609a2dc0)
+
+running 9 tests
+test extra_storage_and_reused_factors ... ok
+test identity_both_types ... ok
+test input_errors ... ok
+test oversized_dimension_and_invalid_pivot ... ok
+test pivoted_residual ... ok
+test replay_f32 ... ok
+test singular_column ... ok
+test zero_diagonal_names_first_zero_column_f32_f64 ... ok
+test replay_f64 ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/lu_extras.rs (target/debug/build/ricemath-ode/e283d2ce9e761003/out/lu_extras-e283d2ce9e761003)
+
+running 2 tests
+test validation_and_trailing_storage ... ok
+test oracle_rows ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/lu_rcond.rs (target/debug/build/ricemath-ode/ceb8453344a08e1d/out/lu_rcond-ceb8453344a08e1d)
+
+running 2 tests
+test identity_and_validation ... ok
+test oracle_rows ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/mutants_1_linalg_control.rs (target/debug/build/ricemath-ode/1c08e79698138bbd/out/mutants_1_linalg_control-1c08e79698138bbd)
+
+running 12 tests
+test band_last_column_ties_and_pivot_limit ... ok
+test automatic_start_counts_actual_evaluations ... ok
+test condition_estimate_needs_three_rounds ... ok
+test condition_estimate_overflow_still_completes_a_basis_solve ... ok
+test condition_estimate_preserves_first_maximum ... ok
+test condition_stop_keeps_the_selected_column_on_tie ... ok
+test condition_uniform_probe_selects_the_exact_inverse_column ... ok
+test finite_difference_callbacks_use_forward_representable_points ... ok
+test direction_filter_ignores_initial_zero ... ok
+test initial_curvature_and_exact_order_zero_step ... ok
+test initial_probe_thresholds_and_direction ... ok
+test inherited_norm_fixture_routes ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/mutants_2_dense_options.rs (target/debug/build/ricemath-ode/b479da5ee3b0ac7b/out/mutants_2_dense_options-b479da5ee3b0ac7b)
+
+running 6 tests
+test dense_does_not_sample_a_future_step_when_ratio_underflows ... ok
+test dense_negative_times ... ok
+test richardson_counts_both_runs ... ok
+test step_order_at_equal_and_neighboring_orders ... ok
+test tolerance_boundaries ... ok
+test replay_fixed_reference_values ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/mutants_3_event_control.rs (target/debug/build/ricemath-ode/614db8c4c5eab177/out/mutants_3_event_control-614db8c4c5eab177)
+
+running 7 tests
+test equal_initial_times_are_rejected_before_direction_selection ... ok
+test directional_events_ignore_either_signed_zero_at_start ... ok
+test equal_solver_times_return_before_direction_selection ... ok
+test step_order_handles_equal_and_adjacent_orders ... ok
+test zero_first_step_selects_automatic_explicit_step ... ok
+test zero_first_step_selects_automatic_rosenbrock_step ... ok
+test replay_control_norm ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/mutants_4_float_event.rs (target/debug/build/ricemath-ode/ab4efc63a38f4732/out/mutants_4_float_event-ab4efc63a38f4732)
+
+running 5 tests
+test infinities_and_signed_zeros_keep_their_bits ... ok
+test boundary_between_subnormal_and_normal_is_exact ... ok
+test quiet_nan_keeps_its_high_payload_bit ... ok
+test quiet_nan_stays_the_quiet_nan ... ok
+test signaling_nan_is_quieted ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/replay_guard.rs (target/debug/build/ricemath-ode/ad9b8f6b605f17f3/out/replay_guard-ad9b8f6b605f17f3)
+
+running 7 tests
+test exact_data_passes_every_function_f64 ... ok
+test exact_data_passes_every_function_f32 ... ok
+test rejects_a_missing_input_check - should panic ... ok
+test rejects_a_solve_off_by_a_small_factor - should panic ... ok
+test rejects_a_wrong_error_name - should panic ... ok
+test rejects_an_f32_value_off_in_the_last_bits - should panic ... ok
+test rejects_a_wrong_step_count - should panic ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+
+     Running tests/rkf45.rs (target/debug/build/ricemath-ode/b1e30aa1fc54e6f6/out/rkf45-b1e30aa1fc54e6f6)
+
+running 7 tests
+test local_error_order ... ok
+test adaptive_decay ... ok
+test replay_solve_f32 ... ok
+test replay_step_f32 ... ok
+test replay_step_f64 ... ok
+test tableau_consistency ... ok
+test replay_solve_f64 ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/root_exports.rs (target/debug/build/ricemath-ode/52c15043d37377c1/out/root_exports-52c15043d37377c1)
+
+running 1 test
+test root_imports_compile ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/rosenbrock23.rs (target/debug/build/ricemath-ode/1b2d238437090816/out/rosenbrock23-1b2d238437090816)
+
+running 5 tests
+test local_error_order ... ok
+test replay_f32 ... ok
+test singular_matrix ... ok
+test stiff_efficiency_and_reuse ... ok
+test replay_f64 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+     Running tests/rosenbrock23_fd.rs (target/debug/build/ricemath-ode/e6d9c83652d78ffd/out/rosenbrock23_fd-e6d9c83652d78ffd)
+
+running 4 tests
+test linear_f_same_accepted_steps ... ok
+test matches_exact_jacobian_driver ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/solve.rs (target/debug/build/ricemath-ode/0dcea65897c5e59e/out/solve-0dcea65897c5e59e)
+
+running 3 tests
+test observer_sees_every_step ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+     Running tests/solve_integral.rs (target/debug/build/ricemath-ode/5a56919486178e62/out/solve_integral-5a56919486178e62)
+
+running 2 tests
+test cubic_integral_and_stats ... ok
+test oracle_rows ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+     Running tests/step.rs (target/debug/build/ricemath-ode/6133a20f6a864103/out/step-6133a20f6a864103)
+
+running 3 tests
+test local_error_order ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/sverif.rs (target/debug/build/ricemath-ode/4f6426d461fed1bb/out/sverif-4f6426d461fed1bb)
+
+running 94 tests
+test d1_10_default_options_every_field_both_precisions ... ok
+test d1_15_d3_22_linalg_both_precisions_and_anorm_boundaries ... ok
+test d1_15_every_time_api_instantiates_and_runs_in_both_precisions ... ok
+test d2_25_work_slice_one_short_is_invalid_input ... ok
+test d2_25_work_lengths_accept_exact_and_reject_one_short ... ok
+test d3_11_band_solve_zero_diagonal_finding ... ok
+test d3_11_dense_and_band_solve_report_zero_pivot ... ok
+test d3_11_dense_solve_zero_diagonal_finding ... ok
+test d3_11_rosenbrock_drivers_report_singular_w ... ok
+test d3_11_singular_matrix_names_zero_pivot_column ... ok
+test d3_13_hermite_equal_nodes_gives_nan ... ok
+test d3_17_richardson_steps_overflow_boundary ... ok
+test d3_1_d3_2_all_time_apis_reject_nonfinite_times ... ok
+test d3_1_solve_non_finite_t1_is_invalid_input ... ok
+test d3_1_d3_2_option_apis_reject_nonfinite_finite_only_options ... ok
+test d3_20_growth_case_is_finite_in_both_precisions ... ok
+test d3_3_empty_state_is_rejected_or_trivial_without_panic ... ok
+test d3_2_d3_3_nonfinite_state_rejected_by_drivers_in_both_precisions ... ok
+test d3_4_first_bad_argument_is_named ... ok
+test d3_6_solve_with_equal_times_keeps_y ... ok
+test d3_8_too_many_steps_reports_t_inside_span ... ok
+test d4_12_drawn_round_trip_residuals_n1_to_8_both_precisions ... ok
+test d4_13_lu_det_changes_sign_with_row_swap ... ok
+test d4_14_error_norm_zero_scale_and_symmetry ... ok
+test d4_15_event_time_monotone_under_root_shift_both_precisions ... ok
+test d4_10_dense_output_is_observer_step_hermite_both_precisions ... ok
+test d4_17_solve_is_deterministic ... ok
+test d4_18_richardson_arithmetic_all_eleven_tableaus_both_precisions ... ok
+test d4_2_tighter_tolerance_every_adaptive_method_both_precisions ... ok
+test d4_16_time_rescaling_every_adaptive_method_both_precisions ... ok
+test d4_4_time_reversal_every_adaptive_method_both_precisions ... ok
+test d4_3_linearity_every_adaptive_method_both_precisions ... ok
+test d4_6_logistic_closure_every_adaptive_method_both_precisions ... ok
+test d4_7_polynomial_exactness_all_eleven_tableaus_both_precisions ... ok
+test d4_8_hermite_exact_for_drawn_cubics_both_precisions ... ok
+test d4_5_oscillator_and_kepler_invariants_every_adaptive_method_both_precisions ... ok
+test d5_12_every_data_and_fixture_file_has_a_c_replay ... ok
+test d5_12_every_data_file_is_replayed_by_the_rust_suite ... ok
+test d5_12_generated_files_are_loaded_by_this_suite ... ok
+test d5_13_fresh_points_have_five_rows_per_function ... ok
+test d5_5_d5_6_every_c_export_is_named_in_a_c_or_wasm_test ... ok
+test d5_9_go_cgo_has_every_c_function ... ok
+test d6_2_lu_factor_documents_units_and_citation ... ok
+test d6_3_richardson_documents_f32_computation ... ok
+test d6_4_integral_has_runnable_example ... ok
+test d6_5_spec_citations_are_in_provenance ... ok
+test d7_10_hand_mutations_are_recorded ... ok
+test d7_1_regenerated_fixtures_match_the_audit_table ... ok
+test d7_3_no_writer_of_fixtures_calls_the_crate ... ok
+test d7_4_d7_5_fixture_k_inventory ... ok
+test d7_8_route_p_inventory ... ok
+test f4_criterion_defects_keep_original_text_with_dispositions ... ok
+test f4_criterion_rows_are_yes_against_dispositions ... ok
+test f4_d1_15_every_public_function_runs_in_both_precisions ... ok
+test f4_d3_10_nonfinite_callback_for_every_driver ... ok
+test f4_d3_12_five_error_variants_from_public_calls_with_display ... ok
+test f4_d3_13_hermite_nodes_midpoint_extrapolation_and_equal_nodes ... ok
+test f4_d3_15_event_exactly_at_a_step_end_is_found_once ... ok
+test f4_d3_17_solve_fixed_zero_steps_both_precisions ... ok
+test f4_d3_18_short_output_and_pivot_slices_are_invalid_input ... ok
+test d4_9_step_counts_match_independent_mirror_both_precisions ... ok
+test f4_d3_21_subnormal_state_and_norm ... ok
+test f4_d3_22_lu_rcond1_zero_estimate_gives_zero ... ok
+test f4_d3_24_fd_jacobian_short_slices_and_empty_state ... ok
+test f4_d3_25_integral_keeps_accepted_contributions_after_an_error ... ok
+test f4_d3_26_dopri5_stiff_case_stops_at_bounded_max_steps ... ok
+test f4_d3_27_observer_stop_and_fsal_evaluation_counts ... ok
+test f4_d3_2_infinite_matrix_and_scalar_inputs_both_precisions ... ok
+test f4_d3_3_nan_infinite_and_empty_state_for_every_driver ... ok
+test f4_d3_4_two_bad_inputs_report_the_first_in_five_functions ... ok
+test f4_d3_9_y_squared_blow_up_is_step_size_too_small ... ok
+test fresh_error_norm_f32 ... ok
+test fresh_error_norm_f64 ... ok
+test fresh_fixed_f32 ... ok
+test fresh_fixed_f64 ... ok
+test fresh_hermite_f32 ... ok
+test fresh_hermite_f64 ... ok
+test fresh_lu_extras_f32 ... ok
+test fresh_lu_extras_f64 ... ok
+test fresh_lu_solve_f32 ... ok
+test fresh_lu_solve_f64 ... ok
+test fresh_solve_effective_tolerance_f32 ... ok
+test fresh_solve_effective_tolerance_f64 ... ok
+test fresh_solve_f32 ... ok
+test fresh_solve_f64 ... ok
+test fresh_step_f32 ... ok
+test fresh_step_f64 ... ok
+test fresh_tableau_orders_cover_all_eleven ... ok
+test header_names_generator_date_and_mpmath ... ok
+test mutant_reports_name_existing_tests ... ok
+test recheck_report_matches_regression_findings ... ok
+test replay_error_norm_f64_and_f32 ... ok
+test upstream_values_are_present_and_header_names_scipy ... ok
+test f4_d3_19_extreme_inputs_never_panic ... ok
+
+test result: ok. 94 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
+
+     Running tests/validation_report.rs (target/debug/build/ricemath-ode/f0495abee19c4fbf/out/validation_report-f0495abee19c4fbf)
+
+running 2 tests
+test extension_functions_have_measured_tests ... ok
+test validation_report ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.65s
+
+   Doc-tests ricemath_ode
+
+running 44 tests
+test src/control.rs - control::error_norm (line 40) ... ok
+test src/cash_karp.rs - cash_karp::CASH_KARP (line 42) ... ok
+test src/control.rs - control::initial_step (line 99) ... ok
+test src/dense.rs - dense::solve_dense (line 67) ... ok
+test src/dense.rs - dense::solve_integral (line 152) ... ok
+test src/dopri5.rs - dopri5::DOPRI5 (line 43) ... ok
+test src/event.rs - event::EventOptions<'a,T>::new (line 63) ... ok
+test src/event.rs - event::EventOptions<'a,T>::with_direction (line 93) ... ok
+test src/event.rs - event::solve_event (line 198) ... ok
+test src/event.rs - event::solve_event_dir (line 268) ... ok
+test src/fixed.rs - fixed::richardson_work_len (line 246) ... ok
+test src/fixed.rs - fixed::RK4 (line 30) ... ok
+test src/fixed.rs - fixed::solve_fixed (line 185) ... ok
+test src/fixed.rs - fixed::solve_fixed_richardson (line 280) ... ok
+test src/hermite.rs - hermite::hermite (line 32) ... ok
+test src/lib.rs - (line 41) ... ok
+test src/linalg.rs - linalg::band_len (line 238) ... ok
+test src/linalg.rs - linalg::band_lu_det (line 527) ... ok
+test src/linalg.rs - linalg::band_lu_factor (line 291) ... ok
+test src/linalg.rs - linalg::band_lu_solve (line 374) ... ok
+test src/linalg.rs - linalg::lu_det (line 456) ... ok
+test src/linalg.rs - linalg::lu_factor (line 86) ... ok
+test src/linalg.rs - linalg::lu_rcond1 (line 589) ... ok
+test src/linalg.rs - linalg::lu_solve (line 164) ... ok
+test src/lib.rs - (line 49) ... ok
+test src/linalg.rs - linalg::lu_solve_transpose (line 478) ... ok
+test src/linalg.rs - linalg::matrix_norm1 (line 560) ... ok
+test src/options.rs - options::Options (line 15) ... ok
+test src/options.rs - options::Options<T>::validate (line 64) ... ok
+test src/outcome.rs - outcome::Event<T>::new (line 59) ... ok
+test src/rkf45.rs - rkf45::RKF45 (line 43) ... ok
+test src/rosenbrock23.rs - rosenbrock23::fd_jacobian (line 50) ... ok
+test src/rosenbrock23.rs - rosenbrock23::rosenbrock23 (line 282) ... ok
+test src/rosenbrock23.rs - rosenbrock23::rosenbrock23_fd (line 445) ... ok
+test src/rosenbrock23.rs - rosenbrock23::rosenbrock23_fd_work_len (line 415) ... ok
+test src/rosenbrock23.rs - rosenbrock23::rosenbrock23_step (line 199) ... ok
+test src/rosenbrock23.rs - rosenbrock23::rosenbrock23_work_len (line 20) ... ok
+test src/solve.rs - solve::solve_with (line 184) ... ok
+test src/solve.rs - solve::work_len (line 25) ... ok
+test src/solve.rs - solve::solve (line 112) ... ok
+test src/step.rs - step::step (line 51) ... ok
+test src/tableau.rs - tableau::Tableau<S>::new (line 42) ... ok
+test src/tableau.rs - tableau::Tableau<S>::stages (line 79) ... ok
+test src/tableau.rs - tableau::Tableau<S>::step_order (line 97) ... ok
+
+test result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+all doctests ran in 0.78s; merged doctests compilation took 0.71s
+
+== cargo doc, warnings are errors
+ Documenting ricemath-ode v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-94784-962208e256f44756bc99547ace578642/demand-5fce4541137c4f88960359ae6e0ce85c-20261207-044450/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.37s
+   Generated /home/kevin/.cache/skybuild-keeper-runs/run-94784-962208e256f44756bc99547ace578642/demand-5fce4541137c4f88960359ae6e0ce85c-20261207-044450/work/target/doc/ricemath_ode/index.html and 2 other files
+
+== no_std build for a microcontroller target (thumbv7em-none-eabihf)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.03s
+
+== C library: header is generated
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.02s
+
+== C library: C99 smoke test
+checks: 343
+
+== C library: no_std static library for thumbv7em-none-eabihf
+    Finished `release` profile [optimized] target(s) in 0.01s
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== Go: build, vet, standard library only (go/)
+
+== Go: gofumpt -l and goimports -l print nothing
+
+== Go: staticcheck and golangci-lint
