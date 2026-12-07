@@ -241,6 +241,79 @@ macro_rules! body {
             let call = |d| { let (mut a, mut b, mut pv) = (a0.clone(), b0.clone(), vec![0; n]); let mut code = unsafe { c_factor(a.as_mut_ptr(), a.len(), n, pv.as_mut_ptr(), n, d) }; if code == 0 { code = unsafe { c_lu(a.as_ptr(), a.len(), n, pv.as_ptr(), n, b.as_mut_ptr(), b.len(), d) }; } (code, [bits(&a), pb(&pv), bits(&b)].concat(), vec![], vec![]) };
             check(r, &["a", "a_len", "n", "pivots", "pivots_len", "b", "b_len"], core, call)
         }
+        fn list(s: &str, separator: char) -> Vec<T> { s.split(separator).map(|v| T::from_f64(num(v))).collect() }
+        pub(crate) fn matrices(text: &str) {
+            for c in records(text) {
+                let [n, kl, ku] = [3, 4, 5].map(|i| c[i].parse::<usize>().unwrap());
+                let (original, b0) = (list(c[6], ','), list(c[7], ','));
+                let band = c[0].starts_with("band_");
+                let mut a0 = original.clone();
+                if band {
+                    a0 = vec![T::from_f64(f64::NAN); ricemath_ode::band_len(n, kl, ku)];
+                    for i in 0..n { for j in i.saturating_sub(kl)..n.min(i + ku + 1) {
+                        a0[j * (2 * kl + ku + 1) + kl + ku + i - j] = original[i * n + j];
+                    } }
+                    let mut len = 0;
+                    // SAFETY: len is a live writable output.
+                    assert_eq!(unsafe { c_band_len(n, kl, ku, &raw mut len, ptr::null_mut()) }, 0);
+                    assert_eq!(len, a0.len());
+                }
+                let r = data_row(c[0], if c[9] == "SingularMatrix" { "SingularMatrix" } else { "-" });
+                let init = || (a0.clone(), b0.clone(), vec![0; n]);
+                let core = || {
+                    let (mut a, mut b, mut pv) = init();
+                    let res = if band { ricemath_ode::band_lu_factor(&mut a, n, kl, ku, &mut pv) }
+                        else if r.error == "-" { ricemath_ode::lu_factor(&mut a, n, &mut pv) } else { Ok(()) };
+                    let res = res.and_then(|()| match c[0] {
+                        "band_lu_solve" => ricemath_ode::band_lu_solve(&a, n, kl, ku, &pv, &mut b).map(|()| vec![]),
+                        "band_lu_det" => ricemath_ode::band_lu_det(&a, n, kl, ku, &pv).map(|v| bits(&[v])),
+                        "lu_det" => ricemath_ode::lu_det(&a, n, &pv).map(|v| bits(&[v])),
+                        _ => ricemath_ode::lu_solve_transpose(&a, n, &pv, &mut b).map(|()| vec![]),
+                    });
+                    (res, [bits(&a), bits(&b), pb(&pv)].concat())
+                };
+                // SAFETY: all pointers refer to live disjoint buffers with the stated lengths.
+                let call = |d| {
+                    let (mut a, mut b, mut pv) = init(); let mut out = T::from_f64(MARK_T);
+                    let mut code = if band { unsafe { c_bfactor(a.as_mut_ptr(), a.len(), n, kl, ku, pv.as_mut_ptr(), n, d) } }
+                        else if r.error == "-" { unsafe { c_factor(a.as_mut_ptr(), a.len(), n, pv.as_mut_ptr(), n, d) } } else { 0 };
+                    if code == 0 { code = match c[0] {
+                        "band_lu_solve" => unsafe { c_bsolve(a.as_ptr(), a.len(), n, kl, ku, pv.as_ptr(), n, b.as_mut_ptr(), b.len(), d) },
+                        "band_lu_det" => unsafe { c_bdet(a.as_ptr(), a.len(), n, kl, ku, pv.as_ptr(), n, &raw mut out, d) },
+                        "lu_det" => unsafe { c_det(a.as_ptr(), a.len(), n, pv.as_ptr(), n, &raw mut out, d) },
+                        _ => unsafe { c_transpose(a.as_ptr(), a.len(), n, pv.as_ptr(), n, b.as_mut_ptr(), b.len(), d) },
+                    }; }
+                    let scalar = c[0].ends_with("det");
+                    (code, [bits(&a), bits(&b), pb(&pv)].concat(), if scalar { bits(&[out]) } else { vec![] }, if scalar { bits(&[T::from_f64(MARK_T)]) } else { vec![] })
+                };
+                let names: &[&str] = if band { &["ab", "ab_len", "n", "kl", "ku", "pivots", "pivots_len", "b", "b_len"] }
+                    else { &["a", "a_len", "n", "pivots", "pivots_len", "b", "b_len"] };
+                assert_replay(check(&r, names, core, call));
+            }
+        }
+        pub(crate) fn condition(text: &str) {
+            for c in records(text) {
+                let n = c[3].parse::<usize>().unwrap(); let mut a = list(c[4], ',');
+                let anorm = T::from_f64(num(c[5])); let mut pv = vec![0; n];
+                let error = if c[7] == "-" { format!("InvalidInput:{}", c[6]) } else { "-".into() };
+                let r = data_row(c[0], &error);
+                if error == "-" {
+                    let norm = ricemath_ode::matrix_norm1(&a, n).unwrap(); let mut out = T::ZERO;
+                    // SAFETY: a and out are live buffers of the stated lengths.
+                    assert_eq!(unsafe { c_matrix_norm(a.as_ptr(), a.len(), n, &raw mut out, ptr::null_mut()) }, 0);
+                    assert_eq!(bits(&[out]), bits(&[norm]));
+                    ricemath_ode::lu_factor(&mut a, n, &mut pv).unwrap();
+                }
+                if c[2] == "pivots" { pv.fill(n); }
+                let wl = if c[2] == "work" { 0 } else { 2 * n };
+                let core = || (ricemath_ode::lu_rcond1(&a, n, &pv, anorm, &mut z(wl)).map(|v| bits(&[v])), vec![]);
+                // SAFETY: all pointers refer to live buffers of the stated lengths.
+                let call = |d| { let mut out = T::from_f64(MARK_T); let mut w = z(wl);
+                    let code = unsafe { c_rcond(a.as_ptr(), a.len(), n, pv.as_ptr(), pv.len(), anorm, w.as_mut_ptr(), wl, &raw mut out, d) };
+                    (code, vec![], bits(&[out]), bits(&[T::from_f64(MARK_T)])) };
+                assert_replay(check(&r, &["a", "a_len", "n", "pivots", "pivots_len", "anorm", "work", "work_len", "out"], core, call));
+            }
+        }
         pub(crate) fn run(r: &Row) -> Vec<String> {
             match r.function.as_str() {
                 "step" => row_step(r), "solve" | "solve_with" => row_solve(r), "solve_fixed" => row_fixed(r), "solve_dense" => row_dense(r), "solve_event" => row_event(r),
@@ -279,4 +352,10 @@ fn replay(file: &str, text: &str, run: fn(&Row) -> Vec<String>, total: usize, wa
 }
 #[test] fn replay_f64() { replay("cases.tsv", include_str!("../../tests/fixtures/cases.tsv"), double::run, 1559, [396, 164, 9, 615, 76, 60, 31, 64, 74, 23, 30, 17]); }
 #[test] fn replay_f32() { replay("cases_f32.tsv", include_str!("../../tests/fixtures/cases_f32.tsv"), single::run, 1503, [396, 120, 6, 615, 76, 60, 22, 64, 74, 23, 30, 17]); }
+#[test] fn band_lu_f64() { double::matrices(include_str!("../../tests/data/band_lu.tsv")); }
+#[test] fn lu_extras_f64() { double::matrices(include_str!("../../tests/data/lu_extras.tsv")); }
+#[test] fn lu_rcond_f64() { double::condition(include_str!("../../tests/data/lu_rcond.tsv")); }
+#[test] fn band_lu_f32() { single::matrices(include_str!("../../tests/data/band_lu_f32.tsv")); }
+#[test] fn lu_extras_f32() { single::matrices(include_str!("../../tests/data/lu_extras_f32.tsv")); }
+#[test] fn lu_rcond_f32() { single::condition(include_str!("../../tests/data/lu_rcond_f32.tsv")); }
 }
