@@ -40,8 +40,6 @@ export CARGO_NET_OFFLINE=true
 export XDG_CACHE_HOME="$PWD/target/gate-cache"
 export GOLANGCI_LINT_CACHE="$XDG_CACHE_HOME/golangci"
 export XDG_RUNTIME_DIR="$PWD/target/gate-runtime"
-mkdir -p "$XDG_CACHE_HOME"
-mkdir -p -m 700 "$XDG_RUNTIME_DIR"
 J="-j 2"
 
 step() { printf '\n== %s\n' "$*"; }
@@ -204,6 +202,7 @@ for tool in gofumpt goimports; do
   if [ -n "$out" ]; then printf '%s\n' "$out"; exit 1; fi
 done
 step "Go: staticcheck and golangci-lint"
+mkdir -p "$XDG_CACHE_HOME"
 (cd go && staticcheck ./...)
 (cd go && golangci-lint run ./...)
 step "Go: tests with the race detector, benchmarks once"
@@ -374,6 +373,7 @@ XLL_INCLUDE=$(dirname "$("$XLL_CC" -print-file-name=libkernel32.a)")/../include
 clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- --target=x86_64-w64-mingw32 -std=c11 -isystem "$XLL_INCLUDE" -Icapi/include -Iexcel-xll/src
 cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c
 step "XLL: UDF harness under wine"
+mkdir -p -m 700 "$XDG_RUNTIME_DIR"
 cargo run --offline --locked $J --quiet -p ricemath-ode-wasm --example fixture_results > target/xll/fixture_results.tsv
 XLL_START=$SECONDS
 # LoadLibraryW in the Windows harness needs Windows directory separators.

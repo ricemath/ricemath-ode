@@ -28,3 +28,5 @@ Progress: continued the full gate with writable caches; checking each stage resu
 Progress: continued the full gate with writable caches; checking each stage result before finalizing the report.
 Progress: continued the full gate with writable caches; checking each stage result before finalizing the report.
 Progress: all gate stages through XLL lint passed. Wine could not create its runtime socket under read-only /run/user; rerunning with XDG_RUNTIME_DIR under target as well as writable caches.
+Progress: final gate is running with writable cache and runtime directories; checking remaining stages without weakening prerequisites.
+Progress: cache/runtime setup is now part of the gate. Moved directory creation after early prerequisite checks to preserve their isolated PATH tests; restarting the finalized script without editing it during execution.
