@@ -126,3 +126,33 @@ fn oversized_dimension_and_invalid_pivot() {
     ));
     assert_eq!(b[0].to_bits(), 1.0_f64.to_bits());
 }
+
+#[test]
+fn zero_diagonal_names_first_zero_column_f32_f64() {
+    fn run<T: Float>() {
+        let (o, z) = (T::ONE, T::ZERO);
+        let mut b = [o, o, o];
+        let first = [z, o, o, z, o, o, z, o, o];
+        assert_eq!(
+            lu_solve(&first, 3, &[0, 1, 2], &mut b),
+            Err(Error::SingularMatrix { column: 0 })
+        );
+        let last = [o, z, z, z, o, z, z, z, z];
+        assert_eq!(
+            lu_solve(&last, 3, &[0, 1, 2], &mut b),
+            Err(Error::SingularMatrix { column: 2 })
+        );
+        assert_eq!(b, [o, o, o]);
+        // Invalid input wins over a singular diagonal.
+        assert!(matches!(
+            lu_solve(&last, 3, &[0, 1, 3], &mut b),
+            Err(Error::InvalidInput { name: "pivots", .. })
+        ));
+        assert!(matches!(
+            lu_solve(&last, 3, &[0, 1, 2], &mut b[..2]),
+            Err(Error::InvalidInput { name: "b", .. })
+        ));
+    }
+    run::<f64>();
+    run::<f32>();
+}
