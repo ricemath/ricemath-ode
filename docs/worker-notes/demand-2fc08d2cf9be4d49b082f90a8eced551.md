@@ -32,3 +32,5 @@ Final gate rerun has passed Rust/C/no_std and Go lint again; waiting for the bin
 Final gate rerun passed Go race/cross-build and WebAssembly checks again; Python binding tests are running with no new failure.
 Final rerun passed Python and Perl tests again and reached MATLAB. Source changes remain complete; only final gate completion is pending.
 MATLAB runtime replay is still running after successful generation/lint checks; final gate run has reported no new failure.
+MATLAB replay passed again with zero differences; Excel tests and the final XLL stage are running.
+Final validation: all source/test work is complete. Root imports, documentation, 20 C replay tests, workspace/no_std/doctests and all gate stages through XLL build/lint passed. The final XLL UDF harness cannot run here: Wine insists on /run/user/1000/wine despite XDG_RUNTIME_DIR and that filesystem is read-only. Gate exits 1 there, so GATE GREEN was not reached; the gate was not weakened.
