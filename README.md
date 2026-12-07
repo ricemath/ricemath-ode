@@ -3,21 +3,20 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-07 06:09:29 UTC
+Updated: 2026-12-07 12:33:45 UTC
 Development branch: `dev-002`
-Commits main..dev-002: 1
-Commits to the 500 close: 499
+Commits main..dev-002: 11
+Commits to the 500 close: 489
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 88 | 1 | 0 | 2 |
+| 98 | 0 | 0 | 1 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- `ODE-SVERIF-FIX-R2-3-FRESH-CORE-ORACLES`
-- `ODE-SVERIF-FIX-R2-6-VERIFICATION-AUDIT`
+- `ODE-SVERIF-4-RECHECK-3`
 
 Last cycle close: dev-001 → dev-002 at 2026-12-07 06:06:48 UTC
 <!-- factory-progress:end -->
