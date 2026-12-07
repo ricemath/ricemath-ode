@@ -636,6 +636,15 @@ def event_g_mp(kind: str, y: list, c: object) -> object:
     return y[0] + y[-1] - c
 
 
+def event_on_exact(kind: str, problem: str, y0: list, c: object) -> object:
+    """Return g(t) = event function on the exact solution (one argument for findroot)."""
+
+    def g(t: object) -> object:
+        return event_g_mp(kind, oracle.exact(problem, y0, t), c)
+
+    return g
+
+
 def draw_event() -> None:
     """Rows of event: method g kind, in1 t1, in2 y0, in3 c (t0 = 0); o, x = first zero time."""
     cases = (
@@ -655,8 +664,7 @@ def draw_event() -> None:
     for kind, problem, y0, c0, t1 in cases:
         c, t1 = r32(c0), r32(t1)
 
-        def g(t: object, problem: str = problem, y0: list = y0, kind: str = kind) -> object:
-            return event_g_mp(kind, oracle.exact(problem, y0, t), mp.mpf(c))
+        g = event_on_exact(kind, problem, y0, mp.mpf(c))
 
         # The first sign change on a fine grid brackets the event.
         grid = [mp.mpf(t1) * i / 400 for i in range(401)]
@@ -736,9 +744,9 @@ def draw_band() -> None:
         b = [rnd(-3, 3) for _ in range(n)]
         flat = lst([v for row in a for v in row])
         sol = oracle.lu_solve([mpl(row) for row in a], mpl(b))
-        check_cramer(a, b, sol)
-        add_routes(("band_solve", "-", "matrix"), [n, kl, ku, flat, lst(b)], sol,
-                   oracle.lu_solve_s([mpl(row) for row in a], mpl(b)))
+        sol_s = oracle.lu_solve_s([mpl(row) for row in a], mpl(b))
+        assert all(mp.almosteq(p, q, 1e-40, 1e-40) for p, q in zip(sol, sol_s, strict=True))
+        add_routes(("band_solve", "-", "matrix"), [n, kl, ku, flat, lst(b)], sol, sol_s)
         det = mp.det(mp.matrix([mpl(row) for row in a]))
         det_s = mp.fprod(mp.mpf(a[i][i]) for i in range(n)) if n == 1 else mp.det(
             mp.matrix([[mp.mpf(a[j][i]) for j in range(n)] for i in range(n)])
