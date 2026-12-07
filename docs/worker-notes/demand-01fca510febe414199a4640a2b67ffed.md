@@ -16,3 +16,4 @@ Progress: full gate remains in progress; verification artifacts and scoped tests
 Progress: no_std host tests, rustdoc and microcontroller build passed. Gate is now checking C examples and the remaining language bindings.
 Progress: C smoke/static/shared examples and microcontroller checks passed; the gate is processing Go and subsequent bindings.
 Progress: gate stopped at staticcheck because its default cache is read-only. Rerunning with XDG and golangci caches under target, without disabling checks.
+Progress: final gate rerun uses writable tool-cache paths. All assigned changes are on disk; report will be finalized from the actual gate result.
