@@ -61,7 +61,7 @@ impl Row {
     }
     fn t_out<T: Float>(&self) -> Vec<T> { if self.times.is_empty() { self.list() } else { self.times.iter().map(|v| T::from_f64(*v)).collect() } }
     fn problem(&self) -> Problem { Problem::parse(&self.problem).unwrap() }
-    fn code(&self) -> i32 { ["bs23", "dopri5", "rkf45", "cash_karp", "rk4"].iter().position(|m| *m == self.method).map_or(0, |k| i32::try_from(k).unwrap()) }
+    fn code(&self) -> i32 { ["bs23", "dopri5", "rkf45", "cash_karp", "rk4", "euler", "midpoint", "heun", "ralston", "ssprk3", "rk38"].iter().position(|m| *m == self.method).map_or(0, |k| i32::try_from(k).unwrap()) }
     fn short(&self, what: &str) -> usize { usize::from(self.variant == what) }
 }
 // The C callbacks: ctx points to the Problem of the row.
@@ -120,9 +120,16 @@ fn check<T: Float>(r: &Row, names: &[&str], rust: impl Fn() -> (Result<Bits, Err
 }
 macro_rules! with_tab {
     ($m:expr, |$tb:ident| $body:expr) => {
-        match $m { 0 => { let $tb = &BS23; $body } 1 => { let $tb = &DOPRI5; $body } 2 => { let $tb = &RKF45; $body } 3 => { let $tb = &CASH_KARP; $body } _ => { let $tb = &RK4; $body } }
+        match $m { 0 => { let $tb = &BS23; $body } 1 => { let $tb = &DOPRI5; $body } 2 => { let $tb = &RKF45; $body } 3 => { let $tb = &CASH_KARP; $body } 4 => { let $tb = &RK4; $body } 5 => { let $tb = &ricemath_ode::fixed::EULER; $body } 6 => { let $tb = &ricemath_ode::fixed::MIDPOINT; $body } 7 => { let $tb = &ricemath_ode::fixed::HEUN; $body } 8 => { let $tb = &ricemath_ode::fixed::RALSTON; $body } 9 => { let $tb = &ricemath_ode::fixed::SSPRK3; $body } _ => { let $tb = &ricemath_ode::fixed::RK38; $body } }
     };
 }
+fn data_row(function: &str, error: &str) -> Row {
+    Row { function: function.into(), method: "-".into(), problem: "-".into(), variant: "-".into(), t0: 0.0, t1: 1.0, rtol: 1e-3, atol: 1e-6, extra: String::new(), error: error.into(), times: vec![] }
+}
+fn records(text: &str) -> Vec<Vec<&str>> {
+    text.lines().filter(|l| !l.starts_with('#')).skip(1).map(|l| l.split('\t').collect()).collect()
+}
+fn assert_replay(bad: Vec<String>) { assert!(bad.is_empty(), "{}", bad.join("\n")); }
 macro_rules! body {
     ($t:ty) => {
         type T = $t;
@@ -246,11 +253,13 @@ macro_rules! body {
 mod double {
     use super::*;
     use ricemath_ode_capi::{rm_ode_error_norm as c_norm, rm_ode_hermite as c_hermite, rm_ode_initial_step as c_init, rm_ode_lu_factor as c_factor, rm_ode_lu_solve as c_lu}; use ricemath_ode_capi::{rm_ode_rosenbrock23 as c_ros, rm_ode_rosenbrock23_step as c_rstep, rm_ode_solve as c_solve, rm_ode_solve_dense as c_dense, rm_ode_solve_event as c_event}; use ricemath_ode_capi::{rm_ode_solve_fixed as c_fixed, rm_ode_solve_with as c_with, rm_ode_step as c_step};
+    use ricemath_ode_capi::{rm_ode_solve_integral as c_integral, rm_ode_solve_event_dir as c_dir, rm_ode_solve_fixed_richardson as c_rich, rm_ode_band_len as c_band_len, rm_ode_band_lu_factor as c_bfactor, rm_ode_band_lu_solve as c_bsolve, rm_ode_band_lu_det as c_bdet, rm_ode_lu_det as c_det, rm_ode_lu_solve_transpose as c_transpose, rm_ode_matrix_norm1 as c_matrix_norm, rm_ode_lu_rcond1 as c_rcond, rm_ode_fd_jacobian as c_fd, rm_ode_rosenbrock23_fd as c_ros_fd, rm_ode_rosenbrock23_fd_work_len as c_fd_len, rm_ode_rosenbrock23_work_len as c_ros_len, rm_ode_default_options as c_default, rm_ode_validate_options as c_validate};
     body!(f64);
 }
 mod single {
     use super::*;
     use ricemath_ode_capi::{rm_ode_error_norm_f32 as c_norm, rm_ode_hermite_f32 as c_hermite, rm_ode_initial_step_f32 as c_init, rm_ode_lu_factor_f32 as c_factor, rm_ode_lu_solve_f32 as c_lu}; use ricemath_ode_capi::{rm_ode_rosenbrock23_f32 as c_ros, rm_ode_rosenbrock23_step_f32 as c_rstep, rm_ode_solve_dense_f32 as c_dense, rm_ode_solve_event_f32 as c_event, rm_ode_solve_f32 as c_solve}; use ricemath_ode_capi::{rm_ode_solve_fixed_f32 as c_fixed, rm_ode_solve_with_f32 as c_with, rm_ode_step_f32 as c_step};
+    use ricemath_ode_capi::{rm_ode_solve_integral_f32 as c_integral, rm_ode_solve_event_dir_f32 as c_dir, rm_ode_solve_fixed_richardson_f32 as c_rich, rm_ode_band_len_f32 as c_band_len, rm_ode_band_lu_factor_f32 as c_bfactor, rm_ode_band_lu_solve_f32 as c_bsolve, rm_ode_band_lu_det_f32 as c_bdet, rm_ode_lu_det_f32 as c_det, rm_ode_lu_solve_transpose_f32 as c_transpose, rm_ode_matrix_norm1_f32 as c_matrix_norm, rm_ode_lu_rcond1_f32 as c_rcond, rm_ode_fd_jacobian_f32 as c_fd, rm_ode_rosenbrock23_fd_f32 as c_ros_fd, rm_ode_rosenbrock23_fd_work_len_f32 as c_fd_len, rm_ode_rosenbrock23_work_len_f32 as c_ros_len, rm_ode_default_options_f32 as c_default, rm_ode_validate_options_f32 as c_validate};
     body!(f32);
 }
 const NAMES: [&str; 12] = ["step", "solve", "solve_with", "solve_dense", "solve_event", "solve_fixed", "rosenbrock23", "rosenbrock23_step", "initial_step", "error_norm", "hermite", "lu_solve"];
