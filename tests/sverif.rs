@@ -1619,7 +1619,11 @@ fn richardson_run<T: Float, const S: usize>(tab: &Tableau<S>, r: &Row) {
     .expect("richardson");
     let got: Vec<f64> = y.iter().chain(&err).map(|v| v.to_f64()).collect();
     let scale = list(&r.ins[3]);
-    let tol: Vec<f64> = scale.iter().chain(&scale).map(|s| 128.0 * eps * s).collect();
+    let tol: Vec<f64> = scale
+        .iter()
+        .chain(&scale)
+        .map(|s| 128.0 * eps * s)
+        .collect();
     check(r, &got, &tol);
 }
 fn richardson_rows<T: Float>() {
@@ -1649,7 +1653,10 @@ fn dense_rows<T: Float>() {
     let eps = T::EPSILON.to_f64();
     let (rtol, atol) = adaptive_tol::<T>();
     let all = at_least_five("dense");
-    assert!(all.iter().any(|r| r.ins[0].starts_with('-')), "backward grids");
+    assert!(
+        all.iter().any(|r| r.ins[0].starts_with('-')),
+        "backward grids"
+    );
     for r in all {
         let grid = vec_of::<T>(&r.ins[0]);
         let mut y = vec_of::<T>(&r.ins[1]);
