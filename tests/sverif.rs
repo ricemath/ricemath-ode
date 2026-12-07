@@ -4,10 +4,10 @@
 
 mod common;
 
-use ricemath_ode::linalg::{lu_det, lu_factor, lu_solve};
+use ricemath_ode::linalg::{lu_det, lu_factor, lu_solve, lu_solve_transpose};
 use ricemath_ode::{
-    Accepted, BS23, CASH_KARP, DOPRI5, Error, Float, Options, RKF45, Tableau, error_norm, hermite,
-    solve, work_len,
+    Accepted, BS23, CASH_KARP, DOPRI5, EULER, Error, Float, HEUN, MIDPOINT, Options, RALSTON, RK4,
+    RK38, RKF45, SSPRK3, Tableau, error_norm, hermite, solve, solve_fixed, step, work_len,
 };
 
 struct Row {
