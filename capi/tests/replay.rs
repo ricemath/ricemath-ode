@@ -358,7 +358,7 @@ macro_rules! body {
                         let res = with_tab!(r.code(), |tb| if integral {
                             ricemath_ode::solve_integral(tb, f, t0, t1, &mut y, &mut output, &o, &mut w).map(|st| sb(&stats_to(&st)))
                         } else if directed {
-                            ricemath_ode::solve_event_dir(tb, f, g, t0, t1, &mut y, &ricemath_ode::EventOptions::new(&o).with_direction(direction), &mut w).map(|ev| eb(ev.t, i32::from(ev.found), &stats_to(&ev.stats)))
+                            ricemath_ode::solve_event_dir(tb, f, g, t0, t1, &mut y, &ricemath_ode::EventOptions::new(&o).with_direction(i8::try_from(direction).unwrap()), &mut w).map(|ev| eb(ev.t, i32::from(ev.found), &stats_to(&ev.stats)))
                         } else { ricemath_ode::solve_fixed_richardson(tb, f, t0, t1, steps, &mut y, &mut output, &mut w).map(|st| sb(&stats_to(&st))) });
                         (res, [bits(&y), bits(&output)].concat())
                     };
@@ -378,6 +378,76 @@ macro_rules! body {
                     // The invalid-tableau row is replayed separately: C exposes only valid named tableaus.
                     if r.variant != "tableau" { assert_replay(check(&r, names, core, call)); }
                 }
+            }
+        }
+        pub(crate) fn differences(text: &str) {
+            for c in records(text) {
+                let driver = c[0] == "rosenbrock23_fd";
+                let p = Problem::parse(c[2]).unwrap();
+                let y0 = if driver { p.y0::<T>() } else { list(c[4], ';') }; let n = y0.len();
+                let t = T::from_f64(num(c[3])); let mut o = Options::default();
+                if driver { o.rtol = T::from_f64(num(c[4])); o.atol = T::from_f64(num(c[5])); }
+                let co = options_to(&o);
+                let error = if c[1] == "E" { if driver { c[7] } else { "InvalidInput:f0" } } else { "-" };
+                let r = data_row(c[0], error);
+                let mut wl = if driver { ricemath_ode::rosenbrock23_fd_work_len(n) } else { 2 * n };
+                let np = n - usize::from(error == "InvalidInput:pivots");
+                wl -= usize::from(error == "InvalidInput:work");
+                let mut f0 = z(n); p.rhs(t, &y0, &mut f0);
+                if error == "InvalidInput:f0" { f0.clear(); }
+                let init = || (y0.clone(), z(n * n), z(n), z(wl), vec![0; np]);
+                let core = || {
+                    let (mut y, mut jy, mut jt, mut w, mut pv) = init();
+                    let f = |tt: T, yy: &[T], dy: &mut [T]| p.rhs(tt, yy, dy);
+                    let res = if driver { ricemath_ode::rosenbrock23_fd(f, T::ZERO, t, &mut y, &o, &mut w, &mut pv).map(|s| sb(&stats_to(&s))) }
+                        else { ricemath_ode::fd_jacobian(&mut {f}, t, &y, &f0, &mut jy, &mut jt, &mut w).map(|()| vec![]) };
+                    (res, [bits(&y), bits(&jy), bits(&jt), bits(&w), pb(&pv)].concat())
+                };
+                // SAFETY: all callbacks and buffers remain live and disjoint during the call.
+                let call = |d| {
+                    let (mut y, mut jy, mut jt, mut w, mut pv) = init(); let mut st = MARK;
+                    let code = if driver { unsafe { c_ros_fd(Some(rhs::<T>), ctx(&p), T::ZERO, t, y.as_mut_ptr(), n, &raw const co, w.as_mut_ptr(), wl, pv.as_mut_ptr(), np, &raw mut st, d) } }
+                        else { unsafe { c_fd(Some(rhs::<T>), ctx(&p), t, y.as_ptr(), n, f0.as_ptr(), f0.len(), jy.as_mut_ptr(), jy.len(), jt.as_mut_ptr(), jt.len(), w.as_mut_ptr(), wl, d) } };
+                    (code, [bits(&y), bits(&jy), bits(&jt), bits(&w), pb(&pv)].concat(), if driver { sb(&st) } else { vec![] }, if driver { sb(&MARK) } else { vec![] })
+                };
+                let names: &[&str] = if driver { &["f", "ctx", "t0", "t1", "y", "n", "options", "work", "work_len", "pivots", "pivots_len", "out"] }
+                    else { &["f", "ctx", "t", "y", "n", "f0", "f0_len", "jy", "jy_len", "jt", "jt_len", "work", "work_len"] };
+                assert_replay(check(&r, names, core, call));
+            }
+        }
+        pub(crate) fn helpers(text: &str) {
+            for r in rows(text) {
+                let p = r.problem(); let n = p.y0::<T>().len(); let stages = method_stages(r.code()).unwrap();
+                let mut len = 0; let mut d = detail_of(99, 31, 1);
+                // SAFETY: len and detail are live outputs.
+                assert_eq!(unsafe { ricemath_ode_capi::rm_ode_method_stages(r.code(), &raw mut len, &raw mut d) }, 0);
+                assert_eq!((len, d), (stages, zero_detail()));
+                // SAFETY: len is a live output; null detail is supported.
+                assert_eq!(unsafe { ricemath_ode_capi::rm_ode_work_len(stages, n, &raw mut len, ptr::null_mut()) }, 0);
+                assert_eq!(len, ricemath_ode::work_len(stages, n));
+                // SAFETY: len is a live output; null detail is supported.
+                assert_eq!(unsafe { ricemath_ode_capi::rm_ode_richardson_work_len(stages, n, &raw mut len, ptr::null_mut()) }, 0);
+                assert_eq!(len, ricemath_ode::richardson_work_len(stages, n));
+                // SAFETY: len is a live output; null detail is supported.
+                assert_eq!(unsafe { c_ros_len(n, &raw mut len, ptr::null_mut()) }, 0);
+                assert_eq!(len, ricemath_ode::rosenbrock23_work_len(n));
+                // SAFETY: len is a live output; null detail is supported.
+                assert_eq!(unsafe { c_fd_len(n, &raw mut len, ptr::null_mut()) }, 0);
+                assert_eq!(len, ricemath_ode::rosenbrock23_fd_work_len(n));
+                let mut co = options_to(&Options::<T>::default());
+                // SAFETY: options and detail are live outputs.
+                assert_eq!(unsafe { c_default(&raw mut co, &raw mut d) }, 0);
+                assert_eq!(co, options_to(&Options::<T>::default())); assert_eq!(d, zero_detail());
+                co = options_to(&r.options::<T>());
+                let want = r.options::<T>().validate();
+                // SAFETY: options and detail remain live during validation.
+                let code = unsafe { c_validate(&raw const co, &raw mut d) };
+                match want { Ok(()) => assert_eq!((code, d), (0, zero_detail())), Err(e) => assert_eq!((code, d), (error_code(&e, &["options"]), fault_of(&e, &["options"]).detail())) }
+                assert_eq!(ricemath_ode_capi::rm_ode_error_kind(code), code % 256);
+                // SAFETY: both metadata functions return static NUL-terminated strings.
+                assert!(!unsafe { core::ffi::CStr::from_ptr(ricemath_ode_capi::rm_ode_error_kind_name(code)) }.to_bytes().is_empty());
+                // SAFETY: version returns a static NUL-terminated string.
+                assert_eq!(unsafe { core::ffi::CStr::from_ptr(ricemath_ode_capi::rm_ode_version()) }.to_str().unwrap(), ricemath_ode::VERSION);
             }
         }
         pub(crate) fn run(r: &Row) -> Vec<String> {
@@ -430,4 +500,10 @@ fn replay(file: &str, text: &str, run: fn(&Row) -> Vec<String>, total: usize, wa
 #[test] fn solve_integral_f32() { single::extensions(include_str!("../../tests/data/solve_integral_f32.tsv")); }
 #[test] fn event_dir_f32() { single::extensions(include_str!("../../tests/data/event_dir_f32.tsv")); }
 #[test] fn fixed_richardson_f32() { single::extensions(include_str!("../../tests/data/fixed_richardson_f32.tsv")); }
+#[test] fn fd_jacobian_f64() { double::differences(include_str!("../../tests/data/fd_jacobian.tsv")); }
+#[test] fn rosenbrock23_fd_f64() { double::differences(include_str!("../../tests/data/rosenbrock23_fd.tsv")); }
+#[test] fn helpers_f64() { double::helpers(include_str!("../../tests/fixtures/cases.tsv")); }
+#[test] fn fd_jacobian_f32() { single::differences(include_str!("../../tests/data/fd_jacobian_f32.tsv")); }
+#[test] fn rosenbrock23_fd_f32() { single::differences(include_str!("../../tests/data/rosenbrock23_fd_f32.tsv")); }
+#[test] fn helpers_f32() { single::helpers(include_str!("../../tests/fixtures/cases_f32.tsv")); }
 }

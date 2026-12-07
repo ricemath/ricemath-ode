@@ -5,3 +5,4 @@ Confirmed the extended module APIs lack root exports; added the failing root imp
 The root import test failed on all missing exports, then passed after adding them; extending the existing macro replay harness to compare C results, details, buffers, and statistics against the core.
 Added generated matrix-row replay for band LU, determinant, transpose solve, norm and condition APIs; focused C replay compilation is running while solver coverage is added.
 Matrix replay passes in both precisions; integral, directional-event and Richardson replay is now written and compiling, with existing generated invalid-input rows included.
+All extended bindings compile; matrix, integral, Richardson and FD solver replay pass. Investigating event/Jacobian/helper replay mismatches and running the declared gate.
