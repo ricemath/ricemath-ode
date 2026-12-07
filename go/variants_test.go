@@ -25,12 +25,12 @@ func d510Variants[T Float](t *testing.T, precision string) {
 	}
 	_, err = Solve(&tab, blowUp, 0, 2, []T{1}, opts(1e-6, 100000), work)
 	var small *StepSizeTooSmallError[T]
-	if !errors.As(err, &small) || !errors.Is(err, ErrStepSizeTooSmall) || !(small.T > 0 && small.T < 2) || !(small.H >= 0) {
+	if !errors.As(err, &small) || !errors.Is(err, ErrStepSizeTooSmall) || small.T <= 0 || small.T >= 2 || small.H < 0 || math.IsNaN(float64(small.H)) {
 		t.Fatalf("%s StepSizeTooSmall: got %v", precision, err)
 	}
 	_, err = Solve(&tab, decay, 0, 1, []T{1}, opts(1e-6, 1), work)
 	var many *TooManyStepsError[T]
-	if !errors.As(err, &many) || !errors.Is(err, ErrTooManySteps) || !(many.T >= 0 && many.T < 1) {
+	if !errors.As(err, &many) || !errors.Is(err, ErrTooManySteps) || many.T < 0 || many.T >= 1 {
 		t.Fatalf("%s TooManySteps: got %v", precision, err)
 	}
 	_, err = Solve(&tab, nan, 0, 1, []T{1}, opts(1e-6, 1000), work)
@@ -59,7 +59,7 @@ func TestD515CallbackFailureContract(t *testing.T) {
 	boom := errors.New("callback failed")
 	func() {
 		defer func() {
-			if r := recover(); r != boom {
+			if r, ok := recover().(error); !ok || !errors.Is(r, boom) {
 				t.Fatalf("got panic %v, want the callback panic", r)
 			}
 		}()
