@@ -1079,8 +1079,7 @@ fn nonfinite_state<T: Float>() {
                 1 => solve(&DOPRI5, f, t0, t1, &mut y, &opts, &mut w).map(|_| ()),
                 2 => ricemath_ode::solve_with(&DOPRI5, f, t0, t1, &mut y, &opts, &mut w, |_| false)
                     .map(|_| ()),
-                3 => solve_fixed(&DOPRI5, f, t0, t1, 4, &mut y, &mut w)
-                    .map(|_| ()),
+                3 => solve_fixed(&DOPRI5, f, t0, t1, 4, &mut y, &mut w).map(|_| ()),
                 4 => ricemath_ode::fixed::solve_fixed_richardson(
                     &DOPRI5, f, t0, t1, 4, &mut y, &mut aux, &mut w,
                 )
