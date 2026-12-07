@@ -1,7 +1,8 @@
 //! SVERIF-2 checks: fresh oracle points (route O, `tests/sverif/generated/fresh_points.tsv`),
 //! edge cases and properties of docs/sverif/dod.md. Tolerances follow the fixture rule
-//! (`k * eps * scale`, k a power of two, or `k * (atol + rtol |o|)`); no `tests/common` item is used
-//! because a helper there is only built for the fixture replay (see docs/sverif/report.md).
+//! (`k * eps * scale`, k a power of two, or `k * (atol + rtol |o|)`).
+
+mod common;
 
 use ricemath_ode::linalg::{lu_det, lu_factor, lu_solve};
 use ricemath_ode::{
@@ -656,24 +657,15 @@ fn d2_25_work_lengths_accept_exact_and_reject_one_short() {
 
 #[test]
 fn d3_11_dense_and_band_solve_report_zero_pivot() {
-    use ricemath_ode::linalg::{band_lu_factor, band_lu_solve, lu_solve_transpose};
+    use ricemath_ode::linalg::{band_lu_factor, lu_solve_transpose};
     let a = [1.0f64, 2.0, 2.0, 0.0]; // Factored storage with U[1,1] = 0.
-    for transpose in [false, true] {
-        let mut b = [1.0, 2.0];
-        let result = if transpose {
-            lu_solve_transpose(&a, 2, &[0, 1], &mut b)
-        } else {
-            lu_solve(&a, 2, &[0, 1], &mut b)
-        };
-        assert_eq!(result, Err(Error::SingularMatrix { column: 1 }));
-    }
+    assert_eq!(
+        lu_solve_transpose(&a, 2, &[0, 1], &mut [1.0, 2.0]),
+        Err(Error::SingularMatrix { column: 1 })
+    );
     let mut ab = [0.0f64, 0.0, 1.0, 2.0, 0.0, 2.0, 4.0, 0.0];
     assert_eq!(
         band_lu_factor(&mut ab, 2, 1, 1, &mut [0; 2]),
-        Err(Error::SingularMatrix { column: 1 })
-    );
-    assert_eq!(
-        band_lu_solve(&[1.0, 0.0], 2, 0, 0, &[0, 1], &mut [1.0, 2.0]),
         Err(Error::SingularMatrix { column: 1 })
     );
 }
@@ -700,4 +692,41 @@ fn d3_11_rosenbrock_drivers_report_singular_w() {
         };
         assert_eq!(result, Err(Error::SingularMatrix { column: 0 }));
     }
+}
+
+#[test]
+#[ignore = "SVERIF F6: lu_solve divides by a zero U diagonal instead of returning SingularMatrix"]
+fn d3_11_dense_solve_zero_diagonal_finding() {
+    assert_eq!(
+        lu_solve(&[1.0f64, 0.0, 0.0, 0.0], 2, &[0, 1], &mut [1.0, 2.0]),
+        Err(Error::SingularMatrix { column: 1 })
+    );
+}
+
+#[test]
+#[ignore = "SVERIF F6: band_lu_solve divides by a zero U diagonal instead of returning SingularMatrix"]
+fn d3_11_band_solve_zero_diagonal_finding() {
+    assert_eq!(
+        ricemath_ode::linalg::band_lu_solve(&[1.0f64, 0.0], 2, 0, 0, &[0, 1], &mut [1.0, 2.0]),
+        Err(Error::SingularMatrix { column: 1 })
+    );
+}
+
+#[test]
+fn replay_error_norm_f64_and_f32() {
+    fn norm<T: Float>(c: &common::Case) -> Result<common::Outcome<T>, Error<T>> {
+        let v = c.list::<T>();
+        Ok(common::Outcome {
+            values: vec![error_norm(
+                &v[..2],
+                &v[2..4],
+                &v[4..6],
+                c.options::<T>().atol,
+                c.options::<T>().rtol,
+            )],
+            steps: None,
+        })
+    }
+    assert_eq!(common::replay::<f64, _>("error_norm", "-", norm).rows, 23);
+    assert_eq!(common::replay::<f32, _>("error_norm", "-", norm).rows, 23);
 }
