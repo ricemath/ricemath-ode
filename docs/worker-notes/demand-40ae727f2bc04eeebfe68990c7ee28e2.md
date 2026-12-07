@@ -10,3 +10,4 @@ Rewrote all 134 statement dispositions and six grouped follow-ups; retained grad
 Final focused run: 29 active SVERIF tests pass, 5 named F6/F7 tests ignored; root import passes; C replay 20/20 and thread tests 2/2 pass. Restarted gate after report and test edits.
 Scope comparison with the immutable starting commit shows no protected-path changes; 134 statements now have 55 yes, 12 no and 67 specific SKIPPED reasons. Six follow-up keys validate; final gate progressing through Rust/C tests.
 - 2026-12-07T02:22:10Z launcher: no commit for 60 s; 486 s elapsed. Files changed so far: docs/sverif/followups.md, docs/sverif/report.md, docs/worker-notes/demand-40ae727f2bc04eeebfe68990c7ee28e2.md, tests/sverif.rs, tools/sverif/fresh_points.py.
+Gate passed Rust/no_std/rustdoc/microcontroller, C smoke/examples, and Go build/format/static analysis; waiting for Go race and remaining binding checks.
