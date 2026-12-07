@@ -25,7 +25,10 @@ fn quiet_nan_stays_the_quiet_nan() {
 #[test]
 fn quiet_nan_keeps_its_high_payload_bit() {
     // Fraction bit 29 of an f64 is the low fraction bit of the f32 result.
-    assert_eq!(narrow(f64::NAN.to_bits() | (1 << 29)), f32::NAN.to_bits() | 1);
+    assert_eq!(
+        narrow(f64::NAN.to_bits() | (1 << 29)),
+        f32::NAN.to_bits() | 1
+    );
     assert_eq!(
         narrow(F64_SIGN | f64::NAN.to_bits() | (1 << 29)),
         F32_SIGN | f32::NAN.to_bits() | 1
@@ -42,7 +45,10 @@ fn signaling_nan_is_quieted() {
 #[test]
 fn infinities_and_signed_zeros_keep_their_bits() {
     assert_eq!(narrow(f64::INFINITY.to_bits()), f32::INFINITY.to_bits());
-    assert_eq!(narrow(f64::NEG_INFINITY.to_bits()), f32::NEG_INFINITY.to_bits());
+    assert_eq!(
+        narrow(f64::NEG_INFINITY.to_bits()),
+        f32::NEG_INFINITY.to_bits()
+    );
     assert_eq!(narrow(0.0_f64.to_bits()), 0.0_f32.to_bits());
     assert_eq!(narrow((-0.0_f64).to_bits()), (-0.0_f32).to_bits());
 }
