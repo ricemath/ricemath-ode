@@ -30,3 +30,4 @@ The gate passed all checks through XLL build/lint, then Wine could not create it
 Final full gate run is using writable local cache/runtime directories; no gate changes or source changes were needed for either environment restriction.
 Final gate rerun has passed Rust/C/no_std and Go lint again; waiting for the binding tests and Wine with the writable runtime directory.
 Final gate rerun passed Go race/cross-build and WebAssembly checks again; Python binding tests are running with no new failure.
+Final rerun passed Python and Perl tests again and reached MATLAB. Source changes remain complete; only final gate completion is pending.
