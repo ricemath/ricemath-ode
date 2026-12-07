@@ -202,12 +202,14 @@ def draw_hermite() -> None:
         f = [rnd(-4, 4), rnd(-4, 4)]
         t = r32(t0 + frac * h)
         step = (mp.mpf(t0), mp.mpf(t1), *mpl([y[0], y[1], f[0], f[1]]))
+        expected = oracle.hermite(step, mp.mpf(t))
+        assert mp.almosteq(expected, oracle.hermite_s(step, mp.mpf(t)))
         add(
             "hermite",
             "-",
             "-",
             [fmt(t0), fmt(t1), lst(y), lst(f), fmt(t)],
-            [oracle.hermite(step, mp.mpf(t))],
+            [expected],
         )
 
 
