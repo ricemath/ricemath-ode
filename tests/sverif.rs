@@ -1373,7 +1373,6 @@ fn d5_5_d5_6_every_c_export_is_named_in_a_c_or_wasm_test() {
     );
 }
 
-<<<<<<< HEAD
 // ---- F4 recheck 3: criterion dispositions and generation, writer, k, route P and mutant audits ----
 
 /// The rows of the markdown table that follows `heading` in the report (cells trimmed, header and rule skipped).
@@ -1607,7 +1606,8 @@ fn d7_10_hand_mutations_are_recorded() {
     let (status, note) = statement(include_str!("../docs/sverif/report.md"), "D7.10");
     assert_eq!(status, "yes");
     assert!(note.contains("5-hand-spot-checks.md"));
-=======
+}
+
 // ---- fresh core rows of ODE-SVERIF-FIX-R3-1: initial_step, Richardson, dense grids, events,
 // ---- Rosenbrock steps, fd_jacobian, band LU and lu_rcond1 (route O; x is route S) ----
 
@@ -2178,7 +2178,6 @@ fn d2_7_observed_steps_follow_factor_rule_and_clamp_f64() {
 #[test]
 fn d2_7_observed_steps_follow_factor_rule_and_clamp_f32() {
     observed_trace::<f32>();
->>>>>>> origin/dev-002
 }
 
 // ---- F4 core properties, full scope (D4.2-D4.10, D4.12, D4.15, D4.16, D4.18) ----
