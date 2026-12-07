@@ -23,3 +23,4 @@ The writable-cache workaround succeeded: Go lint reports zero issues. The gate i
 Go race tests and benchmarks passed. Gate is running the cross-platform Go builds before WebAssembly and the remaining language bindings.
 Go cross-builds and WebAssembly replay passed (2493 matching-bit fixture rows); Python binding tests are now running in the gate.
 All 118 Python binding tests passed; Perl lint/tests and the MATLAB/Excel wrapper checks are the remaining gate stages.
+Perl passed all 384 checks. MATLAB generation and lint checks passed; runtime tests are running before the Excel checks.
