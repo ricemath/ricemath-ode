@@ -8,3 +8,4 @@ Progress: the generator never fills route X; test dependencies are being prepare
 Progress: route X now populates all 72 rows; the regression failed before generation and fresh-point tests passed afterward. Added all 14 time APIs, option validation, work sizes and singular-system checks.
 Progress: singularity checks exposed two core findings: dense and band LU solves return Ok with nonfinite output for a zero U diagonal. Recorded ignored reproductions; production fixes are outside this tests-only task.
 Progress: all 26 active focused tests pass in 0.07 seconds; both ignored zero-pivot reproductions fail as expected. The complete gate is running; generator lint is being tightened without exceptions.
+Progress: report updated with route X and edge-case evidence; documentation audit found missing citation/units, omitted f32 arithmetic rule and a non-executable Examples section. Binding fixture coverage will be reported separately from unproved fresh-point equivalence.
