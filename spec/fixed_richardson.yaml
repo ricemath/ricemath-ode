@@ -1,0 +1,27 @@
+name: fixed_richardson
+module: fixed
+status: implemented
+row: ODE-FIXED-STEP-RICHARDSON
+items: [richardson_work_len, solve_fixed_richardson]
+signatures: |
+  pub const fn richardson_work_len(stages: usize, n: usize) -> usize
+  pub fn solve_fixed_richardson<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(tableau: &Tableau<S>, f: F, t0: T, t1: T, steps: u32, y: &mut [T], err: &mut [T], work: &mut [T]) -> Result<Stats, Error<T>>
+summary: "Fixed-step solve with step doubling, Richardson extrapolation and a global error estimate"
+fixture: ../data/fixed_richardson.tsv solve_fixed_richardson rk4
+formula: "err = (y_2h - y_h) / (2^p - 1); y = y_2h + err"
+range_note: "Order p of the tableau at least one; 2 * steps must fit u32"
+citations:
+  - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "60-digit mpmath step doubling with exact rational tableaus; bounds from NumPy mirrors, f32 and f64"
+    test: tests/fixed_richardson.rs
+  - route: X
+    what: "Exact solutions of decay, oscillator and logistic (coarse); extrapolated error against the oracle"
+    test: tests/fixed_richardson.rs
+  - route: P
+    what: "RK4 decay on [0, 1], 10 steps: extrapolated error below the 2-steps error, err within 20 percent of it, halving ratio near 16"
+    test: tests/fixed_richardson.rs
+types: [f32, f64]

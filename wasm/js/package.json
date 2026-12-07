@@ -1,0 +1,9 @@
+{
+  "name": "@ricemath/ode",
+  "private": true,
+  "type": "module",
+  "main": "./ode.js",
+  "types": "./ode.d.ts",
+  "exports": { ".": { "types": "./ode.d.ts", "import": "./ode.js" } },
+  "license": "MIT OR Apache-2.0"
+}

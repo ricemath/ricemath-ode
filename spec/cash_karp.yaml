@@ -1,7 +1,7 @@
 # Spec of public items; checked by tools/check_specs.py.
 name: cash_karp
 module: cash_karp
-status: planned
+status: implemented
 row: CASH-KARP-5-4
 items: [CASH_KARP]
 signatures: |

@@ -51,6 +51,19 @@ pub struct Event<T> {
 
 impl<T> Event<T> {
     /// An event result from its parts.
+    ///
+    /// # Usage
+    /// Store the search flag, event time and counters in one result.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_ode::{Event, Stats};
+    /// let event = Event::new(true, 1.0_f64, Stats::default());
+    /// assert!(event.found);
+    /// ```
+    ///
+    /// # See also
+    /// [`Stats`], [`solve_event`](crate::solve_event).
     pub const fn new(found: bool, t: T, stats: Stats) -> Self {
         Self { found, t, stats }
     }

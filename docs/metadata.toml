@@ -1,0 +1,27 @@
+# Ordinary differential equation solvers for Rust: repository discovery metadata.
+description = "Rust ordinary differential equation (ODE) solvers for f32 and f64: adaptive Runge-Kutta pairs, fixed-step RK4, cubic Hermite dense output, event location and stiff Rosenbrock 2(3) integration. Caller-owned work buffers, no allocation and no_std support."
+topics = [
+    "ordinary-differential-equations", "ode", "initial-value-problems",
+    "numerical-integration", "runge-kutta", "dormand-prince", "bogacki-shampine",
+    "fehlberg", "cash-karp", "rk4", "rosenbrock", "stiff-odes", "dense-output",
+    "event-detection", "hermite-interpolation", "lu-decomposition",
+    "adaptive-step-size", "rust", "no-std", "no-allocation",
+]
+search_phrases = [
+    "Rust ordinary differential equation solver",
+    "Rust ODE initial value problem",
+    "adaptive Runge Kutta Rust",
+    "Dormand Prince RK45 Rust",
+    "Bogacki Shampine RK23 Rust",
+    "Fehlberg RKF45 Rust",
+    "Cash Karp integration Rust",
+    "fixed step RK4 solver Rust",
+    "stiff ODE Rosenbrock solver Rust",
+    "Shampine Reichelt ode23s method Rust",
+    "ODE dense output cubic Hermite Rust",
+    "ODE event location bisection Rust",
+    "LU decomposition partial pivoting Rust",
+    "no_std ODE solver without allocation",
+    "f32 f64 differential equation integration",
+    "ODE error norm initial step size",
+]

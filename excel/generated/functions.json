@@ -1,0 +1,504 @@
+{
+  "functions": [
+    {
+      "id": "ERROR_NORM",
+      "name": "ERROR_NORM",
+      "description": "Compute the dimensionless RMS scaled error of a step.",
+      "parameters": [
+        {
+          "name": "err",
+          "description": "Error estimates, state units, range read row by row; may be empty.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y0",
+          "description": "Initial state, state units, at least as many values as err.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y1",
+          "description": "Final state, state units, at least as many values as err.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "atol",
+          "description": "Absolute tolerance, state units, nonnegative; scale must be nonzero.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rtol",
+          "description": "Relative tolerance, dimensionless, nonnegative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "HERMITE",
+      "name": "HERMITE",
+      "description": "Evaluate the cubic Hermite form of an accepted step.",
+      "parameters": [
+        {
+          "name": "step",
+          "description": "Six rows: t0, t1 (one time each), y0, y1 (state units), f0, f1 (state/time).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Time, preferably within the step; outside extrapolates.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "out",
+          "description": "Output range, state units; its cell count selects the returned component count.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "WORK_LEN",
+      "name": "WORK_LEN",
+      "description": "Return the adaptive solver work length, saturating on overflow.",
+      "parameters": [
+        {
+          "name": "stages",
+          "description": "Tableau stage count, dimensionless integer, 0 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "n",
+          "description": "State dimension, dimensionless integer, 0 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "RICHARDSON_WORK_LEN",
+      "name": "RICHARDSON_WORK_LEN",
+      "description": "Return the Richardson fixed solver work length, saturating on overflow.",
+      "parameters": [
+        {
+          "name": "stages",
+          "description": "Tableau stage count, dimensionless integer, 0 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "n",
+          "description": "State dimension, dimensionless integer, 0 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "LU_FACTOR",
+      "name": "LU_FACTOR",
+      "description": "Factor a square matrix with partial pivoting.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Row-major matrix, matrix units, at least n*n values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Matrix dimension, integer, 1 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pivots",
+          "description": "Swap output storage, dimensionless, at least n values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "LU_SOLVE",
+      "name": "LU_SOLVE",
+      "description": "Solve a factored square system.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "LU factors, matrix units, at least n*n values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Matrix dimension, integer, 1 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pivots",
+          "description": "Swaps, dimensionless integers in 0 to n-1, at least n values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "b",
+          "description": "Right-hand side, RHS units, at least n values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "BAND_LEN",
+      "name": "BAND_LEN",
+      "description": "Return the band storage length, saturating on overflow.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Matrix dimension, integer, 0 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "kl",
+          "description": "Subdiagonals, integer, 0 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "ku",
+          "description": "Superdiagonals, integer, 0 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "BAND_LU_FACTOR",
+      "name": "BAND_LU_FACTOR",
+      "description": "Factor a matrix in column-major band storage.",
+      "parameters": [
+        {
+          "name": "ab",
+          "description": "Band storage, matrix units; (2*kl+ku+1)*n values, fill rows first.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Matrix dimension, integer, 1 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "kl",
+          "description": "Subdiagonals, integer, 0 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "ku",
+          "description": "Superdiagonals, integer, 0 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pivots",
+          "description": "Swap output storage, dimensionless, at least n values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "BAND_LU_SOLVE",
+      "name": "BAND_LU_SOLVE",
+      "description": "Solve a factored band system.",
+      "parameters": [
+        {
+          "name": "ab",
+          "description": "Band factors, matrix units, at least band_len(n,kl,ku) values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Matrix dimension, integer, 1 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "kl",
+          "description": "Subdiagonals, integer, 0 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "ku",
+          "description": "Superdiagonals, integer, 0 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pivots",
+          "description": "Swaps, integers j to min(n-1,j+kl), at least n values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "b",
+          "description": "Right-hand side, RHS units, at least n values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "LU_DET",
+      "name": "LU_DET",
+      "description": "Compute a determinant from square LU factors.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "LU factors, matrix units, at least n*n values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Matrix dimension, integer, 1 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pivots",
+          "description": "Swaps, dimensionless integers in 0 to n-1, at least n values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "LU_SOLVE_TRANSPOSE",
+      "name": "LU_SOLVE_TRANSPOSE",
+      "description": "Solve the transpose system from square LU factors.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "LU factors, matrix units, at least n*n values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Matrix dimension, integer, 1 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pivots",
+          "description": "Swaps, dimensionless integers in 0 to n-1, at least n values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "b",
+          "description": "Right-hand side, RHS units, at least n values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "BAND_LU_DET",
+      "name": "BAND_LU_DET",
+      "description": "Compute a determinant from band LU factors.",
+      "parameters": [
+        {
+          "name": "ab",
+          "description": "Band factors, matrix units, at least band_len(n,kl,ku) values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Matrix dimension, integer, 1 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "kl",
+          "description": "Subdiagonals, integer, 0 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "ku",
+          "description": "Superdiagonals, integer, 0 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pivots",
+          "description": "Swaps, integers j to min(n-1,j+kl), at least n values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "MATRIX_NORM1",
+      "name": "MATRIX_NORM1",
+      "description": "Return the largest absolute column sum.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Row-major original matrix, matrix units, at least n*n values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Matrix dimension, integer, 1 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "LU_RCOND1",
+      "name": "LU_RCOND1",
+      "description": "Estimate the reciprocal matrix 1-norm condition number.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "LU factors, matrix units, at least n*n values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Matrix dimension, integer, 1 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pivots",
+          "description": "Swaps, dimensionless integers in 0 to n-1, at least n values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "anorm",
+          "description": "Original matrix 1-norm, matrix units, finite and nonnegative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "work",
+          "description": "Scratch storage, dimensionless, at least 2*n values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "ROSENBROCK23_WORK_LEN",
+      "name": "ROSENBROCK23_WORK_LEN",
+      "description": "Return Rosenbrock work length n*n+9*n, saturating on overflow.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "State dimension, integer, 0 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "ROSENBROCK23_FD_WORK_LEN",
+      "name": "ROSENBROCK23_FD_WORK_LEN",
+      "description": "Return finite-difference Rosenbrock work length, saturating on overflow.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "State dimension, integer, 0 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    }
+  ]
+}

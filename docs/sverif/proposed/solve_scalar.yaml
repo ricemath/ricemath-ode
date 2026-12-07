@@ -1,0 +1,30 @@
+# Draft only; fixtures and tests named here do not yet exist.
+name: solve_scalar
+module: scalar
+status: proposed
+row: PROPOSED-SOLVE-SCALAR
+items: [solve_scalar]
+signatures: |
+  pub fn solve_scalar<T: Float, F: FnMut(T, T) -> T, const S: usize>(tableau: &Tableau<S>, f: F, t0: T, t1: T, y: &mut T, options: &Options<T>, work: &mut [T]) -> Result<Stats, Error<T>>
+summary: "a scalar callback and scalar state adapter over the existing adaptive solve"
+fixture: "pending generator row: solve_scalar.tsv and solve_scalar_f32.tsv, O/X columns and D12 bounds"
+formula: "represent y by one mutable element; adapt f(t,y) to the slice callback; delegate to solve, preserving its operation order, state on error and Stats"
+range_note: "validate tableau and arguments in solve order; finite t0/t1 and y; Options::validate; work at least work_len(S,1); equal endpoints preserve y and return default Stats; callback non-finite/error semantics exactly as solve; extra work untouched as in solve; state units arbitrary, t in caller time units"
+citations:
+  - source: "Local algebraic adapter of spec/solve.yaml; no external text read"
+    locator: missing
+    read: none
+  - source: "scipy 1.18.1, scipy.integrate.solve_ivp, BSD-3-Clause; proposed route X only"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "independent mpmath 1.4.1 at 70 digits closed-form decay/logistic/time-dependent solutions at generated inputs; f32/f64; D12 tolerance bounds from independent float mirrors"
+    test: tests/solve_scalar.rs
+  - route: X
+    what: "scipy 1.18.1 RK23/RK45 scalar solves at matched tolerances; coarse bound frozen by generator, never crate-produced"
+    test: tests/solve_scalar.rs
+  - route: P
+    what: "scalar_slice_equivalence: identical result bits, Stats and failure state to independent direct solve calls; backward and zero spans; invalid y/options/work, non-finite callback, step limit, surplus storage; all new tests under one minute"
+    test: tests/solve_scalar.rs
+types: [f32, f64]

@@ -1,12 +1,36 @@
 //! Ordinary differential equation solvers for `f32` and `f64`.
 //!
 //! Initial value problems `y' = f(t, y)`, `y(t0) = y0`, for a state `y` of `n` values:
-//! embedded explicit Runge-Kutta pairs with an adaptive step size (the Bogacki-Shampine 3(2)
-//! pair [`BS23`] now; the Dormand-Prince 5(4), Fehlberg 4(5) and Cash-Karp 5(4) pairs by the
-//! rows of `PLAN.md`), one step of any tableau ([`step`](fn@step)), the start step rule and the error
-//! norm ([`initial_step`], [`error_norm`]), and the cubic Hermite form of an accepted step
-//! ([`hermite`](fn@hermite)). The rows of `PLAN.md` add fixed-step RK4, dense output, event location, an
-//! LU solve and a Rosenbrock 2(3) method for stiff problems.
+//! embedded explicit Runge-Kutta pairs with adaptive steps ([`BS23`], [`DOPRI5`], [`RKF45`],
+//! [`CASH_KARP`]), one [`step`](fn@step) of any tableau, the start step rule and error norm
+//! ([`initial_step`], [`error_norm`]), and the cubic [`hermite`](fn@hermite) form.
+//! Fixed steps use [`solve_fixed`] and [`RK4`]; [`solve_dense`] samples accepted steps and
+//! [`solve_event`] locates events. Stiff problems use [`rosenbrock23`](fn@rosenbrock23),
+//! [`rosenbrock23_step`] and [`rosenbrock23_work_len`], with [`lu_factor`] and [`lu_solve`].
+//!
+//! Additional root functions extend the solvers and linear algebra API. The original
+//! function index and examples are in the README; these entries link to the full contracts.
+//!
+//! | Function | Purpose |
+//! |---|---|
+//! | `solve_integral` | [`solve_integral`] accumulates the solution integral. |
+//! | `solve_fixed_richardson` | [`solve_fixed_richardson`] extrapolates fixed steps and estimates error. |
+//! | `richardson_work_len` | [`richardson_work_len`] sizes Richardson scratch memory. |
+//! | `solve_event_dir` | [`solve_event_dir`] filters events by crossing direction. |
+//! | `fd_jacobian` | [`fd_jacobian`] estimates state and time derivatives by finite differences. |
+//! | `rosenbrock23_fd` | [`rosenbrock23_fd`] integrates without a supplied Jacobian. |
+//! | `rosenbrock23_fd_work_len` | [`rosenbrock23_fd_work_len`] sizes its scratch memory. |
+//! | `band_len` | [`band_len`] sizes band matrix storage. |
+//! | `band_lu_factor` | [`band_lu_factor`] factors a band matrix with pivoting. |
+//! | `band_lu_solve` | [`band_lu_solve`] solves using band LU factors. |
+//! | `band_lu_det` | [`band_lu_det`] computes a determinant from band LU factors. |
+//! | `lu_det` | [`lu_det`] computes a determinant from dense LU factors. |
+//! | `lu_solve_transpose` | [`lu_solve_transpose`] solves the transposed system. |
+//! | `matrix_norm1` | [`matrix_norm1`] computes the maximum absolute column sum. |
+//! | `lu_rcond1` | [`lu_rcond1`] estimates the reciprocal condition number. |
+//!
+//! Fixed steps also accept [`EULER`], [`MIDPOINT`], [`HEUN`], [`RALSTON`], [`SSPRK3`]
+//! and [`RK38`]. Directional events use [`EventOptions`].
 //!
 //! The caller gives the right-hand side as a closure `f(t, y, dy)` that writes `f(t, y)` into
 //! `dy`, and the work memory as a slice ([`work_len`]). The crate allocates nothing. It is
@@ -14,8 +38,13 @@
 //! so results are the same bits on every platform. The crate is unit-neutral: `t` and `y` are
 //! in the units of the caller.
 //!
-//! This crate is at its start: `PLAN.md` in the repository lists the rows that build it. The
-//! modules of the rows hold the description of what a row writes.
+//! ```
+//! use ricemath_ode::{
+//!     DOPRI5, RKF45, CASH_KARP, RK4, BS23, solve, solve_fixed, solve_dense,
+//!     solve_event, lu_factor, lu_solve, rosenbrock23, rosenbrock23_step,
+//!     rosenbrock23_work_len,
+//! };
+//! ```
 //!
 //! ```
 //! use ricemath_ode::{BS23, Options, solve, work_len};
@@ -62,10 +91,26 @@ pub use options::Options;
 pub use outcome::{Accepted, Event, Stats};
 pub use tableau::{BS23, Tableau};
 
-// Root-level re-exports of the functions. A function row adds nothing here: the report row of
-// release 0.1 adds the re-exports of the items that the other rows wrote.
+// Root-level solver, tableau and linear algebra exports.
+pub use cash_karp::CASH_KARP;
 pub use control::{error_norm, initial_step};
+pub use dense::{solve_dense, solve_integral};
+pub use dopri5::DOPRI5;
+pub use event::{EventOptions, solve_event, solve_event_dir};
+pub use fixed::{
+    EULER, HEUN, MIDPOINT, RALSTON, RK4, RK38, SSPRK3, richardson_work_len, solve_fixed,
+    solve_fixed_richardson,
+};
 pub use hermite::hermite;
+pub use linalg::{
+    band_len, band_lu_det, band_lu_factor, band_lu_solve, lu_det, lu_factor, lu_rcond1, lu_solve,
+    lu_solve_transpose, matrix_norm1,
+};
+pub use rkf45::RKF45;
+pub use rosenbrock23::{
+    fd_jacobian, rosenbrock23, rosenbrock23_fd, rosenbrock23_fd_work_len, rosenbrock23_step,
+    rosenbrock23_work_len,
+};
 pub use solve::{solve, solve_with, work_len};
 pub use step::step;
 

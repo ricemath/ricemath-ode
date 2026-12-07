@@ -1,0 +1,25 @@
+name: lu_rcond
+module: linalg
+status: implemented
+row: ODE-LU-CONDITION-ESTIMATE
+items: [matrix_norm1, lu_rcond1]
+signatures: "pub fn matrix_norm1<T: Float>(a: &[T], n: usize) -> Result<T, Error<T>>; pub fn lu_rcond1<T: Float>(a: &[T], n: usize, pivots: &[usize], anorm: T, work: &mut [T]) -> Result<T, Error<T>>"
+summary: "Matrix 1-norm and reciprocal condition estimate from LU factors"
+fixture: ../data/lu_rcond.tsv lu_rcond1
+formula: "max column sum of absolute entries; reciprocal of anorm times the five-round Hager inverse norm estimate"
+range_note: "n >= 1; factor checks as lu_det; finite nonnegative anorm; work >= 2 n; zero anorm or estimate returns zero; unscaled arithmetic"
+citations:
+  - source: "Hager (1984)"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "Stated Hager method at 60 digits; exact inverse norm bounds checked by generator"
+    test: tests/lu_rcond.rs
+  - route: X
+    what: "NumPy reciprocal cond(A, 1) and exact integer matrix norm"
+    test: tests/lu_rcond.rs
+  - route: P
+    what: "Reciprocal estimate bounds exact reciprocal condition; identity gives one; validation and trailing storage"
+    test: tests/lu_rcond.rs
+types: [f32, f64]

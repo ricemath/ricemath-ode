@@ -1,0 +1,109 @@
+//! Oracle replay and algebraic checks for determinants and transpose solves.
+mod common;
+use ricemath_ode::linalg::{self as la, lu_solve_transpose as transpose};
+use ricemath_ode::{Error, Float};
+fn replay<T: Float>(data: &str) -> (usize, usize) {
+    let (mut values, mut errors) = (0, 0);
+    for line in data.lines().filter(|l| !l.starts_with('#')).skip(1) {
+        let f: Vec<_> = line.split('\t').collect();
+        assert_eq!(f.len(), 12);
+        let [n, kl, ku, i] = [3, 4, 5, 8].map(|c| f[c].parse::<usize>().unwrap());
+        let value = |s: &str| T::from_f64(s.parse().unwrap());
+        let parse = |s: &str| s.split(',').map(value).collect::<Vec<_>>();
+        let (original, rhs) = (parse(f[6]), parse(f[7]));
+        let (mut a, mut b, mut p) = (original.clone(), rhs.clone(), vec![0; n]);
+        if f[9] == "SingularMatrix" {
+            let error = transpose(&a, n, &p, &mut b).unwrap_err();
+            assert_eq!(error, Error::SingularMatrix { column: i });
+            errors += 1;
+            continue;
+        }
+        la::lu_factor(&mut a, n, &mut p).unwrap();
+        let dense = la::lu_det(&a, n, &p).unwrap();
+        let got = match f[0] {
+            "lu_det" => dense,
+            "lu_solve_transpose" => {
+                transpose(&a, n, &p, &mut b).unwrap();
+                for c in 0..n {
+                    let (sum, size) = (0..n).fold((0.0, 0.0), |(s, m), r| {
+                        let t = original[r * n + c].to_f64() * b[r].to_f64();
+                        (s + t, m + t.abs())
+                    });
+                    let bound = 64.0 * T::EPSILON.to_f64() * (size + rhs[c].to_f64().abs());
+                    assert!((sum - rhs[c].to_f64()).abs() <= bound);
+                }
+                b[i]
+            }
+            "band_lu_det" => {
+                let width = 2 * kl + ku + 1;
+                let mut ab = vec![T::from_f64(f64::NAN); la::band_len(n, kl, ku)];
+                for r in 0..n {
+                    for c in r.saturating_sub(kl)..n.min(r + ku + 1) {
+                        ab[c * width + kl + ku + r - c] = original[r * n + c];
+                    }
+                }
+                la::band_lu_factor(&mut ab, n, kl, ku, &mut p).unwrap();
+                la::band_lu_det(&ab, n, kl, ku, &p).unwrap()
+            }
+            _ => panic!("unknown row: {line}"),
+        }
+        .to_f64();
+        let [o, k, scale] = [9, 10, 11].map(|c| f[c].parse::<f64>().unwrap());
+        let bound = k * T::EPSILON.to_f64() * scale;
+        assert!((got - o).abs() <= bound, "{line}: {got}");
+        if f[0] == "band_lu_det" {
+            assert!((got - dense.to_f64()).abs() <= bound);
+        }
+        values += 1;
+    }
+    (values, errors)
+}
+#[test]
+fn oracle_rows() {
+    assert_eq!(replay::<f64>(include_str!("data/lu_extras.tsv")), (82, 2));
+    let single = replay::<f32>(include_str!("data/lu_extras_f32.tsv"));
+    assert_eq!(single, (82, 2));
+    common::replay::<f64, _>("lu_solve", "-", |c| {
+        let (n, mut a, mut b) = c.lu::<f64>();
+        let mut p = vec![0; n];
+        la::lu_factor(&mut a, n, &mut p)?;
+        ricemath_ode::linalg::lu_solve(&a, n, &p, &mut b)?;
+        Ok(common::Outcome {
+            values: b,
+            steps: None,
+        })
+    });
+}
+#[test]
+fn validation_and_trailing_storage() {
+    let (a, p, mut b) = ([2.0_f64, 99.0], [0, usize::MAX], [4.0, 99.0]);
+    assert_eq!(la::lu_det(&a, 1, &p).unwrap(), 2.0);
+    assert_eq!(la::band_lu_det(&a, 1, 0, 0, &p).unwrap(), 2.0);
+    transpose(&a, 1, &p, &mut b).unwrap();
+    assert_eq!(b, [2.0, 99.0]);
+    for (n, factors, pivots, wanted) in [
+        (0, &a[..], &p[..], "n"),
+        (usize::MAX, &a, &p, "a"),
+        (2, &a, &p, "a"),
+        (1, &a, &[][..], "pivots"),
+        (1, &a, &[1][..], "pivots"),
+    ] {
+        let det = la::lu_det(factors, n, pivots);
+        let solve = transpose(factors, n, pivots, &mut b);
+        let band = la::band_lu_det(factors, n, 0, n.saturating_sub(1), pivots);
+        for (result, name) in [
+            (det.map(|_| ()), wanted),
+            (solve, wanted),
+            (band.map(|_| ()), if wanted == "a" { "ab" } else { wanted }),
+        ] {
+            assert!(matches!(result, Err(Error::InvalidInput { name: got, .. }) if got == name));
+        }
+    }
+    assert!(matches!(
+        transpose(&a, 1, &p, &mut []),
+        Err(Error::InvalidInput { name: "b", .. })
+    ));
+    assert!(la::band_lu_det(&[1.0_f64; 2], 2, 0, 0, &[0, 0]).is_err());
+    assert_eq!(la::lu_det(&[0.0_f64], 1, &[0]).unwrap(), 0.0);
+    assert_eq!(la::band_lu_det(&[0.0_f64], 1, 0, 0, &[0]).unwrap(), 0.0);
+}

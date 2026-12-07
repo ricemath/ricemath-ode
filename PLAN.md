@@ -1,10 +1,8 @@
 # PLAN: ricemath-ode
 
-Status 2026-12-01: repository seeded (shared API, one step of any tableau, the adaptive driver, the error
-norm and start step rule, the cubic Hermite form, the Bogacki-Shampine 3(2) pair, the oracle and fixtures of
-every planned item, stubs and specs, gate). The rows below are drafted for the SkyBuild project of this
-repository; a row key is written here by its tail (the service adds the project prefix `ODE-`). Nothing is
-published. Plan source: the owner's `ricemathplan` directory (domains/num-numerics-core.md row NUM-4).
+Status 2026-12-01: all rows of release 0.1 are done; the owner publishes. Nothing is published;
+`publish = false` remains set. Plan source: the owner's `ricemathplan` directory
+(domains/num-numerics-core.md row NUM-4).
 
 ## Scope of release 0.1
 
@@ -106,6 +104,9 @@ units of the fixture bound, and the method used. The owner then decides on a new
 | ROSENBROCK-2-3 | `rosenbrock23`: 3 items | LU row |
 | ROOT-RE-EXPORTS-AND-VALIDATION-REPORT | Root re-exports, `examples/validation_report.rs`, `docs/validation-report.json`, gate step | all rows above |
 | RELEASE-0-1-DRY-RUN | README table, CHANGELOG, PLAN status, version 0.1.0, `docs/release-checklist-0.1.md` (the owner publishes) | report row |
+| C-LIBRARY-1 to -7 | C library `capi/`: C functions for all 15 functions in f64 and f32 with C callbacks, error details, generated header, C test, fixture replay through C, thread test, docs/c-api.md | RELEASE-0-1-DRY-RUN |
+| WASM-1 to -4 | Private WebAssembly module, JavaScript wrapper and types, native-bit fixture replay, docs/wasm.md and gate-checked Node example | C-LIBRARY-1 to -7 |
+| PYTHON-1 to -4 | Private Python package `python/ricemath_ode` (ctypes over the C library), fixture replay with equal bits, thread test, docs/python.md and checked example | C-LIBRARY-1 to -7 |
 
 Each function row edits only its own module file and spec file and creates its own test file, so the five
 rows without a dependency run in parallel without conflicts.
