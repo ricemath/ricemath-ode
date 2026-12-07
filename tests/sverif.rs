@@ -780,7 +780,9 @@ fn d6_5_spec_citations_are_in_provenance() {
                     path.display()
                 );
             }
-            let Some(source) = t.strip_prefix("- source:") else { continue };
+            let Some(source) = t.strip_prefix("- source:") else {
+                continue;
+            };
             let source = source.trim().trim_matches('"');
             if source.contains("no source text read") {
                 continue;
@@ -788,9 +790,19 @@ fn d6_5_spec_citations_are_in_provenance() {
             let key = if source.contains("Hermite") {
                 "Hermite"
             } else {
-                source.split(',').next().unwrap().split(" (").next().unwrap()
+                source
+                    .split(',')
+                    .next()
+                    .unwrap()
+                    .split(" (")
+                    .next()
+                    .unwrap()
             };
-            assert!(provenance.contains(key), "{}: {key} not in PROVENANCE.md", path.display());
+            assert!(
+                provenance.contains(key),
+                "{}: {key} not in PROVENANCE.md",
+                path.display()
+            );
             checked += 1;
         }
     }
@@ -811,8 +823,14 @@ fn f4_criterion_defects_keep_original_text_with_dispositions() {
         .next()
         .unwrap();
     for id in ["D1.21", "D2.24", "D3.5", "D3.20", "D7.5"] {
-        assert!(dod.contains(&format!("| {id} |")), "{id} original text missing");
-        assert!(section.contains(&format!("| {id} |")), "{id} disposition missing");
+        assert!(
+            dod.contains(&format!("| {id} |")),
+            "{id} original text missing"
+        );
+        assert!(
+            section.contains(&format!("| {id} |")),
+            "{id} disposition missing"
+        );
     }
     assert!(report.contains("F8 (resolved"));
 }
@@ -822,11 +840,23 @@ fn f4_criterion_defects_keep_original_text_with_dispositions() {
 fn mutant_reports_name_existing_tests() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     for (doc, test) in [
-        ("docs/mutants/1-linalg-control.md", "tests/mutants_1_linalg_control.rs"),
-        ("docs/mutants/2-dense-options.md", "tests/mutants_2_dense_options.rs"),
-        ("docs/mutants/3-event-control.md", "tests/mutants_3_event_control.rs"),
+        (
+            "docs/mutants/1-linalg-control.md",
+            "tests/mutants_1_linalg_control.rs",
+        ),
+        (
+            "docs/mutants/2-dense-options.md",
+            "tests/mutants_2_dense_options.rs",
+        ),
+        (
+            "docs/mutants/3-event-control.md",
+            "tests/mutants_3_event_control.rs",
+        ),
     ] {
-        assert!(std::fs::metadata(root.join(doc)).unwrap().len() > 0, "{doc}");
+        assert!(
+            std::fs::metadata(root.join(doc)).unwrap().len() > 0,
+            "{doc}"
+        );
         assert!(root.join(test).is_file(), "{test}");
     }
 }

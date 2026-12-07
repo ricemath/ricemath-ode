@@ -288,10 +288,16 @@ fn extension_functions_have_measured_tests() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let json = fs::read_to_string(root.join("docs/validation-report.json")).unwrap();
     let report = fs::read_to_string(root.join("docs/sverif/report.md")).unwrap();
-    let table = report.split("## Extension coverage").nth(1).expect("section");
+    let table = report
+        .split("## Extension coverage")
+        .nth(1)
+        .expect("section");
     let table = table.split("\n## ").next().unwrap();
     let mut seen = Vec::new();
-    for line in table.lines().filter(|l| l.starts_with("| ") && l.contains("tests/")) {
+    for line in table
+        .lines()
+        .filter(|l| l.starts_with("| ") && l.contains("tests/"))
+    {
         let cells: Vec<_> = line.split('|').map(str::trim).collect();
         let (name, file) = (cells[1], cells[2]);
         let text = fs::read_to_string(root.join(file)).expect("measured test file");
@@ -305,14 +311,22 @@ fn extension_functions_have_measured_tests() {
             continue;
         }
         for line in fs::read_to_string(path).unwrap().lines() {
-            let Some(rest) = line.strip_prefix("pub fn ") else { continue };
-            let name: String = rest.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+            let Some(rest) = line.strip_prefix("pub fn ") else {
+                continue;
+            };
+            let name: String = rest
+                .chars()
+                .take_while(|c| c.is_alphanumeric() || *c == '_')
+                .collect();
             if name == "validate" {
                 continue;
             }
             count += 1;
             let in_json = json.contains(&format!("\"function\":\"{name}\""));
-            assert!(in_json || seen.contains(&name), "{name} has no measured coverage");
+            assert!(
+                in_json || seen.contains(&name),
+                "{name} has no measured coverage"
+            );
         }
     }
     assert!(count >= 24, "found only {count} public functions");
