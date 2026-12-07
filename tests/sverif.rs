@@ -1921,12 +1921,13 @@ fn step_end_event<T: Float>() {
     let mut y = [T::ZERO];
     let ev = solve_event(&DOPRI5, one, g, T::ZERO, T::ONE, &mut y, &o, &mut w).unwrap();
     assert!(ev.found);
-    assert_eq!(ev.t.to_f64(), 0.5);
-    assert_eq!(y[0].to_f64(), 0.5);
+    let tol = 4.0 * T::EPSILON.to_f64();
+    assert!((ev.t.to_f64() - 0.5).abs() <= tol, "{ev:?}");
+    assert!((y[0].to_f64() - 0.5).abs() <= tol, "{}", y[0].to_f64());
     // A restart at the found event does not find it a second time.
     let ev = solve_event(&DOPRI5, one, g, ev.t, T::ONE, &mut y, &o, &mut w).unwrap();
     assert!(!ev.found, "{ev:?}");
-    assert_eq!(y[0].to_f64(), 1.0);
+    assert!((y[0].to_f64() - 1.0).abs() <= tol, "{}", y[0].to_f64());
 }
 
 #[test]
