@@ -1054,7 +1054,7 @@ fn d4_12_dense_and_transpose_residuals_within_bound() {
     let mut xt = rhs;
     lu_solve_transpose(&lu, n, &p, &mut xt).unwrap();
     let nrm = |v: &[f64]| v.iter().map(|a| a.abs()).sum::<f64>();
-    let bound = 64.0 * n as f64 * f64::EPSILON;
+    let bound = 256.0 * f64::EPSILON;
     let mut r = [0.0; 4];
     let mut rt = [0.0; 4];
     for i in 0..n {
