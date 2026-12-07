@@ -776,6 +776,44 @@ def draw_rcond() -> None:
                    [1 / (norm1(m, n) * inv_s)])
 
 
+def step_factor_o(norm: object, q: int, rejected_last: int, accepted: int) -> object:
+    """Route O of the step factor of spec/solve.yaml (D2.7), with mpmath powers."""
+    if accepted:
+        if norm == 0:
+            fac = mp.mpf(10)
+        else:
+            raw = mp.mpf("0.9") * norm ** (-mp.mpf(1) / (q + 1))
+            fac = min(mp.mpf(10), max(mp.mpf("0.2"), raw))
+        return min(fac, mp.mpf(1)) if rejected_last else fac
+    return max(mp.mpf("0.2"), mp.mpf("0.9") * norm ** (-mp.mpf(1) / (q + 1)))
+
+
+def step_factor_s(norm: object, q: int, rejected_last: int, accepted: int) -> object:
+    """Route S of the step factor: exp of a logarithm and a sorted clamp, not a power."""
+    raw = mp.mpf(10) ** 9 if norm == 0 else mp.mpf("0.9") * mp.exp(-mp.log(norm) / (q + 1))
+    hi = 1 if (accepted and rejected_last) else (10 if accepted else raw + 1)
+    return sorted([mp.mpf("0.2"), raw, mp.mpf(hi)])[1]
+
+
+def draw_step_factor() -> None:
+    """Rows of the step factor: in1 norm, in2 q, in3 rejected_last, in4 accepted; o = factor."""
+    for accepted, rejected_last, lo, hi in (
+        (1, 0, 0.0, 1.0),
+        (1, 1, 0.0, 1.0),
+        (0, 0, 1.0, 60.0),
+        (0, 1, 1.0, 60.0),
+    ):
+        for q in (2, 3, 4, 5, 7, 8):
+            norm = rnd(lo, hi)
+            if q == 8:
+                norm = r32(norm * 1e-7) if accepted else r32(norm * 1e6)  # the clamps
+            nm = mp.mpf(norm)
+            o = step_factor_o(nm, q, rejected_last, accepted)
+            s = step_factor_s(nm, q, rejected_last, accepted)
+            assert mp.almosteq(o, s, 1e-50, 1e-50)
+            add_routes(("step_factor", "-", "rule"), [fmt(norm), q, rejected_last, accepted], [o], [s])
+
+
 def main() -> None:
     """Draw every row and write the file."""
     ap = argparse.ArgumentParser()
@@ -799,6 +837,7 @@ def main() -> None:
     draw_fd_jacobian()
     draw_band()
     draw_rcond()
+    draw_step_factor()
     note = (
         "# inputs: error_norm in1 err in2 y0 in3 y1 in4 atol in5 rtol; hermite in1 t0 in2 t1 "
         "in3 y0;y1 in4 f0;f1 in5 t; lu_solve in1 n in2 matrix(rows) in3 b; solve in1 t1 in2 rtol "
@@ -808,7 +847,8 @@ def main() -> None:
         "lu_solve; initial_step in1 t1 in2 y0 in3 q in4 rtol in5 atol; richardson as fixed (o: y, "
         "err); dense in1 t_out in2 y0; event (method: g kind) in1 t1 in2 y0 in3 c; rosenbrock as "
         "step; fd_jacobian in1 t in2 y (o: jy, jt); band_solve and band_det in1 n in2 kl in3 ku "
-        "in4 matrix(rows) in5 b; lu_rcond1 in1 n in2 matrix(rows); o: 17 digits of route O; "
+        "in4 matrix(rows) in5 b; lu_rcond1 in1 n in2 matrix(rows); step_factor in1 norm in2 q in3 rejected_last "
+        "in4 accepted (x: route S); o: 17 digits of route O; "
         "x: upstream value or '-'\n"
     )
     with OUT.open("w") as fh:
