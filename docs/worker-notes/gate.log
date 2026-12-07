@@ -1567,3 +1567,44 @@ checks: 343
 == Go: gofumpt -l and goimports -l print nothing
 
 == Go: staticcheck and golangci-lint
+0 issues.
+
+== Go: tests with the race detector, benchmarks once
+ok  	github.com/ricemath/ricemath-ode-rust/go	4.924s
+ok  	github.com/ricemath/ricemath-ode-rust/go/cgo	8.025s
+?   	github.com/ricemath/ricemath-ode-rust/go/internal/fixture	[no test files]
+PASS
+ok  	github.com/ricemath/ricemath-ode-rust/go	0.006s
+goos: linux
+goarch: amd64
+pkg: github.com/ricemath/ricemath-ode-rust/go/cgo
+cpu: Intel(R) Xeon(R) CPU E5-2699 v4 @ 2.20GHz
+BenchmarkRosenbrock23WorkLenGo-88     	       1	       715.0 ns/op
+BenchmarkRosenbrock23WorkLenCgo-88    	       1	     13800 ns/op
+BenchmarkErrorNormGo-88               	       1	      1461 ns/op
+BenchmarkErrorNormCgo-88              	       1	      8862 ns/op
+PASS
+ok  	github.com/ricemath/ricemath-ode-rust/go/cgo	0.045s
+?   	github.com/ricemath/ricemath-ode-rust/go/internal/fixture	[no test files]
+
+== Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build
+    Finished `release` profile [optimized] target(s) in 0.03s
+types check: 3 value exports and 31 members agree
+d5.6: 30 functionNames match the C list; d5.7: 10 variant calls; d5.15: 3 callbacks rethrow
+wasm replay: 40 malformed caller-storage rows validated natively
+wasm replay: 2493 fixture rows with equal bits
+
+== SVERIF: wasm callback failures preserve the thrown error
+SVERIF: f/g/jac throws preserved in both precisions; instance reusable
+
+== WebAssembly: example of docs/wasm.md, output as in the document
+
+== Python: ruff check and ruff format --check (python/)
+All checks passed!
+12 files already formatted
+
+== Python: package tests under pytest (ctypes over the C library)
+........................................................................ [ 59%]
+.......................
