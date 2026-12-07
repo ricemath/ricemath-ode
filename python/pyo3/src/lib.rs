@@ -4,19 +4,20 @@
 //! fields and status numbers) and the conversion of a core error to the class that the ctypes
 //! layer raises for the same C status. The conversion goes through the C library crate
 //! (`fault_of`, then `Fault::detail`), so the status code, the field, the reason and the numeric
-//! fields are the ones that a C call gives. The public solver functions come in a later row.
+//! fields are the ones that a C call gives. The public functions are in `functions.rs`.
 
-use core::ffi::{CStr, c_char};
+mod functions;
+
+use core::ffi::c_char;
 
 use pyo3::exceptions::{PyArithmeticError, PyException, PyValueError};
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
 use pyo3::types::{PyBytes, PyDict, PyList, PyTuple, PyType};
-use ricemath_ode::Error;
+use ricemath_ode::{Error, Float};
 use ricemath_ode_capi::{
     RM_ODE_DETAIL_EXPECTED, RM_ODE_DETAIL_EXPECTED_VALUE, RM_ODE_DETAIL_FOUND,
     RM_ODE_DETAIL_FOUND_VALUE, RM_ODE_DETAIL_INDEX, RmOdeErrorDetail, fault_of,
-    rm_ode_error_kind_name,
 };
 
 /// The module name that the classes report in `__module__`.
@@ -75,13 +76,22 @@ fn classes(py: Python<'_>) -> PyResult<&Bound<'_, PyList>> {
         .map(|classes| classes.bind(py))
 }
 
-/// The static name of the error kind of a status, from the C library.
+/// The name of the error kind of a status, as `rm_ode_error_kind_name` of the C library gives it
+/// (the parity test compares the two for every kind).
 fn kind_name(code: i32) -> String {
-    let name = rm_ode_error_kind_name(code);
-    // SAFETY: `rm_ode_error_kind_name` returns a pointer to a static NUL-terminated string.
-    unsafe { CStr::from_ptr(name) }
-        .to_string_lossy()
-        .into_owned()
+    match code & 255 {
+        0 => "ok",
+        1 => "invalid_input",
+        2 => "step_size_too_small",
+        3 => "too_many_steps",
+        4 => "non_finite_value",
+        5 => "singular_matrix",
+        6 => "null_pointer",
+        7 => "panic",
+        8 => "unknown_error",
+        _ => "unknown",
+    }
+    .to_owned()
 }
 
 /// The UTF-8 text of a NUL-terminated C character array.
@@ -146,8 +156,8 @@ fn error_from_detail(py: Python<'_>, detail: &RmOdeErrorDetail) -> PyResult<PyEr
 }
 
 /// The exception of a core error; `inputs` are the C argument names of the call, which give the
-/// position in the status code. The public functions of the next row raise through this.
-fn error_of(py: Python<'_>, error: &Error<f64>, inputs: &[&str]) -> PyErr {
+/// position in the status code. The public functions raise through this.
+fn error_of<T: Float>(py: Python<'_>, error: &Error<T>, inputs: &[&str]) -> PyErr {
     error_from_detail(py, &fault_of(error, inputs).detail()).unwrap_or_else(|failure| failure)
 }
 
@@ -236,7 +246,8 @@ fn raise_status(py: Python<'_>, code: i32, field: &str, reason: &str) -> PyResul
     Err(error_from_detail(py, &detail)?)
 }
 
-/// The module: `OdeError`, the eight subclasses, `NAMES`, `ERRORS` and the test hooks.
+/// The module: `OdeError`, the eight subclasses, `NAMES`, `ERRORS`, the test hooks and the
+/// public functions of the ctypes layer.
 #[pymodule]
 #[pyo3(name = "_native_pyo3")]
 fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
@@ -255,5 +266,5 @@ fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(core_error_detail, module)?)?;
     module.add_function(wrap_pyfunction!(raise_core_error, module)?)?;
     module.add_function(wrap_pyfunction!(raise_status, module)?)?;
-    Ok(())
+    functions::add(module)
 }
