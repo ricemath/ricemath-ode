@@ -706,9 +706,9 @@ def partials(tm: object, a: object, b: object) -> list:
     """Route S of the Jacobian: mpmath.diff of each component in y0, y1 and t."""
     out = []
     for i in range(2):
-        out.append(mp.diff(lambda u: smooth_map(tm, [u, b])[i], a))
-        out.append(mp.diff(lambda u: smooth_map(tm, [a, u])[i], b))
-    return out + [mp.diff(lambda u: smooth_map(u, [a, b])[i], tm) for i in range(2)]
+        out.append(mp.diff(lambda u, i=i: smooth_map(tm, [u, b])[i], a))
+        out.append(mp.diff(lambda u, i=i: smooth_map(tm, [a, u])[i], b))
+    return out + [mp.diff(lambda u, i=i: smooth_map(u, [a, b])[i], tm) for i in range(2)]
 
 
 def norm1(x: object, n: int) -> object:
