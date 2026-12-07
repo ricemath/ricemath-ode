@@ -191,8 +191,8 @@ Proof (run once, not a gate step):
 
 - `cargo package --allow-dirty --offline`, last line:
   `    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.66s`
-- `cargo test --offline` in a copy of `package/ricemath-ode-0.1.0/` outside the repository, last
-  line: `error: test failed, to rerun pass `--test sverif``. Open point for the owner: three tests
+- `cargo test --offline --no-fail-fast` in a copy of `package/ricemath-ode-0.1.0/` outside the repository, last
+  lines: ``error: 1 target failed:`` / `` `--test sverif` ``. Open point for the owner: three tests
   of `tests/sverif.rs` (`d5_12_every_data_and_fixture_file_has_a_c_replay`,
   `d5_5_d5_6_every_c_export_is_named_in_a_c_or_wasm_test`, `d5_9_go_cgo_has_every_c_function`)
   read `capi/include/ricemath_ode.h`, `capi/tests/*` and `wasm/*`. `capi/` and `wasm/` are
