@@ -14,3 +14,4 @@ The gate is building and running workspace tests; no further code changes are ne
 Gate exposed the existing README-only root index check. Within authorized paths, added a crate-rustdoc index for the new exports and made the documentation test check both indexes and parse multiline exports; confirmed the stronger test failed before documentation was added.
 The expanded documentation index test and root imports pass; restarted the full gate with the new rustdoc index and stronger multiline-export coverage.
 Gate passed lint checks again and is rebuilding workspace tests after the documentation change; focused root/documentation/C replay tests remain green.
+The full workspace tests and all 43 core doctests passed, including all 20 C replay tests; the gate is checking no_std and the remaining bindings/targets.
