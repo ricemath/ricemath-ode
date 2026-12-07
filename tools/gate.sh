@@ -216,6 +216,30 @@ node wasm/tests/check-types.mjs target/wasm/ode.wasm
 cargo run --offline --locked $J --quiet -p ricemath-ode-wasm --example fixture_results > target/wasm/fixture_results.tsv
 node wasm/tests/replay.mjs target/wasm/ode.wasm target/wasm/fixture_results.tsv
 
+step "SVERIF: wasm callback failures preserve the thrown error"
+node --input-type=module - target/wasm/ode.wasm <<'JS'
+import assert from 'node:assert/strict';
+import { load } from './wasm/js/ode.js';
+import { readFileSync } from 'node:fs';
+const module = await load(readFileSync(process.argv[2]));
+for (const api of [module.f64, module.f32]) {
+  const failure = new Error('SVERIF callback failure');
+  const fail = () => { throw failure; };
+  const rhs = (_t, io) => { io[2] = -io[1]; };
+  const options = [1e-3, 1e-6, 0, Infinity, 100000];
+  for (const call of [
+    () => api.solve(0, fail, 0, 1, ...options, 1, [1]),
+    () => api.solveEvent(0, rhs, fail, 0, 1, ...options, 1, [1]),
+    () => api.rosenbrock23(rhs, fail, 0, 1, ...options, 1, [1]),
+  ]) {
+    assert.throws(call, (error) => error === failure);
+    // A failed callback must release the instance for the next independent call.
+    assert.equal(api.workLen(4, 1), 6);
+  }
+}
+console.log('SVERIF: f/g/jac throws preserved in both precisions; instance reusable');
+JS
+
 step "WebAssembly: example of docs/wasm.md, output as in the document"
 node wasm/js/example.mjs target/wasm/ode.wasm > target/wasm/example.actual
 awk '/^<!-- expected output of wasm\/js\/example.mjs -->$/ { marker = 1; next }

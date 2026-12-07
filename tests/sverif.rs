@@ -435,7 +435,13 @@ fn upstream_values_are_present_and_header_names_scipy() {
     let header = text.lines().next().unwrap();
     assert!(header.contains(" scipy "), "{header}");
     assert!(!header.contains("scipy none"), "{header}");
-    for function in ["error_norm", "hermite", "lu_solve", "solve"] {
+    for (function, count) in [
+        ("error_norm", 12),
+        ("hermite", 7),
+        ("lu_solve", 5),
+        ("solve", 48),
+    ] {
+        assert_eq!(rows(function).len(), count);
         for line in text.lines().filter(|line| line.starts_with(function)) {
             let columns: Vec<_> = line.split('\t').collect();
             assert_eq!(columns.len(), 11);
