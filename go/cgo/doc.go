@@ -5,7 +5,8 @@
 // Unsuffixed functions support both precisions; F32 entry points fix float32.
 // Callbacks borrow slices only during the call; panics resume in Go after C returns. Errors use ode error types;
 // the C ABI does not expose the H field of StepSizeTooSmallError (it is zero).
-// Pure Go only: RichardsonWorkLen, SolveFixedRichardson, SolveEventDir, SolveIntegral, BandLen, BandLuFactor, BandLuSolve,
-// LuDet, LuSolveTranspose, BandLuDet, MatrixNorm1, LuRcond1, FdJacobian, Rosenbrock23FdWorkLen, Rosenbrock23Fd, constructors and tableau methods.
+// All C numerical operations are exposed, including banded LU, Richardson estimates,
+// directional events, integrals and finite-difference stiff solves. Constructors
+// and tableau methods remain in the pure Go package.
 // With CGO_ENABLED=0 only this documentation is built.
 package odecgo

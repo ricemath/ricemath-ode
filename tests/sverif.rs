@@ -391,7 +391,6 @@ fn camel(name: &str) -> String {
 }
 
 #[test]
-#[ignore = "SVERIF F1: go/cgo lacks 15 functions that the C header declares (D5.9)"]
 fn d5_9_go_cgo_has_every_c_function() {
     let root = env!("CARGO_MANIFEST_DIR");
     let header = std::fs::read_to_string(format!("{root}/capi/include/ricemath_ode.h")).unwrap();
