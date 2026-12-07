@@ -17,10 +17,9 @@ include = [
     "/CITATION.cff", "/Cargo.toml",
     "/PLAN.md", "/docs/c-api.md", "/docs/excel.md", "/docs/excel-xll.md", "/docs/go.md",
     "/docs/matlab.md", "/docs/perl.md", "/docs/python.md", "/docs/wasm.md",
-    "/docs/guide/**", "/docs/mutants/**", "/docs/sverif/dod.md", "/docs/sverif/report.md", "/docs/validation-report.json",
-    "/spec/*.yaml", "/tools/**/*.py", "/go/cgo/odecgo.go", "/capi/include/ricemath_ode.h",
-    "/capi/tests/replay.rs", "/capi/tests/smoke.c", "/capi/tests/threads.rs",
-    "/wasm/js/ode.js", "/wasm/tests/replay.mjs",
+    "/docs/guide/**", "/docs/mutants/**", "/docs/sverif/dod.md", "/docs/sverif/report.md",
+    "/docs/validation-report.json",
+    "/spec/*.yaml", "/tools/**/*.py", "/go/cgo/odecgo.go",
 ]
 # Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
 publish = false
