@@ -19,3 +19,4 @@ Gate retry continues through repository validation with no reported code failure
 Gate retry reached Go staticcheck and golangci-lint using temporary caches; waiting for lint and downstream checks.
 Full gate Go formatting, staticcheck, golangci-lint, race tests and benchmarks passed. Cross-platform builds and downstream bindings remain in progress.
 All Go cross builds passed. The full gate is now checking WebAssembly and the other language bindings; no code changes remain.
+WebAssembly checks passed; Python binding tests are still progressing. Full gate verification remains the only pending step.
