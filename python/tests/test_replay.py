@@ -153,8 +153,8 @@ def invoke_public(call: Callable, values: dict) -> None:
     if result is None or out is None:
         return
     if isinstance(out, c.Structure):
-        for key, _ in out._fields_:
-            setattr(out, key, getattr(result, key))
+        for field in out._fields_:
+            setattr(out, field[0], getattr(result, field[0]))
     else:
         out.value = result
 
