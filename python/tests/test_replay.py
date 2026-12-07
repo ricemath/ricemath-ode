@@ -1,6 +1,7 @@
 """Replay native fixture calls through the Python package, comparing widened IEEE bits."""
 
 import ctypes as c
+import importlib
 import inspect
 import math
 import os
@@ -586,7 +587,8 @@ def test_replay_runs_through_pyo3() -> None:
     """Given RICEMATH_ODE_EXPECT_PYO3=1, when pyrmode loads, then the pyo3 module is in use."""
     if os.environ.get("RICEMATH_ODE_EXPECT_PYO3") != "1":
         pytest.skip("RICEMATH_ODE_EXPECT_PYO3 is not 1")
-    assert ode._errors.__name__ == "pyrmode._native_pyo3"
+    native_pyo3 = importlib.import_module("pyrmode._native_pyo3")
+    assert ode.OdeError is native_pyo3.OdeError
     routed = {name for name, _ in FUNCTIONS.values() if hasattr(ode, name)}
     assert {"lu_factor", "lu_solve", "rosenbrock23", "fd_jacobian"} <= routed
     for name in routed:
