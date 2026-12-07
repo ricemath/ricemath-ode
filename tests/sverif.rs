@@ -72,7 +72,13 @@ fn check(r: &Row, got: &[f64], tol: &[f64]) {
         );
     }
     for ((g, x), t) in got.iter().zip(&r.x).zip(tol) {
-        assert!((g - x).abs() <= 2.0 * t, "{} {}: got {g}, upstream {x}, bound {}", r.function, r.method, 2.0 * t);
+        assert!(
+            (g - x).abs() <= 2.0 * t,
+            "{} {}: got {g}, upstream {x}, bound {}",
+            r.function,
+            r.method,
+            2.0 * t
+        );
     }
 }
 
@@ -435,5 +441,263 @@ fn upstream_values_are_present_and_header_names_scipy() {
             assert!(list(columns[10]).iter().all(|v| v.is_finite()));
             assert_eq!(list(columns[9]).len(), list(columns[10]).len());
         }
+    }
+}
+
+// The 14 finite-time APIs share the same problem so each input can be varied alone.
+fn time_call<T: Float>(
+    kind: usize,
+    time: (T, T),
+    options: &Options<T>,
+    len: usize,
+) -> Result<(), Error<T>> {
+    use ricemath_ode::dense::{solve_dense, solve_integral};
+    use ricemath_ode::event::{EventOptions, solve_event, solve_event_dir};
+    use ricemath_ode::fixed::{solve_fixed, solve_fixed_richardson};
+    use ricemath_ode::rosenbrock23::{
+        fd_jacobian, rosenbrock23, rosenbrock23_fd, rosenbrock23_step,
+    };
+    let (t0, t1) = time;
+    let mut y = [T::ONE];
+    let mut work = vec![T::ZERO; len];
+    let mut out = [T::ZERO; 2];
+    let mut extra = [T::ZERO];
+    let mut pivots = [0];
+    let mut f = decay::<T>;
+    let mut jac = |_: T, _: &[T], jy: &mut [T], jt: &mut [T]| {
+        jy[0] = -T::ONE;
+        jt[0] = T::ZERO;
+    };
+    let g = |_: T, y: &[T]| y[0] - T::HALF;
+    match kind {
+        0 => ricemath_ode::step(
+            &DOPRI5,
+            &mut f,
+            t0,
+            t1,
+            &y,
+            &mut work,
+            &mut extra,
+            &mut out[..1],
+        ),
+        1 => solve(&DOPRI5, f, t0, t1, &mut y, options, &mut work).map(|_| ()),
+        2 => ricemath_ode::solve_with(&DOPRI5, f, t0, t1, &mut y, options, &mut work, |_| false)
+            .map(|_| ()),
+        3 => solve_fixed(&DOPRI5, f, t0, t1, 4, &mut y, &mut work).map(|_| ()),
+        4 => {
+            solve_fixed_richardson(&DOPRI5, f, t0, t1, 4, &mut y, &mut extra, &mut work).map(|_| ())
+        }
+        5 => solve_dense(
+            &DOPRI5,
+            f,
+            t0,
+            &mut y,
+            &[t1],
+            &mut extra,
+            options,
+            &mut work,
+        )
+        .map(|_| ()),
+        6 => solve_integral(&DOPRI5, f, t0, t1, &mut y, &mut extra, options, &mut work).map(|_| ()),
+        7 => solve_event(&DOPRI5, f, g, t0, t1, &mut y, options, &mut work).map(|_| ()),
+        8 => solve_event_dir(
+            &DOPRI5,
+            f,
+            g,
+            t0,
+            t1,
+            &mut y,
+            &EventOptions::new(options),
+            &mut work,
+        )
+        .map(|_| ()),
+        9 => rosenbrock23_step(
+            &mut f,
+            &mut jac,
+            t0,
+            t1,
+            &y,
+            &mut out,
+            &mut work,
+            &mut pivots,
+        ),
+        10 => rosenbrock23(f, jac, t0, t1, &mut y, options, &mut work, &mut pivots).map(|_| ()),
+        11 => rosenbrock23_fd(f, t0, t1, &mut y, options, &mut work, &mut pivots).map(|_| ()),
+        12 => fd_jacobian(
+            &mut f,
+            t0,
+            &y,
+            &[-T::ONE],
+            &mut extra,
+            &mut out[..1],
+            &mut work,
+        ),
+        _ => ricemath_ode::initial_step(&mut f, t0, t1, &y, &[-T::ONE], 4, options, &mut work)
+            .map(|_| ()),
+    }
+}
+
+fn nonfinite_times<T: Float>() {
+    for kind in 0..14 {
+        for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            for input in 0..if kind == 12 { 1 } else { 2 } {
+                let mut time = (T::ZERO, T::ONE);
+                if input == 0 {
+                    time.0 = T::from_f64(bad);
+                } else {
+                    time.1 = T::from_f64(bad);
+                }
+                let result = time_call(kind, time, &Options::default(), 64);
+                let name = if input == 0 {
+                    if [0, 9, 12].contains(&kind) {
+                        "t"
+                    } else {
+                        "t0"
+                    }
+                } else if [0, 9].contains(&kind) {
+                    "h"
+                } else if kind == 5 {
+                    "t_out"
+                } else {
+                    "t1"
+                };
+                assert!(
+                    matches!(result, Err(Error::InvalidInput { name: actual, .. }) if actual == name),
+                    "API {kind}, input {input}: {result:?}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn d3_1_d3_2_all_time_apis_reject_nonfinite_times() {
+    nonfinite_times::<f64>();
+    nonfinite_times::<f32>();
+}
+
+fn nonfinite_options<T: Float>() {
+    for kind in [1, 2, 5, 6, 7, 8, 10, 11, 13] {
+        for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            for name in ["rtol", "atol", "first_step", "max_step"] {
+                if name == "max_step" && bad == f64::INFINITY {
+                    continue; // Positive infinity is explicitly permitted for max_step.
+                }
+                let mut options = Options::default();
+                let value = T::from_f64(bad);
+                match name {
+                    "rtol" => options.rtol = value,
+                    "atol" => options.atol = value,
+                    "first_step" => options.first_step = value,
+                    _ => options.max_step = value,
+                }
+                let result = time_call(kind, (T::ZERO, T::ONE), &options, 64);
+                assert!(
+                    matches!(result, Err(Error::InvalidInput { name: actual, .. }) if actual == name),
+                    "API {kind}, {name}: {result:?}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn d3_1_d3_2_option_apis_reject_nonfinite_finite_only_options() {
+    nonfinite_options::<f64>();
+    nonfinite_options::<f32>();
+}
+
+#[test]
+fn d2_25_work_lengths_accept_exact_and_reject_one_short() {
+    use ricemath_ode::fixed::richardson_work_len;
+    use ricemath_ode::linalg::{band_len, band_lu_factor};
+    use ricemath_ode::rosenbrock23::{rosenbrock23_fd_work_len, rosenbrock23_work_len};
+    for n in [1, 2, 5] {
+        assert_eq!(work_len(7, n), 9 * n);
+        assert_eq!(rosenbrock23_work_len(n), n * n + 9 * n);
+        assert_eq!(rosenbrock23_fd_work_len(n), n * n + 12 * n);
+        for (kl, ku) in [(0, 0), (1, 0), (0, 1), (2, 1)] {
+            let len = band_len(n, kl, ku);
+            assert_eq!(len, (2 * kl + ku + 1) * n);
+            let mut a = vec![0.0f64; len];
+            for column in a.chunks_exact_mut(2 * kl + ku + 1) {
+                column[kl + ku] = 1.0;
+            }
+            let mut pivots = vec![0; n];
+            band_lu_factor(&mut a, n, kl, ku, &mut pivots).unwrap();
+            assert!(matches!(
+                band_lu_factor(&mut a[..len - 1], n, kl, ku, &mut pivots),
+                Err(Error::InvalidInput { .. })
+            ));
+        }
+    }
+    for kind in 0..14 {
+        let len = match kind {
+            0 => 7,
+            4 => richardson_work_len(7, 1),
+            7..=10 => 10,
+            11 => 13,
+            12 | 13 => 2,
+            _ => 9,
+        };
+        for actual in [len, len - 1] {
+            let result = time_call(kind, (0.0f64, 1.0), &Options::default(), actual);
+            if actual == len {
+                assert!(result.is_ok(), "API {kind}, exact {len}: {result:?}");
+            } else {
+                assert!(
+                    matches!(result, Err(Error::InvalidInput { .. })),
+                    "API {kind}, short: {result:?}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn d3_11_dense_and_band_solve_report_zero_pivot() {
+    use ricemath_ode::linalg::{band_lu_factor, band_lu_solve, lu_solve_transpose};
+    let a = [1.0f64, 2.0, 2.0, 0.0]; // Factored storage with U[1,1] = 0.
+    for transpose in [false, true] {
+        let mut b = [1.0, 2.0];
+        let result = if transpose {
+            lu_solve_transpose(&a, 2, &[0, 1], &mut b)
+        } else {
+            lu_solve(&a, 2, &[0, 1], &mut b)
+        };
+        assert_eq!(result, Err(Error::SingularMatrix { column: 1 }));
+    }
+    let mut ab = [0.0f64, 0.0, 1.0, 2.0, 0.0, 2.0, 4.0, 0.0];
+    assert_eq!(
+        band_lu_factor(&mut ab, 2, 1, 1, &mut [0; 2]),
+        Err(Error::SingularMatrix { column: 1 })
+    );
+    assert_eq!(
+        band_lu_solve(&[1.0, 0.0], 2, 0, 0, &[0, 1], &mut [1.0, 2.0]),
+        Err(Error::SingularMatrix { column: 1 })
+    );
+}
+
+#[test]
+fn d3_11_rosenbrock_drivers_report_singular_w() {
+    use ricemath_ode::rosenbrock23::{rosenbrock23, rosenbrock23_fd};
+    let d = 1.0 / (2.0 + libm::sqrt(2.0));
+    let slope = 1.0 / d;
+    let f = |_: f64, y: &[f64], out: &mut [f64]| out[0] = slope * y[0];
+    let jac = |_: f64, _: &[f64], jy: &mut [f64], jt: &mut [f64]| {
+        jy[0] = slope;
+        jt[0] = 0.0;
+    };
+    let mut options = Options::default();
+    options.first_step = 1.0;
+    for finite_difference in [false, true] {
+        let mut y = [0.0];
+        let mut w = [0.0; 13];
+        let result = if finite_difference {
+            rosenbrock23_fd(f, 0.0, 2.0, &mut y, &options, &mut w, &mut [0])
+        } else {
+            rosenbrock23(f, jac, 0.0, 2.0, &mut y, &options, &mut w, &mut [0])
+        };
+        assert_eq!(result, Err(Error::SingularMatrix { column: 0 }));
     }
 }

@@ -5,3 +5,4 @@ I will run the focused Rust tests and the declared project gate before finishing
 
 Progress: the generator never fills route X; test dependencies are being prepared and edge-case signatures reviewed.
 - 2026-12-07T01:12:23Z launcher: no commit for 60 s; 182 s elapsed. Files changed so far: docs/worker-notes/demand-01fca510febe414199a4640a2b67ffed.md, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv, tools/sverif/fresh_points.py.
+Progress: route X now populates all 72 rows; the regression failed before generation and fresh-point tests passed afterward. Added all 14 time APIs, option validation, work sizes and singular-system checks.

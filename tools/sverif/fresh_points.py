@@ -112,7 +112,8 @@ def add(function: str, method: str, problem: str, ins: list, out: list) -> None:
     if UPSTREAM != "none":
         np = importlib.import_module("numpy")
         integrate = importlib.import_module("scipy.integrate")
-        parse = lambda value: np.array([float(v) for v in str(value).split(";")])
+        def parse(value: object) -> object:
+            return np.array([float(v) for v in str(value).split(";")])
         if function == "error_norm":
             err, y0, y1 = (parse(v) for v in ins[:3])
             scaled = err / (float(ins[3]) + float(ins[4]) * np.maximum(abs(y0), abs(y1)))
@@ -138,7 +139,7 @@ def add(function: str, method: str, problem: str, ins: list, out: list) -> None:
                     replaced[row, column] = mp.mpf(entry)
                 assert mp.almosteq(mp.det(replaced) / determinant, expected)
         else:
-            def rhs(_t, y):
+            def rhs(_t: float, y: object) -> object:
                 if problem == "decay":
                     return -y
                 if problem == "oscillator":
