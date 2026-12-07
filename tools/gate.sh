@@ -256,10 +256,21 @@ diff -u target/wasm/example.expected target/wasm/example.actual
 step "Python: ruff check and ruff format --check (python/)"
 ruff check --config tools/lint/ruff.toml python
 ruff format --config tools/lint/ruff.toml --check python
+step "Python: pyo3 module pyrmode._native_pyo3 (own Cargo.lock), clippy, build and error tests"
+# python/pyo3 is outside the root workspace: its own lock file, lint tables and format check.
+PYO3=(--offline --locked $J --manifest-path python/pyo3/Cargo.toml --target-dir target/pyo3)
+cargo fmt --manifest-path python/pyo3/Cargo.toml --check
+cargo clippy "${PYO3[@]}" --all-targets -- -D warnings
+cargo build "${PYO3[@]}" --release
+cargo build --offline --locked $J --release -p ricemath-ode-capi
+mkdir -p target/pyo3/module/pyrmode
+cp target/pyo3/release/lib_native_pyo3.so target/pyo3/module/pyrmode/_native_pyo3.abi3.so
+PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_ODE_LIB="$PWD/target/release/libricemath_ode_capi.so" RICEMATH_ODE_PYO3_DIR="$PWD/target/pyo3/module" python3 -m pytest -q -p no:cacheprovider --durations=3 python/tests/test_pyo3_errors.py
+
 step "Python: package tests under pytest (ctypes over the C library)"
 mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-ode-wasm --example fixture_results > target/python/fixture_results.tsv
-PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_ODE_LIB="$PWD/target/release/libricemath_ode_capi.so" RICEMATH_ODE_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
+PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_ODE_LIB="$PWD/target/release/libricemath_ode_capi.so" RICEMATH_ODE_RESULTS="$PWD/target/python/fixture_results.tsv" RICEMATH_ODE_PYO3_DIR="$PWD/target/pyo3/module" python3 -m pytest -q -p no:cacheprovider python/tests
 
 step "Python: wheel build, install and replay"
 python3 -c 'import setuptools, wheel' >/dev/null 2>&1 ||

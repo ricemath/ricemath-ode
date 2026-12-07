@@ -186,7 +186,7 @@ fn core_case(case: usize) -> PyResult<Error<f64>> {
 
 /// Test hook: the number of core error cases.
 #[pyfunction]
-#[pyo3(name = "_core_error_count")]
+#[pyo3(name = "testing_core_error_count")]
 fn core_error_count() -> usize {
     core_cases().len()
 }
@@ -194,7 +194,7 @@ fn core_error_count() -> usize {
 /// Test hook: the C error detail of a core error case, with the field names of the ctypes
 /// structure `rm_ode_error_detail`.
 #[pyfunction]
-#[pyo3(name = "_core_error_detail")]
+#[pyo3(name = "testing_core_error_detail")]
 fn core_error_detail(py: Python<'_>, case: usize) -> PyResult<Bound<'_, PyDict>> {
     let d = fault_of(&core_case(case)?, &SOLVE_INPUTS).detail();
     let out = PyDict::new(py);
@@ -212,7 +212,7 @@ fn core_error_detail(py: Python<'_>, case: usize) -> PyResult<Bound<'_, PyDict>>
 
 /// Test hook: raises the exception of a core error case.
 #[pyfunction]
-#[pyo3(name = "_raise_core_error")]
+#[pyo3(name = "testing_raise_core_error")]
 fn raise_core_error(py: Python<'_>, case: usize) -> PyResult<()> {
     Err(error_of(py, &core_case(case)?, &SOLVE_INPUTS))
 }
@@ -220,7 +220,7 @@ fn raise_core_error(py: Python<'_>, case: usize) -> PyResult<()> {
 /// Test hook: raises the exception of a status with no numeric field (for the C statuses that
 /// have no core error: null pointer, panic, unknown).
 #[pyfunction]
-#[pyo3(name = "_raise_status")]
+#[pyo3(name = "testing_raise_status")]
 fn raise_status(py: Python<'_>, code: i32, field: &str, reason: &str) -> PyResult<()> {
     let detail = RmOdeErrorDetail {
         code,
