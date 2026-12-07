@@ -30,3 +30,4 @@ Progress: continued the full gate with writable caches; checking each stage resu
 Progress: all gate stages through XLL lint passed. Wine could not create its runtime socket under read-only /run/user; rerunning with XDG_RUNTIME_DIR under target as well as writable caches.
 Progress: final gate is running with writable cache and runtime directories; checking remaining stages without weakening prerequisites.
 Progress: cache/runtime setup is now part of the gate. Moved directory creation after early prerequisite checks to preserve their isolated PATH tests; restarting the finalized script without editing it during execution.
+- 2026-12-07T01:30:50Z launcher: no commit for 60 s; 1290 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-01fca510febe414199a4640a2b67ffed.md, tests/sverif.rs, tests/sverif/generated/fresh_points.tsv, tools/gate.sh, tools/sverif/fresh_points.py.
