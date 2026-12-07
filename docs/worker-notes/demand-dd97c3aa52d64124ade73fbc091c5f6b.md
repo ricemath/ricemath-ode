@@ -6,3 +6,5 @@ Plan: read AGENTS.md, report rows, tests/sverif.rs, public API; write tests; run
 - 2026-12-07T09:52:05Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: docs/worker-notes/demand-dd97c3aa52d64124ade73fbc091c5f6b.md.
 - turn 10: writing ~15 new F4 tests (driver helper, D3.x rows), then cargo test --test sverif
 - turn 17: all 19 f4 tests pass (d3_19 bounded to 2000 steps; d3_15 restart from exact zero). next: clippy, report rows, gate
+- turn 22: tests + clippy clean; next: update report rows, run gate
+- turn 25: report rows updated; running tools/gate.sh
