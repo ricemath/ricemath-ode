@@ -28,3 +28,4 @@ The gate reached its final Wine harness but the sandbox runtime directory was re
 The final gate retry is progressing with both cache and runtime directories writable; no repository gate changes were made.
 Final retry passed Go lint, race tests, cross builds and WebAssembly; Python binding replay is running again. Awaiting the final Wine harness under the writable runtime path.
 The final retry passed Python and advanced through Perl into MATLAB; all added wrappers and their checks remain green.
+Final retry is running Octave integration tests; formatting and whitespace checks remain clean. No further edits are needed.
