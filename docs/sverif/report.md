@@ -29,6 +29,7 @@ Recheck 2 (2026-12-07): `cargo test --offline --test sverif`: 65 passed, 0 ignor
 No `#[ignore]` remains in tests/sverif.rs; the fix rows turned on all five former ignored regressions.
 Default isolated Python still cannot import mpmath; the approved oracle environment (mpmath 1.4.1, scipy 1.18.1)
 runs `-I tools/sverif/fresh_points.py`, prints `312 rows, upstream 1.18.1`, and the generated TSV is unchanged.
+Recheck 2 configured gate (run-local TMPDIR and XDG_CACHE_HOME, as below): exit 0, last line `GATE GREEN`.
 The text below this paragraph is the recheck 1 record.
 
 Commands run with `nice -n 10` and Cargo `--offline --locked -j 2` where applicable.
@@ -238,6 +239,6 @@ Existing replay evidence is retained as partial evidence where the statement exp
 | D7.8 | SKIPPED | Input replay and focused finite-time/work matrices pass; no per-argument route-P coverage inventory for every function test file (F4). |
 | D7.9 | yes | tests/replay_guard.rs rejects wrong values, counts, error names and missing checks in both precisions; all seven tests pass. |
 | D7.10 | SKIPPED | All three docs/mutants reports list reasons for surviving equivalents and regression suites pass. Three hand-mutated scratch-build spot checks were not rerun (F4). |
-| D7.11 | no | F8: required run-local TMPDIR makes matlab/tests/test_pkg.m fail with Package output must be outside the checkout. Gate exits 1; Excel/XLL are not reached and no GATE GREEN is claimed. |
+| D7.11 | yes | F8 resolved: recheck 2 gate run with run-local TMPDIR and XDG_CACHE_HOME (command below) exits 0; the Octave package test, Excel and XLL stages run; last line GATE GREEN. |
 
 SVERIF: B 2026-12-07 d9cdcb1f389fd5eefbb605f062e8e1361f3f1e99

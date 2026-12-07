@@ -59,7 +59,7 @@ KEY_TAIL: SVERIF-FIX-R3-5-VERIFICATION-AUDIT
 TITLE: Close criterion wording and the generation and tolerance audits
 SIZE: m
 DEPENDS_ON: none
-TEXT: F4, D1.21, D1.22, D2.24, D3.5, D3.20, D6.10, D7.1, D7.3-D7.5, D7.8, D7.10 and D7.11. For the five criterion defects (D1.21, D2.24, D3.5, D3.20, D7.5) the owner approves the contract dispositions in docs/sverif/report.md, and the rows record yes against the disposition with its test. Regenerate every fixture into a scratch folder and compare, audit the writer imports of tools and tests, audit each fixture k against its spec, inventory per-argument route-P coverage, rerun three hand mutations in a scratch build, inventory upstream features from approved sources only, and record D7.11 from the gate run of this row. No ignored test to turn on. Do not change numerical code or PLAN.md.
+TEXT: F4, D1.21, D1.22, D2.24, D3.5, D3.20, D6.10, D7.1, D7.3-D7.5, D7.8 and D7.10. For the five criterion defects (D1.21, D2.24, D3.5, D3.20, D7.5) the owner approves the contract dispositions in docs/sverif/report.md, and the rows record yes against the disposition with its test. Regenerate every fixture into a scratch folder and compare, audit the writer imports of tools and tests, audit each fixture k against its spec, inventory per-argument route-P coverage, rerun three hand mutations in a scratch build, inventory upstream features from approved sources only. No ignored test to turn on. Do not change numerical code or PLAN.md.
 Files it may change: docs/sverif/dod.md, docs/sverif/report.md, tests/sverif.rs, tools/sverif/fresh_points.py, docs/mutants/.
 Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
