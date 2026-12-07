@@ -151,8 +151,9 @@ Node usage, callback rules and an example whose output the gate checks.
 
 ## Python
 
-The package `python/ricemath_ode` calls the C library through the standard-library `ctypes`, with
-no dependency. It is not published (no wheel, no PyPI upload). See [docs/python.md](docs/python.md).
+The PyPI package `pyrmode` (`pip install pyrmode`, `import pyrmode`; source `python/pyrmode`) calls
+the C library inside its platform wheel through the standard-library `ctypes`, with no dependency. See
+[docs/python.md](docs/python.md).
 The Perl binding `perl/` uses FFI::Platypus over the C library; see [docs/perl.md](docs/perl.md).
 - [Excel XLL](docs/excel-xll.md)
 - MATLAB/Octave functions: [docs/matlab.md](docs/matlab.md).
