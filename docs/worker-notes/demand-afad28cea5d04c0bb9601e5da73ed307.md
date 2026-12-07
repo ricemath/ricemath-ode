@@ -9,3 +9,4 @@ Focused parity tests pass in 0.014 s and header coverage passes. Added forced ma
 Forced-pivot parity, all short Jacobian buffers, callback panic recovery and go vet pass; new tests finish in 0.012 s. Waiting for the full repository gate.
 The focused lint run found test slice-allocation style issues and F32 scalar return aliases; corrected both without lint exceptions. The full gate is still compiling Rust tests.
 No fixture or shared implementation changes were needed. Validation continues with race-enabled Go tests and the full gate; focused Rust coverage is green.
+Cgo lint now reports zero issues. Workspace Rust tests have passed in the gate; remaining checks include no_std and language bindings.
