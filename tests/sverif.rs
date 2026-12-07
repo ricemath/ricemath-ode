@@ -1373,6 +1373,7 @@ fn d5_5_d5_6_every_c_export_is_named_in_a_c_or_wasm_test() {
     );
 }
 
+<<<<<<< HEAD
 // ---- F4 recheck 3: criterion dispositions and generation, writer, k, route P and mutant audits ----
 
 /// The rows of the markdown table that follows `heading` in the report (cells trimmed, header and rule skipped).
@@ -1606,6 +1607,578 @@ fn d7_10_hand_mutations_are_recorded() {
     let (status, note) = statement(include_str!("../docs/sverif/report.md"), "D7.10");
     assert_eq!(status, "yes");
     assert!(note.contains("5-hand-spot-checks.md"));
+=======
+// ---- fresh core rows of ODE-SVERIF-FIX-R3-1: initial_step, Richardson, dense grids, events,
+// ---- Rosenbrock steps, fd_jacobian, band LU and lu_rcond1 (route O; x is route S) ----
+
+fn at_least_five(function: &str) -> Vec<Row> {
+    let all = rows(function);
+    assert!(all.len() >= 5, "{function}: {} rows", all.len());
+    all
+}
+
+fn tol_of(o: &[f64], f: impl Fn(f64) -> f64) -> Vec<f64> {
+    o.iter().map(|v| f(v.abs())).collect()
+}
+
+fn initial_step_rows<T: Float>() {
+    let eps = T::EPSILON.to_f64();
+    for r in at_least_five("initial_step") {
+        let y0 = vec_of::<T>(&r.ins[1]);
+        let n = y0.len();
+        let p = r.problem.clone();
+        let mut f = |t: T, yy: &[T], dy: &mut [T]| rhs_t(&p, t, yy, dy);
+        let mut f0 = vec![T::ZERO; n];
+        f(T::ZERO, &y0, &mut f0);
+        let mut opts = Options::<T>::default();
+        opts.rtol = num(&r.ins[3]);
+        opts.atol = num(&r.ins[4]);
+        let q: u32 = r.ins[2].parse().expect("q");
+        let mut work = vec![T::ZERO; 2 * n];
+        let t1 = num(&r.ins[0]);
+        let h = ricemath_ode::initial_step(&mut f, T::ZERO, t1, &y0, &f0, q, &opts, &mut work)
+            .expect("initial_step");
+        check(&r, &[h.to_f64()], &tol_of(&r.o, |o| 64.0 * eps * o));
+    }
+}
+#[test]
+fn fresh_initial_step_f64() {
+    initial_step_rows::<f64>();
+}
+#[test]
+fn fresh_initial_step_f32() {
+    initial_step_rows::<f32>();
+}
+
+fn richardson_run<T: Float, const S: usize>(tab: &Tableau<S>, r: &Row) {
+    use ricemath_ode::fixed::{richardson_work_len, solve_fixed_richardson};
+    let eps = T::EPSILON.to_f64();
+    let mut y = vec_of::<T>(&r.ins[2]);
+    let n = y.len();
+    let mut err = vec![T::ZERO; n];
+    let mut work = vec![T::ZERO; richardson_work_len(S, n)];
+    let p = r.problem.clone();
+    solve_fixed_richardson(
+        tab,
+        |t: T, yy: &[T], dy: &mut [T]| rhs_t(&p, t, yy, dy),
+        T::ZERO,
+        num(&r.ins[0]),
+        r.ins[1].parse().expect("steps"),
+        &mut y,
+        &mut err,
+        &mut work,
+    )
+    .expect("richardson");
+    let got: Vec<f64> = y.iter().chain(&err).map(|v| v.to_f64()).collect();
+    let scale = list(&r.ins[3]);
+    let tol: Vec<f64> = scale
+        .iter()
+        .chain(&scale)
+        .map(|s| 128.0 * eps * s)
+        .collect();
+    check(r, &got, &tol);
+}
+fn richardson_rows<T: Float>() {
+    for r in &at_least_five("richardson") {
+        by_tableau!(richardson_run, T, r);
+    }
+}
+#[test]
+fn fresh_richardson_f64() {
+    richardson_rows::<f64>();
+}
+#[test]
+fn fresh_richardson_f32() {
+    richardson_rows::<f32>();
+}
+
+/// Tolerances of the adaptive rows: tight in f64, the f32 floor of the solve rows in f32.
+fn adaptive_tol<T: Float>() -> (f64, f64) {
+    if T::EPSILON.to_f64() > 1e-10 {
+        (1e-5, 1e-7)
+    } else {
+        (1e-10, 1e-12)
+    }
+}
+
+fn dense_rows<T: Float>() {
+    let eps = T::EPSILON.to_f64();
+    let (rtol, atol) = adaptive_tol::<T>();
+    let all = at_least_five("dense");
+    assert!(
+        all.iter().any(|r| r.ins[0].starts_with('-')),
+        "backward grids"
+    );
+    for r in all {
+        let grid = vec_of::<T>(&r.ins[0]);
+        let mut y = vec_of::<T>(&r.ins[1]);
+        let n = y.len();
+        let mut y_out = vec![T::ZERO; n * grid.len()];
+        let mut work = vec![T::ZERO; work_len(7, n)];
+        let mut opts = Options::<T>::default();
+        opts.rtol = T::from_f64(rtol);
+        opts.atol = T::from_f64(atol);
+        let p = r.problem.clone();
+        solve_dense(
+            &DOPRI5,
+            |t: T, yy: &[T], dy: &mut [T]| rhs_t(&p, t, yy, dy),
+            T::ZERO,
+            &mut y,
+            &grid,
+            &mut y_out,
+            &opts,
+            &mut work,
+        )
+        .expect("solve_dense");
+        let got: Vec<f64> = y_out.iter().map(|v| v.to_f64()).collect();
+        let tol = tol_of(&r.o, |o| 1024.0 * (atol + rtol * o) + 64.0 * eps * o);
+        check(&r, &got, &tol);
+    }
+}
+#[test]
+fn fresh_dense_grid_f64() {
+    dense_rows::<f64>();
+}
+#[test]
+fn fresh_dense_grid_f32() {
+    dense_rows::<f32>();
+}
+
+fn event_g<T: Float>(kind: &str, y: &[T], c: T) -> T {
+    match kind {
+        "level" => y[0] - c,
+        "square" => y[0] * y[0] - c,
+        _ => y[0] + y[y.len() - 1] - c,
+    }
+}
+
+fn event_rows<T: Float>() {
+    let eps = T::EPSILON.to_f64();
+    let (rtol, atol) = adaptive_tol::<T>();
+    let all = at_least_five("event");
+    for kind in ["level", "square", "sum"] {
+        let of_kind: Vec<&Row> = all.iter().filter(|r| r.method == kind).collect();
+        assert!(of_kind.len() >= 4, "{kind}");
+        assert!(
+            of_kind.iter().any(|r| r.ins[0].starts_with('-')),
+            "{kind} backward"
+        );
+    }
+    for r in &all {
+        let mut y = vec_of::<T>(&r.ins[1]);
+        let mut work = vec![T::ZERO; work_len(7, y.len()) + y.len()];
+        let mut opts = Options::<T>::default();
+        opts.rtol = T::from_f64(rtol);
+        opts.atol = T::from_f64(atol);
+        let (p, kind, c) = (r.problem.clone(), r.method.clone(), num::<T>(&r.ins[2]));
+        let ev = solve_event(
+            &DOPRI5,
+            |t: T, yy: &[T], dy: &mut [T]| rhs_t(&p, t, yy, dy),
+            |_t: T, yy: &[T]| event_g(&kind, yy, c),
+            T::ZERO,
+            num(&r.ins[0]),
+            &mut y,
+            &opts,
+            &mut work,
+        )
+        .expect("solve_event");
+        assert!(ev.found, "{} {} {:?}", r.method, r.problem, r.ins);
+        let tol = tol_of(&r.o, |o| {
+            1024.0 * (atol + rtol * o.max(1.0)) + 64.0 * eps * o
+        });
+        check(r, &[ev.t.to_f64()], &tol);
+    }
+}
+#[test]
+fn fresh_event_three_functions_f64() {
+    event_rows::<f64>();
+}
+#[test]
+fn fresh_event_three_functions_f32() {
+    event_rows::<f32>();
+}
+
+fn stiff_rhs<T: Float>(problem: &str, t: T, y: &[T], dy: &mut [T]) {
+    match problem {
+        "stiff_linear" => {
+            dy[0] = T::from_f64(-501.0) * y[0] + T::from_f64(500.0) * y[1];
+            dy[1] = T::from_f64(500.0) * y[0] + T::from_f64(-501.0) * y[1];
+        }
+        "prothero_robinson" => dy[0] = T::from_f64(-10000.0) * (y[0] - t.sin()) + t.cos(),
+        _ => rhs_t(problem, t, y, dy),
+    }
+}
+
+fn stiff_jac<T: Float>(problem: &str, t: T, y: &[T], jy: &mut [T], jt: &mut [T]) {
+    let z = T::ZERO;
+    let two = T::from_f64(2.0);
+    match problem {
+        "stiff_linear" => {
+            let (d, o) = (T::from_f64(-501.0), T::from_f64(500.0));
+            jy.copy_from_slice(&[d, o, o, d]);
+            jt.fill(z);
+        }
+        "prothero_robinson" => {
+            jy[0] = T::from_f64(-10000.0);
+            jt[0] = T::from_f64(10000.0) * t.cos() - t.sin();
+        }
+        "decay" => {
+            jy[0] = -T::ONE;
+            jt[0] = z;
+        }
+        "oscillator" => {
+            jy.copy_from_slice(&[z, T::ONE, -T::ONE, z]);
+            jt.fill(z);
+        }
+        _ => {
+            jy[0] = -(two * t);
+            jt[0] = -(two * y[0]);
+        }
+    }
+}
+
+fn rosenbrock_rows<T: Float>() {
+    use ricemath_ode::rosenbrock23::{rosenbrock23_step, rosenbrock23_work_len};
+    let eps = T::EPSILON.to_f64();
+    let all = at_least_five("rosenbrock");
+    assert!(
+        all.iter().any(|r| r.ins[1].starts_with('-')),
+        "backward steps"
+    );
+    for r in all {
+        let y = vec_of::<T>(&r.ins[2]);
+        let n = y.len();
+        let mut out = vec![T::ZERO; 2 * n];
+        let mut work = vec![T::ZERO; rosenbrock23_work_len(n)];
+        let mut pivots = vec![0usize; n];
+        let p = r.problem.clone();
+        rosenbrock23_step(
+            &mut |t: T, yy: &[T], dy: &mut [T]| stiff_rhs(&p, t, yy, dy),
+            &mut |t: T, yy: &[T], jy: &mut [T], jt: &mut [T]| stiff_jac(&p, t, yy, jy, jt),
+            num(&r.ins[0]),
+            num(&r.ins[1]),
+            &y,
+            &mut out,
+            &mut work,
+            &mut pivots,
+        )
+        .expect("rosenbrock23_step");
+        let ys = list(&r.ins[2]);
+        let scale = r.o.iter().chain(&ys).fold(1.0f64, |m, v| m.max(v.abs()));
+        let got: Vec<f64> = out.iter().map(|v| v.to_f64()).collect();
+        check(&r, &got, &vec![256.0 * eps * scale; 2 * n]);
+    }
+}
+#[test]
+fn fresh_rosenbrock_step_f64() {
+    rosenbrock_rows::<f64>();
+}
+#[test]
+fn fresh_rosenbrock_step_f32() {
+    rosenbrock_rows::<f32>();
+}
+
+/// The smooth nonlinear map of `tools/sverif/fresh_points.py` (`smooth_map`).
+fn smooth_map<T: Float>(t: T, y: &[T], dy: &mut [T]) {
+    dy[0] = y[0].sin() * y[1] + t * t * y[0];
+    dy[1] = (-(y[0] * y[1])).exp() + t.cos() * y[1];
+}
+
+fn fd_jacobian_rows<T: Float>() {
+    let eps = T::EPSILON.to_f64();
+    for r in at_least_five("fd_jacobian") {
+        let t = num::<T>(&r.ins[0]);
+        let y = vec_of::<T>(&r.ins[1]);
+        let mut f0 = [T::ZERO; 2];
+        smooth_map(t, &y, &mut f0);
+        let (mut jy, mut jt, mut work) = ([T::ZERO; 4], [T::ZERO; 2], [T::ZERO; 4]);
+        ricemath_ode::rosenbrock23::fd_jacobian(
+            &mut |tt: T, yy: &[T], dy: &mut [T]| smooth_map(tt, yy, dy),
+            t,
+            &y,
+            &f0,
+            &mut jy,
+            &mut jt,
+            &mut work,
+        )
+        .expect("fd_jacobian");
+        let got: Vec<f64> = jy.iter().chain(&jt).map(|v| v.to_f64()).collect();
+        // A forward difference: truncation and rounding of order sqrt(eps).
+        check(&r, &got, &tol_of(&r.o, |o| 32.0 * eps.sqrt() * (1.0 + o)));
+    }
+}
+#[test]
+fn fresh_fd_jacobian_smooth_map_f64() {
+    fd_jacobian_rows::<f64>();
+}
+#[test]
+fn fresh_fd_jacobian_smooth_map_f32() {
+    fd_jacobian_rows::<f32>();
+}
+
+/// Band storage (LAPACK layout of `band_lu_factor`) of a full row-major matrix.
+fn band_of<T: Float>(a: &[T], n: usize, kl: usize, ku: usize) -> Vec<T> {
+    let w = 2 * kl + ku + 1;
+    let mut ab = vec![T::ZERO; ricemath_ode::linalg::band_len(n, kl, ku)];
+    for i in 0..n {
+        for j in 0..n {
+            if i + ku >= j && j + kl >= i {
+                ab[(kl + ku + i - j) + j * w] = a[i * n + j];
+            }
+        }
+    }
+    ab
+}
+
+fn band_dims(r: &Row) -> (usize, usize, usize) {
+    let g = |i: usize| r.ins[i].parse::<usize>().expect("size");
+    (g(0), g(1), g(2))
+}
+
+fn band_rows<T: Float>() {
+    use ricemath_ode::linalg::{band_lu_det, band_lu_factor, band_lu_solve};
+    let eps = T::EPSILON.to_f64();
+    for r in at_least_five("band_solve") {
+        let (n, kl, ku) = band_dims(&r);
+        let mut ab = band_of(&vec_of::<T>(&r.ins[3]), n, kl, ku);
+        let mut p = vec![0usize; n];
+        let mut b = vec_of::<T>(&r.ins[4]);
+        band_lu_factor(&mut ab, n, kl, ku, &mut p).expect("factor");
+        band_lu_solve(&ab, n, kl, ku, &p, &mut b).expect("solve");
+        let big = r.o.iter().fold(0.0f64, |m, v| m.max(v.abs()));
+        let got: Vec<f64> = b.iter().map(|v| v.to_f64()).collect();
+        let nn = f64::from(u32::try_from(n).unwrap());
+        check(&r, &got, &vec![256.0 * eps * nn * big; n]);
+    }
+    for r in at_least_five("band_det") {
+        let (n, kl, ku) = band_dims(&r);
+        let mut ab = band_of(&vec_of::<T>(&r.ins[3]), n, kl, ku);
+        let mut p = vec![0usize; n];
+        band_lu_factor(&mut ab, n, kl, ku, &mut p).expect("factor");
+        let d = band_lu_det(&ab, n, kl, ku, &p).expect("det").to_f64();
+        let nn = f64::from(u32::try_from(n).unwrap());
+        check(&r, &[d], &[256.0 * eps * nn * nn * r.o[0].abs()]);
+    }
+}
+#[test]
+fn fresh_band_lu_f64() {
+    band_rows::<f64>();
+}
+#[test]
+fn fresh_band_lu_f32() {
+    band_rows::<f32>();
+}
+
+fn rcond_rows<T: Float>() {
+    use ricemath_ode::linalg::{lu_rcond1, matrix_norm1};
+    let eps = T::EPSILON.to_f64();
+    for r in at_least_five("lu_rcond1") {
+        let n: usize = r.ins[0].parse().expect("n");
+        let mut a = vec_of::<T>(&r.ins[1]);
+        let anorm = matrix_norm1(&a, n).expect("norm");
+        let mut p = vec![0usize; n];
+        lu_factor(&mut a, n, &mut p).expect("factor");
+        let mut work = vec![T::ZERO; 2 * n];
+        let got = lu_rcond1(&a, n, &p, anorm, &mut work)
+            .expect("rcond")
+            .to_f64();
+        let nn = f64::from(u32::try_from(n).unwrap());
+        // The inverse norm is estimated from below (spec/lu_rcond.yaml), so the reciprocal
+        // condition number lies between the exact value and n times it.
+        for (route, exact) in [("o", r.o[0]), ("x", r.x[0])] {
+            let low = exact * (1.0 - 256.0 * eps * nn);
+            assert!(
+                got >= low && got <= nn * exact * (1.0 + 256.0 * eps * nn),
+                "lu_rcond1 {:?}: got {got}, route {route} {exact}",
+                r.ins
+            );
+        }
+    }
+}
+#[test]
+fn fresh_lu_rcond1_f64() {
+    rcond_rows::<f64>();
+}
+#[test]
+fn fresh_lu_rcond1_f32() {
+    rcond_rows::<f32>();
+}
+
+/// The step factor rule of `spec/solve.yaml` (D2.7), in the order of operations of the spec:
+/// accepted: `min(10, max(0.2, 0.9 norm^(-1/(q+1))))` (10 for a norm of 0), at most 1 just
+/// after a rejection; rejected: `max(0.2, 0.9 norm^(-1/(q+1)))` (0.2 for a non-finite norm).
+fn factor_rule<T: Float>(en: T, q: u32, rejected_last: bool, accepted: bool) -> T {
+    let expo = -(T::ONE / T::from_u32(q + 1));
+    let raw = T::from_f64(0.9) * en.powf(expo);
+    if !accepted {
+        return if en.is_finite() {
+            T::from_f64(0.2).max(raw)
+        } else {
+            T::from_f64(0.2)
+        };
+    }
+    let fac = if en == T::ZERO {
+        T::from_f64(10.0)
+    } else {
+        T::from_f64(10.0).min(T::from_f64(0.2).max(raw))
+    };
+    if rejected_last { fac.min(T::ONE) } else { fac }
+}
+
+fn step_factor_rows<T: Float>() {
+    let eps = T::EPSILON.to_f64();
+    let fresh = at_least_five("step_factor");
+    let (mut clamped_after_rejection, mut floor, mut ceiling) = (0, 0, 0);
+    for r in &fresh {
+        let en = num::<T>(&r.ins[0]);
+        let q: u32 = r.ins[1].parse().expect("q");
+        let rejected_last = r.ins[2] == "1";
+        let accepted = r.ins[3] == "1";
+        let got = factor_rule(en, q, rejected_last, accepted).to_f64();
+        let raw = factor_rule(en, q, false, accepted).to_f64();
+        clamped_after_rejection += usize::from(accepted && rejected_last && raw > 1.0);
+        floor += usize::from((got - 0.2).abs() < 1e-6);
+        ceiling += usize::from(accepted && !rejected_last && (got - 10.0).abs() < 1e-6);
+        // One power and one product: a few rounding errors relative to the factor.
+        check(r, &[got], &tol_of(&r.o, |o| 16.0 * eps * o));
+    }
+    assert!(
+        clamped_after_rejection >= 1,
+        "no row clamps to 1 after a rejection"
+    );
+    assert!(floor >= 1 && ceiling >= 1, "rows miss the 0.2 or 10 clamp");
+}
+#[test]
+fn fresh_step_factor_rule_f64() {
+    step_factor_rows::<f64>();
+}
+#[test]
+fn fresh_step_factor_rule_f32() {
+    step_factor_rows::<f32>();
+}
+
+/// A forced oscillator for the observed trace of D2.7.
+fn forced_osc<T: Float>(t: T, y: &[T], dy: &mut [T]) {
+    dy[0] = y[1];
+    dy[1] = -y[0] + T::from_f64(0.25) * t.sin();
+}
+
+/// Mirrors the controller of `solve_with` with the public `step`, `error_norm` and
+/// `factor_rule`; returns the accepted `(t0, t1)` pairs, the rejections and the clamps to 1.
+fn mirror<T: Float, const S: usize>(
+    tab: &Tableau<S>,
+    t1: T,
+    options: &Options<T>,
+) -> (Vec<(T, T)>, u32, u32) {
+    let n = 2;
+    let (mut y, mut y_new, mut err) = (vec![T::ONE, T::ZERO], vec![T::ZERO; n], vec![T::ZERO; n]);
+    let mut k = vec![T::ZERO; S * n];
+    let (mut t, mut h, mut rejected_last) = (T::ZERO, options.first_step, false);
+    let (mut out, mut rejected, mut clamps) = (Vec::new(), 0, 0);
+    let q = tab.step_order();
+    loop {
+        let last = h >= (t1 - t).abs();
+        let t_new = if last {
+            t1
+        } else if t1 > T::ZERO {
+            t + h
+        } else {
+            t - h
+        };
+        let hs = t_new - t;
+        forced_osc(t, &y, &mut k[..n]);
+        step(
+            tab,
+            &mut forced_osc,
+            t,
+            hs,
+            &y,
+            &mut k,
+            &mut y_new,
+            &mut err,
+        )
+        .expect("step");
+        let en = error_norm(&err, &y, &y_new, options.atol, options.rtol);
+        if en <= T::ONE {
+            out.push((t, t_new));
+            y.copy_from_slice(&y_new);
+            t = t_new;
+            if last {
+                return (out, rejected, clamps);
+            }
+            clamps += u32::from(rejected_last && factor_rule(en, q, false, true) > T::ONE);
+            h = (hs.abs() * factor_rule(en, q, rejected_last, true)).min(options.max_step);
+            rejected_last = false;
+        } else {
+            rejected += 1;
+            h = hs.abs() * factor_rule(en, q, rejected_last, false);
+            rejected_last = true;
+        }
+    }
+}
+
+fn observed_run<T: Float, const S: usize>(tab: &Tableau<S>, t1: T, options: &Options<T>) -> u32 {
+    let (want, rejected, clamps) = mirror(tab, t1, options);
+    let mut y = [T::ONE, T::ZERO];
+    let mut work = vec![T::ZERO; work_len(S, 2)];
+    let mut seen = Vec::new();
+    let stats = solve_with(
+        tab,
+        forced_osc,
+        T::ZERO,
+        t1,
+        &mut y,
+        options,
+        &mut work,
+        |a: &Accepted<'_, T>| {
+            seen.push((a.t0, a.t1));
+            false
+        },
+    )
+    .expect("solve_with");
+    assert!(rejected >= 1, "the first step of 2 must be rejected");
+    assert_eq!(stats.rejected, rejected);
+    assert_eq!(stats.steps, stats.accepted + stats.rejected);
+    assert_eq!(seen.len(), want.len());
+    let eps = T::EPSILON.to_f64();
+    for ((a0, a1), (b0, b1)) in seen.iter().zip(&want) {
+        // Same operations in the same order: the observed steps follow the rule.
+        for (a, b) in [(a0, b0), (a1, b1)] {
+            let (a, b) = (a.to_f64(), b.to_f64());
+            assert!((a - b).abs() <= 64.0 * eps * (1.0 + b.abs()), "{a} vs {b}");
+        }
+    }
+    clamps
+}
+
+fn observed_trace<T: Float>() {
+    let mut clamps_seen = 0;
+    for (t1, first) in [4.0, -4.0]
+        .into_iter()
+        .flat_map(|t1| [3.0, 2.0, 1.7].map(|f| (t1, f)))
+    {
+        let t1 = T::from_f64(t1);
+        let mut options = Options::<T>::default();
+        options.first_step = T::from_f64(first);
+        // A loose tolerance: the retry after a rejection has a small norm and needs the clamp.
+        options.rtol = T::from_f64(1e-3);
+        options.atol = options.rtol;
+        clamps_seen += observed_run(&BS23, t1, &options);
+        clamps_seen += observed_run(&DOPRI5, t1, &options);
+    }
+    assert!(
+        clamps_seen >= 1,
+        "no accepted step after a rejection needed the clamp to 1"
+    );
+}
+#[test]
+fn d2_7_observed_steps_follow_factor_rule_and_clamp_f64() {
+    observed_trace::<f64>();
+}
+#[test]
+fn d2_7_observed_steps_follow_factor_rule_and_clamp_f32() {
+    observed_trace::<f32>();
+>>>>>>> origin/dev-002
 }
 
 // ---- F4 core properties, full scope (D4.2-D4.10, D4.12, D4.15, D4.16, D4.18) ----
