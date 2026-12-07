@@ -43,7 +43,8 @@ def test_every_ctypes_name_has_the_same_signature() -> None:
 def stub_params() -> dict[str, list[str]]:
     """Return the parameter names of each function of __init__.pyi, aliases resolved."""
     tree = ast.parse((PACKAGE / "__init__.pyi").read_text())
-    out = {n.name: [a.arg for a in n.args.args] for n in tree.body if isinstance(n, ast.FunctionDef)}
+    funcs = [n for n in tree.body if isinstance(n, ast.FunctionDef)]
+    out = {n.name: [a.arg for a in n.args.args] for n in funcs}
     for node in tree.body:
         if isinstance(node, ast.Assign) and isinstance(node.value, ast.Name):
             out[node.targets[0].id] = out[node.value.id]
@@ -89,17 +90,21 @@ def decay(_t: float, y: tuple, dy: list) -> None:
 
 
 def decay_jac(_t: float, _y: tuple, a: list, b: list) -> None:
-    """The Jacobian of decay."""
+    """Write the Jacobian of decay."""
     a[0], b[0] = -2.0, 0.0
 
 
 def broken(_t: float, _y: tuple, _dy: list) -> None:
-    """A right-hand side that fails."""
-    raise ZeroDivisionError("rhs failed")
+    """Fail as a right-hand side."""
+    message = "rhs failed"
+    raise ZeroDivisionError(message)
 
 
 def cases(s: str) -> list[tuple[str, list]]:
-    """Inputs that make each function fail, as (name, arguments); lists are fresh each call."""
+    """Return inputs that make each function fail, as (name, arguments).
+
+    The lists are fresh on each call.
+    """
     nan = math.nan
     singular = [1.0, 2.0, 2.0, 4.0]
     return [
@@ -163,7 +168,8 @@ def test_buffers_equal_the_ctypes_lists_bit_for_bit(suffix: str, code: str) -> N
     det = getattr(native, "lu_det" + suffix)(a_buf, 3, p_buf)
     assert bits([det], code) == bits([CTYPES["lu_det" + suffix](a_list, 3, p_list)], code)
     y_list, w_list, piv = [1.0], [0.0] * 11, [0]
-    want = CTYPES["rosenbrock23" + suffix](decay, decay_jac, 0.0, 1.0, y_list, options(suffix), w_list, piv)
+    solve = CTYPES["rosenbrock23" + suffix]
+    want = solve(decay, decay_jac, 0.0, 1.0, y_list, options(suffix), w_list, piv)
     y_buf, w_buf = array(code, [1.0]), array(code, [0.0] * 11)
     got = getattr(native, "rosenbrock23" + suffix)(
         decay, decay_jac, 0.0, 1.0, y_buf, options(suffix), w_buf, array("Q", [0])
@@ -174,7 +180,8 @@ def test_buffers_equal_the_ctypes_lists_bit_for_bit(suffix: str, code: str) -> N
 
 
 SWITCH = """import importlib.util, sys
-path = sys.argv[1]
+import os
+path = os.environ["PYRMODE_SO"]
 if path:
     spec = importlib.util.spec_from_file_location("pyrmode._native_pyo3", path)
     module = importlib.util.module_from_spec(spec)
@@ -183,17 +190,19 @@ if path:
 else:
     sys.modules["pyrmode._native_pyo3"] = None
 import pyrmode
-print(pyrmode.lu_factor.__module__ or "", pyrmode.OdeError.__module__, pyrmode.band_len_f32.__name__)
+print(pyrmode.lu_factor.__module__ or "", pyrmode.OdeError.__module__,
+      pyrmode.band_len_f32.__name__)
 """
 
 
 @pytest.mark.parametrize("present", [True, False])
 def test_import_switch(*, present: bool) -> None:
-    """import pyrmode takes the pyo3 module when present, else the ctypes layer."""
+    """Check that import pyrmode takes the pyo3 module when present, else the ctypes layer."""
     so = next(pathlib.Path(PYO3_DIR, "pyrmode").glob("_native_pyo3*")) if present else ""
     env = {**os.environ, "PYTHONPATH": str(PACKAGE.parent), "PYTHONDONTWRITEBYTECODE": "1"}
+    env["PYRMODE_SO"] = str(so)
     out = subprocess.run(
-        [sys.executable, "-c", SWITCH, str(so)], env=env, capture_output=True, text=True, check=True
+        [sys.executable, "-"], input=SWITCH, env=env, capture_output=True, text=True, check=True
     ).stdout.split()
     if present:
         assert out == ["pyrmode._native_pyo3", "pyrmode._native_pyo3", "band_len_f32"]
