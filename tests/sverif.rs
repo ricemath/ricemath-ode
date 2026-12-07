@@ -2120,13 +2120,10 @@ fn f4_d3_17_solve_fixed_zero_steps_both_precisions() {
 }
 
 fn short_slices<T: Float>() {
-    use ricemath_ode::{
-        rosenbrock23, rosenbrock23_step, solve_dense, solve_fixed_richardson, solve_integral,
-    };
+    use ricemath_ode::{solve_dense, solve_fixed_richardson, solve_integral};
     let o = Options::<T>::default();
     let mut w = vec![T::ZERO; 256];
     let mut f = neg::<T>;
-    let mut jac = neg_jac::<T>;
     let one = T::ONE;
     let mut k = [T::ZERO; 7];
     let (mut a1, mut b1) = ([T::ZERO], [T::ZERO]);
