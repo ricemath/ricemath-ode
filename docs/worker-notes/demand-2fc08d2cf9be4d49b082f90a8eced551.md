@@ -21,3 +21,4 @@ The unchanged gate is rerunning with a writable local cache; all source and test
 The cache-adjusted gate has passed Rust/C/no_std validation and reached Go lint again; waiting for the remaining checks without changing the gate.
 The writable-cache workaround succeeded: Go lint reports zero issues. The gate is running Go race tests and benchmarks before the other binding checks.
 Go race tests and benchmarks passed. Gate is running the cross-platform Go builds before WebAssembly and the remaining language bindings.
+Go cross-builds and WebAssembly replay passed (2493 matching-bit fixture rows); Python binding tests are now running in the gate.
