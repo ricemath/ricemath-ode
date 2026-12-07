@@ -92,43 +92,41 @@ func (cb *callbacks[T]) observeCall(t0, t1 float64, y0, y1, f0, f1 ptr, n C.size
 }
 
 //export goRHS64
-func goRHS64(t C.double, y, dy ptr, n C.size_t, h C.uintptr_t) {
-	context(h).rhsCall(float64(t), y, dy, n)
+func goRHS64(t C.double, y, dy *C.double, n C.size_t, h C.uintptr_t) {
+	context(h).rhsCall(float64(t), addr(y), addr(dy), n)
 }
 
 //export goJac64
-func goJac64(t C.double, y, a, b ptr, n C.size_t, h C.uintptr_t) {
-	context(h).jacCall(float64(t), y, a, b, n)
+func goJac64(t C.double, y, a, b *C.double, n C.size_t, h C.uintptr_t) {
+	context(h).jacCall(float64(t), addr(y), addr(a), addr(b), n)
 }
 
 //export goEvent64
-func goEvent64(t C.double, y ptr, n C.size_t, h C.uintptr_t) C.double {
-	return C.double(context(h).eventCall(float64(t), y, n))
+func goEvent64(t C.double, y *C.double, n C.size_t, h C.uintptr_t) C.double {
+	return C.double(context(h).eventCall(float64(t), addr(y), n))
 }
 
 //export goObserve64
-func goObserve64(p ptr, h C.uintptr_t) C.int32_t {
-	s := cast[C.rm_ode_accepted](p)
+func goObserve64(s *C.rm_ode_accepted, h C.uintptr_t) C.int32_t {
 	return context(h).observeCall(float64(s.t0), float64(s.t1), addr(s.y0), addr(s.y1), addr(s.f0), addr(s.f1), s.n)
 }
 
 //export goRHS32
-func goRHS32(t C.float, y, dy ptr, n C.size_t, h C.uintptr_t) {
-	context(h).rhsCall(float64(t), y, dy, n)
+func goRHS32(t C.float, y, dy *C.float, n C.size_t, h C.uintptr_t) {
+	context(h).rhsCall(float64(t), addr(y), addr(dy), n)
 }
 
 //export goJac32
-func goJac32(t C.float, y, a, b ptr, n C.size_t, h C.uintptr_t) {
-	context(h).jacCall(float64(t), y, a, b, n)
+func goJac32(t C.float, y, a, b *C.float, n C.size_t, h C.uintptr_t) {
+	context(h).jacCall(float64(t), addr(y), addr(a), addr(b), n)
 }
 
 //export goEvent32
-func goEvent32(t C.float, y ptr, n C.size_t, h C.uintptr_t) C.float {
-	return C.float(context(h).eventCall(float64(t), y, n))
+func goEvent32(t C.float, y *C.float, n C.size_t, h C.uintptr_t) C.float {
+	return C.float(context(h).eventCall(float64(t), addr(y), n))
 }
 
 //export goObserve32
-func goObserve32(p ptr, h C.uintptr_t) C.int32_t {
-	s := cast[C.rm_ode_accepted_f32](p)
+func goObserve32(s *C.rm_ode_accepted_f32, h C.uintptr_t) C.int32_t {
 	return context(h).observeCall(float64(s.t0), float64(s.t1), addr(s.y0), addr(s.y1), addr(s.f0), addr(s.f1), s.n)
 }

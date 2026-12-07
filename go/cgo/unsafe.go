@@ -25,9 +25,6 @@ func pointer[T any](s []T) ptr { return ptr(first(s)) }
 // addr converts a typed pointer from C into an untyped pointer.
 func addr[T any](p *T) ptr { return ptr(p) }
 
-// cast converts an untyped pointer from C into a typed pointer.
-func cast[T any](p ptr) *T { return (*T)(p) }
-
 // slice views n elements of type T at p without a copy.
 func slice[T any](p ptr, n int) []T { return unsafe.Slice((*T)(p), n) }
 
