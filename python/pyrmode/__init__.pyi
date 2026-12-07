@@ -1,3 +1,4 @@
+from array import array
 from collections.abc import Callable, Sequence
 from ctypes import Structure
 from typing import TypeAlias
@@ -15,8 +16,9 @@ class UnknownError(OdeError): ...
 
 T: TypeAlias = float
 O: TypeAlias = Structure
-F: TypeAlias = list[float]
-I: TypeAlias = list[int]
+# A slice: a list, or (pyo3 module only) a buffer-protocol object such as array or memoryview.
+F: TypeAlias = list[float] | array[float] | memoryview
+I: TypeAlias = list[int] | array[int] | memoryview
 R: TypeAlias = Callable[[float, Sequence[float], F], None]
 J: TypeAlias = Callable[[float, Sequence[float], F, F], None]
 
