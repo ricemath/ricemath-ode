@@ -28,7 +28,9 @@ lack the requested fresh-point, exhaustive-input, binding or audit evidence. No 
 Recheck 2 (2026-12-07): `cargo test --offline --test sverif`: 65 passed, 0 ignored, 0 failed (0.38 s).
 No `#[ignore]` remains in tests/sverif.rs; the fix rows turned on all five former ignored regressions.
 Default isolated Python still cannot import mpmath; the approved oracle environment (mpmath 1.4.1, scipy 1.18.1)
-runs `-I tools/sverif/fresh_points.py`, prints `312 rows, upstream 1.18.1`, and the generated TSV is unchanged.
+runs `-I tools/sverif/fresh_points.py` and prints `312 rows, upstream 1.18.1`. The committed TSV had been written with
+mpmath 1.3.0 and scipy 1.16.3; the rerun rewrites its header and the upstream (route X) columns of 138 solve, solve_eff,
+lu_solve, lu_solve_t and lu_det rows. The regenerated TSV is committed, and all 65 tests pass against it.
 Recheck 2 configured gate (run-local TMPDIR and XDG_CACHE_HOME, as below): exit 0, last line `GATE GREEN`.
 The text below this paragraph is the recheck 1 record.
 
