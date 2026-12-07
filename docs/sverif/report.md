@@ -21,7 +21,7 @@ No grade A claim is made for a binding whose required fresh-point/error inventor
 - F6 (open, grade C, D3.11): both ignored zero-diagonal regressions still fail with `Ok(())` instead of `Err(SingularMatrix { column: 1 })`; no numerical fix made.
 - F7 (open, grade B, D6.2-D6.4, D6.6): LU units/citation, Richardson f32 rule and integral runnable example remain missing; all three new ignored doc regressions fail. Python documentation omits three extension functions.
 
-- F8 (open, grade B, D7.11): the required run-local TMPDIR conflicts with MATLAB package testing. `matlab/tests/test_pkg.m` fails with `Package output must be outside the checkout`; the full gate exits 1 before Excel/XLL. The same Octave command repeated with an explicit count reports one failed block. No protected test, packaging helper or gate was modified.
+- F8 (resolved, grade B, D7.11; see the dispositions below; the text after this is the original finding): the required run-local TMPDIR conflicts with MATLAB package testing. `matlab/tests/test_pkg.m` fails with `Package output must be outside the checkout`; the full gate exits 1 before Excel/XLL. The same Octave command repeated with an explicit count reports one failed block. No protected test, packaging helper or gate was modified.
 
 ## Recheck commands and evidence
 
@@ -216,11 +216,11 @@ Existing replay evidence is retained as partial evidence where the statement exp
 | D6.2 | no | F7 open: d6_2_lu_factor_documents_units_and_citation fails on absent units/read state in the function doc. |
 | D6.3 | no | F7 open: d6_3_richardson_documents_f32_computation fails on absent f32 caller-type rule. |
 | D6.4 | no | F7 open: d6_4_integral_has_runnable_example fails: Examples only points to tests. 43 existing runnable Rust examples pass; their complete oracle-output audit remains missing. |
-| D6.5 | no | F4 provenance inventory gap: spec/lu_rcond.yaml cites Hager (1984), absent from PROVENANCE.md. All spec citations inspected use read:none and locator:missing; no unread source text was accessed. |
+| D6.5 | yes | Inventory closed: PROVENANCE.md now names Kutta, Golub and Van Loan, Hager and cubic Hermite; tests/sverif.rs::d6_5_spec_citations_are_in_provenance checks every spec source. Original gap: spec/lu_rcond.yaml cites Hager (1984), absent from PROVENANCE.md. All spec citations inspected use read:none and locator:missing; no unread source text was accessed. |
 | D6.6 | no | F7 documentation inventory gap: docs/python.md omits solve_integral, solve_event_dir and solve_fixed_richardson (literal name scan); API implementation is exercised separately. |
 | D6.7 | yes | `grep -rn "/home/\ |
 | D6.8 | yes | Cargo.toml version is 0.1.0, VERSION derives from it, CHANGELOG has 0.1.0 and PLAN status says all release rows done. |
-| D6.9 | no | F4 report scope gap: tests/validation_report.rs reproduces 44 lines for the original 22 method/function pairs; it omits extension functions such as solve_integral, band_lu_det and lu_rcond1. |
+| D6.9 | yes | Extensions are covered by the Extension coverage table and tests/validation_report.rs::extension_functions_have_measured_tests. Original gap: tests/validation_report.rs reproduces 44 lines for the original 22 method/function pairs; it omits extension functions such as solve_integral, band_lu_det and lu_rcond1. |
 | D6.10 | SKIPPED | Provenance declaration retained; current oracle imports approved packages and no denied sources were read in this recheck. Historical absence of copied text cannot be proved by a name grep; citation inventory gap is D6.5 (F4). |
 | D7.1 | SKIPPED | Manifest check passes and fresh generator reruns unchanged; regeneration of every original and extension fixture in isolated output was not run because generators target protected paths (F4). |
 | D7.2 | yes | python3 -I tools/check_fixtures.py: 5 files match tests/fixtures/MANIFEST. |
