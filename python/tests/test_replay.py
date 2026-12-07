@@ -12,7 +12,10 @@ from typing import NamedTuple
 
 import pyrmode as ode
 import pytest
-from pyrmode import _errors, _functions, _native
+from pyrmode import _functions, _native
+
+# The ctypes error layer: pyrmode._errors names the pyo3 module when that module is present.
+_errors = importlib.import_module("pyrmode._errors")
 
 TRIG: dict[float, tuple[float, float]] = {}
 
@@ -536,7 +539,7 @@ def compare_call(row: Row) -> str | None:
     try:
         bits = ",".join(struct.pack(">d", v).hex() for v in run_call(row)) or "-"
         actual = (0, "-", bits)
-    except ode.OdeError as error:
+    except (ode.OdeError, _errors.OdeError) as error:
         actual = (error.status, error.name or "-", "-")
     expected = (expected_status, row.field, row.results)
     return (
