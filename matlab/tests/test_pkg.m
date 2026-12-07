@@ -4,6 +4,13 @@ function test_pkg(work, archive)
     if nargin == 0
         root = pwd();
         work = tempname();
+        real_root = canonicalize_file_name(root);
+        real_parent = canonicalize_file_name(fileparts(work));
+        if strncmp(real_parent, [real_root filesep], numel(real_root) + 1) || ...
+                strcmp(real_parent, real_root)
+            % A run-local TMPDIR inside the checkout would hide the checkout rule under test.
+            work = tempname('/tmp');
+        end
         mkdir(work);
         cleanup = onCleanup(@() rmdir(work, 's'));
         old_path = path();
