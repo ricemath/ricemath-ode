@@ -2196,6 +2196,15 @@ fn short_slices<T: Float>() {
         &mut w,
     );
     assert!(named(&r, "integral"), "{r:?}");
+}
+
+fn short_rosenbrock_slices<T: Float>() {
+    use ricemath_ode::{rosenbrock23, rosenbrock23_step};
+    let o = Options::<T>::default();
+    let mut w = vec![T::ZERO; 256];
+    let mut f = neg::<T>;
+    let mut jac = neg_jac::<T>;
+    let one = T::ONE;
     let r = rosenbrock23(
         neg::<T>,
         neg_jac::<T>,
@@ -2274,6 +2283,8 @@ fn f4_d3_18_short_output_and_pivot_slices_are_invalid_input() {
     short_slices::<f32>();
     short_matrix_slices::<f64>();
     short_matrix_slices::<f32>();
+    short_rosenbrock_slices::<f64>();
+    short_rosenbrock_slices::<f32>();
 }
 
 fn extremes<T: Float>() {
