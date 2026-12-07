@@ -10,6 +10,7 @@ pip install pyrmode
 
 ```python
 import pyrmode
+
 print(pyrmode.OdeError)
 ```
 
