@@ -17,8 +17,13 @@ import struct
 import sys
 import types
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import mpmath as mp
+
+if TYPE_CHECKING:
+    import numpy as np
+    from numpy.typing import NDArray
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "oracle"))
@@ -124,7 +129,7 @@ def add(function: str, method: str, problem: str, ins: list, out: list) -> None:
         np = importlib.import_module("numpy")
         integrate = importlib.import_module("scipy.integrate")
 
-        def parse(value: object) -> object:
+        def parse(value: object) -> NDArray[np.float64]:
             """Read one TSV input vector as upstream float64 values."""
             return np.array([float(v) for v in str(value).split(";")])
 
@@ -146,7 +151,7 @@ def add(function: str, method: str, problem: str, ins: list, out: list) -> None:
             value = np.linalg.solve(a, b)
             check_cramer(a.tolist(), b.tolist(), out)
         else:
-            def rhs(_t: float, y: object) -> object:
+            def rhs(_t: float, y: NDArray[np.float64]) -> NDArray[np.float64]:
                 if problem == "decay":
                     return -y
                 if problem == "oscillator":
