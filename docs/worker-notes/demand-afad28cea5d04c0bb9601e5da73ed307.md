@@ -11,3 +11,4 @@ WebAssembly fixture replay and all 118 Python binding tests passed; the gate has
 Perl tests (384 assertions) and MATLAB lint passed. MATLAB/Octave integration tests are running before Excel and XLL checks.
 MATLAB/Octave remains in progress without further output; waiting for the full gate result.
 - 2026-12-07T01:18:20Z launcher: no commit for 60 s; 483 s elapsed. Files changed so far: docs/go.md, docs/worker-notes/demand-afad28cea5d04c0bb9601e5da73ed307.md, go/cgo/doc.go, go/cgo/missing_test.go, go/cgo/odecgo.go, tests/sverif.rs.
+Final: removed 13 net lines by reusing existing fixture and assertion helpers; focused coverage and Go race tests passed. The full gate passed through XLL lint but Wine failed because /run/user/1000/wine is read-only, even with writable XDG directories; GATE GREEN could not be verified in this sandbox.
