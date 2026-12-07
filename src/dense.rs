@@ -147,7 +147,21 @@ pub fn solve_dense<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
 /// Nonzero intervals follow [`solve_with`] checks; errors retain accepted contributions.
 /// Equal endpoints return zero integrals and default stats without calling `f`.
 /// # Examples
-/// See `tests/solve_integral.rs` for cubic, backward and zero-interval cases.
+/// With `y' = 3 t^2` and `y(0) = 0`, `y = t^3` and the integral of `y` over 0 to 2 is `t^4 / 4 = 4`.
+///
+/// ```
+/// use ricemath_ode::{BS23, Options, solve_integral, work_len};
+/// let mut y = [0.0_f64];
+/// let mut integral = [0.0];
+/// let mut work = [0.0; work_len(4, 1)];
+/// let rhs = |t: f64, _: &[f64], dy: &mut [f64]| dy[0] = 3.0 * t * t;
+/// solve_integral(&BS23, rhs, 0.0, 2.0, &mut y, &mut integral, &Options::default(), &mut work)
+///     .unwrap();
+/// assert!((y[0] - 8.0).abs() < 1e-5);
+/// assert!((integral[0] - 4.0).abs() < 1e-4);
+/// ```
+///
+/// See also `tests/solve_integral.rs` for cubic, backward and zero-interval cases.
 /// # See also
 /// [`solve_dense`] and [`solve_with`].
 pub fn solve_integral<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
