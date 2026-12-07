@@ -1,6 +1,7 @@
 """Replay native fixture calls through the Python package, comparing widened IEEE bits."""
 
 import ctypes as c
+import inspect
 import math
 import os
 import struct
@@ -133,8 +134,37 @@ def problem(number: int, suffix: str) -> Callable:
     return rhs
 
 
+def invoke_public(call: Callable, values: dict) -> None:
+    """Call a public package function with lists; copy the lists and result back to C storage."""
+    params = list(inspect.signature(call).parameters)
+    args = []
+    for key in params:
+        value = values.get("py_" + key, values.get(key))
+        args.append(list(value) if isinstance(value, c.Array) else value)
+    result = call(*args)
+    for key, value in zip(params, args, strict=True):
+        if isinstance(values.get(key), c.Array):
+            values[key][:] = value
+    out = values.get("out")
+    if result is None or out is None:
+        return
+    if isinstance(out, c.Structure):
+        for key, _ in out._fields_:
+            setattr(out, key, getattr(result, key))
+    else:
+        out.value = result
+
+
 def invoke(name: str, suffix: str, values: dict) -> object:
-    """Call the package declaration and raise its exception with untouched C details."""
+    """Call the package function, else the C declaration, raising the package exception.
+
+    A function of the public package API runs through ``pyrmode`` (the pyo3 module
+    ``pyrmode._native_pyo3`` when it is present); the other functions run through ctypes.
+    """
+    public = getattr(ode, name + suffix, None)
+    if public is not None:
+        invoke_public(public, values)
+        return values.get("out")
     detail = _native.TYPES["rm_ode_error_detail"]()
     fields = next(v[1] for v in _native.PROTOTYPES if v[0] == "rm_ode_" + name + suffix)
     code = getattr(_native.LIB, "rm_ode_" + name + suffix)(
@@ -387,6 +417,7 @@ def solver_callbacks(ctx: ReplayCall) -> None:
                 jt[i] = v
 
         values["jac"] = _functions.callback(jac, _native.TYPES["rm_ode_jac" + suffix], [])
+        values["py_jac"] = jac
     if event:
         gp = count()
 
@@ -462,7 +493,8 @@ def extended_solver(ctx: ReplayCall) -> list[float]:
     if name.startswith("solve"):
         values["method"] = count()
     p = count()
-    values["f"] = _functions.callback(problem(p, suffix), _native.TYPES["rm_ode_rhs" + suffix], [])
+    values["py_f"] = problem(p, suffix)
+    values["f"] = _functions.callback(values["py_f"], _native.TYPES["rm_ode_rhs" + suffix], [])
     solver_callbacks(ctx)
     solver_times(ctx)
     solver_buffers(ctx)
@@ -548,6 +580,19 @@ def test_every_function_covered() -> None:
                     ),
                 )
             )
+
+
+def test_replay_runs_through_pyo3() -> None:
+    """Given RICEMATH_ODE_EXPECT_PYO3=1, when pyrmode loads, then the pyo3 module is in use."""
+    if os.environ.get("RICEMATH_ODE_EXPECT_PYO3") != "1":
+        pytest.skip("RICEMATH_ODE_EXPECT_PYO3 is not 1")
+    assert ode._errors.__name__ == "pyrmode._native_pyo3"
+    routed = {name for name, _ in FUNCTIONS.values() if hasattr(ode, name)}
+    assert {"lu_factor", "lu_solve", "rosenbrock23", "fd_jacobian"} <= routed
+    for name in routed:
+        for suffix in ("", "_f32"):
+            call = getattr(ode, name + suffix, None)
+            assert call is None or call.__module__ == "pyrmode._native_pyo3", name
 
 
 def test_results_variable_required(monkeypatch: pytest.MonkeyPatch) -> None:
