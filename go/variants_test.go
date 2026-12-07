@@ -63,7 +63,8 @@ func TestD515CallbackFailureContract(t *testing.T) {
 				t.Fatalf("got panic %v, want the callback panic", r)
 			}
 		}()
-		_, _ = Solve(&tab, func(_ float64, _, _ []float64) { panic(boom) }, 0, 1, []float64{1}, opts, work)
+		_, err := Solve(&tab, func(_ float64, _, _ []float64) { panic(boom) }, 0, 1, []float64{1}, opts, work)
+		t.Fatalf("Solve returned err %v, want the callback panic", err)
 	}()
 	y := []float64{1}
 	if _, err := Solve(&tab, func(_ float64, y, dy []float64) { dy[0] = -y[0] }, 0, 1, y, opts, work); err != nil || math.Abs(y[0]-math.Exp(-1)) > 1e-4 {

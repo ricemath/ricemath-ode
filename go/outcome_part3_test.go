@@ -74,7 +74,7 @@ func TestTableauShape(t *testing.T) {
 		e += tab.E[i]
 	}
 	part3Check(t, !(math.Abs(b-1) > 4*epsilon[float64]() || math.Abs(e) > 4*epsilon[float64]()), b, e)
-	part3Check(t, !(NewTableau[float32]("x", nil, []float64{1}, nil, nil, 1, 0, false).StepOrder() != 0), "order")
+	part3Check(t, NewTableau[float32]("x", nil, []float64{1}, nil, nil, 1, 0, false).StepOrder() == 0, "order")
 }
 
 type replayDiagnostics struct{ messages []string }

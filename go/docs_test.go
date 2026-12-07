@@ -110,7 +110,7 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 				t.Fatal("port has no key/value pair")
 			}
 			value := pair.Value
-			if generic, ok := value.(*ast.IndexExpr); ok {
+			if generic, isGeneric := value.(*ast.IndexExpr); isGeneric {
 				value = generic.X
 			}
 			function, ok := value.(*ast.Ident)
