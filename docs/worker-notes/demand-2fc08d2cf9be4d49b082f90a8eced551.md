@@ -15,3 +15,5 @@ Gate exposed the existing README-only root index check. Within authorized paths,
 The expanded documentation index test and root imports pass; restarted the full gate with the new rustdoc index and stronger multiline-export coverage.
 Gate passed lint checks again and is rebuilding workspace tests after the documentation change; focused root/documentation/C replay tests remain green.
 The full workspace tests and all 43 core doctests passed, including all 20 C replay tests; the gate is checking no_std and the remaining bindings/targets.
+Gate passed no_std host tests, rustdoc with denied warnings, the microcontroller build and C smoke checks; language binding and cross-platform checks are continuing.
+Gate stopped at Go staticcheck because its default cache is read-only. Rerunning the unchanged gate with XDG_CACHE_HOME under ignored target/ so its tools can write caches.
