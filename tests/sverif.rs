@@ -312,6 +312,7 @@ fn step_run<T: Float, const S: usize>(tab: &Tableau<S>, r: &Row) {
     let (mut k, mut y_new, mut err) = (vec![T::ZERO; S * n], vec![T::ZERO; n], vec![T::ZERO; n]);
     let p = r.problem.clone();
     let mut f = |tt: T, yy: &[T], dy: &mut [T]| rhs_t(&p, tt, yy, dy);
+    f(t, &y, &mut k[..n]); // the first stage is the caller's
     step(tab, &mut f, t, h, &y, &mut k, &mut y_new, &mut err).expect("step");
     let ysum: f64 = y.iter().map(|v| v.to_f64().abs()).sum();
     let hh = h.to_f64().abs();
