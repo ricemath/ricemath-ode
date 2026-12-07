@@ -19,3 +19,4 @@ Octave gate stage remains active with no new output this interval; continue wait
 Gate exited 1 after MATLAB replay reported 2493 rows, 30 functions and zero differences; Octave printed execution_exception during exit. Inspect the exact gate command before deciding whether an environment-only rerun can finish.
 Inspected MATLAB runner: exit code is failed test-block count, not merely shutdown text. Repeating exact Octave suite with explicit failure count before writing final gate disposition.
 Exact Octave rerun again reports one failed test block despite zero replay differences; running verbose non-replay blocks to identify the assertion. Gate remains red and no implementation fix is authorized.
+Identified F8: MATLAB test_pkg rejects the task-mandated checkout-local TMPDIR. Recorded gate exit 1 and unreached Excel/XLL stages, added the blocker to follow-up 6; protected paths remain unchanged.

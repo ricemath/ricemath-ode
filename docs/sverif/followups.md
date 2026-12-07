@@ -67,11 +67,11 @@ CRITERIA:
 4. Given the head, when tools/gate.sh runs, then it exits 0 with last line GATE GREEN; new tests finish in under one minute, with no Petri change or whole-board read.
 
 KEY_TAIL: SVERIF-FIX-R2-6-VERIFICATION-AUDIT
-TITLE: Resolve verification wording and complete provenance and test audits
+TITLE: Resolve verification wording and complete audits and package checks
 SIZE: m
 DEPENDS_ON: none
-TEXT: F4, D1.21-D1.22, D2.24, D3.5/D3.20, D6.5/D6.9-D6.10, D7.1/D7.3-D7.5/D7.8/D7.10. Document the five contradictory criteria and reconcile verification wording with approved contracts; preserve original acceptance text. Inventory citations without reading unapproved sources, extend validation-report coverage, regenerate references only in scratch output, audit tolerances/input arguments and spot-check three mutants. No ignored regression to turn on. Do not change numerical behavior to satisfy erroneous wording or change PLAN.md without owner authorization.
-Files it may change: docs/sverif/dod.md, docs/sverif/report.md, docs/validation-report.json, PROVENANCE.md, examples/validation_report.rs, tests/validation_report.rs, tests/sverif.rs, tools/sverif/fresh_points.py, docs/mutants/.
+TEXT: F4 and F8, D7.11 and D1.21-D1.22, D2.24, D3.5/D3.20, D6.5/D6.9-D6.10, D7.1/D7.3-D7.5/D7.8/D7.10. Document the five contradictory criteria and reconcile verification wording with approved contracts; preserve original acceptance text. Inventory citations without reading unapproved sources, extend validation-report coverage, regenerate references only in scratch output, audit tolerances/input arguments and spot-check three mutants. No ignored regression to turn on. Resolve the MATLAB package-test directory conflict with the mandated run-local TMPDIR; the existing test_pkg block must pass without suppressing its assertion or skipping checks. Do not change numerical behavior to satisfy erroneous wording or change PLAN.md without owner authorization.
+Files it may change: docs/sverif/dod.md, docs/sverif/report.md, docs/validation-report.json, PROVENANCE.md, examples/validation_report.rs, tests/validation_report.rs, tests/sverif.rs, tools/sverif/fresh_points.py, docs/mutants/, matlab/tests/test_pkg.m, tools/matlab/pkg.m.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
 1. Given the five criterion defects, when tests/sverif.rs runs and the verification report is read, then each original statement remains quoted with its contract-based disposition and numerical code remains unchanged.

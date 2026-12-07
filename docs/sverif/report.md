@@ -21,6 +21,8 @@ No grade A claim is made for a binding whose required fresh-point/error inventor
 - F6 (open, grade C, D3.11): both ignored zero-diagonal regressions still fail with `Ok(())` instead of `Err(SingularMatrix { column: 1 })`; no numerical fix made.
 - F7 (open, grade B, D6.2-D6.4, D6.6): LU units/citation, Richardson f32 rule and integral runnable example remain missing; all three new ignored doc regressions fail. Python documentation omits three extension functions.
 
+- F8 (open, grade B, D7.11): the required run-local TMPDIR conflicts with MATLAB package testing. `matlab/tests/test_pkg.m` fails with `Package output must be outside the checkout`; the full gate exits 1 before Excel/XLL. The same Octave command repeated with an explicit count reports one failed block. No protected test, packaging helper or gate was modified.
+
 ## Recheck commands and evidence
 
 Commands run with `nice -n 10` and Cargo `--offline --locked -j 2` where applicable.
@@ -41,7 +43,15 @@ The generator now also checks seven Hermite route O values against independent r
 
 Final focused run: 29 passed, 5 ignored, 0 failed (0.06 s); root import test: 1 passed.
 C replay: 20 passed (4.35 s); C thread tests: 2 passed (5.84 s), serial/four-thread bits and details agree.
-Final configured gate: running; outcome will be recorded before hand-in.
+Final configured gate: exit 1 at the Octave suite; no GATE GREEN.
+Invocation: `mkdir -p target/sverif-tmp target/sverif-cache`, then
+`TMPDIR="$PWD/target/sverif-tmp" XDG_CACHE_HOME="$PWD/target/sverif-cache" nice -n 10 bash tools/gate.sh`.
+Rust workspace/no_std/clippy/rustdoc/microcontroller, C smoke/examples, Go pure/cgo race and cross builds,
+wasm types/2,493 equal-bit rows/callback throws, Python 118 tests and Perl 384 checks pass.
+Octave numerical replay reports 2,493 rows, 30 functions and zero differences; the package test fails.
+Verbose non-replay blocks: docs 2/2, errors 5/5, part1 4/4, shapes 2/2, package 0/1.
+The failure is a directory-policy assertion, not the shutdown `execution_exception` diagnostic.
+Excel and XLL were not reached in this run; previous Wine evidence is not claimed as a current result.
 
 ## Statements
 
@@ -151,8 +161,8 @@ Existing replay evidence is retained as partial evidence where the statement exp
 | D5.3 | yes | Generated C header check and capi replay helpers exercise both precision APIs, all 11 method stages, work lengths, options, error kinds/names and version; workspace replay passes. |
 | D5.4 | yes | Generated C header check and capi replay helpers exercise both precision APIs, all 11 method stages, work lengths, options, error kinds/names and version; workspace replay passes. |
 | D5.5 | SKIPPED | C smoke and replay cover nulls/invalid inputs; no complete null-pointer-per-function and D3 no-abort matrix has been audited (F4). |
-| D5.6 | SKIPPED | Gate wasm type/replay/status checks are being rerun; they do not independently inventory every declaration and reach every error variant (F4). |
-| D5.7 | SKIPPED | Gate wasm type/replay/status checks are being rerun; they do not independently inventory every declaration and reach every error variant (F4). |
+| D5.6 | SKIPPED | Gate wasm type/replay/status checks pass; they do not independently inventory every declaration and reach every error variant (F4). |
+| D5.7 | SKIPPED | Gate wasm type/replay/status checks pass; they do not independently inventory every declaration and reach every error variant (F4). |
 | D5.8 | yes | Go pure exports the named numerical functions and helpers; gate Go builds/tests exercise both precisions. |
 | D5.9 | yes | F1 closed: sverif::d5_9_go_cgo_has_every_c_function passes; Go generic float wrappers provide f64/f32 and the gate builds cgo. |
 | D5.10 | SKIPPED | go/errors.go declares typed variants and Go tests exercise errors; no independent five-variant/detail table was run (F4). |
@@ -183,6 +193,6 @@ Existing replay evidence is retained as partial evidence where the statement exp
 | D7.8 | SKIPPED | Input replay and focused finite-time/work matrices pass; no per-argument route-P coverage inventory for every function test file (F4). |
 | D7.9 | yes | tests/replay_guard.rs rejects wrong values, counts, error names and missing checks in both precisions; all seven tests pass. |
 | D7.10 | SKIPPED | All three docs/mutants reports list reasons for surviving equivalents and regression suites pass. Three hand-mutated scratch-build spot checks were not rerun (F4). |
-| D7.11 | SKIPPED | Configured gate running with run-local temporary/cache folders; final outcome to be recorded below. |
+| D7.11 | no | F8: required run-local TMPDIR makes matlab/tests/test_pkg.m fail with Package output must be outside the checkout. Gate exits 1; Excel/XLL are not reached and no GATE GREEN is claimed. |
 
 SVERIF: C 2026-12-06 60ff172a561395439c28467d1080a6a4c1964bfb
