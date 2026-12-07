@@ -53,6 +53,45 @@ Verbose non-replay blocks: docs 2/2, errors 5/5, part1 4/4, shapes 2/2, package 
 The failure is a directory-policy assertion, not the shutdown `execution_exception` diagnostic.
 Excel and XLL were not reached in this run; previous Wine evidence is not claimed as a current result.
 
+## Contract dispositions of the five criterion defects (F4)
+
+The original statements in the table below stay quoted in the Statements section. Each is reconciled with the
+approved contract. Numerical code is unchanged. PLAN.md is unchanged.
+
+| Id | Contract that governs | Disposition |
+|---|---|---|
+| D1.21 | PLAN.md Rows: C, wasm and Python are done | Stale finite-difference scope wording. Read it as the shipped scope. |
+| D2.24 | spec/lu_rcond.yaml: inverse-norm estimate | The estimate is a lower bound of the inverse norm, so the reciprocal is bounded above by the exact value. The wording "at most" is read in that sense. |
+| D3.5 | Options: rtol = 0 with atol > 0 is valid | Reject only a negative or non-finite rtol, or both tolerances zero. Zero rtol is accepted. |
+| D3.20 | the growth case 1e30 exp(10) is finite in f32 | The case demands a finite result. It does not demand overflow. |
+| D7.5 | PLAN.md D12: row-specific k bounds | The bound of each row is in the row (32 eps norm and Hermite, 256 eps n scale LU). No universal 16 eps cap. |
+
+F8 (resolved, D7.11): `matlab/tests/test_pkg.m` now makes its work folder outside the checkout when the
+run-local TMPDIR is inside it. The `outside the checkout` assertion of `build_pkg` stays and is still tested.
+No assertion is removed and no check is skipped.
+
+## Extension coverage (D6.9)
+
+`docs/validation-report.json` holds the 44 route-replay lines of the original function pairs. The extension
+functions below have no fixture replay. Each has a measured test file that calls it
+(`tests/validation_report.rs::extension_functions_have_measured_tests` reads this table).
+
+| Function | Measured by |
+|---|---|
+| band_lu_det | tests/band_lu.rs |
+| band_lu_factor | tests/band_lu.rs |
+| band_lu_solve | tests/band_lu.rs |
+| fd_jacobian | tests/fd_jacobian.rs |
+| lu_det | tests/lu_extras.rs |
+| lu_factor | tests/linalg.rs |
+| lu_rcond1 | tests/lu_rcond.rs |
+| lu_solve_transpose | tests/lu_extras.rs |
+| matrix_norm1 | tests/lu_extras.rs |
+| rosenbrock23_fd | tests/rosenbrock23_fd.rs |
+| solve_event_dir | tests/event_dir.rs |
+| solve_fixed_richardson | tests/fixed_richardson.rs |
+| solve_integral | tests/solve_integral.rs |
+
 ## Statements
 
 `yes` proves the named scope; `SKIPPED` gives the specific missing proof after reinspection.
