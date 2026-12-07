@@ -9,3 +9,4 @@ All extended bindings compile; matrix, integral, Richardson and FD solver replay
 Corrected replay adapters for generated error rows and matrix fixture dimensions; all requested functions now have replay paths, including metadata and work lengths. Formatting is applied and focused replay/clippy checks are running.
 Found the directional-event adapter needs the documented extra n work slots; corrected it. Added explicit C invalid-method checks for the generated custom-tableau error row and safety comments required by clippy.
 Focused C replay now passes all 20 tests in both precisions (5.61 s total); the root import regression passed. The full declared gate is running after formatting corrections.
+Workspace clippy passes with warnings denied and no lint exceptions. Gate has passed prerequisite, fixture/spec, formatting and lint checks; waiting for the remaining integration and cross-platform checks.
