@@ -330,7 +330,7 @@ macro_rules! body {
                         r.variant = field(3).into(); r.t1 = num(field(4)); r.rtol = num(field(5)); r.atol = num(field(6));
                         if r.variant != "-" { r.error = match r.variant.as_str() { "empty" | "nonfinite" => "InvalidInput:y".into(), "steps" => "TooManySteps".into(), name => format!("InvalidInput:{name}") }; }
                     } else if directed {
-                        r.t0 = num(c[6]); r.t1 = num(c[7]); r.rtol = num(c[8]); r.atol = num(c[9]); r.error = c[5].into();
+                        r.t0 = num(c[6]); r.t1 = num(c[7]); r.rtol = num(c[8]); r.atol = num(c[9]); r.error = if c[4] == "error" { "InvalidInput:direction" } else { c[5] }.into();
                     } else {
                         r.extra = c[3].into();
                         if c[9] == "error" { r.error = format!("InvalidInput:{}", c[5]); r.variant = c[5].into(); }
@@ -359,6 +359,9 @@ macro_rules! body {
                             ricemath_ode::solve_integral(tb, f, t0, t1, &mut y, &mut output, &o, &mut w).map(|st| sb(&stats_to(&st)))
                         } else if directed {
                             ricemath_ode::solve_event_dir(tb, f, g, t0, t1, &mut y, &ricemath_ode::EventOptions::new(&o).with_direction(i8::try_from(direction).unwrap()), &mut w).map(|ev| eb(ev.t, i32::from(ev.found), &stats_to(&ev.stats)))
+                        } else if r.variant == "tableau" {
+                            let bad = ricemath_ode::Tableau::new("bad", [[0.0]], [1.0], [0.0], [0.0], 0, 0, false);
+                            ricemath_ode::solve_fixed_richardson(&bad, f, t0, t1, steps, &mut y, &mut output, &mut w).map(|st| sb(&stats_to(&st)))
                         } else { ricemath_ode::solve_fixed_richardson(tb, f, t0, t1, steps, &mut y, &mut output, &mut w).map(|st| sb(&stats_to(&st))) });
                         (res, [bits(&y), bits(&output)].concat())
                     };
@@ -369,21 +372,20 @@ macro_rules! body {
                         let cb = if c[2] == "cubic" { cubic::<T> } else { rhs::<T> };
                         let code = if integral { unsafe { c_integral(r.code(), Some(cb), ctx(&p), t0, t1, y.as_mut_ptr(), n, output.as_mut_ptr(), output.len(), &raw const co, w.as_mut_ptr(), wl, &raw mut st, d) } }
                         else if directed { unsafe { c_dir(r.code(), Some(cb), Some(directed_event::<T>), ctx(&p), t0, t1, y.as_mut_ptr(), n, &raw const co, direction, w.as_mut_ptr(), wl, &raw mut ev, d) } }
-                        else { unsafe { c_rich(r.code(), Some(cb), ctx(&p), t0, t1, steps, y.as_mut_ptr(), n, output.as_mut_ptr(), output.len(), w.as_mut_ptr(), wl, &raw mut st, d) } };
+                        else { unsafe { c_rich(if r.variant == "tableau" { -1 } else { r.code() }, Some(cb), ctx(&p), t0, t1, steps, y.as_mut_ptr(), n, output.as_mut_ptr(), output.len(), w.as_mut_ptr(), wl, &raw mut st, d) } };
                         (code, [bits(&y), bits(&output)].concat(), if directed { eb(ev.t, ev.found, &ev.stats) } else { sb(&st) }, if directed { eb(T::from_f64(MARK_T), 7, &MARK) } else { sb(&MARK) })
                     };
                     let names: &[&str] = if integral { &["method", "f", "ctx", "t0", "t1", "y", "n", "integral", "integral_len", "options", "work", "work_len", "out"] }
                         else if directed { &["method", "f", "g", "ctx", "t0", "t1", "y", "n", "options", "direction", "work", "work_len", "out"] }
                         else { &["method", "f", "ctx", "t0", "t1", "steps", "y", "n", "err", "err_len", "work", "work_len", "out"] };
-                    // The invalid-tableau row is replayed separately: C exposes only valid named tableaus.
-                    if r.variant != "tableau" { assert_replay(check(&r, names, core, call)); }
+                    assert_replay(check(&r, names, core, call));
                 }
             }
         }
         pub(crate) fn differences(text: &str) {
             for c in records(text) {
                 let driver = c[0] == "rosenbrock23_fd";
-                let p = Problem::parse(c[2]).unwrap();
+                let p = Problem::parse(c[2]).unwrap_or(Problem::Decay);
                 let y0 = if driver { p.y0::<T>() } else { list(c[4], ';') }; let n = y0.len();
                 let t = T::from_f64(num(c[3])); let mut o = Options::default();
                 if driver { o.rtol = T::from_f64(num(c[4])); o.atol = T::from_f64(num(c[5])); }
@@ -417,7 +419,7 @@ macro_rules! body {
         }
         pub(crate) fn helpers(text: &str) {
             for r in rows(text) {
-                let p = r.problem(); let n = p.y0::<T>().len(); let stages = method_stages(r.code()).unwrap();
+                let n = Problem::parse(&r.problem).map_or_else(|| r.lu::<T>().0.max(1), |p| p.y0::<T>().len()); let stages = method_stages(r.code()).unwrap();
                 let mut len = 0; let mut d = detail_of(99, 31, 1);
                 // SAFETY: len and detail are live outputs.
                 assert_eq!(unsafe { ricemath_ode_capi::rm_ode_method_stages(r.code(), &raw mut len, &raw mut d) }, 0);
