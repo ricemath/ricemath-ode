@@ -25,8 +25,17 @@ func pointer[T any](s []T) ptr { return ptr(first(s)) }
 // addr converts a typed pointer from C into an untyped pointer.
 func addr[T any](p *T) ptr { return ptr(p) }
 
-// slice views n elements of type T at p without a copy.
-func slice[T any](p ptr, n int) []T { return unsafe.Slice((*T)(p), n) }
+// maxView bounds the element count of a view made by slice.
+const maxView = 1 << 40
+
+// slice views n elements of type T at p without a copy, like unsafe.Slice:
+// a nil p gives a nil slice.
+func slice[T any](p ptr, n int) []T {
+	if p == nil {
+		return nil
+	}
+	return (*[maxView]T)(p)[:n:n]
+}
 
 // isSingle reports whether T has the size of a float32.
 func isSingle[T any]() bool {
