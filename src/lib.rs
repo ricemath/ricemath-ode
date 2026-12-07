@@ -8,6 +8,30 @@
 //! [`solve_event`] locates events. Stiff problems use [`rosenbrock23`](fn@rosenbrock23),
 //! [`rosenbrock23_step`] and [`rosenbrock23_work_len`], with [`lu_factor`] and [`lu_solve`].
 //!
+//! Additional root functions extend the solvers and linear algebra API. The original
+//! function index and examples are in the README; these entries link to the full contracts.
+//!
+//! | Function | Purpose |
+//! |---|---|
+//! | `solve_integral` | [`solve_integral`] accumulates the solution integral. |
+//! | `solve_fixed_richardson` | [`solve_fixed_richardson`] extrapolates fixed steps and estimates error. |
+//! | `richardson_work_len` | [`richardson_work_len`] sizes Richardson scratch memory. |
+//! | `solve_event_dir` | [`solve_event_dir`] filters events by crossing direction. |
+//! | `fd_jacobian` | [`fd_jacobian`] estimates state and time derivatives by finite differences. |
+//! | `rosenbrock23_fd` | [`rosenbrock23_fd`] integrates without a supplied Jacobian. |
+//! | `rosenbrock23_fd_work_len` | [`rosenbrock23_fd_work_len`] sizes its scratch memory. |
+//! | `band_len` | [`band_len`] sizes band matrix storage. |
+//! | `band_lu_factor` | [`band_lu_factor`] factors a band matrix with pivoting. |
+//! | `band_lu_solve` | [`band_lu_solve`] solves using band LU factors. |
+//! | `band_lu_det` | [`band_lu_det`] computes a determinant from band LU factors. |
+//! | `lu_det` | [`lu_det`] computes a determinant from dense LU factors. |
+//! | `lu_solve_transpose` | [`lu_solve_transpose`] solves the transposed system. |
+//! | `matrix_norm1` | [`matrix_norm1`] computes the maximum absolute column sum. |
+//! | `lu_rcond1` | [`lu_rcond1`] estimates the reciprocal condition number. |
+//!
+//! Fixed steps also accept [`EULER`], [`MIDPOINT`], [`HEUN`], [`RALSTON`], [`SSPRK3`]
+//! and [`RK38`]. Directional events use [`EventOptions`].
+//!
 //! The caller gives the right-hand side as a closure `f(t, y, dy)` that writes `f(t, y)` into
 //! `dy`, and the work memory as a slice ([`work_len`]). The crate allocates nothing. It is
 //! `no_std` without the default feature `std`. All transcendental math goes through `libm`,

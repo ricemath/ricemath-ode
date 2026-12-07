@@ -11,3 +11,4 @@ Found the directional-event adapter needs the documented extra n work slots; cor
 Focused C replay now passes all 20 tests in both precisions (5.61 s total); the root import regression passed. The full declared gate is running after formatting corrections.
 Workspace clippy passes with warnings denied and no lint exceptions. Gate has passed prerequisite, fixture/spec, formatting and lint checks; waiting for the remaining integration and cross-platform checks.
 The gate is building and running workspace tests; no further code changes are needed after focused replay and clippy passed.
+Gate exposed the existing README-only root index check. Within authorized paths, added a crate-rustdoc index for the new exports and made the documentation test check both indexes and parse multiline exports; confirmed the stronger test failed before documentation was added.

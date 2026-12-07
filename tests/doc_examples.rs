@@ -38,20 +38,26 @@ fn readme_rust_blocks_match_tests() {
     }
 }
 
-/// Given root re-exports, when reading the index, then every function has its own row.
+/// Given root re-exports, when reading the README and crate indexes, then every function has a row.
 #[test]
-fn readme_indexes_every_root_function() {
+fn readme_and_crate_indexes_cover_every_root_function() {
     let readme = include_str!("../README.md");
     let root = include_str!("../src/lib.rs");
-    for export in root.lines().filter(|line| line.starts_with("pub use ")) {
+    for export in root.split("\npub use ").skip(1) {
+        let export = export.split_once(';').unwrap().0;
         let (_, names) = export.rsplit_once("::").unwrap();
         for name in names
+            .trim()
             .trim_matches(['{', '}', ';'])
             .split(',')
             .map(str::trim)
         {
             if name.starts_with(char::is_lowercase) {
-                assert!(readme.contains(&format!("| `{name}` |")), "missing {name}");
+                let row = format!("| `{name}` |");
+                assert!(
+                    readme.contains(&row) || root.contains(&row),
+                    "missing {name}"
+                );
             }
         }
     }
