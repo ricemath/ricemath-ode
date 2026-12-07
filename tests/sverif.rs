@@ -1567,7 +1567,7 @@ fn named<V: core::fmt::Debug, T: core::fmt::Debug>(r: &Result<V, Error<T>>, want
 }
 
 fn is_f32<T: Float>() -> bool {
-    core::mem::size_of::<T>() == 4
+    size_of::<T>() == 4
 }
 
 fn neg<T: Float>(_: T, y: &[T], d: &mut [T]) {
