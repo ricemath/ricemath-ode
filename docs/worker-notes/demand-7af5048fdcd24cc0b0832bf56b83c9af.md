@@ -3,3 +3,4 @@
 - Owner chose option 1: add go/cgo/unsafe.go (no import "C") with unsafe helpers; odecgo.go/callbacks.go stop importing unsafe.
 - Plan: move all unsafe.* uses into helpers, keep C ABI unchanged, run go tests + C tests + gate.
 - typed C pointers in //export signatures (internal preamble glue only; ricemath_ode.h unchanged) since cgo rejects alias ptr; go tests pass. Next: gate.
+- 2026-12-07T16:14:54Z launcher: no commit for 60 s; 180 s elapsed. Files changed so far: docs/worker-notes/demand-7af5048fdcd24cc0b0832bf56b83c9af.md, go/cgo/callbacks.go, go/cgo/odecgo.go, go/cgo/unsafe.go.
