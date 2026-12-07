@@ -67,7 +67,7 @@ func replayOptions[T Float](t *testing.T, file string) {
 		}
 		start, h := fromF64[T](num("t0")), fromF64[T](num("t1"))-fromF64[T](num("t0"))
 		y := optionProblem[T](get("problem"))
-		out, estimate := optionStep(tab, get("problem"), start, h, y)
+		out, estimate := optionStep(&tab, get("problem"), start, h, y)
 		values := out
 		if get("variant") == "err" {
 			values = estimate
@@ -126,10 +126,10 @@ func optionRHS[T Float](name string, time T, y, dy []T) {
 	}
 }
 
-func optionStep[T Float](tab tableau, problem string, time, h T, y []T) ([]T, []T) {
+func optionStep[T Float](tab *tableau, problem string, time, h T, y []T) (out, estimate []T) {
 	n := len(y)
 	k := make([]T, tab.stages*n)
-	out, estimate := make([]T, n), make([]T, n)
+	out, estimate = make([]T, n), make([]T, n)
 	optionRHS(problem, time, y, k[:n])
 	combine := func(weights []float64, stages int, dst []T) {
 		clear(dst)
@@ -201,8 +201,8 @@ func TestOptionsTableaux(t *testing.T) {
 		if math.Abs(b-1) > 1e-15 || math.Abs(e) > 1e-15 || (tab.fsal && tab.a[6] != tab.b) {
 			t.Fatal("weights")
 		}
-		y1, e1 := optionStep(tab, "decay", 0.0, 0.1, []float64{1})
-		y2, e2 := optionStep(tab, "decay", 0.0, 0.05, []float64{1})
+		y1, e1 := optionStep(&tab, "decay", 0.0, 0.1, []float64{1})
+		y2, e2 := optionStep(&tab, "decay", 0.0, 0.05, []float64{1})
 		if math.Abs(math.Log2(math.Abs((y1[0]-math.Exp(-0.1))/(y2[0]-math.Exp(-0.05))))-6) > 0.3 || math.Abs(math.Log2(math.Abs(e1[0]/e2[0]))-5) > 0.3 {
 			t.Fatal("local order")
 		}

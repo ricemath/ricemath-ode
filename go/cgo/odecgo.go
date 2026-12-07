@@ -6,8 +6,8 @@ package odecgo
 #cgo CFLAGS: -I${SRCDIR}/../../capi/include
 #cgo LDFLAGS: ${SRCDIR}/../../target/release/libricemath_ode_capi.a -ldl -lpthread -lm
 #include "ricemath_ode.h"
-extern void goRHS64(double, void*, void*, size_t, uintptr_t); extern void goJac64(double, void*, void*, void*, size_t, uintptr_t); extern double goEvent64(double, void*, size_t, uintptr_t); extern int32_t goObserve64(void*, uintptr_t); static void rhs64(double t, const double *y, double *d, size_t n, void *h) { goRHS64(t,(void*)y,d,n,(uintptr_t)h); } static void jac64(double t, const double *y, double *a, double *b, size_t n, void *h) { goJac64(t,(void*)y,a,b,n,(uintptr_t)h); } static double event64(double t, const double *y, size_t n, void *h) { return goEvent64(t,(void*)y,n,(uintptr_t)h); } static int32_t observe64(const rm_ode_accepted *s, void *h) { return goObserve64((void*)s,(uintptr_t)h); }
-extern void goRHS32(float, void*, void*, size_t, uintptr_t); extern void goJac32(float, void*, void*, void*, size_t, uintptr_t); extern float goEvent32(float, void*, size_t, uintptr_t); extern int32_t goObserve32(void*, uintptr_t); static void rhs32(float t, const float *y, float *d, size_t n, void *h) { goRHS32(t,(void*)y,d,n,(uintptr_t)h); } static void jac32(float t, const float *y, float *a, float *b, size_t n, void *h) { goJac32(t,(void*)y,a,b,n,(uintptr_t)h); } static float event32(float t, const float *y, size_t n, void *h) { return goEvent32(t,(void*)y,n,(uintptr_t)h); } static int32_t observe32(const rm_ode_accepted_f32 *s, void *h) { return goObserve32((void*)s,(uintptr_t)h); }
+extern void goRHS64(double, double*, double*, size_t, uintptr_t); extern void goJac64(double, double*, double*, double*, size_t, uintptr_t); extern double goEvent64(double, double*, size_t, uintptr_t); extern int32_t goObserve64(rm_ode_accepted*, uintptr_t); static void rhs64(double t, const double *y, double *d, size_t n, void *h) { goRHS64(t,(double*)y,d,n,(uintptr_t)h); } static void jac64(double t, const double *y, double *a, double *b, size_t n, void *h) { goJac64(t,(double*)y,a,b,n,(uintptr_t)h); } static double event64(double t, const double *y, size_t n, void *h) { return goEvent64(t,(double*)y,n,(uintptr_t)h); } static int32_t observe64(const rm_ode_accepted *s, void *h) { return goObserve64((rm_ode_accepted*)s,(uintptr_t)h); }
+extern void goRHS32(float, float*, float*, size_t, uintptr_t); extern void goJac32(float, float*, float*, float*, size_t, uintptr_t); extern float goEvent32(float, float*, size_t, uintptr_t); extern int32_t goObserve32(rm_ode_accepted_f32*, uintptr_t); static void rhs32(float t, const float *y, float *d, size_t n, void *h) { goRHS32(t,(float*)y,d,n,(uintptr_t)h); } static void jac32(float t, const float *y, float *a, float *b, size_t n, void *h) { goJac32(t,(float*)y,a,b,n,(uintptr_t)h); } static float event32(float t, const float *y, size_t n, void *h) { return goEvent32(t,(float*)y,n,(uintptr_t)h); } static int32_t observe32(const rm_ode_accepted_f32 *s, void *h) { return goObserve32((rm_ode_accepted_f32*)s,(uintptr_t)h); }
 typedef struct { double value; rm_ode_stats stats; int32_t found; } result;
 #define JOIN(a,b) a##b
 #define NAME(a,b) JOIN(a,b)
@@ -23,7 +23,6 @@ import (
 	"fmt"
 	"math"
 	"runtime/cgo"
-	"unsafe"
 
 	ode "github.com/ricemath/ricemath-ode-rust/go"
 )
@@ -47,14 +46,6 @@ func statusError[T ode.Float](code C.int32_t, d *C.rm_ode_error_detail) error {
 	default:
 		return fmt.Errorf("odecgo: %s (status %d)", C.GoString(C.rm_ode_error_kind_name(code)), int(code))
 	}
-}
-
-// pointer supplies the non-null empty-slice pointer required by the C ABI.
-func pointer[T any](s []T) unsafe.Pointer {
-	if len(s) == 0 {
-		return unsafe.Pointer(new(T))
-	}
-	return unsafe.Pointer(&s[0])
 }
 
 func method[T ode.Float](tab *ode.Tableau[T]) C.int {
@@ -95,13 +86,12 @@ func call[T ode.Float](op int, tab *ode.Tableau[T], cb *callbacks[T], t, end T, 
 		p[i] = C.size_t(x)
 	}
 	single := C.int(0)
-	var zero T
-	if unsafe.Sizeof(zero) == 4 {
+	if isSingle[T]() {
 		single = 1
 	}
 	var shape [3]int
 	copy(shape[:], extra)
-	code := C.invoke(C.int(op), single, method(tab), C.uintptr_t(h), C.double(t), C.double(end), pointer(y), C.size_t(dimension), pointer(a), C.size_t(len(a)), pointer(b), C.size_t(len(b)), pointer(w), C.size_t(len(w)), pointer(v), C.size_t(len(v)), (*C.size_t)(pointer(p)), C.size_t(len(p)), C.uint32_t(count), o, C.size_t(shape[0]), C.size_t(shape[1]), C.int32_t(shape[2]), &r, &d)
+	code := C.invoke(C.int(op), single, method(tab), C.uintptr_t(h), C.double(t), C.double(end), pointer(y), C.size_t(dimension), pointer(a), C.size_t(len(a)), pointer(b), C.size_t(len(b)), pointer(w), C.size_t(len(w)), pointer(v), C.size_t(len(v)), first(p), C.size_t(len(p)), C.uint32_t(count), o, C.size_t(shape[0]), C.size_t(shape[1]), C.int32_t(shape[2]), &r, &d)
 	for i, x := range p {
 		pivots[i] = int(x)
 	}
@@ -145,7 +135,8 @@ func DefaultOptions[T ode.Float]() ode.Options[T] {
 	var o C.rm_ode_options
 	var d C.rm_ode_error_detail
 	code := C.rm_ode_default_options(&o, &d)
-	if e := statusError[T](code, &d); e != nil {
+	e := statusError[T](code, &d)
+	if e != nil {
 		panic(e)
 	}
 	return ode.Options[T]{Rtol: T(o.rtol), Atol: T(o.atol), FirstStep: T(o.first_step), MaxStep: T(o.max_step), MaxSteps: uint32(o.max_steps)}
@@ -156,7 +147,8 @@ func DefaultOptionsF32() ode.Options[f32] {
 	var o C.rm_ode_options_f32
 	var d C.rm_ode_error_detail
 	code := C.rm_ode_default_options_f32(&o, &d)
-	if e := statusError[f32](code, &d); e != nil {
+	e := statusError[f32](code, &d)
+	if e != nil {
 		panic(e)
 	}
 	return ode.Options[f32]{Rtol: f32(o.rtol), Atol: f32(o.atol), FirstStep: f32(o.first_step), MaxStep: f32(o.max_step), MaxSteps: uint32(o.max_steps)}

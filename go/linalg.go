@@ -80,8 +80,8 @@ func bandShape[T Float](ab []T, n, kl, ku int) (int, error) {
 
 // BandLuFactor stores P A = L U, with dimensionless L and matrix-unit U. A[i,j] is ab[j*(2 kl+ku+1)+kl+ku+i-j]; first kl slots hold fill. Errors: InvalidInputError for n, ab, pivots; SingularMatrixError for a zero pivot.
 func BandLuFactor[T Float](ab []T, n, kl, ku int, pivots []int) error {
-	w, err := bandShape(ab, n, kl, ku)
-	if err = firstError(err, checkLen("pivots", pivots, n)); err != nil {
+	w, shapeErr := bandShape(ab, n, kl, ku)
+	if err := firstError(shapeErr, checkLen("pivots", pivots, n)); err != nil {
 		return err
 	}
 	for j := range n {
@@ -97,8 +97,8 @@ func bandFactors[T Float](ab []T, n, kl, ku int, pivots []int) (int, error) {
 
 // BandLuSolve solves A x = b in place, in b/A units, from BandLuFactor factors. InvalidInputError checks n, ab, pivots, b in order before changing b.
 func BandLuSolve[T Float](ab []T, n, kl, ku int, pivots []int, b []T) error {
-	w, err := bandFactors(ab, n, kl, ku, pivots)
-	if err = firstError(err, checkLen("b", b, n)); err != nil {
+	w, factorErr := bandFactors(ab, n, kl, ku, pivots)
+	if err := firstError(factorErr, checkLen("b", b, n)); err != nil {
 		return err
 	}
 	d := kl + ku
