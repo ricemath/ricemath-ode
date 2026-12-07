@@ -24,3 +24,4 @@ Python and Perl checks passed. The gate reached MATLAB validation, with Excel in
 The gate is still running MATLAB/Octave checks; no wrapper changes are pending. Awaiting the final integration checks and GATE GREEN.
 MATLAB replay passed all 2,493 rows with zero differences. The gate has moved on to Excel TypeScript and XLL verification.
 Excel add-in checks passed. XLL cross compilation passed; the full gate is running its final C lint and runtime checks.
+The gate reached its final Wine harness but the sandbox runtime directory was read-only. Rerunning the unchanged gate with XDG_RUNTIME_DIR in /tmp in addition to writable tool caches.
