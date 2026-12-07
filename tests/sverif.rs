@@ -1346,34 +1346,6 @@ fn d5_13_fresh_points_have_five_rows_per_function() {
 }
 
 #[test]
-fn d4_8_hermite_endpoints_reproduce_values() {
-    let (y0, y1, f0, f1) = ([1.25f64], [-0.5], [0.75], [2.0]);
-    let st = Accepted {
-        t0: 1.0,
-        t1: 3.0,
-        y0: &y0,
-        y1: &y1,
-        f0: &f0,
-        f1: &f1,
-    };
-    let mut o = [0.0];
-    hermite(&st, 1.0, &mut o);
-    assert_eq!(o[0], 1.25);
-    hermite(&st, 3.0, &mut o);
-    assert!((o[0] + 0.5).abs() <= 1e-15);
-    // endpoint derivatives from a symmetric difference of the cubic
-    let d = 1e-5;
-    let mut hi = [0.0];
-    let mut lo = [0.0];
-    hermite(&st, 1.0 + d, &mut hi);
-    hermite(&st, 1.0 - d, &mut lo);
-    assert!(((hi[0] - lo[0]) / (2.0 * d) - 0.75).abs() <= 1e-6);
-    hermite(&st, 3.0 + d, &mut hi);
-    hermite(&st, 3.0 - d, &mut lo);
-    assert!(((hi[0] - lo[0]) / (2.0 * d) - 2.0).abs() <= 1e-6);
-}
-
-#[test]
 fn d5_5_d5_6_every_c_export_is_named_in_a_c_or_wasm_test() {
     let header = read_repo("capi/include/ricemath_ode.h");
     let mut tests = read_repo("capi/tests/replay.rs");
@@ -1463,17 +1435,14 @@ macro_rules! both_test {
 
 const SMOOTH: [&str; 5] = ["decay", "oscillator", "logistic", "gaussian", "forced"];
 
-fn is_f32<T: Float>() -> bool {
-    T::EPSILON.to_f64() > 1e-10
-}
-
 /// (rtol, atol, options) per precision.
 fn tols<T: Float>() -> (f64, f64, Options<T>) {
-    let (r, a) = if is_f32::<T>() {
-        (1e-4, 1e-6)
+    let s = if T::EPSILON.to_f64() > 1e-10 {
+        1e4
     } else {
-        (1e-8, 1e-10)
+        1.0
     };
+    let (r, a) = (1e-8 * s, 1e-10 * s);
     (r, a, opts(r, a))
 }
 
@@ -1549,7 +1518,7 @@ fn max_abs(a: &[f64]) -> f64 {
 fn d4_2_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
     let mut d = Draw(0xD42);
     let floor = 64.0 * T::EPSILON.to_f64();
-    let l = if is_f32::<T>() { 1e-2 } else { 1e-5 };
+    let l = if tols::<T>().0 > 1e-6 { 1e-2 } else { 1e-5 };
     let (o1, o2) = (opts::<T>(l, l), opts::<T>(l / 100.0, l / 100.0));
     for p in SMOOTH {
         for _ in 0..3 {
@@ -1716,7 +1685,8 @@ fn d4_8_run<T: Float>() {
         let t1 = t0 + d.next(0.25, 2.0);
         let p = |t: f64| ((c[3] * t + c[2]) * t + c[1]) * t + c[0];
         let dp = |t: f64| (3.0 * c[3] * t + 2.0 * c[2]) * t + c[1];
-        // Inputs are rounded to T first; the reference uses the rounded times.
+        // Inputs are rounded to T first; the reference uses the rounded times. A cubic that
+        // matches p at 8 points is p, so this also proves the end slopes f0 and f1.
         let (a, b) = (T::from_f64(t0).to_f64(), T::from_f64(t1).to_f64());
         let s: Step = (a, b, [vec![p(a)], vec![p(b)], vec![dp(a)], vec![dp(b)]]);
         let scale =
