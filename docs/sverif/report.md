@@ -1,11 +1,15 @@
-# SVERIF report: recheck 2
+# SVERIF report: recheck 3
 
-Recheck date: 2026-12-07. Base commit `d9cdcb1f389fd5eefbb605f062e8e1361f3f1e99`. All 134 original statement ids retained.
+Recheck date: 2026-12-07. Base commit `dad441966405e6f3a88cf6b33e1da6e100dff0e5`. All 134 original statement ids retained.
 This is an evidence audit; no implementation, spec, original fixture or shared replay helper changed.
 
 ## Result
 
-Grade B after recheck 2. F6 (singular solves) and F7 (documentation) are closed: their former ignored
+Grade B after recheck 3 (row ODE-SVERIF-4-RECHECK-3). Fix rows R3-1, R3-2, R3-3 and R3-5 closed their
+statement rows (yes in the table). F4 stays open at grade B for eight statements: D5.11, D5.12, D7.1, D7.4 and
+D7.8 (no) and D5.13, D5.14 and D6.10 (SKIPPED). No other finding is open. Follow-up rows R4 are in followups.md.
+
+Earlier result: grade B after recheck 2. F6 (singular solves) and F7 (documentation) are closed: their former ignored
 regressions now run and pass. F4 stays open at grade B: the statements marked SKIPPED or no below still
 lack the requested fresh-point, exhaustive-input, binding or audit evidence. No production code was changed.
 
@@ -14,7 +18,7 @@ lack the requested fresh-point, exhaustive-input, binding or audit evidence. No 
 - F1 (closed, formerly C, D5.9): `d5_9_go_cgo_has_every_c_function` passes; the 15 missing generic wrappers are present, covering both precisions.
 - F2 (closed, formerly B, D1.14): `tests/root_exports.rs::root_imports_compile` passes all extension imports.
 - F3 (closed, formerly B, C part of D5.12): `cargo test --offline --locked -j 2 -p ricemath-ode-capi --test replay` passes all 20 replay tests, including extensions and helpers in both precisions. Wider binding inventory remains F4.
-- F4 (open, grade B; recheck 2: still open, remaining rows itemized in the table and in followups.md; the core input and boundary rows D1.10, D1.15, D3.2-D3.4, D3.9, D3.10, D3.12, D3.13, D3.15, D3.17-D3.19, D3.21, D3.22 and D3.24-D3.27 are now yes with `f4_*` tests in tests/sverif.rs and no new finding): incomplete fresh oracle/property/binding evidence and audit gaps are itemized as SKIPPED or no below. Installed packages remove the old missing-tool reason, but cannot substitute for missing test harnesses.
+- F4 (open, grade B; recheck 3: still open for D5.11-D5.14, D6.10, D7.1, D7.4 and D7.8 only, every other row is yes; recheck 2: still open, remaining rows itemized in the table and in followups.md; the core input and boundary rows D1.10, D1.15, D3.2-D3.4, D3.9, D3.10, D3.12, D3.13, D3.15, D3.17-D3.19, D3.21, D3.22 and D3.24-D3.27 are now yes with `f4_*` tests in tests/sverif.rs and no new finding): incomplete fresh oracle/property/binding evidence and audit gaps are itemized as SKIPPED or no below. Installed packages remove the old missing-tool reason, but cannot substitute for missing test harnesses.
   Criterion defects (recheck 3: each is yes against its approved disposition): D1.21 stale finite-difference scope; D2.24 reciprocal inequality reversed; D3.5 disallows valid zero rtol; D3.20 requests overflow for a finite result; D7.5 contradicts row-specific bounds. These require clarification of verification text, not numerical changes.
   Concrete audit gaps: D6.5 missing provenance citation inventory; D6.9 validation report omits extension functions. Follow-ups group the remaining evidence by core, bindings and audit.
 - F5 (closed, prior gate/cache issue): no new production fix proposed; final gate evidence is recorded below.
@@ -24,6 +28,21 @@ lack the requested fresh-point, exhaustive-input, binding or audit evidence. No 
 - F8 (resolved, grade B, D7.11; see the dispositions below; the text after this is the original finding): the required run-local TMPDIR conflicts with MATLAB package testing. `matlab/tests/test_pkg.m` fails with `Package output must be outside the checkout`; the full gate exits 1 before Excel/XLL. The same Octave command repeated with an explicit count reports one failed block. No protected test, packaging helper or gate was modified.
 
 ## Recheck commands and evidence
+
+Recheck 3 (2026-12-07): `cargo test --offline --test sverif`: 114 passed, 0 ignored, 0 failed (0.24 s).
+No `#[ignore]` is in tests/sverif.rs, so no ignored test was turned on in this row.
+Default isolated Python (`python3 -I -c 'import mpmath'`) now imports mpmath. With it,
+`python3 -I tools/sverif/fresh_points.py` prints `420 rows, upstream 1.16.3`: the oracle digits (route O, S)
+are unchanged, and only the header and the upstream (route X) columns of 137 rows change with the older scipy.
+The rewritten TSV was not kept; the committed TSV of the approved environment (scipy 1.18.1) stays.
+The run of the approved oracle interpreter was not repeated in this row.
+Binding replay inventory (D5.12): a search of wasm/tests, python/tests and go/*_test.go for data file names
+finds that wasm (`wasm/tests/replay.mjs`) and Python (`python/tests/test_replay.py`) replay only
+`fixture_results.tsv` of tests/fixtures; no tests/data file is replayed by them. Go replays cases.tsv,
+cases_f32.tsv and tests/data files in dense, event, linalg and rosenbrock23 tests.
+D5.13, D5.14: no cross-binding fresh-input or D3 detail matrix harness was added by the fix rows; still SKIPPED.
+D6.10: the absence of copied text in history cannot be proved by a tool; still SKIPPED.
+D7.1, D7.4, D7.8: the R3-5 audits ran and record the gaps (see the audit sections); these are no, F4.
 
 Recheck 2 (2026-12-07): `cargo test --offline --test sverif`: 65 passed, 0 ignored, 0 failed (0.38 s).
 No `#[ignore]` remains in tests/sverif.rs; the fix rows turned on all five former ignored regressions.
@@ -311,7 +330,7 @@ Existing replay evidence is retained as partial evidence where the statement exp
 | D5.9 | yes | F1 closed: sverif::d5_9_go_cgo_has_every_c_function passes; Go generic float wrappers provide f64/f32 and the gate builds cgo. |
 | D5.10 | yes | go/variants_test.go::TestD510EveryErrorVariantIsReachedWithDetails passes: InvalidInput (Name rtol), StepSizeTooSmall (T in (0, 2), H finite and nonnegative), TooManySteps (T in [0, 1)), NonFiniteValue (T 0) and SingularMatrix (Column 0) are reached through Solve and LuFactor in float64 and float32; each is matched by errors.As and errors.Is. |
 | D5.11 | no | python/tests/test_inventory.py (gate pytest step) passes and pins the exact gap: each other C function has a Python name in f64 and f32 and a stub in __init__.pyi (C-only: error_kind, error_kind_name), but 18 C functions have no Python name or stub: default_options, error_norm, hermite, initial_step, method_stages, richardson_work_len, solve, solve_dense, solve_event, solve_event_dir, solve_fixed, solve_fixed_richardson, solve_integral, solve_with, step, validate_options, version, work_len. Closing it needs source in python/ricemath_ode, outside this tests-only row (F4). |
-| D5.12 | SKIPPED | d5_12_every_data_file_is_replayed_by_the_rust_suite, d5_12_every_data_and_fixture_file_has_a_c_replay and d5_12_generated_files_are_loaded_by_this_suite pass. Data-file coverage of wasm, Go and Python replays is not inventoried (F4). |
+| D5.12 | no | Recheck 3: d5_12_every_data_file_is_replayed_by_the_rust_suite, d5_12_every_data_and_fixture_file_has_a_c_replay and d5_12_generated_files_are_loaded_by_this_suite pass. Inventory (Recheck commands): wasm and Python replay only fixture_results.tsv; no tests/data file has a wasm or Python replay (F4). |
 | D5.13 | SKIPPED | F4 added inventory tests in tests/sverif.rs (d5_5/d5_6 C export names, d5_12 data and fixture replay coverage with the declared fixed_tableaus C gap, d5_13 five rows per fresh function). Fresh generator still has four functions only; no five-input/function/type cross-binding harness exists. Re-running fixture suites cannot establish fresh-input equivalence (F4). |
 | D5.14 | SKIPPED | C replay compares status/detail with native and binding suites cover selected errors; full cross-binding D3 detail-field matrix remains absent (F4). |
 | D5.15 | yes | Callback failure contract per binding. wasm: wasm/tests/check-types.mjs rethrows the same JavaScript error from f, g and jac and the instance stays usable. Python: python/tests/test_part2.py::test_callback_exception raises the same exception from the failing callback. Go: go/variants_test.go::TestD515CallbackFailureContract shows a panicking f reaches the caller unchanged and a later Solve succeeds. C: callbacks return void and must not unwind; the C API has no callback failure channel, which is the recorded contract. |
@@ -339,4 +358,4 @@ Existing replay evidence is retained as partial evidence where the statement exp
 | D7.10 | yes | Recheck 3: three hand mutations built in a scratch copy, each killed by a named test; docs/mutants/5-hand-spot-checks.md. Test: `tests/sverif.rs::d7_10_hand_mutations_are_recorded`. |
 | D7.11 | yes | F8 resolved: recheck 2 gate run with run-local TMPDIR and XDG_CACHE_HOME (command below) exits 0; the Octave package test, Excel and XLL stages run; last line GATE GREEN. |
 
-SVERIF: B 2026-12-07 d9cdcb1f389fd5eefbb605f062e8e1361f3f1e99
+SVERIF: B 2026-12-07 dad441966405e6f3a88cf6b33e1da6e100dff0e5
