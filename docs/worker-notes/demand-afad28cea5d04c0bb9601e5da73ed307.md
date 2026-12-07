@@ -6,3 +6,5 @@ Reproduced the missing API check; enabled it before implementing wrappers. Reusi
 Added the 15 C dispatch paths and generic/F32 wrappers; parity tests use generated fresh decay inputs and independently call pure Go.
 Updated cgo documentation to describe complete C API coverage. Focused Go tests and the unignored Rust coverage test are running.
 Focused parity tests pass in 0.014 s and header coverage passes. Added forced matrix pivoting, short finite-difference buffers and callback panic checks while the gate runs.
+Forced-pivot parity, all short Jacobian buffers, callback panic recovery and go vet pass; new tests finish in 0.012 s. Waiting for the full repository gate.
+The focused lint run found test slice-allocation style issues and F32 scalar return aliases; corrected both without lint exceptions. The full gate is still compiling Rust tests.

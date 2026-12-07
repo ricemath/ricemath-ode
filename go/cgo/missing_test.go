@@ -105,11 +105,13 @@ func addedDriver[T ode.Float](name string, c row, native, bad bool) ([]T, error)
 	case "fd":
 		jy, jt := make([]T, 1), make([]T, 1)
 		err = fd(f, T(0.375), y, []T{-y[0]}, jy, jt, work)
-		extra = append(jy, jt...)
+		extra = []T{jy[0], jt[0]}
 	case "rosen":
 		stats, err = rosen(f, 0, end, y, &o, work, make([]int, 1))
 	}
-	out := append(y, extra...)
+	out := make([]T, 0, len(y)+len(extra)+5)
+	out = append(out, y...)
+	out = append(out, extra...)
 	return append(out, T(stats.Steps), T(stats.Accepted), T(stats.Rejected), T(stats.Evaluations), T(stats.Jacobians)), err
 }
 
@@ -158,7 +160,10 @@ func addedMatrix[T ode.Float](name string, seed T, native, bad bool) ([]T, error
 			}
 		}
 	}
-	out := append(append(a, ab...), b...)
+	out := make([]T, 0, len(a)+len(ab)+len(b)+3)
+	out = append(out, a...)
+	out = append(out, ab...)
+	out = append(out, b...)
 	return append(out, value, T(p[0]), T(p[1])), err
 }
 
