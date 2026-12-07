@@ -81,7 +81,7 @@ Full-gate result: pending final run.
 | D1.15 | SKIPPED | partly checked: the tests of this row call error_norm, hermite, lu_factor, lu_solve, solve with f32 and f64 (F4; prior partial evidence retained, remaining checks outside this follow-up) |
 | D1.16 | yes | `grep -rnE "todo!|unimplemented!|panic!|unreachable!" src/` printed nothing |
 | D1.17 | yes | `ls spec | wc -l` is 22; `grep -L "status: implemented" spec/*.yaml` printed nothing |
-| D1.18 | SKIPPED | partly read: `#![forbid(unsafe_code)]` and `no_std` attribute are in src/lib.rs; `cargo build --no-default-features` and Cargo.toml were not checked (see F4) |
+| D1.18 | yes | Cargo.toml: default std, libm only, no dev dependencies, publish false and MIT OR Apache-2.0; src/lib.rs forbids unsafe; gate runs host no_std tests and microcontroller no_std build. |
 | D1.19 | yes | grep of Vec/Box/String/alloc in src/ found one hit, the `ToString` import of a test in src/error.rs |
 | D1.20 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
 | D1.21 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
