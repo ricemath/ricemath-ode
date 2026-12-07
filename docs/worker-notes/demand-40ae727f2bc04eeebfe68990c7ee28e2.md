@@ -17,3 +17,4 @@ Wasm type check and 2493 equal-bit fixture rows pass; f/g/jac callback exception
 Python 118 tests pass and Perl 384 checks pass. MATLAB generated-file/lint checks pass; Octave execution and Excel/XLL remain.
 Octave gate stage remains active with no new output this interval; continue waiting without changing checks or implementation.
 Gate exited 1 after MATLAB replay reported 2493 rows, 30 functions and zero differences; Octave printed execution_exception during exit. Inspect the exact gate command before deciding whether an environment-only rerun can finish.
+Inspected MATLAB runner: exit code is failed test-block count, not merely shutdown text. Repeating exact Octave suite with explicit failure count before writing final gate disposition.
