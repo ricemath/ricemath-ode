@@ -171,7 +171,7 @@ route-P error check; for these the input rows come only through the shared repla
 | tests/solve.rs | 0 |
 | tests/solve_integral.rs | 1 |
 | tests/step.rs | 0 |
-| tests/tableau.rs | -1 |
+| tests/tableau.rs | no file |
 
 Finding (F4): the files with 0 above do not prove an input error row for each argument.
 
