@@ -17,3 +17,4 @@ Gate passed lint checks again and is rebuilding workspace tests after the docume
 The full workspace tests and all 43 core doctests passed, including all 20 C replay tests; the gate is checking no_std and the remaining bindings/targets.
 Gate passed no_std host tests, rustdoc with denied warnings, the microcontroller build and C smoke checks; language binding and cross-platform checks are continuing.
 Gate stopped at Go staticcheck because its default cache is read-only. Rerunning the unchanged gate with XDG_CACHE_HOME under ignored target/ so its tools can write caches.
+The unchanged gate is rerunning with a writable local cache; all source and test changes are complete and focused validation is green.
