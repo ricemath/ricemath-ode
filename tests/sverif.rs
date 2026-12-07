@@ -696,3 +696,56 @@ fn replay_error_norm_f64_and_f32() {
     assert_eq!(common::replay::<f64, _>("error_norm", "-", norm).rows, 23);
     assert_eq!(common::replay::<f32, _>("error_norm", "-", norm).rows, 23);
 }
+
+/// Given the recheck report, when regression results are recorded, then closures and open failures agree.
+#[test]
+fn recheck_report_matches_regression_findings() {
+    let report = include_str!("../docs/sverif/report.md");
+    for id in ["F1", "F2", "F3"] {
+        assert!(report.contains(&format!("{id} (closed")), "{id} must record its closure");
+    }
+    for id in ["F6", "F7"] {
+        assert!(report.contains(&format!("{id} (open")), "{id} must retain its evidence");
+    }
+    let source = include_str!("sverif.rs");
+    for line in source.lines().filter(|line| line.starts_with("#[ignore =")) {
+        let id = line.split("SVERIF ").nth(1).unwrap().split(':').next().unwrap();
+        assert!(report.contains(&format!("{id} (open")), "unreported ignored test: {id}");
+    }
+    let footer: Vec<_> = report.lines().last().unwrap().split_whitespace().collect();
+    assert_eq!(footer.len(), 4);
+    assert_eq!(footer[0], "SVERIF:");
+    assert!(["A", "B", "C", "D", "F"].contains(&footer[1]));
+    assert_eq!(footer[2].len(), 10);
+    assert_eq!(footer[3].len(), 40);
+    assert!(footer[3].chars().all(|c| c.is_ascii_hexdigit()));
+}
+
+fn function_doc<'a>(source: &'a str, name: &str) -> &'a str {
+    let before = source.split(&format!("pub fn {name}<")).next().unwrap();
+    let start = before.rfind("
+}
+").map_or(0, |i| i + 3);
+    &before[start..]
+}
+
+#[test]
+#[ignore = "SVERIF F7: lu_factor documentation lacks units and citation read state"]
+fn d6_2_lu_factor_documents_units_and_citation() {
+    let doc = function_doc(include_str!("../src/linalg.rs"), "lu_factor");
+    assert!(doc.contains("read:") && doc.contains("units"), "{doc}");
+}
+
+#[test]
+#[ignore = "SVERIF F7: solve_fixed_richardson documentation lacks the caller-type f32 rule"]
+fn d6_3_richardson_documents_f32_computation() {
+    let doc = function_doc(include_str!("../src/fixed.rs"), "solve_fixed_richardson");
+    assert!(doc.contains("f32") && doc.contains("caller"), "{doc}");
+}
+
+#[test]
+#[ignore = "SVERIF F7: solve_integral documentation lacks a runnable example"]
+fn d6_4_integral_has_runnable_example() {
+    let doc = function_doc(include_str!("../src/dense.rs"), "solve_integral");
+    assert!(doc.contains("/// ```"), "{doc}");
+}
