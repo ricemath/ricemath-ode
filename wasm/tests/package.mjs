@@ -18,7 +18,7 @@ const FILES = ['LICENSE-APACHE', 'LICENSE-MIT', 'NOTICE', 'README.md', 'ode.d.ts
 /** @param {string} cmd @param {string[]} args @param {import('node:child_process').SpawnSyncOptions} [options] */
 function run(cmd, args, options = {}) {
   const r = spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 1 << 26, ...options });
-  assert.equal(r.status, 0, `${cmd} ${args.join(' ')} failed:\n${r.stdout}\n${r.stderr}`);
+  assert.equal(r.status, 0, `${cmd} ${args[0]} failed:\n${String(r.stderr).slice(-4000)}`);
   return String(r.stdout);
 }
 
@@ -52,11 +52,11 @@ test('npm pack tarball installs offline; load() and load(bytes) give the recorde
     run('npm', ['install', '--offline', '--no-audit', '--no-fund', '--no-package-lock', join(tmp, packed[0].filename)], { cwd: app, env });
 
     // The first callback-free f64 row that succeeds: work_len, band_len, matrix_norm1 and so on.
-    const rows = readFileSync(results, 'utf8').split('\n').filter((l) => l.startsWith('R\tf64\t')).map((l) => l.split('\t'));
     const script = `
       import { readFile } from 'node:fs/promises';
       import { load } from '@ricemath/ode';
-      const rows = JSON.parse(process.argv[1]);
+      const rows = (await readFile(process.argv[1], 'utf8')).split('\\n')
+        .filter((l) => l.startsWith('R\\tf64\\t')).map((l) => l.split('\\t'));
       const view = new Float64Array(1);
       const bits = new BigUint64Array(view.buffer);
       const fromHex = (h) => { bits[0] = BigInt('0x' + h); return view[0]; };
@@ -71,7 +71,7 @@ test('npm pack tarball installs offline; load() and load(bytes) give the recorde
       console.log(JSON.stringify({ name, label: row[3], expected: row[5], noArg: a.f64.call(name, args).map(toHex).join(),
         bytes: b.f64.call(name, args).map(toHex).join(), wasmInPackage: wasm.pathname.includes('node_modules/@ricemath/ode/') }));
     `;
-    const out = JSON.parse(run(process.execPath, ['--input-type=module', '-e', script, JSON.stringify(rows)], { cwd: app }));
+    const out = JSON.parse(run(process.execPath, ['--input-type=module', '-e', script, results], { cwd: app }));
     assert.ok(out.wasmInPackage, 'ode.wasm resolved inside the installed package');
     assert.notEqual(out.expected, '-', `${out.label} ${out.name} has a result`);
     assert.equal(out.noArg, out.expected, `load(): ${out.label} ${out.name}`);
