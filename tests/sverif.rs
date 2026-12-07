@@ -698,7 +698,7 @@ fn time_call<T: Float>(
     match kind {
         0 => step(&DOPRI5, &mut f, t0, t1, &y, &mut w, &mut aux, &mut out[..1]),
         1 => solve(&DOPRI5, f, t0, t1, &mut y, opts, &mut w).map(|_| ()),
-        2 => ricemath_ode::solve_with(&DOPRI5, f, t0, t1, &mut y, opts, &mut w, |_| false)
+        2 => solve_with(&DOPRI5, f, t0, t1, &mut y, opts, &mut w, |_| false)
             .map(|_| ()),
         3 => solve_fixed(&DOPRI5, f, t0, t1, 4, &mut y, &mut w).map(|_| ()),
         4 => solve_fixed_richardson(&DOPRI5, f, t0, t1, 4, &mut y, &mut aux, &mut w).map(|_| ()),
@@ -788,7 +788,7 @@ fn d3_1_d3_2_option_apis_reject_nonfinite_finite_only_options() {
 
 #[test]
 fn d2_25_work_lengths_accept_exact_and_reject_one_short() {
-    use ricemath_ode::fixed::richardson_work_len;
+    use richardson_work_len;
     use ricemath_ode::linalg::{band_len, band_lu_factor};
     use ricemath_ode::rosenbrock23::{rosenbrock23_fd_work_len, rosenbrock23_work_len};
     for n in [1, 2, 5] {
@@ -1176,14 +1176,14 @@ fn nonfinite_state<T: Float>() {
             let f = decay::<T>;
             let r = match kind {
                 1 => solve(&DOPRI5, f, t0, t1, &mut y, &opts, &mut w).map(|_| ()),
-                2 => ricemath_ode::solve_with(&DOPRI5, f, t0, t1, &mut y, &opts, &mut w, |_| false)
+                2 => solve_with(&DOPRI5, f, t0, t1, &mut y, &opts, &mut w, |_| false)
                     .map(|_| ()),
                 3 => solve_fixed(&DOPRI5, f, t0, t1, 4, &mut y, &mut w).map(|_| ()),
-                4 => ricemath_ode::fixed::solve_fixed_richardson(
+                4 => solve_fixed_richardson(
                     &DOPRI5, f, t0, t1, 4, &mut y, &mut aux, &mut w,
                 )
                 .map(|_| ()),
-                7 => ricemath_ode::solve_event(&DOPRI5, f, g, t0, t1, &mut y, &opts, &mut w)
+                7 => solve_event(&DOPRI5, f, g, t0, t1, &mut y, &opts, &mut w)
                     .map(|_| ()),
                 8 => ricemath_ode::solve_event_dir(&DOPRI5, f, g, t0, t1, &mut y, &eo, &mut w)
                     .map(|_| ()),
