@@ -1401,3 +1401,570 @@ fn d5_5_d5_6_every_c_export_is_named_in_a_c_or_wasm_test() {
     );
 }
 
+// ---- F4 core properties, full scope (D4.2-D4.10, D4.12, D4.15, D4.16, D4.18) ----
+// Problems are drawn by a fixed-seed generator; references are closed forms or the
+// public building blocks recombined here, so no fixture value is typed.
+
+/// Fixed-seed 64-bit LCG (MMIX constants): draws problem data, not reference values.
+struct Draw(u64);
+
+impl Draw {
+    fn next(&mut self, lo: f64, hi: f64) -> f64 {
+        self.0 = self
+            .0
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        let top = u32::try_from(self.0 >> 32).unwrap_or(0);
+        lo + (hi - lo) * (f64::from(top) / 4_294_967_296.0)
+    }
+}
+
+/// Run `$f::<T, S>(&TAB, name)` for each of the four embedded (adaptive) pairs.
+macro_rules! each_adaptive {
+    ($f:ident, $t:ty) => {{
+        $f::<$t, 4>(&BS23, "bs23");
+        $f::<$t, 7>(&DOPRI5, "dopri5");
+        $f::<$t, 6>(&RKF45, "rkf45");
+        $f::<$t, 6>(&CASH_KARP, "cash_karp");
+    }};
+}
+
+/// Run `$f::<T, S>(&TAB, name)` for each of the 11 tableaus.
+macro_rules! each_tableau {
+    ($f:ident, $t:ty) => {{
+        each_adaptive!($f, $t);
+        $f::<$t, 4>(&RK4, "rk4");
+        $f::<$t, 1>(&EULER, "euler");
+        $f::<$t, 2>(&MIDPOINT, "midpoint");
+        $f::<$t, 2>(&HEUN, "heun");
+        $f::<$t, 2>(&RALSTON, "ralston");
+        $f::<$t, 3>(&SSPRK3, "ssprk3");
+        $f::<$t, 4>(&RK38, "rk38");
+    }};
+}
+
+/// Run `$f::<T>()` once (a property that takes no tableau).
+macro_rules! no_tableau {
+    ($f:ident, $t:ty) => {
+        $f::<$t>()
+    };
+}
+
+/// Define test `$name` that runs `$run` through the list macro `$each` in f64 and f32.
+macro_rules! both_test {
+    ($name:ident, $each:ident, $run:ident) => {
+        #[test]
+        fn $name() {
+            $each!($run, f64);
+            $each!($run, f32);
+        }
+    };
+}
+
+const SMOOTH: [&str; 5] = ["decay", "oscillator", "logistic", "gaussian", "forced"];
+
+fn is_f32<T: Float>() -> bool {
+    T::EPSILON.to_f64() > 1e-10
+}
+
+/// (rtol, atol, options) per precision.
+fn tols<T: Float>() -> (f64, f64, Options<T>) {
+    let (r, a) = if is_f32::<T>() { (1e-4, 1e-6) } else { (1e-8, 1e-10) };
+    (r, a, opts(r, a))
+}
+
+/// Closed-form solution of a SMOOTH problem started at t = 0.
+fn exact_at(problem: &str, t: f64, y0: &[f64]) -> Vec<f64> {
+    match problem {
+        "decay" => vec![y0[0] * (-t).exp()],
+        "oscillator" => vec![
+            y0[0] * t.cos() + y0[1] * t.sin(),
+            -y0[0] * t.sin() + y0[1] * t.cos(),
+        ],
+        "logistic" => vec![y0[0] / (y0[0] + (1.0 - y0[0]) * (-t).exp())],
+        "gaussian" => vec![y0[0] * (-t * t).exp()],
+        "forced" => vec![f64::midpoint(t.cos(), t.sin()) + (y0[0] - 0.5) * (-t).exp()],
+        _ => panic!("unknown problem {problem}"),
+    }
+}
+
+fn draw_y0(problem: &str, d: &mut Draw) -> Vec<f64> {
+    match problem {
+        "oscillator" => vec![d.next(-1.5, 1.5), d.next(-1.5, 1.5)],
+        "logistic" => vec![d.next(0.05, 0.95)],
+        _ => vec![d.next(0.25, 2.0)],
+    }
+}
+
+fn opts<T: Float>(rtol: f64, atol: f64) -> Options<T> {
+    let mut o = Options::<T>::default();
+    o.rtol = T::from_f64(rtol);
+    o.atol = T::from_f64(atol);
+    o.max_steps = 1_000_000;
+    o
+}
+
+fn tv<T: Float>(v: &[f64]) -> Vec<T> {
+    v.iter().map(|x| T::from_f64(*x)).collect()
+}
+
+fn fv<T: Float>(v: &[T]) -> Vec<f64> {
+    v.iter().map(|x| x.to_f64()).collect()
+}
+
+/// The right-hand side of the named problem as a closure.
+fn pf<T: Float>(p: &str) -> impl FnMut(T, &[T], &mut [T]) + Copy + '_ {
+    move |t, y, d| rhs_t(p, t, y, d)
+}
+
+fn adapt<T: Float, const S: usize>(
+    tab: &Tableau<S>,
+    f: impl FnMut(T, &[T], &mut [T]),
+    t0: f64,
+    t1: f64,
+    y0: &[f64],
+    o: &Options<T>,
+) -> (Vec<f64>, u32) {
+    let mut y = tv::<T>(y0);
+    let mut w = vec![T::ZERO; work_len(S, y.len())];
+    let st = solve(tab, f, T::from_f64(t0), T::from_f64(t1), &mut y, o, &mut w).expect("solve");
+    (fv(&y), st.steps)
+}
+
+fn max_diff(a: &[f64], b: &[f64]) -> f64 {
+    a.iter()
+        .zip(b)
+        .map(|(x, y)| (x - y).abs())
+        .fold(0.0, f64::max)
+}
+
+fn max_abs(a: &[f64]) -> f64 {
+    a.iter().map(|x| x.abs()).fold(0.0, f64::max)
+}
+
+fn d4_2_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
+    let mut d = Draw(0xD42);
+    let floor = 64.0 * T::EPSILON.to_f64();
+    let l = if is_f32::<T>() { 1e-2 } else { 1e-5 };
+    let (o1, o2) = (opts::<T>(l, l), opts::<T>(l / 100.0, l / 100.0));
+    for p in SMOOTH {
+        for _ in 0..3 {
+            let y0 = draw_y0(p, &mut d);
+            let t1 = d.next(1.0, 4.0);
+            let ex = exact_at(p, t1, &y0);
+            let e1 = max_diff(&adapt(tab, pf(p), 0.0, t1, &y0, &o1).0, &ex);
+            let e2 = max_diff(&adapt(tab, pf(p), 0.0, t1, &y0, &o2).0, &ex);
+            let bound = e1.max(floor * max_abs(&ex).max(1.0));
+            assert!(e2 <= bound, "{name} {p} {y0:?} {t1}: {e1} {e2}");
+        }
+    }
+}
+
+both_test!(
+    d4_2_tighter_tolerance_every_adaptive_method_both_precisions,
+    each_adaptive,
+    d4_2_run
+);
+
+fn d4_3_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
+    let eps = T::EPSILON.to_f64();
+    // atol = 0 makes the error norm scale with y, so the step sequence does not depend on c.
+    let o = opts::<T>(tols::<T>().0, 0.0);
+    for a in [-1.0, 0.7, -3.0] {
+        let f = |_t: T, y: &[T], dy: &mut [T]| dy[0] = T::from_f64(a) * y[0];
+        let base = adapt(tab, f, 0.0, 1.5, &[1.0], &o).0[0];
+        for c in [3.0, -0.25, 1e3, -7.5] {
+            let got = adapt(tab, f, 0.0, 1.5, &[c], &o).0[0];
+            let bound = 128.0 * eps * (c * base).abs();
+            assert!((got - c * base).abs() <= bound, "{name} a={a} c={c}: {got} {base}");
+        }
+    }
+}
+
+both_test!(
+    d4_3_linearity_every_adaptive_method_both_precisions,
+    each_adaptive,
+    d4_3_run
+);
+
+fn d4_4_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
+    let mut d = Draw(0xD44);
+    let (rtol, atol, o) = tols::<T>();
+    for p in SMOOTH {
+        let y0 = draw_y0(p, &mut d);
+        let t1 = d.next(0.5, 2.0);
+        let mid = adapt(tab, pf(p), 0.0, t1, &y0, &o).0;
+        let e = max_diff(&adapt(tab, pf(p), t1, 0.0, &mid, &o).0, &y0);
+        let bound = 64.0 * (atol + rtol * max_abs(&y0)) * t1.max(1.0);
+        assert!(e <= bound, "{name} {p} {y0:?} {t1}: {e} > {bound}");
+    }
+}
+
+both_test!(
+    d4_4_time_reversal_every_adaptive_method_both_precisions,
+    each_adaptive,
+    d4_4_run
+);
+
+fn kepler<T: Float>(_t: T, y: &[T], dy: &mut [T]) {
+    let r2 = y[0] * y[0] + y[1] * y[1];
+    let r3 = r2 * r2.sqrt();
+    dy[0] = y[2];
+    dy[1] = y[3];
+    dy[2] = -y[0] / r3;
+    dy[3] = -y[1] / r3;
+}
+
+fn kepler_invariants(y: &[f64]) -> (f64, f64) {
+    let r = (y[0] * y[0] + y[1] * y[1]).sqrt();
+    let energy = f64::midpoint(y[2] * y[2], y[3] * y[3]) - 1.0 / r;
+    (energy, y[0] * y[3] - y[1] * y[2])
+}
+
+fn d4_5_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
+    let mut d = Draw(0xD45);
+    let (rtol, atol, o) = tols::<T>();
+    for _ in 0..3 {
+        let y0 = draw_y0("oscillator", &mut d);
+        let span = d.next(1.0, 20.0);
+        let y = adapt(tab, pf("oscillator"), 0.0, span, &y0, &o).0;
+        let e0 = y0[0] * y0[0] + y0[1] * y0[1];
+        let e = (y[0] * y[0] + y[1] * y[1] - e0).abs();
+        let bound = 16.0 * (rtol * e0 + atol) * span;
+        assert!(e <= bound, "{name} oscillator {y0:?} {span}: {e} > {bound}");
+    }
+    // Kepler, eccentricity e = 1/2, at the periapsis: r = 1 - e, v = sqrt((1 + e) / (1 - e)).
+    let ecc = 0.5f64;
+    let y0 = [1.0 - ecc, 0.0, 0.0, ((1.0 + ecc) / (1.0 - ecc)).sqrt()];
+    let (h0, l0) = kepler_invariants(&y0);
+    for _ in 0..2 {
+        let span = d.next(1.0, 12.6);
+        let (h, l) = kepler_invariants(&adapt(tab, kepler::<T>, 0.0, span, &y0, &o).0);
+        let bound = 64.0 * (rtol + atol) * span;
+        let e = (h - h0).abs().max((l - l0).abs());
+        assert!(e <= bound, "{name} kepler {span}: {h} {h0} {l} {l0}");
+    }
+}
+
+both_test!(
+    d4_5_oscillator_and_kepler_invariants_every_adaptive_method_both_precisions,
+    each_adaptive,
+    d4_5_run
+);
+
+fn d4_6_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
+    let mut d = Draw(0xD46);
+    let (rtol, atol, o) = tols::<T>();
+    let drawn: Vec<f64> = (0..3).map(|_| d.next(0.0, 1.0)).collect();
+    for y0 in [0.0, 1.0, 1e-3, 0.999].iter().chain(&drawn) {
+        let y = adapt(tab, pf("logistic"), 0.0, 10.0, &[*y0], &o).0[0];
+        let slack = rtol + atol;
+        assert!((-slack..=1.0 + slack).contains(&y), "{name} {y0}: {y}");
+    }
+}
+
+both_test!(
+    d4_6_logistic_closure_every_adaptive_method_both_precisions,
+    each_adaptive,
+    d4_6_run
+);
+
+fn d4_7_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
+    let eps = T::EPSILON.to_f64();
+    let (t0, h, y0) = (0.5f64, 0.75f64, 0.25f64);
+    let (a, y) = (T::from_f64(t0), [T::from_f64(y0)]);
+    for deg in 0..tab.order {
+        let mut f = |t: T, _y: &[T], dy: &mut [T]| dy[0] = (0..deg).fold(T::ONE, |v, _| v * t);
+        let (mut k, mut yn, mut err) = (vec![T::ZERO; S], [T::ZERO], [T::ZERO]);
+        // `step` takes the first stage f(t0, y0) in k[0..n].
+        f(a, &y, &mut k[..1]);
+        step(tab, &mut f, a, T::from_f64(h), &y, &mut k, &mut yn, &mut err).expect("step");
+        let e = i32::try_from(deg + 1).unwrap_or(0);
+        let want = y0 + ((t0 + h).powi(e) - t0.powi(e)) / f64::from(deg + 1);
+        let (got, bound) = (yn[0].to_f64(), 16.0 * eps * want.abs().max(1.0));
+        assert!((got - want).abs() <= bound, "{name} degree {deg}: {got} {want}");
+    }
+}
+
+both_test!(
+    d4_7_polynomial_exactness_all_eleven_tableaus_both_precisions,
+    each_tableau,
+    d4_7_run
+);
+
+/// An accepted step held in f64: (t0, t1, [y0, y1, f0, f1]).
+type Step = (f64, f64, [Vec<f64>; 4]);
+
+/// `hermite` evaluated in `T` for a step held in f64.
+fn herm<T: Float>(s: &Step, t: f64) -> Vec<f64> {
+    let [y0, y1, f0, f1] = s.2.each_ref().map(|x| tv::<T>(x));
+    let st = Accepted {
+        t0: T::from_f64(s.0),
+        t1: T::from_f64(s.1),
+        y0: &y0,
+        y1: &y1,
+        f0: &f0,
+        f1: &f1,
+    };
+    let mut h = vec![T::ZERO; y0.len()];
+    hermite(&st, T::from_f64(t), &mut h);
+    fv(&h)
+}
+
+fn d4_8_run<T: Float>() {
+    let eps = T::EPSILON.to_f64();
+    let mut d = Draw(0xD48);
+    for _ in 0..20 {
+        let c: Vec<f64> = (0..4).map(|_| d.next(-2.0, 2.0)).collect();
+        let t0 = d.next(-1.0, 1.0);
+        let t1 = t0 + d.next(0.25, 2.0);
+        let p = |t: f64| ((c[3] * t + c[2]) * t + c[1]) * t + c[0];
+        let dp = |t: f64| (3.0 * c[3] * t + 2.0 * c[2]) * t + c[1];
+        // Inputs are rounded to T first; the reference uses the rounded times.
+        let (a, b) = (T::from_f64(t0).to_f64(), T::from_f64(t1).to_f64());
+        let s: Step = (a, b, [vec![p(a)], vec![p(b)], vec![dp(a)], vec![dp(b)]]);
+        let scale = c.iter().map(|v| v.abs()).sum::<f64>() * t1.abs().max(t0.abs()).max(1.0).powi(3);
+        assert_eq!(herm::<T>(&s, a)[0], T::from_f64(p(a)).to_f64());
+        for j in 1..=8 {
+            let t = T::from_f64(t0 + (t1 - t0) * f64::from(j) / 8.0).to_f64();
+            let (got, want) = (herm::<T>(&s, t)[0], p(t));
+            assert!((got - want).abs() <= 64.0 * eps * scale, "{c:?} t={t}: {got} {want}");
+        }
+    }
+}
+
+both_test!(
+    d4_8_hermite_exact_for_drawn_cubics_both_precisions,
+    no_tableau,
+    d4_8_run
+);
+
+/// Independent float mirror of an adaptive run (PLAN.md D12): its own accept/reject loop and
+/// step-size rule (safety 0.9, factor in [0.2, 10], no growth after a rejection, exponent
+/// -1/(min(order, error order) + 1)), using only the public stage `step` and `error_norm`.
+fn mirror_steps<T: Float, const S: usize>(
+    tab: &Tableau<S>,
+    p: &str,
+    t1: f64,
+    y0: &[f64],
+    o: &Options<T>,
+) -> u32 {
+    let n = y0.len();
+    let mut y = tv::<T>(y0);
+    let (mut k, mut yn, mut err) = (vec![T::ZERO; S * n], vec![T::ZERO; n], vec![T::ZERO; n]);
+    let mut f = pf::<T>(p);
+    let q = f64::from(tab.order.min(tab.error_order));
+    let end = T::from_f64(t1);
+    let (mut t, mut h, mut steps, mut rejected) = (T::ZERO, o.first_step, 0u32, false);
+    loop {
+        let last = h >= end - t;
+        let hs = if last { end - t } else { h };
+        f(t, &y, &mut k[..n]);
+        step(tab, &mut f, t, hs, &y, &mut k, &mut yn, &mut err).expect("step");
+        steps += 1;
+        let en = error_norm(&err, &y, &yn, o.atol, o.rtol).to_f64();
+        // en = 0 gives an infinite power, which the clamp turns into the maximum factor 10.
+        let fac = (0.9 * en.powf(-1.0 / (q + 1.0))).clamp(0.2, 10.0);
+        if en > 1.0 {
+            h = hs * T::from_f64(fac);
+            rejected = true;
+            continue;
+        }
+        if last {
+            return steps;
+        }
+        t = t + hs;
+        y.copy_from_slice(&yn);
+        h = hs * T::from_f64(if rejected { fac.min(1.0) } else { fac });
+        rejected = false;
+    }
+}
+
+fn d4_9_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
+    let mut d = Draw(0xD49);
+    let (_, _, mut o) = tols::<T>();
+    for p in SMOOTH {
+        for _ in 0..2 {
+            let y0 = draw_y0(p, &mut d);
+            let t1 = d.next(1.0, 6.0);
+            o.first_step = T::from_f64(d.next(1e-3, 1e-1));
+            let got = adapt(tab, pf(p), 0.0, t1, &y0, &o).1;
+            let mirror = mirror_steps(tab, p, t1, &y0, &o);
+            let msg = format!("{name} {p} {y0:?} {t1}: {got} vs mirror {mirror}");
+            assert!(got.abs_diff(mirror) <= 3.max(mirror / 5), "{msg}");
+        }
+    }
+}
+
+both_test!(
+    d4_9_step_counts_match_independent_mirror_both_precisions,
+    each_adaptive,
+    d4_9_run
+);
+
+fn d4_10_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
+    let eps = T::EPSILON.to_f64();
+    let mut d = Draw(0xD410);
+    let (_, _, o) = tols::<T>();
+    for p in ["oscillator", "forced", "gaussian"] {
+        let y0 = draw_y0(p, &mut d);
+        let n = y0.len();
+        let t1 = d.next(1.0, 4.0);
+        let mut ts: Vec<f64> = (0..6).map(|_| T::from_f64(d.next(0.0, t1)).to_f64()).collect();
+        ts.sort_by(f64::total_cmp);
+        ts.push(T::from_f64(t1).to_f64());
+        // The observer records each accepted step of the plain run.
+        let mut kept: Vec<Step> = Vec::new();
+        let (mut y, mut yd) = (tv::<T>(&y0), tv::<T>(&y0));
+        let mut w = vec![T::ZERO; work_len(S, n)];
+        let obs = |a: &Accepted<'_, T>| {
+            kept.push((a.t0.to_f64(), a.t1.to_f64(), [a.y0, a.y1, a.f0, a.f1].map(fv)));
+            false
+        };
+        let t1t = T::from_f64(t1);
+        solve_with(tab, pf(p), T::ZERO, t1t, &mut y, &o, &mut w, obs).expect("solve_with");
+        let mut out = vec![T::ZERO; ts.len() * n];
+        let tout = tv::<T>(&ts);
+        solve_dense(tab, pf(p), T::ZERO, &mut yd, &tout, &mut out, &o, &mut w).expect("dense");
+        let bound = 4.0 * eps * max_abs(&fv(&y)).max(1.0);
+        assert!(max_diff(&fv(&yd), &fv(&y)) <= bound, "{name} {p} end: {yd:?} {y:?}");
+        for (j, t) in ts.iter().enumerate() {
+            let s = kept.iter().find(|s| s.0 <= *t && *t <= s.1).expect("covering step");
+            let (got, h) = (fv(&out[j * n..(j + 1) * n]), herm::<T>(s, *t));
+            assert!(max_diff(&got, &h) <= bound, "{name} {p} t={t}: {got:?} {h:?}");
+        }
+    }
+}
+
+both_test!(
+    d4_10_dense_output_is_observer_step_hermite_both_precisions,
+    each_adaptive,
+    d4_10_run
+);
+
+fn d4_12_run<T: Float>() {
+    let eps = T::EPSILON.to_f64();
+    let mut d = Draw(0xD412);
+    for n in 1..=8usize {
+        let nf = f64::from(u32::try_from(n).expect("n"));
+        for _ in 0..4 {
+            // Row-major draws; the diagonal (k a multiple of n + 1) gets 2 n added.
+            let dg = |k: usize| if k % (n + 1) == 0 { 2.0 * nf } else { 0.0 };
+            let m: Vec<T> = (0..n * n).map(|k| T::from_f64(d.next(-1.0, 1.0) + dg(k))).collect();
+            let b: Vec<T> = (0..n).map(|_| T::from_f64(d.next(-2.0, 2.0))).collect();
+            let (mut lu, mut piv) = (m.clone(), vec![0usize; n]);
+            lu_factor(&mut lu, n, &mut piv).expect("lu_factor");
+            let (mut x, mut xt) = (b.clone(), b.clone());
+            lu_solve(&lu, n, &piv, &mut x).expect("lu_solve");
+            lu_solve_transpose(&lu, n, &piv, &mut xt).expect("lu_solve_transpose");
+            let g = |i: usize, j: usize| m[i * n + j].to_f64();
+            let gt = |i: usize, j: usize| g(j, i);
+            let n1 = |v: &[T]| v.iter().map(|a| a.to_f64().abs()).sum::<f64>();
+            // 1-norm of A v - b and 1-norm of A, where `at` reads A or its transpose.
+            let res = |v: &[T], at: &dyn Fn(usize, usize) -> f64| {
+                let row = |i: usize| (0..n).map(|j| at(i, j) * v[j].to_f64()).sum::<f64>();
+                (0..n).map(|i| (row(i) - b[i].to_f64()).abs()).sum::<f64>()
+            };
+            let norm = |at: &dyn Fn(usize, usize) -> f64| {
+                let col = |j: usize| (0..n).map(|i| at(i, j).abs()).sum::<f64>();
+                (0..n).map(col).fold(0.0, f64::max)
+            };
+            assert!(res(&x, &g) <= 4.0 * nf * eps * norm(&g) * n1(&x), "n={n}");
+            assert!(res(&xt, &gt) <= 4.0 * nf * eps * norm(&gt) * n1(&xt), "n={n} T");
+        }
+    }
+}
+
+both_test!(
+    d4_12_drawn_round_trip_residuals_n1_to_8_both_precisions,
+    no_tableau,
+    d4_12_run
+);
+
+fn d4_15_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
+    let mut d = Draw(0xD415);
+    let (rtol, atol, o) = tols::<T>();
+    let mut levels: Vec<f64> = (0..8).map(|_| d.next(0.05, 0.95)).collect();
+    // Shifting g = y - c down (c decreasing) moves the root of y' = -y, y(0) = 1, to later t.
+    levels.sort_by(|a, b| b.total_cmp(a));
+    let mut prev = f64::NEG_INFINITY;
+    for c in levels {
+        let (mut y, mut w) = ([T::ONE], vec![T::ZERO; work_len(S, 1) + 1]);
+        let g = |_t: T, yy: &[T]| yy[0] - T::from_f64(c);
+        let t1 = T::from_f64(4.0);
+        let ev = solve_event(tab, pf("decay"), g, T::ZERO, t1, &mut y, &o, &mut w).expect("event");
+        let t = ev.t.to_f64();
+        assert!(ev.found && t > prev, "{name} c={c}: {t} after {prev}");
+        assert!((t + c.ln()).abs() <= 64.0 * (rtol + atol / c), "{name} c={c}: {t}");
+        prev = t;
+    }
+}
+
+both_test!(
+    d4_15_event_time_monotone_under_root_shift_both_precisions,
+    each_adaptive,
+    d4_15_run
+);
+
+fn d4_16_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
+    let mut d = Draw(0xD416);
+    let (rtol, atol, o) = tols::<T>();
+    for p in SMOOTH {
+        let y0 = draw_y0(p, &mut d);
+        let t1 = d.next(1.0, 3.0);
+        let a = adapt(tab, pf(p), 0.0, t1, &y0, &o).0;
+        let bound = 64.0 * (atol + rtol * max_abs(&a)) * t1;
+        for c in [0.5, 2.0, 3.0] {
+            let ct = T::from_f64(c);
+            let f = |s: T, z: &[T], dz: &mut [T]| {
+                rhs_t(p, ct * s, z, dz);
+                dz.iter_mut().for_each(|v| *v = *v * ct);
+            };
+            let z = adapt(tab, f, 0.0, t1 / c, &y0, &o).0;
+            assert!(max_diff(&a, &z) <= bound, "{name} {p} c={c}: {a:?} {z:?}");
+        }
+    }
+}
+
+both_test!(
+    d4_16_time_rescaling_every_adaptive_method_both_precisions,
+    each_adaptive,
+    d4_16_run
+);
+
+fn d4_18_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
+    let eps = T::EPSILON.to_f64();
+    let mut d = Draw(0xD418);
+    let fixed = |p: &str, t1: T, steps: u32, y0: &[f64]| {
+        let (mut y, mut w) = (tv::<T>(y0), vec![T::ZERO; work_len(S, y0.len())]);
+        solve_fixed(tab, pf(p), T::ZERO, t1, steps, &mut y, &mut w).expect("solve_fixed");
+        y
+    };
+    let dd = T::from_f64(2f64.powi(i32::try_from(tab.order).unwrap_or(0)) - 1.0);
+    for p in ["decay", "oscillator", "forced"] {
+        for steps in [4u32, 7] {
+            let y0 = draw_y0(p, &mut d);
+            let t1 = T::from_f64(d.next(0.5, 2.0));
+            let (y1, y2) = (fixed(p, t1, steps, &y0), fixed(p, t1, 2 * steps, &y0));
+            let (mut y, mut err) = (tv::<T>(&y0), vec![T::ZERO; y0.len()]);
+            let mut w = vec![T::ZERO; richardson_work_len(S, y0.len())];
+            let (f, z) = (pf(p), T::ZERO);
+            solve_fixed_richardson(tab, f, z, t1, steps, &mut y, &mut err, &mut w).expect("rich");
+            for i in 0..y.len() {
+                let e = (y2[i] - y1[i]) / dd;
+                let (ext, tol) = (y2[i] + e, 4.0 * eps * y2[i].to_f64().abs().max(1.0));
+                let ok = (err[i] - e).abs().to_f64() <= tol && (y[i] - ext).abs().to_f64() <= tol;
+                // y lies between (or within rounding of) y2 and the extrapolated value.
+                let (lo, hi) = (y2[i].min(ext).to_f64() - tol, y2[i].max(ext).to_f64() + tol);
+                let between = (lo..=hi).contains(&y[i].to_f64());
+                assert!(ok && between, "{name} {p} {steps}: {} {} {e}", y[i], err[i]);
+            }
+        }
+    }
+}
+
+both_test!(
+    d4_18_richardson_arithmetic_all_eleven_tableaus_both_precisions,
+    each_tableau,
+    d4_18_run
+);
