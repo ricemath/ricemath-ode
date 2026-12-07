@@ -16,3 +16,5 @@ The gate stopped at staticcheck because its default cache is read-only in this s
 Implementation and tests are complete. The gate retry uses temporary caches only; final verification is pending its exit status.
 The unchanged gate retry is progressing with writable caches; the implementation remains unchanged after lint fixes.
 Gate retry continues through repository validation with no reported code failure; awaiting the remaining binding and platform checks.
+Gate retry reached Go staticcheck and golangci-lint using temporary caches; waiting for lint and downstream checks.
+Full gate Go formatting, staticcheck, golangci-lint, race tests and benchmarks passed. Cross-platform builds and downstream bindings remain in progress.
