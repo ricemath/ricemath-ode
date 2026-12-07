@@ -23,3 +23,4 @@ WebAssembly checks passed; Python binding tests are still progressing. Full gate
 Python and Perl checks passed. The gate reached MATLAB validation, with Excel integrations still to follow.
 The gate is still running MATLAB/Octave checks; no wrapper changes are pending. Awaiting the final integration checks and GATE GREEN.
 MATLAB replay passed all 2,493 rows with zero differences. The gate has moved on to Excel TypeScript and XLL verification.
+Excel add-in checks passed. XLL cross compilation passed; the full gate is running its final C lint and runtime checks.
