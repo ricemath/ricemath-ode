@@ -70,14 +70,23 @@ pub use tableau::{BS23, Tableau};
 // Root-level solver, tableau and linear algebra exports.
 pub use cash_karp::CASH_KARP;
 pub use control::{error_norm, initial_step};
-pub use dense::solve_dense;
+pub use dense::{solve_dense, solve_integral};
 pub use dopri5::DOPRI5;
-pub use event::solve_event;
-pub use fixed::{RK4, solve_fixed};
+pub use event::{EventOptions, solve_event, solve_event_dir};
+pub use fixed::{
+    EULER, HEUN, MIDPOINT, RALSTON, RK4, RK38, SSPRK3, richardson_work_len, solve_fixed,
+    solve_fixed_richardson,
+};
 pub use hermite::hermite;
-pub use linalg::{lu_factor, lu_solve};
+pub use linalg::{
+    band_len, band_lu_det, band_lu_factor, band_lu_solve, lu_det, lu_factor, lu_rcond1, lu_solve,
+    lu_solve_transpose, matrix_norm1,
+};
 pub use rkf45::RKF45;
-pub use rosenbrock23::{rosenbrock23, rosenbrock23_step, rosenbrock23_work_len};
+pub use rosenbrock23::{
+    fd_jacobian, rosenbrock23, rosenbrock23_fd, rosenbrock23_fd_work_len, rosenbrock23_step,
+    rosenbrock23_work_len,
+};
 pub use solve::{solve, solve_with, work_len};
 pub use step::step;
 
