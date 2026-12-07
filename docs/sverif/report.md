@@ -124,17 +124,17 @@ Existing replay evidence is retained as partial evidence where the statement exp
 | D1.23 | yes | tests/event_dir.rs::directed_crossings_at_endpoints_and_in_backward_runs and direction_zero_matches_original exercise signed directions and pass; replay covers both types. |
 | D1.24 | yes | src/dense.rs::solve_dense accepts t_out; tests/dense.rs::samples_and_endpoints passes start, intermediate and final times in both directions/types. |
 | D1.25 | yes | check_specs validates module paths; every spec validation test path exists, checked by a standard-library path scan; workspace tests compile them. |
-| D2.1 | SKIPPED | Existing step replay passes, but fresh_points.tsv contains no step rows. No fresh y_new/err comparison for all 11 tableaus; F4 oracle follow-up. |
-| D2.2 | SKIPPED | Existing step replay passes, but fresh_points.tsv contains no step rows. No fresh y_new/err comparison for all 11 tableaus; F4 oracle follow-up. |
-| D2.3 | SKIPPED | formulas.check_tableaux() passes exact tree conditions for BS23, DOPRI5, RKF45, CASH_KARP and RK4; six fixed tableaus are tested for consistency in fixed_tableaus.rs, but a fresh exact-order check of all six was not run (F4). |
+| D2.1 | yes | fresh_step_f64/f32 replay 33 generated step rows (11 tableaus x oscillator, logistic, gaussian) against route O (stage loop, 70 digits) and route S (fixed-point stage vector); y_new and err agree within 64 eps scale bounds. |
+| D2.2 | yes | fresh_step_f64/f32 compare y_new and the error vector of all 11 tableaus with two independent mpmath routes; fresh_tableau_orders_cover_all_eleven checks stages, FSAL flag and orders. |
+| D2.3 | yes | tools/sverif/fresh_points.py checks row sums, explicit form and every rational order condition (exact Fractions) of all 11 tableaus: b has order p and not p+1, bhat has the embedded order; tests/sverif.rs replays the declared orders. |
 | D2.4 | yes | tests/{step,dopri5,rkf45,cash_karp}.rs::local_error_order pass the embedded local-error ratio checks. |
-| D2.5 | SKIPPED | fresh_solve_f64/f32 pass 48 rows across four methods on decay, oscillator and logistic; the three problem equations already occur in the oracle, so the requirement for three new problems remains unmet (F4). |
-| D2.6 | SKIPPED | 48 fresh f64 rows pass versus SciPy at identical row tolerances; f32 passes a coarse comparison but uses a tolerance floor absent from SciPy. Same-tolerance f32 reference runs remain missing (F4). |
+| D2.5 | yes | fresh_solve_effective_tolerance_f64/f32 add closed-form gaussian, forced (y'=cos t-y) and rotdecay (damped rotation) for four methods, forward and backward spans; route O is exact. |
+| D2.6 | yes | solve_eff rows carry the effective tolerance (f32: rtol >= 1e-4, atol >= 1e-6); the generator calls SciPy with those same values and tests/sverif.rs applies no floor and checks 64 (atol + rtol |o|) + 64 eps |o|. |
 | D2.7 | SKIPPED | src/solve.rs doc and solve::tests::factors cover the factor bounds; no drawn observer trace independently checks acceptance and the post-rejection clamp together (F4). |
 | D2.8 | yes | `fresh_error_norm_f64/_f32`: 12 fresh vectors including n = 1, versus 70-digit mpmath and independent numpy RMS. `replay_error_norm_f64_and_f32` also checks 23 original rows per precision. |
 | D2.9 | SKIPPED | control replay and mutants_1 initial-step regressions pass sign/order cases; no new initial_step oracle rows were drawn (F4). |
-| D2.10 | SKIPPED | fixed, fixed_tableaus and fixed_richardson replay/convergence tests pass; no three fresh exact-rational fixed-step problems or fresh Richardson oracle point was drawn (F4). |
-| D2.11 | SKIPPED | fixed, fixed_tableaus and fixed_richardson replay/convergence tests pass; no three fresh exact-rational fixed-step problems or fresh Richardson oracle point was drawn (F4). |
+| D2.10 | SKIPPED | fresh_fixed_f64/f32 add 42 rows (7 fixed tableaus x oscillator, logistic, gaussian, forward and backward spans) against exact-rational route O and route S; no fresh Richardson oracle point is drawn (F4). |
+| D2.11 | SKIPPED | fresh_fixed_f64/f32 add 42 rows (7 fixed tableaus x three problems) against two mpmath routes; no fresh solve_fixed_richardson oracle point is drawn (F4). |
 | D2.12 | yes | fresh_points.py now asserts agreement with formulas.hermite_s (Newton doubled nodes) at 70 digits for all seven fresh rows; fresh_hermite_f64/f32 pass versus O and independent NumPy endpoint constraints. |
 | D2.13 | SKIPPED | dense replay and samples_and_endpoints pass endpoints/interior times; no new dense-output oracle grid was drawn (F4). |
 | D2.14 | yes | tests/solve_integral.rs::cubic_integral_and_stats passes the exact cubic integral at 0.5, 2, -1 and 0, including trailing sentinels; oracle_rows passes both types. |
@@ -144,19 +144,19 @@ Existing replay evidence is retained as partial evidence where the statement exp
 | D2.18 | yes | tests/rosenbrock23.rs::stiff_efficiency_and_reuse passes stiff-linear and Prothero-Robinson accuracy/efficiency checks. |
 | D2.19 | SKIPPED | fd_jacobian::linear_matrix_within_bound, solver_matches_exact_jacobian and rosenbrock23_fd replay pass; fresh smooth nonlinear Jacobian plus independent route S not established (F4). |
 | D2.20 | yes | `fresh_lu_solve_f64/_f32`: n = 1, 2, 3, 4, 6, including a small leading pivot requiring a swap, versus mpmath and numpy.linalg.solve. Generator independently asserts Cramer determinant ratios at 70 digits. |
-| D2.21 | SKIPPED | band_lu and lu_extras replay/dense comparisons/residual checks pass in both types; no fresh band, determinant or transpose matrix rows were drawn (F4). |
-| D2.22 | SKIPPED | band_lu and lu_extras replay/dense comparisons/residual checks pass in both types; no fresh band, determinant or transpose matrix rows were drawn (F4). |
-| D2.23 | SKIPPED | band_lu and lu_extras replay/dense comparisons/residual checks pass in both types; no fresh band, determinant or transpose matrix rows were drawn (F4). |
+| D2.21 | SKIPPED | fresh_lu_extras_f64/f32 add lu_det rows against mpmath determinant and numpy; no fresh band matrix rows are drawn (F4). |
+| D2.22 | SKIPPED | fresh_lu_extras_f64/f32 add lu_det and lu_solve_transpose rows (Cramer check at 70 digits, numpy route X); band_lu_det and band solves still have no fresh rows (F4). |
+| D2.23 | SKIPPED | fresh_lu_extras_f64/f32 add lu_solve_transpose rows in both types; band transposes and rcond have no fresh rows (F4). |
 | D2.24 | no | F4 criterion defect: spec/lu_rcond.yaml states an inverse-norm estimate; tests/lu_rcond.rs asserts got + bound >= exact reciprocal. D2.24 says at most, the opposite inequality. Do not change the estimator to satisfy that wording. |
 | D2.25 | yes | sverif::d2_25_work_lengths_accept_exact_and_reject_one_short passes n=1,2,5 formulas, four band shapes and exact/short work on all 14 time APIs. |
-| D2.26 | SKIPPED | fresh f32 replay uses type-specific epsilon/tolerance bounds for four functions; no fresh f32 reference for every remaining public numerical function (F4). |
+| D2.26 | SKIPPED | fresh f32 rows now cover error_norm, hermite, lu_solve, lu_det, lu_solve_transpose, step, solve, solve_fixed with type-specific eps bounds; dense, event, Rosenbrock, band and Richardson f32 references remain absent (F4). |
 | D3.1 | yes | sverif::d3_1_d3_2_all_time_apis_reject_nonfinite_times checks all 14 time APIs, both types and each time argument; passes. |
 | D3.2 | SKIPPED | All time arguments and finite-only Options fields pass NaN/+infinity/-infinity checks in both types. Infinity in every other finite-only state/matrix/scalar input is not exhaustively covered (F4). |
 | D3.3 | SKIPPED | Fixture error replay and dense input_validation pass covered empty/NaN cases; no complete empty/NaN/+infinity/-infinity state matrix for all six named APIs (F4). |
 | D3.4 | SKIPPED | sverif first_bad_argument, dense input_validation and event_dir validation precedence pass; no five-function independent two-bad-input matrix (F4). |
 | D3.5 | no | F4 criterion defect: Options permits rtol=0 with positive atol; mutants_2_dense_options::tolerance_boundaries passes both signed zeros. D3.5 incorrectly demands rejection of rtol<=0. |
 | D3.6 | yes | test `d3_6_solve_with_equal_times_keeps_y`: y unchanged, steps = 0 |
-| D3.7 | SKIPPED | Backward fixture replay passes for solve/fixed/Rosenbrock/dense/events, but no fresh backward oracle problem across all five APIs (F4). |
+| D3.7 | SKIPPED | solve_eff rows run backward spans (t1 < 0) in both precisions for four methods, and fixed rows run backward; dense, event and Rosenbrock backward oracle problems remain absent (F4). |
 | D3.8 | yes | test `d3_8_too_many_steps_reports_t_inside_span`: `TooManySteps` with t inside (0, 50) |
 | D3.9 | SKIPPED | Driver fixture/error tests exercise StepSizeTooSmall; no fresh y prime = y squared blow-up with the stated h threshold was run (F4). |
 | D3.10 | SKIPPED | solve::tests::input_errors_and_stops covers nonfinite callbacks; no new assertion covers both NaN and infinity and first-stage t on every applicable driver (F4). |
