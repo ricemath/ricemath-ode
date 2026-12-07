@@ -3,9 +3,13 @@
 ## Status
 
 The import package `pyrmode` is in `python/pyrmode`. Its PyPI distribution `pyrmode` is a set of
-platform wheels (`py3-none-<platform>`) with the C library of [docs/c-api.md](c-api.md) in
-`pyrmode/_lib/`. It needs Python 3.10 or later with the standard library only. The owner does the first
-upload; `.github/workflows/wheels.yml` builds and tests the wheels but publishes nothing.
+abi3 platform wheels (`cp311-abi3-<platform>`), built with maturin. The wheel uses the compiled pyo3
+module `pyrmode._native_pyo3` (source in `python/pyo3/`): `import pyrmode` takes its functions and
+error classes from that module. The wheel also holds the ctypes layer (`_native.py`, `_functions.py`,
+`_errors.py`) and the C library of [docs/c-api.md](c-api.md) in `pyrmode/_lib/`; the package falls
+back to the ctypes layer when the pyo3 module is not present (for example a source checkout on
+`PYTHONPATH`). It needs Python 3.11 or later. The owner does the first upload;
+`.github/workflows/wheels.yml` builds and tests the wheels but publishes nothing.
 
 ## Install
 
@@ -17,17 +21,30 @@ pip install pyrmode
 import pyrmode
 ```
 
-To build the wheel from the checkout (needs cargo, setuptools and wheel):
+To build the wheel from the checkout (needs cargo and maturin), put the C library into the package,
+then run maturin; `tools/python_wheel.sh` does these steps and the gate runs it:
 
 ```sh
-python3 -m pip wheel --no-deps --no-build-isolation -w target/wheels ./python
+cargo build --release --locked -p ricemath-ode-capi
+mkdir -p python/pyrmode/_lib && cp target/release/libricemath_ode_capi.so python/pyrmode/_lib/
+cd python && maturin build --release --out ../target/wheels
 ```
+
+## Call overhead: ctypes vs pyo3
+
+The pyo3 module converts the Python lists in Rust and calls the solvers directly. The ctypes layer
+copies each list into a ctypes array, makes a C detail struct and goes through the C library. Measured
+on one Linux x86_64 machine (Xeon E5-2699 v4, CPython 3.14, best of 5 runs of 20000 calls, 2 by 2
+matrix): `matrix_norm1` takes 9.55 us per call through ctypes and 0.44 us through pyo3; `lu_factor`
+takes 13.27 us and 0.95 us. For small problems the per-call overhead of ctypes is about 15 to 20
+times that of pyo3; for a long solve with Python callbacks, the callback time is the larger part.
 
 ## Why ctypes
 
-`ctypes` is in the standard library, so the package needs no compiler, no build tool and no
-dependency. The package loads the shared C library and declares each C function with its argument and
-result types. The C header gives the order of the declarations; a test compares them.
+`ctypes` is in the standard library, so the ctypes layer needs no compiler and no dependency. The
+package loads the shared C library and declares each C function with its argument and result types.
+The C header gives the order of the declarations; a test compares them. The ctypes layer stays as the
+fallback and as the reference of the pyo3 parity test.
 
 ## Setup
 
