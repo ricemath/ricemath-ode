@@ -36,3 +36,5 @@ Progress: finalized gate is running unchanged with workspace-owned caches and Wi
 Progress: finalized gate is running unchanged with workspace-owned caches and Wine runtime; awaiting complete results.
 Progress: finalized gate is running unchanged with workspace-owned caches and Wine runtime; awaiting complete results.
 Progress: finalized gate is running unchanged with workspace-owned caches and Wine runtime; awaiting complete results.
+Progress: finalized gate is running unchanged with workspace-owned caches and Wine runtime; awaiting complete results.
+Progress: Wine still used /run/user despite XDG_RUNTIME_DIR; testing its temporary-directory override directly before rerunning the gate.
