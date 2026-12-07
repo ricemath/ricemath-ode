@@ -1,6 +1,8 @@
 name: wheels
-# Builds the pyrmode platform wheels (the C library of capi/ inside) and runs the replay test on each.
-# The wheels are kept as a workflow artifact only: no publish step and no secret.
+# Builds the pyrmode abi3 platform wheels with maturin: the pyo3 module pyrmode._native_pyo3 and the
+# ctypes layer with the C library of capi/ in pyrmode/_lib/. Then it installs each wheel and runs the
+# fixture replay through the pyo3 module. The wheels are kept as a workflow artifact only: no publish
+# step and no secret.
 on:
   push:
     tags: ["v*"]
@@ -15,41 +17,49 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: linux-x86_64, os: ubuntu-24.04, archs: x86_64 }
-          - { name: linux-aarch64, os: ubuntu-24.04-arm, archs: aarch64 }
-          - { name: macos-x86_64, os: macos-13, archs: x86_64 }
-          - { name: macos-arm64, os: macos-14, archs: arm64 }
-          - { name: windows-amd64, os: windows-2022, archs: AMD64 }
+          - { name: linux-x86_64, os: ubuntu-24.04, target: x86_64, lib: libricemath_ode_capi.so }
+          - { name: linux-aarch64, os: ubuntu-24.04-arm, target: aarch64, lib: libricemath_ode_capi.so }
+          - { name: macos-x86_64, os: macos-13, target: x86_64, lib: libricemath_ode_capi.dylib }
+          - { name: macos-arm64, os: macos-14, target: aarch64, lib: libricemath_ode_capi.dylib }
+          - { name: windows-amd64, os: windows-2022, target: x64, lib: ricemath_ode_capi.dll }
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - name: Install cibuildwheel
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Build the C library into the package (macOS, Windows)
+        if: runner.os != 'Linux'
         shell: bash
-        run: python3 -m pip install "cibuildwheel==2.23.3"
-      - name: Build and test the wheels
+        run: |
+          cargo build --release --locked -p ricemath-ode-capi
+          mkdir -p python/pyrmode/_lib
+          cp "target/release/${{ matrix.lib }}" python/pyrmode/_lib/
+      - name: Build the wheel
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          working-directory: python
+          target: ${{ matrix.target }}
+          manylinux: auto
+          args: --release --locked --out ../wheelhouse
+          # Inside the manylinux container, so that the C library has the same glibc floor.
+          before-script-linux: >-
+            if [ -f pyproject.toml ]; then cd ..; fi &&
+            cargo build --release --locked -p ricemath-ode-capi &&
+            mkdir -p python/pyrmode/_lib &&
+            cp target/release/${{ matrix.lib }} python/pyrmode/_lib/
+      - name: Install the wheel and run the replay through the pyo3 module
         shell: bash
-        run: python3 -m cibuildwheel --output-dir wheelhouse python
-        env:
-          CIBW_ARCHS: ${{ matrix.archs }}
-          # The wheel is py3-none-<platform> (ctypes), so one CPython per platform builds it.
-          CIBW_BUILD: "cp312-manylinux_* cp312-musllinux_* cp312-macosx_* cp312-win_amd64"
-          CIBW_BEFORE_ALL_LINUX: >-
-            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal &&
-            cd {project} && $HOME/.cargo/bin/cargo run --release --locked -p ricemath-ode-wasm
-            --example fixture_results > fixture_results.tsv
-          CIBW_BEFORE_ALL_MACOS: >-
-            rustup show active-toolchain && cd {project} &&
-            cargo run --release --locked -p ricemath-ode-wasm --example fixture_results > fixture_results.tsv
-          CIBW_BEFORE_ALL_WINDOWS: >-
-            rustup show active-toolchain && cd {project} &&
-            cargo run --release --locked -p ricemath-ode-wasm --example fixture_results > fixture_results.tsv
-          CIBW_ENVIRONMENT_LINUX: PATH="$HOME/.cargo/bin:$PATH" RICEMATH_ODE_RESULTS=/project/fixture_results.tsv
-          CIBW_ENVIRONMENT_MACOS: RICEMATH_ODE_RESULTS="$GITHUB_WORKSPACE/fixture_results.tsv"
-          CIBW_ENVIRONMENT_WINDOWS: RICEMATH_ODE_RESULTS="$GITHUB_WORKSPACE/fixture_results.tsv"
-          CIBW_ENVIRONMENT_PASS_LINUX: CARGO_BUILD_TARGET
-          CIBW_TEST_REQUIRES: pytest
-          # The replay test of the installed wheel, run from outside the checkout.
-          CIBW_TEST_COMMAND: python -m pytest -q -p no:cacheprovider {project}/python/tests/test_replay.py
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        run: |
+          cargo run --release --locked -p ricemath-ode-wasm --example fixture_results > fixture_results.tsv
+          python -m venv wheel-venv
+          if [ -x wheel-venv/Scripts/python.exe ]; then VPY=wheel-venv/Scripts/python.exe; else VPY=wheel-venv/bin/python; fi
+          "$VPY" -m pip install pytest
+          "$VPY" -m pip install --no-deps --no-index wheelhouse/*.whl
+          mkdir -p wheel-run
+          cd wheel-run
+          RICEMATH_ODE_EXPECT_PYO3=1 RICEMATH_ODE_RESULTS="$GITHUB_WORKSPACE/fixture_results.tsv" \
+            "../$VPY" -m pytest -q -p no:cacheprovider --rootdir=. "$GITHUB_WORKSPACE/python/tests/test_replay.py"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wheels-${{ matrix.name }}
           path: wheelhouse/*.whl
