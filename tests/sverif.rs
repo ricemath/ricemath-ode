@@ -288,6 +288,7 @@ macro_rules! by_tableau {
 }
 
 fn tableau_run<T: Float, const S: usize>(tab: &Tableau<S>, r: &Row) {
+    let _ = T::EPSILON; // T is fixed by the macro; the orders do not depend on it.
     // o and x hold the exact order and the embedded order of the generator.
     assert_eq!(f64::from(tab.order), r.o[0], "{}", r.method);
     assert_eq!(f64::from(tab.error_order), r.o[1], "{}", r.method);
