@@ -806,7 +806,7 @@ def draw_step_factor() -> None:
         for q in (2, 3, 4, 5, 7, 8):
             norm = rnd(lo, hi)
             if q == 8:
-                norm = r32(norm * 1e-7) if accepted else r32(norm * 1e6)  # the clamps
+                norm = r32(norm * 1e-12) if accepted else r32(1e9 + norm)  # the clamps
             nm = mp.mpf(norm)
             o = step_factor_o(nm, q, rejected_last, accepted)
             s = step_factor_s(nm, q, rejected_last, accepted)
