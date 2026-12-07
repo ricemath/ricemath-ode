@@ -10,16 +10,14 @@ keywords = ["ode", "runge-kutta", "dormand-prince", "integration", "no-std"]
 categories = ["science", "mathematics", "no-std"]
 repository = "https://github.com/ricemath/ricemath-ode-rust"
 # Files of the crates.io package. tools/gate.sh checks the packed file list and its size.
-# The paths after "/Cargo.toml" are files that a test under tests/ reads (docs/release-checklist-0.1.md).
+# The "!" entries leave out tests that check the repository, not the crate
+# (docs/release-checklist-0.1.md, section "crates.io package").
 include = [
     "/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
     "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
     "/CITATION.cff", "/Cargo.toml",
-    "/PLAN.md", "/docs/c-api.md", "/docs/excel.md", "/docs/excel-xll.md", "/docs/go.md",
-    "/docs/matlab.md", "/docs/perl.md", "/docs/python.md", "/docs/wasm.md",
-    "/docs/guide/**", "/docs/mutants/**", "/docs/sverif/dod.md", "/docs/sverif/report.md",
-    "/docs/validation-report.json",
-    "/spec/*.yaml", "/tools/**/*.py", "/go/cgo/odecgo.go",
+    "!/tests/doc_examples.rs", "!/tests/fn_docs.rs", "!/tests/sverif.rs",
+    "!/tests/validation_report.rs",
 ]
 # Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
 publish = false

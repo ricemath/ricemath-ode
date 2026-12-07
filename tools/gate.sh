@@ -116,13 +116,8 @@ import sys
 import tarfile
 import tempfile
 
-# Paths that a test under tests/ reads (Cargo.toml key include, docs/release-checklist-0.1.md).
-EXTRA = (
-    "PLAN.md", "docs/c-api.md", "docs/excel.md", "docs/excel-xll.md", "docs/go.md",
-    "docs/matlab.md", "docs/perl.md", "docs/python.md", "docs/wasm.md", "docs/guide/*.md",
-    "docs/mutants/*.md", "docs/sverif/dod.md", "docs/sverif/report.md",
-    "docs/validation-report.json", "spec/*.yaml", "tools/*.py", "go/cgo/odecgo.go",
-)
+# Extra paths of the Cargo.toml key include that a test reads (none).
+EXTRA = ()
 FILES = ("Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json", "README.md",
          "LICENSE-MIT", "LICENSE-APACHE", "NOTICE", "PROVENANCE.md", "CHANGELOG.md",
          "CITATION.cff")
