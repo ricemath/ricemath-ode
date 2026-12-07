@@ -1619,7 +1619,7 @@ fn exact_at(problem: &str, t: f64, y0: &[f64]) -> Vec<f64> {
         ],
         "logistic" => vec![y0[0] / (y0[0] + (1.0 - y0[0]) * (-t).exp())],
         "gaussian" => vec![y0[0] * (-t * t).exp()],
-        "forced" => vec![0.5 * (t.cos() + t.sin()) + (y0[0] - 0.5) * (-t).exp()],
+        "forced" => vec![f64::midpoint(t.cos(), t.sin()) + (y0[0] - 0.5) * (-t).exp()],
         _ => panic!("unknown problem {problem}"),
     }
 }
@@ -1780,7 +1780,7 @@ fn kepler<T: Float>(_t: T, y: &[T], dy: &mut [T]) {
 
 fn kepler_invariants(y: &[f64]) -> (f64, f64) {
     let r = (y[0] * y[0] + y[1] * y[1]).sqrt();
-    let energy = 0.5 * (y[2] * y[2] + y[3] * y[3]) - 1.0 / r;
+    let energy = f64::midpoint(y[2] * y[2], y[3] * y[3]) - 1.0 / r;
     (energy, y[0] * y[3] - y[1] * y[2])
 }
 
@@ -2036,6 +2036,23 @@ struct Kept {
     f1: Vec<f64>,
 }
 
+/// `hermite` of a recorded step, evaluated in `T`.
+fn kept_hermite<T: Float>(s: &Kept, t: f64) -> Vec<f64> {
+    let c = |x: &[f64]| x.iter().map(|q| T::from_f64(*q)).collect::<Vec<T>>();
+    let (a0, a1, b0, b1) = (c(&s.y0), c(&s.y1), c(&s.f0), c(&s.f1));
+    let st = Accepted {
+        t0: T::from_f64(s.t0),
+        t1: T::from_f64(s.t1),
+        y0: &a0,
+        y1: &a1,
+        f0: &b0,
+        f1: &b1,
+    };
+    let mut h = vec![T::ZERO; a0.len()];
+    hermite(&st, T::from_f64(t), &mut h);
+    h.iter().map(|x| x.to_f64()).collect()
+}
+
 fn d4_10_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
     let eps = T::EPSILON.to_f64();
     let mut d = Draw(0xD410);
@@ -2100,21 +2117,10 @@ fn d4_10_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
                 .iter()
                 .find(|s| s.t0 <= *t && *t <= s.t1)
                 .expect("covering step");
-            let c = |x: &[f64]| x.iter().map(|q| T::from_f64(*q)).collect::<Vec<T>>();
-            let (a0, a1, b0, b1) = (c(&s.y0), c(&s.y1), c(&s.f0), c(&s.f1));
-            let st = Accepted {
-                t0: T::from_f64(s.t0),
-                t1: T::from_f64(s.t1),
-                y0: &a0,
-                y1: &a1,
-                f0: &b0,
-                f1: &b1,
-            };
-            let mut h = vec![T::ZERO; n];
-            hermite(&st, T::from_f64(*t), &mut h);
+            let h = kept_hermite::<T>(s, *t);
             let got = v(&out[j * n..(j + 1) * n]);
             assert!(
-                max_diff(&got, &v(&h)) <= 4.0 * eps * scale,
+                max_diff(&got, &h) <= 4.0 * eps * scale,
                 "{name} {p} t={t}: {got:?} {h:?}"
             );
         }
@@ -2130,12 +2136,14 @@ fn d4_10_dense_output_is_observer_step_hermite_both_precisions() {
 fn d4_12_run<T: Float>() {
     let eps = T::EPSILON.to_f64();
     let mut d = Draw(0xD412);
-    for n in 1..=8usize {
+    for nu in 1..=8u32 {
+        let n = usize::try_from(nu).expect("n");
+        let nf = f64::from(nu);
         for _ in 0..4 {
             let mut m = vec![T::ZERO; n * n];
             for i in 0..n {
                 for j in 0..n {
-                    let diag = if i == j { 2.0 * n as f64 } else { 0.0 };
+                    let diag = if i == j { 2.0 * nf } else { 0.0 };
                     m[i * n + j] = T::from_f64(d.next(-1.0, 1.0) + diag);
                 }
             }
@@ -2148,9 +2156,9 @@ fn d4_12_run<T: Float>() {
             lu_solve_transpose(&lu, n, &piv, &mut xt).expect("lu_solve_transpose");
             let g = |i: usize, j: usize| m[i * n + j].to_f64();
             let (mut r, mut rt) = (0.0f64, 0.0f64);
-            for i in 0..n {
-                let s: f64 = (0..n).map(|j| g(i, j) * x[j].to_f64()).sum::<f64>() - b[i].to_f64();
-                let st: f64 = (0..n).map(|j| g(j, i) * xt[j].to_f64()).sum::<f64>() - b[i].to_f64();
+            for (i, bi) in b.iter().enumerate() {
+                let s: f64 = (0..n).map(|j| g(i, j) * x[j].to_f64()).sum::<f64>() - bi.to_f64();
+                let st: f64 = (0..n).map(|j| g(j, i) * xt[j].to_f64()).sum::<f64>() - bi.to_f64();
                 r += s.abs();
                 rt += st.abs();
             }
@@ -2161,7 +2169,6 @@ fn d4_12_run<T: Float>() {
             let ai = (0..n)
                 .map(|i| (0..n).map(|j| g(i, j).abs()).sum::<f64>())
                 .fold(0.0, f64::max);
-            let nf = n as f64;
             assert!(r <= 4.0 * nf * eps * a1 * n1(&x), "n={n}: {r}");
             assert!(rt <= 4.0 * nf * eps * ai * n1(&xt), "n={n} transpose: {rt}");
         }
