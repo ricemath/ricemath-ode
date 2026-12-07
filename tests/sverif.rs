@@ -782,3 +782,341 @@ fn d3_20_growth_case_is_finite_in_both_precisions() {
     run::<f32>();
     run::<f64>();
 }
+
+// ---- F4 core boundaries and properties (D1.10, D1.15, D3.2, D3.3, D3.17, D3.22, D4.x) ----
+
+fn defaults_hold<T: Float>() {
+    let o = Options::<T>::default();
+    assert_eq!(o.rtol.to_f64(), T::from_f64(1e-3).to_f64());
+    assert_eq!(o.atol.to_f64(), T::from_f64(1e-6).to_f64());
+    assert_eq!(o.first_step.to_f64(), 0.0);
+    assert!(o.max_step.to_f64().is_infinite() && o.max_step.to_f64() > 0.0);
+    assert_eq!(o.max_steps, 100_000);
+    assert_eq!(o.validate(), Ok(()));
+}
+
+#[test]
+fn d1_10_default_options_every_field_both_precisions() {
+    defaults_hold::<f64>();
+    defaults_hold::<f32>();
+}
+
+#[test]
+fn d1_15_every_time_api_instantiates_and_runs_in_both_precisions() {
+    for kind in 0..14 {
+        let t = (0.0, 0.5);
+        let a = time_call::<f64>(kind, (t.0, t.1), &Options::default(), 64);
+        let b = time_call::<f32>(kind, (0.0, 0.5), &Options::default(), 64);
+        assert!(a.is_ok(), "f64 API {kind}: {a:?}");
+        assert!(b.is_ok(), "f32 API {kind}: {b:?}");
+    }
+}
+
+fn linalg_both<T: Float>() {
+    use ricemath_ode::linalg::{lu_rcond1, lu_solve_transpose, matrix_norm1};
+    let mut a = [
+        T::from_f64(4.0),
+        T::from_f64(1.0),
+        T::from_f64(2.0),
+        T::from_f64(3.0),
+    ];
+    let norm = matrix_norm1(&a, 2).unwrap();
+    assert_eq!(norm.to_f64(), 5.0);
+    let mut p = [0usize; 2];
+    lu_factor(&mut a, 2, &mut p).unwrap();
+    let mut b = [T::from_f64(1.0), T::from_f64(2.0)];
+    lu_solve(&a, 2, &p, &mut b).unwrap();
+    let mut bt = [T::from_f64(1.0), T::from_f64(2.0)];
+    lu_solve_transpose(&a, 2, &p, &mut bt).unwrap();
+    assert!(lu_det(&a, 2, &p).unwrap().to_f64() > 0.0);
+    let mut w = [T::ZERO; 4];
+    let rc = lu_rcond1(&a, 2, &p, norm, &mut w).unwrap();
+    assert!(rc.to_f64() > 0.0 && rc.to_f64() <= 1.0 + 1e-6);
+    // D3.22: negative anorm, non-finite anorm and a zero anorm are specified.
+    for bad in [-1.0, f64::NAN, f64::INFINITY] {
+        let r = lu_rcond1(&a, 2, &p, T::from_f64(bad), &mut w);
+        assert!(
+            matches!(r, Err(Error::InvalidInput { name: "anorm", .. })),
+            "{r:?}"
+        );
+    }
+    assert_eq!(lu_rcond1(&a, 2, &p, T::ZERO, &mut w).unwrap().to_f64(), 0.0);
+}
+
+#[test]
+fn d1_15_d3_22_linalg_both_precisions_and_anorm_boundaries() {
+    linalg_both::<f64>();
+    linalg_both::<f32>();
+}
+
+fn nonfinite_state<T: Float>() {
+    for kind in [1usize, 2, 3, 4, 7, 8, 10, 11] {
+        for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            let mut y = [T::from_f64(bad)];
+            let mut w = vec![T::ZERO; 64];
+            let mut aux = [T::ZERO];
+            let mut piv = [0];
+            let opts = Options::<T>::default();
+            let g = |_: T, y: &[T]| y[0] - T::HALF;
+            let eo = ricemath_ode::EventOptions::new(&opts);
+            let (t0, t1) = (T::ZERO, T::ONE);
+            let f = decay::<T>;
+            let r = match kind {
+                1 => solve(&DOPRI5, f, t0, t1, &mut y, &opts, &mut w).map(|_| ()),
+                2 => ricemath_ode::solve_with(&DOPRI5, f, t0, t1, &mut y, &opts, &mut w, |_| false)
+                    .map(|_| ()),
+                3 => ricemath_ode::fixed::solve_fixed(&DOPRI5, f, t0, t1, 4, &mut y, &mut w)
+                    .map(|_| ()),
+                4 => ricemath_ode::fixed::solve_fixed_richardson(
+                    &DOPRI5, f, t0, t1, 4, &mut y, &mut aux, &mut w,
+                )
+                .map(|_| ()),
+                7 => ricemath_ode::solve_event(&DOPRI5, f, g, t0, t1, &mut y, &opts, &mut w)
+                    .map(|_| ()),
+                8 => ricemath_ode::solve_event_dir(&DOPRI5, f, g, t0, t1, &mut y, &eo, &mut w)
+                    .map(|_| ()),
+                10 => ricemath_ode::rosenbrock23(
+                    f,
+                    decay_jac::<T>,
+                    t0,
+                    t1,
+                    &mut y,
+                    &opts,
+                    &mut w,
+                    &mut piv,
+                )
+                .map(|_| ()),
+                _ => ricemath_ode::rosenbrock23_fd(f, t0, t1, &mut y, &opts, &mut w, &mut piv)
+                    .map(|_| ()),
+            };
+            assert!(
+                matches!(r, Err(Error::InvalidInput { name: "y", .. })),
+                "kind {kind} bad {bad}: {r:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn d3_2_d3_3_nonfinite_state_rejected_by_drivers_in_both_precisions() {
+    nonfinite_state::<f64>();
+    nonfinite_state::<f32>();
+}
+
+#[test]
+fn d3_3_empty_state_is_rejected_or_trivial_without_panic() {
+    let mut y: [f64; 0] = [];
+    let mut w = vec![0.0; 64];
+    let r = solve(
+        &DOPRI5,
+        |_t: f64, _y: &[f64], _d: &mut [f64]| {},
+        0.0,
+        1.0,
+        &mut y,
+        &Options::default(),
+        &mut w,
+    );
+    assert!(
+        matches!(r, Err(Error::InvalidInput { name: "y", .. })),
+        "{r:?}"
+    );
+}
+
+#[test]
+fn d3_17_richardson_steps_overflow_boundary() {
+    use ricemath_ode::fixed::{richardson_work_len, solve_fixed_richardson};
+    let mut y = [1.0f64];
+    let mut err = [0.0];
+    let mut w = vec![0.0; richardson_work_len(7, 1)];
+    let big = u32::MAX / 2 + 1;
+    let r = solve_fixed_richardson(&DOPRI5, decay, 0.0, 1.0, big, &mut y, &mut err, &mut w);
+    assert!(
+        matches!(r, Err(Error::InvalidInput { name: "steps", .. })),
+        "{r:?}"
+    );
+    let r0 = solve_fixed_richardson(&DOPRI5, decay, 0.0, 1.0, 0, &mut y, &mut err, &mut w);
+    assert!(
+        matches!(r0, Err(Error::InvalidInput { name: "steps", .. })),
+        "{r0:?}"
+    );
+    assert_eq!(y[0], 1.0);
+}
+
+fn run_decay<T: Float>(y0: f64, t0: f64, t1: f64, rtol: f64) -> f64 {
+    let mut y = [T::from_f64(y0)];
+    let mut w = vec![T::ZERO; work_len(7, 1)];
+    let mut o = Options::<T>::default();
+    o.rtol = T::from_f64(rtol);
+    o.atol = T::from_f64(rtol * 1e-3);
+    solve(
+        &DOPRI5,
+        decay::<T>,
+        T::from_f64(t0),
+        T::from_f64(t1),
+        &mut y,
+        &o,
+        &mut w,
+    )
+    .unwrap();
+    y[0].to_f64()
+}
+
+#[test]
+fn d4_2_tightening_tolerance_does_not_increase_error() {
+    let exact = (-2.0f64).exp();
+    let loose = (run_decay::<f64>(1.0, 0.0, 2.0, 1e-3) - exact).abs();
+    let tight = (run_decay::<f64>(1.0, 0.0, 2.0, 1e-9) - exact).abs();
+    assert!(tight <= loose && tight <= 1e-8, "{loose} {tight}");
+    let loose = (run_decay::<f32>(1.0, 0.0, 2.0, 1e-2) - exact).abs();
+    let tight = (run_decay::<f32>(1.0, 0.0, 2.0, 1e-5) - exact).abs();
+    assert!(tight <= loose && tight <= 1e-4, "{loose} {tight}");
+}
+
+#[test]
+fn d4_3_linear_problem_scales_with_initial_state() {
+    for s in [0.5, 3.0, -2.0] {
+        let a = run_decay::<f64>(1.0, 0.0, 1.5, 1e-10);
+        let b = run_decay::<f64>(s, 0.0, 1.5, 1e-10);
+        assert!((b - s * a).abs() <= 1e-9 * s.abs(), "{s}: {b} {a}");
+    }
+}
+
+#[test]
+fn d4_4_forward_then_backward_returns_to_start() {
+    let mid = run_decay::<f64>(1.0, 0.0, 1.0, 1e-11);
+    let back = run_decay::<f64>(mid, 1.0, 0.0, 1e-11);
+    assert!((back - 1.0).abs() <= 1e-9, "{back}");
+}
+
+#[test]
+fn d4_16_time_rescaling_matches() {
+    // y' = -y on [0, 2] equals z' = -2 z on [0, 1] with the same y0.
+    let a = run_decay::<f64>(1.0, 0.0, 2.0, 1e-11);
+    let mut z = [1.0f64];
+    let mut w = vec![0.0; work_len(7, 1)];
+    let mut o = Options::<f64>::default();
+    o.rtol = 1e-11;
+    o.atol = 1e-14;
+    solve(
+        &DOPRI5,
+        |_t: f64, y: &[f64], d: &mut [f64]| d[0] = -2.0 * y[0],
+        0.0,
+        1.0,
+        &mut z,
+        &o,
+        &mut w,
+    )
+    .unwrap();
+    assert!((a - z[0]).abs() <= 1e-9, "{a} {}", z[0]);
+}
+
+#[test]
+fn d4_8_hermite_endpoints_reproduce_values() {
+    let (y0, y1, f0, f1) = ([1.25f64], [-0.5], [0.75], [2.0]);
+    let st = Accepted {
+        t0: 1.0,
+        t1: 3.0,
+        y0: &y0,
+        y1: &y1,
+        f0: &f0,
+        f1: &f1,
+    };
+    let mut o = [0.0];
+    hermite(&st, 1.0, &mut o);
+    assert_eq!(o[0], 1.25);
+    hermite(&st, 3.0, &mut o);
+    assert!((o[0] + 0.5).abs() <= 1e-15);
+    // endpoint derivatives from a symmetric difference of the cubic
+    let d = 1e-5;
+    let mut hi = [0.0];
+    let mut lo = [0.0];
+    hermite(&st, 1.0 + d, &mut hi);
+    hermite(&st, 1.0 - d, &mut lo);
+    assert!(((hi[0] - lo[0]) / (2.0 * d) - 0.75).abs() <= 1e-6);
+    hermite(&st, 3.0 + d, &mut hi);
+    hermite(&st, 3.0 - d, &mut lo);
+    assert!(((hi[0] - lo[0]) / (2.0 * d) - 2.0).abs() <= 1e-6);
+}
+
+#[test]
+fn d4_12_dense_and_transpose_residuals_within_bound() {
+    use ricemath_ode::linalg::lu_solve_transpose;
+    let n = 4;
+    let m: [f64; 16] = [
+        4.0, 1.0, -2.0, 0.5, 1.0, 5.0, 1.0, -1.0, -2.0, 1.0, 6.0, 2.0, 0.5, -1.0, 2.0, 7.0,
+    ];
+    let rhs = [1.0, -2.0, 3.0, 0.5];
+    let mut lu = m;
+    let mut p = [0usize; 4];
+    lu_factor(&mut lu, n, &mut p).unwrap();
+    let mut x = rhs;
+    lu_solve(&lu, n, &p, &mut x).unwrap();
+    let mut xt = rhs;
+    lu_solve_transpose(&lu, n, &p, &mut xt).unwrap();
+    let nrm = |v: &[f64]| v.iter().map(|a| a.abs()).sum::<f64>();
+    let bound = 64.0 * n as f64 * f64::EPSILON;
+    let mut r = [0.0; 4];
+    let mut rt = [0.0; 4];
+    for i in 0..n {
+        for j in 0..n {
+            r[i] += m[i * n + j] * x[j];
+            rt[i] += m[j * n + i] * xt[j];
+        }
+        r[i] -= rhs[i];
+        rt[i] -= rhs[i];
+    }
+    let mut cn = 0.0f64;
+    for j in 0..n {
+        cn = cn.max((0..n).map(|i| m[i * n + j].abs()).sum());
+    }
+    assert!(nrm(&r) <= bound * cn * nrm(&x), "{}", nrm(&r));
+    assert!(nrm(&rt) <= bound * cn * nrm(&xt), "{}", nrm(&rt));
+}
+
+#[test]
+fn d4_6_logistic_stays_in_unit_interval() {
+    for y0 in [0.001, 0.2, 0.5, 0.9, 0.999] {
+        let mut y = [y0];
+        let mut w = vec![0.0; work_len(7, 1)];
+        let mut o = Options::<f64>::default();
+        o.rtol = 1e-9;
+        o.atol = 1e-12;
+        solve(
+            &DOPRI5,
+            |_t: f64, y: &[f64], d: &mut [f64]| d[0] = y[0] * (1.0 - y[0]),
+            0.0,
+            6.0,
+            &mut y,
+            &o,
+            &mut w,
+        )
+        .unwrap();
+        assert!(y[0] > 0.0 && y[0] < 1.0, "{y0}: {}", y[0]);
+    }
+}
+
+#[test]
+fn d4_5_oscillator_invariant_for_drawn_states() {
+    for (a, b) in [(1.0, 0.0), (0.3, -0.8), (-2.0, 1.5)] {
+        let mut y = [a, b];
+        let mut w = vec![0.0; work_len(7, 2)];
+        let mut o = Options::<f64>::default();
+        o.rtol = 1e-10;
+        o.atol = 1e-12;
+        solve(
+            &DOPRI5,
+            |_t: f64, y: &[f64], d: &mut [f64]| {
+                d[0] = y[1];
+                d[1] = -y[0];
+            },
+            0.0,
+            10.0,
+            &mut y,
+            &o,
+            &mut w,
+        )
+        .unwrap();
+        let e0 = a * a + b * b;
+        assert!((y[0] * y[0] + y[1] * y[1] - e0).abs() <= 1e-7 * e0);
+    }
+}
