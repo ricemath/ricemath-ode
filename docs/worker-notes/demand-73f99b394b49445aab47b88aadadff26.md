@@ -8,3 +8,7 @@
 - 2026-12-07T06:19:53Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-73f99b394b49445aab47b88aadadff26.md, tests/sverif.rs.
 - 2026-12-07T06:20:53Z launcher: no commit for 60 s; 271 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-73f99b394b49445aab47b88aadadff26.md, tests/sverif.rs.
 - 2026-12-07T06:21:54Z launcher: no commit for 60 s; 332 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-73f99b394b49445aab47b88aadadff26.md, tests/sverif.rs.
+- 00:22 Full local gate: GATE GREEN in 5m38s (warm cache). Perl prove step took 13 s; slowest Rust test binary 7.2 s (capi threads.rs).
+- Tests changed on this branch (tests/sverif.rs) are not among the slow ones; every test binary ends in under 8 s.
+- The factory's "gate timed out" is not caused by this branch's code; no code change made. Gate, lints, fixtures and tests not changed.
+- Last line: stop; result complete, the factory gate run must be repeated.
