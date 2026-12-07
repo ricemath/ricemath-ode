@@ -36,10 +36,9 @@ cargo fmt --version >/dev/null 2>&1 || fail "required Rust component rustfmt is 
 cargo clippy --version >/dev/null 2>&1 || fail "required Rust component clippy is not installed"
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
-# Keep test caches and Wine sockets in caller-owned build storage.
+# Keep test caches in caller-owned build storage.
 export XDG_CACHE_HOME="$PWD/target/gate-cache"
 export GOLANGCI_LINT_CACHE="$XDG_CACHE_HOME/golangci"
-export XDG_RUNTIME_DIR="$PWD/target/gate-runtime"
 J="-j 2"
 
 step() { printf '\n== %s\n' "$*"; }
@@ -373,7 +372,6 @@ XLL_INCLUDE=$(dirname "$("$XLL_CC" -print-file-name=libkernel32.a)")/../include
 clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- --target=x86_64-w64-mingw32 -std=c11 -isystem "$XLL_INCLUDE" -Icapi/include -Iexcel-xll/src
 cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c
 step "XLL: UDF harness under wine"
-mkdir -p -m 700 "$XDG_RUNTIME_DIR"
 cargo run --offline --locked $J --quiet -p ricemath-ode-wasm --example fixture_results > target/xll/fixture_results.tsv
 XLL_START=$SECONDS
 # LoadLibraryW in the Windows harness needs Windows directory separators.
