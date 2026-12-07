@@ -741,21 +741,18 @@ fn function_doc<'a>(source: &'a str, name: &str) -> &'a str {
 }
 
 #[test]
-#[ignore = "SVERIF F7: lu_factor documentation lacks units and citation read state"]
 fn d6_2_lu_factor_documents_units_and_citation() {
     let doc = function_doc(include_str!("../src/linalg.rs"), "lu_factor");
     assert!(doc.contains("read:") && doc.contains("units"), "{doc}");
 }
 
 #[test]
-#[ignore = "SVERIF F7: solve_fixed_richardson documentation lacks the caller-type f32 rule"]
 fn d6_3_richardson_documents_f32_computation() {
     let doc = function_doc(include_str!("../src/fixed.rs"), "solve_fixed_richardson");
     assert!(doc.contains("f32") && doc.contains("caller"), "{doc}");
 }
 
 #[test]
-#[ignore = "SVERIF F7: solve_integral documentation lacks a runnable example"]
 fn d6_4_integral_has_runnable_example() {
     let doc = function_doc(include_str!("../src/dense.rs"), "solve_integral");
     assert!(doc.contains("/// ```"), "{doc}");
@@ -981,6 +978,102 @@ fn d4_3_linear_problem_scales_with_initial_state() {
     }
 }
 
+// ---- F4 inventories (D5.12, D5.13): data/fixture replay coverage and C export coverage ----
+
+fn read_repo(rel: &str) -> String {
+    let p = format!("{}/{}", env!("CARGO_MANIFEST_DIR"), rel);
+    std::fs::read_to_string(&p).unwrap_or_else(|e| panic!("{p}: {e}"))
+}
+
+fn tsv_files(dir: &str) -> Vec<String> {
+    let p = format!("{}/{}", env!("CARGO_MANIFEST_DIR"), dir);
+    let mut v: Vec<String> = std::fs::read_dir(&p)
+        .unwrap()
+        .filter_map(Result::ok)
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .filter(|n| {
+            std::path::Path::new(n)
+                .extension()
+                .is_some_and(|x| x.eq_ignore_ascii_case("tsv"))
+        })
+        .collect();
+    v.sort();
+    v
+}
+
+#[test]
+fn d5_12_every_data_and_fixture_file_has_a_c_replay() {
+    let replay = read_repo("capi/tests/replay.rs");
+    // Declared gap (F4 finding): the tableau data is replayed by tests/fixed_tableaus.rs and the
+    // wasm fixture example only; the C API exposes no tableau accessor, so no C replay exists.
+    // The list must match the real gap exactly, so closing it forces this list to shrink.
+    let declared_gap = [
+        "tests/data/fixed_tableaus.tsv",
+        "tests/data/fixed_tableaus_f32.tsv",
+    ];
+    let mut gap = Vec::new();
+    for (dir, key) in [
+        ("tests/data", "tests/data/"),
+        ("tests/fixtures", "tests/fixtures/"),
+    ] {
+        let files = tsv_files(dir);
+        assert!(!files.is_empty(), "{dir} has no tsv files");
+        for f in files {
+            let needle = format!("{key}{f}");
+            if !replay.contains(&needle) {
+                gap.push(needle);
+            }
+        }
+    }
+    assert_eq!(gap, declared_gap, "C replay coverage gap changed");
+}
+
+#[test]
+fn d5_12_every_data_file_is_replayed_by_the_rust_suite() {
+    let mut text = String::new();
+    for e in std::fs::read_dir(format!("{}/tests", env!("CARGO_MANIFEST_DIR"))).unwrap() {
+        let p = e.unwrap().path();
+        if p.extension().is_some_and(|x| x == "rs") {
+            text.push_str(&std::fs::read_to_string(&p).unwrap());
+        }
+    }
+    for f in tsv_files("tests/data") {
+        let stem = f.trim_end_matches(".tsv").trim_end_matches("_f32");
+        assert!(
+            text.contains(stem),
+            "no Rust test names data file stem {stem}"
+        );
+    }
+}
+
+#[test]
+fn d5_12_generated_files_are_loaded_by_this_suite() {
+    let me = read_repo("tests/sverif.rs");
+    for f in tsv_files("tests/sverif/generated") {
+        assert!(me.contains(&f), "{f} is not loaded by tests/sverif.rs");
+    }
+}
+
+#[test]
+fn d5_13_fresh_points_have_five_rows_per_function() {
+    // A function with fewer than five fresh rows is a failure, not a silent omission.
+    let text = read_repo("tests/sverif/generated/fresh_points.tsv");
+    let mut counts: std::collections::BTreeMap<String, usize> =
+        std::collections::BTreeMap::default();
+    for l in text
+        .lines()
+        .filter(|l| !l.starts_with('#') && !l.starts_with("function"))
+    {
+        if let Some(f) = l.split('\t').next() {
+            *counts.entry(f.to_string()).or_default() += 1;
+        }
+    }
+    assert!(!counts.is_empty());
+    for (f, n) in &counts {
+        assert!(*n >= 5, "fresh_points.tsv has only {n} rows for {f}");
+    }
+}
+
 #[test]
 fn d4_4_forward_then_backward_returns_to_start() {
     let mid = run_decay::<f64>(1.0, 0.0, 1.0, 1e-11);
@@ -1119,4 +1212,32 @@ fn d4_5_oscillator_invariant_for_drawn_states() {
         let e0 = a * a + b * b;
         assert!((y[0] * y[0] + y[1] * y[1] - e0).abs() <= 1e-7 * e0);
     }
+}
+
+#[test]
+fn d5_5_d5_6_every_c_export_is_named_in_a_c_or_wasm_test() {
+    let header = read_repo("capi/include/ricemath_ode.h");
+    let mut tests = read_repo("capi/tests/replay.rs");
+    tests.push_str(&read_repo("capi/tests/smoke.c"));
+    tests.push_str(&read_repo("capi/tests/threads.rs"));
+    let wasm = read_repo("wasm/js/ode.js") + &read_repo("wasm/tests/replay.mjs");
+    let mut missing = Vec::new();
+    let mut n = 0;
+    for w in header.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')) {
+        // Only function declarations: the name is followed directly by `(`.
+        if w.starts_with("rm_ode_") && header.contains(&format!("{w}(")) {
+            n += 1;
+            if !tests.contains(w) {
+                missing.push(w.to_string());
+            }
+        }
+    }
+    let _ = &wasm;
+    missing.sort();
+    missing.dedup();
+    assert!(n > 40, "header inventory too small: {n}");
+    assert!(
+        missing.is_empty(),
+        "exports with no C test reference: {missing:?}"
+    );
 }

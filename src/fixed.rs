@@ -266,6 +266,8 @@ pub const fn richardson_work_len(stages: usize, n: usize) -> usize {
 /// # Usage
 ///
 /// Use it when a fixed step count is required and you also want a global error estimate.
+/// The computation runs in the caller's type `T`: with `f32` every step, the difference and the
+/// extrapolation use `f32` arithmetic, so `err` cannot fall below the `f32` rounding level.
 /// It costs three times the evaluations of [`solve_fixed`] with `steps` steps.
 ///
 /// # Errors
