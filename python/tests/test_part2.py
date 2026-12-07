@@ -3,8 +3,8 @@
 import struct
 from collections.abc import Sequence
 
-import pytest
 import pyrmode as ode
+import pytest
 from pyrmode import _native
 
 # Hex bit patterns recorded from one direct Rust core run, for f64 then f32.

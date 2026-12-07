@@ -8,8 +8,8 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import NamedTuple
 
-import pytest
 import pyrmode as ode
+import pytest
 from pyrmode import _errors, _functions, _native
 
 TRIG: dict[float, tuple[float, float]] = {}
