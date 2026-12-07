@@ -477,6 +477,7 @@ fn time_call<T: Float>(
     let mut f = decay::<T>;
     let mut jac = decay_jac::<T>;
     let g = |_: T, y: &[T]| y[0] - T::HALF;
+    let event_opts = EventOptions::new(opts);
     match kind {
         0 => ricemath_ode::step(&DOPRI5, &mut f, t0, t1, &y, &mut w, &mut aux, &mut out[..1]),
         1 => solve(&DOPRI5, f, t0, t1, &mut y, opts, &mut w).map(|_| ()),
@@ -487,17 +488,7 @@ fn time_call<T: Float>(
         5 => solve_dense(&DOPRI5, f, t0, &mut y, &[t1], &mut aux, opts, &mut w).map(|_| ()),
         6 => solve_integral(&DOPRI5, f, t0, t1, &mut y, &mut aux, opts, &mut w).map(|_| ()),
         7 => solve_event(&DOPRI5, f, g, t0, t1, &mut y, opts, &mut w).map(|_| ()),
-        8 => solve_event_dir(
-            &DOPRI5,
-            f,
-            g,
-            t0,
-            t1,
-            &mut y,
-            &EventOptions::new(opts),
-            &mut w,
-        )
-        .map(|_| ()),
+        8 => solve_event_dir(&DOPRI5, f, g, t0, t1, &mut y, &event_opts, &mut w).map(|_| ()),
         9 => rosenbrock23_step(&mut f, &mut jac, t0, t1, &y, &mut out, &mut w, &mut piv),
         10 => rosenbrock23(f, jac, t0, t1, &mut y, opts, &mut w, &mut piv).map(|_| ()),
         11 => rosenbrock23_fd(f, t0, t1, &mut y, opts, &mut w, &mut piv).map(|_| ()),
