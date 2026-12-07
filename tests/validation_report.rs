@@ -281,6 +281,43 @@ fn replay<T: Float>(function: &str, method: &str) -> Report {
     })
 }
 
+/// Given every public function, when the report and its extension table are read, then each function is
+/// in the replay report or has a test file that names it.
+#[test]
+fn extension_functions_have_measured_tests() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let json = fs::read_to_string(root.join("docs/validation-report.json")).unwrap();
+    let report = fs::read_to_string(root.join("docs/sverif/report.md")).unwrap();
+    let table = report.split("## Extension coverage").nth(1).expect("section");
+    let table = table.split("\n## ").next().unwrap();
+    let mut seen = Vec::new();
+    for line in table.lines().filter(|l| l.starts_with("| ") && l.contains("tests/")) {
+        let cells: Vec<_> = line.split('|').map(str::trim).collect();
+        let (name, file) = (cells[1], cells[2]);
+        let text = fs::read_to_string(root.join(file)).expect("measured test file");
+        assert!(text.contains(name), "{file} does not name {name}");
+        seen.push(name.to_string());
+    }
+    let mut count = 0;
+    for entry in fs::read_dir(root.join("src")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_none_or(|e| e != "rs") {
+            continue;
+        }
+        for line in fs::read_to_string(path).unwrap().lines() {
+            let Some(rest) = line.strip_prefix("pub fn ") else { continue };
+            let name: String = rest.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+            if name == "validate" {
+                continue;
+            }
+            count += 1;
+            let in_json = json.contains(&format!("\"function\":\"{name}\""));
+            assert!(in_json || seen.contains(&name), "{name} has no measured coverage");
+        }
+    }
+    assert!(count >= 24, "found only {count} public functions");
+}
+
 /// Given all planned pairs, when both types replay, then 44 measured lines match the report.
 #[test]
 fn validation_report() {
