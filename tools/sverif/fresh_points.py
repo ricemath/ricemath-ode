@@ -535,7 +535,7 @@ def regen_audit(scratch: Path, date: str) -> None:
               "sys.argv = [gen, '--date', os.environ['SVERIF_DATE']]; "
               "runpy.run_path(gen, run_name='__main__')")],
             cwd=scratch, check=False, capture_output=True, text=True,
-            env={**os.environ, "SVERIF_GEN": str(gen), "SVERIF_DATE": date},
+            env=os.environ | {"SVERIF_GEN": str(gen), "SVERIF_DATE": date},
         )
         if done.returncode:
             sys.stderr.write(done.stderr)
