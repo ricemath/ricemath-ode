@@ -6,17 +6,19 @@ from pathlib import Path
 import ricemath_ode
 
 ROOT = Path(__file__).resolve().parents[2]
-# C-only helpers with a Python counterpart: options are a ctypes Structure and the error kinds map to
-# the OdeError subclasses. The list is exact: a new Python name for one of them makes this test fail.
+# C-only helpers with a Python counterpart: the error kinds map to the OdeError
+# subclasses. The list is exact: a new Python name for one of them makes this test fail.
 C_ONLY = {"error_kind", "error_kind_name"}
 
 
 def c_functions() -> list[str]:
+    """Return the f64 C function names of the header, without the rm_ode_ prefix."""
     header = (ROOT / "capi/include/ricemath_ode.h").read_text(encoding="utf-8")
     return sorted({m for m in re.findall(r"\brm_ode_(\w+)\(", header) if not m.endswith("_f32")})
 
 
 def test_every_c_function_has_a_python_name_and_stub() -> None:
+    """Each C function has a Python name and a stub, except the exact C_ONLY list."""
     stubs = (ROOT / "python/ricemath_ode/__init__.pyi").read_text(encoding="utf-8")
     stubbed = set(re.findall(r"^def (\w+)\(", stubs, flags=re.MULTILINE))
     names = set(dir(ricemath_ode))
@@ -28,6 +30,7 @@ def test_every_c_function_has_a_python_name_and_stub() -> None:
 
 
 def test_every_f32_c_function_has_a_python_f32_name() -> None:
+    """Each f32 C function has a Python name of the same spelling."""
     header = (ROOT / "capi/include/ricemath_ode.h").read_text(encoding="utf-8")
     f32 = sorted(set(re.findall(r"\brm_ode_(\w+_f32)\(", header)))
     assert len(f32) > 25
@@ -36,6 +39,12 @@ def test_every_f32_c_function_has_a_python_f32_name() -> None:
 
 
 def test_error_variants_are_declared() -> None:
-    for name in ("InvalidInputError", "StepSizeTooSmallError", "TooManyStepsError",
-                 "NonFiniteValueError", "SingularMatrixError"):
+    """Each error variant of the C API has an OdeError subclass."""
+    for name in (
+        "InvalidInputError",
+        "StepSizeTooSmallError",
+        "TooManyStepsError",
+        "NonFiniteValueError",
+        "SingularMatrixError",
+    ):
         assert issubclass(getattr(ricemath_ode, name), ricemath_ode.OdeError)
