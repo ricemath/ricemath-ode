@@ -31,6 +31,8 @@ workspace = true
 # these two tables are exact.
 [workspace]
 members = ["capi", "wasm"]
+# Its own workspace and Cargo.lock: the pyo3 extension module of the Python package.
+exclude = ["python/pyo3"]
 
 [workspace.lints.rust]
 rust_2018_idioms = { level = "deny", priority = -1 }
