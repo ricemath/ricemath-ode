@@ -2,7 +2,7 @@
 
 Base commit `f4496b58`. 134 statements. Files: tests/sverif.rs, tools/sverif/fresh_points.py,
 tests/sverif/generated/fresh_points.tsv (72 rows of error_norm, hermite, lu_solve, solve; route O, mpmath 1.4.1,
-70 digits; all inputs exact in f32 and f64; no row equals a fixture row after rounding).
+70 digits; inputs replayed in f32 and f64; fresh inputs drawn by the generator).
 
 ## Result
 
@@ -58,13 +58,20 @@ checks the original norm fixtures in both precisions without changing their boun
 `cargo test --offline --doc`: 43 passed; C thread tests: 2 passed, serial and four-thread
 results, bits and error details agree for both precisions.
 
-Full-gate result: pending final run. Read-only default `staticcheck` and Wine
-runtime directories stopped two earlier attempts; the gate now keeps caches and
-runtime sockets under caller-owned `target/` storage, with all checks enabled.
-The completed binding stages passed: Go pure/cgo race tests, wasm 2,493 replay
-rows with equal bits, six wasm callback throw/reuse cases, Python 118 tests,
-Perl 384 checks, Octave 2,493 replay lines with no differences, Excel 20 tests,
-and XLL compilation/static analysis. Wine execution is the final outstanding check.
+Full-gate result: **blocked by the execution environment**, exit 1 at the final
+XLL Wine harness. `wineserver` cannot create
+`/run/user/1000/wine/server-fc02-14180095` on the read-only filesystem. Both
+workspace and short temporary runtime overrides leave it selecting that path.
+No check is disabled and the gate does not print `GATE GREEN` here. The earlier
+staticcheck cache failure is resolved by keeping test caches in `target/gate-cache`.
+The gate prerequisite regression suite still passes all 64 cases.
+
+All preceding gate stages passed: Rust workspace and no_std tests, clippy, rustdoc,
+microcontroller builds, C smoke/replay/thread/examples, Go pure/cgo race tests and
+cross builds, wasm 2,493 replay rows with equal bits, six wasm callback throw/reuse
+cases, Python 118 tests, Perl 384 checks, Octave 2,493 replay lines with no
+differences, Excel 20 tests, and XLL cross compilation/static analysis.
+The prior Octave failure (F5) is not reproduced. Wine execution remains unverified.
 
 ## Statements
 
@@ -203,6 +210,6 @@ and XLL compilation/static analysis. Wine execution is the final outstanding che
 | D7.8 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
 | D7.9 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
 | D7.10 | SKIPPED | outside the named checks of this follow-up; not independently verified here (F4) |
-| D7.11 | no | `bash tools/gate.sh` with run-local folders exits 1 in the step "MATLAB: mkoctfile --mex build and Octave tests" (the Octave run prints "2493 R lines, 30 functions, 0 differences" and then fails); every earlier step passed, among them fmt, clippy, the lint standard, `cargo test` (tests/sverif.rs: 19 passed, 1 ignored). This row changed no file of matlab/; cause not investigated (F5). No `allow(` check was run |
+| D7.11 | no | Final `nice -n 10 bash tools/gate.sh` passes every preceding stage, then exits 1 at the XLL Wine harness: wineserver cannot create its server directory under read-only /run/user/1000. Runtime overrides did not resolve it. No check was disabled; GATE GREEN was not reached on this environment. |
 
 SVERIF: C 2026-12-06 f4496b58
