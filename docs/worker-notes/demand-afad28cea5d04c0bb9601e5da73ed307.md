@@ -31,3 +31,5 @@ The final retry passed Python and advanced through Perl into MATLAB; all added w
 Final retry is running Octave integration tests; formatting and whitespace checks remain clean. No further edits are needed.
 Octave package checks are still progressing in the final gate retry; waiting for Excel/XLL and the final result.
 Still awaiting completion of the final gate retry; no failure or implementation issue has been reported since the runtime-path fix.
+Final retry passed Octave and Office.js checks and reached the XLL checks again. Awaiting the Wine runtime test with the corrected runtime directory.
+Wine still selects /run/user/1000 despite XDG_RUNTIME_DIR; the final harness remains blocked by the sandbox. Checking the gate invocation to select a writable Wine server path without changing project files.
