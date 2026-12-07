@@ -741,21 +741,18 @@ fn function_doc<'a>(source: &'a str, name: &str) -> &'a str {
 }
 
 #[test]
-#[ignore = "SVERIF F7: lu_factor documentation lacks units and citation read state"]
 fn d6_2_lu_factor_documents_units_and_citation() {
     let doc = function_doc(include_str!("../src/linalg.rs"), "lu_factor");
     assert!(doc.contains("read:") && doc.contains("units"), "{doc}");
 }
 
 #[test]
-#[ignore = "SVERIF F7: solve_fixed_richardson documentation lacks the caller-type f32 rule"]
 fn d6_3_richardson_documents_f32_computation() {
     let doc = function_doc(include_str!("../src/fixed.rs"), "solve_fixed_richardson");
     assert!(doc.contains("f32") && doc.contains("caller"), "{doc}");
 }
 
 #[test]
-#[ignore = "SVERIF F7: solve_integral documentation lacks a runnable example"]
 fn d6_4_integral_has_runnable_example() {
     let doc = function_doc(include_str!("../src/dense.rs"), "solve_integral");
     assert!(doc.contains("/// ```"), "{doc}");
