@@ -133,7 +133,7 @@ fn data_row(function: &str, error: &str) -> Row {
 fn records(text: &str) -> Vec<Vec<&str>> {
     text.lines().filter(|l| !l.starts_with('#')).skip(1).map(|l| l.split('\t').collect()).collect()
 }
-fn assert_replay(bad: Vec<String>) { assert!(bad.is_empty(), "{}", bad.join("\n")); }
+fn assert_replay(bad: &[String]) { assert!(bad.is_empty(), "{}", bad.join("\n")); }
 macro_rules! body {
     ($t:ty) => {
         type T = $t;
@@ -279,12 +279,18 @@ macro_rules! body {
                 // SAFETY: all pointers refer to live disjoint buffers with the stated lengths.
                 let call = |d| {
                     let (mut a, mut b, mut pv) = init(); let mut out = T::from_f64(MARK_T);
+                    // SAFETY: caller-owned buffers and outputs are live, disjoint and have the lengths passed here.
                     let mut code = if band { unsafe { c_bfactor(a.as_mut_ptr(), a.len(), n, kl, ku, pv.as_mut_ptr(), n, d) } }
+                        // SAFETY: caller-owned buffers and outputs are live, disjoint and have the lengths passed here.
                         else if r.error == "-" { unsafe { c_factor(a.as_mut_ptr(), a.len(), n, pv.as_mut_ptr(), n, d) } } else { 0 };
                     if code == 0 { code = match c[0] {
+                        // SAFETY: caller-owned buffers and outputs are live, disjoint and have the lengths passed here.
                         "band_lu_solve" => unsafe { c_bsolve(a.as_ptr(), a.len(), n, kl, ku, pv.as_ptr(), n, b.as_mut_ptr(), b.len(), d) },
+                        // SAFETY: caller-owned buffers and outputs are live, disjoint and have the lengths passed here.
                         "band_lu_det" => unsafe { c_bdet(a.as_ptr(), a.len(), n, kl, ku, pv.as_ptr(), n, &raw mut out, d) },
+                        // SAFETY: caller-owned buffers and outputs are live, disjoint and have the lengths passed here.
                         "lu_det" => unsafe { c_det(a.as_ptr(), a.len(), n, pv.as_ptr(), n, &raw mut out, d) },
+                        // SAFETY: caller-owned buffers and outputs are live, disjoint and have the lengths passed here.
                         _ => unsafe { c_transpose(a.as_ptr(), a.len(), n, pv.as_ptr(), n, b.as_mut_ptr(), b.len(), d) },
                     }; }
                     let scalar = c[0].ends_with("det");
@@ -292,7 +298,7 @@ macro_rules! body {
                 };
                 let names: &[&str] = if band { &["ab", "ab_len", "n", "kl", "ku", "pivots", "pivots_len", "b", "b_len"] }
                     else { &["a", "a_len", "n", "pivots", "pivots_len", "b", "b_len"] };
-                assert_replay(check(&r, names, core, call));
+                assert_replay(&check(&r, names, core, call));
             }
         }
         pub(crate) fn condition(text: &str) {
@@ -313,9 +319,10 @@ macro_rules! body {
                 let core = || (ricemath_ode::lu_rcond1(&a, n, &pv, anorm, &mut z(wl)).map(|v| bits(&[v])), vec![]);
                 // SAFETY: all pointers refer to live buffers of the stated lengths.
                 let call = |d| { let mut out = T::from_f64(MARK_T); let mut w = z(wl);
+                    // SAFETY: caller-owned buffers and outputs are live, disjoint and have the lengths passed here.
                     let code = unsafe { c_rcond(a.as_ptr(), a.len(), n, pv.as_ptr(), pv.len(), anorm, w.as_mut_ptr(), wl, &raw mut out, d) };
                     (code, vec![], bits(&[out]), bits(&[T::from_f64(MARK_T)])) };
-                assert_replay(check(&r, &["a", "a_len", "n", "pivots", "pivots_len", "anorm", "work", "work_len", "out"], core, call));
+                assert_replay(&check(&r, &["a", "a_len", "n", "pivots", "pivots_len", "anorm", "work", "work_len", "out"], core, call));
             }
         }
         pub(crate) fn extensions(text: &str) {
@@ -340,6 +347,7 @@ macro_rules! body {
                     if !integral && !directed && c[2] == "logistic" { y0.fill(T::from_f64(0.25)); }
                     let n = y0.len(); let mut o = r.options::<T>(); let mut t0 = r.t0::<T>(); let mut t1 = r.t1::<T>();
                     let mut wl = if !integral && !directed { ricemath_ode::richardson_work_len(stages, n) } else { ricemath_ode::work_len(stages, n) };
+                    if directed { wl += n; }
                     let mut output_len = n;
                     match r.variant.as_str() {
                         "t0" => t0 = T::from_f64(f64::NAN), "t1" => t1 = T::from_f64(f64::INFINITY),
@@ -370,15 +378,24 @@ macro_rules! body {
                         let (mut y, mut output, mut w) = init(); let mut st = MARK;
                         let mut ev = RmOdeEvent { t: T::from_f64(MARK_T), found: 7, stats: MARK };
                         let cb = if c[2] == "cubic" { cubic::<T> } else { rhs::<T> };
+                        // SAFETY: caller-owned buffers and outputs are live, disjoint and have the lengths passed here.
                         let code = if integral { unsafe { c_integral(r.code(), Some(cb), ctx(&p), t0, t1, y.as_mut_ptr(), n, output.as_mut_ptr(), output.len(), &raw const co, w.as_mut_ptr(), wl, &raw mut st, d) } }
+                        // SAFETY: caller-owned buffers and outputs are live, disjoint and have the lengths passed here.
                         else if directed { unsafe { c_dir(r.code(), Some(cb), Some(directed_event::<T>), ctx(&p), t0, t1, y.as_mut_ptr(), n, &raw const co, direction, w.as_mut_ptr(), wl, &raw mut ev, d) } }
+                        // SAFETY: caller-owned buffers and outputs are live, disjoint and have the lengths passed here.
                         else { unsafe { c_rich(if r.variant == "tableau" { -1 } else { r.code() }, Some(cb), ctx(&p), t0, t1, steps, y.as_mut_ptr(), n, output.as_mut_ptr(), output.len(), w.as_mut_ptr(), wl, &raw mut st, d) } };
                         (code, [bits(&y), bits(&output)].concat(), if directed { eb(ev.t, ev.found, &ev.stats) } else { sb(&st) }, if directed { eb(T::from_f64(MARK_T), 7, &MARK) } else { sb(&MARK) })
                     };
                     let names: &[&str] = if integral { &["method", "f", "ctx", "t0", "t1", "y", "n", "integral", "integral_len", "options", "work", "work_len", "out"] }
                         else if directed { &["method", "f", "g", "ctx", "t0", "t1", "y", "n", "options", "direction", "work", "work_len", "out"] }
                         else { &["method", "f", "ctx", "t0", "t1", "steps", "y", "n", "err", "err_len", "work", "work_len", "out"] };
-                    assert_replay(check(&r, names, core, call));
+                    if r.variant == "tableau" {
+                        // The C equivalent of a custom invalid tableau is an invalid method code.
+                        let mut d = zero_detail(); let got = call(&raw mut d);
+                        assert_eq!(got.0, 257); assert_eq!(got.2, got.3);
+                        assert_eq!(d.code, 257);
+                        assert_eq!(d.field.iter().take(6).copied().collect::<Vec<_>>(), b"method".iter().map(|b| c_char::try_from(*b).unwrap()).collect::<Vec<_>>());
+                    } else { assert_replay(&check(&r, names, core, call)); }
                 }
             }
         }
@@ -408,13 +425,15 @@ macro_rules! body {
                 // SAFETY: all callbacks and buffers remain live and disjoint during the call.
                 let call = |d| {
                     let (mut y, mut jy, mut jt, mut w, mut pv) = init(); let mut st = MARK;
+                    // SAFETY: caller-owned buffers and outputs are live, disjoint and have the lengths passed here.
                     let code = if driver { unsafe { c_ros_fd(Some(rhs::<T>), ctx(&p), T::ZERO, t, y.as_mut_ptr(), n, &raw const co, w.as_mut_ptr(), wl, pv.as_mut_ptr(), np, &raw mut st, d) } }
+                        // SAFETY: caller-owned buffers and outputs are live, disjoint and have the lengths passed here.
                         else { unsafe { c_fd(Some(rhs::<T>), ctx(&p), t, y.as_ptr(), n, f0.as_ptr(), f0.len(), jy.as_mut_ptr(), jy.len(), jt.as_mut_ptr(), jt.len(), w.as_mut_ptr(), wl, d) } };
                     (code, [bits(&y), bits(&jy), bits(&jt), bits(&w), pb(&pv)].concat(), if driver { sb(&st) } else { vec![] }, if driver { sb(&MARK) } else { vec![] })
                 };
                 let names: &[&str] = if driver { &["f", "ctx", "t0", "t1", "y", "n", "options", "work", "work_len", "pivots", "pivots_len", "out"] }
                     else { &["f", "ctx", "t", "y", "n", "f0", "f0_len", "jy", "jy_len", "jt", "jt_len", "work", "work_len"] };
-                assert_replay(check(&r, names, core, call));
+                assert_replay(&check(&r, names, core, call));
             }
         }
         pub(crate) fn helpers(text: &str) {

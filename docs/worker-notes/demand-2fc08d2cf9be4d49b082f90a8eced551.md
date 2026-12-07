@@ -7,3 +7,4 @@ Added generated matrix-row replay for band LU, determinant, transpose solve, nor
 Matrix replay passes in both precisions; integral, directional-event and Richardson replay is now written and compiling, with existing generated invalid-input rows included.
 All extended bindings compile; matrix, integral, Richardson and FD solver replay pass. Investigating event/Jacobian/helper replay mismatches and running the declared gate.
 Corrected replay adapters for generated error rows and matrix fixture dimensions; all requested functions now have replay paths, including metadata and work lengths. Formatting is applied and focused replay/clippy checks are running.
+Found the directional-event adapter needs the documented extra n work slots; corrected it. Added explicit C invalid-method checks for the generated custom-tableau error row and safety comments required by clippy.
