@@ -2103,16 +2103,13 @@ fn observed_trace<T: Float>() {
     let mut clamps_seen = 0;
     for (t1, first) in [4.0, -4.0]
         .into_iter()
-        .flat_map(|t1| [2.0, 1.7, 1.3, 1.1].map(|f| (t1, f)))
+        .flat_map(|t1| [3.0, 2.0, 1.7].map(|f| (t1, f)))
     {
         let t1 = T::from_f64(t1);
         let mut options = Options::<T>::default();
         options.first_step = T::from_f64(first);
-        options.rtol = T::from_f64(if T::EPSILON.to_f64() < 1e-10 {
-            1e-8
-        } else {
-            1e-4
-        });
+        // A loose tolerance: the retry after a rejection has a small norm and needs the clamp.
+        options.rtol = T::from_f64(1e-3);
         options.atol = options.rtol;
         clamps_seen += observed_run(&BS23, t1, &options);
         clamps_seen += observed_run(&DOPRI5, t1, &options);
