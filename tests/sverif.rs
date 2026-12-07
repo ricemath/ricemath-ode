@@ -1758,7 +1758,7 @@ fn d7_8_route_p_inventory() {
 #[test]
 fn d7_10_hand_mutations_are_recorded() {
     let doc = read_repo("docs/mutants/5-hand-spot-checks.md");
-    let rows = report_table(&doc, "| Location |");
+    let rows = report_table(&doc, "# Hand mutation spot checks");
     assert_eq!(rows.len(), 3);
     for row in rows {
         assert!(row[3].starts_with("killed"), "{row:?}");
