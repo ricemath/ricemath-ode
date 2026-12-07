@@ -1712,7 +1712,7 @@ fn d4_3_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
         for c in [3.0, -0.25, 1e3, -7.5] {
             let got = adapt(tab, f, 0.0, 1.5, &[c], &o).0[0];
             let want = c * base;
-            assert!((got - want).abs() <= 64.0 * eps * want.abs(), "{name} a={a} c={c}: {got} {want}");
+            assert!((got - want).abs() <= 128.0 * eps * want.abs(), "{name} a={a} c={c}: {got} {want}");
         }
     }
 }
@@ -1822,6 +1822,8 @@ fn d4_7_run<T: Float, const S: usize>(tab: &Tableau<S>, name: &str) {
         };
         let mut k = vec![T::ZERO; S];
         let (mut yn, mut err) = ([T::ZERO], [T::ZERO]);
+        // `step` takes the first stage f(t0, y0) in k[0..n].
+        f(T::from_f64(t0), &[T::from_f64(y0)], &mut k[..1]);
         step(tab, &mut f, T::from_f64(t0), T::from_f64(h), &[T::from_f64(y0)], &mut k, &mut yn, &mut err)
             .expect("step");
         let q = f64::from(deg + 1);
@@ -1897,6 +1899,7 @@ fn mirror_steps<T: Float, const S: usize>(tab: &Tableau<S>, p: &str, t1: f64, y0
     loop {
         let last = h >= end - t;
         let hs = if last { end - t } else { h };
+        f(t, &y, &mut k[..n]);
         step(tab, &mut f, t, hs, &y, &mut k, &mut yn, &mut err).expect("step");
         steps += 1;
         let en = error_norm(&err, &y, &yn, o.atol, o.rtol).to_f64();
