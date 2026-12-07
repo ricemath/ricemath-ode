@@ -68,6 +68,13 @@ fn matrix_len<T: Float>(a: &[T], n: usize) -> Result<usize, Error<T>> {
 /// sizes may lose accuracy, more in `f32` than in `f64`; use `f64` when the matrix is
 /// ill-conditioned. A common mistake is to pass a column-major matrix or to reuse `a` after the call.
 ///
+/// # Units and citation
+///
+/// The entries of `a` have the caller's units (the units of `a` and of its factors agree; the
+/// pivot test compares entries of one column only). The method is named in the book by Golub and
+/// Van Loan (Gaussian elimination with partial pivoting); the source was not read here. The
+/// citation state is `read: none` in `spec/linalg.yaml`, and no locator is given.
+///
 /// # Errors
 ///
 /// Returns [`Error::InvalidInput`] for zero `n` (`"n"`), an unrepresentable matrix size
