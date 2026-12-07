@@ -811,7 +811,12 @@ def draw_step_factor() -> None:
             o = step_factor_o(nm, q, rejected_last, accepted)
             s = step_factor_s(nm, q, rejected_last, accepted)
             assert mp.almosteq(o, s, 1e-50, 1e-50)
-            add_routes(("step_factor", "-", "rule"), [fmt(norm), q, rejected_last, accepted], [o], [s])
+            add_routes(
+                ("step_factor", "-", "rule"),
+                [fmt(norm), q, rejected_last, accepted],
+                [o],
+                [s],
+            )
 
 
 def main() -> None:
@@ -847,8 +852,8 @@ def main() -> None:
         "lu_solve; initial_step in1 t1 in2 y0 in3 q in4 rtol in5 atol; richardson as fixed (o: y, "
         "err); dense in1 t_out in2 y0; event (method: g kind) in1 t1 in2 y0 in3 c; rosenbrock as "
         "step; fd_jacobian in1 t in2 y (o: jy, jt); band_solve and band_det in1 n in2 kl in3 ku "
-        "in4 matrix(rows) in5 b; lu_rcond1 in1 n in2 matrix(rows); step_factor in1 norm in2 q in3 rejected_last "
-        "in4 accepted (x: route S); o: 17 digits of route O; "
+        "in4 matrix(rows) in5 b; lu_rcond1 in1 n in2 matrix(rows); step_factor in1 norm in2 q "
+        "in3 rejected_last in4 accepted (x: route S); o: 17 digits of route O; "
         "x: upstream value or '-'\n"
     )
     with OUT.open("w") as fh:
