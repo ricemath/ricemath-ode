@@ -154,3 +154,44 @@ tools/oracle/mirror.py
 
 Both `tests/fixtures/` and `tools/` are included in this package list. The owner decides whether to
 retain them in the published package; any exclusions require a new package-list review.
+
+## crates.io package
+
+Gate step `crates.io package: file list and size` (output line on this tree):
+
+```
+crates.io package: 81 files, archive 265684 bytes
+```
+
+Extra paths in the `include` key of `Cargo.toml` (tuple `EXTRA` of the gate step): none. The tests
+of the crate's functions read data only under `tests/data/` (`include_str!`), which `/tests/**` holds.
+
+Files left out of the package (`"!/tests/<file>.rs"` entries at the end of `include`). Each checks
+the repository, not the crate, so it does not pass in the packed copy:
+
+| File | Reason |
+| --- | --- |
+| `tests/doc_examples.rs` | reads `docs/*.md`, `docs/guide/**` and `PLAN.md` (`include_str!` and link checks) |
+| `tests/fn_docs.rs` | runs `tools/lint/check_fn_docs.py` with Python |
+| `tests/sverif.rs` | reads `docs/`, `spec/`, `tools/`, `go/`, and the nested packages `capi/` and `wasm/` |
+| `tests/validation_report.rs` | reads `docs/validation-report.json` and `docs/sverif/report.md` |
+
+Owner steps for trusted publishing, after the first publish by hand:
+
+1. crates.io, crate `ricemath-ode`, Settings, Trusted Publishing: add GitHub repository
+   `ricemath/ricemath-ode-rust`, workflow `release.yml`, environment `crates-io`.
+2. GitHub, repository settings, Environments: make the environment `crates-io` with required
+   reviewers.
+3. Later versions: push the tag `v<version>`. `.github/workflows/release.yml` runs the gate, checks
+   the tag against `Cargo.toml`, and publishes only a version that is not on crates.io.
+
+Proof (run once, not a gate step):
+
+- `cargo package --allow-dirty --offline`, last line: PENDING (not run yet with the list above).
+- `cargo test --offline` in a copy of `package/ricemath-ode-0.1.0/` outside the repository, last
+  line: PENDING (not run yet with the list above).
+
+An earlier run with a wider `include` list (documents, tools, spec) passed `cargo package`, and in
+the packed copy every test passed except three tests of `tests/sverif.rs` that read the nested
+packages `capi/` and `wasm/`. The list above leaves out `tests/sverif.rs` and the other repository
+tests, and keeps only tests that read files under `tests/`.

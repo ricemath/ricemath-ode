@@ -107,6 +107,59 @@ for creator in creators:
             "Zenodo creator orcid must be empty")
 PY
 
+step "crates.io package: file list and size"
+python3 -I - <<'PY'
+import fnmatch
+import os
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+# Extra paths of the Cargo.toml key include that a test reads (none).
+EXTRA = ()
+FILES = ("Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json", "README.md",
+         "LICENSE-MIT", "LICENSE-APACHE", "NOTICE", "PROVENANCE.md", "CHANGELOG.md",
+         "CITATION.cff")
+REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
+LIMIT = 5000000
+
+
+def fail(message):
+    sys.exit(f"crates.io package: {message}")
+
+
+try:
+    run = subprocess.run(["cargo", "package", "--list", "--allow-dirty", "--offline"],
+                         capture_output=True, text=True, check=False)
+except OSError as error:
+    fail(f"cannot run cargo: {error}")
+if run.returncode != 0:
+    fail(f"cargo package --list failed (exit {run.returncode}): {run.stderr.strip()}")
+paths = [line.strip() for line in run.stdout.splitlines() if line.strip()]
+for path in paths:
+    allowed = (path in FILES or path.startswith(("src/", "tests/", "examples/"))
+               or any(fnmatch.fnmatchcase(path, pattern) for pattern in EXTRA))
+    if not allowed:
+        fail(f"path {path} is not allowed in the package")
+for path in REQUIRED:
+    if path not in paths:
+        fail(f"required path {path} is not in the package")
+handle, archive = tempfile.mkstemp(suffix=".tar.gz")
+os.close(handle)
+try:
+    with tarfile.open(archive, "w:gz") as tar:
+        for path in paths:
+            if os.path.isfile(path):
+                tar.add(path)
+    size = os.path.getsize(archive)
+finally:
+    os.remove(archive)
+if size > LIMIT:
+    fail(f"archive is {size} bytes, more than {LIMIT}")
+print(f"crates.io package: {len(paths)} files, archive {size} bytes")
+PY
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
