@@ -37,10 +37,9 @@ class BuildWithLibrary(build_py):
             message = "cargo is required to build the pyrmode wheel"
             raise RuntimeError(message)
         manifest = str(ROOT / "Cargo.toml")
-        self.spawn(
-            [cargo, "build", "--release", "--locked", "--manifest-path", manifest]
-            + ["-p", "ricemath-ode-capi"]
-        )
+        command = [cargo, "build", "--release", "--locked", "--manifest-path", manifest]
+        command.extend(["-p", "ricemath-ode-capi"])
+        self.spawn(command)
         triple = os.environ.get("CARGO_BUILD_TARGET")
         release = ROOT / "target" / triple / "release" if triple else ROOT / "target" / "release"
         source = release / library_name()
