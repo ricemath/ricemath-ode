@@ -11,8 +11,8 @@ extern void goRHS32(float, void*, void*, size_t, uintptr_t); extern void goJac32
 typedef struct { double value; rm_ode_stats stats; int32_t found; } result;
 #define JOIN(a,b) a##b
 #define NAME(a,b) JOIN(a,b)
-#define RUN(REAL,SUFFIX,BITS) NAME(rm_ode_options,SUFFIX) o={(REAL)opt.rtol,(REAL)opt.atol,(REAL)opt.first_step,(REAL)opt.max_step,opt.max_steps};  REAL value=0; NAME(rm_ode_event,SUFFIX) ev={0}; NAME(rm_ode_accepted,SUFFIX) accepted={(REAL)t,(REAL)end,y,a,b,w,n};  int32_t status; switch(op) {  case 0: status=NAME(rm_ode_error_norm,SUFFIX)(y,a,b,n,(REAL)t,(REAL)end,&value,detail); break; case 1: status=NAME(rm_ode_hermite,SUFFIX)(&accepted,(REAL)opt.first_step,v,nv,detail); break;  case 2: status=NAME(rm_ode_lu_factor,SUFFIX)(y,na,n,p,np,detail); break; case 3: status=NAME(rm_ode_lu_solve,SUFFIX)(y,na,n,p,np,b,nb,detail); break;  case 4: status=NAME(rm_ode_step,SUFFIX)(method,NAME(rhs,BITS),ctx,t,end,y,n,a,na,b,v,detail); break; case 5: status=NAME(rm_ode_initial_step,SUFFIX)(NAME(rhs,BITS),ctx,t,end,y,a,n,count,&o,w,nw,&value,detail); break;  case 6: status=NAME(rm_ode_solve,SUFFIX)(method,NAME(rhs,BITS),ctx,t,end,y,n,&o,w,nw,&out->stats,detail); break; case 7: status=NAME(rm_ode_solve_with,SUFFIX)(method,NAME(rhs,BITS),NAME(observe,BITS),ctx,t,end,y,n,&o,w,nw,&out->stats,detail); break;  case 8: status=NAME(rm_ode_solve_fixed,SUFFIX)(method,NAME(rhs,BITS),ctx,t,end,count,y,n,w,nw,&out->stats,detail); break; case 9: status=NAME(rm_ode_solve_dense,SUFFIX)(method,NAME(rhs,BITS),ctx,t,y,n,a,na,b,nb,&o,w,nw,&out->stats,detail); break;  case 10: status=NAME(rm_ode_solve_event,SUFFIX)(method,NAME(rhs,BITS),NAME(event,BITS),ctx,t,end,y,n,&o,w,nw,&ev,detail); break; case 11: status=NAME(rm_ode_rosenbrock23_step,SUFFIX)(NAME(rhs,BITS),NAME(jac,BITS),ctx,t,end,y,n,b,nb,w,nw,p,np,detail); break;  case 12: status=NAME(rm_ode_rosenbrock23,SUFFIX)(NAME(rhs,BITS),NAME(jac,BITS),ctx,t,end,y,n,&o,w,nw,p,np,&out->stats,detail); break; case 13: status=NAME(rm_ode_validate_options,SUFFIX)(&o,detail); break;  default: return RM_ODE_UNKNOWN_ERROR;  }  if (op==10) { out->value=ev.t; out->found=ev.found; out->stats=ev.stats; } else out->value=value;  return status;
-static int32_t invoke(int op,int single,int method,uintptr_t handle,double t,double end,void *y,size_t n,void *a,size_t na,void *b,size_t nb,void *w,size_t nw,void *v,size_t nv,size_t *p,size_t np,uint32_t count,rm_ode_options opt,result *out,rm_ode_error_detail *detail) {
+#define RUN(REAL,SUFFIX,BITS) NAME(rm_ode_options,SUFFIX) o={(REAL)opt.rtol,(REAL)opt.atol,(REAL)opt.first_step,(REAL)opt.max_step,opt.max_steps};  REAL value=0; NAME(rm_ode_event,SUFFIX) ev={0}; NAME(rm_ode_accepted,SUFFIX) accepted={(REAL)t,(REAL)end,y,a,b,w,n};  int32_t status; switch(op) {  case 0: status=NAME(rm_ode_error_norm,SUFFIX)(y,a,b,n,(REAL)t,(REAL)end,&value,detail); break; case 1: status=NAME(rm_ode_hermite,SUFFIX)(&accepted,(REAL)opt.first_step,v,nv,detail); break;  case 2: status=NAME(rm_ode_lu_factor,SUFFIX)(y,na,n,p,np,detail); break; case 3: status=NAME(rm_ode_lu_solve,SUFFIX)(y,na,n,p,np,b,nb,detail); break;  case 4: status=NAME(rm_ode_step,SUFFIX)(method,NAME(rhs,BITS),ctx,t,end,y,n,a,na,b,v,detail); break; case 5: status=NAME(rm_ode_initial_step,SUFFIX)(NAME(rhs,BITS),ctx,t,end,y,a,n,count,&o,w,nw,&value,detail); break;  case 6: status=NAME(rm_ode_solve,SUFFIX)(method,NAME(rhs,BITS),ctx,t,end,y,n,&o,w,nw,&out->stats,detail); break; case 7: status=NAME(rm_ode_solve_with,SUFFIX)(method,NAME(rhs,BITS),NAME(observe,BITS),ctx,t,end,y,n,&o,w,nw,&out->stats,detail); break;  case 8: status=NAME(rm_ode_solve_fixed,SUFFIX)(method,NAME(rhs,BITS),ctx,t,end,count,y,n,w,nw,&out->stats,detail); break; case 9: status=NAME(rm_ode_solve_dense,SUFFIX)(method,NAME(rhs,BITS),ctx,t,y,n,a,na,b,nb,&o,w,nw,&out->stats,detail); break;  case 10: status=NAME(rm_ode_solve_event,SUFFIX)(method,NAME(rhs,BITS),NAME(event,BITS),ctx,t,end,y,n,&o,w,nw,&ev,detail); break; case 11: status=NAME(rm_ode_rosenbrock23_step,SUFFIX)(NAME(rhs,BITS),NAME(jac,BITS),ctx,t,end,y,n,b,nb,w,nw,p,np,detail); break;  case 12: status=NAME(rm_ode_rosenbrock23,SUFFIX)(NAME(rhs,BITS),NAME(jac,BITS),ctx,t,end,y,n,&o,w,nw,p,np,&out->stats,detail); break; case 13: status=NAME(rm_ode_validate_options,SUFFIX)(&o,detail); break;  case 14: status=NAME(rm_ode_solve_integral,SUFFIX)(method,NAME(rhs,BITS),ctx,t,end,y,n,a,na,&o,w,nw,&out->stats,detail); break; case 15: status=NAME(rm_ode_solve_event_dir,SUFFIX)(method,NAME(rhs,BITS),NAME(event,BITS),ctx,t,end,y,n,&o,direction,w,nw,&ev,detail); break; case 16: status=NAME(rm_ode_solve_fixed_richardson,SUFFIX)(method,NAME(rhs,BITS),ctx,t,end,count,y,n,a,na,w,nw,&out->stats,detail); break; case 17: status=NAME(rm_ode_band_lu_factor,SUFFIX)(y,na,n,kl,ku,p,np,detail); break; case 18: status=NAME(rm_ode_band_lu_solve,SUFFIX)(y,na,n,kl,ku,p,np,b,nb,detail); break; case 19: status=NAME(rm_ode_lu_det,SUFFIX)(y,na,n,p,np,&value,detail); break; case 20: status=NAME(rm_ode_lu_solve_transpose,SUFFIX)(y,na,n,p,np,b,nb,detail); break; case 21: status=NAME(rm_ode_band_lu_det,SUFFIX)(y,na,n,kl,ku,p,np,&value,detail); break; case 22: status=NAME(rm_ode_matrix_norm1,SUFFIX)(y,na,n,&value,detail); break; case 23: status=NAME(rm_ode_lu_rcond1,SUFFIX)(y,na,n,p,np,(REAL)t,w,nw,&value,detail); break; case 24: status=NAME(rm_ode_fd_jacobian,SUFFIX)(NAME(rhs,BITS),ctx,t,y,n,a,na,b,nb,v,nv,w,nw,detail); break; case 25: status=NAME(rm_ode_rosenbrock23_fd,SUFFIX)(NAME(rhs,BITS),ctx,t,end,y,n,&o,w,nw,p,np,&out->stats,detail); break; default: return RM_ODE_UNKNOWN_ERROR;  }  if (op==10 || op==15) { out->value=ev.t; out->found=ev.found; out->stats=ev.stats; } else out->value=value;  return status;
+static int32_t invoke(int op,int single,int method,uintptr_t handle,double t,double end,void *y,size_t n,void *a,size_t na,void *b,size_t nb,void *w,size_t nw,void *v,size_t nv,size_t *p,size_t np,uint32_t count,rm_ode_options opt,size_t kl,size_t ku,int32_t direction,result *out,rm_ode_error_detail *detail) {
  void *ctx=(void*)handle;
  if (single) { RUN(float,_f32,32) } else { RUN(double,,64) }
 }
@@ -73,7 +73,7 @@ type outcome[T ode.Float] struct {
 
 func (r outcome[T]) state() (ode.Stats, error) { return r.stats, r.err }
 func (r outcome[T]) scalar() (T, error)        { return r.value, r.err }
-func call[T ode.Float](op int, tab *ode.Tableau[T], cb *callbacks[T], t, end T, y, a, b, w, v []T, pivots []int, count uint32, options *ode.Options[T], dimension int) outcome[T] {
+func call[T ode.Float](op int, tab *ode.Tableau[T], cb *callbacks[T], t, end T, y, a, b, w, v []T, pivots []int, count uint32, options *ode.Options[T], dimension int, extra ...int) outcome[T] {
 	var d C.rm_ode_error_detail
 	var r C.result
 	var o C.rm_ode_options
@@ -99,7 +99,9 @@ func call[T ode.Float](op int, tab *ode.Tableau[T], cb *callbacks[T], t, end T, 
 	if unsafe.Sizeof(zero) == 4 {
 		single = 1
 	}
-	code := C.invoke(C.int(op), single, method(tab), C.uintptr_t(h), C.double(t), C.double(end), pointer(y), C.size_t(dimension), pointer(a), C.size_t(len(a)), pointer(b), C.size_t(len(b)), pointer(w), C.size_t(len(w)), pointer(v), C.size_t(len(v)), (*C.size_t)(pointer(p)), C.size_t(len(p)), C.uint32_t(count), o, &r, &d)
+	var shape [3]int
+	copy(shape[:], extra)
+	code := C.invoke(C.int(op), single, method(tab), C.uintptr_t(h), C.double(t), C.double(end), pointer(y), C.size_t(dimension), pointer(a), C.size_t(len(a)), pointer(b), C.size_t(len(b)), pointer(w), C.size_t(len(w)), pointer(v), C.size_t(len(v)), (*C.size_t)(pointer(p)), C.size_t(len(p)), C.uint32_t(count), o, C.size_t(shape[0]), C.size_t(shape[1]), C.int32_t(shape[2]), &r, &d)
 	for i, x := range p {
 		pivots[i] = int(x)
 	}
@@ -326,3 +328,135 @@ func Rosenbrock23[T ode.Float](f func(T, []T, []T), jac func(T, []T, []T, []T), 
 func Rosenbrock23F32(f func(f32, []f32, []f32), jac func(f32, []f32, []f32, []f32), t0, t1 f32, y []f32, o *ode.Options[f32], work []f32, pivots []int) (ode.Stats, error) {
 	return Rosenbrock23[f32](f, jac, t0, t1, y, o, work, pivots)
 }
+
+// RichardsonWorkLen returns saturated work storage for Richardson extrapolation.
+func RichardsonWorkLen(stages, n int) int {
+ if stages < 0 || n < 0 { return 0 }
+ var out C.size_t
+ var d C.rm_ode_error_detail
+ C.rm_ode_richardson_work_len(C.size_t(stages), C.size_t(n), &out, &d)
+ return int(min(uint64(out), uint64(^uint(0)>>1)))
+}
+
+// BandLen returns saturated band storage; negative sizes saturate unless n is zero.
+func BandLen(n, kl, ku int) int {
+ if n == 0 { return 0 }
+ if n < 0 || kl < 0 || ku < 0 { return int(^uint(0)>>1) }
+ var out C.size_t
+ var d C.rm_ode_error_detail
+ C.rm_ode_band_len(C.size_t(n), C.size_t(kl), C.size_t(ku), &out, &d)
+ return int(min(uint64(out), uint64(^uint(0)>>1)))
+}
+
+// Rosenbrock23FdWorkLen returns saturated finite-difference Rosenbrock storage.
+func Rosenbrock23FdWorkLen(n int) int {
+ if n < 0 { return 0 }
+ var out C.size_t
+ var d C.rm_ode_error_detail
+ C.rm_ode_rosenbrock23_fd_work_len(C.size_t(n), &out, &d)
+ return int(min(uint64(out), uint64(^uint(0)>>1)))
+}
+
+// SolveIntegral calls Rust; units, storage and errors follow ode.SolveIntegral.
+func SolveIntegral[T ode.Float](tab *ode.Tableau[T], f func(T, []T, []T), t0, t1 T, y, integral []T, o *ode.Options[T], work []T) (ode.Stats, error) {
+return call(14, tab, &callbacks[T]{rhs: f}, t0, t1, y, integral, nil, work, nil, nil, 0, o, len(y)).state()
+}
+
+// SolveIntegralF32 is the f32 entry point of SolveIntegral.
+func SolveIntegralF32(tab *ode.Tableau[f32], f func(f32, []f32, []f32), t0, t1 f32, y, integral []f32, o *ode.Options[f32], work []f32) (ode.Stats, error) { return SolveIntegral[f32](tab, f, t0, t1, y, integral, o, work) }
+
+// SolveEventDir calls Rust; units, storage and errors follow ode.SolveEventDir.
+func SolveEventDir[T ode.Float](tab *ode.Tableau[T], f func(T, []T, []T), g func(T, []T) T, t0, t1 T, y []T, eo *ode.EventOptions[T], work []T) (ode.Event[T], error) {
+r := call(15, tab, &callbacks[T]{rhs: f, event: g}, t0, t1, y, nil, nil, work, nil, nil, 0, eo.Solve, len(y), 0, 0, int(eo.Direction))
+return ode.Event[T]{Found: r.found, T: r.value, Stats: r.stats}, r.err
+}
+
+// SolveEventDirF32 is the f32 entry point of SolveEventDir.
+func SolveEventDirF32(tab *ode.Tableau[f32], f func(f32, []f32, []f32), g func(f32, []f32) f32, t0, t1 f32, y []f32, eo *ode.EventOptions[f32], work []f32) (ode.Event[T], error) { return SolveEventDir[f32](tab, f, g, t0, t1, y, eo, work) }
+
+// SolveFixedRichardson calls Rust; units, storage and errors follow ode.SolveFixedRichardson.
+func SolveFixedRichardson[T ode.Float](tab *ode.Tableau[T], f func(T, []T, []T), t0, t1 T, steps uint32, y, estimate, work []T) (ode.Stats, error) {
+return call(16, tab, &callbacks[T]{rhs: f}, t0, t1, y, estimate, nil, work, nil, nil, steps, nil, len(y)).state()
+}
+
+// SolveFixedRichardsonF32 is the f32 entry point of SolveFixedRichardson.
+func SolveFixedRichardsonF32(tab *ode.Tableau[f32], f func(f32, []f32, []f32), t0, t1 f32, steps uint32, y, estimate, work []f32) (ode.Stats, error) { return SolveFixedRichardson[f32](tab, f, t0, t1, steps, y, estimate, work) }
+
+// FdJacobian calls Rust; units, storage and errors follow ode.FdJacobian.
+func FdJacobian[T ode.Float](f func(T, []T, []T), t T, y, f0, jy, jt, work []T) error {
+return call(24, nil, &callbacks[T]{rhs: f}, t, T(0), y, f0, jy, work, jt, nil, 0, nil, len(y)).err
+}
+
+// FdJacobianF32 is the f32 entry point of FdJacobian.
+func FdJacobianF32(f func(f32, []f32, []f32), t f32, y, f0, jy, jt, work []f32) error { return FdJacobian[f32](f, t, y, f0, jy, jt, work) }
+
+// Rosenbrock23Fd calls Rust; units, storage and errors follow ode.Rosenbrock23Fd.
+func Rosenbrock23Fd[T ode.Float](f func(T, []T, []T), t0, t1 T, y []T, o *ode.Options[T], work []T, pivots []int) (ode.Stats, error) {
+return call(25, nil, &callbacks[T]{rhs: f}, t0, t1, y, nil, nil, work, nil, pivots, 0, o, len(y)).state()
+}
+
+// Rosenbrock23FdF32 is the f32 entry point of Rosenbrock23Fd.
+func Rosenbrock23FdF32(f func(f32, []f32, []f32), t0, t1 f32, y []f32, o *ode.Options[f32], work []f32, pivots []int) (ode.Stats, error) { return Rosenbrock23Fd[f32](f, t0, t1, y, o, work, pivots) }
+
+// BandLuFactor calls Rust; units, storage and errors follow ode.BandLuFactor.
+func BandLuFactor[T ode.Float](a []T, n, kl, ku int, pivots []int) error {
+if n < 0 || kl < 0 || ku < 0 { return ode.BandLuFactor(a, n, kl, ku, pivots) }
+return call(17, nil, nil, T(0), T(0), a, a, nil, nil, nil, pivots, 0, nil, n, kl, ku).err
+}
+
+// BandLuFactorF32 is the f32 entry point of BandLuFactor.
+func BandLuFactorF32(a []f32, n, kl, ku int, pivots []int) error { return BandLuFactor[f32](a, n, kl, ku, pivots) }
+
+// BandLuSolve calls Rust; units, storage and errors follow ode.BandLuSolve.
+func BandLuSolve[T ode.Float](a []T, n, kl, ku int, pivots []int, b []T) error {
+if n < 0 || kl < 0 || ku < 0 { return ode.BandLuSolve(a, n, kl, ku, pivots, b) }
+return call(18, nil, nil, T(0), T(0), a, a, b, nil, nil, pivots, 0, nil, n, kl, ku).err
+}
+
+// BandLuSolveF32 is the f32 entry point of BandLuSolve.
+func BandLuSolveF32(a []f32, n, kl, ku int, pivots []int, b []f32) error { return BandLuSolve[f32](a, n, kl, ku, pivots, b) }
+
+// LuDet calls Rust; units, storage and errors follow ode.LuDet.
+func LuDet[T ode.Float](a []T, n int, pivots []int) (T, error) {
+if n < 0 { return ode.LuDet(a, n, pivots) }
+return call(19, nil, nil, T(0), T(0), a, a, nil, nil, nil, pivots, 0, nil, n).scalar()
+}
+
+// LuDetF32 is the f32 entry point of LuDet.
+func LuDetF32(a []f32, n int, pivots []int) (f32, error) { return LuDet[f32](a, n, pivots) }
+
+// LuSolveTranspose calls Rust; units, storage and errors follow ode.LuSolveTranspose.
+func LuSolveTranspose[T ode.Float](a []T, n int, pivots []int, b []T) error {
+if n < 0 { return ode.LuSolveTranspose(a, n, pivots, b) }
+return call(20, nil, nil, T(0), T(0), a, a, b, nil, nil, pivots, 0, nil, n).err
+}
+
+// LuSolveTransposeF32 is the f32 entry point of LuSolveTranspose.
+func LuSolveTransposeF32(a []f32, n int, pivots []int, b []f32) error { return LuSolveTranspose[f32](a, n, pivots, b) }
+
+// BandLuDet calls Rust; units, storage and errors follow ode.BandLuDet.
+func BandLuDet[T ode.Float](a []T, n, kl, ku int, pivots []int) (T, error) {
+if n < 0 || kl < 0 || ku < 0 { return ode.BandLuDet(a, n, kl, ku, pivots) }
+return call(21, nil, nil, T(0), T(0), a, a, nil, nil, nil, pivots, 0, nil, n, kl, ku).scalar()
+}
+
+// BandLuDetF32 is the f32 entry point of BandLuDet.
+func BandLuDetF32(a []f32, n, kl, ku int, pivots []int) (f32, error) { return BandLuDet[f32](a, n, kl, ku, pivots) }
+
+// MatrixNorm1 calls Rust; units, storage and errors follow ode.MatrixNorm1.
+func MatrixNorm1[T ode.Float](a []T, n int) (T, error) {
+if n < 0 { return ode.MatrixNorm1(a, n) }
+return call(22, nil, nil, T(0), T(0), a, a, nil, nil, nil, nil, 0, nil, n).scalar()
+}
+
+// MatrixNorm1F32 is the f32 entry point of MatrixNorm1.
+func MatrixNorm1F32(a []f32, n int) (f32, error) { return MatrixNorm1[f32](a, n) }
+
+// LuRcond1 calls Rust; units, storage and errors follow ode.LuRcond1.
+func LuRcond1[T ode.Float](a []T, n int, pivots []int, anorm T, work []T) (T, error) {
+if n < 0 { return ode.LuRcond1(a, n, pivots, anorm, work) }
+return call(23, nil, nil, anorm, T(0), a, a, nil, work, nil, pivots, 0, nil, n).scalar()
+}
+
+// LuRcond1F32 is the f32 entry point of LuRcond1.
+func LuRcond1F32(a []f32, n int, pivots []int, anorm f32, work []f32) (f32, error) { return LuRcond1[f32](a, n, pivots, anorm, work) }
