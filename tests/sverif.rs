@@ -460,7 +460,7 @@ fn decay_jac<T: Float>(_: T, _: &[T], jy: &mut [T], jt: &mut [T]) {
 fn time_call<T: Float>(
     kind: usize,
     time: (T, T),
-    options: &Options<T>,
+    opts: &Options<T>,
     len: usize,
 ) -> Result<(), Error<T>> {
     use ricemath_ode::dense::{solve_dense, solve_integral};
@@ -471,43 +471,22 @@ fn time_call<T: Float>(
     };
     let (t0, t1) = time;
     let mut y = [T::ONE];
-    let mut work = vec![T::ZERO; len];
-    let (mut out, mut extra) = ([T::ZERO; 2], [T::ZERO]);
-    let mut pivots = [0];
+    let mut w = vec![T::ZERO; len];
+    let (mut out, mut aux) = ([T::ZERO; 2], [T::ZERO]);
+    let mut piv = [0];
     let mut f = decay::<T>;
     let mut jac = decay_jac::<T>;
     let g = |_: T, y: &[T]| y[0] - T::HALF;
     match kind {
-        0 => ricemath_ode::step(
-            &DOPRI5,
-            &mut f,
-            t0,
-            t1,
-            &y,
-            &mut work,
-            &mut extra,
-            &mut out[..1],
-        ),
-        1 => solve(&DOPRI5, f, t0, t1, &mut y, options, &mut work).map(|_| ()),
-        2 => ricemath_ode::solve_with(&DOPRI5, f, t0, t1, &mut y, options, &mut work, |_| false)
+        0 => ricemath_ode::step(&DOPRI5, &mut f, t0, t1, &y, &mut w, &mut aux, &mut out[..1]),
+        1 => solve(&DOPRI5, f, t0, t1, &mut y, opts, &mut w).map(|_| ()),
+        2 => ricemath_ode::solve_with(&DOPRI5, f, t0, t1, &mut y, opts, &mut w, |_| false)
             .map(|_| ()),
-        3 => solve_fixed(&DOPRI5, f, t0, t1, 4, &mut y, &mut work).map(|_| ()),
-        4 => {
-            solve_fixed_richardson(&DOPRI5, f, t0, t1, 4, &mut y, &mut extra, &mut work).map(|_| ())
-        }
-        5 => solve_dense(
-            &DOPRI5,
-            f,
-            t0,
-            &mut y,
-            &[t1],
-            &mut extra,
-            options,
-            &mut work,
-        )
-        .map(|_| ()),
-        6 => solve_integral(&DOPRI5, f, t0, t1, &mut y, &mut extra, options, &mut work).map(|_| ()),
-        7 => solve_event(&DOPRI5, f, g, t0, t1, &mut y, options, &mut work).map(|_| ()),
+        3 => solve_fixed(&DOPRI5, f, t0, t1, 4, &mut y, &mut w).map(|_| ()),
+        4 => solve_fixed_richardson(&DOPRI5, f, t0, t1, 4, &mut y, &mut aux, &mut w).map(|_| ()),
+        5 => solve_dense(&DOPRI5, f, t0, &mut y, &[t1], &mut aux, opts, &mut w).map(|_| ()),
+        6 => solve_integral(&DOPRI5, f, t0, t1, &mut y, &mut aux, opts, &mut w).map(|_| ()),
+        7 => solve_event(&DOPRI5, f, g, t0, t1, &mut y, opts, &mut w).map(|_| ()),
         8 => solve_event_dir(
             &DOPRI5,
             f,
@@ -515,33 +494,17 @@ fn time_call<T: Float>(
             t0,
             t1,
             &mut y,
-            &EventOptions::new(options),
-            &mut work,
+            &EventOptions::new(opts),
+            &mut w,
         )
         .map(|_| ()),
-        9 => rosenbrock23_step(
-            &mut f,
-            &mut jac,
-            t0,
-            t1,
-            &y,
-            &mut out,
-            &mut work,
-            &mut pivots,
-        ),
-        10 => rosenbrock23(f, jac, t0, t1, &mut y, options, &mut work, &mut pivots).map(|_| ()),
-        11 => rosenbrock23_fd(f, t0, t1, &mut y, options, &mut work, &mut pivots).map(|_| ()),
-        12 => fd_jacobian(
-            &mut f,
-            t0,
-            &y,
-            &[-T::ONE],
-            &mut extra,
-            &mut out[..1],
-            &mut work,
-        ),
-        _ => ricemath_ode::initial_step(&mut f, t0, t1, &y, &[-T::ONE], 4, options, &mut work)
-            .map(|_| ()),
+        9 => rosenbrock23_step(&mut f, &mut jac, t0, t1, &y, &mut out, &mut w, &mut piv),
+        10 => rosenbrock23(f, jac, t0, t1, &mut y, opts, &mut w, &mut piv).map(|_| ()),
+        11 => rosenbrock23_fd(f, t0, t1, &mut y, opts, &mut w, &mut piv).map(|_| ()),
+        12 => fd_jacobian(&mut f, t0, &y, &[-T::ONE], &mut aux, &mut out[..1], &mut w),
+        _ => {
+            ricemath_ode::initial_step(&mut f, t0, t1, &y, &[-T::ONE], 4, opts, &mut w).map(|_| ())
+        }
     }
 }
 
