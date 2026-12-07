@@ -1951,3 +1951,168 @@ fn fresh_lu_rcond1_f64() {
 fn fresh_lu_rcond1_f32() {
     rcond_rows::<f32>();
 }
+
+/// The step factor rule of `spec/solve.yaml` (D2.7), in the order of operations of the spec:
+/// accepted: `min(10, max(0.2, 0.9 norm^(-1/(q+1))))` (10 for a norm of 0), at most 1 just
+/// after a rejection; rejected: `max(0.2, 0.9 norm^(-1/(q+1)))` (0.2 for a non-finite norm).
+fn factor_rule<T: Float>(en: T, q: u32, rejected_last: bool, accepted: bool) -> T {
+    let expo = -(T::ONE / T::from_u32(q + 1));
+    let raw = T::from_f64(0.9) * en.powf(expo);
+    if !accepted {
+        return if en.is_finite() {
+            T::from_f64(0.2).max(raw)
+        } else {
+            T::from_f64(0.2)
+        };
+    }
+    let fac = if en == T::ZERO {
+        T::from_f64(10.0)
+    } else {
+        T::from_f64(10.0).min(T::from_f64(0.2).max(raw))
+    };
+    if rejected_last { fac.min(T::ONE) } else { fac }
+}
+
+fn step_factor_rows<T: Float>() {
+    let eps = T::EPSILON.to_f64();
+    let fresh = at_least_five("step_factor");
+    let (mut clamped_after_rejection, mut floor, mut ceiling) = (0, 0, 0);
+    for r in &fresh {
+        let en = num::<T>(&r.ins[0]);
+        let q: u32 = r.ins[1].parse().expect("q");
+        let rejected_last = r.ins[2] == "1";
+        let accepted = r.ins[3] == "1";
+        let got = factor_rule(en, q, rejected_last, accepted).to_f64();
+        let raw = factor_rule(en, q, false, accepted).to_f64();
+        clamped_after_rejection += usize::from(accepted && rejected_last && raw > 1.0);
+        floor += usize::from((got - 0.2).abs() < 1e-6);
+        ceiling += usize::from(accepted && !rejected_last && (got - 10.0).abs() < 1e-6);
+        // One power and one product: a few rounding errors relative to the factor.
+        check(r, &[got], &tol_of(&r.o, |o| 16.0 * eps * o));
+    }
+    assert!(
+        clamped_after_rejection >= 1,
+        "no row clamps to 1 after a rejection"
+    );
+    assert!(floor >= 1 && ceiling >= 1, "rows miss the 0.2 or 10 clamp");
+}
+#[test]
+fn fresh_step_factor_rule_f64() {
+    step_factor_rows::<f64>();
+}
+#[test]
+fn fresh_step_factor_rule_f32() {
+    step_factor_rows::<f32>();
+}
+
+/// A forced oscillator for the observed trace of D2.7.
+fn forced_osc<T: Float>(t: T, y: &[T], dy: &mut [T]) {
+    dy[0] = y[1];
+    dy[1] = -y[0] + T::from_f64(0.25) * t.sin();
+}
+
+/// Mirrors the controller of `solve_with` with the public `step`, `error_norm` and
+/// `factor_rule`; returns the accepted `(t0, t1)` pairs, the rejections and the clamps to 1.
+fn mirror<T: Float, const S: usize>(
+    tab: &Tableau<S>,
+    t1: T,
+    options: &Options<T>,
+) -> (Vec<(T, T)>, u32, u32) {
+    let n = 2;
+    let (mut y, mut y_new, mut err) = (vec![T::ONE, T::ZERO], vec![T::ZERO; n], vec![T::ZERO; n]);
+    let mut k = vec![T::ZERO; S * n];
+    let (mut t, mut h, mut rejected_last) = (T::ZERO, options.first_step, false);
+    let (mut out, mut rejected, mut clamps) = (Vec::new(), 0, 0);
+    let q = tab.step_order();
+    loop {
+        let last = h >= (t1 - t).abs();
+        let t_new = if last {
+            t1
+        } else if t1 > T::ZERO {
+            t + h
+        } else {
+            t - h
+        };
+        let hs = t_new - t;
+        forced_osc(t, &y, &mut k[..n]);
+        step(tab, &mut forced_osc, t, hs, &y, &mut k, &mut y_new, &mut err).expect("step");
+        let en = error_norm(&err, &y, &y_new, options.atol, options.rtol);
+        if en <= T::ONE {
+            out.push((t, t_new));
+            y.copy_from_slice(&y_new);
+            t = t_new;
+            if last {
+                return (out, rejected, clamps);
+            }
+            clamps += u32::from(rejected_last && factor_rule(en, q, false, true) > T::ONE);
+            h = (hs.abs() * factor_rule(en, q, rejected_last, true)).min(options.max_step);
+            rejected_last = false;
+        } else {
+            rejected += 1;
+            h = hs.abs() * factor_rule(en, q, rejected_last, false);
+            rejected_last = true;
+        }
+    }
+}
+
+fn observed_run<T: Float, const S: usize>(tab: &Tableau<S>, t1: T, options: &Options<T>) -> u32 {
+    let (want, rejected, clamps) = mirror(tab, t1, options);
+    let mut y = [T::ONE, T::ZERO];
+    let mut work = vec![T::ZERO; work_len(S, 2)];
+    let mut seen = Vec::new();
+    let stats = ricemath_ode::solve_with(
+        tab,
+        forced_osc,
+        T::ZERO,
+        t1,
+        &mut y,
+        options,
+        &mut work,
+        |a: &Accepted<'_, T>| {
+            seen.push((a.t0, a.t1));
+            false
+        },
+    )
+    .expect("solve_with");
+    assert!(rejected >= 1, "the first step of 2 must be rejected");
+    assert_eq!(stats.rejected, rejected);
+    assert_eq!(stats.steps, stats.accepted + stats.rejected);
+    assert_eq!(seen.len(), want.len());
+    let eps = T::EPSILON.to_f64();
+    for ((a0, a1), (b0, b1)) in seen.iter().zip(&want) {
+        // Same operations in the same order: the observed steps follow the rule.
+        for (a, b) in [(a0, b0), (a1, b1)] {
+            let (a, b) = (a.to_f64(), b.to_f64());
+            assert!((a - b).abs() <= 64.0 * eps * (1.0 + b.abs()), "{a} vs {b}");
+        }
+    }
+    clamps
+}
+
+fn observed_trace<T: Float>() {
+    let mut clamps_seen = 0;
+    for (t1, first) in [4.0, -4.0]
+        .into_iter()
+        .flat_map(|t1| [2.0, 1.7, 1.3, 1.1].map(|f| (t1, f)))
+    {
+        let t1 = T::from_f64(t1);
+        let mut options = Options::<T>::default();
+        options.first_step = T::from_f64(first);
+        options.rtol = T::from_f64(if T::EPSILON.to_f64() < 1e-10 { 1e-8 } else { 1e-4 });
+        options.atol = options.rtol;
+        clamps_seen += observed_run(&BS23, t1, &options);
+        clamps_seen += observed_run(&DOPRI5, t1, &options);
+    }
+    assert!(
+        clamps_seen >= 1,
+        "no accepted step after a rejection needed the clamp to 1"
+    );
+}
+#[test]
+fn d2_7_observed_steps_follow_factor_rule_and_clamp_f64() {
+    observed_trace::<f64>();
+}
+#[test]
+fn d2_7_observed_steps_follow_factor_rule_and_clamp_f32() {
+    observed_trace::<f32>();
+}
