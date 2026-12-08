@@ -10,8 +10,8 @@ Its Python tag is `cp311` and its ABI tag is `abi3`.
 |---|---|---|---|
 | Linux | x86_64 | `ubuntu-24.04` | `manylinux` |
 | Linux | aarch64 | `ubuntu-24.04-arm` | `manylinux` |
-| macOS | x86_64 | `macos-13` | `macosx` |
-| macOS | arm64 | `macos-14` | `macosx` |
+| macOS | x86_64 | `macos-15-intel` | `macosx` |
+| macOS | arm64 | `macos-15` | `macosx` |
 | Windows | amd64 | `windows-2022` | `win_amd64` |
 
 The workflow sets `manylinux: auto` for the Linux wheels.
