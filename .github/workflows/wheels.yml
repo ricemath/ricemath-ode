@@ -1,0 +1,65 @@
+name: wheels
+# Builds the pyrmathode abi3 platform wheels with maturin: the pyo3 module pyrmathode._native_pyo3 and the
+# ctypes layer with the C library of capi/ in pyrmathode/_lib/. Then it installs each wheel and runs the
+# fixture replay through the pyo3 module. The wheels are kept as a workflow artifact only: no publish
+# step and no secret.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  wheels:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x86_64, os: ubuntu-24.04, target: x86_64, lib: libricemath_ode_capi.so }
+          - { name: linux-aarch64, os: ubuntu-24.04-arm, target: aarch64, lib: libricemath_ode_capi.so }
+          - { name: macos-x86_64, os: macos-13, target: x86_64, lib: libricemath_ode_capi.dylib }
+          - { name: macos-arm64, os: macos-14, target: aarch64, lib: libricemath_ode_capi.dylib }
+          - { name: windows-amd64, os: windows-2022, target: x64, lib: ricemath_ode_capi.dll }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Build the C library into the package (macOS, Windows)
+        if: runner.os != 'Linux'
+        shell: bash
+        run: |
+          cargo build --release --locked -p ricemath-ode-capi
+          mkdir -p python/pyrmathode/_lib
+          cp "target/release/${{ matrix.lib }}" python/pyrmathode/_lib/
+      - name: Build the wheel
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          working-directory: python
+          target: ${{ matrix.target }}
+          manylinux: auto
+          args: --release --locked --out ../wheelhouse
+          # Inside the manylinux container, so that the C library has the same glibc floor.
+          before-script-linux: >-
+            if [ -f pyproject.toml ]; then cd ..; fi &&
+            cargo build --release --locked -p ricemath-ode-capi &&
+            mkdir -p python/pyrmathode/_lib &&
+            cp target/release/${{ matrix.lib }} python/pyrmathode/_lib/
+      - name: Install the wheel and run the replay through the pyo3 module
+        shell: bash
+        run: |
+          cargo run --release --locked -p ricemath-ode-wasm --example fixture_results > fixture_results.tsv
+          python -m venv wheel-venv
+          if [ -x wheel-venv/Scripts/python.exe ]; then VPY=wheel-venv/Scripts/python.exe; else VPY=wheel-venv/bin/python; fi
+          "$VPY" -m pip install pytest
+          "$VPY" -m pip install --no-deps --no-index wheelhouse/*.whl
+          mkdir -p wheel-run
+          cd wheel-run
+          RICEMATH_ODE_EXPECT_PYO3=1 RICEMATH_ODE_RESULTS="$GITHUB_WORKSPACE/fixture_results.tsv" \
+            "../$VPY" -m pytest -q -p no:cacheprovider --rootdir=. "$GITHUB_WORKSPACE/python/tests/test_replay.py"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wheels-${{ matrix.name }}
+          path: wheelhouse/*.whl

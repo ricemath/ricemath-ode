@@ -82,10 +82,30 @@ function unpack(values, kind, n) {
   return Object.freeze({ y, stats: stats() });
 }
 
-/** Instantiate bytes (respecting a view's offset/length) or a compiled module.
- * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} source
+/** File name of the module that the npm package ships next to this file. */
+const PACKAGED_WASM = 'ode.wasm';
+/** Read the packaged module: node:fs for a file URL (Node), fetch otherwise (browser).
+ * @returns {Promise<ArrayBuffer | ArrayBufferView>} */
+async function packaged() {
+  const url = new URL(PACKAGED_WASM, import.meta.url);
+  if (url.protocol === 'file:') {
+    // Variable specifiers keep browser bundlers and the type check free of Node modules.
+    const fsName = 'node:fs/promises';
+    const urlName = 'node:url';
+    const [{ readFile }, { fileURLToPath }] = await Promise.all([import(fsName), import(urlName)]);
+    return /** @type {ArrayBufferView} */ (await readFile(fileURLToPath(url)));
+  }
+  const response = await fetch(url);
+  if (!response.ok) throw bad(`cannot fetch ${url.href}: HTTP ${response.status}`);
+  return response.arrayBuffer();
+}
+
+/** Instantiate bytes (respecting a view's offset/length) or a compiled module; with no argument,
+ * the module packaged next to this file.
+ * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} [source]
  * @returns {Promise<import('./ode.d.ts').OdeModule>} */
 export async function load(source) {
+  if (source === undefined) source = await packaged();
   // WebAssembly.compile validates non-shared backing buffers at runtime.
   const module = source instanceof WebAssembly.Module ? source : await WebAssembly.compile(
     /** @type {BufferSource} */ (ArrayBuffer.isView(source) ? new Uint8Array(source.buffer, source.byteOffset, source.byteLength) : source));

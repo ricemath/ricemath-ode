@@ -13,7 +13,7 @@ their output with `tools/check_fixtures.py`.
 Run from the repository root (about 30 seconds):
 
 ```
-nice -n 10 /home/kevin/my_code/ricemath-oracles/bin/python -I tools/oracle/gen_fixtures.py --date YYYY-MM-DD
+nice -n 10 <oracle-venv>/bin/python -I tools/oracle/gen_fixtures.py --date YYYY-MM-DD
 python3 -I tools/check_fixtures.py
 ```
 

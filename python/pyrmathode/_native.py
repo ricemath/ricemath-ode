@@ -4,6 +4,7 @@ import ctypes as c
 import os
 import sys
 from pathlib import Path
+from typing import Any, cast
 
 
 class LibraryNotFoundError(OSError):
@@ -11,17 +12,30 @@ class LibraryNotFoundError(OSError):
 
 
 def load() -> c.CDLL:
-    """Load the explicit override, or the repository release library."""
-    suffix = ".dylib" if sys.platform == "darwin" else ".dll" if sys.platform == "win32" else ".so"
-    fallback = (
-        Path(__file__).resolve().parents[2] / "target/release" / ("libricemath_ode_capi" + suffix)
-    )
+    """Load the explicit override, the wheel library, or the repository release library."""
+    if sys.platform == "win32":
+        name = "ricemath_ode_capi.dll"
+    else:
+        name = "libricemath_ode_capi" + (".dylib" if sys.platform == "darwin" else ".so")
+    here = Path(__file__).resolve().parent
+    bundled = here / "_lib" / name
+    fallback = here.parents[1] / "target/release" / name
     override = os.environ.get("RICEMATH_ODE_LIB")
-    try:
-        return c.CDLL(override if override is not None else str(fallback))
-    except OSError as exc:
-        message = f"RICEMATH_ODE_LIB={override!r}; repository library={fallback}: {exc}"
-        raise LibraryNotFoundError(message) from exc
+    if override is not None:
+        candidates = [override]
+    else:
+        candidates = [str(p) for p in (bundled, fallback) if p.is_file()] or [str(fallback)]
+    errors = []
+    for path in candidates:
+        try:
+            return c.CDLL(path)
+        except OSError as exc:
+            errors.append(f"{path}: {exc}")
+    message = (
+        f"RICEMATH_ODE_LIB={override!r}; wheel library={bundled}; "
+        f"repository library={fallback}: {'; '.join(errors)}"
+    )
+    raise LibraryNotFoundError(message)
 
 
 TYPES = {
@@ -46,6 +60,12 @@ def kind(text: str) -> type:
     return c.POINTER(kind(text[:-1])) if text.endswith("*") else TYPES[text]
 
 
+def array_of(element: type, length: int) -> type:
+    """Return the ctypes array type of ``length`` elements (ctypes overloads ``*``)."""
+    untyped: Any = element
+    return cast("type", untyped * length)
+
+
 def field(text: str) -> tuple[str, type]:
     """Split a C field or parameter declarator."""
     match = text.rsplit(" ", 1)
@@ -55,7 +75,7 @@ def field(text: str) -> tuple[str, type]:
         name = name[1:]
     if "[" in name:
         name, length = name[:-1].split("[")
-        return name, kind(typename) * int(length)
+        return name, array_of(kind(typename), int(length))
     return name, kind(typename)
 
 
@@ -195,4 +215,5 @@ rm_ode_version:const char *:void""".splitlines():
     _fields = [] if _args == "void" else [field(v.strip()) for v in _args.split(",")]
     PROTOTYPES.append((_name, _fields, kind(_ret)))
     _fn = getattr(LIB, _name)
-    _fn.argtypes, _fn.restype = [v[1] for v in _fields], kind(_ret)
+    _fn.argtypes = [v[1] for v in _fields]
+    _fn.restype = kind(_ret)

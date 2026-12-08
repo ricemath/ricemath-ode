@@ -1,0 +1,4 @@
+build/
+*.egg-info/
+# The C library copied in before a wheel build (tools/python_wheel.sh).
+pyrmathode/_lib/

@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from ricemath_ode import _errors, _native
+from pyrmathode import _errors, _native
 
 
 def test_loader_and_prototypes() -> None:
@@ -22,7 +22,7 @@ def test_loader_and_prototypes() -> None:
     assert c.sizeof(_native.TYPES["rm_ode_error_detail"]) == 208
     env = os.environ | {"RICEMATH_ODE_LIB": str(root / "target/no-such-library")}
     child = subprocess.run(
-        [sys.executable, "-c", "import ricemath_ode._native"],
+        [sys.executable, "-c", "import pyrmathode._native"],
         env=env,
         capture_output=True,
         text=True,

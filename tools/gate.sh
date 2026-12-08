@@ -107,6 +107,59 @@ for creator in creators:
             "Zenodo creator orcid must be empty")
 PY
 
+step "crates.io package: file list and size"
+python3 -I - <<'PY'
+import fnmatch
+import os
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+# Extra paths of the Cargo.toml key include that a test reads (none).
+EXTRA = ()
+FILES = ("Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json", "README.md",
+         "LICENSE-MIT", "LICENSE-APACHE", "NOTICE", "PROVENANCE.md", "CHANGELOG.md",
+         "CITATION.cff")
+REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
+LIMIT = 5000000
+
+
+def fail(message):
+    sys.exit(f"crates.io package: {message}")
+
+
+try:
+    run = subprocess.run(["cargo", "package", "--list", "--allow-dirty", "--offline"],
+                         capture_output=True, text=True, check=False)
+except OSError as error:
+    fail(f"cannot run cargo: {error}")
+if run.returncode != 0:
+    fail(f"cargo package --list failed (exit {run.returncode}): {run.stderr.strip()}")
+paths = [line.strip() for line in run.stdout.splitlines() if line.strip()]
+for path in paths:
+    allowed = (path in FILES or path.startswith(("src/", "tests/", "examples/"))
+               or any(fnmatch.fnmatchcase(path, pattern) for pattern in EXTRA))
+    if not allowed:
+        fail(f"path {path} is not allowed in the package")
+for path in REQUIRED:
+    if path not in paths:
+        fail(f"required path {path} is not in the package")
+handle, archive = tempfile.mkstemp(suffix=".tar.gz")
+os.close(handle)
+try:
+    with tarfile.open(archive, "w:gz") as tar:
+        for path in paths:
+            if os.path.isfile(path):
+                tar.add(path)
+    size = os.path.getsize(archive)
+finally:
+    os.remove(archive)
+if size > LIMIT:
+    fail(f"archive is {size} bytes, more than {LIMIT}")
+print(f"crates.io package: {len(paths)} files, archive {size} bytes")
+PY
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
@@ -145,6 +198,14 @@ JS_FILES=$(find $JS_DIRS \( -name '*.js' -o -name '*.mjs' \) | sort)
 if [ -z "$JS_FILES" ]; then echo "SKIPPED: no JavaScript files"
 else for f in $JS_FILES; do node --check "$f"; done; fi
 if [ -d wasm/js ] && [ -n "$(find wasm/js -name '*.js')" ]; then tsc -p tools/lint/tsconfig.lint.json; fi
+step "Python: package name prefix is pyrmath"
+a='py''rm'
+b='PY''RM'
+if git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg'; then
+  echo "old Python name prefix: rename to pyrmath" >&2
+  exit 1
+fi
+
 step "Python lint v1"
 ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort)
 step "shell lint v1"
@@ -256,10 +317,24 @@ diff -u target/wasm/example.expected target/wasm/example.actual
 step "Python: ruff check and ruff format --check (python/)"
 ruff check --config tools/lint/ruff.toml python
 ruff format --config tools/lint/ruff.toml --check python
+step "Python: pyo3 module pyrmathode._native_pyo3 (own Cargo.lock), clippy, build and error tests"
+# python/pyo3 is outside the root workspace: its own lock file, lint tables and format check.
+PYO3=(--offline --locked $J --manifest-path python/pyo3/Cargo.toml --target-dir target/pyo3)
+cargo fmt --manifest-path python/pyo3/Cargo.toml --check
+cargo clippy "${PYO3[@]}" --all-targets -- -D warnings
+cargo build "${PYO3[@]}" --release
+cargo build --offline --locked $J --release -p ricemath-ode-capi
+mkdir -p target/pyo3/module/pyrmathode
+cp target/pyo3/release/lib_native_pyo3.so target/pyo3/module/pyrmathode/_native_pyo3.abi3.so
+PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_ODE_LIB="$PWD/target/release/libricemath_ode_capi.so" RICEMATH_ODE_PYO3_DIR="$PWD/target/pyo3/module" python3 -m pytest -q -p no:cacheprovider --durations=3 python/tests/test_pyo3_errors.py
+
 step "Python: package tests under pytest (ctypes over the C library)"
 mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-ode-wasm --example fixture_results > target/python/fixture_results.tsv
-PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_ODE_LIB="$PWD/target/release/libricemath_ode_capi.so" RICEMATH_ODE_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
+PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_ODE_LIB="$PWD/target/release/libricemath_ode_capi.so" RICEMATH_ODE_RESULTS="$PWD/target/python/fixture_results.tsv" RICEMATH_ODE_PYO3_DIR="$PWD/target/pyo3/module" python3 -m pytest -q -p no:cacheprovider python/tests
+
+step "Python: maturin wheel (pyo3 module and ctypes layer), install and replay through pyo3"
+bash tools/python_wheel.sh
 
 PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) | sort)
 

@@ -1,6 +1,6 @@
 [package]
 name = "ricemath-ode"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.85"
 description = "Rust ODE solvers: adaptive Runge-Kutta (Dormand-Prince, Bogacki-Shampine, Fehlberg, Cash-Karp), fixed-step RK4, dense output, events and stiff Rosenbrock integration; f32/f64, no_std, no allocation."
@@ -9,19 +9,15 @@ readme = "README.md"
 keywords = ["ode", "runge-kutta", "dormand-prince", "integration", "no-std"]
 categories = ["science", "mathematics", "no-std"]
 repository = "https://github.com/ricemath/ricemath-ode-rust"
-# Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
+# Files of the crates.io package. tools/gate.sh checks the packed file list and its size.
+# The "!" entries leave out tests that check the repository, not the crate
+# (docs/release-checklist-0.1.md, section "crates.io package").
 include = [
-    "/src/**",
-    "/tests/**",
-    "/examples/**",
-    "/README.md",
-    "/LICENSE-MIT",
-    "/LICENSE-APACHE",
-    "/NOTICE",
-    "/PROVENANCE.md",
-    "/CHANGELOG.md",
-    "/CITATION.cff",
-    "/Cargo.toml",
+    "/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
+    "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
+    "/CITATION.cff", "/Cargo.toml",
+    "!/tests/doc_examples.rs", "!/tests/fn_docs.rs", "!/tests/sverif.rs",
+    "!/tests/validation_report.rs",
 ]
 [lib]
 name = "ricemath_ode"
@@ -42,6 +38,8 @@ workspace = true
 # these two tables are exact.
 [workspace]
 members = ["capi", "wasm"]
+# Its own workspace and Cargo.lock: the pyo3 extension module of the Python package.
+exclude = ["python/pyo3"]
 
 [workspace.lints.rust]
 rust_2018_idioms = { level = "deny", priority = -1 }

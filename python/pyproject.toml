@@ -1,0 +1,43 @@
+[build-system]
+requires = ["maturin>=1.8,<2"]
+build-backend = "maturin"
+
+[project]
+name = "pyrmathode"
+version = "0.1.0"
+description = "Bit-identical ODE solvers of the ricemath-ode Rust crate: a pyo3 module and a ctypes layer."
+readme = "README.md"
+license = "MIT OR Apache-2.0"
+license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
+requires-python = ">=3.11"
+dependencies = []
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Rust",
+    "Topic :: Scientific/Engineering :: Mathematics",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Repository = "https://github.com/ricemath/ricemath-ode-rust"
+
+# The wheel holds the abi3 pyo3 module pyrmathode._native_pyo3 and the ctypes layer (the Python files of
+# pyrmathode/ and the C library of capi/ in pyrmathode/_lib/). Build the C library into pyrmathode/_lib/ first:
+# cargo build --release --locked -p ricemath-ode-capi, then copy it (see tools/gate.sh, wheel step).
+[tool.maturin]
+bindings = "pyo3"
+module-name = "pyrmathode._native_pyo3"
+manifest-path = "pyo3/Cargo.toml"
+python-source = "."
+locked = true
+include = [
+    { path = "pyrmathode/_lib/*", format = "wheel" },
+    { path = "pyrmathode/py.typed", format = "wheel" },
+    { path = "pyrmathode/*.pyi", format = "wheel" },
+]
