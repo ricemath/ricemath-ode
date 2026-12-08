@@ -1,6 +1,6 @@
-//! The pyo3 extension module `pyrmode._native_pyo3`.
+//! The pyo3 extension module `pyrmathode._native_pyo3`.
 //!
-//! This part holds the exception classes of `python/pyrmode/_errors.py` (the same names, bases,
+//! This part holds the exception classes of `python/pyrmathode/_errors.py` (the same names, bases,
 //! fields and status numbers) and the conversion of a core error to the class that the ctypes
 //! layer raises for the same C status. The conversion goes through the C library crate
 //! (`fault_of`, then `Fault::detail`), so the status code, the field, the reason and the numeric
@@ -21,7 +21,7 @@ use ricemath_ode_capi::{
 };
 
 /// The module name that the classes report in `__module__`.
-const MODULE: &str = "pyrmode._native_pyo3";
+const MODULE: &str = "pyrmathode._native_pyo3";
 
 /// The subclass names, in the order of the C error kinds 1 to 8 (as `NAMES` of `_errors.py`).
 const NAMES: [&str; 8] = [

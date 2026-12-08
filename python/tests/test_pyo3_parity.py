@@ -1,4 +1,4 @@
-"""The pyo3 module pyrmode._native_pyo3 has every public function of the ctypes layer."""
+"""The pyo3 module pyrmathode._native_pyo3 has every public function of the ctypes layer."""
 
 import ast
 import importlib
@@ -12,18 +12,18 @@ import subprocess
 import sys
 from array import array
 
-import pyrmode
+import pyrmathode
 import pytest
-from pyrmode import _functions, _native
+from pyrmathode import _functions, _native
 
-# tools/gate.sh builds the pyo3 module and names the folder that holds pyrmode/_native_pyo3.
+# tools/gate.sh builds the pyo3 module and names the folder that holds pyrmathode/_native_pyo3.
 PYO3_DIR = os.environ.get("RICEMATH_ODE_PYO3_DIR")
 if not PYO3_DIR:
     pytest.skip("RICEMATH_ODE_PYO3_DIR is not set", allow_module_level=True)
-pyrmode.__path__.append(str(pathlib.Path(PYO3_DIR, "pyrmode")))
-native = importlib.import_module("pyrmode._native_pyo3")
+pyrmathode.__path__.append(str(pathlib.Path(PYO3_DIR, "pyrmathode")))
+native = importlib.import_module("pyrmathode._native_pyo3")
 CTYPES = _functions.FUNCTIONS
-PACKAGE = pathlib.Path(pyrmode.__file__).parent
+PACKAGE = pathlib.Path(pyrmathode.__file__).parent
 INF = float("inf")
 ANY_MESSAGE = r"(?s).*"  # the class, message and fields are compared after the call
 
@@ -181,30 +181,30 @@ def test_buffers_equal_the_ctypes_lists_bit_for_bit(suffix: str, code: str) -> N
 
 SWITCH = """import importlib.util, sys
 import os
-path = os.environ["PYRMODE_SO"]
+path = os.environ["PYRMATHODE_SO"]
 if path:
-    spec = importlib.util.spec_from_file_location("pyrmode._native_pyo3", path)
+    spec = importlib.util.spec_from_file_location("pyrmathode._native_pyo3", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    sys.modules["pyrmode._native_pyo3"] = module
+    sys.modules["pyrmathode._native_pyo3"] = module
 else:
-    sys.modules["pyrmode._native_pyo3"] = None
-import pyrmode
-print(pyrmode.lu_factor.__module__ or "", pyrmode.OdeError.__module__,
-      pyrmode.band_len_f32.__name__)
+    sys.modules["pyrmathode._native_pyo3"] = None
+import pyrmathode
+print(pyrmathode.lu_factor.__module__ or "", pyrmathode.OdeError.__module__,
+      pyrmathode.band_len_f32.__name__)
 """
 
 
 @pytest.mark.parametrize("present", [True, False])
 def test_import_switch(*, present: bool) -> None:
-    """Check that import pyrmode takes the pyo3 module when present, else the ctypes layer."""
-    so = next(pathlib.Path(PYO3_DIR, "pyrmode").glob("_native_pyo3*")) if present else ""
+    """Check that import pyrmathode takes the pyo3 module when present, else the ctypes layer."""
+    so = next(pathlib.Path(PYO3_DIR, "pyrmathode").glob("_native_pyo3*")) if present else ""
     env = {**os.environ, "PYTHONPATH": str(PACKAGE.parent), "PYTHONDONTWRITEBYTECODE": "1"}
-    env["PYRMODE_SO"] = str(so)
+    env["PYRMATHODE_SO"] = str(so)
     out = subprocess.run(
         [sys.executable, "-"], input=SWITCH, env=env, capture_output=True, text=True, check=True
     ).stdout.split()
     if present:
-        assert out == ["pyrmode._native_pyo3", "pyrmode._native_pyo3", "band_len_f32"]
+        assert out == ["pyrmathode._native_pyo3", "pyrmathode._native_pyo3", "band_len_f32"]
     else:
-        assert out == ["pyrmode._functions", "pyrmode._errors", "call"]
+        assert out == ["pyrmathode._functions", "pyrmathode._errors", "call"]

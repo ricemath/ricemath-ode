@@ -1,6 +1,6 @@
 name: wheels
-# Builds the pyrmode abi3 platform wheels with maturin: the pyo3 module pyrmode._native_pyo3 and the
-# ctypes layer with the C library of capi/ in pyrmode/_lib/. Then it installs each wheel and runs the
+# Builds the pyrmathode abi3 platform wheels with maturin: the pyo3 module pyrmathode._native_pyo3 and the
+# ctypes layer with the C library of capi/ in pyrmathode/_lib/. Then it installs each wheel and runs the
 # fixture replay through the pyo3 module. The wheels are kept as a workflow artifact only: no publish
 # step and no secret.
 on:
@@ -32,8 +32,8 @@ jobs:
         shell: bash
         run: |
           cargo build --release --locked -p ricemath-ode-capi
-          mkdir -p python/pyrmode/_lib
-          cp "target/release/${{ matrix.lib }}" python/pyrmode/_lib/
+          mkdir -p python/pyrmathode/_lib
+          cp "target/release/${{ matrix.lib }}" python/pyrmathode/_lib/
       - name: Build the wheel
         uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
         with:
@@ -45,8 +45,8 @@ jobs:
           before-script-linux: >-
             if [ -f pyproject.toml ]; then cd ..; fi &&
             cargo build --release --locked -p ricemath-ode-capi &&
-            mkdir -p python/pyrmode/_lib &&
-            cp target/release/${{ matrix.lib }} python/pyrmode/_lib/
+            mkdir -p python/pyrmathode/_lib &&
+            cp target/release/${{ matrix.lib }} python/pyrmathode/_lib/
       - name: Install the wheel and run the replay through the pyo3 module
         shell: bash
         run: |

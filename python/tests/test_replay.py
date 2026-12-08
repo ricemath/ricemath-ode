@@ -10,12 +10,12 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import NamedTuple
 
-import pyrmode as ode
+import pyrmathode as ode
 import pytest
-from pyrmode import _functions, _native
+from pyrmathode import _functions, _native
 
-# The ctypes error layer: pyrmode._errors names the pyo3 module when that module is present.
-_errors = importlib.import_module("pyrmode._errors")
+# The ctypes error layer: pyrmathode._errors names the pyo3 module when that module is present.
+_errors = importlib.import_module("pyrmathode._errors")
 
 TRIG: dict[float, tuple[float, float]] = {}
 
@@ -162,8 +162,8 @@ def invoke_public(call: Callable, values: dict) -> None:
 def invoke(name: str, suffix: str, values: dict) -> object:
     """Call the package function, else the C declaration, raising the package exception.
 
-    A function of the public package API runs through ``pyrmode`` (the pyo3 module
-    ``pyrmode._native_pyo3`` when it is present); the other functions run through ctypes.
+    A function of the public package API runs through ``pyrmathode`` (the pyo3 module
+    ``pyrmathode._native_pyo3`` when it is present); the other functions run through ctypes.
     """
     public = getattr(ode, name + suffix, None)
     if public is not None:
@@ -587,17 +587,17 @@ def test_every_function_covered() -> None:
 
 
 def test_replay_runs_through_pyo3() -> None:
-    """Given RICEMATH_ODE_EXPECT_PYO3=1, when pyrmode loads, then the pyo3 module is in use."""
+    """Given RICEMATH_ODE_EXPECT_PYO3=1, when pyrmathode loads, then the pyo3 module is in use."""
     if os.environ.get("RICEMATH_ODE_EXPECT_PYO3") != "1":
         pytest.skip("RICEMATH_ODE_EXPECT_PYO3 is not 1")
-    native_pyo3 = importlib.import_module("pyrmode._native_pyo3")
+    native_pyo3 = importlib.import_module("pyrmathode._native_pyo3")
     assert ode.OdeError is native_pyo3.OdeError
     routed = {name for name, _ in FUNCTIONS.values() if hasattr(ode, name)}
     assert {"lu_factor", "lu_solve", "rosenbrock23", "fd_jacobian"} <= routed
     for name in routed:
         for suffix in ("", "_f32"):
             call = getattr(ode, name + suffix, None)
-            assert call is None or call.__module__ == "pyrmode._native_pyo3", name
+            assert call is None or call.__module__ == "pyrmathode._native_pyo3", name
 
 
 def test_results_variable_required(monkeypatch: pytest.MonkeyPatch) -> None:

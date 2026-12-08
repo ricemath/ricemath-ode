@@ -1,11 +1,14 @@
 """Linear algebra and Rosenbrock integration; mutable lists are updated in place.
 
-The functions come from the pyo3 module ``pyrmode._native_pyo3`` when it is present, else from the
-ctypes layer over the C library. Both give the same names, parameters, error classes and messages.
+The functions come from the pyo3 module ``pyrmathode._native_pyo3`` when it is present,
+else from the ctypes layer over the C library. Both give the same names, parameters,
+error classes and messages.
 """
 
+import importlib
+
 try:
-    from . import _native_pyo3 as _errors
+    _errors = importlib.import_module(f"{__name__}._native_pyo3")
 except ImportError:
     from . import _errors
     from ._functions import FUNCTIONS as _FUNCTIONS

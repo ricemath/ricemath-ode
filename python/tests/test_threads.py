@@ -4,7 +4,7 @@ import struct
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-import pyrmode as ode
+import pyrmathode as ode
 import pytest
 from test_replay import FUNCTIONS, Row, read_rows, run_call
 

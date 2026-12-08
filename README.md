@@ -135,7 +135,9 @@ It is not an absolute error or a global accuracy guarantee. Each fixture supplie
 
 ### Python
 
-The repository of this crate also contains a binding over the C library for Python: the package `pyrmode` (`import pyrmode`, source `python/pyrmode`).
+The repository of this crate also contains a binding over the C library for Python: the PyPI package `pyrmathode`
+(`pip install pyrmathode`, `import pyrmathode`, source `python/pyrmathode`). It calls the C library inside its platform
+wheel through the standard-library `ctypes`, with no dependency.
 Status: complete, not yet published. See [docs/python.md](docs/python.md).
 
 ### C
