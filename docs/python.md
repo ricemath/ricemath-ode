@@ -2,11 +2,11 @@
 
 ## Status
 
-The import package `pyrmode` is in `python/pyrmode`. Its PyPI distribution `pyrmode` is a set of
+The import package `pyrmathode` is in `python/pyrmathode`. Its PyPI distribution `pyrmathode` is a set of
 abi3 platform wheels (`cp311-abi3-<platform>`), built with maturin. The wheel uses the compiled pyo3
-module `pyrmode._native_pyo3` (source in `python/pyo3/`): `import pyrmode` takes its functions and
+module `pyrmathode._native_pyo3` (source in `python/pyo3/`): `import pyrmathode` takes its functions and
 error classes from that module. The wheel also holds the ctypes layer (`_native.py`, `_functions.py`,
-`_errors.py`) and the C library of [docs/c-api.md](c-api.md) in `pyrmode/_lib/`; the package falls
+`_errors.py`) and the C library of [docs/c-api.md](c-api.md) in `pyrmathode/_lib/`; the package falls
 back to the ctypes layer when the pyo3 module is not present (for example a source checkout on
 `PYTHONPATH`). It needs Python 3.11 or later. The owner does the first upload;
 `.github/workflows/wheels.yml` builds and tests the wheels but publishes nothing.
@@ -14,11 +14,11 @@ back to the ctypes layer when the pyo3 module is not present (for example a sour
 ## Install
 
 ```sh
-pip install pyrmode
+pip install pyrmathode
 ```
 
 ```python
-import pyrmode
+import pyrmathode
 ```
 
 To build the wheel from the checkout (needs cargo and maturin), put the C library into the package,
@@ -26,7 +26,7 @@ then run maturin; `tools/python_wheel.sh` does these steps and the gate runs it:
 
 ```sh
 cargo build --release --locked -p ricemath-ode-capi
-mkdir -p python/pyrmode/_lib && cp target/release/libricemath_ode_capi.so python/pyrmode/_lib/
+mkdir -p python/pyrmathode/_lib && cp target/release/libricemath_ode_capi.so python/pyrmathode/_lib/
 cd python && maturin build --release --out ../target/wheels
 ```
 
@@ -56,7 +56,7 @@ PYTHONPATH=python python3 python/examples/example.py
 ```
 
 The package loads, in this order: the file named by `RICEMATH_ODE_LIB`; the wheel library
-`pyrmode/_lib/libricemath_ode_capi.so` next to `_native.py`; the repository library
+`pyrmathode/_lib/libricemath_ode_capi.so` next to `_native.py`; the repository library
 `target/release/libricemath_ode_capi.so` (`.dylib` on macOS, `ricemath_ode_capi.dll` on Windows). When
 no library loads, the package raises `LibraryNotFoundError` that names all three paths.
 
@@ -119,7 +119,7 @@ name. The gate sets `RICEMATH_ODE_RESULTS` to the file that the native program w
 
 [python/examples/example.py](../python/examples/example.py) prints the same lines as the C example
 [capi/examples/example.c](../capi/examples/example.c). It reaches the adaptive solvers through the
-package's C bindings (`pyrmode._native`), because the public functions cover the LU and
+package's C bindings (`pyrmathode._native`), because the public functions cover the LU and
 Rosenbrock rows. `python/tests/test_example.py` runs it and compares its output with this block, and
 this block with the C block of [docs/c-api.md](c-api.md):
 

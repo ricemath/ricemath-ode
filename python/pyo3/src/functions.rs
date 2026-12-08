@@ -1,4 +1,4 @@
-//! The public functions of the ctypes layer (`python/pyrmode/_functions.py`), with the same
+//! The public functions of the ctypes layer (`python/pyrmathode/_functions.py`), with the same
 //! names, parameter names and f64 and f32 forms. Grouped by source module: `linalg`, then
 //! `rosenbrock23`.
 //!

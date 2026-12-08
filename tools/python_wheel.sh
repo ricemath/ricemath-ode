@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Wheel step of tools/gate.sh: build the pyrmode wheel with maturin (abi3 pyo3 module
-# pyrmode._native_pyo3 plus the ctypes layer and its C library), install it in a fresh virtual
+# Wheel step of tools/gate.sh: build the pyrmathode wheel with maturin (abi3 pyo3 module
+# pyrmathode._native_pyo3 plus the ctypes layer and its C library), install it in a fresh virtual
 # environment, check that the pyo3 module is in use and run the fixture replay through it.
 # Needs target/python/fixture_results.tsv from the gate's package test step.
 set -euo pipefail
@@ -21,30 +21,30 @@ case "$(uname -s)" in
   *) LIB=libricemath_ode_capi.so ;;
 esac
 cargo build --offline --locked --quiet --release -p ricemath-ode-capi
-mkdir -p python/pyrmode/_lib
-cp "target/release/$LIB" "python/pyrmode/_lib/$LIB"
+mkdir -p python/pyrmathode/_lib
+cp "target/release/$LIB" "python/pyrmathode/_lib/$LIB"
 
 mkdir -p target/wheels
-find target/wheels -maxdepth 1 -name 'pyrmode-*.whl' -delete
+find target/wheels -maxdepth 1 -name 'pyrmathode-*.whl' -delete
 (
   cd python
   CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" maturin build --quiet --release --offline \
     --compatibility linux --target-dir "$ROOT/target/pyo3" --out "$ROOT/target/wheels"
 )
-set -- target/wheels/pyrmode-0.1.0-cp311-abi3-*.whl
-test "$#" -eq 1 && test -f "$1" || fail "expected exactly one pyrmode-0.1.0-cp311-abi3-*.whl wheel"
+set -- target/wheels/pyrmathode-0.1.0-cp311-abi3-*.whl
+test "$#" -eq 1 && test -f "$1" || fail "expected exactly one pyrmathode-0.1.0-cp311-abi3-*.whl wheel"
 WHEEL="$1"
 python3 -I - "$WHEEL" "$LIB" <<'PY'
 import sys
 import zipfile
 
 names = set(zipfile.ZipFile(sys.argv[1]).namelist())
-native = [n for n in names if n.startswith("pyrmode/_native_pyo3") and ".abi3." in n]
+native = [n for n in names if n.startswith("pyrmathode/_native_pyo3") and ".abi3." in n]
 assert len(native) == 1, sorted(names)
 layer = {"__init__.py", "__init__.pyi", "_errors.py", "_functions.py", "_native.py", "py.typed"}
-missing = {"pyrmode/" + n for n in layer} - names
+missing = {"pyrmathode/" + n for n in layer} - names
 assert not missing, (missing, sorted(names))
-assert "pyrmode/_lib/" + sys.argv[2] in names, sorted(names)
+assert "pyrmathode/_lib/" + sys.argv[2] in names, sorted(names)
 PY
 
 python3 -m venv --system-site-packages --clear target/wheel-venv
@@ -53,12 +53,12 @@ mkdir -p target/wheel-run
 cd target/wheel-run
 VENV_PY="$ROOT/target/wheel-venv/bin/python"
 env -u RICEMATH_ODE_LIB -u PYTHONPATH -u RICEMATH_ODE_PYO3_DIR "$VENV_PY" -I -c '
-import pyrmode
-import pyrmode._native as n
-from pyrmode import _native_pyo3
+import pyrmathode
+import pyrmathode._native as n
+from pyrmathode import _native_pyo3
 
-assert pyrmode._errors is _native_pyo3, pyrmode._errors
-assert "/site-packages/pyrmode/" in _native_pyo3.__file__, _native_pyo3.__file__
+assert pyrmathode._errors is _native_pyo3, pyrmathode._errors
+assert "/site-packages/pyrmathode/" in _native_pyo3.__file__, _native_pyo3.__file__
 assert "/_lib/" in n.LIB._name, n.LIB._name
 '
 env -u RICEMATH_ODE_LIB -u PYTHONPATH -u RICEMATH_ODE_PYO3_DIR PYTHONDONTWRITEBYTECODE=1 \
