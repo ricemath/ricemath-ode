@@ -62,11 +62,12 @@ fn readme_and_crate_indexes_cover_every_root_function() {
         }
     }
     let headings = [
-        "## What you can compute",
-        "## Install and solve an initial value problem",
-        "## Find a function",
-        "## Handle errors and choose inputs",
-        "## Understand accuracy and validation",
+        "## Install",
+        "## Example",
+        "## What you can calculate",
+        "## Functions",
+        "## Errors and inputs",
+        "## Accuracy and validation",
         "## Citations and licence",
     ];
     let mut rest = readme;
@@ -267,10 +268,10 @@ fn guide_index_covers_readme_task_groups_and_questions() {
     let index = std::fs::read_to_string(root.join("docs/guide/index.md")).unwrap();
     let readme = include_str!("../README.md");
     let groups = readme
-        .split_once("## What you can compute")
+        .split_once("## What you can calculate")
         .unwrap()
         .1
-        .split("## Install")
+        .split("## Functions")
         .next()
         .unwrap();
     for line in groups.lines().filter(|line| line.starts_with("- [")) {
