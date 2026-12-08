@@ -5,7 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pyrmode as ode
+import pyrmathode as ode
 
 ROOT = Path(__file__).resolve().parents[2]
 BLOCK = r"<!-- expected output of {} -->\n```text\n(.*?)```"

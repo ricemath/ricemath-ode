@@ -151,7 +151,7 @@ Node usage, callback rules and an example whose output the gate checks.
 
 ## Python
 
-The PyPI package `pyrmode` (`pip install pyrmode`, `import pyrmode`; source `python/pyrmode`) calls
+The PyPI package `pyrmathode` (`pip install pyrmathode`, `import pyrmathode`; source `python/pyrmathode`) calls
 the C library inside its platform wheel through the standard-library `ctypes`, with no dependency. See
 [docs/python.md](docs/python.md).
 The Perl binding `perl/` uses FFI::Platypus over the C library; see [docs/perl.md](docs/perl.md).

@@ -1,12 +1,22 @@
 """Exceptions retain the status and caller-owned details of each C call."""
 
+from typing import Protocol
+
 from ._native import LIB
+
+
+class _Detail(Protocol):
+    """Layout of the C error-detail struct that the ctypes layer passes in."""
+
+    field: bytes
+    reason: bytes
+    set: int
 
 
 class OdeError(Exception):
     """A native failure, with only numeric fields marked present by C."""
 
-    def __init__(self, status: int, detail: object) -> None:
+    def __init__(self, status: int, detail: _Detail) -> None:
         """Copy details before the native call's temporary storage expires."""
         self.status, self.kind = status, status & 255
         self.kind_name = LIB.rm_ode_error_kind_name(status).decode()
@@ -39,7 +49,7 @@ ERRORS = [
 globals().update(zip(NAMES, ERRORS, strict=True))
 
 
-def check(code: int, detail: object) -> None:
+def check(code: int, detail: _Detail) -> None:
     """Raise the native error subclass on failure."""
     if code:
         raise (

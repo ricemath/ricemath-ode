@@ -198,6 +198,14 @@ JS_FILES=$(find $JS_DIRS \( -name '*.js' -o -name '*.mjs' \) | sort)
 if [ -z "$JS_FILES" ]; then echo "SKIPPED: no JavaScript files"
 else for f in $JS_FILES; do node --check "$f"; done; fi
 if [ -d wasm/js ] && [ -n "$(find wasm/js -name '*.js')" ]; then tsc -p tools/lint/tsconfig.lint.json; fi
+step "Python: package name prefix is pyrmath"
+a='py''rm'
+b='PY''RM'
+if git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg'; then
+  echo "old Python name prefix: rename to pyrmath" >&2
+  exit 1
+fi
+
 step "Python lint v1"
 ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort)
 step "shell lint v1"
@@ -309,15 +317,15 @@ diff -u target/wasm/example.expected target/wasm/example.actual
 step "Python: ruff check and ruff format --check (python/)"
 ruff check --config tools/lint/ruff.toml python
 ruff format --config tools/lint/ruff.toml --check python
-step "Python: pyo3 module pyrmode._native_pyo3 (own Cargo.lock), clippy, build and error tests"
+step "Python: pyo3 module pyrmathode._native_pyo3 (own Cargo.lock), clippy, build and error tests"
 # python/pyo3 is outside the root workspace: its own lock file, lint tables and format check.
 PYO3=(--offline --locked $J --manifest-path python/pyo3/Cargo.toml --target-dir target/pyo3)
 cargo fmt --manifest-path python/pyo3/Cargo.toml --check
 cargo clippy "${PYO3[@]}" --all-targets -- -D warnings
 cargo build "${PYO3[@]}" --release
 cargo build --offline --locked $J --release -p ricemath-ode-capi
-mkdir -p target/pyo3/module/pyrmode
-cp target/pyo3/release/lib_native_pyo3.so target/pyo3/module/pyrmode/_native_pyo3.abi3.so
+mkdir -p target/pyo3/module/pyrmathode
+cp target/pyo3/release/lib_native_pyo3.so target/pyo3/module/pyrmathode/_native_pyo3.abi3.so
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_ODE_LIB="$PWD/target/release/libricemath_ode_capi.so" RICEMATH_ODE_PYO3_DIR="$PWD/target/pyo3/module" python3 -m pytest -q -p no:cacheprovider --durations=3 python/tests/test_pyo3_errors.py
 
 step "Python: package tests under pytest (ctypes over the C library)"

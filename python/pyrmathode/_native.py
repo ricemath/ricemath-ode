@@ -4,6 +4,7 @@ import ctypes as c
 import os
 import sys
 from pathlib import Path
+from typing import Any, cast
 
 
 class LibraryNotFoundError(OSError):
@@ -59,6 +60,12 @@ def kind(text: str) -> type:
     return c.POINTER(kind(text[:-1])) if text.endswith("*") else TYPES[text]
 
 
+def array_of(element: type, length: int) -> type:
+    """Return the ctypes array type of ``length`` elements (ctypes overloads ``*``)."""
+    untyped: Any = element
+    return cast("type", untyped * length)
+
+
 def field(text: str) -> tuple[str, type]:
     """Split a C field or parameter declarator."""
     match = text.rsplit(" ", 1)
@@ -68,7 +75,7 @@ def field(text: str) -> tuple[str, type]:
         name = name[1:]
     if "[" in name:
         name, length = name[:-1].split("[")
-        return name, kind(typename) * int(length)
+        return name, array_of(kind(typename), int(length))
     return name, kind(typename)
 
 
@@ -208,4 +215,5 @@ rm_ode_version:const char *:void""".splitlines():
     _fields = [] if _args == "void" else [field(v.strip()) for v in _args.split(",")]
     PROTOTYPES.append((_name, _fields, kind(_ret)))
     _fn = getattr(LIB, _name)
-    _fn.argtypes, _fn.restype = [v[1] for v in _fields], kind(_ret)
+    _fn.argtypes = [v[1] for v in _fields]
+    _fn.restype = kind(_ret)

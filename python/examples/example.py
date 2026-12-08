@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import sys
 
-from pyrmode import _native
+from pyrmathode import _native
 
 DOPRI5, BS23, RK4 = 1, 0, 4
 T = _native.TYPES

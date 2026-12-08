@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-import pyrmode
+import pyrmathode
 
 ROOT = Path(__file__).resolve().parents[2]
 # C-only helpers with a Python counterpart: the error kinds map to the OdeError
@@ -41,9 +41,9 @@ def c_functions() -> list[str]:
 
 def test_every_c_function_has_a_python_name_and_stub() -> None:
     """Each C function has a Python name and a stub, except C_ONLY and PYTHON_GAP."""
-    stubs = (ROOT / "python/pyrmode/__init__.pyi").read_text(encoding="utf-8")
+    stubs = (ROOT / "python/pyrmathode/__init__.pyi").read_text(encoding="utf-8")
     stubbed = set(re.findall(r"^def (\w+)\(", stubs, flags=re.MULTILINE))
-    names = set(dir(pyrmode))
+    names = set(dir(pyrmathode))
     missing = {n for n in c_functions() if n not in C_ONLY and n not in names}
     unstubbed = {n for n in c_functions() if n not in C_ONLY and n not in stubbed}
     assert missing == PYTHON_GAP, f"Python names differ from the declared gap: {missing}"
@@ -56,7 +56,7 @@ def test_every_f32_c_function_has_a_python_f32_name() -> None:
     header = (ROOT / "capi/include/ricemath_ode.h").read_text(encoding="utf-8")
     f32 = sorted(set(re.findall(r"\brm_ode_(\w+_f32)\(", header)))
     assert len(f32) > 25
-    names = set(dir(pyrmode))
+    names = set(dir(pyrmathode))
     missing = {n for n in f32 if n not in names}
     assert missing == {n + "_f32" for n in PYTHON_GAP if n + "_f32" in f32}
 
@@ -70,4 +70,4 @@ def test_error_variants_are_declared() -> None:
         "NonFiniteValueError",
         "SingularMatrixError",
     ):
-        assert issubclass(getattr(pyrmode, name), pyrmode.OdeError)
+        assert issubclass(getattr(pyrmathode, name), pyrmathode.OdeError)

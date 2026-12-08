@@ -1,21 +1,21 @@
-"""The exception classes of the pyo3 module equal those of the ctypes layer (pyrmode._errors)."""
+"""The exception classes of the pyo3 module equal those of the ctypes layer (pyrmathode._errors)."""
 
 import importlib
 import importlib.machinery
 import os
 import pathlib
 
-import pyrmode
+import pyrmathode
 import pytest
-from pyrmode import _errors
-from pyrmode._native import TYPES
+from pyrmathode import _errors
+from pyrmathode._native import TYPES
 
-# tools/gate.sh builds the pyo3 module and names the folder that holds pyrmode/_native_pyo3.
+# tools/gate.sh builds the pyo3 module and names the folder that holds pyrmathode/_native_pyo3.
 PYO3_DIR = os.environ.get("RICEMATH_ODE_PYO3_DIR")
 if not PYO3_DIR:
     pytest.skip("RICEMATH_ODE_PYO3_DIR is not set", allow_module_level=True)
-pyrmode.__path__.append(str(pathlib.Path(PYO3_DIR, "pyrmode")))
-native = importlib.import_module("pyrmode._native_pyo3")
+pyrmathode.__path__.append(str(pathlib.Path(PYO3_DIR, "pyrmathode")))
+native = importlib.import_module("pyrmathode._native_pyo3")
 CORE = range(native.testing_core_error_count())
 # Statuses with no core error: kinds 6 to 8 of the C library, and three outside the kinds.
 CASES = [(True, n) for n in CORE] + [(False, n) for n in (6, 774, 7, 8, 9, 511, 512)]
