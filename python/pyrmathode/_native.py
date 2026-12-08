@@ -4,6 +4,7 @@ import ctypes as c
 import os
 import sys
 from pathlib import Path
+from typing import Any, cast
 
 
 class LibraryNotFoundError(OSError):
@@ -59,9 +60,9 @@ def kind(text: str) -> type:
     return c.POINTER(kind(text[:-1])) if text.endswith("*") else TYPES[text]
 
 
-def array_of(element: Any, length: int) -> type:
+def array_of(element: type, length: int) -> type:
     """Return the ctypes array type of ``length`` elements (ctypes overloads ``*``)."""
-    return cast(type, element * length)
+    return cast("type", cast("Any", element) * length)
 
 
 def field(text: str) -> tuple[str, type]:
