@@ -43,7 +43,10 @@ fn headings_in_order() {
     let example = heading(README, "## Example").expect("## Example");
     let citations = heading(README, "## Citations and licence").expect("## Citations and licence");
     assert!(install < example, "## Install after ## Example");
-    assert!(example < citations, "## Example after ## Citations and licence");
+    assert!(
+        example < citations,
+        "## Example after ## Citations and licence"
+    );
     if let Some(other) = heading(README, "## Other languages") {
         assert!(example < other, "## Other languages before ## Example");
     }
