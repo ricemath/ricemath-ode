@@ -29,6 +29,10 @@ Homepage = "https://github.com/ricemath/ricemath-ode"
 Documentation = "https://github.com/ricemath/ricemath-ode/blob/main/docs/python.md"
 Repository = "https://github.com/ricemath/ricemath-ode"
 Issues = "https://github.com/ricemath/ricemath-ode/issues"
+Install = "https://github.com/ricemath/ricemath-ode/blob/main/docs/python-install.md"
+Wheels = "https://github.com/ricemath/ricemath-ode/blob/main/docs/python-wheels.md"
+"Python notes" = "https://github.com/ricemath/ricemath-ode/blob/main/docs/python-notes.md"
+Changelog = "https://github.com/ricemath/ricemath-ode/blob/main/CHANGELOG.md"
 
 # The wheel holds the abi3 pyo3 module pyrmathode._native_pyo3 and the ctypes layer (the Python files of
 # pyrmathode/ and the C library of capi/ in pyrmathode/_lib/). Build the C library into pyrmathode/_lib/ first:
