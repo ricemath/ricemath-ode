@@ -3,3 +3,4 @@
 - Plan: replace macos-13 -> macos-15-intel and macos-14 -> macos-15 in wheels.yml and docs/python-wheels.md.
 - Add a retired-runner check over .github/workflows/*.yml to tools/check_wheels_workflow.py, with a self-test mutation.
 - Run tools/check_wheels_workflow.py; full gate if tools present.
+- 2026-12-08T22:23:53Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: .github/workflows/wheels.yml, docs/python-wheels.md, docs/worker-notes/demand-f3ed918141484dbd8bac9fa00e0ee953.md, tools/check_wheels_workflow.py.
