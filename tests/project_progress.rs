@@ -50,7 +50,7 @@ fn progress_block_has_supplied_content_and_no_stale_values() {
 #[test]
 fn readme_has_no_progress_markers() {
     let text = readme();
-    assert!(!text.is_empty());
+    assert_ne!(text, "");
     assert!(!text.contains(START));
     assert!(!text.contains(END));
 }
