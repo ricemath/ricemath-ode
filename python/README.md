@@ -16,6 +16,8 @@ pip install pyrmathode
 - The wheel is one abi3 file for each platform: Linux (x86_64 and aarch64), macOS (x86_64 and arm64) and Windows (amd64).
 - The wheel has no runtime dependency.
 
+Read the [install guide](https://github.com/ricemath/ricemath-ode/blob/main/docs/python-install.md), the [wheel notes](https://github.com/ricemath/ricemath-ode/blob/main/docs/python-wheels.md) and the [Python notes](https://github.com/ricemath/ricemath-ode/blob/main/docs/python-notes.md).
+
 ## Example
 
 ```python
