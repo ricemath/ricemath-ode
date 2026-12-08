@@ -5,10 +5,10 @@ else from the ctypes layer over the C library. Both give the same names, paramet
 error classes and messages.
 """
 
-from importlib import import_module
+import importlib
 
 try:
-    _errors = import_module(f"{__name__}._native_pyo3")
+    _errors = importlib.import_module(f"{__name__}._native_pyo3")
 except ImportError:
     from . import _errors
     from ._functions import FUNCTIONS as _FUNCTIONS
