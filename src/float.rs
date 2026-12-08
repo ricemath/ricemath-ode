@@ -113,7 +113,7 @@ fn f64_to_f32(v: f64) -> f32 {
         0
     } else {
         let significand = fraction | (1_u64 << 52);
-        if exponent < 897 {
+        if exponent <= 897 {
             // Subnormals have fixed spacing 2^-149, including the tie at 2^-150.
             round_significand(significand, 926 - exponent)
         } else {
@@ -122,7 +122,7 @@ fn f64_to_f32(v: f64) -> f32 {
         }
     };
     // Every branch above produces at most 0x7fff_ffff.
-    f32::from_bits(sign | u32::try_from(magnitude).unwrap_or(0))
+    f32::from_bits(sign ^ u32::try_from(magnitude).unwrap_or(0))
 }
 
 fn f64_to_f64(v: f64) -> f64 {

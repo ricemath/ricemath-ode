@@ -319,8 +319,8 @@ where
         let at_start = previous;
         previous = at_end;
         let crossing = match direction {
-            1 => at_start < T::ZERO && at_end >= T::ZERO,
-            -1 => at_start > T::ZERO && at_end <= T::ZERO,
+            1 => at_start <= T::ZERO && at_end >= T::ZERO,
+            -1 => at_start >= T::ZERO && at_end <= T::ZERO,
             _ => true,
         };
         found_at = if crossing {
