@@ -17,3 +17,7 @@ the fact makes a test fail. No mutant showed a fault in the real code.
 | `src/rosenbrock23.rs:371`, `drive`, direction of the next step | `t1 > t0` to `t1 >= t0` | `drive` returns `Stats::default()` at the `t1 == t0` check before the loop, and `t0` and `t1` do not change in the loop, so the changed case is unreachable. |
 | `src/solve.rs:233`, `solve_with`, `forward` | `t1 > t0` to `t1 >= t0` | `solve_with` returns `Stats::default()` at `t1 == t0` before this line, so the changed case is unreachable. |
 | `src/tableau.rs:106`, `Tableau::step_order` | `error_order < order` to `<=` | When `error_order == order` both branches return the same value. |
+
+The run also reports TIMEOUT for `src/solve.rs:243` (`-` to `+` and `/`) and `src/solve.rs:285` (`*` to
+`+` and `/`). These mutants make the step size loop run without end, so the test run does not finish
+and the mutant is detected; they are not in the count above.
