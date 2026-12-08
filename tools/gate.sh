@@ -58,6 +58,10 @@ for workflow in .github/workflows/*.yml; do
   done < "$workflow"
 done
 
+step "wheels workflow: py-v* trigger, publish needs wheels, id-token only on publish, version check, pins"
+python3 -I tools/check_wheels_workflow.py
+python3 -I tools/check_wheels_workflow.py --self-test
+
 step "release files: CITATION.cff and .zenodo.json"
 python3 -I - <<'PY'
 import json
