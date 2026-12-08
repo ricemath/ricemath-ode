@@ -62,7 +62,8 @@ def kind(text: str) -> type:
 
 def array_of(element: type, length: int) -> type:
     """Return the ctypes array type of ``length`` elements (ctypes overloads ``*``)."""
-    return cast("type", cast(Any, element) * length)
+    untyped: Any = element
+    return cast("type", untyped * length)
 
 
 def field(text: str) -> tuple[str, type]:
