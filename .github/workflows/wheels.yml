@@ -1,11 +1,13 @@
 name: wheels
 # Builds the pyrmathode abi3 platform wheels with maturin: the pyo3 module pyrmathode._native_pyo3 and the
 # ctypes layer with the C library of capi/ in pyrmathode/_lib/. Then it installs each wheel and runs the
-# fixture replay through the pyo3 module. The wheels are kept as a workflow artifact only: no publish
-# step and no secret.
+# fixture replay through the pyo3 module. It builds the wheels and publishes them on a py-v* tag:
+# the job publish sends them to PyPI by trusted publishing (OIDC), with no token and no secret.
+# docs/python-release.md tells how to cut a release. tools/check_wheels_workflow.py checks this
+# file in the gate.
 on:
   push:
-    tags: ["v*"]
+    tags: ["py-v*"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -63,3 +65,44 @@ jobs:
         with:
           name: wheels-${{ matrix.name }}
           path: wheelhouse/*.whl
+  publish:
+    name: publish to PyPI
+    needs: wheels
+    runs-on: ubuntu-24.04
+    if: startsWith(github.ref, 'refs/tags/py-v')
+    environment:
+      name: pypi
+      url: https://pypi.org/p/pyrmathode
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: wheels-*
+          merge-multiple: true
+          path: dist
+      - name: version check
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' python/pyproject.toml)
+          if [ "$version" != "${TAG#py-v}" ]; then
+            echo "python/pyproject.toml version '$version' differs from tag '$TAG'" >&2
+            exit 1
+          fi
+      - name: check the file names in dist
+        shell: bash
+        run: |
+          ls dist
+          for file in dist/*; do
+            case "$(basename "$file")" in
+              pyrmathode-*) ;;
+              *) echo "unexpected file in dist: $file" >&2; exit 1 ;;
+            esac
+          done
+      - uses: pypa/gh-action-pypi-publish@aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b # v1.14.3
+        with:
+          packages-dir: dist
