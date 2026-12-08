@@ -8,8 +8,8 @@ module `pyrmathode._native_pyo3` (source in `python/pyo3/`): `import pyrmathode`
 error classes from that module. The wheel also holds the ctypes layer (`_native.py`, `_functions.py`,
 `_errors.py`) and the C library of [docs/c-api.md](c-api.md) in `pyrmathode/_lib/`; the package falls
 back to the ctypes layer when the pyo3 module is not present (for example a source checkout on
-`PYTHONPATH`). It needs Python 3.11 or later. The owner does the first upload;
-`.github/workflows/wheels.yml` builds and tests the wheels but publishes nothing.
+`PYTHONPATH`). It needs Python 3.11 or later.
+`.github/workflows/wheels.yml` builds and tests the wheels.
 
 ## Install
 
@@ -17,11 +17,14 @@ back to the ctypes layer when the pyo3 module is not present (for example a sour
 pip install pyrmathode
 ```
 
+The package needs Python 3.11 or later and has no runtime dependency. The wheel exists for Linux (x86_64 and
+aarch64), macOS (x86_64 and arm64) and Windows (amd64).
+
 ```python
 import pyrmathode
 ```
 
-To build the wheel from the checkout (needs cargo and maturin), put the C library into the package,
+To build from source, you need cargo and maturin. Put the C library into the package,
 then run maturin; `tools/python_wheel.sh` does these steps and the gate runs it:
 
 ```sh

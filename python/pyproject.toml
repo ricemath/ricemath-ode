@@ -5,7 +5,7 @@ build-backend = "maturin"
 [project]
 name = "pyrmathode"
 version = "0.1.0"
-description = "Bit-identical ODE solvers of the ricemath-ode Rust crate: a pyo3 module and a ctypes layer."
+description = "Linear algebra and stiff Rosenbrock ODE solvers for Python, with the same bits on every platform."
 readme = "README.md"
 license = "MIT OR Apache-2.0"
 license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
@@ -25,7 +25,10 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://github.com/ricemath/ricemath-ode-rust"
+Homepage = "https://github.com/ricemath/ricemath-ode"
+Documentation = "https://github.com/ricemath/ricemath-ode/blob/main/docs/python.md"
+Repository = "https://github.com/ricemath/ricemath-ode"
+Issues = "https://github.com/ricemath/ricemath-ode/issues"
 
 # The wheel holds the abi3 pyo3 module pyrmathode._native_pyo3 and the ctypes layer (the Python files of
 # pyrmathode/ and the C library of capi/ in pyrmathode/_lib/). Build the C library into pyrmathode/_lib/ first:
