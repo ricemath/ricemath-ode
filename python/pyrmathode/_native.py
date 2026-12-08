@@ -214,5 +214,5 @@ rm_ode_version:const char *:void""".splitlines():
     _fields = [] if _args == "void" else [field(v.strip()) for v in _args.split(",")]
     PROTOTYPES.append((_name, _fields, kind(_ret)))
     _fn = getattr(LIB, _name)
-    setattr(_fn, "argtypes", [v[1] for v in _fields])
-    setattr(_fn, "restype", kind(_ret))
+    _fn.argtypes = [v[1] for v in _fields]
+    _fn.restype = kind(_ret)
