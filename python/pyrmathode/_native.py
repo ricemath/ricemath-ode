@@ -59,6 +59,11 @@ def kind(text: str) -> type:
     return c.POINTER(kind(text[:-1])) if text.endswith("*") else TYPES[text]
 
 
+def array_of(element: Any, length: int) -> type:
+    """Return the ctypes array type of ``length`` elements (ctypes overloads ``*``)."""
+    return cast(type, element * length)
+
+
 def field(text: str) -> tuple[str, type]:
     """Split a C field or parameter declarator."""
     match = text.rsplit(" ", 1)
@@ -68,7 +73,7 @@ def field(text: str) -> tuple[str, type]:
         name = name[1:]
     if "[" in name:
         name, length = name[:-1].split("[")
-        return name, kind(typename) * int(length)
+        return name, array_of(kind(typename), int(length))
     return name, kind(typename)
 
 
