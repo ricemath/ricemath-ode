@@ -62,7 +62,7 @@ def kind(text: str) -> type:
 
 def array_of(element: type, length: int) -> type:
     """Return the ctypes array type of ``length`` elements (ctypes overloads ``*``)."""
-    return cast("type", cast("Any", element) * length)
+    return cast("type", cast(Any, element) * length)
 
 
 def field(text: str) -> tuple[str, type]:
@@ -214,4 +214,5 @@ rm_ode_version:const char *:void""".splitlines():
     _fields = [] if _args == "void" else [field(v.strip()) for v in _args.split(",")]
     PROTOTYPES.append((_name, _fields, kind(_ret)))
     _fn = getattr(LIB, _name)
-    _fn.argtypes, _fn.restype = [v[1] for v in _fields], kind(_ret)
+    setattr(_fn, "argtypes", [v[1] for v in _fields])
+    setattr(_fn, "restype", kind(_ret))
