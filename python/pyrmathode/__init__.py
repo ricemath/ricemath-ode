@@ -1,7 +1,8 @@
 """Linear algebra and Rosenbrock integration; mutable lists are updated in place.
 
 The functions come from the pyo3 module ``pyrmathode._native_pyo3`` when it is present,
-else from the ctypes layer over the C library. Both give the same names, parameters, error classes and messages.
+else from the ctypes layer over the C library. Both give the same names, parameters,
+error classes and messages.
 """
 
 try:
