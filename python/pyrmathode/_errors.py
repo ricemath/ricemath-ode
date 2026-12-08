@@ -49,7 +49,7 @@ ERRORS = [
 globals().update(zip(NAMES, ERRORS, strict=True))
 
 
-def check(code: int, detail: object) -> None:
+def check(code: int, detail: _Detail) -> None:
     """Raise the native error subclass on failure."""
     if code:
         raise (
