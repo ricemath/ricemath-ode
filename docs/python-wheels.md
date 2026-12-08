@@ -59,7 +59,17 @@ The workflow keeps each wheel as a workflow artifact named `wheels-<name>`.
 
 ## How a version is released
 
-The workflow `wheels.yml` starts on a push of a tag that matches `v*`.
-It also starts when you run it by hand (`workflow_dispatch`).
-It has read access to the repository contents only (`permissions: contents: read`).
-It has no publish step.
+The workflow `wheels.yml` starts on a push of a tag that matches `py-v*`, for example `py-v0.1.0`.
+A Rust tag `v*` does not start it.
+When you start the workflow by hand (`workflow_dispatch`), it builds and tests the wheels only.
+On a `py-v*` tag, the job `publish` runs after the job `wheels`.
+It downloads all `wheels-*` artifacts into `dist`.
+It stops with an error if the version in `python/pyproject.toml` is not the tag without `py-v`.
+It stops with an error if a file in `dist` does not start with `pyrmathode-`.
+Then it uploads `dist` to PyPI.
+
+The publish job uses PyPI trusted publishing (OpenID Connect).
+It has the permission `id-token: write`.
+It uses no token and no secret.
+It runs in the GitHub environment `pypi`.
+[docs/python-release.md](python-release.md) tells how to cut a release.
