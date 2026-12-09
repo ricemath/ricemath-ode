@@ -3,7 +3,7 @@ use strict;
 use warnings;
 use Exporter qw(import);
 use Math::RiceMath::Ode::FFI;
-our $VERSION   = '0.1.0';
+our $VERSION   = '0.1.1';
 our @EXPORT_OK = ();
 
 # A C argument "a:b" is derived from Perl argument b; "=kind" names the result.

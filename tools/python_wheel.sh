@@ -31,8 +31,8 @@ find target/wheels -maxdepth 1 -name 'pyrmathode-*.whl' -delete
   CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" maturin build --quiet --release --offline \
     --compatibility linux --target-dir "$ROOT/target/pyo3" --out "$ROOT/target/wheels"
 )
-set -- target/wheels/pyrmathode-0.1.0-cp311-abi3-*.whl
-test "$#" -eq 1 && test -f "$1" || fail "expected exactly one pyrmathode-0.1.0-cp311-abi3-*.whl wheel"
+set -- target/wheels/pyrmathode-0.1.1-cp311-abi3-*.whl
+test "$#" -eq 1 && test -f "$1" || fail "expected exactly one pyrmathode-0.1.1-cp311-abi3-*.whl wheel"
 WHEEL="$1"
 python3 -I - "$WHEEL" "$LIB" <<'PY'
 import sys

@@ -2,7 +2,7 @@
 
 ## Status
 
-`perl/` is the unpublished `Math::RiceMath::Ode` distribution, version 0.1.0.
+`perl/` is the unpublished `Math::RiceMath::Ode` distribution, version 0.1.1.
 It is not on CPAN. It needs Perl 5.20 or later and FFI::Platypus 2.00 or later;
 tests also need Test2::V0. No CPAN upload is part of the gate.
 

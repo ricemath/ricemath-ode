@@ -1,6 +1,6 @@
 {
   "name": "@ricemath/ode",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "ODE solvers of ricemath-ode as a WebAssembly module with a dependency-free JavaScript wrapper",
   "type": "module",
   "main": "./ode.js",

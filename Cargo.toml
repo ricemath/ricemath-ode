@@ -1,6 +1,6 @@
 [package]
 name = "ricemath-ode"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.85"
 description = "Rust ODE solvers: adaptive Runge-Kutta (Dormand-Prince, Bogacki-Shampine, Fehlberg, Cash-Karp), fixed-step RK4, dense output, events and stiff Rosenbrock integration; f32/f64, no_std, no allocation."

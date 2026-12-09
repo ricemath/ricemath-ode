@@ -36,7 +36,7 @@ For package use in a fresh session, `pkg load ricemath-ode` supplies the paths. 
 and checks it against Cargo.toml. It stages the `.m` helpers from `matlab/src`, generated `+ricemath` namespace and MEX binary
 under the output directory, writes INDEX from the generator's `--list`, and includes LICENSE-MIT and LICENSE-APACHE (plus
 Octave's required COPYING). The staging folder is removed on return. The archive remains at
-`<out_dir>/ricemath-ode-0.1.0.tar.gz`. The builder requires Python 3 for `--list`; installation of the resulting binary archive
+`<out_dir>/ricemath-ode-0.1.1.tar.gz`. The builder requires Python 3 for `--list`; installation of the resulting binary archive
 needs neither Rust nor Python.
 
 ## Build with MATLAB
