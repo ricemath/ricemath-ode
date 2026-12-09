@@ -19,6 +19,9 @@ include = [
     "!/tests/doc_examples.rs", "!/tests/fn_docs.rs", "!/tests/sverif.rs",
     "!/tests/validation_report.rs",
 ]
+# Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
+publish = false
+
 [lib]
 name = "ricemath_ode"
 

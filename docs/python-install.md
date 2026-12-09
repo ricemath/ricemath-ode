@@ -77,7 +77,7 @@ Remove `--offline` when the build must download crates.
 Install the wheel that the command writes to `target/wheels`:
 
 ```sh
-pip install target/wheels/pyrmathode-0.1.0-cp311-abi3-*.whl
+pip install target/wheels/pyrmathode-0.1.1-cp311-abi3-*.whl
 ```
 
 ## Point the package at your own C library

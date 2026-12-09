@@ -3,12 +3,14 @@
 The workflow cannot run in the factory, so the gate checks its structure offline:
 the py-v* trigger, the job order (publish needs wheels), the id-token permission only on
 publish, the version check before the upload, and a 40-hex commit pin with a version
-comment on every uses: line. Run with --self-test to check that each rule rejects a bad file.
+comment on every uses: line. It also checks that python/pyproject.toml has the version of the
+root Cargo.toml. Run with --self-test to check that each rule rejects a bad file.
 """
 
 import pathlib
 import re
 import sys
+import tomllib
 
 WORKFLOW = pathlib.Path(".github/workflows/wheels.yml")
 ML = re.MULTILINE
@@ -155,6 +157,44 @@ def check_pins(lines: list[str], errors: list[str]) -> None:
         errors.append("remove the 'owner: confirm the SHA' comment")
 
 
+# macOS runners retired by GitHub: a job on them never starts (macos-13) or stops (macos-14).
+RETIRED_RUNNER = re.compile(r"macos-1[34](?![0-9])")
+
+
+def check_retired_runners(text: str, errors: list[str]) -> None:
+    """Reject any runner label of a retired macOS image."""
+    for number, line in enumerate(text.splitlines(), 1):
+        if RETIRED_RUNNER.search(line):
+            errors.append(f"line {number}: retired macOS runner (use macos-15-intel or macos-15)")
+
+
+def check_all_workflows(errors: list[str]) -> None:
+    """Check every workflow file under .github/workflows for retired runners."""
+    for path in sorted(pathlib.Path(".github/workflows").glob("*.yml")):
+        found: list[str] = []
+        check_retired_runners(path.read_text(encoding="utf-8"), found)
+        errors.extend(f"{path}: {error}" for error in found)
+
+
+def check_versions(cargo: str, pyproject: str) -> list[str]:
+    """Return an error when the Python package does not have the version of the crate."""
+    crate = tomllib.loads(cargo)["package"]["version"]
+    python = tomllib.loads(pyproject)["project"]["version"]
+    if python == crate:
+        return []
+    return [f"python/pyproject.toml version {python} differs from Cargo.toml version {crate}"]
+
+
+def self_test_versions() -> list[str]:
+    """Return the failures of the version rule on made-up manifests."""
+    cargo = '[package]\nversion = "1.2.3"\n'
+    return [
+        f"version rule is wrong for Python version {version}"
+        for version, rejected in (("1.2.3", False), ("1.2.2", True), ("1.2.30", True))
+        if bool(check_versions(cargo, f'[project]\nversion = "{version}"\n')) != rejected
+    ]
+
+
 def check(text: str) -> list[str]:
     """Return the errors of the workflow text (empty when it is correct)."""
     lines = text.splitlines()
@@ -163,6 +203,7 @@ def check(text: str) -> list[str]:
     check_trigger(top, errors)
     check_jobs(jobs, errors)
     check_pins(lines, errors)
+    check_retired_runners(text, errors)
     return errors
 
 
@@ -181,6 +222,8 @@ MUTATIONS = (
     ("packages-dir: dist", "packages-dir: wheelhouse"),
     ("      name: pypi\n", "      name: release\n"),
     ("9000827ccba6bdab643e8b6fd33ac0654aef8333", "v8"),
+    ("os: macos-15,", "os: macos-14,"),
+    ("os: macos-15-intel,", "os: macos-13,"),
     (" # v7.0.2", ""),
     ("  publish:\n", "  upload:\n"),
 )
@@ -203,7 +246,7 @@ def main() -> int:
     """Check the workflow, or run the self-test with --self-test."""
     text = WORKFLOW.read_text(encoding="utf-8")
     if "--self-test" in sys.argv[1:]:
-        failures = self_test(text)
+        failures = self_test(text) + self_test_versions()
         for failure in failures:
             print(f"check_wheels_workflow self-test: {failure}", file=sys.stderr)
         if failures:
@@ -211,8 +254,14 @@ def main() -> int:
         print(f"check_wheels_workflow self-test: {len(MUTATIONS)} mutations rejected")
         return 0
     errors = check(text)
+    check_all_workflows(errors)
+    errors = [f"{WORKFLOW}: {error}" for error in errors]
+    errors += check_versions(
+        pathlib.Path("Cargo.toml").read_text(encoding="utf-8"),
+        pathlib.Path("python/pyproject.toml").read_text(encoding="utf-8"),
+    )
     for error in errors:
-        print(f"gate: ERROR: {WORKFLOW}: {error}", file=sys.stderr)
+        print(f"gate: ERROR: {error}", file=sys.stderr)
     if errors:
         return 1
     print(f"{WORKFLOW}: trigger, jobs, permissions, version check and pins are correct")
