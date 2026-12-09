@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "pyrmathode"
-version = "0.1.0"
+version = "0.1.1"
 description = "Linear algebra and stiff Rosenbrock ODE solvers for Python, with the same bits on every platform."
 readme = "README.md"
 license = "MIT OR Apache-2.0"

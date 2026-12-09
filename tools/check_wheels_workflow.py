@@ -3,12 +3,14 @@
 The workflow cannot run in the factory, so the gate checks its structure offline:
 the py-v* trigger, the job order (publish needs wheels), the id-token permission only on
 publish, the version check before the upload, and a 40-hex commit pin with a version
-comment on every uses: line. Run with --self-test to check that each rule rejects a bad file.
+comment on every uses: line. It also checks that python/pyproject.toml has the version of the
+root Cargo.toml. Run with --self-test to check that each rule rejects a bad file.
 """
 
 import pathlib
 import re
 import sys
+import tomllib
 
 WORKFLOW = pathlib.Path(".github/workflows/wheels.yml")
 ML = re.MULTILINE
@@ -174,6 +176,25 @@ def check_all_workflows(errors: list[str]) -> None:
         errors.extend(f"{path}: {error}" for error in found)
 
 
+def check_versions(cargo: str, pyproject: str) -> list[str]:
+    """Return an error when the Python package does not have the version of the crate."""
+    crate = tomllib.loads(cargo)["package"]["version"]
+    python = tomllib.loads(pyproject)["project"]["version"]
+    if python == crate:
+        return []
+    return [f"python/pyproject.toml version {python} differs from Cargo.toml version {crate}"]
+
+
+def self_test_versions() -> list[str]:
+    """Return the failures of the version rule on made-up manifests."""
+    cargo = '[package]\nversion = "1.2.3"\n'
+    failures = []
+    for version, rejected in (("1.2.3", False), ("1.2.2", True), ("1.2.30", True)):
+        if bool(check_versions(cargo, f'[project]\nversion = "{version}"\n')) != rejected:
+            failures.append(f"version rule is wrong for Python version {version}")
+    return failures
+
+
 def check(text: str) -> list[str]:
     """Return the errors of the workflow text (empty when it is correct)."""
     lines = text.splitlines()
@@ -225,7 +246,7 @@ def main() -> int:
     """Check the workflow, or run the self-test with --self-test."""
     text = WORKFLOW.read_text(encoding="utf-8")
     if "--self-test" in sys.argv[1:]:
-        failures = self_test(text)
+        failures = self_test(text) + self_test_versions()
         for failure in failures:
             print(f"check_wheels_workflow self-test: {failure}", file=sys.stderr)
         if failures:
@@ -236,7 +257,13 @@ def main() -> int:
     check_all_workflows(errors)
     for error in errors:
         print(f"gate: ERROR: {WORKFLOW}: {error}", file=sys.stderr)
-    if errors:
+    version_errors = check_versions(
+        pathlib.Path("Cargo.toml").read_text(encoding="utf-8"),
+        pathlib.Path("python/pyproject.toml").read_text(encoding="utf-8"),
+    )
+    for error in version_errors:
+        print(f"gate: ERROR: {error}", file=sys.stderr)
+    if errors or version_errors:
         return 1
     print(f"{WORKFLOW}: trigger, jobs, permissions, version check and pins are correct")
     return 0

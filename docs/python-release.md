@@ -4,6 +4,11 @@ The workflow `.github/workflows/wheels.yml` builds the wheels of `pyrmathode` an
 `py-v*` tag, publishes them to PyPI. The Rust tag `v*` (for example `v0.1.0`) does not start
 this workflow.
 
+## Version
+
+The Python version follows the crate version: `version` in `python/pyproject.toml` is the same as
+`version` in the root `Cargo.toml`. The first PyPI release is 0.1.1 and its tag is `py-v0.1.1`.
+
 ## Before the first release: the trusted publisher
 
 The publish job uses PyPI trusted publishing (OpenID Connect). It has no token and no secret.
@@ -22,7 +27,8 @@ Without the trusted publisher, the publish job fails.
 
 ## How to cut a release
 
-1. Set `version` in `python/pyproject.toml` to the new version `X.Y.Z`.
+1. Set the new version `X.Y.Z` in the root `Cargo.toml`, in `python/pyproject.toml` and in every
+   other place of the repository that states the current version.
 2. Merge the change to `main`.
 3. Push the tag `py-vX.Y.Z` on `main`: `git tag py-vX.Y.Z` and `git push origin py-vX.Y.Z`.
 4. The job `wheels` builds and tests a wheel for each platform.
@@ -35,3 +41,4 @@ A run started by hand (`workflow_dispatch`) builds the wheels only. It publishes
 
 The gate (`tools/gate.sh`) runs `tools/check_wheels_workflow.py`. It checks the trigger, the
 job order, the `id-token` permission, the version check and the commit pins of `wheels.yml`.
+It also fails if the version in `python/pyproject.toml` differs from the version in `Cargo.toml`.

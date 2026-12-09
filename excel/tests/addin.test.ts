@@ -53,7 +53,7 @@ await test("manifest rejects bad namespace, resources, version and XML", (): voi
   for (const [from, to] of [
     ['DefaultValue="ODE"', 'DefaultValue="OTHER"'],
     ["excel/src/functions.html", "excel/src/missing.html"],
-    ["0.1.0.0", "0.2.0.0"],
+    ["0.1.1.0", "0.2.0.0"],
     ["</Hosts>", "</Wrong>"],
   ]) {
     const dir = copy();
