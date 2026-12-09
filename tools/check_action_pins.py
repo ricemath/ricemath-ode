@@ -22,7 +22,7 @@ HEX_LIKE = re.compile(r"^[0-9a-fA-F]+$")
 FULL_SHA = re.compile(r"^[0-9a-f]{40}$")
 
 
-def check_text(name, text):
+def check_text(name: str, text: str) -> list[str]:
     """Return a list of error strings, each naming the file and line."""
     errors = []
     for number, line in enumerate(text.splitlines(), 1):
