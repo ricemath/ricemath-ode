@@ -36,7 +36,10 @@ def check_text(name: str, text: str) -> list[str]:
     return errors
 
 
-def self_test():
+GOOD_PYPI_PIN = "pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086"
+
+
+def self_test() -> int:
     """Each rule must reject its bad case and accept the correct file."""
     bad_pin = (
         "jobs:\n  publish:\n    steps:\n"
@@ -48,7 +51,7 @@ def self_test():
     )
     good = (
         "jobs:\n  publish:\n    steps:\n"
-        "      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3\n"
+        f"      - uses: {GOOD_PYPI_PIN} # v1.14.3\n"
         "      - uses: actions/checkout@v4\n"
     )
     failures = []
@@ -63,7 +66,8 @@ def self_test():
     return 1 if failures else 0
 
 
-def main():
+def main() -> int:
+    """Check every workflow file and return the exit status."""
     if "--self-test" in sys.argv[1:]:
         status = self_test()
         if status == 0:
