@@ -188,11 +188,11 @@ def check_versions(cargo: str, pyproject: str) -> list[str]:
 def self_test_versions() -> list[str]:
     """Return the failures of the version rule on made-up manifests."""
     cargo = '[package]\nversion = "1.2.3"\n'
-    failures = []
-    for version, rejected in (("1.2.3", False), ("1.2.2", True), ("1.2.30", True)):
-        if bool(check_versions(cargo, f'[project]\nversion = "{version}"\n')) != rejected:
-            failures.append(f"version rule is wrong for Python version {version}")
-    return failures
+    return [
+        f"version rule is wrong for Python version {version}"
+        for version, rejected in (("1.2.3", False), ("1.2.2", True), ("1.2.30", True))
+        if bool(check_versions(cargo, f'[project]\nversion = "{version}"\n')) != rejected
+    ]
 
 
 def check(text: str) -> list[str]:
@@ -255,15 +255,14 @@ def main() -> int:
         return 0
     errors = check(text)
     check_all_workflows(errors)
-    for error in errors:
-        print(f"gate: ERROR: {WORKFLOW}: {error}", file=sys.stderr)
-    version_errors = check_versions(
+    errors = [f"{WORKFLOW}: {error}" for error in errors]
+    errors += check_versions(
         pathlib.Path("Cargo.toml").read_text(encoding="utf-8"),
         pathlib.Path("python/pyproject.toml").read_text(encoding="utf-8"),
     )
-    for error in version_errors:
+    for error in errors:
         print(f"gate: ERROR: {error}", file=sys.stderr)
-    if errors or version_errors:
+    if errors:
         return 1
     print(f"{WORKFLOW}: trigger, jobs, permissions, version check and pins are correct")
     return 0
