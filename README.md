@@ -25,6 +25,8 @@ ricemath-ode = "0.1"
 
 For `no_std`, use `ricemath-ode = { version = "0.1", default-features = false }`.
 
+For JavaScript, use `npm install @ricemath/ode`. See [docs/wasm.md](docs/wasm.md).
+
 ## Example
 
 This example solves exponential decay, `y' = -y`, from `y(0) = 1` to `t = 1` with Dormand-Prince 5(4).
@@ -148,7 +150,7 @@ Status: complete, not yet published. It uses `unsafe` only at the C boundary. Se
 ### WebAssembly and JavaScript
 
 The repository of this crate also contains a WebAssembly module with a JavaScript wrapper (no dependencies) for JavaScript.
-Status: complete, not yet published. See [docs/wasm.md](docs/wasm.md).
+Status: complete, not yet published. Install it with `npm install @ricemath/ode` (https://www.npmjs.com/package/@ricemath/ode). See [docs/wasm.md](docs/wasm.md).
 
 ### Go
 

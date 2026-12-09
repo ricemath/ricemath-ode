@@ -10,9 +10,18 @@
 | 4: wrapper documentation and example | done |
 
 The module uses the Rust core and the C library's error conversion. It has no
-wasm-bindgen dependency and is not published.
+wasm-bindgen dependency. It is published on npm as `@ricemath/ode`.
 
-## Build
+## Install from npm
+
+```sh
+npm install @ricemath/ode
+```
+
+Use Node 22 or later. The package is an ES module. The npm page is
+https://www.npmjs.com/package/@ricemath/ode
+
+## Build from source
 
 The owner installs the target once with `rustup target add wasm32-unknown-unknown`.
 Build from the repository root:
@@ -43,7 +52,7 @@ Its exports are frozen `STATUS` (the C status kinds plus `BAD_CALL: 100`),
 view (only its byte range is used), or a compiled `WebAssembly.Module`; no URL
 is fetched. The returned object has exactly `version`, `exports` (raw Wasm
 exports), `functionNames`, `f64`, and `f32`. Function numbers are discovered
-from the module's names. `ode.d.ts` supplies handwritten types; the package is private.
+from the module's names. `ode.d.ts` supplies handwritten types.
 
 Both precision objects have `call(name, args)`, returning a frozen flat result
 array, and the members below. Arguments follow the ABI table in order; each
@@ -151,7 +160,7 @@ nice -n 10 tools/gate.sh
   Counts must be whole numbers from 0 through that limit, inclusive.
 - A Rust panic traps as a `WebAssembly.RuntimeError`; it does not return an
   `OdeError` status. Discard that instance after a trap.
-- The package is private and is not published. Build and use it from this checkout.
+- You can also build and use the module from this checkout.
 
 ## Module ABI
 
