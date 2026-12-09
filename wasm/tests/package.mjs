@@ -57,6 +57,13 @@ test('npm pack tarball installs offline; load() and load(bytes) give the recorde
     const packed = JSON.parse(run('npm', ['pack', '--json', '--pack-destination', tmp], { cwd: pkgDir, env }));
     const listed = packed[0].files.map((/** @type {{ path: string }} */ f) => f.path).sort();
     assert.deepEqual(listed, FILES, 'tarball holds exactly the "files" list and package.json');
+    const extract = join(tmp, 'extract');
+    mkdirSync(extract);
+    run('tar', ['-xzf', join(tmp, packed[0].filename), '-C', extract]);
+    for (const f of listed) {
+      const bytes = readFileSync(join(extract, 'package', f));
+      assert.equal(bytes.includes(Buffer.from('ricemath-ode-rust')), false, `tarball file "${f}" must not contain the text "ricemath-ode-rust"`);
+    }
     const app = join(tmp, 'app');
     mkdirSync(app);
     writeFileSync(join(app, 'package.json'), '{"name":"app","private":true,"type":"module"}\n');
