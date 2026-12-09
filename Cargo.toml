@@ -8,7 +8,7 @@ license = "MIT OR Apache-2.0"
 readme = "README.md"
 keywords = ["ode", "runge-kutta", "dormand-prince", "integration", "no-std"]
 categories = ["science", "mathematics", "no-std"]
-repository = "https://github.com/ricemath/ricemath-ode-rust"
+repository = "https://github.com/ricemath/ricemath-ode"
 # Files of the crates.io package. tools/gate.sh checks the packed file list and its size.
 # The "!" entries leave out tests that check the repository, not the crate
 # (docs/release-checklist-0.1.md, section "crates.io package").
