@@ -150,7 +150,7 @@ Status: complete, not yet published. It uses `unsafe` only at the C boundary. Se
 ### WebAssembly and JavaScript
 
 The repository of this crate also contains a WebAssembly module with a JavaScript wrapper (no dependencies) for JavaScript.
-Install it with `npm install @ricemath/ode` (https://www.npmjs.com/package/@ricemath/ode). See [docs/wasm.md](docs/wasm.md).
+Status: complete, not yet published. Install it with `npm install @ricemath/ode` (https://www.npmjs.com/package/@ricemath/ode). See [docs/wasm.md](docs/wasm.md).
 
 ### Go
 
