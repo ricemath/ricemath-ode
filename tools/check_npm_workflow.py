@@ -48,6 +48,7 @@ def job_spans(lines: list[str]) -> list[tuple[str, int, int]]:
 
 
 def job_of(spans: list[tuple[str, int, int]], index: int) -> tuple[str, int, int] | None:
+    """Return the job span that holds line index, or None."""
     for span in spans:
         if span[1] <= index < span[2]:
             return span
@@ -55,6 +56,7 @@ def job_of(spans: list[tuple[str, int, int]], index: int) -> tuple[str, int, int
 
 
 def job_header(lines: list[str], start: int, end: int) -> str:
+    """Return the job-level if: line, or an empty string."""
     """Return the job-level if: condition text, if one is written."""
     for index in range(start + 1, end):
         if lines[index].startswith("    if:"):
@@ -63,6 +65,7 @@ def job_header(lines: list[str], start: int, end: int) -> str:
 
 
 def check_trigger(lines: list[str], errors: list[str]) -> None:
+    """Reject a tags: pattern other than npm-v*."""
     tag_lines = [number for number, line in enumerate(lines, 1) if TAG_RULE.match(line)]
     if not tag_lines:
         errors.append('line 1: the tag pattern must be npm-v* (tags: ["npm-v*"])')
@@ -72,6 +75,7 @@ def check_trigger(lines: list[str], errors: list[str]) -> None:
 
 
 def check_publish_commands(lines: list[str], errors: list[str]) -> None:
+    """Reject an npm publish without --dry-run outside a tag job."""
     spans = job_spans(lines)
     for number, line in enumerate(lines, 1):
         if not NPM_PUBLISH.search(line) or "--dry-run" in line:
@@ -86,6 +90,7 @@ def check_publish_commands(lines: list[str], errors: list[str]) -> None:
 
 
 def check_environment(lines: list[str], errors: list[str]) -> None:
+    """Reject an npm publish job without environment: npm."""
     spans = job_spans(lines)
     for number, line in enumerate(lines, 1):
         if not NPM_PUBLISH.search(line) or "--dry-run" in line:
@@ -99,6 +104,7 @@ def check_environment(lines: list[str], errors: list[str]) -> None:
 
 
 def check_tag_version(text: str, errors: list[str]) -> None:
+    """Reject a workflow without the tag/version check."""
     if not any(TAG_CHECK.search(line) for line in text.splitlines()):
         errors.append(
             "line 1: the tag/version check is missing (npm-v + version of wasm/js/package.json)"
@@ -106,6 +112,7 @@ def check_tag_version(text: str, errors: list[str]) -> None:
 
 
 def check_npm_version(lines: list[str], errors: list[str]) -> None:
+    """Reject an npm install below 11.5.1."""
     for number, line in enumerate(lines, 1):
         if "npm install -g npm" not in line:
             continue
@@ -115,12 +122,14 @@ def check_npm_version(lines: list[str], errors: list[str]) -> None:
 
 
 def check_pins(lines: list[str], errors: list[str]) -> None:
+    """Reject a uses: line not pinned by a 40-character sha."""
     for number, line in enumerate(lines, 1):
         if USES.match(line) and not PIN.match(line):
             errors.append(f"line {number}: action must be pinned by a 40-character commit sha")
 
 
 def check(text: str) -> list[str]:
+    """Return every rule error of a workflow text."""
     lines = text.splitlines()
     errors: list[str] = []
     check_trigger(lines, errors)
@@ -133,6 +142,7 @@ def check(text: str) -> list[str]:
 
 
 def self_test(good: str) -> list[str]:
+    """Return problems of the self-test: each bad variant must be rejected."""
     """Each rule must reject its bad variant of the good file, and the good file must pass."""
     problems = []
     if check(good):
@@ -161,6 +171,7 @@ def self_test(good: str) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
+    """Run the self-test or check one file; return the exit code."""
     if argv == ["--self-test"]:
         problems = self_test(pathlib.Path(".github/workflows/npm.yml").read_text(encoding="utf-8"))
         for problem in problems:
