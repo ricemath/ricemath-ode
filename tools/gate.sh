@@ -62,6 +62,10 @@ step "wheels workflow: py-v* trigger, publish needs wheels, id-token only on pub
 python3 -I tools/check_wheels_workflow.py
 python3 -I tools/check_wheels_workflow.py --self-test
 
+step "wheels workflow: before-script-linux changes the directory only in a subshell"
+python3 -I tools/check_before_script_cd.py --self-test
+python3 -I tools/check_before_script_cd.py
+
 step "npm workflow: tag npm-v*, publish only on a tag in environment npm, dry run on manual run, pins"
 python3 -I tools/check_npm_workflow.py --self-test
 python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml
