@@ -44,11 +44,12 @@ jobs:
           manylinux: auto
           args: --release --locked --out ../wheelhouse
           # Inside the manylinux container, so that the C library has the same glibc floor.
+          # The subshell keeps the directory change of cd .. from leaving the shell outside python/.
           before-script-linux: >-
-            if [ -f pyproject.toml ]; then cd ..; fi &&
+            ( if [ -f pyproject.toml ]; then cd ..; fi &&
             cargo build --release --locked -p ricemath-ode-capi &&
             mkdir -p python/pyrmathode/_lib &&
-            cp target/release/${{ matrix.lib }} python/pyrmathode/_lib/
+            cp target/release/${{ matrix.lib }} python/pyrmathode/_lib/ )
       - name: Install the wheel and run the replay through the pyo3 module
         shell: bash
         run: |
