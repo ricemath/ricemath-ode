@@ -1,0 +1,1 @@
+- Plan: wrap before-script-linux in wheels.yml in a subshell so cwd returns to python/; add tools/check_wheels_cd.sh (new file in tools/) called from tools/gate.sh; fix docs/ if they describe the build.
