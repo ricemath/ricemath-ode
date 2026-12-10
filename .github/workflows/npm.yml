@@ -8,6 +8,8 @@ on:
   push:
     tags: ["npm-v*"]
   workflow_dispatch:
+env:
+  RUSTUP_TOOLCHAIN: 1.100.1
 permissions:
   contents: read
 jobs:
