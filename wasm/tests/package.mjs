@@ -33,6 +33,17 @@ test('package.json is publishable and matches the crate version', () => {
   assert.ok(pkg.exports['.']);
 });
 
+test('package.json names the repository of the root Cargo.toml', () => {
+  const cargo = readFileSync(join(root, 'Cargo.toml'), 'utf8');
+  const repo = /^repository = "([^"]+)"/m.exec(cargo)?.[1];
+  assert.ok(repo, 'root Cargo.toml has a repository field');
+  assert.equal(pkg.repository?.url, `git+${repo}.git`, 'package.json "repository.url" must be "git+" + Cargo.toml repository + ".git"');
+  assert.ok(String(pkg.homepage).startsWith(repo), 'package.json "homepage" must start with the Cargo.toml repository');
+  assert.ok(String(pkg.bugs?.url).startsWith(repo), 'package.json "bugs.url" must start with the Cargo.toml repository');
+  assert.equal(pkg.version, /^version = "([^"]+)"/m.exec(cargo)?.[1], 'package.json "version" must equal the Cargo.toml version');
+  assert.ok(Array.isArray(pkg.keywords) && pkg.keywords.length > 0, 'package.json "keywords" must be a non-empty list');
+});
+
 test('npm pack tarball installs offline; load() and load(bytes) give the recorded bits', { timeout: 60_000 }, () => {
   const tmp = mkdtempSync(join(tmpdir(), 'ricemath-npm-'));
   try {
@@ -46,6 +57,13 @@ test('npm pack tarball installs offline; load() and load(bytes) give the recorde
     const packed = JSON.parse(run('npm', ['pack', '--json', '--pack-destination', tmp], { cwd: pkgDir, env }));
     const listed = packed[0].files.map((/** @type {{ path: string }} */ f) => f.path).sort();
     assert.deepEqual(listed, FILES, 'tarball holds exactly the "files" list and package.json');
+    const extract = join(tmp, 'extract');
+    mkdirSync(extract);
+    run('tar', ['-xzf', join(tmp, packed[0].filename), '-C', extract]);
+    for (const f of listed) {
+      const bytes = readFileSync(join(extract, 'package', f));
+      assert.equal(bytes.includes(Buffer.from('ricemath-ode-rust')), false, `tarball file "${f}" must not contain the text "ricemath-ode-rust"`);
+    }
     const app = join(tmp, 'app');
     mkdirSync(app);
     writeFileSync(join(app, 'package.json'), '{"name":"app","private":true,"type":"module"}\n');
