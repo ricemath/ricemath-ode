@@ -1,2 +1,0 @@
-- Plan: wrap before-script-linux in wheels.yml in a subshell so cwd returns to python/; add tools/check_wheels_cd.sh (new file in tools/) called from tools/gate.sh; fix docs/ if they describe the build.
-- Done: wheels.yml before-script subshell; tools/check_before_script_cd.py + gate step; YAML read-back ok. Next: ruff, full gate run.
