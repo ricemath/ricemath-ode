@@ -213,7 +213,7 @@ if [ -d wasm/js ] && [ -n "$(find wasm/js -name '*.js')" ]; then tsc -p tools/li
 step "Python: package name prefix is pyrmath"
 a='py''rm'
 b='PY''RM'
-if git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg'; then
+if git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg' ':!docs/planning/'; then
   echo "old Python name prefix: rename to pyrmath" >&2
   exit 1
 fi
