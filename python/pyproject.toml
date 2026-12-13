@@ -5,11 +5,12 @@ build-backend = "maturin"
 [project]
 name = "pyrmathode"
 version = "0.1.1"
-description = "Linear algebra and stiff Rosenbrock ODE solvers for Python, with the same bits on every platform."
+description = "Solve linear equations and stiff differential equations in Python, with the same results on every platform."
 readme = "README.md"
 license = "MIT OR Apache-2.0"
 license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
 requires-python = ">=3.11"
+keywords = ["ode", "differential-equations", "stiff", "rosenbrock", "linear-algebra", "lu-decomposition", "numerical-methods", "scientific-computing"]
 dependencies = []
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -19,6 +20,12 @@ classifiers = [
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Intended Audience :: Education",
+    "Intended Audience :: Developers",
+    "Topic :: Scientific/Engineering",
     "Programming Language :: Rust",
     "Topic :: Scientific/Engineering :: Mathematics",
     "Typing :: Typed",
