@@ -43,7 +43,15 @@ def signature(name):
 
 
 def params(sig):
-    inner = sig[sig.index("(") :]
+    ang, pos = 0, 0
+    for pos, ch in enumerate(sig):
+        if ch == "<":
+            ang += 1
+        elif ch == ">" and sig[pos - 1] != "-":
+            ang -= 1
+        elif ch == "(" and ang == 0:
+            break
+    inner = sig[pos:]
     depth, start, parts, buf = 0, None, [], ""
     # find matching close of the parameter list
     d = 0
@@ -155,8 +163,7 @@ def section(name):
     ps, ret = params(sig)
     plain = field(body, "In plain words:")
     out = [f"### `{name}`\n", f"- **In plain words:** {plain}\n"]
-    out.append("- **Call:**\n\n  ```rust\n" + "\n".join("  " + l if l else l for l in sig.splitlines()) + "\n  ```\n")
-    out.append("  `T` is `f32` or `f64`.\n")
+    out.append("- **Call:**\n\n```rust\n" + sig + "\n```\n\n`T` is `f32` or `f64`.\n")
     ins = re.search(r"\*\*Inputs:\*\*\n\n(.*?)(?=\n\n\*\*)", body, re.S)
     rows = []
     for line in ins.group(1).splitlines():
@@ -168,7 +175,7 @@ def section(name):
         for n in names:
             t = resolve(ps.get(n, "see the call"))
             rows.append(f"| `{n}` | `{t}` | {UNIT.get(n, 'none')} | {first.rstrip('.')}. | {rest.strip() or 'none'} |")
-    out.append("- **Inputs:**\n\n  | Name | Type | Unit | Meaning | Limits |\n  |---|---|---|---|---|\n" + "\n".join("  " + r for r in rows) + "\n")
+    out.append("- **Inputs:**\n\n| Name | Type | Unit | Meaning | Limits |\n|---|---|---|---|---|\n" + "\n".join(rows) + "\n")
     res = field(body, "Result:")
     out.append(f"- **Result:** type `{ret}`. Unit: {RES_UNIT.get(name, 'U_y for the state, no unit for counts')}. {res}\n")
     fails = field(body, "It fails when:")
@@ -181,7 +188,7 @@ def section(name):
             lines.append(f"  - {s} {c[0] if c else ''}".rstrip())
         errs = "\n".join(lines)
     out.append("- **Errors:**\n\n" + errs + "\n")
-    out.append(f"- **Example:**\n\n  ```rust\n" + "".join(("  " + l if l else l) + "\n" for l in EX[name].splitlines()) + "  ```\n\n  Printed result:\n\n  ```text\n" + "".join("  " + l + "\n" for l in OUT[name].splitlines()) + "  ```\n")
+    out.append("- **Example:**\n\n```rust\n" + EX[name] + "```\n\nPrinted result:\n\n```text\n" + OUT[name] + "```\n")
     out.append(f"- **Method:** {field(body, 'Method:')}\n")
     if name in NOTES:
         out.append(f"- **Notes:** {NOTES[name]}\n")
