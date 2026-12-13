@@ -193,7 +193,7 @@ println!("rcond = {rcond:.4}");
 EX["band_len"] = """use ricemath_ode::band_len;
 println!("{}", band_len(3, 1, 1));
 """
-BAND = """let (n, kl, ku) = (3, 1, 1);
+BAND = """let (n, kl, ku) = (3_usize, 1_usize, 1_usize);
 let dense = [2.0, -1.0, 0.0, -1.0, 2.0, -1.0, 0.0, -1.0, 2.0];
 let width = 2 * kl + ku + 1;
 let mut ab = [0.0; band_len(3, 1, 1)];

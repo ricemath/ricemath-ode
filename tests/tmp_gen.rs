@@ -335,7 +335,7 @@ fn ex_band_len() {
 fn ex_band_lu_factor() {
     println!("@@band_lu_factor");
     use ricemath_ode::{band_len, band_lu_factor};
-    let (n, kl, ku) = (3, 1, 1);
+    let (n, kl, ku) = (3_usize, 1_usize, 1_usize);
     let dense = [2.0, -1.0, 0.0, -1.0, 2.0, -1.0, 0.0, -1.0, 2.0];
     let width = 2 * kl + ku + 1;
     let mut ab = [0.0; band_len(3, 1, 1)];
@@ -352,7 +352,7 @@ fn ex_band_lu_factor() {
 fn ex_band_lu_solve() {
     println!("@@band_lu_solve");
     use ricemath_ode::{band_len, band_lu_factor, band_lu_solve};
-    let (n, kl, ku) = (3, 1, 1);
+    let (n, kl, ku) = (3_usize, 1_usize, 1_usize);
     let dense = [2.0, -1.0, 0.0, -1.0, 2.0, -1.0, 0.0, -1.0, 2.0];
     let width = 2 * kl + ku + 1;
     let mut ab = [0.0; band_len(3, 1, 1)];
@@ -371,7 +371,7 @@ fn ex_band_lu_solve() {
 fn ex_band_lu_det() {
     println!("@@band_lu_det");
     use ricemath_ode::{band_len, band_lu_det, band_lu_factor};
-    let (n, kl, ku) = (3, 1, 1);
+    let (n, kl, ku) = (3_usize, 1_usize, 1_usize);
     let dense = [2.0, -1.0, 0.0, -1.0, 2.0, -1.0, 0.0, -1.0, 2.0];
     let width = 2 * kl + ku + 1;
     let mut ab = [0.0; band_len(3, 1, 1)];
