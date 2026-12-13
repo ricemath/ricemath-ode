@@ -182,6 +182,10 @@ python3 -I tools/check_fixtures.py
 step "each public item is in a spec, each spec names a module (standard-library check)"
 python3 -I tools/check_specs.py
 
+step "user pages have plain words, footer and no banned text (standard-library check)"
+python3 -I tools/check_pages.py --self-test
+python3 -I tools/check_pages.py
+
 step "public functions have required rustdoc sections (standard-library check)"
 python3 -I tools/lint/check_fn_docs.py
 
