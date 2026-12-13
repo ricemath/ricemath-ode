@@ -68,11 +68,11 @@ singular_matrix
 
 A function that changes a list writes the new values in the list. It does not return them. A function takes the sizes from its arguments `n`, `kl` and `ku`. Each name below also has an `_f32` form that works in f32. The types `F`, `I`, `T`, `R`, `J` and `O` are in [Number types](#number-types).
 
-**Dense matrices:** [`lu_factor`](#lufactor), [`lu_solve`](#lusolve), [`lu_solve_transpose`](#lusolvetranspose), [`lu_det`](#ludet), [`matrix_norm1`](#matrixnorm1), [`lu_rcond1`](#lurcond1)
+**Dense matrices:** [`lu_factor`](#lu_factor), [`lu_solve`](#lu_solve), [`lu_solve_transpose`](#lu_solve_transpose), [`lu_det`](#lu_det), [`matrix_norm1`](#matrix_norm1), [`lu_rcond1`](#lu_rcond1)
 
-**Band matrices:** [`band_len`](#bandlen), [`band_lu_factor`](#bandlufactor), [`band_lu_solve`](#bandlusolve), [`band_lu_det`](#bandludet)
+**Band matrices:** [`band_len`](#band_len), [`band_lu_factor`](#band_lu_factor), [`band_lu_solve`](#band_lu_solve), [`band_lu_det`](#band_lu_det)
 
-**Stiff problems:** [`fd_jacobian`](#fdjacobian), [`rosenbrock23_work_len`](#rosenbrock23worklen), [`rosenbrock23_fd_work_len`](#rosenbrock23fdworklen), [`rosenbrock23_step`](#rosenbrock23step), [`rosenbrock23`](#rosenbrock23), [`rosenbrock23_fd`](#rosenbrock23fd)
+**Stiff problems:** [`fd_jacobian`](#fd_jacobian), [`rosenbrock23_work_len`](#rosenbrock23_work_len), [`rosenbrock23_fd_work_len`](#rosenbrock23_fd_work_len), [`rosenbrock23_step`](#rosenbrock23_step), [`rosenbrock23`](#rosenbrock23), [`rosenbrock23_fd`](#rosenbrock23_fd)
 
 ### Dense matrices
 
