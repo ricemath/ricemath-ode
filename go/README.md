@@ -156,6 +156,7 @@ Every function has a section below. In the examples, `bs23`, `decay` and `opts` 
 ### `Solve`
 
 - **In plain words:** Gives you the state of your system at a later time, when you know the rule of change and the start state. Use it as your first choice. It picks the step size by itself and keeps the error small.
+
 - **Call:** `Solve[T Float](tab *Tableau[T], f func(T, []T, []T), t0, t1 T, y []T, o *Options[T], work []T) (Stats, error)`
 - **Inputs:**
 
@@ -194,6 +195,7 @@ y=0.367879 accepted=143
 ### `SolveWith`
 
 - **In plain words:** Does the same work as `solve`, and also shows you each accepted step while it runs. Use it when you want to record the path, or to stop early.
+
 - **Call:** `SolveWith[T Float](tab *Tableau[T], f func(T, []T, []T), t0, t1 T, y []T, o *Options[T], work []T, observe func(*Accepted[T]) bool) (Stats, error)`
 - **Inputs:**
 
@@ -235,6 +237,7 @@ seen=143 accepted=143
 ### `WorkLen`
 
 - **In plain words:** Tells you how big the work space must be for `solve` and `solve_fixed`.
+
 - **Call:** `WorkLen(stages, n int) int`
 - **Inputs:**
 
@@ -261,6 +264,7 @@ fmt.Println(ode.WorkLen(4, 3))
 ### `Step`
 
 - **In plain words:** Makes one single step of a Runge-Kutta method. Use it when you write your own loop. It does not decide if the step is good.
+
 - **Call:** `Step[T Float](tab *Tableau[T], f func(T, []T, []T), t, h T, y, k, yNew, estimate []T) error`
 - **Inputs:**
 
@@ -301,6 +305,7 @@ y=0.9990004998 error=2.081250002e-11
 ### `ErrorNorm`
 
 - **In plain words:** Tells you how big the error of a step is, compared with what you accept. A value of 1 or less means the step is good.
+
 - **Call:** `ErrorNorm[T Float](err, y0, y1 []T, atol, rtol T) T`
 - **Inputs:**
 
@@ -332,6 +337,7 @@ error norm: 6.509313385e-05
 ### `InitialStep`
 
 - **In plain words:** Suggests the size of the first step. Use it when you write your own solver. The function `solve` already calls it for you.
+
 - **Call:** `InitialStep[T Float](f func(T, []T, []T), t0, t1 T, y0, f0 []T, q uint32, options *Options[T], work []T) (T, error)`
 - **Inputs:**
 
@@ -369,6 +375,7 @@ first step: 0.00317015
 ### `SolveDense`
 
 - **In plain words:** Gives you the state at the times that you choose, for example every second. Use it when you want a table of values, not only the last one.
+
 - **Call:** `SolveDense[T Float](tab *Tableau[T], f func(T, []T, []T), t0 T, y, tOut, yOut []T, o *Options[T], work []T) (Stats, error)`
 - **Inputs:**
 
@@ -408,6 +415,7 @@ fmt.Printf("%.6f %.6f\n", yOut[0], yOut[1])
 ### `Hermite`
 
 - **In plain words:** Gives you the state at a time inside a step that the solver accepted. Use it in the `observe` function of `solve_with`.
+
 - **Call:** `Hermite[T Float](step *Accepted[T], t T, out []T)`
 - **Inputs:**
 
@@ -439,6 +447,7 @@ y(0.5)=0.604925
 ### `SolveIntegral`
 
 - **In plain words:** Gives you the state at `t1` and also the area under the curve of each value, from `t0` to `t1`. Use it for a total, for example the total amount that flowed.
+
 - **Call:** `SolveIntegral[T Float](tab *Tableau[T], f func(T, []T, []T), t0, t1 T, y, integral []T, o *Options[T], work []T) (Stats, error)`
 - **Inputs:**
 
@@ -478,6 +487,7 @@ y=0.367879 area=0.632121
 ### `SolveEvent`
 
 - **In plain words:** Follows the system until your value `g` changes sign, for example until a ball hits the floor. It tells you when this happens and where the system is then.
+
 - **Call:** `SolveEvent[T Float](tab *Tableau[T], f func(T, []T, []T), g func(T, []T) T, t0, t1 T, y []T, o *Options[T], work []T) (Event[T], error)`
 - **Inputs:**
 
@@ -518,6 +528,7 @@ found=true t=0.693147
 ### `SolveEventDir`
 
 - **In plain words:** Does the same as `solve_event`, but it stops only for a crossing in the direction that you choose. Use it to catch only a ball that falls, not a ball that rises.
+
 - **Call:** `SolveEventDir[T Float](tab *Tableau[T], f func(T, []T, []T), g func(T, []T) T, t0, t1 T, y []T, eo *EventOptions[T], work []T) (Event[T], error)`
 - **Inputs:**
 
@@ -559,6 +570,7 @@ rising crossing found=false
 ### `SolveFixed`
 
 - **In plain words:** Follows the system with a number of equal steps that you choose. Use it when you need the same work and the same answer on every run.
+
 - **Call:** `SolveFixed[T Float](tab *Tableau[T], f func(T, []T, []T), t0, t1 T, steps uint32, y, work []T) (Stats, error)`
 - **Inputs:**
 
@@ -596,6 +608,7 @@ y=0.367863
 ### `SolveFixedRichardson`
 
 - **In plain words:** Follows the system with fixed steps, and also tells you how large the error is. Use it when the step count is fixed and you still want an error estimate.
+
 - **Call:** `SolveFixedRichardson[T Float](tab *Tableau[T], f func(T, []T, []T), t0, t1 T, steps uint32, y, estimate, work []T) (Stats, error)`
 - **Inputs:**
 
@@ -635,6 +648,7 @@ y=0.36787953 error estimate=2.09e-06
 ### `RichardsonWorkLen`
 
 - **In plain words:** Tells you how big the work space must be for `solve_fixed_richardson`.
+
 - **Call:** `RichardsonWorkLen(stages, n int) int`
 - **Inputs:**
 
@@ -661,6 +675,7 @@ fmt.Println(ode.RichardsonWorkLen(4, 3))
 ### `Rosenbrock23`
 
 - **In plain words:** Follows a stiff system, one with very fast and very slow changes together. Use it when `solve` needs tiny steps or fails. You must give the Jacobian.
+
 - **Call:** `Rosenbrock23[T Float](f func(T, []T, []T), jac func(T, []T, []T, []T), t0, t1 T, y []T, options *Options[T], work []T, pivots []int) (Stats, error)`
 - **Inputs:**
 
@@ -700,6 +715,7 @@ y=0.36788 jacobians>0=true
 ### `Rosenbrock23Fd`
 
 - **In plain words:** Does the same as `rosenbrock23`, but you do not give the Jacobian. The library estimates it. Use it when the Jacobian is hard to write.
+
 - **Call:** `Rosenbrock23Fd[T Float](f func(T, []T, []T), t0, t1 T, y []T, options *Options[T], work []T, pivots []int) (Stats, error)`
 - **Inputs:**
 
@@ -737,6 +753,7 @@ y=0.36788 jacobians>0=true
 ### `Rosenbrock23Step`
 
 - **In plain words:** Makes one step of the stiff method. Use it when you write your own loop for a stiff problem.
+
 - **Call:** `Rosenbrock23Step[T Float](f func(T, []T, []T), jac func(T, []T, []T, []T), t, h T, y, out, work []T, pivots []int) error`
 - **Inputs:**
 
@@ -776,6 +793,7 @@ y=0.99004979 error=4.01e-08
 ### `Rosenbrock23WorkLen`
 
 - **In plain words:** Tells you how big the work space must be for `rosenbrock23` and `rosenbrock23_step`.
+
 - **Call:** `Rosenbrock23WorkLen(n int) int`
 - **Inputs:**
 
@@ -801,6 +819,7 @@ fmt.Println(ode.Rosenbrock23WorkLen(3))
 ### `Rosenbrock23FdWorkLen`
 
 - **In plain words:** Tells you how big the work space must be for `rosenbrock23_fd`.
+
 - **Call:** `Rosenbrock23FdWorkLen(n int) int`
 - **Inputs:**
 
@@ -826,6 +845,7 @@ fmt.Println(ode.Rosenbrock23FdWorkLen(3))
 ### `FdJacobian`
 
 - **In plain words:** Estimates the Jacobian of your function by small changes of each value. Use it when you cannot write the Jacobian by hand.
+
 - **Call:** `FdJacobian[T Float](f func(T, []T, []T), t T, y, f0, jy, jt, work []T) error`
 - **Inputs:**
 
@@ -863,6 +883,7 @@ dfdy=-1.0000 dfdt=0.0000
 ### `LuFactor`
 
 - **In plain words:** Splits a square table of numbers in two parts, so that you can solve linear equations with it fast. Use it before `lu_solve`.
+
 - **Call:** `LuFactor[T Float](a []T, n int, pivots []int) error`
 - **Inputs:**
 
@@ -895,6 +916,7 @@ pivots=[0 1] u11=2.5000
 ### `LuSolve`
 
 - **In plain words:** Finds the unknown values `x` of the equations `A x = b`. Use it after `lu_factor`.
+
 - **Call:** `LuSolve[T Float](a []T, n int, pivots []int, b []T) error`
 - **Inputs:**
 
@@ -933,6 +955,7 @@ fmt.Printf("%.4f %.4f\n", b[0], b[1])
 ### `LuSolveTranspose`
 
 - **In plain words:** Finds the unknown values `x` of the equations with the matrix turned on its diagonal (`A^T x = b`). Use it with the factors of `lu_factor`.
+
 - **Call:** `LuSolveTranspose[T Float](a []T, n int, pivots []int, b []T) error`
 - **Inputs:**
 
@@ -968,6 +991,7 @@ fmt.Printf("%.4f %.4f\n", b[0], b[1])
 ### `LuDet`
 
 - **In plain words:** Gives the determinant of a matrix, a number that is 0 only when the matrix has no solution for all right-hand sides. Use it after `lu_factor`.
+
 - **Call:** `LuDet[T Float](a []T, n int, pivots []int) (T, error)`
 - **Inputs:**
 
@@ -1005,6 +1029,7 @@ det=5.0000
 ### `MatrixNorm1`
 
 - **In plain words:** Gives the size of a matrix as the largest sum of the absolute values of one column. Use it before `lu_rcond1`.
+
 - **Call:** `MatrixNorm1[T Float](a []T, n int) (T, error)`
 - **Inputs:**
 
@@ -1036,6 +1061,7 @@ norm1=4.0000
 ### `LuRcond1`
 
 - **In plain words:** Tells you how safe it is to solve with a matrix. A value near 0 means that small errors in the data can give large errors in the answer.
+
 - **Call:** `LuRcond1[T Float](a []T, n int, pivots []int, anorm T, work []T) (T, error)`
 - **Inputs:**
 
@@ -1079,6 +1105,7 @@ rcond=0.3125
 ### `BandLen`
 
 - **In plain words:** Tells you how much storage a band matrix needs. A band matrix has numbers only near the main diagonal.
+
 - **Call:** `BandLen(n, kl, ku int) int`
 - **Inputs:**
 
@@ -1106,6 +1133,7 @@ fmt.Println(ode.BandLen(3, 1, 1))
 ### `BandLuFactor`
 
 - **In plain words:** Splits a band matrix in two parts, so that you can solve equations with it fast and with little storage.
+
 - **Call:** `BandLuFactor[T Float](ab []T, n, kl, ku int, pivots []int) error`
 - **Inputs:**
 
@@ -1140,6 +1168,7 @@ pivots=[0 1 2]
 ### `BandLuSolve`
 
 - **In plain words:** Finds the unknown values `x` of `A x = b` for a band matrix. Use it after `band_lu_factor`.
+
 - **Call:** `BandLuSolve[T Float](ab []T, n, kl, ku int, pivots []int, b []T) error`
 - **Inputs:**
 
@@ -1180,6 +1209,7 @@ fmt.Printf("%.4f %.4f %.4f\n", b[0], b[1], b[2])
 ### `BandLuDet`
 
 - **In plain words:** Gives the determinant of a band matrix. Use it after `band_lu_factor`.
+
 - **Call:** `BandLuDet[T Float](ab []T, n, kl, ku int, pivots []int) (T, error)`
 - **Inputs:**
 

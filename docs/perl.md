@@ -154,6 +154,7 @@ my $options = { rtol => 1e-8, atol => 1e-10 };
 ### `solve`
 
 - **In plain words:** Gives you the state of your system at a later time, when you know the rule of change and the start state. Use it as your first choice. It picks the step size by itself and keeps the error small.
+
 - **Call:** `Math::RiceMath::Ode::solve( $tableau, $f, $t0, $t1, $y, $options, $work )`. Import it with `use Math::RiceMath::Ode qw(solve);`.
 - **Inputs:**
 
@@ -187,6 +188,7 @@ y=0.367879 accepted=143
 ### `solve_with`
 
 - **In plain words:** Does the same work as `solve`, and also shows you each accepted step while it runs. Use it when you want to record the path, or to stop early.
+
 - **Call:** `Math::RiceMath::Ode::solve_with( $tableau, $f, $t0, $t1, $y, $options, $work, $observe )`. Import it with `use Math::RiceMath::Ode qw(solve_with);`.
 - **Inputs:**
 
@@ -222,6 +224,7 @@ seen=143 accepted=143
 ### `work_len`
 
 - **In plain words:** Tells you how big the work space must be for `solve` and `solve_fixed`.
+
 - **Call:** `Math::RiceMath::Ode::work_len( $stages, $n )`. Import it with `use Math::RiceMath::Ode qw(work_len);`.
 - **Inputs:**
 
@@ -248,6 +251,7 @@ print work_len( 4, 3 ), "\n";
 ### `step`
 
 - **In plain words:** Makes one single step of a Runge-Kutta method. Use it when you write your own loop. It does not decide if the step is good.
+
 - **Call:** `Math::RiceMath::Ode::step( $tableau, $f, $t, $h, $y, $k, $y_new, $err )`. Import it with `use Math::RiceMath::Ode qw(step);`.
 - **Inputs:**
 
@@ -283,6 +287,7 @@ y=0.9990004998 error=2.081250002e-11
 ### `error_norm`
 
 - **In plain words:** Tells you how big the error of a step is, compared with what you accept. A value of 1 or less means the step is good.
+
 - **Call:** `Math::RiceMath::Ode::error_norm( $err, $y0, $y1, $atol, $rtol )`. Import it with `use Math::RiceMath::Ode qw(error_norm);`.
 - **Inputs:**
 
@@ -313,6 +318,7 @@ error norm: 6.509313385e-05
 ### `initial_step`
 
 - **In plain words:** Suggests the size of the first step. Use it when you write your own solver. The function `solve` already calls it for you.
+
 - **Call:** `Math::RiceMath::Ode::initial_step( $f, $t0, $t1, $y0, $f0, $q, $options, $work )`. Import it with `use Math::RiceMath::Ode qw(initial_step);`.
 - **Inputs:**
 
@@ -346,6 +352,7 @@ first step: 0.00317015
 ### `solve_dense`
 
 - **In plain words:** Gives you the state at the times that you choose, for example every second. Use it when you want a table of values, not only the last one.
+
 - **Call:** `Math::RiceMath::Ode::solve_dense( $tableau, $f, $t0, $y, $t_out, $y_out, $options, $work )`. Import it with `use Math::RiceMath::Ode qw(solve_dense);`.
 - **Inputs:**
 
@@ -380,6 +387,7 @@ printf "%.6f %.6f\n", @{$y_out};
 ### `hermite`
 
 - **In plain words:** Gives you the state at a time inside a step that the solver accepted. Use it in the `observe` function of `solve_with`.
+
 - **Call:** `Math::RiceMath::Ode::hermite( $step, $t, $out )`. Import it with `use Math::RiceMath::Ode qw(hermite);`.
 - **Inputs:**
 
@@ -410,6 +418,7 @@ y(0.5)=0.604925
 ### `solve_integral`
 
 - **In plain words:** Gives you the state at `t1` and also the area under the curve of each value, from `t0` to `t1`. Use it for a total, for example the total amount that flowed.
+
 - **Call:** `Math::RiceMath::Ode::solve_integral( $tableau, $f, $t0, $t1, $y, $integral, $options, $work )`. Import it with `use Math::RiceMath::Ode qw(solve_integral);`.
 - **Inputs:**
 
@@ -444,6 +453,7 @@ y=0.367879 area=0.632121
 ### `solve_event`
 
 - **In plain words:** Follows the system until your value `g` changes sign, for example until a ball hits the floor. It tells you when this happens and where the system is then.
+
 - **Call:** `Math::RiceMath::Ode::solve_event( $tableau, $f, $g, $t0, $t1, $y, $options, $work )`. Import it with `use Math::RiceMath::Ode qw(solve_event);`.
 - **Inputs:**
 
@@ -478,6 +488,7 @@ found=true t=0.693147
 ### `solve_event_dir`
 
 - **In plain words:** Does the same as `solve_event`, but it stops only for a crossing in the direction that you choose. Use it to catch only a ball that falls, not a ball that rises.
+
 - **Call:** `Math::RiceMath::Ode::solve_event_dir( $tableau, $f, $g, $t0, $t1, $y, $event_options, $work )`. Import it with `use Math::RiceMath::Ode qw(solve_event_dir);`.
 - **Inputs:**
 
@@ -513,6 +524,7 @@ rising crossing found=false
 ### `solve_fixed`
 
 - **In plain words:** Follows the system with a number of equal steps that you choose. Use it when you need the same work and the same answer on every run.
+
 - **Call:** `Math::RiceMath::Ode::solve_fixed( $tableau, $f, $t0, $t1, $steps, $y, $work )`. Import it with `use Math::RiceMath::Ode qw(solve_fixed);`.
 - **Inputs:**
 
@@ -546,6 +558,7 @@ y=0.367863
 ### `solve_fixed_richardson`
 
 - **In plain words:** Follows the system with fixed steps, and also tells you how large the error is. Use it when the step count is fixed and you still want an error estimate.
+
 - **Call:** `Math::RiceMath::Ode::solve_fixed_richardson( $tableau, $f, $t0, $t1, $steps, $y, $err, $work )`. Import it with `use Math::RiceMath::Ode qw(solve_fixed_richardson);`.
 - **Inputs:**
 
@@ -580,6 +593,7 @@ y=0.36787953 error estimate=2.09e-06
 ### `richardson_work_len`
 
 - **In plain words:** Tells you how big the work space must be for `solve_fixed_richardson`.
+
 - **Call:** `Math::RiceMath::Ode::richardson_work_len( $stages, $n )`. Import it with `use Math::RiceMath::Ode qw(richardson_work_len);`.
 - **Inputs:**
 
@@ -606,6 +620,7 @@ print richardson_work_len( 4, 3 ), "\n";
 ### `rosenbrock23`
 
 - **In plain words:** Follows a stiff system, one with very fast and very slow changes together. Use it when `solve` needs tiny steps or fails. You must give the Jacobian.
+
 - **Call:** `Math::RiceMath::Ode::rosenbrock23( $f, $jac, $t0, $t1, $y, $options, $work, $pivots )`. Import it with `use Math::RiceMath::Ode qw(rosenbrock23);`.
 - **Inputs:**
 
@@ -641,6 +656,7 @@ y=0.36788 jacobians>0=true
 ### `rosenbrock23_fd`
 
 - **In plain words:** Does the same as `rosenbrock23`, but you do not give the Jacobian. The library estimates it. Use it when the Jacobian is hard to write.
+
 - **Call:** `Math::RiceMath::Ode::rosenbrock23_fd( $f, $t0, $t1, $y, $options, $work, $pivots )`. Import it with `use Math::RiceMath::Ode qw(rosenbrock23_fd);`.
 - **Inputs:**
 
@@ -674,6 +690,7 @@ y=0.36788 jacobians>0=true
 ### `rosenbrock23_step`
 
 - **In plain words:** Makes one step of the stiff method. Use it when you write your own loop for a stiff problem.
+
 - **Call:** `Math::RiceMath::Ode::rosenbrock23_step( $f, $jac, $t, $h, $y, $out, $work, $pivots )`. Import it with `use Math::RiceMath::Ode qw(rosenbrock23_step);`.
 - **Inputs:**
 
@@ -709,6 +726,7 @@ y=0.99004979 error=4.01e-08
 ### `rosenbrock23_work_len`
 
 - **In plain words:** Tells you how big the work space must be for `rosenbrock23` and `rosenbrock23_step`.
+
 - **Call:** `Math::RiceMath::Ode::rosenbrock23_work_len( $n )`. Import it with `use Math::RiceMath::Ode qw(rosenbrock23_work_len);`.
 - **Inputs:**
 
@@ -734,6 +752,7 @@ print rosenbrock23_work_len(3), "\n";
 ### `rosenbrock23_fd_work_len`
 
 - **In plain words:** Tells you how big the work space must be for `rosenbrock23_fd`.
+
 - **Call:** `Math::RiceMath::Ode::rosenbrock23_fd_work_len( $n )`. Import it with `use Math::RiceMath::Ode qw(rosenbrock23_fd_work_len);`.
 - **Inputs:**
 
@@ -759,6 +778,7 @@ print rosenbrock23_fd_work_len(3), "\n";
 ### `fd_jacobian`
 
 - **In plain words:** Estimates the Jacobian of your function by small changes of each value. Use it when you cannot write the Jacobian by hand.
+
 - **Call:** `Math::RiceMath::Ode::fd_jacobian( $f, $t, $y, $f0, $jy, $jt, $work )`. Import it with `use Math::RiceMath::Ode qw(fd_jacobian);`.
 - **Inputs:**
 
@@ -792,6 +812,7 @@ dfdy=-1.0000 dfdt=0.0000
 ### `lu_factor`
 
 - **In plain words:** Splits a square table of numbers in two parts, so that you can solve linear equations with it fast. Use it before `lu_solve`.
+
 - **Call:** `Math::RiceMath::Ode::lu_factor( $a, $n, $pivots )`. Import it with `use Math::RiceMath::Ode qw(lu_factor);`.
 - **Inputs:**
 
@@ -821,6 +842,7 @@ pivots=[0 1] u11=2.5000
 ### `lu_solve`
 
 - **In plain words:** Finds the unknown values `x` of the equations `A x = b`. Use it after `lu_factor`.
+
 - **Call:** `Math::RiceMath::Ode::lu_solve( $a, $n, $pivots, $b )`. Import it with `use Math::RiceMath::Ode qw(lu_solve);`.
 - **Inputs:**
 
@@ -853,6 +875,7 @@ printf "%.4f %.4f\n", @{$b};
 ### `lu_solve_transpose`
 
 - **In plain words:** Finds the unknown values `x` of the equations with the matrix turned on its diagonal (`A^T x = b`). Use it with the factors of `lu_factor`.
+
 - **Call:** `Math::RiceMath::Ode::lu_solve_transpose( $a, $n, $pivots, $b )`. Import it with `use Math::RiceMath::Ode qw(lu_solve_transpose);`.
 - **Inputs:**
 
@@ -882,6 +905,7 @@ printf "%.4f %.4f\n", @{$b};
 ### `lu_det`
 
 - **In plain words:** Gives the determinant of a matrix, a number that is 0 only when the matrix has no solution for all right-hand sides. Use it after `lu_factor`.
+
 - **Call:** `Math::RiceMath::Ode::lu_det( $a, $n, $pivots )`. Import it with `use Math::RiceMath::Ode qw(lu_det);`.
 - **Inputs:**
 
@@ -911,6 +935,7 @@ det=5.0000
 ### `matrix_norm1`
 
 - **In plain words:** Gives the size of a matrix as the largest sum of the absolute values of one column. Use it before `lu_rcond1`.
+
 - **Call:** `Math::RiceMath::Ode::matrix_norm1( $a, $n )`. Import it with `use Math::RiceMath::Ode qw(matrix_norm1);`.
 - **Inputs:**
 
@@ -937,6 +962,7 @@ norm1=4.0000
 ### `lu_rcond1`
 
 - **In plain words:** Tells you how safe it is to solve with a matrix. A value near 0 means that small errors in the data can give large errors in the answer.
+
 - **Call:** `Math::RiceMath::Ode::lu_rcond1( $a, $n, $pivots, $anorm, $work )`. Import it with `use Math::RiceMath::Ode qw(lu_rcond1);`.
 - **Inputs:**
 
@@ -969,6 +995,7 @@ rcond=0.3125
 ### `band_len`
 
 - **In plain words:** Tells you how much storage a band matrix needs. A band matrix has numbers only near the main diagonal.
+
 - **Call:** `Math::RiceMath::Ode::band_len( $n, $kl, $ku )`. Import it with `use Math::RiceMath::Ode qw(band_len);`.
 - **Inputs:**
 
@@ -996,6 +1023,7 @@ print band_len( 3, 1, 1 ), "\n";
 ### `band_lu_factor`
 
 - **In plain words:** Splits a band matrix in two parts, so that you can solve equations with it fast and with little storage.
+
 - **Call:** `Math::RiceMath::Ode::band_lu_factor( $ab, $n, $kl, $ku, $pivots )`. Import it with `use Math::RiceMath::Ode qw(band_lu_factor);`.
 - **Inputs:**
 
@@ -1027,6 +1055,7 @@ pivots=[0 1 2]
 ### `band_lu_solve`
 
 - **In plain words:** Finds the unknown values `x` of `A x = b` for a band matrix. Use it after `band_lu_factor`.
+
 - **Call:** `Math::RiceMath::Ode::band_lu_solve( $ab, $n, $kl, $ku, $pivots, $b )`. Import it with `use Math::RiceMath::Ode qw(band_lu_solve);`.
 - **Inputs:**
 
@@ -1061,6 +1090,7 @@ printf "%.4f %.4f %.4f\n", @{$b};
 ### `band_lu_det`
 
 - **In plain words:** Gives the determinant of a band matrix. Use it after `band_lu_factor`.
+
 - **Call:** `Math::RiceMath::Ode::band_lu_det( $ab, $n, $kl, $ku, $pivots )`. Import it with `use Math::RiceMath::Ode qw(band_lu_det);`.
 - **Inputs:**
 
