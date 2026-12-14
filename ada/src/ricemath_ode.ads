@@ -1,15 +1,12 @@
 with Ada.Strings.Unbounded;
 
 --  Ricemath_Ode: ordinary differential equation solvers.
---  The root parts need no float arithmetic.
---  The generic package Generic_Types holds the error value and the options.
-
 package Ricemath_Ode with SPARK_Mode => On is
 
    --  The version of the crate. It equals the version in Cargo.toml.
    Version : constant String := "0.1.1";
 
-   --  The kinds of error. One kind for each variant of the Rust Error enum.
+   --  One kind for each variant of the Rust Error enum.
    type Error_Kind is
      (Invalid_Input,
       Step_Size_Too_Small,
@@ -76,8 +73,7 @@ package Ricemath_Ode with SPARK_Mode => On is
          Max_Steps  : Positive := Default_Max_Steps;
       end record;
 
-      --  The default options.
-      --  Max_Step is unbounded (the Rust default is infinity).
+      --  The default options (Max_Step is unbounded, as in Rust).
       function Default_Options return Options;
 
    end Generic_Types;

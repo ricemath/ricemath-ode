@@ -24,6 +24,7 @@ procedure Test_Runner is
    overriding function Name (T : Float_Case) return AUnit.Message_String;
 
    --  The version of Cargo.toml is 0.1.1.
+   procedure Check_Version (Unused : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Check_Version (Unused : in out AUnit.Test_Cases.Test_Case'Class)
    is
    begin
@@ -120,6 +121,7 @@ procedure Test_Runner is
    One : aliased Float_Case (Single);
    Two : aliased Float_Case (Double);
 
+   function Suite return AUnit.Test_Suites.Access_Test_Suite;
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;

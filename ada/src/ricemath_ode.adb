@@ -7,6 +7,9 @@ package body Ricemath_Ode with SPARK_Mode => On is
 
       package Real_IO is new Ada.Text_IO.Float_IO (Real);
 
+      function Plain (D : String; E : Integer) return String;
+      function Positive_Image (V : Real) return String;
+
       function Int_Image (N : Integer) return String is
         (Ada.Strings.Fixed.Trim (Integer'Image (N), Ada.Strings.Left));
 
