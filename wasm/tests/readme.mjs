@@ -3,6 +3,7 @@
 // absolute (https://) or a # link inside the page, that every function has its own section with the fields of
 // the row, and that no line names the old repository. Usage: node --test wasm/tests/readme.mjs
 // Standard library only.
+import '../../capi/tests/readme.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
