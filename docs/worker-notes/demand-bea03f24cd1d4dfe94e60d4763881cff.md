@@ -1,3 +1,0 @@
-- Plan: improve wasm/js/README.md and docs/c-api.md with a generator (kept in /tmp) that copies plain words from functions.md; add example tests in wasm/tests and capi/tests. Update old tests that pin old headings.
-- 2026-12-14T00:07:53Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-bea03f24cd1d4dfe94e60d4763881cff.md.
-- 2026-12-14T00:08:54Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: docs/worker-notes/demand-bea03f24cd1d4dfe94e60d4763881cff.md.
