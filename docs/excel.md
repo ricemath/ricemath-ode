@@ -73,12 +73,12 @@ A matrix `a` has at least `n*n` entries in row-major order. Band storage `ab` ha
   | Name | Type | Unit | Meaning | Limits |
   |---|---|---|---|---|
   | `err` | cell range (numbers) | state | state-unit estimates, may be empty | Finite numbers only. |
-  | `y0` | cell range (numbers) | state | y0 | Finite numbers only. |
+  | `y0` | cell range (numbers) | state | state units, at the start of the step, at least as many cells as `err` | Finite numbers only. |
   | `y1` | cell range (numbers) | state | state units, at least as many cells as `err` | Finite numbers only. |
   | `atol` | single cell (number) | state | nonnegative state units | Finite numbers only. |
   | `rtol` | single cell (number) | none | nonnegative, dimensionless | Finite numbers only. |
 
-- **Result:** each scale `atol+rtol*max(abs(y0),abs(y1))` must be nonzero. All calculations use double precision. Excel has no single-precision form.
+- **Result:** one dimensionless number: the weighted error of the step. A value of 1 or less means the step is good. Each scale `atol+rtol*max(abs(y0),abs(y1))` must be nonzero. All calculations use double precision. Excel has no single-precision form.
 - **Errors:** `#NUM!` when an input is not valid or not finite: check the cell range, its size and the counts. `#VALUE!` for any other core error, for example a singular matrix: check that the matrix can be inverted. Hover over the cell to read the message `input: reason`.
 - **Example:** type `=ODE.ERROR_NORM(err, y0, y1, atol, rtol)` with your own cells. Checked formulas are in [Quick start](#quick-start).
 - **Method:** It divides each error by `atol + rtol * max(|y0|, |y1|)` and takes the root mean square.
