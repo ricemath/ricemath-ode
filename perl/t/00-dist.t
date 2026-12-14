@@ -27,14 +27,15 @@ my @manifest = <$manifest_fh>;
 close $manifest_fh or croak "Cannot close MANIFEST: $OS_ERROR";
 chomp @manifest;
 @manifest = grep { !m{\A(?:META[.](?:yml|json)|MYMETA[.].*)(?:\s|\z)}msx } @manifest;
+my $generated_names = qr{/(?:META[.](?:yml|json)|MYMETA[.].*)\z}msx;
+my $build_names     = qr{/(?:Makefile|pm_to_blib)\z|/blib/}msx;
+my $generated       = qr{(?:$generated_names|$build_names)}msx;
 my @files;
 find(
     {   no_chdir => 1,
         wanted   => sub {
             return if !-f $File::Find::name;
-            return
-                if $File::Find::name
-                =~ m{/(?:META[.](?:yml|json)|MYMETA[.].*|Makefile|pm_to_blib)\z|/blib/}msx;
+            return if $File::Find::name =~ $generated;
             push @files, File::Spec->abs2rel( $File::Find::name, $dist );
         },
     },
