@@ -8,3 +8,4 @@ All 101 existing prerequisite regressions pass. Ada compilation, formatting, ins
 Nine Ada gate regressions now pass in under one second, including missing gprbuild and rejected in-tree artifacts. Changed the AUnit runner to return a failing exit status on failed assertions; rebuilt and all five AUnit tests still pass. Full gate has passed prerequisite checks, Rust clippy and lint standard v1.
 The full gate reached C lint after Rust clippy and lint self-tests passed. No new failure has appeared; the optional Ada helper preserves all required gate checks and runs immediately after Go.
 Full gate validation continues through the existing language checks; focused Ada tests and prerequisite regressions remain green. Waiting for the complete gate result before handoff.
+C, JavaScript, Python and shell lint passed. The full gate is compiling and running the Rust workspace tests; no source edits are pending.
