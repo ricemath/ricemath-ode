@@ -65,6 +65,8 @@ println!("accepted steps: {}", stats.accepted);
 ```
 
 ```text
+y(1) = 0.36809
+accepted steps: 2
 ```
 
 This program gives an error. The state `y` is empty, so `solve` returns `InvalidInput` and names the input.
@@ -83,6 +85,7 @@ match solve(&DOPRI5, f, 0.0, 1.0, &mut y, &options, &mut work) {
 ```
 
 ```text
+bad input y: must hold at least one value
 ```
 
 The printed values show these examples only. They are not a global error guarantee.
@@ -200,7 +203,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 
   ```text
-
+  y(2) = 0.13550, accepted steps: 4
   ```
 - **Method:** It makes adaptive Runge-Kutta steps with an embedded pair and checks the error of each step against the tolerance.
 
@@ -280,7 +283,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 
   ```text
-
+  stopped after 3 accepted steps, y = 0.14861
   ```
 - **Method:** It makes the same steps as `solve` and calls `observe` after each accepted step.
 
@@ -316,7 +319,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 
   ```text
-
+  work for DOPRI5 (7 stages), 3 values: 27
   ```
 - **Method:** It multiplies the number of stages by the size of the state and adds the room for the other arrays.
 
@@ -369,7 +372,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 
   ```text
-
+  y(0.1) = 0.904837
   ```
 - **Method:** It computes each stage of the tableau, then adds the weighted stages to the state.
 
@@ -405,7 +408,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 
   ```text
-
+  scaled error: 0.200
   ```
 - **Method:** It divides each error by `atol + rtol * max(|y0|, |y1|)` and takes the root mean square.
 
@@ -467,7 +470,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 
   ```text
-
+  first step: 0.10002
   ```
 - **Method:** It uses the usual start step rule: it tries a small test step and scales the size from the size of `y0` and of the rates of change.
 
@@ -528,7 +531,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 
   ```text
-
+  0.6056 0.3681 0.2233
   ```
 - **Method:** It runs the adaptive solver and fills each output time with a cubic curve over the step that holds it.
 
@@ -572,7 +575,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 
   ```text
-
+  y(0.5) = 0.68750
   ```
 - **Method:** It fits a cubic curve through the states and the rates of change at both ends of the step.
 
@@ -627,7 +630,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 
   ```text
-
+  y(1) = 0.36809, area = 0.63175
   ```
 - **Method:** It adds the area of the cubic curve of each accepted step.
 
@@ -700,7 +703,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 
   ```text
-
+  found: true, t = 1.4278, speed = -14.007
   ```
 - **Method:** It runs the adaptive solver, then finds the sign change inside the step with a bisection of the cubic curve.
 
@@ -775,7 +778,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 
   ```text
-
+  found: true, t = 2.0387
   ```
 - **Method:** It does the work of `solve_event`, and it accepts a sign change only in the direction that you ask for.
 
@@ -828,7 +831,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 
   ```text
-
+  y(1) = 0.367880, steps: 10
   ```
 - **Method:** It takes `steps` steps of the size `(t1 - t0) / steps` with the table that you give.
 
@@ -879,7 +882,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 
   ```text
-
+  y(1) = 0.36787944, error estimate = -2.09e-8
   ```
 - **Method:** It runs with `steps` and with `2 * steps` steps and uses the difference of the two results to estimate and remove the error.
 
@@ -914,7 +917,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 
   ```text
-
+  work for RK4 (4 stages), 3 values: 24
   ```
 - **Method:** It adds the work space of one run to the room for the extra results.
 
@@ -976,7 +979,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 
   ```text
-
+  y(1) = 1.0000, Jacobian calls: 7
   ```
 - **Method:** It makes adaptive steps of the Rosenbrock 2(3) method and solves a linear system with LU factorisation in each step.
 
@@ -1027,7 +1030,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 
   ```text
-
+  y(1) = 1.0000, Jacobian calls: 7
   ```
 - **Method:** It builds the Jacobian with small changes of each value (`fd_jacobian`) and then runs the same method as `rosenbrock23`.
 
@@ -1130,7 +1133,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 
   ```text
-
+  work for 3 values: 36
   ```
 - **Method:** It gives a fixed number of arrays of size `n` and one matrix of size `n * n`.
 
@@ -1161,7 +1164,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 
   ```text
-
+  work for 3 values: 45
   ```
 - **Method:** It adds the room for the finite difference Jacobian to the work space of `rosenbrock23`.
 
@@ -1216,7 +1219,8 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 
   ```text
-
+  row 0: -2.000 1.000
+  row 1: 2.000 0.000
   ```
 - **Method:** It makes one small change in each value and in time and divides the change of `f` by the size of the change.
 
@@ -1254,7 +1258,8 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 
   ```text
-
+  factors: [6.0, 3.0, 0.6666666666666666, 1.0]
+  pivots: [1, 1]
   ```
 - **Method:** It does Doolittle elimination in place and swaps rows to take the largest number of each column.
 
@@ -1299,7 +1304,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 
   ```text
-
+  x = 1.000 2.000
   ```
 - **Method:** It applies the row swaps, then solves forward and then backward.
 
@@ -1343,7 +1348,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 
   ```text
-
+  x = 7.000 -3.000
   ```
 - **Method:** It solves with the two parts in the reverse order and then undoes the row swaps.
 
@@ -1379,7 +1384,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 
   ```text
-
+  determinant: -6.000
   ```
 - **Method:** It multiplies the diagonal numbers and changes the sign for each row swap.
 
@@ -1412,7 +1417,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 
   ```text
-
+  norm: 10
   ```
 - **Method:** It adds the absolute values in each column and takes the largest sum.
 
@@ -1460,7 +1465,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 
   ```text
-
+  1 / condition number: 0.0667
   ```
 - **Method:** It estimates the size of the inverse with at most five rounds of the Hager method.
 
@@ -1493,7 +1498,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 
   ```text
-
+  storage for n = 3, kl = 1, ku = 1: 12
   ```
 - **Method:** It multiplies `n` by the width `2 * kl + ku + 1` of the band storage.
 
@@ -1542,7 +1547,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 
   ```text
-
+  pivots: [0, 1, 2]
   ```
 - **Method:** It does Gaussian elimination with row swaps, inside the band.
 
@@ -1593,7 +1598,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 
   ```text
-
+  x = 1.000 1.000 1.000
   ```
 - **Method:** It applies the row swaps and solves forward and then backward inside the band.
 
@@ -1642,7 +1647,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 
   ```text
-
+  determinant: 4.000
   ```
 - **Method:** It multiplies the diagonal numbers and changes the sign for each row swap.
 
