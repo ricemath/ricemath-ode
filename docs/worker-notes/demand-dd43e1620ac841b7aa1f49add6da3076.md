@@ -22,3 +22,4 @@ Octave tests are still running, and the gate has not returned. I am preserving t
 Octave and Excel checks passed. The gate reached the final XLL build and validation steps.
 The XLL cross build passed. Its static analysis and harness are the remaining gate checks; no Go changes are pending.
 The full gate stopped at the XLL Wine harness because /run/user/1000 is read-only. All earlier steps passed. I will rerun with a writable temporary XDG_RUNTIME_DIR; no project configuration change is needed.
+The gate retry uses a temporary writable runtime directory for Wine. The checked source files are unchanged while the gate reruns.
