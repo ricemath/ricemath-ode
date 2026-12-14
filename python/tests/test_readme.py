@@ -70,7 +70,7 @@ def test_pyproject_uses_the_readme_file_and_has_the_urls() -> None:
 def test_every_link_is_absolute() -> None:
     """Given page links, then each is absolute or points to an existing page heading."""
     prose = FENCE.sub("", README)
-    prose = re.sub(r"`[^`]*`(?!\]\()", "", prose)
+    prose = re.sub(r"`[^`]*`", "", prose)
     targets = re.findall(r"\]\(([^)]*)\)", prose)
     assert targets
     headings = re.findall(r"^#{1,6} (.*)$", README, re.MULTILINE)
