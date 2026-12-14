@@ -6,3 +6,5 @@ The new example checks failed as expected. The README now includes the complete 
 The focused checks pass, including changed-output cases. go doc prints the doc.go package comment. The full gate has passed page checks and Rust clippy; I am also testing a copy of the module outside the repository.
 The standalone module copy passed go test ./... in 4.8 seconds. I strengthened the checks for the badge and type table, missing doc.go, and extra output lines. The full gate is now running Rust tests.
 - 2026-12-14T22:05:54Z launcher: no commit for 60 s; 272 s elapsed. Files changed so far: .github/workflows/c-release.yml, capi/tests/c_release_workflow.rs, capi/tests/readme.mjs, docs/c-api.md, docs/worker-notes/demand-dd43e1620ac841b7aa1f49add6da3076.md, go/README.md, go/docs_test.go.
+The standalone and focused documentation tests are green. The gate is still building and running the required checks; no further source change is needed so far.
+The full gate passed the standard Rust tests and is now testing no_std. The page check accepted the preserved long README and the added install example.
