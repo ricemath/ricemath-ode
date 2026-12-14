@@ -1,9 +1,8 @@
 // Package ode solves ordinary differential equations. It is a port of the Rust
 // crate ricemath-ode of the same repository, and it gives the same functions.
 //
-// Time t and state y use the units of the caller. The package does not know
-// units. The function that you give calculates the rate of change of the
-// state at a time.
+// Time t and state y use the units of the caller. The function that you give
+// calculates the rate of change of the state at a time.
 //
 // # What it calculates
 //
@@ -38,7 +37,6 @@
 //
 // # Examples
 //
-// The examples of this package are in the file example_test.go. They run in
-// the tests, and pkg.go.dev shows them. The README of the module has an
-// example for each function.
+// See example_test.go or pkg.go.dev for tested examples. The module README
+// has an example for each function.
 package ode

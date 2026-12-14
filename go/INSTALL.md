@@ -7,19 +7,17 @@
 
 ## Install
 
-Run this command in your module:
-
 ```sh
 go get ricemath.com/ode@latest
 ```
 
-To fix the version, use the version number:
+Or fix the version:
 
 ```sh
 go get ricemath.com/ode@v0.1.1
 ```
 
-Import the package with this line. The package name is `ode`:
+Import the package as `ode`:
 
 ```go
 import "ricemath.com/ode"
@@ -42,8 +40,6 @@ func main() {
 	fmt.Println(ode.Version)
 }
 ```
-
-The program prints the version of the package, for example `0.1.1`.
 
 ## Use GOPROXY=direct
 
