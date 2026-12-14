@@ -7,7 +7,8 @@ package Ricemath_Ode.Generic_Types with SPARK_Mode => Off is
 
    use Ada.Strings.Unbounded;
 
-   --  An error is a value, not an exception. The Rust Error enum has the same variants.
+   --  An error is a value, not an exception.
+   --  The Rust Error enum has the same variants.
    type Error (Kind : Error_Kind := Invalid_Input) is record
       case Kind is
          when Invalid_Input =>
