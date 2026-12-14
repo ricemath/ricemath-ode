@@ -63,13 +63,9 @@ func TestRepositoryInputPolicy(t *testing.T) {
 		}
 		t.Fatal("missing input was accepted")
 	}
-	binary, err := os.Executable()
-	if err != nil {
-		t.Fatal(err)
-	}
 	for _, mode := range []string{"file", "dir"} {
 		for _, required := range []string{"0", "1"} {
-			cmd := exec.Command(binary, "-test.run=^TestRepositoryInputPolicy$", "-test.v")
+			cmd := exec.Command("go", "test", "-count=1", "-run=^TestRepositoryInputPolicy$", "-v", ".")
 			cmd.Env = append(os.Environ(), "RICEMATH_INPUT_PROBE="+mode, "RICEMATH_REPO_TESTS="+required)
 			out, err := cmd.CombinedOutput()
 			want := "--- SKIP: TestRepositoryInputPolicy"
@@ -86,7 +82,7 @@ func TestRepositoryInputPolicy(t *testing.T) {
 	}
 }
 
-// Given fixture copies, when one differs or is missing, then the gate fails with both paths.
+// Given fixture copies, when one differs, then the gate fails with both paths.
 func TestGateFixtureCopies(t *testing.T) {
 	gate := string(repoFile(t, "tools/gate.sh"))
 	_, check, ok := strings.Cut(gate, "for file in tests/fixtures/* go/testdata/fixtures/*; do")
@@ -114,7 +110,8 @@ func TestGateFixtureCopies(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		cmd := exec.Command("bash", "-c", script)
+		cmd := exec.Command("bash")
+		cmd.Stdin = strings.NewReader(script)
 		cmd.Dir = dir
 		out, err := cmd.CombinedOutput()
 		if (err != nil) != different {
