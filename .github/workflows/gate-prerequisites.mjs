@@ -531,6 +531,36 @@ function setupCommands(source) {
   }
 }
 
+const setupDependencies = [
+  "python3-venv",
+  "maturin==1.16.0",
+  "ruff==0.17.6",
+  "pytest==9.2.0",
+  "miss_hit==0.9.44",
+  "build-essential",
+  "clang-tidy",
+  "cppcheck",
+  "gcc-mingw-w64-x86-64",
+  "libffi-platypus-perl",
+  "octave-dev",
+  "libperl-critic-perl",
+  "libtest2-suite-perl",
+  "octave",
+  "perltidy",
+  "wine",
+  "wine64",
+  "mvdan.cc/gofumpt@v0.8.0",
+  "golang.org/x/tools/cmd/goimports@v0.31.0",
+  "honnef.co/go/tools/cmd/staticcheck@v0.8.2",
+  "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0",
+  "eslint@9.39.1",
+  "prettier@3.6.2",
+  "typescript-eslint@8.48.1",
+  "@types/node@22.19.1",
+  "typescript@5.9.3",
+  ...targets,
+];
+
 function checkSetup(source) {
   const { commands, paths } = setupCommands(source);
   for (const path of paths) {
@@ -546,35 +576,7 @@ function checkSetup(source) {
     !commands.includes("target/ignored"),
     "setup must ignore build output",
   );
-  for (const dependency of [
-    "python3-venv",
-    "maturin==1.16.0",
-    "ruff==0.17.6",
-    "pytest==9.2.0",
-    "miss_hit==0.9.44",
-    "build-essential",
-    "clang-tidy",
-    "cppcheck",
-    "gcc-mingw-w64-x86-64",
-    "libffi-platypus-perl",
-    "octave-dev",
-    "libperl-critic-perl",
-    "libtest2-suite-perl",
-    "octave",
-    "perltidy",
-    "wine",
-    "wine64",
-    "mvdan.cc/gofumpt@v0.8.0",
-    "golang.org/x/tools/cmd/goimports@v0.31.0",
-    "honnef.co/go/tools/cmd/staticcheck@v0.8.2",
-    "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0",
-    "eslint@9.39.1",
-    "prettier@3.6.2",
-    "typescript-eslint@8.48.1",
-    "@types/node@22.19.1",
-    "typescript@5.9.3",
-    ...targets,
-  ]) {
+  for (const dependency of setupDependencies) {
     assert.ok(
       commands.includes(`<${dependency}>`),
       `setup must install ${dependency}`,
@@ -598,3 +600,32 @@ for (const dependency of ["maturin==1.16.0", "ruff==0.17.6", ...targets]) {
     });
   });
 }
+
+// Given a new gate tool, when setup coverage runs, then it needs an inventory entry.
+test("setup inventory covers every required gate tool", () => {
+  const source = readFileSync(gate, "utf8");
+  const required = source.match(/for tool in ([\s\S]*?); do\n  require_tool/);
+  assert.ok(required, "gate must declare required tools");
+  assert.deepEqual(
+    required[1].replaceAll("\\", "").trim().split(/\s+/).sort(),
+    [...tools].sort(),
+  );
+  const requiredTargets = source.match(/for target in ([^;]+); do/);
+  assert.ok(requiredTargets, "gate must declare required targets");
+  assert.deepEqual(
+    requiredTargets[1].trim().split(/\s+/).sort(),
+    [...targets].sort(),
+  );
+});
+
+// Given only the workspace fetch, when checked, then the independent crate is named.
+test("setup rejects a missing independent lockfile fetch", () => {
+  const workspaceOnly = setupSource.replace(
+    /while IFS= read -r -d '' lock; do[\s\S]*?-print0\)/,
+    "cargo fetch --locked --manifest-path ./Cargo.toml",
+  );
+  assert.notEqual(workspaceOnly, setupSource);
+  assert.throws(() => checkSetup(workspaceOnly), {
+    message: "setup must fetch python/pyo3/Cargo.toml",
+  });
+});
