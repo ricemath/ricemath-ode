@@ -327,7 +327,7 @@ test("release workflow runs the gate on pushes and pull requests", () => {
     workflow,
     /rustup toolchain install 1\.100\.1 --profile minimal --component clippy,rustfmt\n          rustup default 1\.100\.1/,
   );
-  assert.match(workflow, /node-version: 22/);
+  assert.match(workflow, /node-version: "22\.22\.1"/);
   assert.match(
     workflow,
     /go-version: ['"]1\.26\.11['"]\n          cache: false/,
@@ -457,3 +457,81 @@ test("release workflow publishes a tag with trusted publishing only", () => {
     assert.match(line, /@[0-9a-f]{40} # v\d/, line);
   }
 });
+
+// Given setup, when it runs, then every gate dependency and lockfile is provisioned.
+function setupCommands(source) {
+  const root = mkdtempSync(join(tmpdir(), "ode-setup-"));
+  try {
+    const bin = join(root, "bin");
+    mkdirSync(bin);
+    mkdirSync(join(root, ".github/workflows"), { recursive: true });
+    writeFileSync(join(root, ".github/workflows/gate-setup.sh"), source);
+    for (const name of ["sudo", "rustup", "npm", "python3", "go", "cargo"]) {
+      writeFileSync(
+        join(bin, name),
+        '#!/bin/bash\nprintf "%s" "${0##*/}"\nprintf " <%s>" "$@"\nprintf "\\n"\n',
+        { mode: 0o755 },
+      );
+    }
+    const locks = spawnSync("git", ["ls-files", "-z", "--", "Cargo.lock", "**/Cargo.lock"], {
+      cwd: new URL("../..", import.meta.url), encoding: "utf8",
+    });
+    assert.ifError(locks.error);
+    assert.equal(locks.status, 0, locks.stderr);
+    const paths = locks.stdout.split("\0").filter(Boolean);
+    // A new independent crate must need no setup edit. Ignore build output locks.
+    paths.push("extra crate/Cargo.lock", "target/ignored/Cargo.lock");
+    for (const path of paths) {
+      mkdirSync(join(root, path, ".."), { recursive: true });
+      writeFileSync(join(root, path), "");
+    }
+    const result = spawnSync("/bin/bash", [join(root, ".github/workflows/gate-setup.sh")], {
+      encoding: "utf8", timeout: 3000,
+      env: { ...process.env, PATH: `${bin}:/usr/bin:/bin` },
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    return { commands: result.stdout, paths: paths.filter((path) => !path.startsWith("target/")) };
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+function checkSetup(source) {
+  const { commands, paths } = setupCommands(source);
+  for (const path of paths) {
+    const manifest = path.replace(/Cargo\.lock$/, "Cargo.toml");
+    assert.ok(
+      commands.includes(`cargo <fetch> <--locked> <--manifest-path> <./${manifest}>`),
+      `setup must fetch ${manifest}`,
+    );
+  }
+  assert.ok(!commands.includes("target/ignored"), "setup must ignore build output");
+  for (const dependency of [
+    "python3-venv", "maturin==1.16.0", "ruff==0.17.6", "pytest==9.2.0", "miss_hit==0.9.44",
+    "build-essential", "clang-tidy", "cppcheck", "gcc-mingw-w64-x86-64",
+    "libffi-platypus-perl", "octave-dev", "libperl-critic-perl", "libtest2-suite-perl",
+    "octave", "perltidy", "wine", "wine64",
+    "mvdan.cc/gofumpt@v0.8.0", "golang.org/x/tools/cmd/goimports@v0.31.0",
+    "honnef.co/go/tools/cmd/staticcheck@v0.8.2",
+    "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0",
+    "eslint@9.39.1", "prettier@3.6.2", "typescript-eslint@8.48.1",
+    "@types/node@22.19.1", "typescript@5.9.3", ...targets,
+  ]) {
+    assert.ok(commands.includes(`<${dependency}>`), `setup must install ${dependency}`);
+  }
+}
+
+const setupSource = readFileSync(new URL("gate-setup.sh", import.meta.url), "utf8");
+test("setup installs gate prerequisites and fetches all repository lockfiles", () => {
+  checkSetup(setupSource);
+});
+
+// Given a removed setup dependency, when checked, then the error names it.
+for (const dependency of ["maturin==1.16.0", "ruff==0.17.6", ...targets]) {
+  test(`setup rejects removed ${dependency}`, () => {
+    assert.throws(() => checkSetup(setupSource.replace(dependency, "")), {
+      message: `setup must install ${dependency}`,
+    });
+  });
+}
