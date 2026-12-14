@@ -17,6 +17,12 @@ You select the units of time and state.
 
 ## Batch functions
 
+| Function | Purpose |
+|---|---|
+| `hermite_batch` | Independent cubic forms. |
+| `error_norm_batch` | Independent error norms. |
+| `batch_kernel` | Active implementation. |
+
 ### hermite_batch
 
 **In plain words:** Evaluates a cubic curve for each step and time in a batch.

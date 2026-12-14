@@ -13,6 +13,9 @@
 //!
 //! | Function | Purpose |
 //! |---|---|
+//! | `hermite_batch` | [`hermite_batch`] evaluates independent cubic forms. |
+//! | `error_norm_batch` | [`error_norm_batch`] evaluates independent error norms. |
+//! | `batch_kernel` | [`batch_kernel`] names the active implementation. |
 //! | `solve_integral` | [`solve_integral`] accumulates the solution integral. |
 //! | `solve_fixed_richardson` | [`solve_fixed_richardson`] extrapolates fixed steps and estimates error. |
 //! | `richardson_work_len` | [`richardson_work_len`] sizes Richardson scratch memory. |

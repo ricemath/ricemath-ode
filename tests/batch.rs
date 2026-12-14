@@ -2,11 +2,10 @@
 mod common;
 use common::{Case, Outcome};
 use ricemath_ode::{
-    Accepted, BatchError, Error, Float, batch_kernel, error_norm, error_norm_batch, hermite,
-    hermite_batch,
+    Accepted, BatchError, Float, batch_kernel, error_norm, error_norm_batch, hermite, hermite_batch,
 };
 
-fn hermite_row<T: Float>(c: &Case) -> Result<Outcome<T>, Error<T>> {
+fn hermite_row<T: Float>(c: &Case) -> Outcome<T> {
     let v = c.list::<T>();
     let step = Accepted {
         t0: c.t0(),
@@ -19,7 +18,7 @@ fn hermite_row<T: Float>(c: &Case) -> Result<Outcome<T>, Error<T>> {
     for n in [0, 1, 63, 64, 65, 200] {
         let steps: Vec<_> = (0..n).map(|_| Accepted { ..step }).collect();
         let mut outputs = vec![[T::ZERO]; n];
-        let mut refs: Vec<_> = outputs.iter_mut().map(|x| x.as_mut_slice()).collect();
+        let mut refs: Vec<_> = outputs.iter_mut().map(<[T; 1]>::as_mut_slice).collect();
         hermite_batch(&steps, &vec![v[4]; n], &mut refs).unwrap();
         let mut scalar = [T::ZERO];
         hermite(&step, v[4], &mut scalar);
@@ -29,12 +28,12 @@ fn hermite_row<T: Float>(c: &Case) -> Result<Outcome<T>, Error<T>> {
     }
     let mut out = [T::ZERO];
     hermite_batch(&[step], &[v[4]], &mut [&mut out]).unwrap();
-    Ok(Outcome {
+    Outcome {
         values: out.to_vec(),
         steps: None,
-    })
+    }
 }
-fn norm_row<T: Float>(c: &Case) -> Result<Outcome<T>, Error<T>> {
+fn norm_row<T: Float>(c: &Case) -> Outcome<T> {
     let v = c.list::<T>();
     let o = c.options::<T>();
     let expected = error_norm(&v[0..2], &v[2..4], &v[4..6], o.atol, o.rtol);
@@ -53,25 +52,25 @@ fn norm_row<T: Float>(c: &Case) -> Result<Outcome<T>, Error<T>> {
             assert_eq!(value.to_f64().to_bits(), expected.to_f64().to_bits());
         }
     }
-    Ok(Outcome {
+    Outcome {
         values: vec![expected],
         steps: None,
-    })
+    }
 }
 #[test]
 fn fixture_lanes() {
     assert_eq!(batch_kernel(), "scalar");
-    common::replay::<f64, _>("hermite", "-", hermite_row);
-    common::replay::<f32, _>("hermite", "-", hermite_row);
-    common::replay::<f64, _>("error_norm", "-", norm_row);
-    common::replay::<f32, _>("error_norm", "-", norm_row);
+    common::replay::<f64, _>("hermite", "-", |c| Ok(hermite_row(c)));
+    common::replay::<f32, _>("hermite", "-", |c| Ok(hermite_row(c)));
+    common::replay::<f64, _>("error_norm", "-", |c| Ok(norm_row(c)));
+    common::replay::<f32, _>("error_norm", "-", |c| Ok(norm_row(c)));
 }
 
 macro_rules! exceptional {
     ($name:ident, $t:ty) => {
         #[test]
         fn $name() {
-            for bad in [<$t>::NAN, <$t>::INFINITY, -1.0] {
+            for bad in [<$t>::NAN, <$t>::INFINITY, 0.0] {
                 let values = [1.0, bad, 2.0];
                 let slices: Vec<_> = values.iter().map(core::slice::from_ref).collect();
                 let mut out = [0.0; 3];
@@ -120,20 +119,27 @@ exceptional!(exceptional_f32, f32);
 #[test]
 fn lengths_write_nothing() {
     let a: &[f64] = &[1.0];
-    for slot in 0..6 {
+    for slot in 0..5 {
         for length in [0, 2] {
             let mut args = core::array::from_fn::<_, 3, _>(|_| vec![a]);
             let mut atol = vec![1.0];
             let mut rtol = vec![1.0];
             let mut out = vec![42.0];
             match slot {
-                0..=2 => args[slot] = vec![a; length],
-                3 => atol.resize(length, 1.0),
-                4 => rtol.resize(length, 1.0),
+                0..=1 => args[slot + 1] = vec![a; length],
+                2 => atol.resize(length, 1.0),
+                3 => rtol.resize(length, 1.0),
                 _ => out.resize(length, 42.0),
             }
             let result = error_norm_batch(&args[0], &args[1], &args[2], &atol, &rtol, &mut out);
-            assert!(matches!(result, Err(BatchError { .. })));
+            assert_eq!(
+                result,
+                Err(BatchError {
+                    name: ["y0", "y1", "atol", "rtol", "out"][slot],
+                    expected: 1,
+                    found: length
+                })
+            );
             assert!(out.iter().all(|x| x.to_bits() == 42.0_f64.to_bits()));
         }
     }
