@@ -17,3 +17,4 @@ All gate Go checks passed, including the module-only copy. The remaining binding
 The gate continues through the remaining language bindings. The Python native binding checks passed; no validation failure has required a source change.
 The ctypes suite passed 220 tests with one skip, and the wheel built. I am waiting for the gate to finish the remaining checks.
 The gate passed Perl tests and MATLAB style, lint, and metric checks. Validation continues through the remaining wrappers.
+The gate reached Octave package validation. The Go changes are complete; I am waiting for the final gate result.
