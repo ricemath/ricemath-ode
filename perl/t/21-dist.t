@@ -13,6 +13,11 @@ use ExtUtils::Manifest qw(manicheck filecheck);
 require Test2::V0;    # Runtime load keeps perl -c independent of test dependencies.
 Test2::V0->import;
 
+# Skip when the tests run from an unpacked tarball.
+if ( !-e File::Spec->catfile( $Bin, q{..}, q{..}, '.git' ) ) {
+    plan( skip_all => 'repository checkout required' );
+}
+
 my ($make) = grep { -f $_ && -x _ }
     map { File::Spec->catfile( $_, 'make' ) } File::Spec->path;
 plan( skip_all => 'make is not installed; distribution build requires make' ) if !$make;
@@ -49,7 +54,7 @@ for my $command ( [ $^X, 'Makefile.PL' ], [ $make, 'distcheck' ], [ $make, 'dist
 }
 
 # Given make dist, when the tarball is read, then it contains the example and both checks.
-my @archives = glob 'Math-RiceMath-Ode-*.tar.gz';
+my @archives = glob 'Math-RiceMath-Ode-v0.1.1.tar.gz';
 is( scalar @archives, 1, 'one distribution tarball was built' );
 if (@archives) {
     my $tar = Archive::Tar->new( $archives[0], 1 );

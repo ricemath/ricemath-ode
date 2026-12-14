@@ -8,6 +8,11 @@ use FindBin    qw($Bin);
 require Test2::V0;    # Runtime load keeps perl -c independent of test dependencies.
 Test2::V0->import;
 
+# Skip when the tests run from an unpacked tarball.
+if ( !-e File::Spec->catfile( $Bin, q{..}, q{..}, '.git' ) ) {
+    plan( skip_all => 'repository checkout required' );
+}
+
 my $root = File::Spec->catdir( $Bin, q{..}, q{..} );
 
 sub read_text {

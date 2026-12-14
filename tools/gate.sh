@@ -416,6 +416,15 @@ mkdir -p target/perl
 cargo run --offline --locked $J --quiet -p ricemath-ode-wasm --example fixture_results > target/perl/fixture_results.tsv
 RICEMATH_ODE_LIB="$PWD/target/release/libricemath_ode_capi.so" RICEMATH_ODE_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
 
+step "Perl: standalone tarball smoke test outside the repository"
+PERL_REPO=$PWD
+PERL_TMP_A=$(mktemp -d)
+PERL_TMP_B=$(mktemp -d)
+cp -R perl/. "$PERL_TMP_A/"
+(cd "$PERL_TMP_A" && perl Makefile.PL && make distcheck && make dist)
+tar -xzf "$PERL_TMP_A/Math-RiceMath-Ode-v0.1.1.tar.gz" -C "$PERL_TMP_B"
+(cd "$PERL_TMP_B/Math-RiceMath-Ode-v0.1.1" && perl Makefile.PL && RICEMATH_ODE_LIB="$PERL_REPO/target/release/libricemath_ode_capi.so" make test)
+
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
 step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
