@@ -1,0 +1,23 @@
+project Ricemath_Ode is
+   --  The build folder comes from the environment, so the gate builds in target/ada.
+   Build_Dir := external ("RICEMATH_ODE_ADA_OBJ", "obj");
+
+   for Source_Dirs use ("src");
+   for Object_Dir use Build_Dir & "/lib";
+   for Library_Name use "ricemath_ode";
+   for Library_Dir use Build_Dir & "/libdir";
+   for Create_Missing_Dirs use "True";
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-gnat2022", "-gnatwa", "-gnatwe", "-gnata", "-gnatVa", "-gnatVF",
+         "-ffp-contract=off", "-O1",
+         "-gnaty3", "-gnatya", "-gnatyb", "-gnatyc", "-gnatyd", "-gnatye",
+         "-gnatyf", "-gnatyh", "-gnatyi", "-gnatyk", "-gnatyl", "-gnatym",
+         "-gnatyn", "-gnatyp", "-gnatyr", "-gnatyt", "-gnatyu", "-gnatyx");
+   end Compiler;
+
+   package Check is
+      for Default_Switches ("Ada") use ("-rules", "-from=gnatcheck.rules");
+   end Check;
+end Ricemath_Ode;
