@@ -133,9 +133,12 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 // Given go/README.md, when read, then it has the sections of the page in order.
 func TestReadmeHasSectionsInOrder(t *testing.T) {
 	page := readGoDoc(t, func() ([]byte, error) { return os.ReadFile("README.md") })
+	if !strings.HasPrefix(page, "# ") {
+		t.Fatal("README.md does not start with a title")
+	}
 	position := 0
 	for _, heading := range []string{
-		"\n# ", "\n## Install\n", "\n## Quick start\n", "\n## Functions\n", "\n## Errors\n",
+		"\n## Install\n", "\n## Quick start\n", "\n## Functions\n", "\n## Errors\n",
 		"\n## Accuracy\n", "\n## Release notes\n", "\n## Help\n",
 	} {
 		index := strings.Index(page[position:], heading)
