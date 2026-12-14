@@ -15,13 +15,18 @@ pip install pyrmathode
 ```
 
 - Python 3.11 or later is required (`requires-python = ">=3.11"`).
-- The wheel is one abi3 file for each platform: Linux (x86_64 and aarch64), macOS (x86_64 and arm64) and Windows (amd64).
+- A wheel is a ready-to-install package. Wheels are available for Linux (x86_64 and aarch64), macOS (x86_64 and arm64) and Windows (amd64).
 - The wheel has no runtime dependency.
 
 Import the package in your program:
 
 ```python
 import pyrmathode as ode
+```
+
+This import prints no output.
+
+```text
 ```
 
 Read the [install guide](https://github.com/ricemath/ricemath-ode/blob/main/docs/python-install.md), the [wheel notes](https://github.com/ricemath/ricemath-ode/blob/main/docs/python-wheels.md) and the [Python notes](https://github.com/ricemath/ricemath-ode/blob/main/docs/python-notes.md).
@@ -70,6 +75,8 @@ None
 
 ## Functions
 
+`F` in a signature means a list of floats, an `array.array`, or a `memoryview`. `I` means the same containers with integers. `T` means `float`. `R` is the function `f(t, y, dy)`. `J` is the function `jac(t, y, dfdy, dfdt)`. `O` means an options object on input and a statistics object on output. The input tables show lists, which all installations accept.
+
 Each name has an `_f32` form that works in f32. The `_f32` form has the same arguments, errors and result. Lengths come from the lists. A list that a call writes is filled in place.
 
 | Function | What it does |
@@ -91,9 +98,11 @@ Each name has an `_f32` form that works in f32. The `_f32` form has the same arg
 | [`rosenbrock23`](#rosenbrock23) | stiff solve with your Jacobian |
 | [`rosenbrock23_fd`](#rosenbrock23_fd) | stiff solve, Jacobian by differences |
 
-An `_f32` function takes Python floats and rounds them to f32. A right-hand side is a Python function `f(t, y, dy)`. A Jacobian is a Python function `jac(t, y, dfdy, dfdt)`. The two `rosenbrock23` solvers take an options object and return a statistics object.
+An `_f32` function takes Python floats and rounds them to f32. A right-hand side is a Python function `f(t, y, dy)`. The state is the list of values that you follow. A Jacobian is a table of rates of change with respect to each state value. You supply it with a Python function `jac(t, y, dfdy, dfdt)`. The two `rosenbrock23` solvers take an options object and return a statistics object.
 
 Not in this language: error_norm, hermite, initial_step, richardson_work_len, solve, solve_dense, solve_event, solve_event_dir, solve_fixed, solve_fixed_richardson, solve_integral, solve_with, step, work_len
+
+The variable `n` is the number of state values. A work space is a list that the function uses for temporary values. Choose consistent units for time and state.
 
 **Options.** The options object has the fields `rtol` (relative tolerance, no unit), `atol` (absolute tolerance, in the unit of the state), `first_step` (0 lets the solver pick, in the unit of time), `max_step` (the largest step, in the unit of time, `inf` for no limit) and `max_steps` (the largest count of steps). Make it with `pyrmathode._native.TYPES["rm_ode_options"](rtol, atol, first_step, max_step, max_steps)`. For f32 use `"rm_ode_options_f32"`.
 
@@ -537,7 +546,7 @@ The program prints:
 | `f0` | `list[float]` | as the rate of change | The value of `f(t, y)`. You compute it first. | At least `n` values. |
 | `jy` | `list[float]` | as the rate of change | Room for the Jacobian, row by row. | At least `n * n` values. |
 | `jt` | `list[float]` | as the rate of change | Room for the rate of change with time. | At least `n` values. |
-| `work` | `list[float]` | none | Work space. | See the function. |
+| `work` | `list[float]` | none | Work space. | At least `2 * n` values. |
 
 - **Result:** `None`. The list `jy` holds the Jacobian, row by row. The list `jt` holds the rate of change with time.
 - **Errors:**
@@ -656,7 +665,7 @@ The program prints:
 | `h` | `float` | same as `t` | The step size. | Finite and not 0. |
 | `y` | `list[float]` | as the state | The state at `t`. | At least 1 value, all finite. |
 | `out` | `list[float]` | as the state | Room for the new state and then the error estimate. | At least `2 * n` values. |
-| `work` | `list[float]` | none | Work space. | See the function. |
+| `work` | `list[float]` | none | Work space. | At least `rosenbrock23_work_len(n)` values. |
 | `pivots` | `list[int]` | none | Room for the row swaps. | At least `n` values. |
 
 - **Result:** `None`. The first `n` values of `out` are the new state. The next `n` values are the error estimate.
@@ -712,7 +721,7 @@ The program prints:
 | `t1` | `float` | same as `t0` | The end time. | Finite. |
 | `y` | `list[float]` | as the state | The state. For the solvers it holds the state at `t1` when the call returns. | At least 1 value, all finite. |
 | `options` | `options object` | none | The tolerances. Its fields are `rtol`, `atol`, `first_step`, `max_step` and `max_steps` (see Options). | Valid tolerances. |
-| `work` | `list[float]` | none | Work space. | See the function. |
+| `work` | `list[float]` | none | Work space. | At least `rosenbrock23_work_len(n)` values. |
 | `pivots` | `list[int]` | none | Room for the row swaps. | At least `n` values. |
 
 - **Result:** A statistics object with the fields `steps`, `accepted`, `rejected`, `evaluations` and `jacobians` (see Statistics). The list `y` holds the state at `t1`.
@@ -773,7 +782,7 @@ True True
 | `t1` | `float` | same as `t0` | The end time. | Finite. |
 | `y` | `list[float]` | as the state | The state. For the solvers it holds the state at `t1` when the call returns. | At least 1 value, all finite. |
 | `options` | `options object` | none | The tolerances. Its fields are `rtol`, `atol`, `first_step`, `max_step` and `max_steps` (see Options). | Valid tolerances. |
-| `work` | `list[float]` | none | Work space. | See the function. |
+| `work` | `list[float]` | none | Work space. | At least `rosenbrock23_fd_work_len(n)` values. |
 | `pivots` | `list[int]` | none | Room for the row swaps. | At least `n` values. |
 
 - **Result:** A statistics object, as for `rosenbrock23`. The list `y` holds the state at `t1`.
@@ -817,9 +826,9 @@ A failed call raises a subclass of `OdeError`. The classes and their built-in ba
 
 - `InvalidInputError` and `NullPointerError` are also a `ValueError`.
 - `StepSizeTooSmallError`, `TooManyStepsError`, `NonFiniteValueError`, `SingularMatrixError` and `PanicError` are also an `ArithmeticError`.
-- `UnknownError` is the class of an error code that has no other class.
+- `UnknownError` is also an `ArithmeticError`. It reports an error code that has no other class.
 
-An error has the fields `status`, `kind`, `kind_name`, `name`, `reason` and `position`. `name` is the input that is wrong. `reason` is the cause in words. `position` is a place in the input when the call gives one, and `None` if not.
+An error has the fields `status`, `kind`, `kind_name`, `name`, `reason` and `position`. `name` is the input that is wrong. `reason` is the cause in words. `position` is the argument number, or `None` when the call does not give one. An error can also have `expected`, `found`, `index`, `expected_value` and `found_value`. Use `getattr(err, "index", None)` to read an optional field. For a singular matrix, `index` gives the column.
 
 ```python
 import pyrmathode as ode
