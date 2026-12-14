@@ -4,3 +4,4 @@ Repair the failure within the authorized scope and run the declared gate.
 Record the checks and any remaining limitations before handing the work back.
 The gate prerequisite regression rejects optional-tool skip lines in tools/gate.sh. Move optional Ada checks into ada/check.sh and add focused Node coverage there, without changing the existing mandatory-tool policy.
 Added seven Ada gate regressions; all pass, including missing-tool skips and failures from installed tools. Real Ada checks exposed retained formatting errors; applied gnatformat and continued with the installed toolchain.
+All 101 existing prerequisite regressions pass. Ada compilation, formatting, installed proof checker and five AUnit tests pass; gnatcheck is absent and explicitly skipped. Started the complete gate after these focused checks.

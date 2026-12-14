@@ -1,3 +1,4 @@
+with Ada.Command_Line;
 with Ada.Strings.Unbounded;
 with AUnit.Assertions;
 with AUnit.Reporter.Text;
@@ -10,6 +11,7 @@ with Ricemath_Ode;
 procedure Test_Runner is
 
    use Ada.Strings.Unbounded;
+   use type AUnit.Status;
    use AUnit.Test_Cases.Registration;
 
    package Float_Types is new Ricemath_Ode.Generic_Types (Float);
@@ -128,8 +130,10 @@ procedure Test_Runner is
       return Result;
    end Suite;
 
-   procedure Run is new AUnit.Run.Test_Runner (Suite);
+   function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
    Reporter : AUnit.Reporter.Text.Text_Reporter;
 begin
-   Run (Reporter);
+   if Run (Reporter) /= AUnit.Success then
+      Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
+   end if;
 end Test_Runner;

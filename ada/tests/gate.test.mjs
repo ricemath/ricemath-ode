@@ -7,12 +7,13 @@ import test from "node:test";
 
 const script = new URL("../check.sh", import.meta.url);
 const tools = ["gprbuild", "gnatformat", "gnatcheck", "gnatprove", "gprls"];
-function run({ missing = [], failure = "" } = {}) {
+function run({ missing = [], failure = "", artifact = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), "ode-ada-gate-"));
   try {
     const bin = join(root, "bin");
     mkdirSync(bin);
     mkdirSync(join(root, "ada"));
+    if (artifact) writeFileSync(join(root, "ada", "unexpected.o"), "");
     symlinkSync("/usr/bin/find", join(bin, "find"));
     for (const tool of tools) {
       if (!missing.includes(tool)) {
@@ -58,3 +59,19 @@ for (const tool of ["gprbuild", "gnatformat", "gnatcheck", "gnatprove", "AUnit"]
     assert.notEqual(result.status, 0, result.stdout + result.stderr);
   });
 }
+
+test("Given no gprbuild, when checks run, then build and AUnit skip", () => {
+  const result = run({ missing: ["gprbuild"] });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.deepEqual(result.stdout.match(/SKIPPED: .+/g), [
+    "SKIPPED: gprbuild", "SKIPPED: AUnit",
+  ]);
+});
+
+test("Given a build artifact under ada, when checks run, then the gate fails", () => {
+  const result = run({ artifact: true });
+  assert.ifError(result.error);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /the Ada build left a file under ada/);
+});
