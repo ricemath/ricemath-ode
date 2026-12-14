@@ -479,7 +479,7 @@ printf "found=%d t=%.6f\n", $event->{found}, $event->{t};
 ```
 
 ```text
-found=true t=0.693147
+found=1 t=0.693147
 ```
 
 - **Method:** It runs the adaptive solver, then finds the sign change inside the step with a bisection of the cubic curve.
@@ -515,7 +515,7 @@ printf "rising crossing found=%d\n", $event->{found};
 ```
 
 ```text
-rising crossing found=false
+rising crossing found=0
 ```
 
 - **Method:** It does the work of `solve_event`, and it accepts a sign change only in the direction that you ask for.
@@ -647,7 +647,7 @@ printf "y=%.5f jacobians>0=%d\n", $y->[0], $stats->{jacobians} > 0 ? 1 : 0;
 ```
 
 ```text
-y=0.36788 jacobians>0=true
+y=0.36788 jacobians>0=1
 ```
 
 - **Method:** It makes adaptive steps of the Rosenbrock 2(3) method and solves a linear system with LU factorisation in each step.
@@ -681,7 +681,7 @@ printf "y=%.5f jacobians>0=%d\n", $y->[0], $stats->{jacobians} > 0 ? 1 : 0;
 ```
 
 ```text
-y=0.36788 jacobians>0=true
+y=0.36788 jacobians>0=1
 ```
 
 - **Method:** It builds the Jacobian with small changes of each value (`fd_jacobian`) and then runs the same method as `rosenbrock23`.
@@ -833,7 +833,7 @@ printf "pivots=%s u11=%.4f\n", join( q{,}, @{$pivots} ), $a->[3];
 ```
 
 ```text
-pivots=[0 1] u11=2.5000
+pivots=0,1 u11=2.5000
 ```
 
 - **Method:** It does Doolittle elimination in place and swaps rows to take the largest number of each column.
@@ -1046,7 +1046,7 @@ printf "pivots=%s\n", join q{,}, @{$pivots};
 ```
 
 ```text
-pivots=[0 1 2]
+pivots=0,1,2
 ```
 
 - **Method:** It does Gaussian elimination with row swaps, inside the band.
