@@ -110,8 +110,10 @@ func TestReadmeFunctionSections(t *testing.T) {
 			end = sections[i+1][0]
 		}
 		name, body := page[loc[2]:loc[3]], page[loc[0]:end]
-		for _, part := range []string{"**In plain words:**", "**Call:**", "**Inputs:**", "**Result:**",
-			"**Errors:**", "**Example:**", "**Method:**"} {
+		for _, part := range []string{
+			"**In plain words:**", "**Call:**", "**Inputs:**", "**Result:**",
+			"**Errors:**", "**Example:**", "**Method:**",
+		} {
 			if !strings.Contains(body, part) {
 				t.Errorf("%s: missing %s", name, part)
 			}
