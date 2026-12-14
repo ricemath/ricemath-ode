@@ -460,7 +460,8 @@ fn binding_docs_name_extension_functions_and_errors() {
 // BEGIN GENERATED README EXAMPLES: each block below is a copy of a README block
 
 /// The README example functions, in README order. Each prints its result into the string.
-const README_EXAMPLES: &[(&str, fn(&mut String))] = &[
+type Example = (&'static str, fn(&mut String));
+const README_EXAMPLES: &[Example] = &[
     ("quick_ok", readme_quick_start_ok),
     ("quick_err", readme_quick_start_error),
     ("solve", readme_example_solve),
@@ -817,7 +818,7 @@ fn readme_example_rosenbrock23(out: &mut String) {
     }
     use ricemath_ode::{Options, rosenbrock23, rosenbrock23_work_len};
     let f = |_: f64, y: &[f64], dy: &mut [f64]| dy[0] = -50.0 * (y[0] - 1.0);
-    let mut jac = |_: f64, _: &[f64], dfdy: &mut [f64], dfdt: &mut [f64]| {
+    let jac = |_: f64, _: &[f64], dfdy: &mut [f64], dfdt: &mut [f64]| {
         dfdy[0] = -50.0;
         dfdt[0] = 0.0;
     };
