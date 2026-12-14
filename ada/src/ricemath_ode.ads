@@ -2,7 +2,7 @@ with Ada.Strings.Unbounded;
 
 --  Ricemath_Ode: ordinary differential equation solvers.
 --  The root parts need no float arithmetic.
---  The generic child package Generic_Types holds the error value and the options.
+--  The generic package Generic_Types holds the error value and the options.
 
 package Ricemath_Ode with SPARK_Mode => On is
 

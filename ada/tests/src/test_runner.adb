@@ -31,7 +31,8 @@ procedure Test_Runner is
    is
    begin
       AUnit.Assertions.Assert
-        (Ricemath_Ode.Version = "0.1.1", "Version is not the Cargo.toml one");
+        (To_String (To_Unbounded_String (Ricemath_Ode.Version)) = "0.1.1",
+         "Version is not the Cargo.toml one");
    end Check_Version;
 
    --  The expected texts are the Display texts of src/error.rs.
@@ -88,7 +89,8 @@ procedure Test_Runner is
       Defaults : constant Options := Default_Options;
    begin
       AUnit.Assertions.Assert
-        (Ricemath_Ode.Default_Max_Steps = 100_000, "max steps");
+        (Integer'Value ("100000") = Ricemath_Ode.Default_Max_Steps,
+         "max steps");
       AUnit.Assertions.Assert (Defaults.Max_Steps = 100_000, "option steps");
       AUnit.Assertions.Assert
         (Defaults.RTol = Real (Long_Float'Value ("0.001")), "rtol");
@@ -136,6 +138,8 @@ procedure Test_Runner is
 
    One : aliased Float_Case;
    Two : aliased Long_Float_Case;
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=

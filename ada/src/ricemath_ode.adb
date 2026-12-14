@@ -7,11 +7,16 @@ package body Ricemath_Ode with SPARK_Mode => On is
 
       package Real_IO is new Ada.Text_IO.Float_IO (Real);
 
+      function Int_Image (N : Integer) return String;
+      function Zeros (N : Natural) return String;
+      function Plain (D : String; E : Integer) return String;
+      function Positive_Image (V : Real) return String;
+
       function Int_Image (N : Integer) return String is
         (Ada.Strings.Fixed.Trim (Integer'Image (N), Ada.Strings.Left));
 
       function Zeros (N : Natural) return String is
-        (1 .. N => '0');
+        (Ada.Strings.Fixed."*" (N, '0'));
 
       --  Writes the plain decimal text of digits D and decimal exponent E.
       --  The value is D(1).D(2 ..) * 10 ** E, and D has no trailing zero.
