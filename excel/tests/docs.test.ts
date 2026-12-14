@@ -82,9 +82,11 @@ await test("Given the guide, when read, then all sections and metadata ids are d
     assert.ok(start >= 0, `section of ${fn.id}`);
     const end = document.indexOf("\n## ", start);
     const next = document.indexOf("\n### ", start + 5);
-    const body = document.slice(start, Math.min(...[end, next].filter((i): i is number => i > 0)));
+    const stop = Math.min(end, next);
+    const body = document.slice(start, stop);
     let at = 0;
-    for (const label of ["In plain words", "Call", "Inputs", "Result", "Errors", "Example", "Method"]) {
+    const labels = ["In plain words", "Call", "Inputs", "Result", "Errors", "Example", "Method"];
+    for (const label of labels) {
       const found = body.indexOf(`- **${label}:**`, at);
       assert.ok(found >= at, `${fn.id}: ${label}`);
       at = found;
