@@ -19,3 +19,4 @@ The full gate passed Go cross builds and every Ada step: nine regressions, compi
 Python native binding lint/build and all 16 native tests passed. The ctypes suite is running; the complete gate has reported no failure.
 Python ctypes validation passed 220 tests with one skip. The offline wheel build and installed-wheel replay are running next.
 Installed-wheel replay passed. Perl passed 674 repository tests and the standalone distribution smoke test. MATLAB generated-file and style checks passed; gateway checks continue.
+MATLAB gateway lint passed. Octave tests emitted package help-cache warnings; await their actual exit status before deciding whether action is needed.
