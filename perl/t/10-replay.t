@@ -11,6 +11,11 @@ Test2::V0->import;
 like( dies( sub { Replay::results_path( {} ) } ),
     qr/RICEMATH_ODE_RESULTS/msx, 'unset variable named' );
 
+# Outside a clone, the results file is not available.
+if ( !-e "$Bin/../../.git" && !defined $ENV{RICEMATH_ODE_RESULTS} ) {
+    plan( skip_all => 'RICEMATH_ODE_RESULTS is not set outside a repository checkout' );
+}
+
 # Given the fixture results file, when counted, then the R count equals END and every function has a line.
 my $file = Replay::read_results( Replay::results_path( \%ENV ) );
 my @rows = @{ $file->{rows} };

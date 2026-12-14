@@ -8,6 +8,7 @@ use Carp       qw(croak);
 use File::Find qw(find);
 use File::Spec;
 use FindBin qw($Bin);
+use version ();
 
 # Load test-only dependencies at runtime so perl -c also works without them.
 require Test2::V0;
@@ -30,6 +31,7 @@ find(
     {   no_chdir => 1,
         wanted   => sub {
             return if !-f $File::Find::name;
+            return if $File::Find::name =~ m{/(?:META[.](?:yml|json)|MYMETA[.].*|Makefile|pm_to_blib)\z}msx;
             push @files, File::Spec->abs2rel( $File::Find::name, $dist );
         },
     },
@@ -41,13 +43,17 @@ for my $file (@manifest) {
 }
 
 # Given Cargo.toml, when reading its package version, then Perl has the same version.
-open my $cargo_fh, '<', File::Spec->catfile( $dist, q{..}, 'Cargo.toml' )
-    or croak "Cannot read Cargo.toml: $OS_ERROR";
-my $cargo = do { local $INPUT_RECORD_SEPARATOR = undef; <$cargo_fh> };
-close $cargo_fh or croak "Cannot close Cargo.toml: $OS_ERROR";
-my ($version) = $cargo =~ /^version\s*=\s*"([^"]+)"/msx;
-ok( defined $version, 'Cargo package version exists' );
-is( $Math::RiceMath::Ode::VERSION, $version, 'Perl version equals Cargo version' );
+my $cargo_file = File::Spec->catfile( $dist, q{..}, 'Cargo.toml' );
+if ( -f $cargo_file ) {
+    open my $cargo_fh, '<', $cargo_file or croak "Cannot read Cargo.toml: $OS_ERROR";
+    my $cargo = do { local $INPUT_RECORD_SEPARATOR = undef; <$cargo_fh> };
+    close $cargo_fh or croak "Cannot close Cargo.toml: $OS_ERROR";
+    my ($version) = $cargo =~ /^version\s*=\s*"([^"]+)"/msx;
+    ok( defined $version, 'Cargo package version exists' );
+    ( my $perl_version = $Math::RiceMath::Ode::VERSION ) =~ s/\Av//msx;
+    is( $perl_version, $version, 'Perl version equals Cargo version' );
+}
+ok( version::is_strict($Math::RiceMath::Ode::VERSION), 'version is strict' );
 is( scalar @Math::RiceMath::Ode::EXPORT_OK,
     60, 'export list has the 30 functions and their f32 twins' );
 
