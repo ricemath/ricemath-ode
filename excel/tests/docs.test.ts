@@ -57,13 +57,15 @@ await test("Given the example source, when read, then the ts block is identical"
 });
 await test("Given the guide, when read, then all sections and metadata ids are documented", async (): Promise<void> => {
   for (const heading of [
-    "Status",
+    "Install",
+    "Quick start",
     "Functions",
     "Errors",
-    "How it works",
-    "Build and sideload",
-    "Lint and tests",
-    "Example",
+    "Number types",
+    "Accuracy",
+    "Release notes",
+    "Help",
+    "Technical notes",
   ])
     assert.ok(document.includes(`## ${heading}\n`), heading);
   assert.match(document, /owner steps/i);
@@ -75,7 +77,21 @@ await test("Given the guide, when read, then all sections and metadata ids are d
   assert.ok(Array.isArray(metadata.functions));
   for (const fn of metadata.functions as unknown[]) {
     assert.ok(typeof fn === "object" && fn !== null && "id" in fn && typeof fn.id === "string");
-    assert.ok(document.includes(`| \`ODE.${fn.id}\``), fn.id);
+    assert.ok(document.includes(`| [\`ODE.${fn.id}\`](#${fn.id.toLowerCase()})`), fn.id);
+    const start = document.indexOf(`\n### \`${fn.id.toLowerCase()}\`\n`);
+    assert.ok(start >= 0, `section of ${fn.id}`);
+    const end = document.indexOf("\n## ", start);
+    const next = document.indexOf("\n### ", start + 5);
+    const stop = Math.min(end, next);
+    const body = document.slice(start, stop);
+    let at = 0;
+    const labels = ["In plain words", "Call", "Inputs", "Result", "Errors", "Example", "Method"];
+    for (const label of labels) {
+      const found = body.indexOf(`- **${label}:**`, at);
+      assert.ok(found >= at, `${fn.id}: ${label}`);
+      at = found;
+    }
+    assert.ok(body.includes(`\`=ODE.${fn.id}(`), `${fn.id}: call formula`);
   }
 });
 await test("Given README, when compared with the base, then only the binding bullet is added", async (): Promise<void> => {
