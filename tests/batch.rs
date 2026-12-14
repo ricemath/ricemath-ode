@@ -151,22 +151,23 @@ fn lengths_write_nothing() {
         f0: a,
         f1: a,
     };
-    let mut out = [42.0];
-    assert_eq!(
-        hermite_batch(&[step], &[], &mut [&mut out]),
-        Err(BatchError {
-            name: "t",
-            expected: 1,
-            found: 0
-        })
-    );
-    assert_eq!(out[0].to_bits(), 42.0_f64.to_bits());
-    assert_eq!(
-        hermite_batch(&[step], &[0.0], &mut []),
-        Err(BatchError {
-            name: "out",
-            expected: 1,
-            found: 0
-        })
-    );
+    for slot in 0..2 {
+        for length in [0, 2] {
+            let mut first = [42.0_f64];
+            let mut second = [42.0_f64];
+            let mut out = vec![first.as_mut_slice(), second.as_mut_slice()];
+            out.truncate(if slot == 0 { 1 } else { length });
+            let times = vec![0.0; if slot == 0 { length } else { 1 }];
+            assert_eq!(
+                hermite_batch(&[step], &times, &mut out),
+                Err(BatchError {
+                    name: ["t", "out"][slot],
+                    expected: 1,
+                    found: length
+                })
+            );
+            assert_eq!(first[0].to_bits(), 42.0_f64.to_bits());
+            assert_eq!(second[0].to_bits(), 42.0_f64.to_bits());
+        }
+    }
 }
