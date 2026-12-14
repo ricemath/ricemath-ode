@@ -15,6 +15,29 @@ You select the units of time and state.
 - `f32` and `f64`.
 - Transcendental operations use `libm` through `Float`.
 
+## Batch functions
+
+### hermite_batch
+
+**In plain words:** Evaluates a cubic curve for each step and time in a batch.
+
+Pass slices of accepted steps, times, and mutable output slices. Each lane follows `hermite`.
+
+### error_norm_batch
+
+**In plain words:** Measures the scaled error of each step in a batch.
+
+Pass slices of error vectors, start states, end states, absolute tolerances, relative tolerances, and outputs. Each lane follows `error_norm`.
+
+### batch_kernel
+
+**In plain words:** Gives the name of the active batch implementation.
+
+Returns `"scalar"`. This function cannot fail.
+
+The two batch evaluators require equal outer slice lengths. A `BatchError` gives the argument name, expected length, and actual length. A length error writes no output. Empty batches succeed. Inner slices follow the scalar function. The calls allocate no memory and support `no_std`.
+
+
 ## Install
 
 Run this command in your project:

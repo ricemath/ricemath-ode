@@ -8,6 +8,10 @@ Many things change with time. A hot cup of tea cools down. A ball falls and boun
 
 Each function works in f64 and in f32 (the `_f32` names). The results have the same bits on every platform.
 
+The batch functions are in the Rust library only.
+
+Not in this language: hermite_batch, error_norm_batch, batch_kernel
+
 ## Install
 
 ```sh

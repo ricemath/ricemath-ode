@@ -1,0 +1,29 @@
+# Scalar batch contracts; scalar fixtures remain the independent reference.
+name: batch
+module: batch
+status: implemented
+row: ODE-SIMD-1-BATCH-API-SCALAR-KERNELS
+items: [batch_kernel, hermite_batch, error_norm_batch]
+signatures: |
+  pub const fn batch_kernel() -> &'static str
+  pub fn hermite_batch<T: Float>(steps: &[Accepted<'_, T>], t: &[T], out: &mut [&mut [T]]) -> Result<(), BatchError>
+  pub fn error_norm_batch<T: Float>(err: &[&[T]], y0: &[&[T]], y1: &[&[T]], atol: &[T], rtol: &[T], out: &mut [T]) -> Result<(), BatchError>
+summary: "independent scalar lanes in groups of at most 64; batch_kernel returns scalar"
+fixture: cases.tsv hermite
+formula: "each lane calls hermite or error_norm with unchanged arithmetic order"
+range_note: "f32 and f64; empty batches succeed; inner lengths and non-finite inputs follow the scalar function; BatchError { name, expected, found } reports the first outer length mismatch in signature order before any writes; neither scalar function has a lane error"
+citations:
+  - source: "scalar contracts in spec/hermite.yaml and spec/control.yaml; no outside source read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "replay Hermite and error_norm fixtures against independent mpmath reference values for both types"
+    test: tests/batch.rs
+  - route: X
+    what: "replay the same fixture x columns from float64 Newton form and numpy error norms"
+    test: tests/batch.rs
+  - route: P
+    what: "fixture_lanes compares scalar bits at 0, 1, 63, 64, 65, 200 lanes; exceptional_f32 and exceptional_f64 isolate non-finite inputs; lengths_write_nothing checks every outer argument"
+    test: tests/batch.rs
+types: [f32, f64]

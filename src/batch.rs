@@ -21,8 +21,7 @@ impl core::fmt::Display for BatchError {
         )
     }
 }
-#[cfg(feature = "std")]
-impl std::error::Error for BatchError {}
+impl core::error::Error for BatchError {}
 
 fn length(name: &'static str, expected: usize, found: usize) -> Result<(), BatchError> {
     if expected == found {

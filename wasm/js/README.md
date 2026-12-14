@@ -6,6 +6,10 @@ Many things change with time. A hot cup of tea cools down. A ball falls and boun
 
 This package solves ordinary differential equations and linear systems (LU factorisation) in JavaScript and TypeScript. Every number comes from the packaged `ode.wasm` file. The JavaScript wrapper computes nothing and has no dependency. The file `ode.d.ts` has the TypeScript types.
 
+The batch functions are in the Rust library only.
+
+Not in this language: hermite_batch, error_norm_batch, batch_kernel
+
 ## Install
 
 ```sh

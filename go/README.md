@@ -4,6 +4,10 @@
 
 Many things change with time. A hot cup of tea cools down. A ball falls and bounces. A drug spreads in the body. A rule says how fast the thing changes at each moment. This library finds the whole path from that rule. It is a set of tools for a program that must predict such a path. Engineers, scientists and students use it. For example, you know that a tea cup loses heat faster when it is hotter. You give the library that rule and the first temperature. The library tells you the temperature of the tea after ten minutes. The library works on small devices too, because it does not use extra memory by itself.
 
+The batch functions are in the Rust library only.
+
+Not in this language: hermite_batch, error_norm_batch, batch_kernel
+
 ## Install
 
 The Go package is not released. `go get` does not work yet. Build it from a checkout of the repository.

@@ -4,6 +4,10 @@
 
 Many things change with time. A hot cup of tea cools down. A ball falls and bounces. A rule says how fast the thing changes at each moment. This library finds the whole path from that rule. Engineers, scientists and students use it. For example, you know that a tea cup loses heat faster when it is hotter.
 
+The batch functions are in the Rust library only.
+
+Not in this language: hermite_batch, error_norm_batch, batch_kernel
+
 ## Install
 
 The functions are in the package `ricemath.ode`. They are not in a package registry or on File Exchange. Build them from a checkout of the repository.

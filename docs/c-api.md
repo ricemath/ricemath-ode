@@ -6,6 +6,10 @@ Many things change with time. A hot cup of tea cools down. A ball falls and boun
 
 This library solves ordinary differential equations and linear equations. The header also works in C++.
 
+The batch functions are in the Rust library only.
+
+Not in this language: hermite_batch, error_norm_batch, batch_kernel
+
 ## Install
 
 Build from a checkout. There is no C package in a registry. Use Rust 1.85 or later and a C99 compiler. The commands below are for Linux. The build also supports a no_std static library for firmware.

@@ -1,5 +1,7 @@
 # Release notes
 
+Rust adds `hermite_batch`, `error_norm_batch`, `BatchError`, and `batch_kernel`. Batch lanes use the scalar functions and preserve their bits.
+
 This file lists what is new in each release of `ricemath-ode`, newest first.
 
 ## Unreleased
