@@ -29,3 +29,4 @@ The retry passed Python native tests and continues through ctypes and the remain
 The retry passed Python checks and reached Perl and MATLAB validation. The remaining blocker to confirm is the Wine harness with its writable runtime directory.
 The retry passed Perl and the MATLAB static checks. Octave validation is running before the final Excel and XLL steps.
 Octave package validation is still running on the retry. No further documentation or test changes are needed.
+The retry remains in Octave package tests, with no returned failure. All task-specific tests and all Go gate checks have passed.
