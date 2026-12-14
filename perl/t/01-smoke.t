@@ -14,9 +14,12 @@ ok( version::is_strict($Math::RiceMath::Ode::VERSION), 'version is strict' );
 
 # Given each platform, when the file names are read, then they match the platform.
 is( [ Math::RiceMath::Ode::FFI::library_names('MSWin32') ],
-    [qw(ricemath_ode_capi.dll libricemath_ode_capi.dll)], 'windows names' );
-is( [ Math::RiceMath::Ode::FFI::library_names('darwin') ], ['libricemath_ode_capi.dylib'], 'macos' );
-is( [ Math::RiceMath::Ode::FFI::library_names('linux') ],  ['libricemath_ode_capi.so'],    'linux' );
+    [qw(ricemath_ode_capi.dll libricemath_ode_capi.dll)],
+    'windows names'
+);
+is( [ Math::RiceMath::Ode::FFI::library_names('darwin') ], ['libricemath_ode_capi.dylib'],
+    'macos' );
+is( [ Math::RiceMath::Ode::FFI::library_names('linux') ], ['libricemath_ode_capi.so'], 'linux' );
 
 # Given a missing RICEMATH_ODE_LIB, when the path is resolved, then LibraryNotFound names it.
 {
@@ -34,11 +37,15 @@ if ( !defined $path ) {
 }
 else {
     my $length = Math::RiceMath::Ode::work_len( 7, 1 );
-    ok( $length > 0, 'work_len is positive' );
+    ok( $length > 0,                                  'work_len is positive' );
     ok( Math::RiceMath::Ode::band_len( 3, 1, 1 ) > 0, 'band_len is positive' );
     my $y = [1];
-    Math::RiceMath::Ode::solve( 'dopri5', sub { [ -$_[1][0] ] },
-        0, 1, $y, { rtol => 1e-8, atol => 1e-10 }, [ (0) x $length ] );
+    Math::RiceMath::Ode::solve(
+        'dopri5', sub { [ -$_[1][0] ] },
+        0, 1, $y,
+        { rtol => 1e-8, atol => 1e-10 },
+        [ (0) x $length ]
+    );
     ok( abs( $y->[0] - exp(-1) ) < 1e-6, 'solve of y prime = -y' );
 }
 done_testing();
