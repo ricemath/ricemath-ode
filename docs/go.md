@@ -16,13 +16,13 @@
 
 ## Use
 
-Use Go 1.24 or newer. The module path is `ricemath.com/ode`; its package name is `ode`. There are no third-party modules, `require` directives or `go.sum`. Until publication, clone this repository and add a local replacement to your application's `go.mod`, with the path pointing to the clone's `go/` directory:
+Use Go 1.24 or newer. The module path is `ricemath.com/ode`; its package name is `ode`. There are no third-party modules, `require` directives or `go.sum`. Install from the module proxy:
 
-```mod
-require ricemath.com/ode v0.0.0
-
-replace ricemath.com/ode => /path/to/clone/go
+```sh
+go get ricemath.com/ode@latest
 ```
+
+See [go/README.md](../go/README.md) for the page of the package and [go/INSTALL.md](../go/INSTALL.md) for more ways to install. The package page is https://pkg.go.dev/ricemath.com/ode.
 
 Import as `ode "ricemath.com/ode"`.
 

@@ -1,33 +1,53 @@
 # ricemath-ode, for Go
 
+[![Go Reference](https://pkg.go.dev/badge/ricemath.com/ode.svg)](https://pkg.go.dev/ricemath.com/ode)
+
 **Languages:** [Rust](https://github.com/ricemath/ricemath-ode/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-ode/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-ode/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-ode/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-ode/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-ode/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-ode/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-ode/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#vb)
 
 Many things change with time. A hot cup of tea cools down. A ball falls and bounces. A drug spreads in the body. A rule says how fast the thing changes at each moment. This library finds the whole path from that rule. It is a set of tools for a program that must predict such a path. Engineers, scientists and students use it. For example, you know that a tea cup loses heat faster when it is hotter. You give the library that rule and the first temperature. The library tells you the temperature of the tea after ten minutes. The library works on small devices too, because it does not use extra memory by itself.
 
+This package is a pure Go port of the Rust crate in this repository. It solves initial value problems for ordinary differential equations.
+
 ## Install
 
-The Go package is not released. `go get` does not work yet. Build it from a checkout of the repository.
-
-- Go version: 1.24 or newer.
-- Platforms: the gate builds the package for linux/amd64, linux/arm64, darwin/arm64, windows/amd64, js/wasm and linux/s390x.
-- The package uses only the Go standard library.
-
-Clone the repository. Then add a local replacement to the `go.mod` file of your program. Put the path of the `go/` folder of the clone in it:
+Get the package with this command:
 
 ```sh
-git clone https://github.com/ricemath/ricemath-ode.git
+go get ricemath.com/ode@latest
 ```
 
-```mod
-require ricemath.com/ode v0.0.0
-
-replace ricemath.com/ode => /path/to/clone/go
-```
+- Go version: 1.24 or newer (the `go` line of `go.mod`).
+- No cgo, no C compiler and no other module is needed.
+- Platforms: the gate builds the package for linux/amd64, linux/arm64, darwin/arm64, windows/amd64, js/wasm and linux/s390x.
+- The package uses only the Go standard library.
+- To work from a clone, see [INSTALL.md](INSTALL.md).
 
 Import line (the package name is `ode`):
 
 ```go
 import ode "ricemath.com/ode"
+```
+
+Check the install with this complete program. It computes the scaled error norm:
+
+```go
+package main
+
+import (
+	"fmt"
+
+	ode "ricemath.com/ode"
+)
+
+func main() {
+	norm := ode.ErrorNorm(
+		[]float64{1e-7, -3e-8}, []float64{1, 2}, []float64{1.1, 1.9}, 1e-6, 1e-3)
+	fmt.Printf("error norm: %.10g\n", norm)
+}
+```
+
+```text
+error norm: 6.509313385e-05
 ```
 
 ## Quick start
@@ -152,6 +172,33 @@ Every function has a section below. In the examples, `bs23`, `decay` and `opts` 
 | [`BandLuFactor`](#bandlufactor) | Splits a band matrix in two parts, so that you can solve equations with it fast and with little storage. |
 | [`BandLuSolve`](#bandlusolve) | Finds the unknown values `x` of `A x = b` for a band matrix. |
 | [`BandLuDet`](#bandludet) | Gives the determinant of a band matrix. |
+
+
+The package also exports these types, constructors and methods:
+
+| Type, function or method | What it does |
+|---|---|
+| `Float` | Permits `~float32` and `~float64`. |
+| `Tableau[T]` | Holds the Runge-Kutta coefficients and orders. |
+| `NewTableau` | Stores a tableau without checks. |
+| `Tableau.Stages` | Gives the number of stages. |
+| `Tableau.StepOrder` | Gives the smaller embedded order. |
+| `Options[T]` | Holds tolerances and step limits. |
+| `Options.Validate` | Checks tolerances and step limits. |
+| `Stats` | Counts steps, function calls and Jacobian calls. |
+| `Accepted[T]` | Holds the endpoints and derivatives of an accepted step. |
+| `Event[T]` | Holds the event status, time and statistics. |
+| `NewEvent` | Stores an event result. |
+| `EventOptions[T]` | Holds solve options and the crossing direction. |
+| `NewEventOptions` | Stores event options with either crossing direction. |
+| `EventOptions.WithDirection` | Sets falling, either or rising crossings in integration order. |
+| `InvalidInputError` | Names an invalid argument and its reason. |
+| `StepSizeTooSmallError[T]` | Holds the time and step size when a step is too small. |
+| `TooManyStepsError[T]` | Holds the time when the step limit is reached. |
+| `NonFiniteValueError[T]` | Holds the time of a non-finite derivative. |
+| `SingularMatrixError` | Holds the column of a zero pivot. |
+
+The error types have `Error` and `Is` methods. See the error table below.
 
 ### `Solve`
 
@@ -1279,14 +1326,18 @@ The Go tests run the same cases as the Rust tests. Each result must stay inside 
 
 ## Release notes
 
-Newest first. The full list is in the [CHANGELOG.md](https://github.com/ricemath/ricemath-ode/blob/main/CHANGELOG.md).
+Newest first. The full list for Go is in [CHANGELOG.md](CHANGELOG.md). The list for the Rust crate is in the [CHANGELOG.md of the repository](https://github.com/ricemath/ricemath-ode/blob/main/CHANGELOG.md).
 
-- **Not released yet.** The Go package is in the repository. It is in no package registry. Build it from a checkout, as the Install section shows. It has the same functions as the Rust crate. An optional package `go/cgo` calls the Rust code through the C library.
+- **0.1.1.** The first Go release. It has the same functions as the Rust crate. Each release is the git tag `go/v0.1.1`, in the form `go/vX.Y.Z`. The version is the version of the Rust crate. A version 0 makes no promise that the API stays the same. The list of changes is in [CHANGELOG.md](CHANGELOG.md). An optional package `go/cgo` calls the Rust code through the C library.
 - Other languages: the Rust crate `ricemath-ode` has the releases 0.1.0 and 0.1.1 (both 2026-12-08). The Python package and the JavaScript package have the release 0.1.1 (2026-12-11). They add nothing for the users of this page.
 
 ## Help
 
 Ask a question or report a fault on the [issues page](https://github.com/ricemath/ricemath-ode/issues).
+
+- Documentation: [pkg.go.dev/ricemath.com/ode](https://pkg.go.dev/ricemath.com/ode) and [docs/go.md](https://github.com/ricemath/ricemath-ode/blob/HEAD/docs/go.md).
+- Contribute: see [CONTRIBUTING.md](CONTRIBUTING.md).
+- Licence: MIT OR Apache-2.0. See [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE).
 
 ## Technical notes
 
