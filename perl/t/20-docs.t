@@ -8,6 +8,11 @@ use Math::RiceMath::Ode ();
 require Test2::V0;    # Runtime load keeps perl -c independent of test dependencies.
 Test2::V0->import;
 
+# Skip when the tests run from an unpacked tarball.
+if ( !-e File::Spec->catfile( $Bin, q{..}, q{..}, '.git' ) ) {
+    plan( skip_all => 'repository checkout required' );
+}
+
 sub read_text {
     my ($path) = @_;
     open my $fh, '<', $path or croak "Cannot read $path: $!";
