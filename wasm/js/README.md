@@ -79,6 +79,8 @@ OdeError 1 invalid_input rtol must be finite and at least 0
 
 ## Functions
 
+Every `m.f64` call below also works as `m.f32` with the same arguments and result shape. The f32 call rounds state, time and rate values to single precision. Returned values remain JavaScript numbers.
+
 - **Differential equation:** a rule that tells how fast a value changes at each moment.
 - **State:** the list of values that you follow, for example the position and the speed of a ball.
 - **Right-hand side:** the function `f` that you write. It gives the rate of change of the state at time `t`.
@@ -570,7 +572,7 @@ Output:
 | `y` | `InputVector` | state | The state at the start. Solvers give the state at the end. | At least 1 value, all finite. |
 | `integral` | `InputVector` | state * time | Start values of the integrals (JavaScript) or room for the integrals (C). | At least n values. |
 
-- **Result:** `IntegralResult`: `y` (state at `t1`), `integral` (area under each value) and `stats`.
+- **Result:** `IntegralResult`: `y` (state at `t1`), `integral` (Vector of n areas, in state times time units) and `stats`.
 - **Errors:** An input is not valid (`invalid_input`), including an `integral` that is too short. The other failures are those of `solve`. When `t0` equals `t1`, the areas are 0 and `f` is not called. A wrong argument count or an argument that is not a number gives `bad_call` (status 100).
 - **Example:**
 
@@ -697,7 +699,7 @@ true 0.693145670738942
 | `n` | `number` | count | Number of values in the state (or the size of the matrix). | At least 1. |
 | `y` | `InputVector` | state | The state at the start. Solvers give the state at the end. | At least 1 value, all finite. |
 
-- **Result:** `SolveResult`: `y` (state at `t1`) and `stats`.
+- **Result:** `SolveResult`: `y` (Vector in state units at `t1`) and `stats` (counts: steps, accepted, rejected, evaluations and jacobians).
 - **Errors:** An input is not valid (`invalid_input`): `t0` or `t1` is not finite, `steps` is 0, `y` is wrong, or `work` is too short. A wrong argument count or an argument that is not a number gives `bad_call` (status 100).
 - **Example:**
 
@@ -970,7 +972,7 @@ Output:
 | `a` | `InputVector` | - | The matrix, row by row (n * n values). | n * n values. |
 | `p` | `InputVector` | - | The pivots from the factorisation. | n values. |
 
-- **Result:** `number`. The determinant.
+- **Result:** `number`. The determinant, in the product of the matrix row units.
 - **Errors:** `n` is 0, the factors are too short or a pivot is not less than `n` (`invalid_input`). A wrong argument count or an argument that is not a number gives `bad_call` (status 100).
 - **Example:**
 
@@ -1039,7 +1041,7 @@ Output:
 | `ab` | `InputVector` | - | The band matrix. Store A(i,j) at `(2*kl+ku+1)*j + kl+ku+i-j`; indices start at 0. Extra rows hold fill from row swaps. | bandLen(n, kl, ku) values. |
 | `p` | `InputVector` | - | The pivots from the factorisation. | n values. |
 
-- **Result:** `number`. The determinant.
+- **Result:** `number`. The determinant, in the product of the matrix row units.
 - **Errors:** `n` is 0, a storage is too short or a pivot is out of its band (`invalid_input`). A wrong argument count or an argument that is not a number gives `bad_call` (status 100).
 - **Example:**
 
@@ -1072,7 +1074,7 @@ Output:
 | `n` | `number` | count | Number of values in the state (or the size of the matrix). | At least 1. |
 | `a` | `InputVector` | - | The matrix, row by row (n * n values). | n * n values. |
 
-- **Result:** `number`. The largest sum of absolute values of one column.
+- **Result:** `number`. The largest sum of absolute values of one column, in matrix units.
 - **Errors:** `n` is 0, or the storage is too short (`invalid_input`). A wrong argument count or an argument that is not a number gives `bad_call` (status 100).
 - **Example:**
 
@@ -1171,7 +1173,7 @@ Output:
 | `y` | `InputVector` | state | The state at the start. Solvers give the state at the end. | At least 1 value, all finite. |
 | `f0` | `InputVector` | state per time | Rate of change at the start, that you computed first. | n values. |
 
-- **Result:** `JacobianResult`: `jy` (the Jacobian, row by row, n * n values) and `jt` (rate of change with time, n values).
+- **Result:** `JacobianResult`: `jy` (the Jacobian, row by row, n * n values) and `jt` (partial rate of change with time, n values). Both fields are Vectors. `jy` has units of rate per state; `jt` has units of rate per time.
 - **Errors:** An input is not valid (`invalid_input`): `t` is not finite, `y` is empty or not finite, or `f0`, `jy`, `jt` or `work` is too short. A wrong argument count or an argument that is not a number gives `bad_call` (status 100).
 - **Example:**
 
@@ -1208,7 +1210,7 @@ Output:
 | `n` | `number` | count | Number of values in the state (or the size of the matrix). | At least 1. |
 | `y` | `InputVector` | state | The state at the start. Solvers give the state at the end. | At least 1 value, all finite. |
 
-- **Result:** `StepResult`: `y_new` and `err`, n values each.
+- **Result:** `StepResult`: `y_new` (state) and `err` (estimated state error), both Vectors of n numbers in state units.
 - **Errors:** An input is not valid (`invalid_input`). A matrix is singular (`singular_matrix`). `f` is not finite (`non_finite_value`). A wrong argument count or an argument that is not a number gives `bad_call` (status 100).
 - **Example:**
 
@@ -1251,7 +1253,7 @@ Output:
 | `n` | `number` | count | Number of values in the state (or the size of the matrix). | At least 1. |
 | `y` | `InputVector` | state | The state at the start. Solvers give the state at the end. | At least 1 value, all finite. |
 
-- **Result:** `SolveResult`: `y` (state at `t1`) and `stats`.
+- **Result:** `SolveResult`: `y` (Vector in state units at `t1`) and `stats` (counts: steps, accepted, rejected, evaluations and jacobians).
 - **Errors:** As for `solve`. A matrix of a step is singular (`singular_matrix`). A wrong argument count or an argument that is not a number gives `bad_call` (status 100).
 - **Example:**
 
@@ -1323,7 +1325,7 @@ Output:
 | `n` | `number` | count | Number of values in the state (or the size of the matrix). | At least 1. |
 | `y` | `InputVector` | state | The state at the start. Solvers give the state at the end. | At least 1 value, all finite. |
 
-- **Result:** `SolveResult`: `y` (state at `t1`) and `stats`.
+- **Result:** `SolveResult`: `y` (Vector in state units at `t1`) and `stats` (counts: steps, accepted, rejected, evaluations and jacobians).
 - **Errors:** As for `rosenbrock23`. A wrong argument count or an argument that is not a number gives `bad_call` (status 100).
 - **Example:**
 
