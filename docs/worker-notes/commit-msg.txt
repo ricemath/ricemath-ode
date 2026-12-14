@@ -1,5 +1,0 @@
-ODE-ADA-1: trim Ada tests and comments to fit the line budget
-
-Merge the two test case types into one with a discriminant.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
