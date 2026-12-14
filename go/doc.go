@@ -1,9 +1,6 @@
 // Package ode solves ordinary differential equations. It is a port of the Rust
 // crate ricemath-ode of the same repository.
 //
-// Time t and state y use the units of the caller. The function that you give
-// calculates the rate of change of the state at a time.
-//
 // # What it calculates
 //
 // [Solve] and [SolveWith] integrate with an adaptive Runge-Kutta method.
