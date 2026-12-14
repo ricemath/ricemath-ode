@@ -24,3 +24,4 @@ The XLL cross build passed. Its static analysis and harness are the remaining ga
 The full gate stopped at the XLL Wine harness because /run/user/1000 is read-only. All earlier steps passed. I will rerun with a writable temporary XDG_RUNTIME_DIR; no project configuration change is needed.
 The gate retry uses a temporary writable runtime directory for Wine. The checked source files are unchanged while the gate reruns.
 The gate retry passed the Rust tests again and continues with the writable Wine runtime directory in its environment.
+The retry passed all Go checks again and reached the Python binding checks. The source and documentation remain unchanged.
