@@ -13,3 +13,4 @@ The full gate is still running. All completed focused checks passed; I have made
 The gate passed no_std, C checks, Go formatters, staticcheck, golangci-lint, and race-enabled Go tests. It is now checking cross-platform builds.
 Validation continues through the remaining project gate steps. No focused test or completed gate step has failed.
 The gate passed the Go cross builds and reached the standalone module and remaining language checks. The Go package changes need no follow-up fix.
+All gate Go checks passed, including the module-only copy. The remaining binding checks are still running.
