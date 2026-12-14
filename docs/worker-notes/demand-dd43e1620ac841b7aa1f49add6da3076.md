@@ -16,3 +16,4 @@ The gate passed the Go cross builds and reached the standalone module and remain
 All gate Go checks passed, including the module-only copy. The remaining binding checks are still running.
 The gate continues through the remaining language bindings. The Python native binding checks passed; no validation failure has required a source change.
 The ctypes suite passed 220 tests with one skip, and the wheel built. I am waiting for the gate to finish the remaining checks.
+The gate passed Perl tests and MATLAB style, lint, and metric checks. Validation continues through the remaining wrappers.
