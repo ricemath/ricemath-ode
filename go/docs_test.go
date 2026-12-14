@@ -153,6 +153,10 @@ func TestReadmeHasSectionsInOrder(t *testing.T) {
 	for _, want := range []string{
 		"go get ricemath.com/ode@latest", "https://pkg.go.dev/ricemath.com/ode",
 		"go/vX.Y.Z", "CHANGELOG.md", "LICENSE-MIT", "LICENSE-APACHE",
+		"[![Go Reference](https://pkg.go.dev/badge/ricemath.com/ode.svg)](https://pkg.go.dev/ricemath.com/ode)",
+		"| `Float` |", "| `Tableau[T]` |", "| `NewTableau` |", "| `Options[T]` |",
+		"| `Stats` |", "| `Accepted[T]` |", "| `Event[T]` |", "| `NewEvent` |",
+		"| `EventOptions[T]` |", "| `NewEventOptions` |",
 	} {
 		if !strings.Contains(page, want) {
 			t.Errorf("README.md lacks %q", want)
@@ -218,11 +222,15 @@ func firstExampleDifference(page, source string) string {
 func TestReadmeRejectsChangedOutput(t *testing.T) {
 	page := readGoDoc(t, func() ([]byte, error) { return os.ReadFile("README.md") })
 	source := readGoDoc(t, func() ([]byte, error) { return os.ReadFile("example_test.go") })
-	for _, output := range []string{"wrong", "", "wrong\nextra"} {
+	for _, check := range []struct {
+		output string
+		line   int
+	}{{"wrong", 1}, {"", 1}, {"error norm: 6.509313385e-05\nextra", 2}} {
 		changed := strings.Replace(page, "```text\nerror norm: 6.509313385e-05\n```",
-			"```text\n"+output+"\n```", 1)
-		if difference := firstExampleDifference(changed, source); !strings.Contains(difference, "output line 1:") {
-			t.Errorf("output %q: want line 1 diagnostic, got %q", output, difference)
+			"```text\n"+check.output+"\n```", 1)
+		want := fmt.Sprintf("output line %d:", check.line)
+		if difference := firstExampleDifference(changed, source); !strings.Contains(difference, want) {
+			t.Errorf("output %q: want %q diagnostic, got %q", check.output, want, difference)
 		}
 	}
 }
@@ -233,6 +241,7 @@ func TestPackageCommentInDocGo(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	found := false
 	for _, name := range files {
 		if strings.HasSuffix(name, "_test.go") {
 			continue
@@ -242,12 +251,16 @@ func TestPackageCommentInDocGo(t *testing.T) {
 			t.Fatal(err)
 		}
 		if name == "doc.go" {
+			found = true
 			if file.Doc == nil || !strings.HasPrefix(file.Doc.Text(), "Package ode ") || len(file.Decls) != 0 {
 				t.Error("doc.go must hold the package comment and only the package clause")
 			}
 		} else if file.Doc != nil {
 			t.Errorf("%s has a package comment outside doc.go", name)
 		}
+	}
+	if !found {
+		t.Fatal("missing doc.go")
 	}
 }
 
