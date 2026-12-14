@@ -13,7 +13,10 @@ fixture: cases.tsv hermite
 formula: "each lane calls hermite or error_norm with unchanged arithmetic order"
 range_note: "f32 and f64; empty batches succeed; inner lengths and non-finite inputs follow the scalar function; BatchError { name, expected, found } reports the first outer length mismatch in signature order before any writes; neither scalar function has a lane error"
 citations:
-  - source: "scalar contracts in spec/hermite.yaml and spec/control.yaml; no outside source read"
+  - source: "published cubic Hermite interpolation"
+    locator: "missing"
+    read: none
+  - source: "Hairer, Norsett and Wanner"
     locator: "missing"
     read: none
 validation:
