@@ -93,6 +93,8 @@ Each name has an `_f32` form that works in f32. The `_f32` form has the same arg
 
 An `_f32` function takes Python floats and rounds them to f32. A right-hand side is a Python function `f(t, y, dy)`. A Jacobian is a Python function `jac(t, y, dfdy, dfdt)`. The two `rosenbrock23` solvers take an options object and return a statistics object.
 
+Not in this language: error_norm, hermite, initial_step, richardson_work_len, solve, solve_dense, solve_event, solve_event_dir, solve_fixed, solve_fixed_richardson, solve_integral, solve_with, step, work_len
+
 **Options.** The options object has the fields `rtol` (relative tolerance, no unit), `atol` (absolute tolerance, in the unit of the state), `first_step` (0 lets the solver pick, in the unit of time), `max_step` (the largest step, in the unit of time, `inf` for no limit) and `max_steps` (the largest count of steps). Make it with `pyrmathode._native.TYPES["rm_ode_options"](rtol, atol, first_step, max_step, max_steps)`. For f32 use `"rm_ode_options_f32"`.
 
 **Statistics.** The statistics object has these fields, all counts: `steps` (steps tried), `accepted` (steps kept), `rejected` (steps thrown away), `evaluations` (calls of `f`) and `jacobians` (Jacobians made).
@@ -102,6 +104,7 @@ An `_f32` function takes Python floats and rounds them to f32. A right-hand side
 ### `lu_factor`
 
 - **In plain words:** Splits a square table of numbers in two parts, so that you can solve linear equations with it fast. Use it before `lu_solve`.
+
 - **Call:** `lu_factor(a: F, n: int, pivots: I) -> None`
 - **Inputs:**
 
@@ -115,7 +118,7 @@ An `_f32` function takes Python floats and rounds them to f32. A right-hand side
 - **Errors:**
 
 - `InvalidInputError` (also a `ValueError`): `n` is 0, or `a` or `pivots` is too short. Give a valid `n` and longer lists.
-- `SingularMatrixError` (also an `ArithmeticError`): a column has no usable number. Check the matrix. `err.position` is the column.
+- `SingularMatrixError` (also an `ArithmeticError`): a column has no usable number. Check the matrix.
 
 - **Example:**
 
@@ -142,6 +145,7 @@ The program prints:
 ### `lu_solve`
 
 - **In plain words:** Finds the unknown values `x` of the equations `A x = b`. Use it after `lu_factor`.
+
 - **Call:** `lu_solve(a: F, n: int, pivots: I, b: F) -> None`
 - **Inputs:**
 
@@ -183,6 +187,7 @@ The program prints:
 ### `lu_solve_transpose`
 
 - **In plain words:** Finds the unknown values `x` of the equations with the matrix turned on its diagonal (`A^T x = b`). Use it with the factors of `lu_factor`.
+
 - **Call:** `lu_solve_transpose(a: F, n: int, pivots: I, b: F) -> None`
 - **Inputs:**
 
@@ -224,6 +229,7 @@ The program prints:
 ### `lu_det`
 
 - **In plain words:** Gives the determinant of a matrix, a number that is 0 only when the matrix has no solution for all right-hand sides. Use it after `lu_factor`.
+
 - **Call:** `lu_det(a: F, n: int, pivots: I) -> float`
 - **Inputs:**
 
@@ -261,6 +267,7 @@ The program prints:
 ### `matrix_norm1`
 
 - **In plain words:** Gives the size of a matrix as the largest sum of the absolute values of one column. Use it before `lu_rcond1`.
+
 - **Call:** `matrix_norm1(a: F, n: int) -> float`
 - **Inputs:**
 
@@ -294,6 +301,7 @@ The program prints:
 ### `lu_rcond1`
 
 - **In plain words:** Tells you how safe it is to solve with a matrix. A value near 0 means that small errors in the data can give large errors in the answer.
+
 - **Call:** `lu_rcond1(a: F, n: int, pivots: I, anorm: float, work: F) -> float`
 - **Inputs:**
 
@@ -337,6 +345,7 @@ The program prints:
 ### `band_len`
 
 - **In plain words:** Tells you how much storage a band matrix needs. A band matrix has numbers only near the main diagonal.
+
 - **Call:** `band_len(n: int, kl: int, ku: int) -> int`
 - **Inputs:**
 
@@ -371,6 +380,7 @@ The program prints:
 ### `band_lu_factor`
 
 - **In plain words:** Splits a band matrix in two parts, so that you can solve equations with it fast and with little storage.
+
 - **Call:** `band_lu_factor(ab: F, n: int, kl: int, ku: int, pivots: I) -> None`
 - **Inputs:**
 
@@ -386,7 +396,7 @@ The program prints:
 - **Errors:**
 
 - `InvalidInputError` (also a `ValueError`): `n` is 0, or a list is too short. Give a valid `n` and longer lists.
-- `SingularMatrixError` (also an `ArithmeticError`): a pivot is 0. Check the matrix. `err.position` is the column.
+- `SingularMatrixError` (also an `ArithmeticError`): a pivot is 0. Check the matrix.
 
 - **Example:**
 
@@ -417,6 +427,7 @@ The program prints:
 ### `band_lu_solve`
 
 - **In plain words:** Finds the unknown values `x` of `A x = b` for a band matrix. Use it after `band_lu_factor`.
+
 - **Call:** `band_lu_solve(ab: F, n: int, kl: int, ku: int, pivots: I, b: F) -> None`
 - **Inputs:**
 
@@ -466,6 +477,7 @@ The program prints:
 ### `band_lu_det`
 
 - **In plain words:** Gives the determinant of a band matrix. Use it after `band_lu_factor`.
+
 - **Call:** `band_lu_det(ab: F, n: int, kl: int, ku: int, pivots: I) -> float`
 - **Inputs:**
 
@@ -513,6 +525,7 @@ The program prints:
 ### `fd_jacobian`
 
 - **In plain words:** Estimates the Jacobian of your function by small changes of each value. Use it when you cannot write the Jacobian by hand.
+
 - **Call:** `fd_jacobian(f: R, t: T, y: F, f0: F, jy: F, jt: F, work: F) -> None`
 - **Inputs:**
 
@@ -565,6 +578,7 @@ The program prints:
 ### `rosenbrock23_work_len`
 
 - **In plain words:** Tells you how big the work space must be for `rosenbrock23` and `rosenbrock23_step`.
+
 - **Call:** `rosenbrock23_work_len(n: int) -> int`
 - **Inputs:**
 
@@ -597,6 +611,7 @@ The program prints:
 ### `rosenbrock23_fd_work_len`
 
 - **In plain words:** Tells you how big the work space must be for `rosenbrock23_fd`.
+
 - **Call:** `rosenbrock23_fd_work_len(n: int) -> int`
 - **Inputs:**
 
@@ -629,6 +644,7 @@ The program prints:
 ### `rosenbrock23_step`
 
 - **In plain words:** Makes one step of the stiff method. Use it when you write your own loop for a stiff problem.
+
 - **Call:** `rosenbrock23_step(f: R, jac: J, t: T, h: T, y: F, out: F, work: F, pivots: I) -> None`
 - **Inputs:**
 
@@ -684,6 +700,7 @@ The program prints:
 ### `rosenbrock23`
 
 - **In plain words:** Follows a stiff system, one with very fast and very slow changes together. Use it when `solve` needs tiny steps or fails. You must give the Jacobian.
+
 - **Call:** `rosenbrock23(f: R, jac: J, t0: T, t1: T, y: F, options: O, work: F, pivots: I) -> O`
 - **Inputs:**
 
@@ -745,6 +762,7 @@ True True
 ### `rosenbrock23_fd`
 
 - **In plain words:** Does the same as `rosenbrock23`, but you do not give the Jacobian. The library estimates it. Use it when the Jacobian is hard to write.
+
 - **Call:** `rosenbrock23_fd(f: R, t0: T, t1: T, y: F, options: O, work: F, pivots: I) -> O`
 - **Inputs:**
 
@@ -801,7 +819,7 @@ A failed call raises a subclass of `OdeError`. The classes and their built-in ba
 - `StepSizeTooSmallError`, `TooManyStepsError`, `NonFiniteValueError`, `SingularMatrixError` and `PanicError` are also an `ArithmeticError`.
 - `UnknownError` is the class of an error code that has no other class.
 
-An error has the fields `status`, `kind`, `kind_name`, `name`, `reason` and `position`. `name` is the input that is wrong. `reason` is the cause in words. `position` is the column or index, or `None`.
+An error has the fields `status`, `kind`, `kind_name`, `name`, `reason` and `position`. `name` is the input that is wrong. `reason` is the cause in words. `position` is a place in the input when the call gives one, and `None` if not.
 
 ```python
 import pyrmathode as ode
