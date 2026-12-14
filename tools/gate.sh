@@ -504,12 +504,9 @@ clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel
 cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c
 step "XLL: UDF harness under wine"
 cargo run --offline --locked $J --quiet -p ricemath-ode-wasm --example fixture_results > target/xll/fixture_results.tsv
-# Wine needs writable, private runtime storage on restricted hosts.
-mkdir -p target/xll/runtime
-chmod 700 target/xll/runtime
 XLL_START=$SECONDS
 # LoadLibraryW in the Windows harness needs Windows directory separators.
-XDG_RUNTIME_DIR="$PWD/target/xll/runtime" WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe 'target\xll\ricemath_ode.xll' target/xll/fixture_results.tsv tests/fixtures
+WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe 'target\xll\ricemath_ode.xll' target/xll/fixture_results.tsv tests/fixtures
 echo "XLL: wine harness $((SECONDS - XLL_START)) seconds"
 
 
