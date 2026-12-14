@@ -8,3 +8,4 @@ The standalone module copy passed go test ./... in 4.8 seconds. I strengthened t
 - 2026-12-14T22:05:54Z launcher: no commit for 60 s; 272 s elapsed. Files changed so far: .github/workflows/c-release.yml, capi/tests/c_release_workflow.rs, capi/tests/readme.mjs, docs/c-api.md, docs/worker-notes/demand-dd43e1620ac841b7aa1f49add6da3076.md, go/README.md, go/docs_test.go.
 The standalone and focused documentation tests are green. The gate is still building and running the required checks; no further source change is needed so far.
 The full gate passed the standard Rust tests and is now testing no_std. The page check accepted the preserved long README and the added install example.
+The standard Rust tests are green. The no_std gate checks are still in progress; I am waiting for the required full validation.
