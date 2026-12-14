@@ -32,3 +32,5 @@ Octave package validation is still running on the retry. No further documentatio
 The retry remains in Octave package tests, with no returned failure. All task-specific tests and all Go gate checks have passed.
 Octave passed with zero differences across 2493 replay rows. The gate is now checking Excel and XLL, including the Wine harness retry.
 Excel and the XLL cross build passed again. The gate is finishing XLL analysis and the Wine harness.
+The retry still failed at Wine: wineserver uses /run/user/1000 despite XDG_RUNTIME_DIR. All other checks passed again. I am checking the gate command for a supported environment-only workaround.
+Final: Go package documents and regression checks are complete. Focused tests, standalone-module tests, go doc, and all Go gate steps passed. Two full gate runs passed every earlier step but could not run the final XLL Wine harness because /run/user/1000 is read-only; XDG_RUNTIME_DIR did not redirect Wine. No gate or unrelated source change was made.
