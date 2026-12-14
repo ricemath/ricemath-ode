@@ -593,9 +593,14 @@ test("setup installs gate prerequisites and fetches all repository lockfiles", (
 });
 
 // Given a removed setup dependency, when checked, then the error names it.
-for (const dependency of ["maturin==1.16.0", "ruff==0.17.6", ...targets]) {
+for (const dependency of setupDependencies) {
   test(`setup rejects removed ${dependency}`, () => {
-    assert.throws(() => checkSetup(setupSource.replace(dependency, "")), {
+    const missing = setupSource
+      .split(/(\s+)/)
+      .map((token) => (token === dependency ? "" : token))
+      .join("");
+    assert.notEqual(missing, setupSource);
+    assert.throws(() => checkSetup(missing), {
       message: `setup must install ${dependency}`,
     });
   });
