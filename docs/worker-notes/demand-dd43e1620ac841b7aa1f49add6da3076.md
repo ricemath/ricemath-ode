@@ -25,3 +25,4 @@ The full gate stopped at the XLL Wine harness because /run/user/1000 is read-onl
 The gate retry uses a temporary writable runtime directory for Wine. The checked source files are unchanged while the gate reruns.
 The gate retry passed the Rust tests again and continues with the writable Wine runtime directory in its environment.
 The retry passed all Go checks again and reached the Python binding checks. The source and documentation remain unchanged.
+The retry passed Python native tests and continues through ctypes and the remaining bindings. I am waiting for the final gate result.
