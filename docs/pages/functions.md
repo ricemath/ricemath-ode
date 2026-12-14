@@ -4,19 +4,19 @@
 
 ## Batch functions
 
-### hermite_batch
+### `hermite_batch`
 
 **In plain words:** Evaluates a cubic curve for each step and time in a batch.
 
 Pass slices of accepted steps, times, and mutable output slices. Each lane follows `hermite`.
 
-### error_norm_batch
+### `error_norm_batch`
 
 **In plain words:** Measures the scaled error of each step in a batch.
 
 Pass slices of error vectors, start states, end states, absolute tolerances, relative tolerances, and outputs. Each lane follows `error_norm`.
 
-### batch_kernel
+### `batch_kernel`
 
 **In plain words:** Gives the name of the active batch implementation.
 
