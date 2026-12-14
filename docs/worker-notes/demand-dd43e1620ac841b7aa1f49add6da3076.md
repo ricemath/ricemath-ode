@@ -11,3 +11,4 @@ The gate passed its Go checks and reached the later binding checks; no test fail
 The Python tests passed; the gate is checking its wheel and remaining bindings.
 - 2026-12-14T22:33:20Z launcher: no commit for 60 s; 392 s elapsed. Files changed so far: .github/workflows/c-release.yml, capi/tests/c_release_workflow.rs, capi/tests/readme.mjs, docs/c-api.md, docs/worker-notes/demand-dd43e1620ac841b7aa1f49add6da3076.md, go/CHANGELOG.md, go/CONTRIBUTING.md, go/INSTALL.md, go/README.md, go/doc.go, go/docs_test.go.
 MATLAB checks are running. Removed two more redundant paragraphs to leave room under the budget.
+The final package-comment and link tests passed; the full gate remains in progress.
