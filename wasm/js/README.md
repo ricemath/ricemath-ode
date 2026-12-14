@@ -22,11 +22,20 @@ import { load } from '@ricemath/ode';
 
 In Node, `load()` with no argument reads the `ode.wasm` file that is next to `ode.js`. In a browser, it fetches that file with a URL that is relative to `ode.js`. A bundler can move the file. In that case, get the bytes yourself and pass them to `load`. You can pass an `ArrayBuffer`, a typed array or a compiled `WebAssembly.Module`.
 
+Browser. Serve `ode.wasm` at `/assets/ode.wasm` and run this in a module script. It prints to the browser console.
+
 ```js
 import { load } from '@ricemath/ode';
 
 const bytes = await (await fetch('/assets/ode.wasm')).arrayBuffer();
 const m = await load(bytes);
+console.log(m.version, m.f64.workLen(7, 2));
+```
+
+Output:
+
+```text
+0.1.1 18
 ```
 
 ## Quick start
@@ -70,10 +79,35 @@ OdeError 1 invalid_input rtol must be finite and at least 0
 
 ## Functions
 
+- **Differential equation:** a rule that tells how fast a value changes at each moment.
+- **State:** the list of values that you follow, for example the position and the speed of a ball.
+- **Right-hand side:** the function `f` that you write. It gives the rate of change of the state at time `t`.
+- **Solver:** a function that follows the state from a start time to an end time.
+- **Step:** one small move forward in time. A solver makes many steps.
+- **Step size:** the length of one step in time. Small steps give a better answer but take more work.
+- **Tolerance:** the error that you accept. `rtol` is the relative part. `atol` is the absolute part, in the unit of the state.
+- **Adaptive:** the solver changes the step size by itself to keep the error inside the tolerance.
+- **Tableau:** a table of numbers that defines one Runge-Kutta method. The library has ready tables, for example `DOPRI5`, `RKF45`, `BS23` and `RK4`.
+- **Runge-Kutta method:** a common way to make steps. It calls `f` a few times for each step.
+- **Embedded pair:** a Runge-Kutta method that also gives an estimate of the error of each step.
+- **Dense output:** values of the state at times between the steps.
+- **Event:** a moment when a value `g` that you choose changes sign, for example when a ball touches the floor.
+- **Stiff problem:** a problem with some very fast changes and some slow ones. An ordinary solver needs tiny steps for it. A stiff solver does not.
+- **Jacobian:** the table of rates of change of `f` with respect to each value of the state. A stiff solver uses it.
+- **LU factorisation:** a way to split a table of numbers (a matrix) in two parts. Then you can solve linear equations fast.
+- **Pivot:** the number that the LU method picks in each column. Row swaps are stored in a list of pivots.
+- **Work space:** an array that you give to a function for its own use. The JavaScript wrapper supplies the work space for you.
+- **Row-major:** a matrix stored row after row in one array.
+
+
+An ABI is the list of names, types and argument positions at the module boundary.
+
 `m.f64` and `m.f32` have the same members. All positional arguments are required, also the five option values (`rtol`, `atol`, `firstStep`, `maxStep`, `maxSteps`). A callback has the form `(x, io) => void`. It reads its inputs from the `io` array and writes its outputs into it. `m.f32` rounds inputs to single precision (f32) and computes in f32: every function below exists on `m.f32` with the same arguments and the same result fields, and its numbers are widened to f64 when it returns. The `load` result also has `version`, `exports` and `functionNames`.
 
 | Function | What it does |
 |---|---|
+| [`load`](#load) | Loads the module. |
+| [`OdeError`](#odeerror) | Makes an error object. |
 | [`call`](#call) | Calls a module function by its ABI name. Returns a flat frozen array. |
 | [`errorNorm`](#errornorm) | Tells you how big the error of a step is, compared with what you accept. |
 | [`initialStep`](#initialstep) | Suggests the size of the first step. |
@@ -105,6 +139,70 @@ OdeError 1 invalid_input rtol must be finite and at least 0
 | [`rosenbrock23`](#rosenbrock23) | Follows a stiff system, one with very fast and very slow changes together. |
 | [`rosenbrock23FdWorkLen`](#rosenbrock23fdworklen) | Tells you how big the work space must be for `rosenbrock23_fd`. |
 | [`rosenbrock23Fd`](#rosenbrock23fd) | Does the same as `rosenbrock23`, but you do not give the Jacobian. |
+
+### `load`
+
+- **In plain words:** Loads the WebAssembly module and gives you the functions in both number types.
+
+- **Call:** `await load(source?: ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<OdeModule>`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `source` | `ArrayBuffer`, `ArrayBufferView` or `WebAssembly.Module` | bytes | The module bytes or a compiled module. | Optional. Without it, load the packaged file. A view uses only its byte range. |
+
+- **Result:** `Promise<OdeModule>`. A promise is a result that becomes available later. Use `await` to get it. The module has `version` (`string`), `functionNames` (ABI names), `f64` and `f32` (the function groups), and `exports` (raw WebAssembly exports).
+- **Errors:** A failed packaged HTTP request rejects with `OdeError`, code `bad_call`. Check the URL and HTTP status in `reason`. File and network failures keep their original error. Invalid module bytes reject with a WebAssembly compile or link error. Supply the packaged module bytes.
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+console.log(m.version, m.f64.workLen(7, 2));
+```
+
+Output:
+
+```text
+0.1.1 18
+```
+
+- **Method:** It compiles the bytes when needed and creates a WebAssembly instance.
+
+### `OdeError`
+
+- **In plain words:** Makes an error object with a status code and a cause in words. Failed numerical calls make this object for you.
+
+- **Call:** `new OdeError(status: number, code: string, input: string, reason: string, detail?: ErrorDetail)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `status` | `number` | none | Status number. | Use a STATUS value. |
+| `code` | `string` | none | Status name. | Use the name in the error table. |
+| `input` | `string` | none | Wrong input name. | Empty if no input applies. |
+| `reason` | `string` | none | Cause in words. | May be empty. |
+| `detail` | `ErrorDetail` | mixed | Full detail record. | Optional. |
+
+- **Result:** `OdeError`, which extends `Error`. Its fields are `name` (`'OdeError'`), `message` (`string`), `status` (`number`), `code`, `input`, `reason` (`string` each), and `detail` (`ErrorDetail` or `undefined`). Counts in `detail.expected`, `found` and `index` use `bigint`. `detail.set` gives presence bits. `expected_value` and `found_value` are numbers. `field` and `reason` are strings. `detail.code` is a number.
+- **Errors:** None from this constructor with the declared types.
+- **Example:**
+
+```js
+import { OdeError } from '@ricemath/ode';
+
+const e = new OdeError(100, 'bad_call', '', 'unknown function');
+console.log(e.name, e.status, e.code, e.reason);
+```
+
+Output:
+
+```text
+OdeError 100 bad_call unknown function
+```
+
+- **Method:** It stores the error fields and makes a readable message.
 
 ### `call`
 
@@ -260,7 +358,7 @@ Output:
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `m` | `number` | - | See the function description. | - |
+| `m` | `number` | none | Method code. | 0 BS23, 1 DOPRI5, 2 RKF45, 3 CASH_KARP; fixed calls also accept 4 RK4, 5 Euler, 6 midpoint, 7 Heun, 8 Ralston, 9 SSPRK3, 10 RK38. |
 | `f` | `Callback` | - | Your function for the rate of change. Form `(t, io) => void`. `io[0]` is t, then n state values, then n output slots. | Must write all n outputs. |
 | `t` | `number` | time | The time at the start, or the time to evaluate. | Finite. |
 | `h` | `number` | time | Step size. A negative value steps back in time. | Finite. |
@@ -329,7 +427,7 @@ Output:
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `m` | `number` | - | See the function description. | - |
+| `m` | `number` | none | Method code. | 0 BS23, 1 DOPRI5, 2 RKF45, 3 CASH_KARP; fixed calls also accept 4 RK4, 5 Euler, 6 midpoint, 7 Heun, 8 Ralston, 9 SSPRK3, 10 RK38. |
 | `f` | `Callback` | - | Your function for the rate of change. Form `(t, io) => void`. `io[0]` is t, then n state values, then n output slots. | Must write all n outputs. |
 | `t0` | `number` | time | Start time. | Finite. |
 | `t1` | `number` | time | End time. It may be less than the start time. | Finite. |
@@ -371,9 +469,9 @@ Output:
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `m` | `number` | - | See the function description. | - |
+| `m` | `number` | none | Method code. | 0 BS23, 1 DOPRI5, 2 RKF45, 3 CASH_KARP; fixed calls also accept 4 RK4, 5 Euler, 6 midpoint, 7 Heun, 8 Ralston, 9 SSPRK3, 10 RK38. |
 | `f` | `Callback` | - | Your function for the rate of change. Form `(t, io) => void`. `io[0]` is t, then n state values, then n output slots. | Must write all n outputs. |
-| `observe` | `Callback` | - | Your function. Form `(t1, io) => number`. `io` holds t0, t1, y0, y1, f0, f1 (n values each). A non-zero result stops the run. | Must return a number. |
+| `observe` | `Callback` | - | Your function. Form `(t1, io) => number`. `io[0]` is t0 and `io[1]` is t1. Then come y0, y1, f0 and f1 (n values each). A non-zero result stops the run. | Must return a number. |
 | `t0` | `number` | time | Start time. | Finite. |
 | `t1` | `number` | time | End time. It may be less than the start time. | Finite. |
 | `rtol` | `number` | none | Relative tolerance. | Finite, at least 0. rtol and atol are not both 0. |
@@ -384,7 +482,7 @@ Output:
 | `n` | `number` | count | Number of values in the state (or the size of the matrix). | At least 1. |
 | `y` | `InputVector` | state | The state at the start. Solvers give the state at the end. | At least 1 value, all finite. |
 
-- **Result:** `SolveResult`, as for `solve`.
+- **Result:** `SolveResult`: `y` (a Vector in state units at the final time) and `stats` (the five counts described above).
 - **Errors:** An input is not valid (`invalid_input`, with the name of the first wrong input). `f` is not finite at the start (`non_finite_value`). The solver makes `max_steps` steps before the end (`too_many_steps`). The step size gets too small (`step_size_too_small`). The tableau has no error estimate (`invalid_input`, name `tableau`). A wrong argument count or an argument that is not a number gives `bad_call` (status 100).
 - **Example:**
 
@@ -416,7 +514,7 @@ Output:
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `m` | `number` | - | See the function description. | - |
+| `m` | `number` | none | Method code. | 0 BS23, 1 DOPRI5, 2 RKF45, 3 CASH_KARP; fixed calls also accept 4 RK4, 5 Euler, 6 midpoint, 7 Heun, 8 Ralston, 9 SSPRK3, 10 RK38. |
 | `f` | `Callback` | - | Your function for the rate of change. Form `(t, io) => void`. `io[0]` is t, then n state values, then n output slots. | Must write all n outputs. |
 | `t0` | `number` | time | Start time. | Finite. |
 | `rtol` | `number` | none | Relative tolerance. | Finite, at least 0. rtol and atol are not both 0. |
@@ -459,7 +557,7 @@ Output:
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `m` | `number` | - | See the function description. | - |
+| `m` | `number` | none | Method code. | 0 BS23, 1 DOPRI5, 2 RKF45, 3 CASH_KARP; fixed calls also accept 4 RK4, 5 Euler, 6 midpoint, 7 Heun, 8 Ralston, 9 SSPRK3, 10 RK38. |
 | `f` | `Callback` | - | Your function for the rate of change. Form `(t, io) => void`. `io[0]` is t, then n state values, then n output slots. | Must write all n outputs. |
 | `t0` | `number` | time | Start time. | Finite. |
 | `t1` | `number` | time | End time. It may be less than the start time. | Finite. |
@@ -502,7 +600,7 @@ Output:
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `m` | `number` | - | See the function description. | - |
+| `m` | `number` | none | Method code. | 0 BS23, 1 DOPRI5, 2 RKF45, 3 CASH_KARP; fixed calls also accept 4 RK4, 5 Euler, 6 midpoint, 7 Heun, 8 Ralston, 9 SSPRK3, 10 RK38. |
 | `f` | `Callback` | - | Your function for the rate of change. Form `(t, io) => void`. `io[0]` is t, then n state values, then n output slots. | Must write all n outputs. |
 | `g` | `Callback` | - | Your event function. Form `(t, io) => number`. `io[0]` is t, then n state values. It returns g. | Must return a number. |
 | `t0` | `number` | time | Start time. | Finite. |
@@ -546,7 +644,7 @@ true 0.693145670738942 0.5
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `m` | `number` | - | See the function description. | - |
+| `m` | `number` | none | Method code. | 0 BS23, 1 DOPRI5, 2 RKF45, 3 CASH_KARP; fixed calls also accept 4 RK4, 5 Euler, 6 midpoint, 7 Heun, 8 Ralston, 9 SSPRK3, 10 RK38. |
 | `f` | `Callback` | - | Your function for the rate of change. Form `(t, io) => void`. `io[0]` is t, then n state values, then n output slots. | Must write all n outputs. |
 | `g` | `Callback` | - | Your event function. Form `(t, io) => number`. `io[0]` is t, then n state values. It returns g. | Must return a number. |
 | `t0` | `number` | time | Start time. | Finite. |
@@ -560,7 +658,7 @@ true 0.693145670738942 0.5
 | `n` | `number` | count | Number of values in the state (or the size of the matrix). | At least 1. |
 | `y` | `InputVector` | state | The state at the start. Solvers give the state at the end. | At least 1 value, all finite. |
 
-- **Result:** `EventResult`, as for `solveEvent`.
+- **Result:** `EventResult`: `y` (Vector, state units) and `event` (`found`: boolean, `t`: number in time units, `stats`: the five counts).
 - **Errors:** The direction is not 1, -1 or 0 (`invalid_input`, name `direction`). The other failures are those of `solve_event`. A wrong argument count or an argument that is not a number gives `bad_call` (status 100).
 - **Example:**
 
@@ -591,7 +689,7 @@ true 0.693145670738942
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `m` | `number` | - | See the function description. | - |
+| `m` | `number` | none | Method code. | 0 BS23, 1 DOPRI5, 2 RKF45, 3 CASH_KARP; fixed calls also accept 4 RK4, 5 Euler, 6 midpoint, 7 Heun, 8 Ralston, 9 SSPRK3, 10 RK38. |
 | `f` | `Callback` | - | Your function for the rate of change. Form `(t, io) => void`. `io[0]` is t, then n state values, then n output slots. | Must write all n outputs. |
 | `t0` | `number` | time | Start time. | Finite. |
 | `t1` | `number` | time | End time. It may be less than the start time. | Finite. |
@@ -660,7 +758,7 @@ Output:
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `m` | `number` | - | See the function description. | - |
+| `m` | `number` | none | Method code. | 0 BS23, 1 DOPRI5, 2 RKF45, 3 CASH_KARP; fixed calls also accept 4 RK4, 5 Euler, 6 midpoint, 7 Heun, 8 Ralston, 9 SSPRK3, 10 RK38. |
 | `f` | `Callback` | - | Your function for the rate of change. Form `(t, io) => void`. `io[0]` is t, then n state values, then n output slots. | Must write all n outputs. |
 | `t0` | `number` | time | Start time. | Finite. |
 | `t1` | `number` | time | End time. It may be less than the start time. | Finite. |
@@ -799,7 +897,7 @@ Output:
 | `n` | `number` | count | Number of values in the state (or the size of the matrix). | At least 1. |
 | `kl` | `number` | count | Number of diagonals below the main diagonal. | A whole number. |
 | `ku` | `number` | count | Number of diagonals above the main diagonal. | A whole number. |
-| `ab` | `InputVector` | - | The matrix in band storage (LAPACK band layout). | band_len(n, kl, ku) values. |
+| `ab` | `InputVector` | - | The band matrix. Store A(i,j) at `(2*kl+ku+1)*j + kl+ku+i-j`; indices start at 0. Extra rows hold fill from row swaps. | bandLen(n, kl, ku) values. |
 
 - **Result:** `BandFactorResult`: `ab` (the factors in band storage) and `p` (the pivots).
 - **Errors:** `n` is 0 or a storage is too short (`invalid_input`). A pivot is 0 (`singular_matrix`, with the column). A wrong argument count or an argument that is not a number gives `bad_call` (status 100).
@@ -834,7 +932,7 @@ Output:
 | `n` | `number` | count | Number of values in the state (or the size of the matrix). | At least 1. |
 | `kl` | `number` | count | Number of diagonals below the main diagonal. | A whole number. |
 | `ku` | `number` | count | Number of diagonals above the main diagonal. | A whole number. |
-| `ab` | `InputVector` | - | The matrix in band storage (LAPACK band layout). | band_len(n, kl, ku) values. |
+| `ab` | `InputVector` | - | The band matrix. Store A(i,j) at `(2*kl+ku+1)*j + kl+ku+i-j`; indices start at 0. Extra rows hold fill from row swaps. | bandLen(n, kl, ku) values. |
 | `p` | `InputVector` | - | The pivots from the factorisation. | n values. |
 | `b` | `InputVector` | - | The right-hand side. | n values. |
 
@@ -938,7 +1036,7 @@ Output:
 | `n` | `number` | count | Number of values in the state (or the size of the matrix). | At least 1. |
 | `kl` | `number` | count | Number of diagonals below the main diagonal. | A whole number. |
 | `ku` | `number` | count | Number of diagonals above the main diagonal. | A whole number. |
-| `ab` | `InputVector` | - | The matrix in band storage (LAPACK band layout). | band_len(n, kl, ku) values. |
+| `ab` | `InputVector` | - | The band matrix. Store A(i,j) at `(2*kl+ku+1)*j + kl+ku+i-j`; indices start at 0. Extra rows hold fill from row swaps. | bandLen(n, kl, ku) values. |
 | `p` | `InputVector` | - | The pivots from the factorisation. | n values. |
 
 - **Result:** `number`. The determinant.
@@ -1247,6 +1345,8 @@ Output:
 - **Method:** It builds the Jacobian with small changes of each value (`fd_jacobian`) and then runs the same method as `rosenbrock23`.
 
 ## Errors
+
+For each numerical call, correct the input named by `input` for `invalid_input`. Check your rate callback for `non_finite_value`. Increase `maxSteps` for `too_many_steps`. Relax the tolerance for `step_size_too_small`. Use a nonsingular matrix for `singular_matrix`. Correct the name, count or argument type for `bad_call`.
 
 A failed call throws `OdeError`. It has `status` (a number), `code` (a name), `input` (the name of the wrong input), `reason` (the cause in words) and `detail` (the full record, or `undefined`). The object `STATUS` holds the numbers.
 

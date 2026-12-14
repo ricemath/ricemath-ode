@@ -83,7 +83,7 @@ test('no line names the old repository; a bad line is reported with its number',
 test('every function of the declarations has its own section with all fields', () => {
   const dts = readFileSync(join(pkgDir, 'ode.d.ts'), 'utf8');
   const iface = dts.slice(dts.indexOf('export interface Functions'), dts.indexOf('export interface OdeModule'));
-  const names = [...iface.matchAll(/^ {2}(\w+)\(/gm)].map((m) => m[1]);
+  const names = ['load', 'OdeError', ...[...iface.matchAll(/^ {2}(\w+)\(/gm)].map((m) => m[1])];
   assert.ok(names.length >= 30);
   for (const name of names) {
     const start = lines.indexOf(`### \`${name}\``);
@@ -95,7 +95,7 @@ test('every function of the declarations has its own section with all fields', (
   }
 });
 
-test('each js example prints the text block after it', { timeout: 120_000 }, () => {
+test('each js example prints the text block after it', { timeout: 60_000 }, () => {
   const found = examples(lines);
   assert.ok(found.length >= 30, `found ${found.length} examples`);
   if (!existsSync(join(pkgDir, 'ode.wasm'))) {
@@ -107,7 +107,9 @@ test('each js example prints the text block after it', { timeout: 120_000 }, () 
     mkdirSync(join(tmp, 'node_modules/@ricemath'), { recursive: true });
     symlinkSync(pkgDir, join(tmp, 'node_modules/@ricemath/ode'), 'dir');
     for (const [i, { code, expected }] of found.entries()) {
-      writeFileSync(join(tmp, `example${i}.mjs`), `${code}\n`);
+      const bootstrap = code.includes("fetch('/assets/ode.wasm')")
+        ? `import { readFileSync } from 'node:fs';\nglobalThis.fetch = async (url) => { if (url !== '/assets/ode.wasm') throw Error('wrong URL'); const b = readFileSync(${JSON.stringify(join(pkgDir, 'ode.wasm'))}); return { arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }; };\n` : '';
+      writeFileSync(join(tmp, `example${i}.mjs`), `${bootstrap}${code}\n`);
       const r = spawnSync('node', [`example${i}.mjs`], { cwd: tmp, encoding: 'utf8' });
       assert.equal(r.status, 0, `example ${i} failed:\n${r.stderr}\n${code}`);
       assert.deepEqual(r.stdout.trimEnd().split('\n'), expected, `example ${i}:\n${code}`);
