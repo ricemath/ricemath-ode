@@ -41,7 +41,9 @@ fn readme_examples_run_and_print_their_results() {
         if lang != "rust" {
             continue;
         }
-        let (name, run) = README_EXAMPLES.get(found).expect("README has a new example");
+        let (name, run) = README_EXAMPLES
+            .get(found)
+            .expect("README has a new example");
         found += 1;
         let mut indented = String::new();
         for line in code.lines() {
@@ -65,7 +67,11 @@ fn readme_examples_run_and_print_their_results() {
             wrong.push(format!("EXAMPLE {name}\n{out}END"));
         }
     }
-    assert_eq!(found, README_EXAMPLES.len(), "an example has no README block");
+    assert_eq!(
+        found,
+        README_EXAMPLES.len(),
+        "an example has no README block"
+    );
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
@@ -276,18 +282,17 @@ fn readme_and_guide_links_resolve() {
         for link in text.split("](").skip(1) {
             let target = link.split(')').next().unwrap();
             let base = "https://github.com/ricemath/ricemath-ode/blob/main/";
-            let target = match target.strip_prefix(base) {
-                Some(local) => local,
+            let (target, absolute) = match target.strip_prefix(base) {
+                Some(local) => (local, true),
                 None if target.starts_with("https://") || target.starts_with('#') => continue,
-                None => target,
+                None => (target, false),
             };
             let path = target.split('#').next().unwrap();
-            let from = if target.len() < link.len() && page.ends_with("README.md") && !path.starts_with("..") {
-                root.to_path_buf()
+            let resolved = if absolute {
+                root.join(path)
             } else {
-                page.parent().unwrap().to_path_buf()
+                page.parent().unwrap().join(path)
             };
-            let resolved = from.join(path);
             assert!(
                 resolved.exists(),
                 "{}: broken link {target}",
@@ -464,13 +469,22 @@ const README_EXAMPLES: &[(&str, fn(&mut String))] = &[
     ("solve_event", readme_example_solve_event),
     ("solve_event_dir", readme_example_solve_event_dir),
     ("solve_fixed", readme_example_solve_fixed),
-    ("solve_fixed_richardson", readme_example_solve_fixed_richardson),
+    (
+        "solve_fixed_richardson",
+        readme_example_solve_fixed_richardson,
+    ),
     ("richardson_work_len", readme_example_richardson_work_len),
     ("rosenbrock23", readme_example_rosenbrock23),
     ("rosenbrock23_fd", readme_example_rosenbrock23_fd),
     ("rosenbrock23_step", readme_example_rosenbrock23_step),
-    ("rosenbrock23_work_len", readme_example_rosenbrock23_work_len),
-    ("rosenbrock23_fd_work_len", readme_example_rosenbrock23_fd_work_len),
+    (
+        "rosenbrock23_work_len",
+        readme_example_rosenbrock23_work_len,
+    ),
+    (
+        "rosenbrock23_fd_work_len",
+        readme_example_rosenbrock23_fd_work_len,
+    ),
     ("fd_jacobian", readme_example_fd_jacobian),
     ("lu_factor", readme_example_lu_factor),
     ("lu_solve", readme_example_lu_solve),
