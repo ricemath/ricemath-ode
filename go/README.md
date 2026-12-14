@@ -1,8 +1,12 @@
 # ricemath-ode, for Go
 
+[![Go Reference](https://pkg.go.dev/badge/ricemath.com/ode.svg)](https://pkg.go.dev/ricemath.com/ode)
+
 **Languages:** [Rust](https://github.com/ricemath/ricemath-ode/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-ode/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-ode/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-ode/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-ode/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-ode/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-ode/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-ode/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#vb)
 
 Many things change with time. A hot cup of tea cools down. A ball falls and bounces. A drug spreads in the body. A rule says how fast the thing changes at each moment. This library finds the whole path from that rule. It is a set of tools for a program that must predict such a path. Engineers, scientists and students use it. For example, you know that a tea cup loses heat faster when it is hotter. You give the library that rule and the first temperature. The library tells you the temperature of the tea after ten minutes. The library works on small devices too, because it does not use extra memory by itself.
+
+This package is a pure Go port of the Rust crate in this repository. It solves initial value problems for ordinary differential equations.
 
 ## Install
 
@@ -22,6 +26,28 @@ Import line (the package name is `ode`):
 
 ```go
 import ode "ricemath.com/ode"
+```
+
+Check the install with this complete program. It computes the scaled error norm:
+
+```go
+package main
+
+import (
+	"fmt"
+
+	ode "ricemath.com/ode"
+)
+
+func main() {
+	norm := ode.ErrorNorm(
+		[]float64{1e-7, -3e-8}, []float64{1, 2}, []float64{1.1, 1.9}, 1e-6, 1e-3)
+	fmt.Printf("error norm: %.10g\n", norm)
+}
+```
+
+```text
+error norm: 6.509313385e-05
 ```
 
 ## Quick start
@@ -146,6 +172,33 @@ Every function has a section below. In the examples, `bs23`, `decay` and `opts` 
 | [`BandLuFactor`](#bandlufactor) | Splits a band matrix in two parts, so that you can solve equations with it fast and with little storage. |
 | [`BandLuSolve`](#bandlusolve) | Finds the unknown values `x` of `A x = b` for a band matrix. |
 | [`BandLuDet`](#bandludet) | Gives the determinant of a band matrix. |
+
+
+The package also exports these types, constructors and methods:
+
+| Type, function or method | What it does |
+|---|---|
+| `Float` | Permits `~float32` and `~float64`. |
+| `Tableau[T]` | Holds the Runge-Kutta coefficients and orders. |
+| `NewTableau` | Stores a tableau without checks. |
+| `Tableau.Stages` | Gives the number of stages. |
+| `Tableau.StepOrder` | Gives the smaller embedded order. |
+| `Options[T]` | Holds tolerances and step limits. |
+| `Options.Validate` | Checks tolerances and step limits. |
+| `Stats` | Counts steps, function calls and Jacobian calls. |
+| `Accepted[T]` | Holds the endpoints and derivatives of an accepted step. |
+| `Event[T]` | Holds the event status, time and statistics. |
+| `NewEvent` | Stores an event result. |
+| `EventOptions[T]` | Holds solve options and the crossing direction. |
+| `NewEventOptions` | Stores event options with either crossing direction. |
+| `EventOptions.WithDirection` | Sets falling, either or rising crossings in integration order. |
+| `InvalidInputError` | Names an invalid argument and its reason. |
+| `StepSizeTooSmallError[T]` | Holds the time and step size when a step is too small. |
+| `TooManyStepsError[T]` | Holds the time when the step limit is reached. |
+| `NonFiniteValueError[T]` | Holds the time of a non-finite derivative. |
+| `SingularMatrixError` | Holds the column of a zero pivot. |
+
+The error types have `Error` and `Is` methods. See the error table below.
 
 ### `Solve`
 

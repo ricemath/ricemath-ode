@@ -2,12 +2,12 @@ package ode
 
 import (
 	"fmt"
-	"path/filepath"
 	"go/ast"
 	"go/parser"
 	"go/token"
 	"io/fs"
 	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
