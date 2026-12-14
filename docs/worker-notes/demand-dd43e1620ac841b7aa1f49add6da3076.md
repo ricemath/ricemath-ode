@@ -27,3 +27,4 @@ The gate retry passed the Rust tests again and continues with the writable Wine 
 The retry passed all Go checks again and reached the Python binding checks. The source and documentation remain unchanged.
 The retry passed Python native tests and continues through ctypes and the remaining bindings. I am waiting for the final gate result.
 The retry passed Python checks and reached Perl and MATLAB validation. The remaining blocker to confirm is the Wine harness with its writable runtime directory.
+The retry passed Perl and the MATLAB static checks. Octave validation is running before the final Excel and XLL steps.
