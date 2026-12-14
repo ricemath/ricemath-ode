@@ -75,9 +75,9 @@ if ( -f $workflow ) {
     like( $workflow_text, qr/^\s+environment:\s*cpan\s*$/msx, 'publish uses cpan environment' );
     like( $workflow_text, qr/fastapi[.]metacpan[.]org\/v1\/release/msx,
         'publish checks MetaCPAN for an existing release' );
-    like( $workflow_text, qr/startsWith\(github[.]ref, 'refs\/tags\/v'\)/msx,
+    ok( index( $workflow_text, q{startsWith(github.ref, 'refs/tags/v')} ) >= 0,
         'publish condition accepts version tags' );
-    like( $workflow_text, qr/startsWith\(github[.]ref, 'refs\/tags\/perl-v'\)/msx,
+    ok( index( $workflow_text, q{startsWith(github.ref, 'refs/tags/perl-v')} ) >= 0,
         'publish condition accepts Perl version tags' );
     my $publish_gate = index $workflow_text, q{if: github.event_name == 'push' &&};
     my $upload       = index $workflow_text, 'cpan-upload';
