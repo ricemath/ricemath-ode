@@ -76,7 +76,8 @@ package Ricemath_Ode with SPARK_Mode => On is
          Max_Steps  : Positive := Default_Max_Steps;
       end record;
 
-      --  The default options. Max_Step is unbounded (the Rust default is infinity).
+      --  The default options.
+      --  Max_Step is unbounded (the Rust default is infinity).
       function Default_Options return Options;
 
    end Generic_Types;
