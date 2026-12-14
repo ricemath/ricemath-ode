@@ -10,14 +10,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-ode-rust/go/internal/fixture"
+	"ricemath.com/ode/internal/fixture"
 )
 
 func TestVersion(t *testing.T) {
-	data, err := os.ReadFile("../Cargo.toml")
-	if err != nil {
-		t.Fatal(err)
-	}
+	data := repoFile(t, "Cargo.toml")
 	if !strings.Contains(string(data), "\nversion = \""+Version+"\"\n") {
 		t.Fatal("version differs from Cargo.toml")
 	}
@@ -70,7 +67,7 @@ func TestNumberText(t *testing.T) {
 func TestFixtureTables(t *testing.T) {
 	columns := strings.Fields("function method problem variant t0 t1 rtol atol extra index error o o_dec unit scale k x steps")
 	for name, count := range map[string]int{"cases.tsv": 1559, "cases_f32.tsv": 1503} {
-		table, err := fixture.Read("../tests/fixtures/" + name)
+		table, err := fixture.Read("testdata/fixtures/" + name)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"math"
 
-	ode "github.com/ricemath/ricemath-ode-rust/go"
+	ode "ricemath.com/ode"
 )
 
 func exampleBS23() ode.Tableau[float64] {

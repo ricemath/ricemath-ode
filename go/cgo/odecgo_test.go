@@ -1,18 +1,20 @@
-//go:build cgo
+//go:build cgo && ricemath_capi
 
 package odecgo
 
 import (
 	"errors"
+	"io/fs"
 	"math"
+	"os"
 	"reflect"
 	"strconv"
 	"strings"
 	"sync"
 	"testing"
 
-	ode "github.com/ricemath/ricemath-ode-rust/go"
-	"github.com/ricemath/ricemath-ode-rust/go/internal/fixture"
+	ode "ricemath.com/ode"
+	"ricemath.com/ode/internal/fixture"
 )
 
 type row map[string]string
@@ -268,7 +270,12 @@ func TestConcurrent(t *testing.T) {
 
 func fixtureRows(t testing.TB, file string) []row {
 	t.Helper()
-	table, e := fixture.Read("../../tests/fixtures/" + file)
+	return fixtureRowsFS(t, os.DirFS("../testdata/fixtures"), file)
+}
+
+func fixtureRowsFS(t testing.TB, files fs.FS, file string) []row {
+	t.Helper()
+	table, e := fixture.ReadFS(files, file)
 	if e != nil {
 		t.Fatal(e)
 	}

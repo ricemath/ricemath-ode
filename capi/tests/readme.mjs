@@ -24,7 +24,7 @@ test('C page covers every header function and both precisions', () => {
     assert.ok(body.includes(declaration), `missing exact declaration ${fullName}`);
     assert.match(body, /```c\n[\s\S]*?Output:\n\n```text/);
   }
-  const sections = ['Install', 'Quick start', 'Functions', 'Errors', 'Number types', 'Accuracy', 'Release notes', 'Help', 'Technical notes'];
+  const sections = ['Install', 'Quick start', 'Functions', 'Errors', 'Number types', 'Accuracy', 'Prebuilt archives', 'Release notes', 'Help', 'Technical notes'];
   assert.deepEqual([...page.matchAll(/^## (.*)$/gm)].map(m => m[1]), sections);
   assert.ok(page.trimEnd().endsWith('<!-- user-page -->'));
   for (const [, target] of page.matchAll(/\]\(([^)]+)\)/g)) {

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-ode-rust/go/internal/fixture"
+	"ricemath.com/ode/internal/fixture"
 )
 
 func TestSolveIntegralReplay(t *testing.T) { integralReplay[float64](t); integralReplay[float32](t) }
@@ -15,7 +15,7 @@ func integralReplay[T Float](t *testing.T) {
 	if is32[T]() {
 		file = "solve_integral_f32.tsv"
 	}
-	table, e := fixture.Read("../tests/data/" + file)
+	table, e := fixture.ReadFS(repoDir(t, "tests/data"), file)
 	if e != nil {
 		t.Fatal(e)
 	}

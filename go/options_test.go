@@ -5,7 +5,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/ricemath/ricemath-ode-rust/go/internal/fixture"
+	"ricemath.com/ode/internal/fixture"
 )
 
 // Given default options, when validated, then both precisions accept them.
@@ -47,7 +47,7 @@ func TestOptionsReplay(t *testing.T) {
 
 func replayOptions[T Float](t *testing.T, file string) {
 	t.Helper()
-	table, err := fixture.Read("../tests/fixtures/" + file)
+	table, err := fixture.Read("testdata/fixtures/" + file)
 	if err != nil {
 		t.Fatal(err)
 	}
