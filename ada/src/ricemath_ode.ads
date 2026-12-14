@@ -1,7 +1,10 @@
 with Ada.Strings.Unbounded;
 
 --  Ricemath_Ode: ordinary differential equation solvers.
-package Ricemath_Ode with SPARK_Mode => On is
+
+package Ricemath_Ode
+  with SPARK_Mode => On
+is
 
    --  The version of the crate. It equals the version in Cargo.toml.
    Version : constant String := "0.1.1";
@@ -44,14 +47,17 @@ package Ricemath_Ode with SPARK_Mode => On is
             when Invalid_Input =>
                Name   : Unbounded_String;
                Reason : Unbounded_String;
+
             when Step_Size_Too_Small | Too_Many_Steps | Non_Finite_Value =>
                T : Real := 0.0;
                case Kind is
                   when Step_Size_Too_Small =>
                      H : Real := 0.0;
+
                   when others =>
                      null;
                end case;
+
             when Singular_Matrix =>
                Column : Natural := 0;
          end case;
@@ -65,12 +71,12 @@ package Ricemath_Ode with SPARK_Mode => On is
 
       --  The options of the adaptive solvers (the Rust Options struct).
       type Options is record
-         RTol       : Real := Real (Default_RTol_C64);
-         ATol       : Real := Real (Default_ATol_C64);
-         First_Step : Real := 0.0;
-         Max_Step   : Real := Real'Last;
+         RTol               : Real := Real (Default_RTol_C64);
+         ATol               : Real := Real (Default_ATol_C64);
+         First_Step         : Real := 0.0;
+         Max_Step           : Real := Real'Last;
          Unbounded_Max_Step : Boolean := True;
-         Max_Steps  : Positive := Default_Max_Steps;
+         Max_Steps          : Positive := Default_Max_Steps;
       end record;
 
       --  The default options (Max_Step is unbounded, as in Rust).
