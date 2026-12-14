@@ -20,3 +20,4 @@ Python native binding lint/build and all 16 native tests passed. The ctypes suit
 Python ctypes validation passed 220 tests with one skip. The offline wheel build and installed-wheel replay are running next.
 Installed-wheel replay passed. Perl passed 674 repository tests and the standalone distribution smoke test. MATLAB generated-file and style checks passed; gateway checks continue.
 MATLAB gateway lint passed. Octave tests emitted package help-cache warnings; await their actual exit status before deciding whether action is needed.
+Octave remains active with no further output. Keep the required gate running; the changed Ada implementation has already passed its integrated checks.
