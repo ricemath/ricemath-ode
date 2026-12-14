@@ -1,6 +1,8 @@
 package ode
 
 import (
+	"fmt"
+	"path/filepath"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -163,20 +165,30 @@ func TestReadmeHasSectionsInOrder(t *testing.T) {
 func TestReadmeHoldsFirstExample(t *testing.T) {
 	page := readGoDoc(t, func() ([]byte, error) { return os.ReadFile("README.md") })
 	source := readGoDoc(t, func() ([]byte, error) { return os.ReadFile("example_test.go") })
-	part := strings.Split(source, "// docs:start\n")[1]
+	if difference := firstExampleDifference(page, source); difference != "" {
+		t.Fatal(difference)
+	}
+}
+
+func firstExampleDifference(page, source string) string {
+	_, part, ok := strings.Cut(source, "// docs:start\n")
+	if !ok {
+		return "missing docs:start"
+	}
 	code, rest, ok := strings.Cut(part, "// docs:end")
 	if !ok {
-		t.Fatal("missing docs:end")
+		return "missing docs:end"
 	}
-	code = strings.ReplaceAll(strings.TrimSpace(code), "\n\t", "\n")
-	opening := "```go\n" + code + "\n```\n\n```text\n"
-	index := strings.Index(page, opening)
-	if index < 0 {
-		t.Fatalf("README.md missing Go block:\n%s", code)
+	program := "package main\n\nimport (\n\t\"fmt\"\n\n\tode \"ricemath.com/ode\"\n)\n\nfunc main() {\n\t" +
+		strings.TrimSpace(code) + "\n}"
+	opening := "```go\n" + program + "\n```\n\n```text\n"
+	_, block, ok := strings.Cut(page, opening)
+	if !ok {
+		return "README.md missing complete program for first marked example"
 	}
 	_, rest, ok = strings.Cut(rest, "// Output:\n")
 	if !ok {
-		t.Fatal("missing Output block")
+		return "missing Output block"
 	}
 	var want []string
 	for _, line := range strings.Split(rest, "\n") {
@@ -186,17 +198,55 @@ func TestReadmeHoldsFirstExample(t *testing.T) {
 		}
 		want = append(want, strings.TrimPrefix(line, "// "))
 	}
-	block, _, ok := strings.Cut(page[index+len(opening):], "\n```")
+	block, _, ok = strings.Cut(block, "\n```")
 	if !ok {
-		t.Fatal("unclosed text block")
+		return "unclosed text block"
 	}
 	got := strings.Split(block, "\n")
-	if len(got) != len(want) {
-		t.Fatalf("output line count: got %d, want %d", len(got), len(want))
+	for i := 0; i < max(len(got), len(want)); i++ {
+		if i >= len(got) || i >= len(want) {
+			return fmt.Sprintf("README.md output line %d: line count differs", i+1)
+		}
+		if got[i] != want[i] {
+			return fmt.Sprintf("README.md output line %d: got %q, want %q", i+1, got[i], want[i])
+		}
 	}
-	for i, line := range want {
-		if got[i] != line {
-			t.Errorf("README.md output line %d: got %q, want %q", i+1, got[i], line)
+	return ""
+}
+
+// Given changed example output, when checked, then the difference names the output line.
+func TestReadmeRejectsChangedOutput(t *testing.T) {
+	page := readGoDoc(t, func() ([]byte, error) { return os.ReadFile("README.md") })
+	source := readGoDoc(t, func() ([]byte, error) { return os.ReadFile("example_test.go") })
+	for _, output := range []string{"wrong", "", "wrong\nextra"} {
+		changed := strings.Replace(page, "```text\nerror norm: 6.509313385e-05\n```",
+			"```text\n"+output+"\n```", 1)
+		if difference := firstExampleDifference(changed, source); !strings.Contains(difference, "output line 1:") {
+			t.Errorf("output %q: want line 1 diagnostic, got %q", output, difference)
+		}
+	}
+}
+
+// Given the module sources, when parsed, then doc.go alone holds the package comment.
+func TestPackageCommentInDocGo(t *testing.T) {
+	files, err := filepath.Glob("*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range files {
+		if strings.HasSuffix(name, "_test.go") {
+			continue
+		}
+		file, err := parser.ParseFile(token.NewFileSet(), name, nil, parser.ParseComments)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if name == "doc.go" {
+			if file.Doc == nil || !strings.HasPrefix(file.Doc.Text(), "Package ode ") || len(file.Decls) != 0 {
+				t.Error("doc.go must hold the package comment and only the package clause")
+			}
+		} else if file.Doc != nil {
+			t.Errorf("%s has a package comment outside doc.go", name)
 		}
 	}
 }
