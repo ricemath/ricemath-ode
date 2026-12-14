@@ -17,9 +17,14 @@ FENCE = re.compile(r"```(\w+)\n(.*?)```", re.DOTALL)
 
 
 @pytest.mark.parametrize(
-    "number,code,expected",
+    ("number", "code", "expected"),
     [
-        (number, code, blocks[number + 1] if number + 1 < len(blocks) else None)
+        pytest.param(
+            number,
+            code,
+            blocks[number + 1] if number + 1 < len(blocks) else None,
+            id=f"block-{number}",
+        )
         for blocks in [FENCE.findall(README)]
         for number, (kind, code) in enumerate(blocks)
         if kind == "python"
@@ -52,7 +57,9 @@ def test_pyproject_uses_the_readme_file_and_has_the_urls() -> None:
 
 def test_every_link_is_absolute() -> None:
     """Given page links, then each is absolute or points to an existing page heading."""
-    targets = re.findall(r"\]\(([^)]*)\)", README)
+    prose = FENCE.sub("", README)
+    prose = re.sub(r"`[^`]*`", "", prose)
+    targets = re.findall(r"\]\(([^)]*)\)", prose)
     assert targets
     headings = re.findall(r"^#{1,6} (.*)$", README, re.MULTILINE)
     anchors = {re.sub(r"[^\w -]", "", heading.lower()).replace(" ", "-") for heading in headings}
@@ -89,7 +96,9 @@ def test_each_public_function_has_a_complete_section() -> None:
     """Given public stubs, then each function has its signature and all required details."""
     stubs = (PYTHON_DIR / "pyrmathode/__init__.pyi").read_text(encoding="utf-8")
     functions = [node for node in ast.parse(stubs).body if isinstance(node, ast.FunctionDef)]
-    sections = dict(re.findall(r"^### `(\w+)`\n(.*?)(?=^### |^## |\Z)", README, re.M | re.S))
+    sections = dict(
+        re.findall(r"^### `(\w+)`\n(.*?)(?=^### |^## |\Z)", README, re.MULTILINE | re.DOTALL)
+    )
     assert set(sections) == {node.name for node in functions}
     for node in functions:
         body = sections[node.name]
