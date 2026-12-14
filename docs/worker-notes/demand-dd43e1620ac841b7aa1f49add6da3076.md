@@ -26,3 +26,4 @@ The gate retry uses a temporary writable runtime directory for Wine. The checked
 The gate retry passed the Rust tests again and continues with the writable Wine runtime directory in its environment.
 The retry passed all Go checks again and reached the Python binding checks. The source and documentation remain unchanged.
 The retry passed Python native tests and continues through ctypes and the remaining bindings. I am waiting for the final gate result.
+The retry passed Python checks and reached Perl and MATLAB validation. The remaining blocker to confirm is the Wine harness with its writable runtime directory.
