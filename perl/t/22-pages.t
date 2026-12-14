@@ -54,7 +54,8 @@ SKIP: {
     skip( 'FFI::Platypus is not installed', 1 ) if !$ffi;
     skip( 'the shared library is not built', 1 ) if !-e $lib;
     my ($prelude) = $head =~ /<!--\ examples\ prelude\ -->\n```perl\n(.*?)^```$/msx;
-    my @pairs     = $head =~ /```perl\n((?:(?!```).)*?)^```\n\n```text\n((?:(?!```).)*?)^```/gmsx;
+    my $body      = qr/((?:(?!```).)*?)^```/msx;
+    my @pairs     = $head =~ /```perl\n$body\n\n```text\n$body/gmsx;
     my $count     = 0;
     while ( my ( $code, $want ) = splice @pairs, 0, 2 ) {
         next if $code =~ /\Apackage\ main;/msx;    # checked by 20-docs.t
