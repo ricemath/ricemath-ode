@@ -8,3 +8,4 @@ Standalone module tests passed. The prose reduction is 13 net lines; the gate is
 The gate continues; focused tests and standalone checks passed without code or fixture changes.
 - 2026-12-14T22:30:49Z launcher: no commit for 60 s; 241 s elapsed. Files changed so far: .github/workflows/c-release.yml, capi/tests/c_release_workflow.rs, capi/tests/readme.mjs, docs/c-api.md, docs/worker-notes/demand-dd43e1620ac841b7aa1f49add6da3076.md, go/CHANGELOG.md, go/CONTRIBUTING.md, go/INSTALL.md, go/README.md, go/doc.go, go/docs_test.go.
 The gate passed its Go checks and reached the later binding checks; no test failures so far.
+The Python tests passed; the gate is checking its wheel and remaining bindings.
