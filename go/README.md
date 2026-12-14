@@ -6,23 +6,17 @@ Many things change with time. A hot cup of tea cools down. A ball falls and boun
 
 ## Install
 
-The Go package is not released. `go get` does not work yet. Build it from a checkout of the repository.
-
-- Go version: 1.24 or newer.
-- Platforms: the gate builds the package for linux/amd64, linux/arm64, darwin/arm64, windows/amd64, js/wasm and linux/s390x.
-- The package uses only the Go standard library.
-
-Clone the repository. Then add a local replacement to the `go.mod` file of your program. Put the path of the `go/` folder of the clone in it:
+Get the package with this command:
 
 ```sh
-git clone https://github.com/ricemath/ricemath-ode.git
+go get ricemath.com/ode@latest
 ```
 
-```mod
-require ricemath.com/ode v0.0.0
-
-replace ricemath.com/ode => /path/to/clone/go
-```
+- Go version: 1.24 or newer (the `go` line of `go.mod`).
+- No cgo, no C compiler and no other module is needed.
+- Platforms: the gate builds the package for linux/amd64, linux/arm64, darwin/arm64, windows/amd64, js/wasm and linux/s390x.
+- The package uses only the Go standard library.
+- To work from a clone, see [INSTALL.md](INSTALL.md).
 
 Import line (the package name is `ode`):
 
@@ -1279,14 +1273,18 @@ The Go tests run the same cases as the Rust tests. Each result must stay inside 
 
 ## Release notes
 
-Newest first. The full list is in the [CHANGELOG.md](https://github.com/ricemath/ricemath-ode/blob/main/CHANGELOG.md).
+Newest first. The full list for Go is in [CHANGELOG.md](CHANGELOG.md). The list for the Rust crate is in the [CHANGELOG.md of the repository](https://github.com/ricemath/ricemath-ode/blob/main/CHANGELOG.md).
 
-- **Not released yet.** The Go package is in the repository. It is in no package registry. Build it from a checkout, as the Install section shows. It has the same functions as the Rust crate. An optional package `go/cgo` calls the Rust code through the C library.
+- **0.1.1.** The first Go release. It has the same functions as the Rust crate. Each release is the git tag `go/v0.1.1`, in the form `go/vX.Y.Z`. The version is the version of the Rust crate. A version 0 makes no promise that the API stays the same. The list of changes is in [CHANGELOG.md](CHANGELOG.md). An optional package `go/cgo` calls the Rust code through the C library.
 - Other languages: the Rust crate `ricemath-ode` has the releases 0.1.0 and 0.1.1 (both 2026-12-08). The Python package and the JavaScript package have the release 0.1.1 (2026-12-11). They add nothing for the users of this page.
 
 ## Help
 
 Ask a question or report a fault on the [issues page](https://github.com/ricemath/ricemath-ode/issues).
+
+- Documentation: [pkg.go.dev/ricemath.com/ode](https://pkg.go.dev/ricemath.com/ode) and [docs/go.md](https://github.com/ricemath/ricemath-ode/blob/HEAD/docs/go.md).
+- Contribute: see [CONTRIBUTING.md](CONTRIBUTING.md).
+- Licence: MIT OR Apache-2.0. See [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE).
 
 ## Technical notes
 
