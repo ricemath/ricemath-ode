@@ -29,3 +29,22 @@ GPL or LGPL code. Their existence may be named; their text and code may not be r
 Statement: the authors did not read, translate or run the source or tests of any LGPL or GPL library, of
 Numerical Recipes, of the Hairer codes or of SUNDIALS while writing this repository. Nothing was
 downloaded.
+
+## Citations of the methods
+
+Each citation of the specs in `spec/` has a `read` value. The value `none` means that nobody read the source text.
+The locator is `missing` for every paper and book, because no locator was read.
+
+| Source | Used for | Read |
+|---|---|---|
+| Bogacki and Shampine, *A 3(2) pair of Runge-Kutta formulas* (1989) | `BS23` | none |
+| Dormand and Prince, *A family of embedded Runge-Kutta formulae* (1980) | `DOPRI5` | none |
+| Fehlberg, *Low-order classical Runge-Kutta formulas with stepsize control and their application to some heat transfer problems* (1969) | `RKF45` | none |
+| Cash and Karp, *A variable order Runge-Kutta method for initial value problems with rapidly varying right-hand sides* (1990) | `CASH_KARP` | none |
+| Kutta, *Beitrag zur naeherungsweisen Integration totaler Differentialgleichungen* (1901) | classical `RK4` | none |
+| Shampine and Reichelt, *The MATLAB ODE Suite* (1997) | Rosenbrock 2(3) | none |
+| Hairer, Norsett and Wanner, *Solving Ordinary Differential Equations I: Nonstiff Problems* | explicit steps, step control and Hermite interpolation | none |
+| Golub and Van Loan, *Matrix Computations* | Gaussian elimination with partial pivoting | none |
+| scipy and numpy (spec citations) | reference values; the locator records only the reference-value calls | none |
+
+`NOTICE` records mpmath, numpy and scipy as oracle and reference tools. Nobody read or copied upstream solver code.

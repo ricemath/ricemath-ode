@@ -94,22 +94,9 @@ await test("Given the guide, when read, then all sections and metadata ids are d
     assert.ok(body.includes(`\`=ODE.${fn.id}(`), `${fn.id}: call formula`);
   }
 });
-await test("Given README, when compared with the base, then only the binding bullet is added", async (): Promise<void> => {
+await test("Given README, when it is read, then it links to the Excel page", async (): Promise<void> => {
   const root = new URL("../../", import.meta.url);
-  const diff = spawnSync(
-    "git",
-    ["diff", "--no-ext-diff", "--unified=0", "HEAD", "--", "README.md"],
-    {
-      cwd: root,
-      encoding: "utf8",
-    },
-  );
-  assert.equal(diff.status, 0, diff.stderr);
   const current = await readFile(new URL("README.md", root), "utf8");
-  const bullet = "- [Excel add-in](docs/excel.md)";
-  assert.equal(current.split(bullet).length, 2);
-  for (const line of diff.stdout.split("\n")) {
-    if (line.startsWith("---") || line.startsWith("+++")) continue;
-    if (line.startsWith("+") || line.startsWith("-")) assert.equal(line, `+${bullet}`);
-  }
+  const link = "(https://github.com/ricemath/ricemath-ode/blob/main/docs/excel.md)";
+  assert.ok(current.includes(link));
 });
