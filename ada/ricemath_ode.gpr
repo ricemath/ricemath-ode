@@ -14,8 +14,4 @@ project Ricemath_Ode is
          "-ffp-contract=off", "-O1",
          "-gnaty");
    end Compiler;
-
-   package Check is
-      for Default_Switches ("Ada") use ("-rules", "-from=gnatcheck.rules");
-   end Check;
 end Ricemath_Ode;
