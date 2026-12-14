@@ -6,7 +6,6 @@ with AUnit.Test_Cases;
 with AUnit.Test_Suites;
 with Ricemath_Ode;
 
---  One file holds the runner and the test cases.
 --  The routines are local, so they use 'Unrestricted_Access.
 procedure Test_Runner is
 
@@ -47,12 +46,10 @@ procedure Test_Runner is
          Reason => To_Unbounded_String ("must be finite"));
       Small : constant Error :=
         (Kind => Ricemath_Ode.Step_Size_Too_Small, T => 0.5, H => 1.0E-20);
-      Many : constant Error :=
-        (Kind => Ricemath_Ode.Too_Many_Steps, T => 2.0);
+      Many : constant Error := (Kind => Ricemath_Ode.Too_Many_Steps, T => 2.0);
       Non_Finite : constant Error :=
         (Kind => Ricemath_Ode.Non_Finite_Value, T => 0.1);
-      Singular : constant Error :=
-        (Kind => Ricemath_Ode.Singular_Matrix, Column => 3);
+      Singular : constant Error := (Ricemath_Ode.Singular_Matrix, Column => 3);
    begin
       AUnit.Assertions.Assert
         (Message (Invalid) = "invalid input rtol: must be finite", "invalid");

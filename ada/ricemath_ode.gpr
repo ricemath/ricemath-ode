@@ -1,5 +1,4 @@
 project Ricemath_Ode is
-   --  The build folder comes from the environment, so the gate builds in target/ada.
    Build_Dir := external ("RICEMATH_ODE_ADA_OBJ", "obj");
 
    for Source_Dirs use ("src");
