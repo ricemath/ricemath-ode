@@ -77,7 +77,8 @@ func TestReadmeExamplesRun(t *testing.T) {
 		source += fmt.Sprintf("\tfmt.Println(\"=== %d\")\n\texample%d()\n", i, i)
 	}
 	source += "}\n"
-	want := []string{programs[0][2]}
+	want := make([]string, 0, 1+len(snippets))
+	want = append(want, programs[0][2])
 	for _, s := range snippets {
 		want = append(want, s[2])
 	}
