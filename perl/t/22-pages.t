@@ -4,7 +4,7 @@ use warnings;
 use Carp qw(croak);
 use File::Spec;
 use File::Temp qw(tempdir);
-use FindBin qw($Bin);
+use FindBin    qw($Bin);
 require Test2::V0;    # Runtime load keeps perl -c independent of test dependencies.
 Test2::V0->import;
 
@@ -21,11 +21,11 @@ sub read_text {
 # Run Perl source in a fresh interpreter and return its output.
 sub run_source {
     my ($source) = @_;
-    my $dir  = tempdir( CLEANUP => 1 );
-    my $file = File::Spec->catfile( $dir, 'page.pl' );
+    my $dir      = tempdir( CLEANUP => 1 );
+    my $file     = File::Spec->catfile( $dir, 'page.pl' );
     open my $out, '>', $file or croak "Cannot write $file: $!";
     print {$out} $source or croak "Cannot write source: $!";
-    close $out or croak "Cannot close $file: $!";
+    close $out           or croak "Cannot close $file: $!";
     open my $run, '-|', $^X, '-I' . File::Spec->catdir( $root, 'perl', 'lib' ), $file
         or croak "Cannot run page example: $!";
     my $text = do { local $/ = undef; <$run> };
@@ -33,7 +33,7 @@ sub run_source {
     return ( $ok, $text // q{} );
 }
 
-my $page = read_text( File::Spec->catfile( $root, 'docs', 'perl.md' ) );
+my $page   = read_text( File::Spec->catfile( $root, 'docs', 'perl.md' ) );
 my ($head) = split /^\#\#\ Technical\ notes/msx, $page, 2;
 
 # Given docs/perl.md, when read, then each public function has a section with every part.
@@ -41,17 +41,21 @@ my @names = $head =~ /^\#\#\#\ `(\w+)`$/gmsx;
 is( scalar @names, 30, 'thirty function sections' );
 for my $name (@names) {
     my ($body) = $head =~ /^\#\#\#\ `\Q$name\E`\n(.*?)(?=^\#\#\#\ |^\#\#\ )/msx;
-    for my $part ( '**In plain words:**', '**Call:**', '**Inputs:**', '**Result:**',
-        '**Errors:**', '**Example:**', '**Method:**' ) {
+    for my $part (
+        '**In plain words:**', '**Call:**',    '**Inputs:**', '**Result:**',
+        '**Errors:**',         '**Example:**', '**Method:**'
+        )
+    {
         ok( index( $body // q{}, $part ) >= 0, "$name has $part" );
     }
 }
 
 # Given the examples, when run with the binding, then their output equals the page.
 my $ffi = eval { require FFI::Platypus; 1 };
-my $lib = $ENV{RICEMATH_ODE_LIB} // File::Spec->catfile( $root, 'target', 'release', 'libricemath_ode_capi.so' );
+my $lib = $ENV{RICEMATH_ODE_LIB}
+    // File::Spec->catfile( $root, 'target', 'release', 'libricemath_ode_capi.so' );
 SKIP: {
-    skip( 'FFI::Platypus is not installed', 1 ) if !$ffi;
+    skip( 'FFI::Platypus is not installed',  1 ) if !$ffi;
     skip( 'the shared library is not built', 1 ) if !-e $lib;
     my ($prelude) = $head =~ /<!--\ examples\ prelude\ -->\n```perl\n(.*?)^```$/msx;
     my $body      = qr/((?:(?!```).)*?)^```/msx;
