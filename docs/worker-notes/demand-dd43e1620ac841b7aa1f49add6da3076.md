@@ -9,3 +9,5 @@ The standalone module copy passed go test ./... in 4.8 seconds. I strengthened t
 The standalone and focused documentation tests are green. The gate is still building and running the required checks; no further source change is needed so far.
 The full gate passed the standard Rust tests and is now testing no_std. The page check accepted the preserved long README and the added install example.
 The standard Rust tests are green. The no_std gate checks are still in progress; I am waiting for the required full validation.
+The full gate is still running. All completed focused checks passed; I have made no further source edits.
+The gate passed no_std, C checks, Go formatters, staticcheck, golangci-lint, and race-enabled Go tests. It is now checking cross-platform builds.
