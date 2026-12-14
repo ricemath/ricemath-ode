@@ -154,10 +154,7 @@ Each section gives the C declaration. The section name omits the common `rm_ode_
 | `rm_ode_rosenbrock23_fd` | [rosenbrock23_fd](#rosenbrock23_fd) |
 
 Include `ricemath_ode.h`. A function `name` maps to `rm_ode_name` for f64
-(`double`) and `rm_ode_name_f32` for f32 (`float`). The work-length helpers and
-`rm_ode_method_stages` are shared by both precisions. C arguments follow the Rust
-order, replacing a tableau by `method`, adding `ctx` after the callbacks, and
-representing slices by pointers and lengths; returned values use `out`.
+(`double`) and `rm_ode_name_f32` for f32 (`float`). Work-length helpers use element counts for either precision. Some also have an `_f32` alias, as shown in their declarations. C callbacks receive your `ctx` pointer. Arrays use pointers and element counts. Returned values use `out`.
 Every fallible function returns `int32_t` status and takes optional `detail` last.
 The generated header gives the authoritative types and argument order.
 
@@ -168,11 +165,24 @@ The generated header gives the authoritative types and argument order.
 | `RKF45` | 2 | 6 | Embedded 4(5) |
 | `CASH_KARP` | 3 | 6 | Embedded 5(4) |
 | `RK4` | 4 | 4 | Fixed steps; no error estimate |
+| `EULER` | 5 | 1 | Fixed steps |
+| `MIDPOINT` | 6 | 2 | Fixed steps |
+| `HEUN` | 7 | 2 | Fixed steps |
+| `RALSTON` | 8 | 2 | Fixed steps |
+| `SSPRK3` | 9 | 3 | Fixed steps |
+| `RK38` | 10 | 4 | Fixed steps |
 
 `rm_ode_method_stages(method, out, detail)` writes S. Lengths are element counts,
 not bytes. `rm_ode_work_len(S, n, out, detail)` writes `(S + 2) * n`, the work
 length for `solve`, `solve_with`, `solve_fixed` and `solve_dense`.
-`solve_event` needs that length plus `n`. `step` needs `S * n` entries in `k`
+`solve_event` and `solve_event_dir` need that length plus `n`.
+`solve_integral` uses the same length as `solve`.
+`richardson_work_len(S,n)` is `work_len(S,n) + 2*n`.
+`rosenbrock23_fd_work_len(n)` is `n*n + 12*n`.
+`fd_jacobian` and `lu_rcond1` each need `2*n` work values.
+Band storage uses column `j` at `(2*kl+ku+1)*j`; place A(i,j) at
+offset `kl+ku+i-j` in that column. Indices start at 0.
+The extra rows hold fill from row swaps. `step` needs `S * n` entries in `k`
 and `n` each in `y_new` and `err`; fill the first `n` entries of `k` with `f(t,y)`.
 `initial_step` needs `2 * n` work entries and the supplied `f0 = f(t0,y)`.
 `rm_ode_rosenbrock23_work_len(n, out, detail)` writes `n * n + 9 * n` for
@@ -237,8 +247,8 @@ int32_t rm_ode_default_options_f32(rm_ode_options_f32 *out, rm_ode_error_detail 
 | `out` | `rm_ode_options *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
-- **Result:** The default options in *out: rtol=1e-3, atol=1e-6, first_step=0, max_step=positive infinity, max_steps=100000. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
-- **Errors:** A null out pointer gives null_pointer. A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Result:** The default options in *out: rtol=1e-3, atol=1e-6, first_step=0, max_step=positive infinity, max_steps=100000. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `rm_ode_options`; unit: mixed; fields are described above.
+- **Errors:** A null out pointer gives null_pointer. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -283,7 +293,7 @@ int32_t rm_ode_validate_options_f32(const rm_ode_options_f32 *options, rm_ode_er
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
 - **Result:** Status 0 for valid options. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
-- **Errors:** A tolerance or step limit is invalid (invalid_input). Correct the field named by detail.field. A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Errors:** A tolerance or step limit is invalid (invalid_input). Correct the field named by detail.field. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -327,8 +337,8 @@ int32_t rm_ode_method_stages(int32_t method, size_t *out, rm_ode_error_detail *d
 | `out` | `size_t *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
-- **Result:** The stage count in size_t *out. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
-- **Errors:** An unknown method gives invalid_input. Choose a listed method code. A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Result:** The stage count in size_t *out. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `size_t`; unit: count.
+- **Errors:** An unknown method gives invalid_input. Choose a listed method code. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -373,8 +383,8 @@ int32_t rm_ode_work_len(size_t stages, size_t n, size_t *out, rm_ode_error_detai
 | `out` | `size_t *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
-- **Result:** The number of values that the work space must hold. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
-- **Errors:** It does not fail. Very large inputs can overflow the whole number. A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Result:** The number of values that the work space must hold. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `size_t`; unit: count.
+- **Errors:** It does not fail. Very large inputs can overflow the whole number. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -419,8 +429,8 @@ int32_t rm_ode_rosenbrock23_work_len_f32(size_t n, size_t *out, rm_ode_error_det
 | `out` | `size_t *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
-- **Result:** The number of values that the work space must hold. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
-- **Errors:** It does not fail. A very large `n` can overflow the whole number. A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Result:** The number of values that the work space must hold. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `size_t`; unit: count.
+- **Errors:** It does not fail. A very large `n` can overflow the whole number. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -470,8 +480,8 @@ int32_t rm_ode_error_norm_f32(const float *err, const float *y0, const float *y1
 | `out` | `double *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
-- **Result:** One number: the root mean square of the scaled error. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
-- **Errors:** It does not return an error. The result is not a number when a tolerance makes the scale zero. A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Result:** One number: the root mean square of the scaled error. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `double`; unit: none.
+- **Errors:** It does not return an error. The result is not a number when a tolerance makes the scale zero. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -518,8 +528,8 @@ int32_t rm_ode_hermite_f32(const rm_ode_accepted_f32 *step, float t, float *out,
 | `out_len` | `size_t` | count | Number of elements in `out`, not bytes. | Must cover the buffer described in this table. |
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
-- **Result:** The state at `t` in `out`. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
-- **Errors:** It does not return an error. A time outside the step gives a guess that gets worse far from the step. A step of zero length gives values that are not numbers. A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Result:** The state at `t` in `out`. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `double`; unit: state.
+- **Errors:** It does not return an error. A time outside the step gives a guess that gets worse far from the step. A step of zero length gives values that are not numbers. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -569,7 +579,7 @@ int32_t rm_ode_lu_factor_f32(float *a, size_t a_len, size_t n, size_t *pivots, s
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
 - **Result:** status 0. The matrix `a` and the `pivots` hold the factors. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
-- **Errors:** `n` is 0, or `a` or `pivots` is too short (`invalid_input`). A column has no usable number (`singular_matrix`, with the column). A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Errors:** `n` is 0, or `a` or `pivots` is too short (`invalid_input`). A column has no usable number (`singular_matrix`, with the column). A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. Check the matrix; a unique solution requires nonzero pivots. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -621,7 +631,7 @@ int32_t rm_ode_lu_solve_f32(const float *a, size_t a_len, size_t n, const size_t
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
 - **Result:** The answer `x` in `b`. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
-- **Errors:** An input is not valid (`invalid_input`): `n` is 0, the factors or `b` are too short, or a pivot is not less than `n`. A diagonal number is 0 (`singular_matrix`). A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Errors:** An input is not valid (`invalid_input`): `n` is 0, the factors or `b` are too short, or a pivot is not less than `n`. A diagonal number is 0 (`singular_matrix`). A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. Check the matrix; a unique solution requires nonzero pivots. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -679,7 +689,7 @@ int32_t rm_ode_step_f32(int32_t method, rm_ode_rhs_f32 f, void *ctx, float t, fl
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
 - **Result:** The new state in `y_new` and the error estimate in `err`. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
-- **Errors:** An input is not valid (`invalid_input`): `t` or `h` is not finite, `y` is empty, or `k`, `y_new` or `err` is too short. A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Errors:** An input is not valid (`invalid_input`): `t` or `h` is not finite, `y` is empty, or `k`, `y_new` or `err` is too short. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -736,8 +746,8 @@ int32_t rm_ode_initial_step_f32(rm_ode_rhs_f32 f, void *ctx, float t0, float t1,
 | `out` | `double *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
-- **Result:** A positive step size. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
-- **Errors:** An input is not valid (`invalid_input`): `t0` or `t1` is not finite, `t1` equals `t0`, `y0` is empty or not finite, `f0` is too short, an option is wrong or `work` is too short. A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Result:** A positive step size. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `double`; unit: time.
+- **Errors:** An input is not valid (`invalid_input`): `t0` or `t1` is not finite, `t1` equals `t0`, `y0` is empty or not finite, `f0` is too short, an option is wrong or `work` is too short. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -794,8 +804,8 @@ int32_t rm_ode_solve_f32(int32_t method, rm_ode_rhs_f32 f, void *ctx, float t0, 
 | `out` | `rm_ode_stats *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
-- **Result:** The statistics of the run (`rm_ode_stats`: accepted steps, rejected steps, calls of `f`). The state `y` holds the value at `t1`. The return type is `int32_t`: 0 means success; other codes are described in Errors below. `out` has counts `steps`, `accepted`, `rejected`, `evaluations` and `jacobians` (all `uint32_t`).
-- **Errors:** An input is not valid (`invalid_input`, with the name of the first wrong input). `f` is not finite at the start (`non_finite_value`). The solver makes `max_steps` steps before the end (`too_many_steps`). The step size gets too small (`step_size_too_small`). A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Result:** The statistics of the run (`rm_ode_stats`: accepted steps, rejected steps, calls of `f`). The state `y` holds the value at `t1`. The return type is `int32_t`: 0 means success; other codes are described in Errors below. `out` has counts `steps`, `accepted`, `rejected`, `evaluations` and `jacobians` (all `uint32_t`). Output storage: `rm_ode_stats`; unit: mixed; fields are described above.
+- **Errors:** An input is not valid (`invalid_input`, with the name of the first wrong input). `f` is not finite at the start (`non_finite_value`). The solver makes `max_steps` steps before the end (`too_many_steps`). The step size gets too small (`step_size_too_small`). A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. Correct your rate callback. Raise options.max_steps or relax tolerances. Relax tolerances or check the time scale. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -854,8 +864,8 @@ int32_t rm_ode_solve_with_f32(int32_t method, rm_ode_rhs_f32 f, rm_ode_observer_
 | `out` | `rm_ode_stats *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
-- **Result:** The statistics of the run. `y` holds the state at the end of the last accepted step. The return type is `int32_t`: 0 means success; other codes are described in Errors below. `out` has counts `steps`, `accepted`, `rejected`, `evaluations` and `jacobians` (all `uint32_t`).
-- **Errors:** An input is not valid (`invalid_input`, with the name of the first wrong input). `f` is not finite at the start (`non_finite_value`). The solver makes `max_steps` steps before the end (`too_many_steps`). The step size gets too small (`step_size_too_small`). The tableau has no error estimate (`invalid_input`, name `tableau`). A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Result:** The statistics of the run. `y` holds the state at the end of the last accepted step. The return type is `int32_t`: 0 means success; other codes are described in Errors below. `out` has counts `steps`, `accepted`, `rejected`, `evaluations` and `jacobians` (all `uint32_t`). Output storage: `rm_ode_stats`; unit: mixed; fields are described above.
+- **Errors:** An input is not valid (`invalid_input`, with the name of the first wrong input). `f` is not finite at the start (`non_finite_value`). The solver makes `max_steps` steps before the end (`too_many_steps`). The step size gets too small (`step_size_too_small`). The tableau has no error estimate (`invalid_input`, name `tableau`). A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. Correct your rate callback. Raise options.max_steps or relax tolerances. Relax tolerances or check the time scale. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -915,8 +925,8 @@ int32_t rm_ode_solve_fixed_f32(int32_t method, rm_ode_rhs_f32 f, void *ctx, floa
 | `out` | `rm_ode_stats *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
-- **Result:** The statistics of the run. `y` holds the state at `t1`. The return type is `int32_t`: 0 means success; other codes are described in Errors below. `out` has counts `steps`, `accepted`, `rejected`, `evaluations` and `jacobians` (all `uint32_t`).
-- **Errors:** An input is not valid (`invalid_input`): `t0` or `t1` is not finite, `steps` is 0, `y` is wrong, or `work` is too short. A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Result:** The statistics of the run. `y` holds the state at `t1`. The return type is `int32_t`: 0 means success; other codes are described in Errors below. `out` has counts `steps`, `accepted`, `rejected`, `evaluations` and `jacobians` (all `uint32_t`). Output storage: `rm_ode_stats`; unit: mixed; fields are described above.
+- **Errors:** An input is not valid (`invalid_input`): `t0` or `t1` is not finite, `steps` is 0, `y` is wrong, or `work` is too short. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -976,8 +986,8 @@ int32_t rm_ode_solve_dense_f32(int32_t method, rm_ode_rhs_f32 f, void *ctx, floa
 | `out` | `rm_ode_stats *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
-- **Result:** The statistics of the run. `y_out` holds the state at each output time. The return type is `int32_t`: 0 means success; other codes are described in Errors below. `out` has counts `steps`, `accepted`, `rejected`, `evaluations` and `jacobians` (all `uint32_t`).
-- **Errors:** An input is not valid (`invalid_input`, with the name of the first wrong input). `f` is not finite at the start (`non_finite_value`). The solver makes `max_steps` steps before the end (`too_many_steps`). The step size gets too small (`step_size_too_small`). `t_out` is empty or not in order (`invalid_input`). A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Result:** The statistics of the run. `y_out` holds the state at each output time. The return type is `int32_t`: 0 means success; other codes are described in Errors below. `out` has counts `steps`, `accepted`, `rejected`, `evaluations` and `jacobians` (all `uint32_t`). Output storage: `rm_ode_stats`; unit: mixed; fields are described above.
+- **Errors:** An input is not valid (`invalid_input`, with the name of the first wrong input). `f` is not finite at the start (`non_finite_value`). The solver makes `max_steps` steps before the end (`too_many_steps`). The step size gets too small (`step_size_too_small`). `t_out` is empty or not in order (`invalid_input`). A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. Correct your rate callback. Raise options.max_steps or relax tolerances. Relax tolerances or check the time scale. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -1037,8 +1047,8 @@ int32_t rm_ode_solve_event_f32(int32_t method, rm_ode_rhs_f32 f, rm_ode_event_fn
 | `out` | `rm_ode_event *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
-- **Result:** An `rm_ode_event`: whether the event was found, the time of it, and the statistics. `y` holds the state at the event. The return type is `int32_t`: 0 means success; other codes are described in Errors below. `out` has `t` (`double`, time), `found` (`int32_t`, nonzero if found), and `stats` (the five `uint32_t` counts above).
-- **Errors:** As for `solve`. A zero of `g` at `t0` is not an event. A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Result:** An `rm_ode_event`: whether the event was found, the time of it, and the statistics. `y` holds the state at the event. The return type is `int32_t`: 0 means success; other codes are described in Errors below. `out` has `t` (`double`, time), `found` (`int32_t`, nonzero if found), and `stats` (the five `uint32_t` counts above). Output storage: `rm_ode_event`; unit: mixed; fields are described above.
+- **Errors:** An input is not valid (`invalid_input`, with the name of the first wrong input). `f` is not finite at the start (`non_finite_value`). The solver makes `max_steps` steps before the end (`too_many_steps`). The step size gets too small (`step_size_too_small`). A zero of g at t0 is not an event. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. Correct your rate callback. Raise options.max_steps or relax tolerances. Relax tolerances or check the time scale. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -1100,8 +1110,8 @@ int32_t rm_ode_rosenbrock23_step_f32(rm_ode_rhs_f32 f, rm_ode_jac_f32 jac, void 
 | `pivots_len` | `size_t` | count | Number of elements in `pivots`, not bytes. | Must cover the buffer described in this table. |
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
-- **Result:** The new state and the error estimate in `out`. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
-- **Errors:** An input is not valid (`invalid_input`). A matrix is singular (`singular_matrix`). `f` is not finite (`non_finite_value`). A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Result:** The new state and the error estimate in `out`. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `double`; unit: state.
+- **Errors:** An input is not valid (`invalid_input`). A matrix is singular (`singular_matrix`). `f` is not finite (`non_finite_value`). A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. Correct your rate callback. Check the matrix; a unique solution requires nonzero pivots. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -1162,8 +1172,8 @@ int32_t rm_ode_rosenbrock23_f32(rm_ode_rhs_f32 f, rm_ode_jac_f32 jac, void *ctx,
 | `out` | `rm_ode_stats *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
-- **Result:** The statistics of the run, with the count of Jacobians. `y` holds the state at `t1`. The return type is `int32_t`: 0 means success; other codes are described in Errors below. `out` has counts `steps`, `accepted`, `rejected`, `evaluations` and `jacobians` (all `uint32_t`).
-- **Errors:** As for `solve`. A matrix of a step is singular (`singular_matrix`). A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Result:** The statistics of the run, with the count of Jacobians. `y` holds the state at `t1`. The return type is `int32_t`: 0 means success; other codes are described in Errors below. `out` has counts `steps`, `accepted`, `rejected`, `evaluations` and `jacobians` (all `uint32_t`). Output storage: `rm_ode_stats`; unit: mixed; fields are described above.
+- **Errors:** An input is not valid (`invalid_input`, with the name of the first wrong input). `f` is not finite at the start (`non_finite_value`). The solver makes `max_steps` steps before the end (`too_many_steps`). The step size gets too small (`step_size_too_small`). A step matrix can be singular (singular_matrix). A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. Correct your rate callback. Raise options.max_steps or relax tolerances. Relax tolerances or check the time scale. Check the matrix; a unique solution requires nonzero pivots. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -1226,8 +1236,8 @@ int32_t rm_ode_solve_integral_f32(int32_t method, rm_ode_rhs_f32 f, void *ctx, f
 | `out` | `rm_ode_stats *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
-- **Result:** The statistics of the run. `y` holds the state at `t1`. `integral` holds the areas. The return type is `int32_t`: 0 means success; other codes are described in Errors below. `out` has counts `steps`, `accepted`, `rejected`, `evaluations` and `jacobians` (all `uint32_t`).
-- **Errors:** An input is not valid (`invalid_input`), including an `integral` that is too short. The other failures are those of `solve`. When `t0` equals `t1`, the areas are 0 and `f` is not called. A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Result:** The statistics of the run. `y` holds the state at `t1`. `integral` holds the areas. The return type is `int32_t`: 0 means success; other codes are described in Errors below. `out` has counts `steps`, `accepted`, `rejected`, `evaluations` and `jacobians` (all `uint32_t`). Output storage: `rm_ode_stats`; unit: mixed; fields are described above.
+- **Errors:** An input is not valid (`invalid_input`), including an `integral` that is too short. The other failures are those of `solve`. When `t0` equals `t1`, the areas are 0 and `f` is not called. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -1288,8 +1298,8 @@ int32_t rm_ode_solve_event_dir_f32(int32_t method, rm_ode_rhs_f32 f, rm_ode_even
 | `out` | `rm_ode_event *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
-- **Result:** An `rm_ode_event`, as for `solve_event`. The return type is `int32_t`: 0 means success; other codes are described in Errors below. `out` has `t` (`double`, time), `found` (`int32_t`, nonzero if found), and `stats` (the five `uint32_t` counts above).
-- **Errors:** The direction is not 1, -1 or 0 (`invalid_input`, name `direction`). The other failures are those of `solve_event`. A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Result:** An `rm_ode_event`, as for `solve_event`. The return type is `int32_t`: 0 means success; other codes are described in Errors below. `out` has `t` (`double`, time), `found` (`int32_t`, nonzero if found), and `stats` (the five `uint32_t` counts above). Output storage: `rm_ode_event`; unit: mixed; fields are described above.
+- **Errors:** An input is not valid (`invalid_input`, with the name of the first wrong input). `f` is not finite at the start (`non_finite_value`). The solver makes `max_steps` steps before the end (`too_many_steps`). The step size gets too small (`step_size_too_small`). direction must be -1, 0 or 1. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. Correct your rate callback. Raise options.max_steps or relax tolerances. Relax tolerances or check the time scale. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -1351,8 +1361,8 @@ int32_t rm_ode_solve_fixed_richardson_f32(int32_t method, rm_ode_rhs_f32 f, void
 | `out` | `rm_ode_stats *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
-- **Result:** The statistics of the run. `y` holds the improved state. `err` holds the estimate of the error. The return type is `int32_t`: 0 means success; other codes are described in Errors below. `out` has counts `steps`, `accepted`, `rejected`, `evaluations` and `jacobians` (all `uint32_t`).
-- **Errors:** An input is not valid (`invalid_input`): as for `solve_fixed`, or twice `steps` does not fit in a 32-bit number, or the method has order 0, or `err` or `work` is too short. A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Result:** The statistics of the run. `y` holds the improved state. `err` holds the estimate of the error. The return type is `int32_t`: 0 means success; other codes are described in Errors below. `out` has counts `steps`, `accepted`, `rejected`, `evaluations` and `jacobians` (all `uint32_t`). Output storage: `rm_ode_stats`; unit: mixed; fields are described above.
+- **Errors:** An input is not valid (`invalid_input`): as for `solve_fixed`, or twice `steps` does not fit in a 32-bit number, or the method has order 0, or `err` or `work` is too short. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -1401,8 +1411,8 @@ int32_t rm_ode_richardson_work_len(size_t stages, size_t n, size_t *out, rm_ode_
 | `out` | `size_t *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
-- **Result:** The number of values that the work space must hold. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
-- **Errors:** It does not fail. Very large inputs can overflow the whole number. A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Result:** The number of values that the work space must hold. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `size_t`; unit: count.
+- **Errors:** It does not fail. Very large inputs can overflow the whole number. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -1571,8 +1581,8 @@ int32_t rm_ode_band_len_f32(size_t n, size_t kl, size_t ku, size_t *out, rm_ode_
 | `out` | `size_t *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
-- **Result:** The number of values of the storage. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
-- **Errors:** It does not fail. A very large input can overflow the whole number. A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Result:** The number of values of the storage. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `size_t`; unit: count.
+- **Errors:** It does not fail. A very large input can overflow the whole number. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -1617,8 +1627,8 @@ int32_t rm_ode_rosenbrock23_fd_work_len_f32(size_t n, size_t *out, rm_ode_error_
 | `out` | `size_t *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
-- **Result:** The number of values that the work space must hold. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
-- **Errors:** It does not fail. A very large `n` can overflow the whole number. A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Result:** The number of values that the work space must hold. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `size_t`; unit: count.
+- **Errors:** It does not fail. A very large `n` can overflow the whole number. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -1669,7 +1679,7 @@ int32_t rm_ode_band_lu_factor_f32(float *ab, size_t ab_len, size_t n, size_t kl,
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
 - **Result:** status 0. `ab` and `pivots` hold the factors. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
-- **Errors:** `n` is 0 or a storage is too short (`invalid_input`). A pivot is 0 (`singular_matrix`, with the column). A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Errors:** `n` is 0 or a storage is too short (`invalid_input`). A pivot is 0 (`singular_matrix`, with the column). A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. Check the matrix; a unique solution requires nonzero pivots. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -1723,7 +1733,7 @@ int32_t rm_ode_band_lu_solve_f32(const float *ab, size_t ab_len, size_t n, size_
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
 - **Result:** The answer `x` in `b`. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
-- **Errors:** An input is not valid (`invalid_input`): `n` is 0, a storage is too short, a pivot is out of its band. A diagonal number is 0 (`singular_matrix`). A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Errors:** An input is not valid (`invalid_input`): `n` is 0, a storage is too short, a pivot is out of its band. A diagonal number is 0 (`singular_matrix`). A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. Check the matrix; a unique solution requires nonzero pivots. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -1775,8 +1785,8 @@ int32_t rm_ode_lu_det_f32(const float *a, size_t a_len, size_t n, const size_t *
 | `out` | `double *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
-- **Result:** The determinant. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
-- **Errors:** `n` is 0, the factors are too short or a pivot is not less than `n` (`invalid_input`). A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Result:** The determinant. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `double`; unit: matrix.
+- **Errors:** `n` is 0, the factors are too short or a pivot is not less than `n` (`invalid_input`). A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -1830,7 +1840,7 @@ int32_t rm_ode_lu_solve_transpose_f32(const float *a, size_t a_len, size_t n, co
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
 - **Result:** The answer `x` in `b`. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
-- **Errors:** As for lu_solve: invalid_input for zero n, short storage or invalid pivots; singular_matrix for a zero diagonal. A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Errors:** An input is not valid (`invalid_input`): `n` is 0, the factors or `b` are too short, or a pivot is not less than `n`. A diagonal number is 0 (`singular_matrix`). A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. Check the matrix; a unique solution requires nonzero pivots. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -1884,8 +1894,8 @@ int32_t rm_ode_band_lu_det_f32(const float *ab, size_t ab_len, size_t n, size_t 
 | `out` | `double *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
-- **Result:** The determinant. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
-- **Errors:** `n` is 0, a storage is too short or a pivot is out of its band (`invalid_input`). A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Result:** The determinant. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `double`; unit: matrix.
+- **Errors:** `n` is 0, a storage is too short or a pivot is out of its band (`invalid_input`). A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -1935,8 +1945,8 @@ int32_t rm_ode_matrix_norm1_f32(const float *a, size_t a_len, size_t n, float *o
 | `out` | `double *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
-- **Result:** One number, the largest column sum. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
-- **Errors:** `n` is 0, or the storage is too short (`invalid_input`). A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Result:** One number, the largest column sum. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `double`; unit: matrix.
+- **Errors:** `n` is 0, or the storage is too short (`invalid_input`). A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -1989,8 +1999,8 @@ int32_t rm_ode_lu_rcond1_f32(const float *a, size_t a_len, size_t n, const size_
 | `out` | `double *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
-- **Result:** An estimate of one divided by the condition number, between 0 and 1. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
-- **Errors:** An input is not valid (`invalid_input`), including `anorm` that is not finite or is negative. A diagonal number is 0 (`singular_matrix`). A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Result:** An estimate of one divided by the condition number, between 0 and 1. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `double`; unit: none.
+- **Errors:** An input is not valid (`invalid_input`), including `anorm` that is not finite or is negative. A diagonal number is 0 (`singular_matrix`). A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. Check the matrix; a unique solution requires nonzero pivots. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -2051,7 +2061,7 @@ int32_t rm_ode_fd_jacobian_f32(rm_ode_rhs_f32 f, void *ctx, float t, const float
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
 - **Result:** The Jacobian in `jy` and the time derivative in `jt`. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
-- **Errors:** An input is not valid (`invalid_input`): `t` is not finite, `y` is empty or not finite, or `f0`, `jy`, `jt` or `work` is too short. A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Errors:** An input is not valid (`invalid_input`): `t` is not finite, `y` is empty or not finite, or `f0`, `jy`, `jt` or `work` is too short. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -2108,8 +2118,8 @@ int32_t rm_ode_rosenbrock23_fd_f32(rm_ode_rhs_f32 f, void *ctx, float t0, float 
 | `out` | `rm_ode_stats *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
-- **Result:** The statistics of the run. `y` holds the state at `t1`. The return type is `int32_t`: 0 means success; other codes are described in Errors below. `out` has counts `steps`, `accepted`, `rejected`, `evaluations` and `jacobians` (all `uint32_t`).
-- **Errors:** As for `rosenbrock23`. A required null pointer or callback gives null_pointer. Supply valid storage and callbacks. For invalid_input, correct the named input. For non_finite_value, correct the callback. For too_many_steps, raise max_steps. For step_size_too_small, relax tolerances. For singular_matrix, use a nonsingular matrix. The std build can return panic for an internal panic or unknown_error for an unknown core error. See Errors for the encoded status and detail.
+- **Result:** The statistics of the run. `y` holds the state at `t1`. The return type is `int32_t`: 0 means success; other codes are described in Errors below. `out` has counts `steps`, `accepted`, `rejected`, `evaluations` and `jacobians` (all `uint32_t`). Output storage: `rm_ode_stats`; unit: mixed; fields are described above.
+- **Errors:** An input is not valid (`invalid_input`, with the name of the first wrong input). `f` is not finite at the start (`non_finite_value`). The solver makes `max_steps` steps before the end (`too_many_steps`). The step size gets too small (`step_size_too_small`). A step matrix can be singular (singular_matrix). A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. Correct your rate callback. Raise options.max_steps or relax tolerances. Relax tolerances or check the time scale. Check the matrix; a unique solution requires nonzero pivots. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c

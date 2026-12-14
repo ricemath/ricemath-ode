@@ -13,14 +13,16 @@ const header = readFileSync(join(root, 'capi/include/ricemath_ode.h'), 'utf8');
 const fields = ['In plain words', 'Call', 'Inputs', 'Result', 'Errors', 'Example', 'Method'];
 
 test('C page covers every header function and both precisions', () => {
-  const names = [...header.matchAll(/^(?:int32_t|const char \*) (rm_ode_\w+)\(/gm)].map(m => m[1]);
+  const names = [...header.matchAll(/^(?:int32_t |const char \*)(rm_ode_\w+)\(/gm)].map(m => m[1]);
   assert.ok(names.length > 50);
   for (const fullName of names) {
     const name = fullName.replace(/^rm_ode_/, '').replace(/_f32$/, '');
     const body = page.split(`### \`${name}\`\n`)[1]?.split(/\n##/)[0];
     assert.ok(body, `missing ${name}`);
     for (const field of fields) assert.ok(body.includes(`**${field}:**`), `${name}: ${field}`);
-    assert.ok(body.includes(fullName), `missing declaration ${fullName}`);
+    const declaration = header.split('\n').find(line => line.includes(`${fullName}(`));
+    assert.ok(body.includes(declaration), `missing exact declaration ${fullName}`);
+    assert.match(body, /```c\n[\s\S]*?Output:\n\n```text/);
   }
   const sections = ['Install', 'Quick start', 'Functions', 'Errors', 'Number types', 'Accuracy', 'Release notes', 'Help', 'Technical notes'];
   assert.deepEqual([...page.matchAll(/^## (.*)$/gm)].map(m => m[1]), sections);
@@ -31,7 +33,7 @@ test('C page covers every header function and both precisions', () => {
 });
 
 test('each C example compiles and prints its documented output', { timeout: 60_000 }, () => {
-  const blocks = [...page.matchAll(/```c\n([\s\S]*?)\n```\n\nOutput:\n\n```text\n([\s\S]*?)\n```/g)];
+  const blocks = [...page.matchAll(/```c\n((?:(?!```)[\s\S])*)\n```\n\nOutput:\n\n```text\n([\s\S]*?)\n```/g)];
   assert.ok(blocks.length >= 35, `only ${blocks.length} examples`);
   const dir = mkdtempSync(join(tmpdir(), 'ode-c-page-'));
   try {
@@ -43,7 +45,7 @@ test('each C example compiles and prints its documented output', { timeout: 60_0
     writeFileSync(path, source);
     const compile = spawnSync('cc', ['-std=c99', '-Wall', '-Wextra', '-Werror', '-pedantic', '-I', join(root, 'capi/include'), path,
       join(root, 'target/release/libricemath_ode_capi.a'), '-ldl', '-lpthread', '-lm', '-o', binary], { encoding: 'utf8' });
-    assert.equal(compile.status, 0, compile.stderr);
+    assert.equal(compile.status, 0, compile.stderr.slice(0, 6000));
     const run = spawnSync(binary, [], { encoding: 'utf8' });
     assert.equal(run.status, 0, run.stderr);
     assert.equal(run.stdout, blocks.map(([, , expected]) => `${expected}\n`).join(''));
