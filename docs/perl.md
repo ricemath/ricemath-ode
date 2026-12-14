@@ -6,11 +6,23 @@ Many things change with time. A hot cup of tea cools down. A ball falls and boun
 
 ## Install
 
-The Perl module is not on CPAN. Build it from a checkout of the repository.
+Install the C library first. Download a release from
+https://github.com/ricemath/ricemath-ode/releases. Set `RICEMATH_ODE_LIB` to the library file.
+You can also install the C library on your system and use its library path.
+
+Install the Perl module from CPAN:
+
+```sh
+cpanm Math::RiceMath::Ode
+```
+
+See [Math::RiceMath::Ode on MetaCPAN](https://metacpan.org/pod/Math::RiceMath::Ode).
+
+To build the module from a checkout, follow these steps.
 
 - Perl version: 5.20 or newer.
 - It needs the module FFI::Platypus 2.00 or newer. The tests also need Test2::V0.
-- Platforms: Linux and macOS, where the shared library builds (`.so` on Linux, `.dylib` on macOS).
+- Platforms: Linux and macOS, where the shared library is available (`.so` on Linux, `.dylib` on macOS).
 - The module calls the shared C library, which calls the Rust code.
 
 Build the shared library from the repository root. Then run the example:

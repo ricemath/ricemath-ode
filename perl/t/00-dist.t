@@ -61,6 +61,27 @@ ok( version::is_strict($Math::RiceMath::Ode::VERSION), 'version is strict' );
 is( scalar @Math::RiceMath::Ode::EXPORT_OK,
     60, 'export list has the 30 functions and their f32 twins' );
 
+# Given the workflow file, when inspected, then CPAN upload is limited to tagged releases.
+my $root = File::Spec->catdir( $dist, File::Spec->updir );
+$root = File::Spec->catdir( $root, File::Spec->updir );
+my $workflow = File::Spec->catfile( $root, '.github', 'workflows', 'cpan.yml' );
+ok( -f $workflow, 'CPAN workflow exists' );
+if ( -f $workflow ) {
+    open my $workflow_fh, '<', $workflow or croak "Cannot read CPAN workflow: $OS_ERROR";
+    my $workflow_text = do { local $INPUT_RECORD_SEPARATOR = undef; <$workflow_fh> };
+    close $workflow_fh or croak "Cannot close CPAN workflow: $OS_ERROR";
+    like( $workflow_text, qr/\bv\*\b/msx, 'workflow triggers on v* tags' );
+    like( $workflow_text, qr/\bperl-v\*/msx, 'workflow triggers on perl-v* tags' );
+    like( $workflow_text, qr/^\s+workflow_dispatch\s*$/msx, 'workflow supports manual tests' );
+    like( $workflow_text, qr/^\s+environment:\s*cpan\s*$/msx, 'publish uses cpan environment' );
+    like( $workflow_text, qr/fastapi[.]metacpan[.]org\/v1\/release/msx,
+        'publish checks MetaCPAN for an existing release' );
+    like( $workflow_text,
+        qr/if:\s*github[.]event_name\s*==\s*'push'.*?startsWith\(github[.]ref,\s*'refs\/tags\//msx,
+        'publish is gated on tag pushes' );
+    like( $workflow_text, qr/cpan-upload\s+-u/msx, 'workflow uploads with cpan-upload' );
+}
+
 done_testing();
 
 1;

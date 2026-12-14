@@ -45,6 +45,7 @@ Other languages: use the Languages line at the top of this page.
 - Python: `pip install pyrmathode`. See [docs/python.md](https://github.com/ricemath/ricemath-ode/blob/main/docs/python.md).
 - JavaScript and TypeScript: `npm install @ricemath/ode`. See [docs/wasm.md](https://github.com/ricemath/ricemath-ode/blob/main/docs/wasm.md).
 - Go: `go get` does not work yet. Build from a checkout: clone this repository and add a `replace` line to your `go.mod`. See [docs/go.md](https://github.com/ricemath/ricemath-ode/blob/main/docs/go.md).
+- Perl: install with `cpanm Math::RiceMath::Ode`. See [docs/perl.md](https://github.com/ricemath/ricemath-ode/blob/main/docs/perl.md).
 - C, Perl, MATLAB and Octave, Excel: they are in this repository and in no package registry. Build them from a checkout, for example the C library with `cargo build --release -p ricemath-ode-capi`. See [C](https://github.com/ricemath/ricemath-ode/blob/main/docs/c-api.md), [Perl](https://github.com/ricemath/ricemath-ode/blob/main/docs/perl.md), [MATLAB and Octave](https://github.com/ricemath/ricemath-ode/blob/main/docs/matlab.md) and [Excel](https://github.com/ricemath/ricemath-ode/blob/main/docs/excel.md).
 
 ## Quick start
