@@ -71,7 +71,7 @@ if ( -f $workflow ) {
     close $workflow_fh or croak "Cannot close CPAN workflow: $OS_ERROR";
     like( $workflow_text, qr/\bv[*]/msx, 'workflow triggers on v* tags' );
     like( $workflow_text, qr/\bperl-v[*]/msx, 'workflow triggers on perl-v* tags' );
-    like( $workflow_text, qr/^\s+workflow_dispatch\s*$/msx, 'workflow supports manual tests' );
+    like( $workflow_text, qr/^[ ]{2}workflow_dispatch:/msx, 'workflow supports manual tests' );
     like( $workflow_text, qr/^\s+environment:\s*cpan\s*$/msx, 'publish uses cpan environment' );
     like( $workflow_text, qr/fastapi[.]metacpan[.]org\/v1\/release/msx,
         'publish checks MetaCPAN for an existing release' );
