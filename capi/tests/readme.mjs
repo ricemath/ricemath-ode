@@ -16,7 +16,7 @@ test('C page covers every header function and both precisions', () => {
   const names = [...header.matchAll(/^(?:int32_t|const char \*) (rm_ode_\w+)\(/gm)].map(m => m[1]);
   assert.ok(names.length > 50);
   for (const fullName of names) {
-    const name = fullName.replace(/_f32$/, '');
+    const name = fullName.replace(/^rm_ode_/, '').replace(/_f32$/, '');
     const body = page.split(`### \`${name}\`\n`)[1]?.split(/\n##/)[0];
     assert.ok(body, `missing ${name}`);
     for (const field of fields) assert.ok(body.includes(`**${field}:**`), `${name}: ${field}`);
