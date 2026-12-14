@@ -12,9 +12,7 @@ project Ricemath_Ode is
       for Default_Switches ("Ada") use
         ("-gnat2022", "-gnatwa", "-gnatwe", "-gnata", "-gnatVa", "-gnatVF",
          "-ffp-contract=off", "-O1",
-         "-gnaty3", "-gnatya", "-gnatyb", "-gnatyc", "-gnatyd", "-gnatye",
-         "-gnatyf", "-gnatyh", "-gnatyi", "-gnatyk", "-gnatyl", "-gnatym",
-         "-gnatyn", "-gnatyp", "-gnatyr", "-gnatyt", "-gnatyu", "-gnatyx");
+         "-gnaty");
    end Compiler;
 
    package Check is
