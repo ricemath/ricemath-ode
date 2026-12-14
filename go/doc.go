@@ -1,5 +1,5 @@
 // Package ode solves ordinary differential equations. It is a port of the Rust
-// crate ricemath-ode of the same repository, and it gives the same functions.
+// crate ricemath-ode of the same repository.
 //
 // Time t and state y use the units of the caller. The function that you give
 // calculates the rate of change of the state at a time.
@@ -28,8 +28,7 @@
 //
 // # Errors
 //
-// A function that can fail returns an error. A nil value means success. There
-// are five kinds: [ErrInvalidInput], [ErrStepSizeTooSmall], [ErrTooManySteps],
+// A nil error means success. There are five error kinds: [ErrInvalidInput], [ErrStepSizeTooSmall], [ErrTooManySteps],
 // [ErrNonFiniteValue] and [ErrSingularMatrix]. Test a kind with errors.Is. Read
 // the fields with errors.As and the types [InvalidInputError],
 // [StepSizeTooSmallError], [TooManyStepsError], [NonFiniteValueError] and

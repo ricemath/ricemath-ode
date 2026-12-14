@@ -6,13 +6,11 @@ The behaviour of the Go code comes from the Rust crate and from `spec/` in this 
 
 ## Test
 
-Run the tests of the module in this folder:
-
 ```sh
 go test ./...
 ```
 
-Run all checks of the repository from the repository root:
+From the repository root:
 
 ```sh
 tools/gate.sh
