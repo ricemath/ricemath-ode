@@ -51,10 +51,10 @@ for my $name (@names) {
 my $ffi = eval { require FFI::Platypus; 1 };
 my $lib = $ENV{RICEMATH_ODE_LIB} // File::Spec->catfile( $root, 'target', 'release', 'libricemath_ode_capi.so' );
 SKIP: {
-    skip 'FFI::Platypus is not installed', 1 if !$ffi;
-    skip 'the shared library is not built',   1 if !-e $lib;
+    skip( 'FFI::Platypus is not installed', 1 ) if !$ffi;
+    skip( 'the shared library is not built', 1 ) if !-e $lib;
     my ($prelude) = $head =~ /<!--\ examples\ prelude\ -->\n```perl\n(.*?)^```$/msx;
-    my @pairs     = $head =~ /```perl\n(.*?)^```\n\n```text\n(.*?)^```/gmsx;
+    my @pairs     = $head =~ /```perl\n((?:(?!```).)*?)^```\n\n```text\n((?:(?!```).)*?)^```/gmsx;
     my $count     = 0;
     while ( my ( $code, $want ) = splice @pairs, 0, 2 ) {
         next if $code =~ /\Apackage\ main;/msx;    # checked by 20-docs.t
