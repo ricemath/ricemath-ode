@@ -1089,7 +1089,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
       &mut jac,
       0.0,
       0.01,
-      &[1.0],
+      &[0.0],
       &mut out,
       &mut work,
       &mut pivots,
@@ -1099,7 +1099,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 
   ```text
-
+  y(0.01) = 0.39674, error estimate = -3.35e-3
   ```
 - **Method:** It solves one linear system with the matrix `I - h J / (2 + sqrt(2))` and combines the results into a second order answer and an error estimate.
 

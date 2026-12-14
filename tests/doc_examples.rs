@@ -867,7 +867,7 @@ fn readme_example_rosenbrock23_step(out: &mut String) {
         &mut jac,
         0.0,
         0.01,
-        &[1.0],
+        &[0.0],
         &mut out,
         &mut work,
         &mut pivots,
