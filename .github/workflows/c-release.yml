@@ -1,0 +1,126 @@
+name: c-release
+
+on:
+  push:
+    tags: ['v*', 'c-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            shared: libricemath_ode_capi.so
+            static: libricemath_ode_capi.a
+            ext: tar.gz
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+            shared: libricemath_ode_capi.so
+            static: libricemath_ode_capi.a
+            ext: tar.gz
+          - target: x86_64-apple-darwin
+            os: macos-14
+            shared: libricemath_ode_capi.dylib
+            static: libricemath_ode_capi.a
+            ext: tar.gz
+          - target: aarch64-apple-darwin
+            os: macos-14
+            shared: libricemath_ode_capi.dylib
+            static: libricemath_ode_capi.a
+            ext: tar.gz
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+            shared: ricemath_ode_capi.dll
+            static: ricemath_ode_capi.dll.lib
+            ext: zip
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Add Rust target
+        shell: bash
+        run: rustup target add "${{ matrix.target }}"
+      - name: Build
+        shell: bash
+        run: cargo build --locked --release --target "${{ matrix.target }}" -p ricemath-ode-capi
+      - name: Stage and pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          ver=$(sed -n 's/^version = "\(.*\)"/\1/p' capi/Cargo.toml | head -n 1)
+          name="ricemath-ode-capi-${ver}-${{ matrix.target }}"
+          out="target/${{ matrix.target }}/release"
+          mkdir -p "$name/include" "$name/lib"
+          cp capi/include/ricemath_ode.h "$name/include/"
+          cp "$out/${{ matrix.shared }}" "$name/lib/"
+          cp "$out/${{ matrix.static }}" "$name/lib/"
+          if [ -f "$out/ricemath_ode_capi.lib" ]; then cp "$out/ricemath_ode_capi.lib" "$name/lib/"; fi
+          cp LICENSE-MIT LICENSE-APACHE NOTICE "$name/"
+          if [ "${{ matrix.ext }}" = zip ]; then
+            7z a "$name.zip" "$name"
+          else
+            tar -czf "$name.tar.gz" "$name"
+          fi
+          echo "ARCHIVE=$name.${{ matrix.ext }}" >> "$GITHUB_ENV"
+          echo "STAGE=$name" >> "$GITHUB_ENV"
+      - name: Smoke compile and link
+        if: matrix.target != 'x86_64-apple-darwin' && matrix.target != 'x86_64-pc-windows-msvc'
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '#include "ricemath_ode.h"\nint main(void) { return 0; }\n' > smoke_main.c
+          cc -std=c99 -I "$STAGE/include" smoke_main.c "$STAGE/lib/${{ matrix.static }}" -ldl -lpthread -lm -o smoke_main
+          ./smoke_main
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: archive-${{ matrix.target }}
+          path: ${{ env.ARCHIVE }}
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/c-v'))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          pattern: archive-*
+          merge-multiple: true
+      - name: Check tag version
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME#c-}"
+          tag="${tag#v}"
+          ver=$(sed -n 's/^version = "\(.*\)"/\1/p' capi/Cargo.toml | head -n 1)
+          if [ "$tag" != "$ver" ]; then
+            echo "tag version $tag does not match Cargo.toml version $ver" >&2
+            exit 1
+          fi
+      - name: Write checksums
+        shell: bash
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          sha256sum ricemath-ode-capi-* > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+      - name: Upload to release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if ! gh release view "${{ github.ref_name }}" >/dev/null 2>&1; then
+            gh release create "${{ github.ref_name }}" --title "${{ github.ref_name }}" --notes "Prebuilt C archives."
+          fi
+          gh release upload "${{ github.ref_name }}" dist/ricemath-ode-capi-* dist/SHA256SUMS.txt --clobber
