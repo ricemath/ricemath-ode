@@ -14,3 +14,4 @@ The Rust workspace suite and all 44 documentation tests passed. The gate is chec
 The gate is still compiling the no_std test configuration. Keep the existing run active; focused Ada checks are complete and no additional changes are warranted.
 The no_std test suite and documentation build passed. The gate has moved on to the microcontroller cross build and existing binding checks.
 Microcontroller builds, all 343 C smoke checks and Go lint passed. The full gate is running Go race tests and cross builds before the integrated Ada checks.
+Go race tests passed. Cross-platform Go builds are still running with no failures; continue waiting for the single full gate result.
