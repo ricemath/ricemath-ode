@@ -27,6 +27,20 @@ function test_docs(document)
     for name = strsplit(strtrim(names))
         assert(~isempty(strfind(document, ['ricemath.ode.' name{1} '('])), ...
                ['Missing documented function: ' name{1}]);
+        % Given a function, its own section has the seven parts in order and its call.
+        start = strfind(document, sprintf('\n### `%s`\n', name{1}));
+        assert(numel(start) == 1, ['Missing section: ' name{1}]);
+        rest = document(start + 1:end);
+        stop = strfind(rest(5:end), sprintf('\n### '));
+        stop = min([stop numel(rest) - 4]);
+        body = rest(1:stop + 4);
+        at = 1;
+        for label = {'In plain words', 'Call', 'Inputs', 'Result', 'Errors', 'Example', 'Method'}
+            found = strfind(body(at:end), ['- **' label{1} ':**']);
+            assert(~isempty(found), ['Section ' name{1} ' lacks ' label{1}]);
+            at = at + found(1);
+        end
+        assert(~isempty(strfind(body, ['`ricemath.ode.' name{1} '('])), ['No call in ' name{1}]);
     end
 end
 

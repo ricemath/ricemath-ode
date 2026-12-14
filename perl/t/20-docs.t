@@ -21,7 +21,7 @@ my $doc    = read_text( File::Spec->catfile( $root, 'docs', 'perl.md' ) );
 my $script = File::Spec->catfile( $root, 'perl', 'examples', 'example.pl' );
 
 # Given the document, when checked, then its Perl block equals the complete example.
-my ($source) = $doc =~ /^```perl\n(.*?)^```$/msx;
+my ($source) = $doc =~ /^```perl\n(package\ main;.*?)^```$/msx;
 is( $source, read_text($script), 'document Perl block equals example source' );
 
 # Given the public exports, when the API table is read, then every name is documented.
