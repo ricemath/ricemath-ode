@@ -30,7 +30,7 @@ jobs:
           work=$(mktemp -d "$RUNNER_TEMP/cpan-test.XXXXXX")
           tar -xzf "$archive" -C "$work"
           package=$(find "$work" -mindepth 1 -maxdepth 1 -type d -print -quit)
-          cd "$work/$package"
+          cd "$package"
           perl Makefile.PL
           RICEMATH_ODE_LIB="$GITHUB_WORKSPACE/target/release/libricemath_ode_capi.so" make test
           mkdir -p "$GITHUB_WORKSPACE/cpan-dist"
