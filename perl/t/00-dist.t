@@ -63,7 +63,6 @@ is( scalar @Math::RiceMath::Ode::EXPORT_OK,
 
 # Given the workflow file, when inspected, then CPAN upload is limited to tagged releases.
 my $root = File::Spec->catdir( $dist, File::Spec->updir );
-$root = File::Spec->catdir( $root, File::Spec->updir );
 my $workflow = File::Spec->catfile( $root, '.github', 'workflows', 'cpan.yml' );
 ok( -f $workflow, 'CPAN workflow exists' );
 if ( -f $workflow ) {
