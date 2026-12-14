@@ -71,6 +71,9 @@ mod options;
 mod outcome;
 mod tableau;
 
+pub mod batch;
+pub use batch::{BatchError, batch_kernel, error_norm_batch, hermite_batch};
+
 pub mod control;
 pub mod hermite;
 pub mod solve;
