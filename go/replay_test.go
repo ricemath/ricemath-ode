@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-ode-rust/go/internal/fixture"
+	"ricemath.com/ode/internal/fixture"
 )
 
 type replayReport struct {
@@ -77,7 +77,7 @@ func replay[T Float](t interface {
 	if is32[T]() {
 		file = "cases_f32.tsv"
 	}
-	table, e := fixture.Read("../tests/fixtures/" + file)
+	table, e := fixture.Read("testdata/fixtures/" + file)
 	if e != nil {
 		t.Errorf("failed rows: %v", e)
 		return replayReport{}
