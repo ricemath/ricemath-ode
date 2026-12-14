@@ -30,3 +30,5 @@ The retry passed Python checks and reached Perl and MATLAB validation. The remai
 The retry passed Perl and the MATLAB static checks. Octave validation is running before the final Excel and XLL steps.
 Octave package validation is still running on the retry. No further documentation or test changes are needed.
 The retry remains in Octave package tests, with no returned failure. All task-specific tests and all Go gate checks have passed.
+Octave passed with zero differences across 2493 replay rows. The gate is now checking Excel and XLL, including the Wine harness retry.
+Excel and the XLL cross build passed again. The gate is finishing XLL analysis and the Wine harness.
