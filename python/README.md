@@ -544,8 +544,8 @@ The program prints:
 | `t` | `float` | time | The time. | Finite. |
 | `y` | `list[float]` | as the state | The state at `t`. | At least 1 value, all finite. |
 | `f0` | `list[float]` | as the rate of change | The value of `f(t, y)`. You compute it first. | At least `n` values. |
-| `jy` | `list[float]` | as the rate of change | Room for the Jacobian, row by row. | At least `n * n` values. |
-| `jt` | `list[float]` | as the rate of change | Room for the rate of change with time. | At least `n` values. |
+| `jy` | `list[float]` | rate of change divided by state | Room for the Jacobian, row by row. | At least `n * n` values. |
+| `jt` | `list[float]` | rate of change divided by time | Room for the rate of change with time. | At least `n` values. |
 | `work` | `list[float]` | none | Work space. | At least `2 * n` values. |
 
 - **Result:** `None`. The list `jy` holds the Jacobian, row by row. The list `jt` holds the rate of change with time.
@@ -593,12 +593,12 @@ The program prints:
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `n` | `int` | count | The number of values in the state. | At least 1. |
+| `n` | `int` | count | The number of values in the state. | 0 or more. |
 
 - **Result:** `int`. The number of values that `work` must hold.
 - **Errors:**
 
-- None. A very large `n` can overflow the whole number.
+- None for a valid non-negative integer. If the required size is too large, the result is the largest supported length. Do not allocate that length; reduce `n`.
 
 - **Example:**
 
@@ -626,12 +626,12 @@ The program prints:
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `n` | `int` | count | The number of values in the state. | At least 1. |
+| `n` | `int` | count | The number of values in the state. | 0 or more. |
 
 - **Result:** `int`. The number of values that `work` must hold.
 - **Errors:**
 
-- None. A very large `n` can overflow the whole number.
+- None for a valid non-negative integer. If the required size is too large, the result is the largest supported length. Do not allocate that length; reduce `n`.
 
 - **Example:**
 
