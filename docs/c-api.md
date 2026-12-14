@@ -2227,6 +2227,28 @@ has no shared mutable state; callers must synchronize any shared callback contex
 
 The C layer uses the Rust numerical methods. Tests compare results through the C calls with the core on the same inputs, for f64 and f32. The largest difference is 0 bits. This comparison checks the binding. It does not mean the numerical solution is exact. Tolerances control step error, and cubic Hermite output between steps has order 3.
 
+## Prebuilt archives
+
+Prebuilt archives are on the [releases page](https://github.com/ricemath/ricemath-ode/releases). Each release has one archive for each target.
+
+The archive name is `ricemath-ode-capi-<version>-<target>.tar.gz`. On Windows, the name ends in `.zip`.
+
+These targets are supported:
+
+- `x86_64-unknown-linux-gnu`
+- `aarch64-unknown-linux-gnu`
+- `x86_64-apple-darwin`
+- `aarch64-apple-darwin`
+- `x86_64-pc-windows-msvc`
+
+Each archive holds `include/ricemath_ode.h`, the shared and static libraries in `lib/`, and the license files.
+
+Each release also has a file named `SHA256SUMS.txt`. Download it with the archives. Then check the archives:
+
+```sh
+sha256sum -c SHA256SUMS.txt
+```
+
 ## Release notes
 
 - **Unreleased:** C static, shared and no_std static libraries, both number types, callbacks and error details. Build from this repository. There is no C registry package.
