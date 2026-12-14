@@ -27,12 +27,12 @@ jobs:
             static: libricemath_ode_capi.a
             ext: tar.gz
           - target: x86_64-apple-darwin
-            os: macos-14
+            os: macos-15-intel
             shared: libricemath_ode_capi.dylib
             static: libricemath_ode_capi.a
             ext: tar.gz
           - target: aarch64-apple-darwin
-            os: macos-14
+            os: macos-15
             shared: libricemath_ode_capi.dylib
             static: libricemath_ode_capi.a
             ext: tar.gz
@@ -70,7 +70,7 @@ jobs:
           echo "ARCHIVE=$name.${{ matrix.ext }}" >> "$GITHUB_ENV"
           echo "STAGE=$name" >> "$GITHUB_ENV"
       - name: Smoke compile and link
-        if: matrix.target != 'x86_64-apple-darwin' && matrix.target != 'x86_64-pc-windows-msvc'
+        if: matrix.target != 'XX'x86_64-pc-windows-msvc'
         shell: bash
         run: |
           set -euo pipefail
