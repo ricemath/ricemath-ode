@@ -1,0 +1,1 @@
+- Plan: improve wasm/js/README.md and docs/c-api.md with a generator (kept in /tmp) that copies plain words from functions.md; add example tests in wasm/tests and capi/tests. Update old tests that pin old headings.
