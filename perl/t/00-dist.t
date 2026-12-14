@@ -70,8 +70,8 @@ if ( -f $workflow ) {
     open my $workflow_fh, '<', $workflow or croak "Cannot read CPAN workflow: $OS_ERROR";
     my $workflow_text = do { local $INPUT_RECORD_SEPARATOR = undef; <$workflow_fh> };
     close $workflow_fh or croak "Cannot close CPAN workflow: $OS_ERROR";
-    like( $workflow_text, qr/\bv\*\b/msx, 'workflow triggers on v* tags' );
-    like( $workflow_text, qr/\bperl-v\*/msx, 'workflow triggers on perl-v* tags' );
+    like( $workflow_text, qr/\bv[*]/msx, 'workflow triggers on v* tags' );
+    like( $workflow_text, qr/\bperl-v[*]/msx, 'workflow triggers on perl-v* tags' );
     like( $workflow_text, qr/^\s+workflow_dispatch\s*$/msx, 'workflow supports manual tests' );
     like( $workflow_text, qr/^\s+environment:\s*cpan\s*$/msx, 'publish uses cpan environment' );
     like( $workflow_text, qr/fastapi[.]metacpan[.]org\/v1\/release/msx,

@@ -1,0 +1,113 @@
+name: CPAN
+
+on:
+  push:
+    tags: ["v*", "perl-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Build the C library
+        run: cargo build --locked --release -p ricemath-ode-capi
+      - name: Install Perl test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes cpanminus
+          cpanm --notest FFI::Platypus Test2::V0
+      - name: Build and test the CPAN tarball
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd perl && perl Makefile.PL && make distcheck && make dist)
+          archive=$(find perl -maxdepth 1 -name 'Math-RiceMath-Ode-*.tar.gz' -print -quit)
+          test -n "$archive"
+          work=$(mktemp -d "$RUNNER_TEMP/cpan-test.XXXXXX")
+          tar -xzf "$archive" -C "$work"
+          package=$(find "$work" -mindepth 1 -maxdepth 1 -type d -print -quit)
+          cd "$work/$package"
+          perl Makefile.PL
+          RICEMATH_ODE_LIB="$GITHUB_WORKSPACE/target/release/libricemath_ode_capi.so" make test
+          mkdir -p "$GITHUB_WORKSPACE/cpan-dist"
+          cp "$GITHUB_WORKSPACE/$archive" "$GITHUB_WORKSPACE/cpan-dist/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: cpan-dist
+          path: cpan-dist/*.tar.gz
+          if-no-files-found: error
+
+  publish:
+    needs: test
+    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/perl-v'))
+    runs-on: ubuntu-24.04
+    environment: cpan
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: cpan-dist
+          path: dist
+      - name: Verify tag and distribution versions
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          archive=$(find dist -maxdepth 1 -name 'Math-RiceMath-Ode-*.tar.gz' -print -quit)
+          test -n "$archive"
+          tag_version=${TAG#perl-}
+          tag_version=${tag_version#v}
+          file_version=$(basename "$archive" .tar.gz)
+          file_version=${file_version#Math-RiceMath-Ode-v}
+          if [ "$tag_version" != "$file_version" ]; then
+            echo "tag version '$tag_version' differs from tarball version '$file_version'" >&2
+            exit 1
+          fi
+      - name: Check MetaCPAN for an existing release
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version=${TAG#perl-}
+          version=${version#v}
+          python3 - "$version" <<'PY'
+          import os
+          import sys
+          import urllib.error
+          import urllib.request
+
+          version = sys.argv[1]
+          url = f"https://fastapi.metacpan.org/v1/release/Math-RiceMath-Ode-{version}"
+          try:
+              with urllib.request.urlopen(url, timeout=20) as response:
+                  if response.status == 200:
+                      print(f"Math-RiceMath-Ode-{version} already exists on MetaCPAN; skipping upload")
+                      with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                          output.write("already_published=true\n")
+                      sys.exit(0)
+          except urllib.error.HTTPError as error:
+              if error.code == 404:
+                  pass
+              else:
+                  raise
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("already_published=false\n")
+          PY
+        id: metacpan
+      - name: Upload to CPAN
+        if: steps.metacpan.outputs.already_published != 'true'
+        shell: bash
+        env:
+          PAUSE_USER: ${{ secrets.PAUSE_USER }}
+          PAUSE_PASSWORD: ${{ secrets.PAUSE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes cpanminus
+          cpanm --notest CPAN::Uploader
+          cpan-upload -u "$PAUSE_USER" -p "$PAUSE_PASSWORD" dist/Math-RiceMath-Ode-*.tar.gz
