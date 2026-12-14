@@ -19,3 +19,5 @@ The ctypes suite passed 220 tests with one skip, and the wheel built. I am waiti
 The gate passed Perl tests and MATLAB style, lint, and metric checks. Validation continues through the remaining wrappers.
 The gate reached Octave package validation. The Go changes are complete; I am waiting for the final gate result.
 Octave tests are still running, and the gate has not returned. I am preserving the completed changes and waiting for the required final validation.
+Octave and Excel checks passed. The gate reached the final XLL build and validation steps.
+The XLL cross build passed. Its static analysis and harness are the remaining gate checks; no Go changes are pending.
