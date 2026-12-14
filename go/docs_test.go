@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"io/fs"
 	"os"
 	"regexp"
 	"slices"
@@ -205,7 +206,7 @@ var docLink = regexp.MustCompile(`\]\(([^)\s]+)\)`)
 // Given the documents of go/, when a link is read, then it is a relative file of go/ or starts with https://.
 func TestGoDocLinks(t *testing.T) {
 	for _, name := range []string{"README.md", "INSTALL.md", "CONTRIBUTING.md"} {
-		text := readGoDoc(t, func() ([]byte, error) { return os.ReadFile(name) })
+		text := readGoDoc(t, func() ([]byte, error) { return fs.ReadFile(os.DirFS("."), name) })
 		for _, match := range docLink.FindAllStringSubmatch(text, -1) {
 			link := match[1]
 			if strings.HasPrefix(link, "https://") {
@@ -245,7 +246,7 @@ func TestChangelogTopVersion(t *testing.T) {
 func TestNoReplaceInGoDocs(t *testing.T) {
 	names := []string{"README.md", "INSTALL.md", "CONTRIBUTING.md", "CHANGELOG.md", "doc.go", "go.mod"}
 	for _, name := range names {
-		text := readGoDoc(t, func() ([]byte, error) { return os.ReadFile(name) })
+		text := readGoDoc(t, func() ([]byte, error) { return fs.ReadFile(os.DirFS("."), name) })
 		if strings.Contains(text, "replace ricemath.com/ode") ||
 			strings.Contains(text, "github.com/ricemath/ricemath-ode-rust/go") {
 			t.Errorf("%s names a replace line or the old module path", name)
