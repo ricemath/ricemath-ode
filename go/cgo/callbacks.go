@@ -1,4 +1,4 @@
-//go:build cgo
+//go:build cgo && ricemath_capi
 
 package odecgo
 
@@ -11,7 +11,7 @@ import (
 	"math"
 	"runtime/cgo"
 
-	ode "github.com/ricemath/ricemath-ode-rust/go"
+	ode "ricemath.com/ode"
 )
 
 type callbacks[T ode.Float] struct {

@@ -2,12 +2,11 @@ package ode
 
 import (
 	"math"
-	"os"
 	"regexp"
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-ode-rust/go/internal/fixture"
+	"ricemath.com/ode/internal/fixture"
 )
 
 // Given generated cases, when replayed in both precisions, then all O, X and P bounds hold.
@@ -69,7 +68,7 @@ func rosenData[T Float](t *testing.T) {
 	for name, count := range map[string]int{"fd_jacobian": 433, "rosenbrock23_fd": 40} {
 		count -= map[bool]int{true: 216}[name == "fd_jacobian" && is32[T]()]
 		suffix := map[bool]string{true: "_f32", false: ""}[is32[T]()]
-		table, e := fixture.Read("../tests/data/" + name + suffix + ".tsv")
+		table, e := fixture.ReadFS(repoDir(t, "tests/data"), name + suffix + ".tsv")
 		part3Check(t, e == nil, e)
 		report := replayReport{}
 		for _, row := range table.Rows {
@@ -160,19 +159,11 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	}
 	found := map[string]bool{}
 	pattern := regexp.MustCompile(`(?m)^pub (?:const )?fn ([a-z0-9_]+)`)
-	for _, read := range []func() ([]byte, error){
-		func() ([]byte, error) { return os.ReadFile("../src/control.rs") },
-		func() ([]byte, error) { return os.ReadFile("../src/dense.rs") },
-		func() ([]byte, error) { return os.ReadFile("../src/event.rs") },
-		func() ([]byte, error) { return os.ReadFile("../src/fixed.rs") },
-		func() ([]byte, error) { return os.ReadFile("../src/hermite.rs") },
-		func() ([]byte, error) { return os.ReadFile("../src/linalg.rs") },
-		func() ([]byte, error) { return os.ReadFile("../src/step.rs") },
-		func() ([]byte, error) { return os.ReadFile("../src/solve.rs") },
-		func() ([]byte, error) { return os.ReadFile("../src/rosenbrock23.rs") },
-	} {
-		data, e := read()
-		part3Check(t, e == nil, e)
+	for _, rel := range []string{
+        "src/control.rs", "src/dense.rs", "src/event.rs", "src/fixed.rs",
+        "src/hermite.rs", "src/linalg.rs", "src/step.rs", "src/solve.rs", "src/rosenbrock23.rs",
+    } {
+        data := repoFile(t, rel)
 		text := strings.SplitN(string(data), "#[cfg(test)]", 2)[0]
 		for _, match := range pattern.FindAllStringSubmatch(text, -1) {
 			found[match[1]] = true

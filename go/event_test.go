@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/ricemath/ricemath-ode-rust/go/internal/fixture"
+	"ricemath.com/ode/internal/fixture"
 )
 
 func eventCase[T Float](c replayCase, directed bool) (replayOutcome[T], error) {
@@ -75,7 +75,7 @@ func dataReplay[T Float](t *testing.T, name string, want int) {
 	if is32[T]() {
 		file = name + "_f32.tsv"
 	}
-	table, e := fixture.Read("../tests/data/" + file)
+	table, e := fixture.ReadFS(repoDir(t, "tests/data"), file)
 	if e != nil {
 		t.Fatal(e)
 	}
