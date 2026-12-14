@@ -15,3 +15,4 @@ The gate is still compiling the no_std test configuration. Keep the existing run
 The no_std test suite and documentation build passed. The gate has moved on to the microcontroller cross build and existing binding checks.
 Microcontroller builds, all 343 C smoke checks and Go lint passed. The full gate is running Go race tests and cross builds before the integrated Ada checks.
 Go race tests passed. Cross-platform Go builds are still running with no failures; continue waiting for the single full gate result.
+The full gate passed Go cross builds and every Ada step: nine regressions, compilation, formatting, proof, five AUnit tests and artifact checks. WebAssembly replay passed 2493 rows with equal bits. Python binding validation is next.
