@@ -16,13 +16,12 @@ procedure Test_Runner is
    package Float_Types is new Ricemath_Ode.Generic_Types (Float);
    package Long_Types is new Ricemath_Ode.Generic_Types (Long_Float);
 
-   type Float_Case is new AUnit.Test_Cases.Test_Case with null record;
-   type Long_Float_Case is new AUnit.Test_Cases.Test_Case with null record;
+   type Test_Kind is (Single, Double);
+   type Float_Case (Kind : Test_Kind) is
+     new AUnit.Test_Cases.Test_Case with null record;
 
    overriding procedure Register_Tests (T : in out Float_Case);
    overriding function Name (T : Float_Case) return AUnit.Message_String;
-   overriding procedure Register_Tests (T : in out Long_Float_Case);
-   overriding function Name (T : Long_Float_Case) return AUnit.Message_String;
 
    --  The version of Cargo.toml is 0.1.1.
    procedure Check_Version (Unused : in out AUnit.Test_Cases.Test_Case'Class);
@@ -106,38 +105,27 @@ procedure Test_Runner is
 
    overriding procedure Register_Tests (T : in out Float_Case) is
    begin
-      Register_Routine
-        (T, Check_Version'Unrestricted_Access, "Version equals Cargo.toml");
-      Register_Routine
-        (T, Float_Texts'Unrestricted_Access, "Float error texts");
-      Register_Routine
-        (T, Float_Constants'Unrestricted_Access, "Float constants");
+      if T.Kind = Single then
+         Register_Routine
+           (T, Check_Version'Unrestricted_Access, "Version equals Cargo.toml");
+         Register_Routine (T, Float_Texts'Unrestricted_Access, "Float texts");
+         Register_Routine
+           (T, Float_Constants'Unrestricted_Access, "Float constants");
+      else
+         Register_Routine
+           (T, Long_Texts'Unrestricted_Access, "Long_Float texts");
+         Register_Routine
+           (T, Long_Constants'Unrestricted_Access, "Long_Float constants");
+      end if;
    end Register_Tests;
 
    overriding function Name (T : Float_Case) return AUnit.Message_String is
-      pragma Unreferenced (T);
    begin
-      return AUnit.Format ("Float");
+      return AUnit.Format (if T.Kind = Single then "Float" else "Long_Float");
    end Name;
 
-   overriding procedure Register_Tests (T : in out Long_Float_Case) is
-   begin
-      Register_Routine
-        (T, Long_Texts'Unrestricted_Access, "Long_Float error texts");
-      Register_Routine
-        (T, Long_Constants'Unrestricted_Access, "Long_Float constants");
-   end Register_Tests;
-
-   overriding function Name (T : Long_Float_Case)
-     return AUnit.Message_String
-   is
-      pragma Unreferenced (T);
-   begin
-      return AUnit.Format ("Long_Float");
-   end Name;
-
-   One : aliased Float_Case;
-   Two : aliased Long_Float_Case;
+   One : aliased Float_Case (Single);
+   Two : aliased Float_Case (Double);
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
 
