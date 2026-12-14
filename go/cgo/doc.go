@@ -8,5 +8,10 @@
 // All C numerical operations are exposed, including banded LU, Richardson estimates,
 // directional events, integrals and finite-difference stiff solves. Constructors
 // and tableau methods remain in the pure Go package.
-// With CGO_ENABLED=0 only this documentation is built.
+// Without the ricemath_capi build tag, only this documentation is built.
+//
+// This package is for tests in a clone of this repository. Build the C library
+// first with cargo build --release -p ricemath-ode-capi, as tools/gate.sh does.
+// Then run go test -tags ricemath_capi ./cgo/... in go/.
+// This package does not work from the module cache.
 package odecgo

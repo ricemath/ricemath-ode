@@ -19,15 +19,15 @@ git clone https://github.com/ricemath/ricemath-ode.git
 ```
 
 ```mod
-require github.com/ricemath/ricemath-ode-rust/go v0.0.0
+require ricemath.com/ode v0.0.0
 
-replace github.com/ricemath/ricemath-ode-rust/go => /path/to/clone/go
+replace ricemath.com/ode => /path/to/clone/go
 ```
 
 Import line (the package name is `ode`):
 
 ```go
-import ode "github.com/ricemath/ricemath-ode-rust/go"
+import ode "ricemath.com/ode"
 ```
 
 ## Quick start
@@ -41,7 +41,7 @@ import (
 	"fmt"
 	"math"
 
-	ode "github.com/ricemath/ricemath-ode-rust/go"
+	ode "ricemath.com/ode"
 )
 
 // bs23 returns the Bogacki-Shampine method table: order 3, 4 stages.
@@ -85,7 +85,7 @@ import (
 	"fmt"
 	"math"
 
-	ode "github.com/ricemath/ricemath-ode-rust/go"
+	ode "ricemath.com/ode"
 )
 
 func bs23() ode.Tableau[float64] {
@@ -1338,7 +1338,7 @@ The gate checks that `go/go.sum` is absent and `go/go.mod` has no `require`. It 
 
 ### cgo package
 
-The optional package `github.com/ricemath/ricemath-ode-rust/go/cgo` (package name `odecgo`) calls the Rust implementation through the C library. Build the static library from the repository root before building or testing Go:
+The optional package `ricemath.com/ode/cgo` (package name `odecgo`) calls the Rust implementation through the C library. Build the static library from the repository root before building or testing Go:
 
 ```sh
 cargo build --release -p ricemath-ode-capi

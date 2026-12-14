@@ -1,4 +1,4 @@
-//go:build cgo
+//go:build cgo && ricemath_capi
 
 package odecgo
 
@@ -7,7 +7,7 @@ import (
 	"reflect"
 	"testing"
 
-	ode "github.com/ricemath/ricemath-ode-rust/go"
+	ode "ricemath.com/ode"
 )
 
 // Given fresh deterministic inputs, when each added API runs in both precisions,
@@ -20,7 +20,7 @@ func TestAddedFunctions(t *testing.T) {
 func addedFunctions[T ode.Float](t *testing.T, tolerance float64) {
 	t.Helper()
 	count := 0
-	for _, c := range fixtureRows(t, "../sverif/generated/fresh_points.tsv") {
+	for _, c := range fixtureRowsFS(t, repoDir(t, "tests/sverif/generated"), "fresh_points.tsv") {
 		if c["function"] != "solve" || c["problem"] != "decay" || c["method"] != "bs23" {
 			continue
 		}
