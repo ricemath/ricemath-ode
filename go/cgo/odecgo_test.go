@@ -4,9 +4,9 @@ package odecgo
 
 import (
 	"errors"
+	"io/fs"
 	"math"
- "io/fs"
- "os"
+	"os"
 	"reflect"
 	"strconv"
 	"strings"
@@ -274,8 +274,8 @@ func fixtureRows(t testing.TB, file string) []row {
 }
 
 func fixtureRowsFS(t testing.TB, files fs.FS, file string) []row {
- t.Helper()
- table, e := fixture.ReadFS(files, file)
+	t.Helper()
+	table, e := fixture.ReadFS(files, file)
 	if e != nil {
 		t.Fatal(e)
 	}
