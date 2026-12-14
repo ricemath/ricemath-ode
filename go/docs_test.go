@@ -5,6 +5,7 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -126,5 +127,125 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 	})
 	if count != 30 {
 		t.Fatalf("want 30 ported functions, got %d", count)
+	}
+}
+
+// Given go/README.md, when read, then it has the sections of the page in order.
+func TestReadmeHasSectionsInOrder(t *testing.T) {
+	page := readGoDoc(t, func() ([]byte, error) { return os.ReadFile("README.md") })
+	position := 0
+	for _, heading := range []string{
+		"\n# ", "\n## Install\n", "\n## Quick start\n", "\n## Functions\n", "\n## Errors\n",
+		"\n## Accuracy\n", "\n## Release notes\n", "\n## Help\n",
+	} {
+		index := strings.Index(page[position:], heading)
+		if index < 0 {
+			t.Fatalf("missing section %q after offset %d", strings.TrimSpace(heading), position)
+		}
+		position += index + len(heading)
+	}
+	for _, want := range []string{
+		"go get ricemath.com/ode@latest", "https://pkg.go.dev/ricemath.com/ode",
+		"go/vX.Y.Z", "CHANGELOG.md", "LICENSE-MIT", "LICENSE-APACHE",
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("README.md lacks %q", want)
+		}
+	}
+}
+
+// Given the first marked example of example_test.go, when go/README.md is read, then its Go block
+// holds the code and the next text block equals the output lines. A difference names the line.
+func TestReadmeHoldsFirstExample(t *testing.T) {
+	page := readGoDoc(t, func() ([]byte, error) { return os.ReadFile("README.md") })
+	source := readGoDoc(t, func() ([]byte, error) { return os.ReadFile("example_test.go") })
+	part := strings.Split(source, "// docs:start\n")[1]
+	code, rest, ok := strings.Cut(part, "// docs:end")
+	if !ok {
+		t.Fatal("missing docs:end")
+	}
+	code = strings.ReplaceAll(strings.TrimSpace(code), "\n\t", "\n")
+	opening := "```go\n" + code + "\n```\n\n```text\n"
+	index := strings.Index(page, opening)
+	if index < 0 {
+		t.Fatalf("README.md missing Go block:\n%s", code)
+	}
+	_, rest, ok = strings.Cut(rest, "// Output:\n")
+	if !ok {
+		t.Fatal("missing Output block")
+	}
+	var want []string
+	for _, line := range strings.Split(rest, "\n") {
+		line = strings.TrimPrefix(line, "\t")
+		if !strings.HasPrefix(line, "// ") {
+			break
+		}
+		want = append(want, strings.TrimPrefix(line, "// "))
+	}
+	block, _, ok := strings.Cut(page[index+len(opening):], "\n```")
+	if !ok {
+		t.Fatal("unclosed text block")
+	}
+	got := strings.Split(block, "\n")
+	if len(got) != len(want) {
+		t.Fatalf("output line count: got %d, want %d", len(got), len(want))
+	}
+	for i, line := range want {
+		if got[i] != line {
+			t.Errorf("README.md output line %d: got %q, want %q", i+1, got[i], line)
+		}
+	}
+}
+
+var docLink = regexp.MustCompile(`\]\(([^)\s]+)\)`)
+
+// Given the documents of go/, when a link is read, then it is a relative file of go/ or starts with https://.
+func TestGoDocLinks(t *testing.T) {
+	for _, name := range []string{"README.md", "INSTALL.md", "CONTRIBUTING.md"} {
+		text := readGoDoc(t, func() ([]byte, error) { return os.ReadFile(name) })
+		for _, match := range docLink.FindAllStringSubmatch(text, -1) {
+			link := match[1]
+			if strings.HasPrefix(link, "https://") {
+				continue
+			}
+			path, _, _ := strings.Cut(link, "#")
+			if path == "" {
+				continue
+			}
+			if strings.Contains(path, ":") || strings.HasPrefix(path, "/") || strings.HasPrefix(path, "..") {
+				t.Errorf("%s: link %q is not relative to go/ or https", name, link)
+				continue
+			}
+			if _, err := os.Stat(path); err != nil {
+				t.Errorf("%s: link %q: %v", name, link, err)
+			}
+		}
+	}
+}
+
+// Given go/CHANGELOG.md, when read, then its top version equals Version and it names the tag form.
+func TestChangelogTopVersion(t *testing.T) {
+	text := readGoDoc(t, func() ([]byte, error) { return os.ReadFile("CHANGELOG.md") })
+	match := regexp.MustCompile(`(?m)^## \[([^\]]+)\]`).FindStringSubmatch(text)
+	if match == nil {
+		t.Fatal("no version entry")
+	}
+	if match[1] != Version {
+		t.Errorf("top version %q, want %q", match[1], Version)
+	}
+	if !strings.Contains(text, "go/v<version>") {
+		t.Error("CHANGELOG.md does not name the tag form go/v<version>")
+	}
+}
+
+// Given the documents of go/, when read, then none names a replace line for the module.
+func TestNoReplaceInGoDocs(t *testing.T) {
+	names := []string{"README.md", "INSTALL.md", "CONTRIBUTING.md", "CHANGELOG.md", "doc.go", "go.mod"}
+	for _, name := range names {
+		text := readGoDoc(t, func() ([]byte, error) { return os.ReadFile(name) })
+		if strings.Contains(text, "replace ricemath.com/ode") ||
+			strings.Contains(text, "github.com/ricemath/ricemath-ode-rust/go") {
+			t.Errorf("%s names a replace line or the old module path", name)
+		}
 	}
 }
