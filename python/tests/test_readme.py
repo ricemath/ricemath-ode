@@ -51,14 +51,26 @@ def test_pyproject_uses_the_readme_file_and_has_the_urls() -> None:
     project = tomllib.loads(text)["project"]
     assert isinstance(project["readme"], str)
     assert len(project["description"]) <= 120
-    for key in ("Homepage", "Documentation", "Repository", "Issues", "Changelog"):
-        assert project["urls"][key].startswith("https://")
+    base = "https://github.com/ricemath/ricemath-ode"
+    expected = {
+        "Homepage": base,
+        "Documentation": base + "/blob/main/docs/python.md",
+        "Repository": base,
+        "Issues": base + "/issues",
+        "Changelog": base + "/blob/main/CHANGELOG.md",
+    }
+    for key, url in expected.items():
+        assert project["urls"][key] == url
+    assert project["keywords"]
+    for version in ("3.11", "3.12", "3.13", "3.14"):
+        assert f"Programming Language :: Python :: {version}" in project["classifiers"]
+    assert not any(item.startswith("License ::") for item in project["classifiers"])
 
 
 def test_every_link_is_absolute() -> None:
     """Given page links, then each is absolute or points to an existing page heading."""
     prose = FENCE.sub("", README)
-    prose = re.sub(r"`[^`]*`", "", prose)
+    prose = re.sub(r"`[^`]*`(?!\]\()", "", prose)
     targets = re.findall(r"\]\(([^)]*)\)", prose)
     assert targets
     headings = re.findall(r"^#{1,6} (.*)$", README, re.MULTILINE)
