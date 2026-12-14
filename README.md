@@ -962,7 +962,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
 
   ```rust
   use ricemath_ode::{Options, rosenbrock23, rosenbrock23_work_len};
-  let f = |_: f64, y: &[f64], dy: &mut [f64]| dy[0] = -50.0 * y[0];
+  let f = |_: f64, y: &[f64], dy: &mut [f64]| dy[0] = -50.0 * (y[0] - 1.0);
   let mut jac = |_: f64, _: &[f64], dfdy: &mut [f64], dfdt: &mut [f64]| {
       dfdy[0] = -50.0;
       dfdt[0] = 0.0;
@@ -972,7 +972,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   let mut pivots = [0usize; 1];
   let options = Options::default();
   let stats = rosenbrock23(f, jac, 0.0, 1.0, &mut y, &options, &mut work, &mut pivots).unwrap();
-  println!("y(1) = {:.2e}, Jacobian calls: {}", y[0], stats.jacobians);
+  println!("y(1) = {:.4}, Jacobian calls: {}", y[0], stats.jacobians);
   ```
 
   ```text
@@ -1017,13 +1017,13 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
 
   ```rust
   use ricemath_ode::{Options, rosenbrock23_fd, rosenbrock23_fd_work_len};
-  let f = |_: f64, y: &[f64], dy: &mut [f64]| dy[0] = -50.0 * y[0];
+  let f = |_: f64, y: &[f64], dy: &mut [f64]| dy[0] = -50.0 * (y[0] - 1.0);
   let mut y = [1.0];
   let mut work = [0.0; rosenbrock23_fd_work_len(1)];
   let mut pivots = [0usize; 1];
   let options = Options::default();
   let stats = rosenbrock23_fd(f, 0.0, 1.0, &mut y, &options, &mut work, &mut pivots).unwrap();
-  println!("y(1) = {:.2e}, Jacobian calls: {}", y[0], stats.jacobians);
+  println!("y(1) = {:.4}, Jacobian calls: {}", y[0], stats.jacobians);
   ```
 
   ```text
@@ -1076,7 +1076,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
 
   ```rust
   use ricemath_ode::{rosenbrock23_step, rosenbrock23_work_len};
-  let mut f = |_: f64, y: &[f64], dy: &mut [f64]| dy[0] = -50.0 * y[0];
+  let mut f = |_: f64, y: &[f64], dy: &mut [f64]| dy[0] = -50.0 * (y[0] - 1.0);
   let mut jac = |_: f64, _: &[f64], dfdy: &mut [f64], dfdt: &mut [f64]| {
       dfdy[0] = -50.0;
       dfdt[0] = 0.0;

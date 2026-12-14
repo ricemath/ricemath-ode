@@ -279,6 +279,12 @@ fn readme_and_guide_links_resolve() {
     );
     for page in pages {
         let text = std::fs::read_to_string(&page).unwrap();
+        // The Languages line links to the pages of other languages, which other rows write.
+        let text: String = text
+            .lines()
+            .filter(|line| !line.starts_with("**Languages:**"))
+            .collect::<Vec<_>>()
+            .join("\n");
         for link in text.split("](").skip(1) {
             let target = link.split(')').next().unwrap();
             let base = "https://github.com/ricemath/ricemath-ode/blob/main/";
@@ -810,7 +816,7 @@ fn readme_example_rosenbrock23(out: &mut String) {
         };
     }
     use ricemath_ode::{Options, rosenbrock23, rosenbrock23_work_len};
-    let f = |_: f64, y: &[f64], dy: &mut [f64]| dy[0] = -50.0 * y[0];
+    let f = |_: f64, y: &[f64], dy: &mut [f64]| dy[0] = -50.0 * (y[0] - 1.0);
     let mut jac = |_: f64, _: &[f64], dfdy: &mut [f64], dfdt: &mut [f64]| {
         dfdy[0] = -50.0;
         dfdt[0] = 0.0;
@@ -820,7 +826,7 @@ fn readme_example_rosenbrock23(out: &mut String) {
     let mut pivots = [0usize; 1];
     let options = Options::default();
     let stats = rosenbrock23(f, jac, 0.0, 1.0, &mut y, &options, &mut work, &mut pivots).unwrap();
-    println!("y(1) = {:.2e}, Jacobian calls: {}", y[0], stats.jacobians);
+    println!("y(1) = {:.4}, Jacobian calls: {}", y[0], stats.jacobians);
 }
 
 fn readme_example_rosenbrock23_fd(out: &mut String) {
@@ -831,13 +837,13 @@ fn readme_example_rosenbrock23_fd(out: &mut String) {
         };
     }
     use ricemath_ode::{Options, rosenbrock23_fd, rosenbrock23_fd_work_len};
-    let f = |_: f64, y: &[f64], dy: &mut [f64]| dy[0] = -50.0 * y[0];
+    let f = |_: f64, y: &[f64], dy: &mut [f64]| dy[0] = -50.0 * (y[0] - 1.0);
     let mut y = [1.0];
     let mut work = [0.0; rosenbrock23_fd_work_len(1)];
     let mut pivots = [0usize; 1];
     let options = Options::default();
     let stats = rosenbrock23_fd(f, 0.0, 1.0, &mut y, &options, &mut work, &mut pivots).unwrap();
-    println!("y(1) = {:.2e}, Jacobian calls: {}", y[0], stats.jacobians);
+    println!("y(1) = {:.4}, Jacobian calls: {}", y[0], stats.jacobians);
 }
 
 fn readme_example_rosenbrock23_step(out: &mut String) {
@@ -848,7 +854,7 @@ fn readme_example_rosenbrock23_step(out: &mut String) {
         };
     }
     use ricemath_ode::{rosenbrock23_step, rosenbrock23_work_len};
-    let mut f = |_: f64, y: &[f64], dy: &mut [f64]| dy[0] = -50.0 * y[0];
+    let mut f = |_: f64, y: &[f64], dy: &mut [f64]| dy[0] = -50.0 * (y[0] - 1.0);
     let mut jac = |_: f64, _: &[f64], dfdy: &mut [f64], dfdt: &mut [f64]| {
         dfdy[0] = -50.0;
         dfdt[0] = 0.0;
