@@ -981,7 +981,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```rust
   use ricemath_ode::{Options, rosenbrock23, rosenbrock23_work_len};
   let f = |_: f64, y: &[f64], dy: &mut [f64]| dy[0] = -50.0 * (y[0] - 1.0);
-  let mut jac = |_: f64, _: &[f64], dfdy: &mut [f64], dfdt: &mut [f64]| {
+  let jac = |_: f64, _: &[f64], dfdy: &mut [f64], dfdt: &mut [f64]| {
       dfdy[0] = -50.0;
       dfdt[0] = 0.0;
   };
@@ -1097,7 +1097,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```rust
   use ricemath_ode::{rosenbrock23_step, rosenbrock23_work_len};
   let mut f = |_: f64, y: &[f64], dy: &mut [f64]| dy[0] = -50.0 * (y[0] - 1.0);
-  let mut jac = |_: f64, _: &[f64], dfdy: &mut [f64], dfdt: &mut [f64]| {
+  let jac = |_: f64, _: &[f64], dfdy: &mut [f64], dfdt: &mut [f64]| {
       dfdy[0] = -50.0;
       dfdt[0] = 0.0;
   };
