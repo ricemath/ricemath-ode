@@ -26,6 +26,7 @@ open my $manifest_fh, '<', File::Spec->catfile( $dist, 'MANIFEST' )
 my @manifest = <$manifest_fh>;
 close $manifest_fh or croak "Cannot close MANIFEST: $OS_ERROR";
 chomp @manifest;
+@manifest = grep { !m{\A(?:META[.](?:yml|json)|MYMETA[.].*)(?:\s|\z)}msx } @manifest;
 my @files;
 find(
     {   no_chdir => 1,
