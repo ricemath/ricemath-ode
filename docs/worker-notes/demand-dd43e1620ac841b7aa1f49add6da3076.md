@@ -6,3 +6,4 @@ Trimmed redundant package and install prose; kept the full README and existing t
 Go tests passed; go doc renders doc.go. The standalone copy and full gate are running offline.
 Standalone module tests passed. The prose reduction is 13 net lines; the gate is still running.
 The gate continues; focused tests and standalone checks passed without code or fixture changes.
+- 2026-12-14T22:30:49Z launcher: no commit for 60 s; 241 s elapsed. Files changed so far: .github/workflows/c-release.yml, capi/tests/c_release_workflow.rs, capi/tests/readme.mjs, docs/c-api.md, docs/worker-notes/demand-dd43e1620ac841b7aa1f49add6da3076.md, go/CHANGELOG.md, go/CONTRIBUTING.md, go/INSTALL.md, go/README.md, go/doc.go, go/docs_test.go.
