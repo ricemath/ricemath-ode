@@ -248,7 +248,7 @@ int32_t rm_ode_default_options_f32(rm_ode_options_f32 *out, rm_ode_error_detail 
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
 - **Result:** The default options in *out: rtol=1e-3, atol=1e-6, first_step=0, max_step=positive infinity, max_steps=100000. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `rm_ode_options`; unit: mixed; fields are described above.
-- **Errors:** A null out pointer gives null_pointer. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Errors:** A null out pointer gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -384,7 +384,7 @@ int32_t rm_ode_work_len(size_t stages, size_t n, size_t *out, rm_ode_error_detai
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
 - **Result:** The number of values that the work space must hold. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `size_t`; unit: count.
-- **Errors:** It does not fail. Very large inputs can overflow the whole number. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Errors:** The size calculation saturates at SIZE_MAX on overflow. Choose a size that fits the available memory. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -430,7 +430,7 @@ int32_t rm_ode_rosenbrock23_work_len_f32(size_t n, size_t *out, rm_ode_error_det
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
 - **Result:** The number of values that the work space must hold. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `size_t`; unit: count.
-- **Errors:** It does not fail. A very large `n` can overflow the whole number. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Errors:** The size calculation saturates at SIZE_MAX on overflow. Choose a size that fits the available memory. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -481,7 +481,7 @@ int32_t rm_ode_error_norm_f32(const float *err, const float *y0, const float *y1
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
 - **Result:** One number: the root mean square of the scaled error. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `double`; unit: none.
-- **Errors:** It does not return an error. The result is not a number when a tolerance makes the scale zero. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Errors:** The numerical formula has no core error status. The result is not a number when a tolerance makes the scale zero. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -529,7 +529,7 @@ int32_t rm_ode_hermite_f32(const rm_ode_accepted_f32 *step, float t, float *out,
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
 - **Result:** The state at `t` in `out`. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `double`; unit: state.
-- **Errors:** It does not return an error. A time outside the step gives a guess that gets worse far from the step. A step of zero length gives values that are not numbers. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Errors:** The numerical formula has no core error status. A time outside the step gives a guess that gets worse far from the step. A step of zero length gives values that are not numbers. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -1412,7 +1412,7 @@ int32_t rm_ode_richardson_work_len(size_t stages, size_t n, size_t *out, rm_ode_
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
 - **Result:** The number of values that the work space must hold. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `size_t`; unit: count.
-- **Errors:** It does not fail. Very large inputs can overflow the whole number. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Errors:** The size calculation saturates at SIZE_MAX on overflow. Choose a size that fits the available memory. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -1582,7 +1582,7 @@ int32_t rm_ode_band_len_f32(size_t n, size_t kl, size_t ku, size_t *out, rm_ode_
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
 - **Result:** The number of values of the storage. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `size_t`; unit: count.
-- **Errors:** It does not fail. A very large input can overflow the whole number. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Errors:** The size calculation saturates at SIZE_MAX on overflow. Choose a size that fits the available memory. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -1628,7 +1628,7 @@ int32_t rm_ode_rosenbrock23_fd_work_len_f32(size_t n, size_t *out, rm_ode_error_
 | `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
 
 - **Result:** The number of values that the work space must hold. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `size_t`; unit: count.
-- **Errors:** It does not fail. A very large `n` can overflow the whole number. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Errors:** The size calculation saturates at SIZE_MAX on overflow. Choose a size that fits the available memory. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
 - **Example:**
 
 ```c
@@ -2221,7 +2221,7 @@ has no shared mutable state; callers must synchronize any shared callback contex
 
 ## Number types
 
-`double` is f64 (about 15 decimal digits). `float` is f32 (about 7 decimal digits). Use the `_f32` declarations for float arrays, callbacks and options. Time and state units are yours; use the same units throughout a call. Matrix units depend on your equations. A determinant has the product of the row units. A condition estimate has no unit. Counts are `size_t` or `uint32_t`, as declared. The error detail uses double values in both precisions.
+`double` is f64 (about 15 decimal digits). `float` is f32 (about 7 decimal digits). Use the `_f32` declarations for float arrays, callbacks and options. In each function section, every double input or output uses float in the `_f32` declaration. All lengths count elements in that type. Time and state units are yours; use the same units throughout a call. Matrix units depend on your equations. A determinant has the product of the row units. A condition estimate has no unit. Counts are `size_t` or `uint32_t`, as declared. The error detail uses double values in both precisions.
 
 ## Accuracy
 
