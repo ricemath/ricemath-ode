@@ -12,6 +12,8 @@ without a web server; its native calls are intended for faster calculation on la
 routes use names of the form `ODE.<ID>`, so **load only one route** in Excel. The XLL currently exposes the functions below, not
 the full solver API of the [C library](c-api.md).
 
+The main page with a section for every function is [Excel](https://github.com/ricemath/ricemath-ode/blob/main/docs/excel.md).
+
 ## Functions
 
 Arguments appear in registered Excel order. All computations use double precision. Ranges are read row by row and must contain
