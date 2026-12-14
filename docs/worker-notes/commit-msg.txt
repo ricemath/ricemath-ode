@@ -1,5 +1,0 @@
-ODE-GITHUB-GATE-GREEN-ON-THE-RUNNER: worker notes
-
-The merged setup already fetches every Cargo.lock. The prerequisites test passes (101 tests).
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
