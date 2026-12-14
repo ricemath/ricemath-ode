@@ -275,8 +275,9 @@ export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=-trimpath RICEMATH_REPO_
 step "Go: build, vet, standard library only (go/)"
 test ! -e go/go.sum
 ! grep -q '^require' go/go.mod
-for copy in go/testdata/fixtures/*; do
-  source="tests/fixtures/${copy##*/}"
+for file in tests/fixtures/* go/testdata/fixtures/*; do
+  source="tests/fixtures/${file##*/}"
+  copy="go/testdata/fixtures/${file##*/}"
   cmp -s "$source" "$copy" || fail "fixture files differ: $source and $copy"
 done
 (cd go && go build ./... && go vet -tags ricemath_capi ./...)

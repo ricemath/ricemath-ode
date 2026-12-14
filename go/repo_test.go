@@ -4,6 +4,7 @@ import (
 	"io/fs"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -81,6 +82,46 @@ func TestRepositoryInputPolicy(t *testing.T) {
 			if required == "0" && !strings.Contains(string(out), "tests/absent-repository-input: not in a clone of the repository") {
 				t.Fatalf("missing skip reason: %s", out)
 			}
+		}
+	}
+}
+
+// Given fixture copies, when one differs or is missing, then the gate fails with both paths.
+func TestGateFixtureCopies(t *testing.T) {
+	gate := string(repoFile(t, "tools/gate.sh"))
+	_, check, ok := strings.Cut(gate, "for file in tests/fixtures/* go/testdata/fixtures/*; do")
+	if !ok {
+		t.Fatal("missing fixture check")
+	}
+	check, _, ok = strings.Cut(check, "\n(cd go && go build")
+	if !ok {
+		t.Fatal("missing end of fixture check")
+	}
+	script := "set -eu\nfail() { printf '%s\\n' \"$*\"; exit 1; }\nfor file in tests/fixtures/* go/testdata/fixtures/*; do" + check
+	data := repoFile(t, "tests/fixtures/MANIFEST")
+	dir := t.TempDir()
+	for _, name := range []string{"tests/fixtures", "go/testdata/fixtures"} {
+		if err := os.MkdirAll(filepath.Join(dir, name), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, name, "MANIFEST"), data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, different := range []bool{false, true} {
+		if different {
+			if err := os.WriteFile(filepath.Join(dir, "go/testdata/fixtures/MANIFEST"), append(data, '\n'), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		cmd := exec.Command("bash", "-c", script)
+		cmd.Dir = dir
+		out, err := cmd.CombinedOutput()
+		if (err != nil) != different {
+			t.Fatalf("different=%t: %v\n%s", different, err, out)
+		}
+		if different && (!strings.Contains(string(out), "tests/fixtures/MANIFEST") || !strings.Contains(string(out), "go/testdata/fixtures/MANIFEST")) {
+			t.Fatalf("missing fixture paths: %s", out)
 		}
 	}
 }
