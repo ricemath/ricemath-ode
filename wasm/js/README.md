@@ -109,6 +109,7 @@ OdeError 1 invalid_input rtol must be finite and at least 0
 ### `call`
 
 - **In plain words:** Calls a module function by its name in the ABI (for example `'work_len'`) with a flat list of numbers and callbacks. It returns a flat frozen array of numbers.
+
 - **Call:** `m.f64.call(name: string, args: readonly Argument[]): Vector`
 - **Inputs:**
 
@@ -139,6 +140,7 @@ Output:
 ### `errorNorm`
 
 - **In plain words:** Tells you how big the error of a step is, compared with what you accept. A value of 1 or less means the step is good.
+
 - **Call:** `m.f64.errorNorm(atol: number, rtol: number, n: number, err: InputVector, y0: InputVector, y1: InputVector): number`
 - **Inputs:**
 
@@ -173,6 +175,7 @@ Output:
 ### `initialStep`
 
 - **In plain words:** Suggests the size of the first step. Use it when you write your own solver. The function `solve` already calls it for you.
+
 - **Call:** `m.f64.initialStep(f: Callback, t0: number, t1: number, q: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y0: InputVector, f0: InputVector): number`
 - **Inputs:**
 
@@ -214,6 +217,7 @@ Output:
 ### `hermite`
 
 - **In plain words:** Gives you the state at a time inside a step that the solver accepted. Use it in the `observe` function of `solve_with`.
+
 - **Call:** `m.f64.hermite(t: number, t0: number, t1: number, n: number, y0: InputVector, y1: InputVector, f0: InputVector, f1: InputVector): Vector`
 - **Inputs:**
 
@@ -250,6 +254,7 @@ Output:
 ### `step`
 
 - **In plain words:** Makes one single step of a Runge-Kutta method. Use it when you write your own loop. It does not decide if the step is good.
+
 - **Call:** `m.f64.step(m: number, f: Callback, t: number, h: number, n: number, y: InputVector, k: InputVector): StepResult`
 - **Inputs:**
 
@@ -287,6 +292,7 @@ Output:
 ### `workLen`
 
 - **In plain words:** Tells you how big the work space must be for `solve` and `solve_fixed`.
+
 - **Call:** `m.f64.workLen(stages: number, n: number): number`
 - **Inputs:**
 
@@ -317,6 +323,7 @@ Output:
 ### `solve`
 
 - **In plain words:** Gives you the state of your system at a later time, when you know the rule of change and the start state. Use it as your first choice. It picks the step size by itself and keeps the error small.
+
 - **Call:** `m.f64.solve(m: number, f: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y: InputVector): SolveResult`
 - **Inputs:**
 
@@ -358,6 +365,7 @@ Output:
 ### `solveWith`
 
 - **In plain words:** Does the same work as `solve`, and also shows you each accepted step while it runs. Use it when you want to record the path, or to stop early.
+
 - **Call:** `m.f64.solveWith(m: number, f: Callback, observe: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y: InputVector): SolveResult`
 - **Inputs:**
 
@@ -402,6 +410,7 @@ Output:
 ### `solveDense`
 
 - **In plain words:** Gives you the state at the times that you choose, for example every second. Use it when you want a table of values, not only the last one.
+
 - **Call:** `m.f64.solveDense(m: number, f: Callback, t0: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, count: number, y: InputVector, tOut: InputVector): DenseResult`
 - **Inputs:**
 
@@ -444,6 +453,7 @@ Output:
 ### `solveIntegral`
 
 - **In plain words:** Gives you the state at `t1` and also the area under the curve of each value, from `t0` to `t1`. Use it for a total, for example the total amount that flowed.
+
 - **Call:** `m.f64.solveIntegral(m: number, f: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y: InputVector, integral: InputVector): IntegralResult`
 - **Inputs:**
 
@@ -486,6 +496,7 @@ Output:
 ### `solveEvent`
 
 - **In plain words:** Follows the system until your value `g` changes sign, for example until a ball hits the floor. It tells you when this happens and where the system is then.
+
 - **Call:** `m.f64.solveEvent(m: number, f: Callback, g: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y: InputVector): EventResult`
 - **Inputs:**
 
@@ -529,6 +540,7 @@ true 0.693145670738942 0.5
 ### `solveEventDir`
 
 - **In plain words:** Does the same as `solve_event`, but it stops only for a crossing in the direction that you choose. Use it to catch only a ball that falls, not a ball that rises.
+
 - **Call:** `m.f64.solveEventDir(m: number, f: Callback, g: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, direction: number, n: number, y: InputVector): EventResult`
 - **Inputs:**
 
@@ -558,14 +570,14 @@ import { load } from '@ricemath/ode';
 const m = await load();
 const decay = (t, io) => { io[2] = -io[1]; };
 const g = (t, io) => io[1] - 0.5;
-const r = m.f64.solveEventDir(1, decay, g, 0, 5, 1e-6, 1e-9, 0, Infinity, 100000, 1, 1, [1]);
+const r = m.f64.solveEventDir(1, decay, g, 0, 5, 1e-6, 1e-9, 0, Infinity, 100000, -1, 1, [1]);
 console.log(r.event.found, r.event.t);
 ```
 
 Output:
 
 ```text
-false 5
+true 0.693145670738942
 ```
 
 - **Method:** It does the work of `solve_event`, and it accepts a sign change only in the direction that you ask for.
@@ -573,6 +585,7 @@ false 5
 ### `solveFixed`
 
 - **In plain words:** Follows the system with a number of equal steps that you choose. Use it when you need the same work and the same answer on every run.
+
 - **Call:** `m.f64.solveFixed(m: number, f: Callback, t0: number, t1: number, steps: number, n: number, y: InputVector): SolveResult`
 - **Inputs:**
 
@@ -610,6 +623,7 @@ Output:
 ### `richardsonWorkLen`
 
 - **In plain words:** Tells you how big the work space must be for `solve_fixed_richardson`.
+
 - **Call:** `m.f64.richardsonWorkLen(stages: number, n: number): number`
 - **Inputs:**
 
@@ -640,6 +654,7 @@ Output:
 ### `solveFixedRichardson`
 
 - **In plain words:** Follows the system with fixed steps, and also tells you how large the error is. Use it when the step count is fixed and you still want an error estimate.
+
 - **Call:** `m.f64.solveFixedRichardson(m: number, f: Callback, t0: number, t1: number, steps: number, n: number, y: InputVector): RichardsonResult`
 - **Inputs:**
 
@@ -677,6 +692,7 @@ Output:
 ### `luFactor`
 
 - **In plain words:** Splits a square table of numbers in two parts, so that you can solve linear equations with it fast. Use it before `lu_solve`.
+
 - **Call:** `m.f64.luFactor(n: number, a: InputVector): FactorResult`
 - **Inputs:**
 
@@ -708,6 +724,7 @@ Output:
 ### `luSolve`
 
 - **In plain words:** Finds the unknown values `x` of the equations `A x = b`. Use it after `lu_factor`.
+
 - **Call:** `m.f64.luSolve(n: number, a: InputVector, p: InputVector, b: InputVector): Vector`
 - **Inputs:**
 
@@ -741,6 +758,7 @@ Output:
 ### `bandLen`
 
 - **In plain words:** Tells you how much storage a band matrix needs. A band matrix has numbers only near the main diagonal.
+
 - **Call:** `m.f64.bandLen(n: number, kl: number, ku: number): number`
 - **Inputs:**
 
@@ -772,6 +790,7 @@ Output:
 ### `bandLuFactor`
 
 - **In plain words:** Splits a band matrix in two parts, so that you can solve equations with it fast and with little storage.
+
 - **Call:** `m.f64.bandLuFactor(n: number, kl: number, ku: number, ab: InputVector): BandFactorResult`
 - **Inputs:**
 
@@ -806,6 +825,7 @@ Output:
 ### `bandLuSolve`
 
 - **In plain words:** Finds the unknown values `x` of `A x = b` for a band matrix. Use it after `band_lu_factor`.
+
 - **Call:** `m.f64.bandLuSolve(n: number, kl: number, ku: number, ab: InputVector, p: InputVector, b: InputVector): Vector`
 - **Inputs:**
 
@@ -842,6 +862,7 @@ Output:
 ### `luDet`
 
 - **In plain words:** Gives the determinant of a matrix, a number that is 0 only when the matrix has no solution for all right-hand sides. Use it after `lu_factor`.
+
 - **Call:** `m.f64.luDet(n: number, a: InputVector, p: InputVector): number`
 - **Inputs:**
 
@@ -874,6 +895,7 @@ Output:
 ### `luSolveTranspose`
 
 - **In plain words:** Finds the unknown values `x` of the equations with the matrix turned on its diagonal (`A^T x = b`). Use it with the factors of `lu_factor`.
+
 - **Call:** `m.f64.luSolveTranspose(n: number, a: InputVector, p: InputVector, b: InputVector): Vector`
 - **Inputs:**
 
@@ -907,6 +929,7 @@ Output:
 ### `bandLuDet`
 
 - **In plain words:** Gives the determinant of a band matrix. Use it after `band_lu_factor`.
+
 - **Call:** `m.f64.bandLuDet(n: number, kl: number, ku: number, ab: InputVector, p: InputVector): number`
 - **Inputs:**
 
@@ -942,6 +965,7 @@ Output:
 ### `matrixNorm1`
 
 - **In plain words:** Gives the size of a matrix as the largest sum of the absolute values of one column. Use it before `lu_rcond1`.
+
 - **Call:** `m.f64.matrixNorm1(n: number, a: InputVector): number`
 - **Inputs:**
 
@@ -972,6 +996,7 @@ Output:
 ### `luRcond1`
 
 - **In plain words:** Tells you how safe it is to solve with a matrix. A value near 0 means that small errors in the data can give large errors in the answer.
+
 - **Call:** `m.f64.luRcond1(n: number, anorm: number, a: InputVector, p: InputVector): number`
 - **Inputs:**
 
@@ -1006,6 +1031,7 @@ Output:
 ### `rosenbrock23WorkLen`
 
 - **In plain words:** Tells you how big the work space must be for `rosenbrock23` and `rosenbrock23_step`.
+
 - **Call:** `m.f64.rosenbrock23WorkLen(n: number): number`
 - **Inputs:**
 
@@ -1035,6 +1061,7 @@ Output:
 ### `fdJacobian`
 
 - **In plain words:** Estimates the Jacobian of your function by small changes of each value. Use it when you cannot write the Jacobian by hand.
+
 - **Call:** `m.f64.fdJacobian(f: Callback, t: number, n: number, y: InputVector, f0: InputVector): JacobianResult`
 - **Inputs:**
 
@@ -1070,6 +1097,7 @@ Output:
 ### `rosenbrock23Step`
 
 - **In plain words:** Makes one step of the stiff method. Use it when you write your own loop for a stiff problem.
+
 - **Call:** `m.f64.rosenbrock23Step(f: Callback, j: Callback, t: number, h: number, n: number, y: InputVector): StepResult`
 - **Inputs:**
 
@@ -1107,6 +1135,7 @@ Output:
 ### `rosenbrock23`
 
 - **In plain words:** Follows a stiff system, one with very fast and very slow changes together. Use it when `solve` needs tiny steps or fails. You must give the Jacobian.
+
 - **Call:** `m.f64.rosenbrock23(f: Callback, j: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y: InputVector): SolveResult`
 - **Inputs:**
 
@@ -1149,6 +1178,7 @@ Output:
 ### `rosenbrock23FdWorkLen`
 
 - **In plain words:** Tells you how big the work space must be for `rosenbrock23_fd`.
+
 - **Call:** `m.f64.rosenbrock23FdWorkLen(n: number): number`
 - **Inputs:**
 
@@ -1178,6 +1208,7 @@ Output:
 ### `rosenbrock23Fd`
 
 - **In plain words:** Does the same as `rosenbrock23`, but you do not give the Jacobian. The library estimates it. Use it when the Jacobian is hard to write.
+
 - **Call:** `m.f64.rosenbrock23Fd(f: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y: InputVector): SolveResult`
 - **Inputs:**
 
