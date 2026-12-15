@@ -162,7 +162,7 @@ package body Linalg_Checks is
                            Unit,
                            V ("scale"),
                            V ("k")),
-               "fixture bound " & Fn);
+               "fixture bound " & Fn & Text & Got'Image & S ("o"));
          end if;
       end Row_Check;
       procedure Replay (Path : String; Expected : Natural);
