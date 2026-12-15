@@ -89,13 +89,13 @@ fn special<T: Lane>() {
         }
         let mut err: [[T; 2]; 65] =
             core::array::from_fn(|i| [T::from_u32(u32::try_from(i).unwrap()), -T::ZERO]);
-        err[63][0] = bad;
+        err[62][0] = bad;
         let e: Vec<_> = err.iter().enumerate().map(|(i, a)| &a[..i % 3]).collect();
         let state = [T::ONE, T::TWO];
-        let states = [&state[..]; 65];
+        let states: [&[T]; 65] = core::array::from_fn(|i| &state[..(i + 1) % 3]);
         let mut atol = [T::ONE; 65];
         if bad == T::ZERO {
-            atol[63] = T::ZERO;
+            atol[62] = T::ZERO;
         }
         let mut got = [T::ZERO; 65];
         error_norm_batch(&e, &states, &states, &atol, &[T::ZERO; 65], &mut got).unwrap();
