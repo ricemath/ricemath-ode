@@ -7,3 +7,4 @@ The compact gate harness retains nine scenarios. I am reducing AUnit registratio
 Nine compact Ada gate regressions pass in under one second. The consolidated AUnit build is being checked with strict compiler switches.
 The Ada implementation and gate block now total about 400 lines across six Ada files. A full gate rerun is in progress after fixing strict test formatting.
 The generated extending project uses target/ada as its executable directory. I corrected the gate to run that new executable instead of the old bin/test_runner artifact.
+Four rebuilt AUnit tests pass, including both float types. The missing-gprbuild regression now requires all five skip lines, as the acceptance criterion specifies.
