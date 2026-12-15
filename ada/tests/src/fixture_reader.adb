@@ -3,7 +3,9 @@ with Ada.Text_IO;
 with Ada.Unchecked_Conversion;
 with Interfaces;
 
-package body Fixture_Reader is
+package body Fixture_Reader
+  with SPARK_Mode => Off  --  Fixture float arithmetic and bit conversions.
+is
    use type Ada.Containers.Count_Type;
    use type Interfaces.Unsigned_64;
 

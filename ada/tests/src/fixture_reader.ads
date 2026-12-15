@@ -3,7 +3,9 @@
 with Ada.Containers.Indefinite_Vectors;
 with Ada.Containers.Vectors;
 
-package Fixture_Reader is
+package Fixture_Reader
+  with SPARK_Mode => Off  --  Fixture float arithmetic and bit conversions.
+is
    Bad_Row : exception;
    --  The message names the file and the line: "path:LINE: reason".
 

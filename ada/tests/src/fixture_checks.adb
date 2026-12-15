@@ -137,5 +137,12 @@ is
          when Bad_Row =>
             null;
       end;
+      begin
+         Assert (Number ("bad") = 0.0, "invalid field accepted");
+         Assert (False, "invalid field must raise");
+      exception
+         when Bad_Row =>
+            null;
+      end;
    end Edges;
 end Fixture_Checks;
