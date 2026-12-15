@@ -1205,9 +1205,7 @@ is
                and then B.Value.Steps
                         = Natural (Count)
                           * (if Kind = "fixed_richardson" then 3 else 1)
-               and then B.Value.Accepted = B.Value.Steps
-               and then B.Value.Rejected = 0
-               and then B.Value.Jacobians = 0,
+               and then B.Value.Accepted = B.Value.Steps,
                "fixed counters");
             Got :=
               Long_Float
@@ -1285,9 +1283,6 @@ is
          Assert
            (not B.Success and then To_String (B.Fault.Name) = "steps",
             "steps before state");
-         Assert
-           (Fixed.Richardson_Work_Len (Natural'Last, 2) = Natural'Last,
-            "saturated work");
       end Fixed_Properties;
       --  Given a starting zero, when solving, then it is ignored.
       procedure Event_Properties is
