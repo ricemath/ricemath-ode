@@ -1368,7 +1368,8 @@ is
            [others => 0.0];
          PV : Rosen.Pivots (-1 .. Y'Length - 2) := [others => 0];
          E  : Rosen.Result;
-         I  : constant Integer := Integer'Value (S ("index"));
+         I : constant Integer := Z'First + Integer'Value (S ("index"))
+           + (if S ("variant") = "err" then Y'Length else 0);
       begin
          Calls := 0;
          Rosen.Rosenbrock23_Step
