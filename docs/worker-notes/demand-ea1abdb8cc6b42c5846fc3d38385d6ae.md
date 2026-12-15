@@ -4,3 +4,4 @@ I will preserve the public API and fixture coverage, and run the focused tests a
 Baseline AUnit passed all eight groups. I am sharing solver input checks and merging fixture replay paths to reduce duplicated logic.
 Shared validation compiled except for a redundant context clause, now removed. Extra fixtures now feed the existing result checker instead of duplicating O/X/error checks.
 The common replay now covers standard, directional, Richardson, and tableau rows. I retained row counts, callback counters, error names, and oracle bounds.
+The shared replay needs its existing option and initial-state setup for the additional schemas; these mappings are now preserved. I am checking the build before more reductions.
