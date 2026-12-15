@@ -21,3 +21,4 @@ All 20 Excel Node tests and the add-in build passed. The XLL Windows cross-build
 The gate stopped at Wine: /run/user/1000 is read-only. I will rerun with XDG_RUNTIME_DIR in caller-owned target storage; no source change is needed for this environment failure.
 The gate rerun uses a writable XDG_RUNTIME_DIR and has passed the earlier lint and Rust tests again. Source and gate files remain unchanged.
 The gate rerun passed SIMD, C, and Go checks again and reached the binding checks. No new failure has appeared.
+The rerun passed WebAssembly replay and all 16 Python extension tests again. Package tests continue; Wine runtime storage was the sole failure in the first run.
