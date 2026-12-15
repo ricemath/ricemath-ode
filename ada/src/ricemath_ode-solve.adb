@@ -1,0 +1,121 @@
+with Ada.Strings.Unbounded;
+with Interfaces;
+package body Ricemath_Ode.Solve with
+    SPARK_Mode => Off  --  Float arithmetic follows the Rust operations.
+is
+   function Work_Len (Stages, N : Natural) return Natural is
+      S : constant Natural := Stages + Natural'Min (2, Natural'Last - Stages);
+   begin
+      return (if N > Natural'Last / S then Natural'Last else S * N);
+   end Work_Len;
+   function Finite (X : Real) return Boolean
+   is (X >= -Real'Last and then X <= Real'Last);
+   function Invalid (Name, Reason : String) return Result is
+      use Ada.Strings.Unbounded;
+   begin
+      return (False, (Invalid_Input, To_Unbounded_String (Name),
+                      To_Unbounded_String (Reason)));
+   end Invalid;
+   function Validate (Tab : Steps.Tableau; T0, T1 : Real;
+                      Y : Vector; O : Types.Options; Work : Vector) return Result
+   is (if Tab.Error_Order = 0 then Invalid ("tableau", "has no error estimate")
+       elsif not Finite (T0) then Invalid ("t0", "must be finite")
+       elsif not Finite (T1) then Invalid ("t1", "must be finite")
+       elsif Y'Length = 0 then Invalid ("y", "must hold at least one value")
+       elsif (for some V of Y => not Finite (V)) then Invalid ("y", "each value must be finite")
+       elsif not Finite (O.RTol) or else O.RTol < 0.0 then Invalid ("rtol", "must be finite and at least 0")
+       elsif not Finite (O.ATol) or else O.ATol < 0.0 then Invalid ("atol", "must be finite and at least 0")
+       elsif O.RTol + O.ATol <= 0.0 then Invalid ("atol", "rtol + atol must be greater than 0")
+       elsif not Finite (O.First_Step) or else O.First_Step < 0.0 then Invalid ("first_step", "must be finite and at least 0")
+       elsif not O.Unbounded_Max_Step and then (O.Max_Step /= O.Max_Step or else O.Max_Step <= 0.0) then Invalid ("max_step", "must be greater than 0")
+       elsif Work'Length < Work_Len (Tab.Count, Y'Length) then Invalid ("work", "is shorter than the length that the function needs")
+       else (True, (others => 0)));
+   function Factor (EN, Expo : Real) return Real
+   is (if EN = 0.0 then 10.0
+       elsif not Finite (EN) then Real (Long_Float'(0.2))
+       else Real'Max (Real (Long_Float'(0.2)),
+                      Real (Long_Float'(0.9)) * Control.Power (EN, Expo)));
+   procedure Solve
+     (Tab : Steps.Tableau;
+      F : not null access procedure (T : Real; Y : Vector; DY : out Vector);
+      T0, T1 : Real; Y : in out Vector; Options : Types.Options;
+      Work : in out Vector; Output : out Result)
+   is
+      function Observe (T0, T1 : Real; Y0, Y1, F0, F1 : Vector) return Boolean;
+      function Observe (T0, T1 : Real; Y0, Y1, F0, F1 : Vector) return Boolean
+      is (False);
+   begin
+      Solve_With (Tab, F, T0, T1, Y, Options, Work, Observe'Access, Output);
+   end Solve;
+   procedure Solve_With
+     (Tab : Steps.Tableau;
+      F : not null access procedure (T : Real; Y : Vector; DY : out Vector);
+      T0, T1 : Real; Y : in out Vector; Options : Types.Options;
+      Work : in out Vector;
+      Observe : not null access function
+        (T0, T1 : Real; Y0, Y1, F0, F1 : Vector) return Boolean;
+      Output : out Result)
+   is
+      N : constant Natural := Y'Length;
+      Q : constant Natural := Natural'Min (Tab.Order, Tab.Error_Order);
+      Expo : constant Real := -(1.0 / Real (Q + Natural'Min (1, Natural'Last - Q)));
+      T : Real := T0;
+      H : Real := Options.First_Step;
+      S : Stats;
+      Rejected : Boolean := False;
+      procedure Run;
+      procedure Run is
+         K : Vector renames Work (Work'First .. Work'First + Tab.Count * N - 1);
+         Z : Vector renames Work (K'Last + 1 .. K'Last + N);
+         E : Vector renames Work (Z'Last + 1 .. Z'Last + N);
+         K0 : Vector renames K (K'First .. K'First + N - 1);
+         Start : Control.Result;
+         B : Steps.Result;
+         TN, HS, EN, Fac : Real;
+         Last, Stop : Boolean;
+      begin
+         F (T, Y, K0); S.Evaluations := 1;
+         if (for some V of K0 => not Finite (V)) then
+            Output := (False, (Non_Finite_Value, T)); return;
+         end if;
+         if H = 0.0 then
+            Control.Initial_Step (F, T0, T1, Y, K0, Interfaces.Unsigned_32 (Q), Options, Work (Z'First .. E'Last), Start);
+            if not Start.Success then Output := (False, Start.Fault); return; end if;
+            H := Start.Value; S.Evaluations := S.Evaluations + 1;
+         end if;
+         if not Options.Unbounded_Max_Step then H := Real'Min (H, Options.Max_Step); end if;
+         loop
+            if S.Steps >= Options.Max_Steps then Output := (False, (Too_Many_Steps, T)); return; end if;
+            if H <= 16.0 * Real'Model_Epsilon * abs T then Output := (False, (Step_Size_Too_Small, T, H)); return; end if;
+            Last := H >= abs (T1 - T);
+            TN := (if Last then T1 elsif T1 > T0 then T + H else T - H);
+            HS := TN - T;
+            Steps.Step (Tab, F, T, HS, Y, K, Z, E, B);
+            if not B.Success then Output := (False, B.Fault); return; end if;
+            S.Evaluations := S.Evaluations + Tab.Count - 1;
+            S.Steps := S.Steps + 1;
+            EN := Control.Error_Norm (E, Y, Z, Options.ATol, Options.RTol);
+            if EN <= 1.0 and then (for all V of Z => Finite (V)) then
+               S.Accepted := S.Accepted + 1;
+               if Tab.FSAL then E := K (K'Last - N + 1 .. K'Last);
+               else F (TN, Z, E); S.Evaluations := S.Evaluations + 1; end if;
+               Stop := Observe (T, TN, Y, Z, K0, E);
+               Y := Z; K0 := E; T := TN;
+               if Stop or Last then Output := (True, S); return; end if;
+               Fac := Real'Min (10.0, Factor (EN, Expo));
+               if Rejected then Fac := Real'Min (Fac, 1.0); end if;
+               H := abs HS * Fac;
+               if not Options.Unbounded_Max_Step then H := Real'Min (H, Options.Max_Step); end if;
+               Rejected := False;
+            else
+               S.Rejected := S.Rejected + 1;
+               H := abs HS * Factor (EN, Expo); Rejected := True;
+            end if;
+         end loop;
+      end Run;
+   begin
+      Output := Validate (Tab, T0, T1, Y, Options, Work);
+      if not Output.Success or else T0 = T1 then return; end if;
+      Run;
+   end Solve_With;
+end Ricemath_Ode.Solve;
