@@ -37,63 +37,50 @@ is
       return Sqrt (Total / Real (Err'Length));
    end Error_Norm;
 
-   function Validate_Options (O : Types.Options) return Result;
+   function Validate_Options (O : Types.Options) return Result
+   is (if not Finite (O.RTol) or else O.RTol < 0.0
+       then Invalid ("rtol", "must be finite and at least 0")
+       elsif not Finite (O.ATol) or else O.ATol < 0.0
+       then Invalid ("atol", "must be finite and at least 0")
+       elsif O.RTol + O.ATol <= 0.0
+       then Invalid ("atol", "rtol + atol must be greater than 0")
+       elsif not Finite (O.First_Step) or else O.First_Step < 0.0
+       then Invalid ("first_step", "must be finite and at least 0")
+       elsif not O.Unbounded_Max_Step
+         and then (O.Max_Step /= O.Max_Step or else O.Max_Step <= 0.0)
+       then Invalid ("max_step", "must be greater than 0")
+       else (Success => True, Value => 0.0));
    function Validate
      (T0, T1 : Real; Y0, F0 : Vector; O : Types.Options; Work : Vector)
       return Result;
-   function Validate_Options (O : Types.Options) return Result is
-      Reason : constant String := "must be finite and at least 0";
-   begin
-      if not Finite (O.RTol) or else O.RTol < 0.0 then
-         return Invalid ("rtol", Reason);
-      elsif not Finite (O.ATol) or else O.ATol < 0.0 then
-         return Invalid ("atol", Reason);
-      elsif O.RTol + O.ATol <= 0.0 then
-         return Invalid ("atol", "rtol + atol must be greater than 0");
-      elsif not Finite (O.First_Step) or else O.First_Step < 0.0 then
-         return Invalid ("first_step", Reason);
-      elsif not O.Unbounded_Max_Step
-        and then (O.Max_Step /= O.Max_Step or else O.Max_Step <= 0.0)
-      then
-         return Invalid ("max_step", "must be greater than 0");
-      end if;
-      return (Success => True, Value => 0.0);
-   end Validate_Options;
-
    function Validate
      (T0, T1 : Real; Y0, F0 : Vector; O : Types.Options; Work : Vector)
       return Result
    is
       Short   : constant String :=
         "is shorter than the length that the function needs";
-      Checked : Result;
+      Checked : constant Result :=
+        (if not Finite (T0)
+         then Invalid ("t0", "must be finite")
+         elsif not Finite (T1)
+         then Invalid ("t1", "must be finite")
+         elsif T1 = T0
+         then Invalid ("t1", "must differ from t0")
+         elsif Y0'Length = 0
+         then Invalid ("y", "must hold at least one value")
+         elsif (for some V of Y0 => not Finite (V))
+         then Invalid ("y", "each value must be finite")
+         elsif F0'Length < Y0'Length
+         then Invalid ("f0", Short)
+         else Validate_Options (O));
    begin
-      if not Finite (T0) then
-         return Invalid ("t0", "must be finite");
-      elsif not Finite (T1) then
-         return Invalid ("t1", "must be finite");
-      elsif T1 = T0 then
-         return Invalid ("t1", "must differ from t0");
-      elsif Y0'Length = 0 then
-         return Invalid ("y", "must hold at least one value");
-      end if;
-      for V of Y0 loop
-         if not Finite (V) then
-            return Invalid ("y", "each value must be finite");
-         end if;
-      end loop;
-      if F0'Length < Y0'Length then
-         return Invalid ("f0", Short);
-      end if;
-      Checked := Validate_Options (O);
-      if not Checked.Success then
-         return Checked;
-      elsif Work'Length / 2 < Y0'Length then
-         return Invalid ("work", Short);
-      end if;
-      return (Success => True, Value => 0.0);
+      return
+        (if not Checked.Success
+         then Checked
+         elsif Work'Length / 2 < Y0'Length
+         then Invalid ("work", Short)
+         else Checked);
    end Validate;
-
    procedure Initial_Step
      (F       :
         not null access procedure (T : Real; Y : Vector; DY : out Vector);
@@ -107,11 +94,6 @@ is
       N                       : constant Natural := Y0'Length;
       ATol                    : constant Real := Options.ATol;
       RTol                    : constant Real := Options.RTol;
-      C01                     : constant Long_Float := 0.01;
-      CSmall                  : constant Long_Float := 1.0e-5;
-      CTiny                   : constant Long_Float := 1.0e-6;
-      CFlat                   : constant Long_Float := 1.0e-15;
-      C001                    : constant Long_Float := 1.0e-3;
       D0, D1, H0, HS, Big, H1 : Real;
       Span                    : Real;
       Q1                      : constant Interfaces.Unsigned_32 :=
@@ -125,9 +107,10 @@ is
       D0 := Error_Norm (Y0, Y0, Y0, ATol, RTol);
       D1 := Error_Norm (F0, Y0, Y0, ATol, RTol);
       H0 :=
-        (if D0 < Real (CSmall) or else D1 < Real (CSmall)
-         then Real (CTiny)
-         else Real (C01) * D0 / D1);
+        (if D0 < Real (Long_Float'(1.0e-5))
+           or else D1 < Real (Long_Float'(1.0e-5))
+         then Real (Long_Float'(1.0e-6))
+         else Real (Long_Float'(0.01)) * D0 / D1);
       H0 := Min (H0, Span);
       HS := (if T1 > T0 then H0 else -H0);
       declare
@@ -144,9 +127,9 @@ is
          Big := Max (D1, Error_Norm (F1, Y0, Y0, ATol, RTol) / H0);
       end;
       H1 :=
-        (if Big <= Real (CFlat)
-         then Max (Real (CTiny), H0 * Real (C001))
-         else Power (Real (C01) / Big, 1.0 / Real (Q1)));
+        (if Big <= Real (Long_Float'(1.0e-15))
+         then Max (Real (Long_Float'(1.0e-6)), H0 * Real (Long_Float'(1.0e-3)))
+         else Power (Real (Long_Float'(0.01)) / Big, 1.0 / Real (Q1)));
       Output := (Success => True, Value => Min (Min (100.0 * H0, H1), Span));
    end Initial_Step;
 end Ricemath_Ode.Control;

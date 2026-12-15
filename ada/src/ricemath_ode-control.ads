@@ -19,17 +19,14 @@ is
       end case;
    end record;
 
-   --  Dimensionless RMS sqrt(sum((err/scale)**2)/n), in index order.
-   --  scale = atol + rtol * max(abs(y0), abs(y1)); atol has state units.
-   --  Empty err gives zero. No errors; invalid scales give NaN or infinity.
-   --  Sqrt and Power must be the matching libm ports for the Real type.
+   --  Dimensionless sqrt(sum((err/(atol+rtol*max(abs(y0),abs(y1))))**2)/n).
+   --  ATol has state units. Empty err gives zero; bad scales give NaN/inf.
+   --  No errors. Sqrt and Power must be the matching libm ports.
    function Error_Norm (Err, Y0, Y1 : Vector; ATol, RTol : Real) return Real;
 
-   --  Returns min(100*h0,h1,abs(t1-t0)), in time units, with one RHS probe.
-   --  h0 = 0.01*d0/d1 (or 1e-6 for small norms);
-   --  h1 = (0.01/max(d1,d2))**(1/(q+1)), with the constant-RHS fallback.
-   --  Invalid_Input checks t0, t1, y, f0, options, then work, in that order.
-   --  Work holds at least 2*y0'Length values. First/Max_Step do not cap it.
+   --  Time units: min(100*h0,h1,abs(t1-t0)); one RHS probe.
+   --  h0=0.01*d0/d1, h1=(0.01/max(d1,d2))**(1/(q+1)); small-norm fallbacks.
+   --  Invalid_Input checks t0,t1,y,f0,options,work (2*y0 length), in order.
    procedure Initial_Step
      (F       :
         not null access procedure (T : Real; Y : Vector; DY : out Vector);
