@@ -17,3 +17,5 @@ Full gate is running the Octave package tests; no failing exit status has been r
 MATLAB replay passed 2,493 rows across 30 functions with zero differences. The gate reached Excel metadata and TypeScript checks.
 All 20 Excel tests passed; the gate is running the Windows XLL build and static analysis. No Ada failures remain.
 Full gate reached XLL but Wine failed creating its server under read-only /run/user/1000. Retrying with XDG_RUNTIME_DIR in caller-owned target storage; no gate source change.
+The runtime override did not affect Wine: its server still requires read-only /run/user/1000. Full gate cannot finish in this sandbox; all task-specific Ada checks passed. Stopping the redundant retry and recording this environment limit.
+Final: retained Ada diagnostics and reader compile errors are fixed. Seven AUnit tests pass in 0.051 s, including 4,220 Rust bit comparisons and fixture counts matching Go. Full gate is blocked only at Wine server creation on the sandbox read-only runtime path; no gate or system configuration was changed.
