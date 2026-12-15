@@ -145,18 +145,34 @@ is
    begin
       Factor (AB, N, KL, KU, P, E, True);
    end Band_Lu_Factor;
-   procedure Lu_Solve
-     (A : Vec; N : Natural; P : Pivots; B : in out Vec; E : out Result)
+   procedure Substitute
+     (A         : Vec;
+      N         : Natural;
+      P         : Pivots;
+      B         : in out Vec;
+      E         : out Result;
+      KL        : Integer := -1;
+      KU        : Natural := 0;
+      Transpose : Boolean := False);
+   procedure Substitute
+     (A         : Vec;
+      N         : Natural;
+      P         : Pivots;
+      B         : in out Vec;
+      E         : out Result;
+      KL        : Integer := -1;
+      KU        : Natural := 0;
+      Transpose : Boolean := False)
    is
       function Pos (I, J : Natural) return Integer
-      is (A'First + I * N + J);
+      is (A'First
+          + (if KL < 0 then I * N + J else J * (2 * KL + KU) + KL + KU + I));
       S : Real;
    begin
-      E := Factors (A, N, P);
-      if not E.Success then
-         return;
+      E := Factors (A, N, P, KL, KU);
+      if E.Success then
+         E := Length_Check ("b", B'Length, N);
       end if;
-      E := Length_Check ("b", B'Length, N);
       if not E.Success then
          return;
       end if;
@@ -165,102 +181,87 @@ is
             E := (False, (Singular_Matrix, I));
             return;
          end if;
+         exit when Transpose;
       end loop;
       for I in 0 .. N - 1 loop
-         Swap (B, B'First + I, B'First + P (P'First + I));
+         if Transpose then
+            if A (Pos (I, I)) = 0.0 then
+               E := (False, (Singular_Matrix, I));
+               return;
+            end if;
+            B (B'First + I) := B (B'First + I) / A (Pos (I, I));
+         else
+            Swap (B, B'First + I, B'First + P (P'First + I));
+         end if;
+         if KL >= 0 or Transpose then
+            for J in
+              I
+              + 1
+              .. (if KL < 0 then N - 1 else I + Natural'Min (KL, N - 1 - I))
+            loop
+               B (B'First + J) :=
+                 B (B'First + J)
+                 - A
+                     (Pos
+                        ((if Transpose then I else J),
+                         (if Transpose then J else I)))
+                   * B (B'First + I);
+            end loop;
+         end if;
       end loop;
-      for I in 0 .. N - 1 loop
-         S := B (B'First + I);
-         for J in 0 .. I - 1 loop
-            S := S - A (Pos (I, J)) * B (B'First + J);
+      if KL < 0 and not Transpose then
+         for I in 0 .. N - 1 loop
+            S := B (B'First + I);
+            for J in 0 .. I - 1 loop
+               S := S - A (Pos (I, J)) * B (B'First + J);
+            end loop;
+            B (B'First + I) := S;
          end loop;
-         B (B'First + I) := S;
-      end loop;
+      end if;
       for I in reverse 0 .. N - 1 loop
          S := B (B'First + I);
-         for J in I + 1 .. N - 1 loop
-            S := S - A (Pos (I, J)) * B (B'First + J);
+         for J in
+           (if Transpose then 0 else I + 1)
+           .. (if Transpose
+               then I - 1
+               elsif KL < 0
+               then N - 1
+               else I + Natural'Min (KL + KU, N - 1 - I))
+         loop
+            if Transpose then
+               B (B'First + J) := B (B'First + J) - A (Pos (I, J)) * S;
+            else
+               S := S - A (Pos (I, J)) * B (B'First + J);
+            end if;
          end loop;
-         B (B'First + I) := S / A (Pos (I, I));
+         if not Transpose then
+            B (B'First + I) := S / A (Pos (I, I));
+         end if;
       end loop;
+      if Transpose then
+         for I in reverse 0 .. N - 1 loop
+            Swap (B, B'First + I, B'First + P (P'First + I));
+         end loop;
+      end if;
+   end Substitute;
+   procedure Lu_Solve
+     (A : Vec; N : Natural; P : Pivots; B : in out Vec; E : out Result) is
+   begin
+      Substitute (A, N, P, B, E);
    end Lu_Solve;
    procedure Band_Lu_Solve
      (AB        : Vec;
       N, KL, KU : Natural;
       P         : Pivots;
       B         : in out Vec;
-      E         : out Result)
-   is
-      W, D : Natural;
-      S    : Real;
-      function Pos (J, K : Natural) return Integer
-      is (AB'First + J * W + K);
+      E         : out Result) is
    begin
-      E := Factors (AB, N, P, KL, KU);
-      if not E.Success then
-         return;
-      end if;
-      E := Length_Check ("b", B'Length, N);
-      if not E.Success then
-         return;
-      end if;
-      W := Band_Len (N, KL, KU) / N;
-      D := KL + KU;
-      for I in 0 .. N - 1 loop
-         if AB (Pos (I, D)) = 0.0 then
-            E := (False, (Singular_Matrix, I));
-            return;
-         end if;
-      end loop;
-      for J in 0 .. N - 1 loop
-         Swap (B, B'First + J, B'First + P (P'First + J));
-         for R in 1 .. Natural'Min (KL, N - 1 - J) loop
-            B (B'First + J + R) :=
-              B (B'First + J + R) - AB (Pos (J, D + R)) * B (B'First + J);
-         end loop;
-      end loop;
-      for I in reverse 0 .. N - 1 loop
-         S := B (B'First + I);
-         for Shift in 1 .. Natural'Min (D, N - 1 - I) loop
-            S := S - AB (Pos (I + Shift, D - Shift)) * B (B'First + I + Shift);
-         end loop;
-         B (B'First + I) := S / AB (Pos (I, D));
-      end loop;
+      Substitute (AB, N, P, B, E, KL, KU);
    end Band_Lu_Solve;
    procedure Lu_Solve_Transpose
-     (A : Vec; N : Natural; P : Pivots; B : in out Vec; E : out Result)
-   is
-      function Pos (I, J : Natural) return Integer
-      is (A'First + I * N + J);
+     (A : Vec; N : Natural; P : Pivots; B : in out Vec; E : out Result) is
    begin
-      E := Factors (A, N, P);
-      if not E.Success then
-         return;
-      end if;
-      E := Length_Check ("b", B'Length, N);
-      if not E.Success then
-         return;
-      end if;
-      for I in 0 .. N - 1 loop
-         if A (Pos (I, I)) = 0.0 then
-            E := (False, (Singular_Matrix, I));
-            return;
-         end if;
-         B (B'First + I) := B (B'First + I) / A (Pos (I, I));
-         for J in I + 1 .. N - 1 loop
-            B (B'First + J) :=
-              B (B'First + J) - A (Pos (I, J)) * B (B'First + I);
-         end loop;
-      end loop;
-      for I in reverse 0 .. N - 1 loop
-         for J in 0 .. I - 1 loop
-            B (B'First + J) :=
-              B (B'First + J) - A (Pos (I, J)) * B (B'First + I);
-         end loop;
-      end loop;
-      for I in reverse 0 .. N - 1 loop
-         Swap (B, B'First + I, B'First + P (P'First + I));
-      end loop;
+      Substitute (A, N, P, B, E, Transpose => True);
    end Lu_Solve_Transpose;
    function Det
      (A : Vec; N : Natural; P : Pivots; E : Result; Stride, Offset : Natural)
