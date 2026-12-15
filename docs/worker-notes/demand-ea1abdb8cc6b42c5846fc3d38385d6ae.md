@@ -5,3 +5,4 @@ Baseline AUnit passed all eight groups. I am sharing solver input checks and mer
 Shared validation compiled except for a redundant context clause, now removed. Extra fixtures now feed the existing result checker instead of duplicating O/X/error checks.
 The common replay now covers standard, directional, Richardson, and tableau rows. I retained row counts, callback counters, error names, and oracle bounds.
 The shared replay needs its existing option and initial-state setup for the additional schemas; these mappings are now preserved. I am checking the build before more reductions.
+Found a replay regression: the Richardson overflow sentinel was also applied to ordinary zero-step rows. Restricted it to Richardson rows; rerunning the suite with a timeout.

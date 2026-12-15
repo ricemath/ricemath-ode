@@ -22,43 +22,36 @@ is
           To_Unbounded_String (Name),
           To_Unbounded_String (Reason)));
    end Invalid;
+   function Inputs
+     (T0, T1 : Real; Y : Vector; Count : Interfaces.Unsigned_32 := 1)
+      return Result
+   is (if not Finite (T0)
+       then Invalid ("t0", "must be finite")
+       elsif not Finite (T1)
+       then Invalid ("t1", "must be finite")
+       elsif Count = 0
+       then Invalid ("steps", "must be at least one")
+       elsif Y'Length = 0
+       then Invalid ("y", "must hold at least one value")
+       elsif (for some V of Y => not Finite (V))
+       then Invalid ("y", "each value must be finite")
+       else (True, (others => 0)));
    function Validate
      (Tab           : Steps.Tableau;
       T0, T1        : Real;
       Y             : Vector;
       O             : Types.Options;
       Work          : Vector;
-      Fixed         : Boolean := False;
-      Count         : Interfaces.Unsigned_32 := 1;
+      Extra         : Natural := 0;
       Check_Tableau : Boolean := True) return Result
    is (if Check_Tableau and then Tab.Error_Order = 0
        then Invalid ("tableau", "has no error estimate")
-       elsif not Finite (T0)
-       then Invalid ("t0", "must be finite")
-       elsif not Finite (T1)
-       then Invalid ("t1", "must be finite")
-       elsif Fixed and then Count = 0
-       then Invalid ("steps", "must be at least one")
-       elsif Y'Length = 0
-       then Invalid ("y", "must hold at least one value")
-       elsif (for some V of Y => not Finite (V))
-       then Invalid ("y", "each value must be finite")
-       elsif Fixed
-       then (True, (others => 0))
-       elsif not Finite (O.RTol) or else O.RTol < 0.0
-       then Invalid ("rtol", "must be finite and at least 0")
-       elsif not Finite (O.ATol) or else O.ATol < 0.0
-       then Invalid ("atol", "must be finite and at least 0")
-       elsif O.RTol + O.ATol <= 0.0
-       then Invalid ("atol", "rtol + atol must be greater than 0")
-       elsif not Finite (O.First_Step) or else O.First_Step < 0.0
-       then Invalid ("first_step", "must be finite and at least 0")
-       elsif not O.Unbounded_Max_Step
-         and then (O.Max_Step /= O.Max_Step or else O.Max_Step <= 0.0)
-       then Invalid ("max_step", "must be greater than 0")
-       elsif O.Max_Steps = 0
-       then Invalid ("max_steps", "must be at least 1")
-       elsif Work'Length < Work_Len (Tab.Count, Y'Length)
+       elsif not Inputs (T0, T1, Y).Success
+       then Inputs (T0, T1, Y)
+       elsif not Control.Validate_Options (O).Success
+       then (False, Control.Validate_Options (O).Fault)
+       elsif Work'Length < Extra
+         or else Work'Length - Extra < Work_Len (Tab.Count, Y'Length)
        then
          Invalid ("work", "is shorter than the length that the function needs")
        else (True, (others => 0)));

@@ -95,18 +95,11 @@ is
               T1,
               Y,
               Options.Solve,
-              Work (Work'First .. Work'Last - Natural'Min (N, Work'Length)),
+              Work,
+              Extra         => N,
               Check_Tableau => False));
       if not B.Success then
          Output := (False, B.Fault);
-         return;
-      end if;
-      if Work'Length < N then
-         Output :=
-           (False,
-            Invalid
-              ("work", "is shorter than the length that the function needs")
-              .Fault);
          return;
       end if;
       Previous := G (T0, Y);

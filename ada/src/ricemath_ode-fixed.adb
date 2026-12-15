@@ -20,17 +20,7 @@ is
       H : Real;
       B : Steps.Result;
    begin
-      Output :=
-        Solvers.Validate
-          (Tab,
-           T0,
-           T1,
-           Y,
-           Types.Default_Options,
-           Work,
-           Fixed         => True,
-           Count         => Count,
-           Check_Tableau => False);
+      Output := Solvers.Inputs (T0, T1, Y, Count);
       if not Output.Success then
          return;
       elsif Work'Length < Solvers.Work_Len (Tab.Count, N) then
@@ -91,17 +81,7 @@ is
       D     : Real := 1.0;
       First : Solvers.Result;
    begin
-      Output :=
-        Solvers.Validate
-          (Tab,
-           T0,
-           T1,
-           Y,
-           Types.Default_Options,
-           Work,
-           Fixed         => True,
-           Count         => Count,
-           Check_Tableau => False);
+      Output := Solvers.Inputs (T0, T1, Y, Count);
       if not Output.Success then
          return;
       elsif Count > Interfaces.Unsigned_32'Last / 2 then

@@ -25,18 +25,19 @@ is
             Fault : Types.Error;
       end case;
    end record;
-   --  Shared input checks. Times have time units; Y has state units.
-   --  Fixed mode checks Count before Y; adaptive mode checks Options.
+   --  Check finite times, Count>0, then nonempty finite state, in this order.
+   function Inputs
+     (T0, T1 : Real; Y : Vector; Count : Interfaces.Unsigned_32 := 1)
+      return Result;
+   --  Shared adaptive checks, with Extra scalar work entries for output.
    function Validate
      (Tab           : Steps.Tableau;
       T0, T1        : Real;
       Y             : Vector;
       O             : Types.Options;
       Work          : Vector;
-      Fixed         : Boolean := False;
-      Count         : Interfaces.Unsigned_32 := 1;
+      Extra         : Natural := 0;
       Check_Tableau : Boolean := True) return Result;
-   function Finite (X : Real) return Boolean;
    function Invalid (Name, Reason : String) return Result;
    --  (stages+2)*n scalar entries, saturated at Natural'Last. No errors.
    function Work_Len (Stages, N : Natural) return Natural;

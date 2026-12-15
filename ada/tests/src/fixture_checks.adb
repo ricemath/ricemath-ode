@@ -605,7 +605,9 @@ is
             in "solve_fixed" | "fixed_tableaus" | "fixed_richardson"
          then
             Count := Interfaces.Unsigned_32'Value (S ("extra"));
-            if Bad = "InvalidInput:steps" then
+            if Bad = "InvalidInput:steps"
+              and then S ("function") = "fixed_richardson"
+            then
                Count := Interfaces.Unsigned_32'Last;
             elsif Bad = "InvalidInput:tableau" then
                TT.Order := 0;
