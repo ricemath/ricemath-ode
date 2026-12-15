@@ -21,3 +21,4 @@ Python checks completed and the gate reached MATLAB lint and MEX checks. No sour
 The gate reached XLL cross-build and static checks. The outstanding item is the 400-line task budget; fixture and property coverage is preserved.
 The gate stopped at Wine because /run/user/1000 is read-only. Retrying the declared gate with XDG_RUNTIME_DIR in caller-owned build storage.
 The gate retry is running with a writable Wine runtime directory. The source patch is unchanged.
+The retry passed Rust checks and Go lint and continues through the language checks.
