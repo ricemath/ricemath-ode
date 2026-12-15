@@ -174,6 +174,7 @@ route-P error check; for these the input rows come only through the shared repla
 | tests/control.rs | 1 |
 | tests/dense.rs | 2 |
 | tests/dopri5.rs | 0 |
+| tests/error_norm_batch.rs | no file |
 | tests/event.rs | 2 |
 | tests/event_dir.rs | 2 |
 | tests/fd_jacobian.rs | 1 |
@@ -181,6 +182,7 @@ route-P error check; for these the input rows come only through the shared repla
 | tests/fixed_richardson.rs | 1 |
 | tests/fixed_tableaus.rs | 0 |
 | tests/hermite.rs | 1 |
+| tests/hermite_batch.rs | no file |
 | tests/linalg.rs | 8 |
 | tests/lu_extras.rs | 2 |
 | tests/lu_rcond.rs | 3 |
@@ -191,6 +193,8 @@ route-P error check; for these the input rows come only through the shared repla
 | tests/solve_integral.rs | 1 |
 | tests/step.rs | 0 |
 | tests/tableau.rs | no file |
+
+The two batch specifications use `tests/batch.rs` for their shared bit and length checks.
 
 Finding (F4): the files with 0 above do not prove an input error row for each argument.
 

@@ -71,6 +71,7 @@ mod options;
 mod outcome;
 mod tableau;
 
+pub mod batch;
 pub mod control;
 pub mod hermite;
 pub mod solve;
@@ -85,6 +86,7 @@ pub mod linalg;
 pub mod rkf45;
 pub mod rosenbrock23;
 
+pub use batch::{BatchError, batch_kernel, error_norm_batch, hermite_batch};
 pub use error::Error;
 pub use float::Float;
 pub use options::Options;

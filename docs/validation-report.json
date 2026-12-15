@@ -1,3 +1,7 @@
+{"function":"error_norm_batch","method":"-","type":"f64","rows":23,"error_rows":0,"x_rows":23,"step_rows":0,"worst":9.377e-1}
+{"function":"error_norm_batch","method":"-","type":"f32","rows":23,"error_rows":0,"x_rows":23,"step_rows":0,"worst":8.023e-1}
+{"function":"hermite_batch","method":"-","type":"f64","rows":30,"error_rows":0,"x_rows":30,"step_rows":0,"worst":1.000e0}
+{"function":"hermite_batch","method":"-","type":"f32","rows":30,"error_rows":0,"x_rows":30,"step_rows":0,"worst":4.391e-1}
 {"function":"error_norm","method":"-","type":"f64","rows":23,"error_rows":0,"x_rows":23,"step_rows":0,"worst":9.377e-1}
 {"function":"error_norm","method":"-","type":"f32","rows":23,"error_rows":0,"x_rows":23,"step_rows":0,"worst":8.023e-1}
 {"function":"hermite","method":"-","type":"f64","rows":30,"error_rows":0,"x_rows":30,"step_rows":0,"worst":1.000e0}

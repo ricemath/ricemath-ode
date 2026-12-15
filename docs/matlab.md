@@ -835,6 +835,8 @@ What differs between MATLAB and Octave:
 
 The gateway gives the same bits as the Rust core, in double and in single, for the same input and callback values. The test `matlab/tests/test_replay.m` compares every reference row with the Rust result: result bits, error codes and error details. Callbacks that use host functions such as `exp` can differ in the last bit from the Rust versions.
 
+Not in this language: error_norm_batch, hermite_batch, batch_kernel (the batch functions are in the Rust library only).
+
 ## Release notes
 
 Newest first. See the full [CHANGELOG.md](https://github.com/ricemath/ricemath-ode/blob/main/CHANGELOG.md).

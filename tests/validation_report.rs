@@ -10,7 +10,9 @@ use ricemath_ode::{
 };
 use std::{fs, path::Path};
 
-const PLAN: [(&str, &str); 22] = [
+const PLAN: [(&str, &str); 24] = [
+    ("error_norm_batch", "-"),
+    ("hermite_batch", "-"),
     ("error_norm", "-"),
     ("hermite", "-"),
     ("initial_step", "-"),
@@ -35,7 +37,7 @@ const PLAN: [(&str, &str); 22] = [
     ("step", "rkf45"),
 ];
 
-fn norm<T: Float>(c: &Case) -> Result<Outcome<T>, Error<T>> {
+fn norm<T: Float>(c: &Case, batch: bool) -> Result<Outcome<T>, Error<T>> {
     let v = c.list::<T>();
     if v.len() != 6 {
         return Err(Error::InvalidInput {
@@ -44,8 +46,14 @@ fn norm<T: Float>(c: &Case) -> Result<Outcome<T>, Error<T>> {
         });
     }
     let o = c.options::<T>();
+    let (e, a, b) = (&v[0..2], &v[2..4], &v[4..6]);
+    let mut values = vec![error_norm(e, a, b, o.atol, o.rtol)];
+    if batch {
+        ricemath_ode::error_norm_batch(&[e], &[a], &[b], &[o.atol], &[o.rtol], &mut values)
+            .unwrap();
+    }
     Ok(Outcome {
-        values: vec![error_norm(&v[0..2], &v[2..4], &v[4..6], o.atol, o.rtol)],
+        values,
         steps: None,
     })
 }
@@ -71,7 +79,7 @@ fn start<T: Float>(c: &Case) -> Result<Outcome<T>, Error<T>> {
     })
 }
 
-fn value<T: Float>(c: &Case) -> Result<Outcome<T>, Error<T>> {
+fn value<T: Float>(c: &Case, batch: bool) -> Result<Outcome<T>, Error<T>> {
     let v = c.list::<T>();
     if v.len() != 5 {
         return Err(Error::InvalidInput {
@@ -88,7 +96,11 @@ fn value<T: Float>(c: &Case) -> Result<Outcome<T>, Error<T>> {
         f1: &v[3..4],
     };
     let mut out = vec![T::ZERO];
-    hermite(&step, v[4], &mut out);
+    if batch {
+        ricemath_ode::hermite_batch(&[step], &[v[4]], &mut [&mut out]).unwrap();
+    } else {
+        hermite(&step, v[4], &mut out);
+    }
     Ok(Outcome {
         values: out,
         steps: None,
@@ -263,9 +275,11 @@ fn explicit<T: Float, const S: usize>(c: &Case, tab: &Tableau<S>) -> Result<Outc
 }
 
 fn replay<T: Float>(function: &str, method: &str) -> Report {
-    common::replay::<T, _>(function, method, |c| match c.function.as_str() {
-        "error_norm" => norm(c),
-        "hermite" => value(c),
+    let scalar = function.strip_suffix("_batch").unwrap_or(function);
+    let batch = function.ends_with("_batch");
+    common::replay::<T, _>(scalar, method, |c| match c.function.as_str() {
+        "error_norm" => norm(c, batch),
+        "hermite" => value(c, batch),
         "initial_step" => start(c),
         "lu_solve" => solve_case(c),
         "rosenbrock23" => replay_solve(c),
@@ -332,7 +346,7 @@ fn extension_functions_have_measured_tests() {
     assert!(count >= 24, "found only {count} public functions");
 }
 
-/// Given all planned pairs, when both types replay, then 44 measured lines match the report.
+/// Given all planned pairs, when both types replay, then 48 measured lines match the report.
 #[test]
 fn validation_report() {
     let mut text = String::new();
@@ -344,7 +358,7 @@ fn validation_report() {
             writeln!(text, "{{\"function\":\"{function}\",\"method\":\"{method}\",\"type\":\"{ty}\",\"rows\":{},\"error_rows\":{},\"x_rows\":{},\"step_rows\":{},\"worst\":{:.3e}}}", r.rows, r.error_rows, r.x_rows, r.step_rows, r.worst).unwrap();
         }
     }
-    assert_eq!(text.lines().count(), 44);
+    assert_eq!(text.lines().count(), 48);
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/validation-report.json");
     if std::env::var("ODE_WRITE_REPORT").as_deref() == Ok("1") {
         fs::write(&path, &text).unwrap();
