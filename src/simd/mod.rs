@@ -1,7 +1,13 @@
 //! Optional batch arithmetic. The scalar operations define each lane.
 #[cfg(target_arch = "x86_64")]
 mod x86_64;
+#[cfg(target_arch = "x86_64")]
+use x86_64 as native;
+#[cfg(target_arch = "aarch64")]
+mod aarch64;
 use crate::Float;
+#[cfg(target_arch = "aarch64")]
+use aarch64 as native;
 #[cfg(feature = "std")]
 std::thread_local! { pub(crate) static FORCE_SCALAR: core::cell::Cell<bool> = const { core::cell::Cell::new(false) }; }
 
@@ -10,7 +16,15 @@ pub(crate) fn available() -> bool {
     {
         !FORCE_SCALAR.get() && std::is_x86_feature_detected!("avx2")
     }
-    #[cfg(not(all(feature = "std", target_arch = "x86_64")))]
+    #[cfg(all(feature = "std", target_arch = "aarch64"))]
+    {
+        !FORCE_SCALAR.get()
+    }
+    #[cfg(all(not(feature = "std"), target_arch = "aarch64"))]
+    {
+        true
+    }
+    #[cfg(not(any(target_arch = "aarch64", all(feature = "std", target_arch = "x86_64"))))]
     {
         false
     }
@@ -31,9 +45,9 @@ macro_rules! operation {
         impl<T: Float> core::ops::$trait for V<T> {
             type Output = Self;
             fn $method(self, rhs: Self) -> Self {
-                #[cfg(target_arch = "x86_64")]
+                #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
                 if available() {
-                    return Self(x86_64::apply(self.0, rhs.0, $op));
+                    return Self(native::apply(self.0, rhs.0, $op));
                 }
                 Self::gather(|i| {
                     let a = self.0.get(i).copied().unwrap_or(T::ZERO);

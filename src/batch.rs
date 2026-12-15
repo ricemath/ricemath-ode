@@ -39,7 +39,7 @@ fn lengths(expected: usize, arguments: &[(&'static str, usize)]) -> Result<(), B
 /// Each lane keeps the scalar operation order.
 /// # Examples
 /// ```
-/// assert!(["scalar", "avx2"].contains(&ricemath_ode::batch_kernel()));
+/// assert!(["scalar", "avx2", "neon"].contains(&ricemath_ode::batch_kernel()));
 /// ```
 /// # Errors
 /// Cannot fail.
@@ -49,7 +49,11 @@ fn lengths(expected: usize, arguments: &[(&'static str, usize)]) -> Result<(), B
 pub fn batch_kernel() -> &'static str {
     #[cfg(feature = "simd")]
     if crate::simd::available() {
-        return "avx2";
+        return if cfg!(target_arch = "aarch64") {
+            "neon"
+        } else {
+            "avx2"
+        };
     }
     "scalar"
 }

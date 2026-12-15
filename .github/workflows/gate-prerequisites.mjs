@@ -16,6 +16,8 @@ import test from "node:test";
 
 const gate = new URL("../../tools/gate.sh", import.meta.url);
 const tools = [
+  "qemu-aarch64",
+  "aarch64-linux-gnu-gcc",
   "c++",
   "cargo",
   "cc",
@@ -48,6 +50,7 @@ const tools = [
   "prettier",
 ];
 const targets = [
+  "aarch64-unknown-linux-gnu",
   "thumbv7em-none-eabihf",
   "wasm32-unknown-unknown",
   "x86_64-pc-windows-gnu",
