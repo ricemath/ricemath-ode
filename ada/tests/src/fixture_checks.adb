@@ -747,7 +747,7 @@ is
       procedure Dense_Properties is
          T              : constant Steps.Tableau := Tableau ("bs23");
          Y, Z           : Vec (1 .. 1);
-         W              : Vec (1 .. 6) := [others => 0.0];
+         W              : Vec (1 .. 9) := [others => 0.0];
          Out_Y          : Vec (1 .. 6);
          Result, Direct : Solvers.Result;
          procedure Cubic (T : Real; Unused_Y : Vec; D : out Vec);
@@ -758,45 +758,60 @@ is
       begin
          P := decay;
          O := Types.Default_Options;
-         for Sign of Vec'[-1.0, 1.0] loop
-            Y := [1.0];
-            Z := Y;
-            Out_Y := [others => 17.0];
-            Dense.Solve_Dense
-              (T,
-               F'Access,
-               0.0,
-               Y,
-               [0.0, 0.0, Sign / 2.0, Sign, Sign],
-               Out_Y,
-               O,
-               W,
-               Result);
-            Solvers.Solve (T, F'Access, 0.0, Sign, Z, O, W, Direct);
-            Assert
-              (Result.Success
-               and then Direct.Success
-               and then Result.Value = Direct.Value,
-               "dense stats");
-            Assert
-              (Y = Z
-               and Out_Y (1) = 1.0
-               and Out_Y (2) = 1.0
-               and Out_Y (4) = Z (1)
-               and Out_Y (5) = Z (1)
-               and Out_Y (6) = 17.0,
-               "dense ends and tail");
-            Assert
-              (abs (Out_Y (3) - M.Exp (-Sign / 2.0)) < R (0.01), "interior");
+         O.RTol := R (1.0e-5);
+         O.ATol := R (1.0e-7);
+         for Use_Dopri in Boolean loop
+            for Sign of Vec'[-1.0, 1.0] loop
+               Y := [1.0];
+               Z := Y;
+               Out_Y := [others => 17.0];
+               Dense.Solve_Dense
+                 (Tableau (if Use_Dopri then "dopri5" else "bs23"),
+                  F'Access,
+                  0.0,
+                  Y,
+                  [0.0, 0.0, Sign / 2.0, Sign, Sign],
+                  Out_Y,
+                  O,
+                  W,
+                  Result);
+               Solvers.Solve
+                 (Tableau (if Use_Dopri then "dopri5" else "bs23"),
+                  F'Access,
+                  0.0,
+                  Sign,
+                  Z,
+                  O,
+                  W,
+                  Direct);
+               Assert
+                 (Result.Success
+                  and then Direct.Success
+                  and then Result.Value = Direct.Value,
+                  "dense stats");
+               Assert
+                 (Y = Z
+                  and Out_Y (1) = 1.0
+                  and Out_Y (2) = 1.0
+                  and Out_Y (4) = Z (1)
+                  and Out_Y (5) = Z (1)
+                  and Out_Y (6) = 17.0,
+                  "dense ends and tail");
+               Assert
+                 (abs (Out_Y (3) - M.Exp (-Sign / 2.0)) < R (0.001),
+                  "interior");
+            end loop;
          end loop;
          Y := [-0.0];
+         O.RTol := -1.0;
          Dense.Solve_Dense
            (T, F'Access, 1.0, Y, [1.0, 1.0], Out_Y, O, W (1 .. 0), Result);
          Assert
            (Result.Success
             and then Result.Value.Steps = 0
-            and then Out_Y (1) = Y (1),
+            and then Same_Bits (Long_Float (Out_Y (1)), Long_Float (Y (1))),
             "only start");
+         O := Types.Default_Options;
          for End_Time of Vec'[0.0, R (0.5), 2.0, -1.0] loop
             Y := [0.0];
             Z := Y;
