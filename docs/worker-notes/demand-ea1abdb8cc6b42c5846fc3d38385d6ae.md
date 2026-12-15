@@ -28,3 +28,4 @@ Python wheel replay and all Perl tests passed. MATLAB lint and gateway C checks 
 The gate is running the Octave package tests after MATLAB checks. No Ada source changed after the successful fresh replay and full Ada gate steps.
 MATLAB replay passed all 2493 rows with no differences; all 20 Excel tests passed. The gate is checking the XLL cross build and C analysis.
 The full gate stopped at the XLL Wine harness: /run/user/1000 is read-only. Will use a caller-owned XDG_RUNTIME_DIR under target and rerun, without changing project configuration.
+- 2026-12-15T05:35:55Z launcher: no commit for 60 s; 1944 s elapsed. Files changed so far: ada/src/ricemath_ode-event.adb, ada/src/ricemath_ode-event.ads, ada/src/ricemath_ode-fixed.adb, ada/src/ricemath_ode-fixed.ads, ada/tests/src/fixture_checks.adb, docs/worker-notes/demand-ea1abdb8cc6b42c5846fc3d38385d6ae.md.
