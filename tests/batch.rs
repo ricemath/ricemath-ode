@@ -24,14 +24,7 @@ fn fixture<T: Lane>(c: &Case) -> Outcome<T> {
     let v = c.list::<T>();
     let o = c.options::<T>();
     let norm = c.function == "error_norm";
-    let s = Accepted {
-        t0: c.t0(),
-        t1: c.t1(),
-        y0: &v[0..1],
-        y1: &v[1..2],
-        f0: &v[2..3],
-        f1: &v[3..4],
-    };
+    let s = accepted(&v, c.t0(), c.t1());
     let mut expected = [T::ZERO];
     if norm {
         expected[0] = error_norm(&v[0..2], &v[2..4], &v[4..6], o.atol, o.rtol);
@@ -75,24 +68,12 @@ fn special<T: Lane>() {
     for bad in [T::from_f64(f64::NAN), T::from_f64(f64::INFINITY), T::ZERO] {
         let mut t = [T::HALF; 65];
         t[63] = bad;
-        let s = Accepted {
-            t0: T::ZERO,
-            t1: T::ONE,
-            y0: &[T::ONE, -T::ZERO],
-            y1: &[T::TWO],
-            f0: &[T::ONE],
-            f1: &[T::ZERO],
-        };
-        let steps: Vec<_> = (0..65)
-            .map(|i| Accepted {
-                t1: if i == 63 && bad == T::ZERO {
-                    T::ZERO
-                } else {
-                    T::ONE
-                },
-                ..s
-            })
-            .collect();
+        let v = [T::ONE, T::TWO, T::ONE, T::ZERO];
+        let s = accepted(&v, T::ZERO, T::ONE);
+        let mut steps: Vec<_> = (0..65).map(|_| Accepted { ..s }).collect();
+        if bad == T::ZERO {
+            steps[63].t1 = T::ZERO;
+        }
         let mut values = [[T::TWO; 3]; 65];
         let mut out: Vec<_> = values.iter_mut().map(<[_; 3]>::as_mut_slice).collect();
         hermite_batch(&steps, &t, &mut out).unwrap();
@@ -150,14 +131,7 @@ fn all_length_errors_write_nothing() {
             assert_eq!(out, vec![7.0; out.len()]);
         }
     }
-    let s = Accepted {
-        t0: 0.0,
-        t1: 1.0,
-        y0: &[1.0],
-        y1: &[2.0],
-        f0: &[0.0],
-        f1: &[0.0],
-    };
+    let s = accepted(&[1.0, 2.0, 0.0, 0.0], 0.0, 1.0);
     for field in ["t", "out"] {
         for n in [0, 2] {
             let mut values = vec![[7.0]; if field == "out" { n } else { 1 }];
@@ -177,5 +151,16 @@ fn length_error(name: &'static str, found: usize) -> BatchError {
         name,
         expected: 1,
         found,
+    }
+}
+
+fn accepted<T: Float>(v: &[T], t0: T, t1: T) -> Accepted<'_, T> {
+    Accepted {
+        t0,
+        t1,
+        y0: &v[0..1],
+        y1: &v[1..2],
+        f0: &v[2..3],
+        f1: &v[3..4],
     }
 }
