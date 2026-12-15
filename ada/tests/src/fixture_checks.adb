@@ -583,15 +583,15 @@ is
           then Y (Y'First + 1)
           else Y (Y'First));
       procedure Event_Fixed_Row
-        (T      : Steps.Tableau;
-         Y      : in out Vec;
-         Got    : out Real;
-         Result : out Solvers.Result);
+        (T   : Steps.Tableau;
+         Y   : in out Vec;
+         Got : out Real;
+         B   : out Solvers.Result);
       procedure Event_Fixed_Row
-        (T      : Steps.Tableau;
-         Y      : in out Vec;
-         Got    : out Real;
-         Result : out Solvers.Result)
+        (T   : Steps.Tableau;
+         Y   : in out Vec;
+         Got : out Real;
+         B   : out Solvers.Result)
       is
          W     : Vec (1 .. Fixed.Richardson_Work_Len (T.Count, Y'Length));
          E     : Events.Result;
@@ -599,6 +599,12 @@ is
          Count : Interfaces.Unsigned_32 := 1;
          TT    : Steps.Tableau := T;
          Bad   : constant String := S ("error");
+         A     : constant Real := V ("t0");
+         Z     : constant Real := V ("t1");
+         Index : constant Integer :=
+           (if S ("index") = "-" then 1 else Integer'Value (S ("index")) + 1);
+         EO    : Events.Event_Options := Events.New_Event_Options (O);
+         L, LE : Natural;
       begin
          Got := 0.0;
          if S ("function")
@@ -612,60 +618,35 @@ is
             elsif Bad = "InvalidInput:tableau" then
                TT.Order := 0;
             end if;
+            L :=
+              (if S ("function") = "fixed_richardson"
+               then W'Length
+               else Solvers.Work_Len (T.Count, Y'Length))
+              - Boolean'Pos (Bad = "InvalidInput:work");
+            LE := Err'Length * Boolean'Pos (Bad /= "InvalidInput:err");
             if S ("function") = "fixed_richardson" then
                Fixed.Solve_Fixed_Richardson
-                 (TT,
-                  F'Access,
-                  V ("t0"),
-                  V ("t1"),
-                  Count,
-                  Y,
-                  Err
-                    (1
-                     .. Err'Length * Boolean'Pos (Bad /= "InvalidInput:err")),
-                  W (1 .. W'Length - Boolean'Pos (Bad = "InvalidInput:work")),
-                  Result);
+                 (TT, F'Access, A, Z, Count, Y, Err (1 .. LE), W (1 .. L), B);
             else
-               Fixed.Solve_Fixed
-                 (T,
-                  F'Access,
-                  V ("t0"),
-                  V ("t1"),
-                  Count,
-                  Y,
-                  W
-                    (1
-                     .. Solvers.Work_Len (T.Count, Y'Length)
-                        - Boolean'Pos (S ("variant") = "short_work")),
-                  Result);
+               Fixed.Solve_Fixed (T, F'Access, A, Z, Count, Y, W (1 .. L), B);
             end if;
-            if Result.Success then
+            if B.Success then
                Got :=
-                 (if S ("variant") = "err"
-                  then Err (Integer'Value (S ("index")) + 1)
-                  else Y (Integer'Value (S ("index")) + 1));
+                 (if S ("variant") = "err" then Err (Index) else Y (Index));
                Assert
-                 (Result.Value.Steps
+                 (B.Value.Steps
                   = Natural (Count)
                     * (if S ("function") = "fixed_richardson" then 3 else 1)
-                  and then Result.Value.Accepted = Result.Value.Steps,
+                  and then B.Value.Accepted = B.Value.Steps,
                   "fixed counters");
             end if;
          else
             Directed := S ("function") = "event_dir";
-            Events.Solve_Event_Dir
-              (T,
-               F'Access,
-               G'Access,
-               V ("t0"),
-               V ("t1"),
-               Y,
-               Events.With_Direction
-                 (Events.New_Event_Options (O),
-                  (if Directed then Integer'Value (S ("extra")) else 0)),
-               W,
-               E);
-            Result :=
+            if Directed then
+               EO := Events.With_Direction (EO, Integer'Value (S ("extra")));
+            end if;
+            Events.Solve_Event_Dir (T, F'Access, G'Access, A, Z, Y, EO, W, E);
+            B :=
               (if E.Success
                then (True, E.Value.Counters)
                else (False, E.Fault));
@@ -675,7 +656,7 @@ is
                   then Real (Boolean'Pos (E.Value.Found))
                   elsif S ("variant") = "t"
                   then E.Value.T
-                  else Y (Integer'Value (S ("index")) + 1));
+                  else Y (Index));
             end if;
          end if;
       end Event_Fixed_Row;
@@ -1186,11 +1167,6 @@ is
       procedure Extra_Row (Item : Field_Vectors.Vector; Kind : String) is
          function S (I : Positive) return String
          is (Item.Element (I));
-         procedure Set (Key, Value : String);
-         procedure Set (Key, Value : String) is
-         begin
-            Row.Replace_Element (Column (Tab, Key), Value);
-         end Set;
          Event_Row : constant Boolean := Kind = "event_dir";
          Bad       : constant String :=
            (if Event_Row and then S (5) = "error"
@@ -1198,51 +1174,45 @@ is
             elsif Kind = "fixed_richardson" and then S (10) = "error"
             then S (6)
             else "-");
-         Bound     : Long_Float;
+         Want      : constant String := (if Event_Row then S (12) else S (6));
+         Scale     : constant Long_Float :=
+           (if Event_Row
+            then
+              Number (S (14))
+              * (Long_Float (R (Number (S (10))))
+                 + Long_Float (R (Number (S (9)))) * abs Number (Want))
+            else Number (S (8)));
+         K         : constant String := (if Event_Row then S (13) else S (7));
       begin
-         Row := Tab.Rows.First_Element;
-         for Key of Tab.Columns loop
-            Set (Key, "-");
-         end loop;
-         Set ("function", Kind);
-         Set ("method", S (2));
-         Set ("problem", S (3));
-         Set ("extra", S (4));
-         Set ("t0", (if Event_Row then S (7) else "0"));
-         Set ("t1", (if Event_Row then S (8) else "1"));
-         Set
-           ("variant",
+         --  Normalize only in memory; the common checker proves O/X/P.
+         Row :=
+           [Kind,
+            S (2),
+            S (3),
             (if Event_Row
              then S (5)
              elsif Kind = "fixed_richardson"
              then S (10)
-             else "y"));
-         Set ("index", (if Event_Row then S (11) else S (5)));
-         Set ("error", (if Bad = "-" then "-" else "InvalidInput:" & Bad));
-         Set ("unit", "eps");
-         Set ("k", (if Event_Row then S (13) else S (7)));
-         Set ("scale", (if Event_Row then S (14) else S (8)));
-         Set ("o", (if Event_Row then S (12) else S (6)));
-         Set ("x", (if Event_Row then "-" else S (9)));
-         O := Types.Default_Options;
-         if Event_Row then
-            Set ("rtol", S (9));
-            Set ("atol", S (10));
-            O.RTol := R (Number (S (9)));
-            O.ATol := R (Number (S (10)));
-            Bound :=
-              Number (S (13))
-              * Number (S (14))
-              * (Long_Float (O.ATol)
-                 + Long_Float (O.RTol) * abs Number (S (12)));
-            Set ("unit", "absolute");
-            Set ("k", "1");
-            Set ("scale", Long_Float'Image (Bound));
-            if Bad = "-" then
-               Assert
-                 (abs (Number (S (15)) - Number (S (12))) <= 100.0 * Bound,
-                  "directed X");
-            end if;
+             else "y"),
+            (if Event_Row then S (7) else "0"),
+            (if Event_Row then S (8) else "1"),
+            (if Event_Row then S (9) else "-"),
+            (if Event_Row then S (10) else "-"),
+            S (4),
+            (if Event_Row then S (11) else S (5)),
+            (if Bad = "-" then "-" else "InvalidInput:" & Bad),
+            Want,
+            "-",
+            (if Event_Row then "tol" else "eps"),
+            Long_Float'Image (Scale),
+            K,
+            (if Event_Row then "-" else S (9)),
+            "-"];
+         if Event_Row and then Bad = "-" then
+            Assert
+              (abs (Number (S (15)) - Number (Want))
+               <= 100.0 * Number (K) * Scale,
+               "directed X");
          end if;
          Driver_Row;
       end Extra_Row;
