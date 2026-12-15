@@ -827,7 +827,7 @@ is
                "cubic integral and tail");
          end loop;
       end Dense_Properties;
-      --  Given integral oracle records, when solved, then bounds and errors hold.
+      --  Given integral records, when solved, then bounds and errors hold.
       procedure Integral_Rows;
       procedure Integral_Rows is
          Tab : constant Table :=
