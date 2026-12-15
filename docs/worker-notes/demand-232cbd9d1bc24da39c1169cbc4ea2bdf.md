@@ -6,3 +6,4 @@ Focused validation passes: nine Ada gate regressions, five AUnit tests, warnings
 The full gate has passed prerequisite regressions, package checks, fixture/spec checks, formatting, lint checks and the initial Rust tests. No Ada output files appeared in the source tree.
 The gate has passed Rust workspace tests, no_std tests/builds, documentation checks and C checks; Go validation is in progress. The deleted helper and regression files are fully represented in tools/gate.sh.
 The full gate passed all Ada steps available here, including all five AUnit tests and the artifact check. WebAssembly fixture replay also passes; remaining binding/application checks continue.
+WebAssembly checks and Python native-module lint/build/tests pass. The full gate is now running the remaining Python binding tests; no code changes are needed from checks so far.
