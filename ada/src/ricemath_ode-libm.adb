@@ -7,7 +7,8 @@ is
    use Interfaces;
 
    function To_Bits is new Ada.Unchecked_Conversion (Long_Float, Unsigned_64);
-   function From_Bits is new Ada.Unchecked_Conversion (Unsigned_64, Long_Float);
+   function From_Bits is new Ada.Unchecked_Conversion
+     (Unsigned_64, Long_Float);
    function To_Bits32 is new Ada.Unchecked_Conversion (Float, Unsigned_32);
    function From_Bits32 is new Ada.Unchecked_Conversion (Unsigned_32, Float);
 
@@ -61,7 +62,7 @@ is
    end Scalbn;
 
    function Exp (X : Long_Float) return Long_Float is
-      Half  : constant array (0 .. 1) of Long_Float := (0.5, -0.5);
+      Half  : constant array (0 .. 1) of Long_Float := [0.5, -0.5];
       Ln2hi : constant Long_Float := 6.93147180369123816490e-01;
       Ln2lo : constant Long_Float := 1.90821492927058770002e-10;
       Invl2 : constant Long_Float := 1.44269504088896338700e+00;
@@ -115,7 +116,7 @@ is
    end Exp;
 
    function Exp (X : Float) return Float is
-      Half  : constant array (0 .. 1) of Float := (0.5, -0.5);
+      Half  : constant array (0 .. 1) of Float := [0.5, -0.5];
       Ln2hi : constant Float := 6.9314575195e-01;
       Ln2lo : constant Float := 1.4286067653e-06;
       Invl2 : constant Float := 1.4426950216e+00;
