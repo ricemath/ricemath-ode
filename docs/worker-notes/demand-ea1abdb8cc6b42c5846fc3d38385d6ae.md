@@ -29,3 +29,4 @@ The retry continues through Python fixture tests with no new failures reported.
 Python checks completed on the retry, which is now running Perl checks. The 400-line limit remains unmet.
 MATLAB style, lint, and metric checks passed on the retry; continuing toward XLL and Wine validation.
 The retry is executing MATLAB and Octave integration checks before the XLL harness.
+The full gate remains in binding integration checks; waiting for the final Wine and gate status.
