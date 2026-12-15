@@ -25,6 +25,11 @@ publish = false
 [lib]
 name = "ricemath_ode"
 
+[[bench]]
+name = "batch"
+harness = false
+required-features = ["simd", "std"]
+
 [features]
 default = ["std"]
 std = []
