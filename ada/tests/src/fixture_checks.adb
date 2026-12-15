@@ -1,3 +1,4 @@
+with Ada.Containers;
 with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
@@ -68,7 +69,8 @@ is
                   Got : constant Float := Ricemath_Ode.Libm.Exp (X);
                begin
                   Assert
-                    ((Got /= Got and then Y /= Y) or else To32 (Got) = To32 (Y),
+                    ((Got /= Got and then Y /= Y)
+                     or else To32 (Got) = To32 (Y),
                      "expf " & Input);
                end;
             end if;
