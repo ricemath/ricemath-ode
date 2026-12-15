@@ -25,3 +25,4 @@ The rerun passed WebAssembly replay and all 16 Python extension tests again. Pac
 Python package tests passed again (220 passed, one existing skip). The gate is checking the wheel and remaining bindings.
 Wheel replay and all Perl checks passed again. The rerun reached MATLAB; Excel and Wine checks are still ahead.
 Octave replay is still running in the gate rerun. No new failure has appeared.
+The gate remains in Octave replay with no additional output. I am waiting for its result rather than changing unrelated code.
