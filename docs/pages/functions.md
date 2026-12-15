@@ -577,8 +577,6 @@ As for `lu_solve`.
 
 See [CHANGELOG.md](https://github.com/ricemath/ricemath-ode/blob/main/CHANGELOG.md) for the list of changes in each release.
 
-## Batch calls (Rust only)
-
 ### `error_norm_batch`
 
 **In plain words:** Computes one error norm for each lane with the same result as a separate scalar call. All outer slices, including the output, must have the error slice's length. Inner vectors and numerical inputs follow `error_norm`. Empty batches succeed. Outputs have scalar bits.
@@ -591,3 +589,9 @@ See [CHANGELOG.md](https://github.com/ricemath/ricemath-ode/blob/main/CHANGELOG.
 
 **In plain words:** Tells you which implementation runs the batch calls. Returns `scalar` and cannot fail. Both batch functions use groups of at most 64 lanes without allocation. A wrong outer length returns `BatchError` with the argument name, expected length and found length before any output changes.
 
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-ode/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-ode/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
