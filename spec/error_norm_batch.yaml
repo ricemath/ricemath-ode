@@ -10,7 +10,7 @@ signatures: |
   pub fn force_scalar_for_tests(force: bool)
 summary: "independent error_norm calls with scalar bits; BatchError names an outer length mismatch"
 fixture: cases.tsv error_norm
-formula: "each lane calls error_norm with the original operation order; batch_kernel returns avx2 with std, simd and AVX2, otherwise scalar"
+formula: "each lane evaluates error_norm in its original operation order; batch_kernel returns avx2 with std, simd and AVX2, otherwise scalar"
 range_note: "all outer lengths equal the first input length; check before any write; inner slices and numerical inputs retain the scalar contract; groups of at most 64 lanes, no allocation"
 citations:
   - source: "scalar contract in spec/control.yaml; no source text read"

@@ -335,7 +335,7 @@ def main() -> None:
     if faults:
         sys.exit(1)
     if total is None:
-        print("lint standard v1: self-test ok (6 planted faults found)")
+        print("lint standard v1: self-test ok (9 planted faults found)")
     else:
         print(f"lint standard v1: ok, {total} baseline exceptions")
 
