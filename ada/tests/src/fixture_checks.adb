@@ -1,3 +1,5 @@
+with Ricemath_Ode.Event;
+with Ricemath_Ode.Fixed;
 with Ricemath_Ode.Step;
 with Ricemath_Ode.Solve;
 with Ricemath_Ode.Dense;
@@ -170,20 +172,22 @@ is
       package Steps is new Ricemath_Ode.Step (Real, Types, Vec);
       package Solvers is new Ricemath_Ode.Solve (Real, Types, C, Steps);
       package Dense is new Ricemath_Ode.Dense (Real, Types, C, Steps, Solvers);
+      package Events is new Ricemath_Ode.Event (Real, Solvers);
+      package Fixed is new Ricemath_Ode.Fixed (Real, Solvers);
       package H is new Ricemath_Ode.Hermite (Real, Vec);
-      Suffix : constant String :=
+      Suffix   : constant String :=
         (if Real'Digits = Float'Digits then "_f32" else "");
-      Tab    : constant Table :=
+      Tab      : constant Table :=
         Read ("tests/fixtures/cases" & Suffix & ".tsv");
-      Unit   : constant Long_Float := Long_Float (Real'Model_Epsilon);
-      Row    : Field_Vectors.Vector;
+      Unit     : constant Long_Float := Long_Float (Real'Model_Epsilon);
+      Row      : Field_Vectors.Vector;
       type Problem is
         (decay, oscillator, logistic, gaussian, kepler, stiff_linear, cubic);
-      P      : Problem := decay;
-      Calls  : Natural := 0;
-      O      : Types.Options;
-      Q      : Interfaces.Unsigned_32 := 2;
-      B      : C.Result;
+      P        : Problem := decay;
+      Calls    : Natural := 0;
+      O        : Types.Options;
+      Q        : Interfaces.Unsigned_32 := 2;
+      B        : C.Result;
       function R (X : Long_Float) return Real
       is (Real (X));
       function S (Key : String) return String
@@ -333,15 +337,20 @@ is
                  "-277.0/64512.0,0.0,6925.0/370_944.0,"
                  & "-6925.0/202_752.0,-277.0/14336.0,277.0/7084.0",
                  "0.0,1.0/5.0,3.0/10.0,3.0/5.0,1.0,7.0/8.0");
+         elsif Name = "euler" then
+            return Fixed.Euler;
+         elsif Name = "midpoint" then
+            return Fixed.Midpoint;
+         elsif Name = "heun" then
+            return Fixed.Heun;
+         elsif Name = "ralston" then
+            return Fixed.Ralston;
+         elsif Name = "ssprk3" then
+            return Fixed.SSPRK3;
+         elsif Name = "rk38" then
+            return Fixed.RK38;
          elsif Name = "rk4" then
-            return
-              Make
-                ((4, 4, 1, False),
-                 "0.0,0.0,0.0,0.0,1.0/2.0,0.0,0.0,0.0,0.0,1.0/2.0,"
-                 & "0.0,0.0,0.0,0.0,1.0,0.0",
-                 "1.0/6.0,1.0/3.0,1.0/3.0,1.0/6.0",
-                 "0.0,0.0,0.0,0.0",
-                 "0.0,1.0/2.0,1.0/2.0,1.0");
+            return Fixed.RK4;
          else
             raise Program_Error with "unknown tableau";
          end if;
@@ -564,6 +573,92 @@ is
                "error kind and field");
          end if;
       end Check_Result;
+      --  Given event rows, when g changes sign, then Hermite locates its zero.
+      Directed : Boolean := False;
+      function G (Unused_T : Real; Y : Vec) return Real
+      is (if P in decay | logistic
+          then Y (Y'First) - 0.5
+          elsif P = kepler and then Directed
+          then Y (Y'First + 1)
+          else Y (Y'First));
+      procedure Event_Fixed_Row
+        (T   : Steps.Tableau;
+         Y   : in out Vec;
+         Got : out Real;
+         B   : out Solvers.Result);
+      procedure Event_Fixed_Row
+        (T   : Steps.Tableau;
+         Y   : in out Vec;
+         Got : out Real;
+         B   : out Solvers.Result)
+      is
+         W     : Vec (1 .. Fixed.Richardson_Work_Len (T.Count, Y'Length));
+         E     : Events.Result;
+         Err   : Vec (Y'Range);
+         Count : Interfaces.Unsigned_32 := 1;
+         TT    : Steps.Tableau := T;
+         Bad   : constant String := S ("error");
+         A     : constant Real := V ("t0");
+         Z     : constant Real := V ("t1");
+         Index : constant Integer :=
+           (if S ("index") = "-" then 1 else Integer'Value (S ("index")) + 1);
+         EO    : Events.Event_Options := Events.New_Event_Options (O);
+         L, LE : Natural;
+      begin
+         Got := 0.0;
+         if S ("function")
+            in "solve_fixed" | "fixed_tableaus" | "fixed_richardson"
+         then
+            Count := Interfaces.Unsigned_32'Value (S ("extra"));
+            if Bad = "InvalidInput:steps"
+              and then S ("function") = "fixed_richardson"
+            then
+               Count := Interfaces.Unsigned_32'Last;
+            elsif Bad = "InvalidInput:tableau" then
+               TT.Order := 0;
+            end if;
+            L :=
+              (if S ("function") = "fixed_richardson"
+               then W'Length
+               else Solvers.Work_Len (T.Count, Y'Length))
+              - Boolean'Pos (Bad = "InvalidInput:work");
+            LE := Err'Length * Boolean'Pos (Bad /= "InvalidInput:err");
+            if S ("function") = "fixed_richardson" then
+               Fixed.Solve_Fixed_Richardson
+                 (TT, F'Access, A, Z, Count, Y, Err (1 .. LE), W (1 .. L), B);
+            else
+               Fixed.Solve_Fixed (T, F'Access, A, Z, Count, Y, W (1 .. L), B);
+            end if;
+            if B.Success then
+               Got :=
+                 (if S ("variant") = "err" then Err (Index) else Y (Index));
+               Assert
+                 (B.Value.Steps
+                  = Natural (Count)
+                    * (if S ("function") = "fixed_richardson" then 3 else 1)
+                  and then B.Value.Accepted = B.Value.Steps,
+                  "fixed counters");
+            end if;
+         else
+            Directed := S ("function") = "event_dir";
+            if Directed then
+               EO := Events.With_Direction (EO, Integer'Value (S ("extra")));
+            end if;
+            Events.Solve_Event_Dir (T, F'Access, G'Access, A, Z, Y, EO, W, E);
+            B :=
+              (if E.Success
+               then (True, E.Value.Counters)
+               else (False, E.Fault));
+            if E.Success then
+               Got :=
+                 (if S ("variant") = "found"
+                  then Real (Boolean'Pos (E.Value.Found))
+                  elsif S ("variant") = "t"
+                  then E.Value.T
+                  else Y (Index));
+            end if;
+         end if;
+      end Event_Fixed_Row;
       procedure Driver_Row;
       procedure Driver_Row is
          T      : constant Steps.Tableau := Tableau (S ("method"));
@@ -588,6 +683,12 @@ is
          end Observe;
       begin
          Calls := 0;
+         if S ("function")
+            in "event_dir" | "fixed_richardson" | "fixed_tableaus"
+           and then P = logistic
+         then
+            Y (1) := R (0.25);
+         end if;
          O := Types.Default_Options;
          if S ("rtol") /= "-" then
             O.RTol := V ("rtol");
@@ -603,6 +704,14 @@ is
                then E (Integer'Value (S ("index")) + 1)
                else Z (Integer'Value (S ("index")) + 1));
             Result := (Success => True, Value => (others => 0));
+         elsif S ("function")
+               in "solve_event"
+                | "solve_fixed"
+                | "event_dir"
+                | "fixed_tableaus"
+                | "fixed_richardson"
+         then
+            Event_Fixed_Row (T, Y, Got, Result);
          elsif S ("function") = "solve_dense" then
             Dense_Row (T, Y, W, Got, Result);
          else
@@ -633,7 +742,12 @@ is
          for Item of Tab.Rows loop
             Row := Item;
             if S ("function")
-               in "step" | "solve" | "solve_with" | "solve_dense"
+               in "step"
+                | "solve"
+                | "solve_with"
+                | "solve_dense"
+                | "solve_event"
+                | "solve_fixed"
             then
                P := Problem'Value (S ("problem"));
                Driver_Row;
@@ -641,7 +755,7 @@ is
             end if;
          end loop;
          Assert
-           (N = (if Real'Digits = Float'Digits then 1137 else 1184),
+           (N = (if Real'Digits = Float'Digits then 1273 else 1320),
             "all driver rows");
       end Drivers;
       --  Given invalid buffers, when stepping, then the first input is named.
@@ -1047,6 +1161,163 @@ is
          end loop;
          Assert (N = 56, "all integral records");
       end Integral_Rows;
+      --  Given extra rows, when both types run, then O/X and errors hold.
+      procedure Extra_Row (Item : Field_Vectors.Vector; Kind : String);
+      procedure Extra_Row (Item : Field_Vectors.Vector; Kind : String) is
+         function S (I : Positive) return String
+         is (Item.Element (I));
+         Event_Row : constant Boolean := Kind = "event_dir";
+         Bad       : constant String :=
+           (if Event_Row and then S (5) = "error"
+            then "direction"
+            elsif Kind = "fixed_richardson" and then S (10) = "error"
+            then S (6)
+            else "-");
+         Want      : constant String := (if Event_Row then S (12) else S (6));
+         Scale     : constant Long_Float :=
+           (if Event_Row
+            then
+              Number (S (14))
+              * (Long_Float (R (Number (S (10))))
+                 + Long_Float (R (Number (S (9)))) * abs Number (Want))
+            else Number (S (8)));
+         K         : constant String := (if Event_Row then S (13) else S (7));
+      begin
+         --  Normalize only in memory; the common checker proves O/X/P.
+         Row.Clear;
+         for I in 1 .. 18 loop
+            Row.Append
+              (case I is
+                 when 1      => Kind,
+                 when 2 | 3  => S (I),
+                 when 4      =>
+                   (if Event_Row
+                    then S (5)
+                    elsif Kind = "fixed_richardson"
+                    then S (10)
+                    else "y"),
+                 when 5      => (if Event_Row then S (7) else "0"),
+                 when 6      => (if Event_Row then S (8) else "1"),
+                 when 7 | 8  => (if Event_Row then S (I + 2) else "-"),
+                 when 9      => S (4),
+                 when 10     => (if Event_Row then S (11) else S (5)),
+                 when 11     =>
+                   (if Bad = "-" then "-" else "InvalidInput:" & Bad),
+                 when 12     => Want,
+                 when 14     => (if Event_Row then "tol" else "eps"),
+                 when 15     => Long_Float'Image (Scale),
+                 when 16     => K,
+                 when 17     => (if Event_Row then "-" else S (9)),
+                 when others => "-");
+         end loop;
+         if Event_Row and then Bad = "-" then
+            Assert
+              (abs (Number (S (15)) - Number (Want))
+               <= 100.0 * Number (K) * Scale,
+               "directed X");
+         end if;
+         Driver_Row;
+      end Extra_Row;
+      procedure Extra_Rows;
+      procedure Extra_Rows is
+         procedure Replay (Name : String; Want : Natural);
+         procedure Replay (Name : String; Want : Natural) is
+            T : constant Table :=
+              Read ("tests/data/" & Name & Suffix & ".tsv");
+            N : Natural := 0;
+         begin
+            for Item of T.Rows loop
+               P := Problem'Value (Item.Element (3));
+               Extra_Row (Item, Name);
+               N := N + 1;
+            end loop;
+            Assert (N = Want, Name & " all rows");
+         end Replay;
+      begin
+         Replay ("event_dir", 316);
+         Replay ("fixed_richardson", 124);
+         Replay ("fixed_tableaus", 96);
+      end Extra_Rows;
+      --  Given decay, when steps double, then RK4 has fourth-order error.
+      procedure Fixed_Properties;
+      procedure Fixed_Properties is
+         Y        : Vec (1 .. 1);
+         W        : Vec (1 .. 8);
+         B        : Solvers.Result;
+         Previous : Real := 0.0;
+         type Counts is array (Positive range <>) of Interfaces.Unsigned_32;
+      begin
+         P := decay;
+         for N of Counts'([20, 40]) loop
+            Y := [1 => 1.0];
+            Calls := 0;
+            Fixed.Solve_Fixed (Fixed.RK4, F'Access, 0.0, 1.0, N, Y, W, B);
+            Assert (B.Success and then Calls = Natural (N) * 4, "RK4 calls");
+            if Real'Digits > Float'Digits and then N = 40 then
+               Assert
+                 (Previous / abs (Y (1) - M.Exp (-1.0)) > 15.0
+                  and then Previous / abs (Y (1) - M.Exp (-1.0)) < 17.0,
+                  "order");
+            end if;
+            Previous := abs (Y (1) - M.Exp (-1.0));
+         end loop;
+         Y := [1 => 1.0];
+         Fixed.Solve_Fixed (Fixed.RK4, F'Access, 0.5, 0.5, 5, Y, W, B);
+         Assert
+           (B.Success and then Y (1) = 1.0 and then B.Value.Evaluations = 20,
+            "equal endpoints");
+         Fixed.Solve_Fixed
+           (Fixed.RK4, F'Access, 0.0, 1.0, 0, Y (1 .. 0), W (1 .. 0), B);
+         Assert
+           (not B.Success and then To_String (B.Fault.Name) = "steps",
+            "steps before state");
+      end Fixed_Properties;
+      --  Given a starting zero, when solving, then it is ignored.
+      procedure Event_Properties;
+      procedure Event_Properties is
+         T : constant Steps.Tableau := Tableau ("bs23");
+         Y : Vec := [1 => 0.5];
+         W : Vec (1 .. 7);
+         E : Events.Result;
+         O : Types.Options := Types.Default_Options;
+      begin
+         P := decay;
+         O.RTol := R (1.0e-6);
+         O.ATol := R (1.0e-8);
+         Events.Solve_Event (T, F'Access, G'Access, 0.0, 1.0, Y, O, W, E);
+         Assert
+           (E.Success and then not E.Value.Found and then E.Value.T = 1.0,
+            "starting zero");
+         Assert (abs (Y (1) - 0.5 * M.Exp (-1.0)) < R (1.0e-5), "end state");
+         Y := [1 => 1.0];
+         Events.Solve_Event (T, F'Access, G'Access, 0.0, 2.0, Y, O, W, E);
+         Assert
+           (E.Success
+            and then E.Value.Found
+            and then abs (E.Value.T - M.Log (2.0)) < R (1.0e-5),
+            "ln two");
+         Calls := 0;
+         Events.Solve_Event_Dir
+           (T,
+            F'Access,
+            G'Access,
+            R (Number ("nan")),
+            1.0,
+            Y (1 .. 0),
+            Events.With_Direction (Events.New_Event_Options (O), 2),
+            W (1 .. 0),
+            E);
+         Assert
+           (not E.Success
+            and then Calls = 0
+            and then To_String (E.Fault.Name) = "direction",
+            "direction first");
+         Events.Solve_Event
+           (T, F'Access, G'Access, 0.0, 1.0, Y, O, W (1 .. 6), E);
+         Assert
+           (not E.Success and then To_String (E.Fault.Name) = "work",
+            "event buffer required");
+      end Event_Properties;
       procedure Replay is
          E     : constant Vec := [1 .. 0 => 0.0];
          One   : constant Vec := [1 => 1.0];
@@ -1064,6 +1335,9 @@ is
          Dense_Input_Properties;
          Integral_Properties;
          Integral_Rows;
+         Extra_Rows;
+         Fixed_Properties;
+         Event_Properties;
          for Item of Tab.Rows loop
             Row := Item;
             if S ("function") in "error_norm" | "initial_step" | "hermite" then
