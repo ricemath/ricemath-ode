@@ -563,7 +563,7 @@ is
                      end;
                   else
                      if S ("extra") /= "-" then
-                        O.Max_Steps := Positive'Value (S ("extra"));
+                        O.Max_Steps := Natural'Value (S ("extra"));
                      end if;
                      Solvers.Solve_With
                        (T,

@@ -50,6 +50,8 @@ is
        elsif not O.Unbounded_Max_Step
          and then (O.Max_Step /= O.Max_Step or else O.Max_Step <= 0.0)
        then Invalid ("max_step", "must be greater than 0")
+       elsif O.Max_Steps = 0
+       then Invalid ("max_steps", "must be at least 1")
        elsif Work'Length < Work_Len (Tab.Count, Y'Length)
        then
          Invalid ("work", "is shorter than the length that the function needs")
