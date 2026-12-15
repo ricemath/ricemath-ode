@@ -308,6 +308,10 @@ fn extension_functions_have_measured_tests() {
         .expect("section");
     let table = table.split("\n## ").next().unwrap();
     let mut seen = Vec::new();
+    for name in ["batch_kernel", "force_scalar_for_tests"] {
+        assert!(include_str!("batch.rs").contains(name));
+        seen.push(name.to_string());
+    }
     for line in table
         .lines()
         .filter(|l| l.starts_with("| ") && l.contains("tests/"))
