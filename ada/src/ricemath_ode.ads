@@ -53,7 +53,7 @@ is
          First_Step         : Real := 0.0;
          Max_Step           : Real := Real'Last;
          Unbounded_Max_Step : Boolean := True;
-         Max_Steps          : Positive := Default_Max_Steps;
+         Max_Steps          : Natural := Default_Max_Steps;
       end record;
       function Default_Options return Options;
    end Generic_Types;

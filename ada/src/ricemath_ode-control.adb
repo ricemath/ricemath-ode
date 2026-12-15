@@ -48,6 +48,8 @@ is
        elsif not O.Unbounded_Max_Step
          and then (O.Max_Step /= O.Max_Step or else O.Max_Step <= 0.0)
        then Invalid ("max_step", "must be greater than 0")
+       elsif O.Max_Steps = 0
+       then Invalid ("max_steps", "must be at least 1")
        else (Success => True, Value => 0.0));
    function Validate
      (T0, T1 : Real; Y0, F0 : Vector; O : Types.Options; Work : Vector)

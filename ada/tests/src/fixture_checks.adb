@@ -1,3 +1,6 @@
+with Ricemath_Ode.Step;
+with Ricemath_Ode.Solve;
+with Ricemath_Ode.Dense;
 with Ada.Numerics.Generic_Elementary_Functions;
 with Ada.Strings.Unbounded;
 with Ricemath_Ode.Control;
@@ -158,10 +161,15 @@ is
    end Checks;
    package body Checks is
       package Types is new Ricemath_Ode.Generic_Types (Real);
-      --  Test adapters pending native libm sqrt/pow ports.
+      --  Elementary functions supply the generic scalar math.
       package M is new Ada.Numerics.Generic_Elementary_Functions (Real);
       package C is new Ricemath_Ode.Control (Real, Types, M.Sqrt, M."**");
       subtype Vec is C.Vector;
+      use type C.Vector;
+      use type Ricemath_Ode.Stats;
+      package Steps is new Ricemath_Ode.Step (Real, Types, Vec);
+      package Solvers is new Ricemath_Ode.Solve (Real, Types, C, Steps);
+      package Dense is new Ricemath_Ode.Dense (Real, Types, C, Steps, Solvers);
       package H is new Ricemath_Ode.Hermite (Real, Vec);
       Suffix : constant String :=
         (if Real'Digits = Float'Digits then "_f32" else "");
@@ -170,8 +178,9 @@ is
       Unit   : constant Long_Float := Long_Float (Real'Model_Epsilon);
       Row    : Field_Vectors.Vector;
       type Problem is
-        (decay, oscillator, logistic, gaussian, kepler, stiff_linear);
+        (decay, oscillator, logistic, gaussian, kepler, stiff_linear, cubic);
       P      : Problem := decay;
+      Calls  : Natural := 0;
       O      : Types.Options;
       Q      : Interfaces.Unsigned_32 := 2;
       B      : C.Result;
@@ -185,27 +194,158 @@ is
       is (case P is
             when oscillator   => [1 => 1.0, 2 => 0.0],
             when logistic     => [1 => R (0.1)],
+            when cubic        => [1 => 0.0],
             when kepler       =>
               [1 => 0.5, 2 => 0.0, 3 => 0.0, 4 => M.Sqrt (3.0)],
             when stiff_linear => [1 => 2.0, 2 => 0.0],
             when others       => [1 => 1.0]);
       procedure F (T : Real; Y : Vec; D : out Vec);
       procedure F (T : Real; Y : Vec; D : out Vec) is
+         A  : constant Vec (1 .. Y'Length) := Y;
          R2 : constant Real :=
-           (if P = kepler then Y (1) * Y (1) + Y (2) * Y (2) else 1.0);
+           (if P = kepler then A (1) * A (1) + A (2) * A (2) else 1.0);
          R3 : constant Real := R2 * M.Sqrt (R2);
       begin
+         Calls := Calls + 1;
          D :=
            (case P is
-              when decay        => Vec'[-Y (1)],
-              when oscillator   => [Y (2), -Y (1)],
-              when logistic     => [Y (1) * (1.0 - Y (1))],
-              when gaussian     => [-(2.0 * T) * Y (1)],
-              when kepler       => [Y (3), Y (4), -Y (1) / R3, -Y (2) / R3],
+              when decay        => Vec'[-A (1)],
+              when cubic        => [3.0 * T * T],
+              when oscillator   => [A (2), -A (1)],
+              when logistic     => [A (1) * (1.0 - A (1))],
+              when gaussian     => [-(2.0 * T) * A (1)],
+              when kepler       => [A (3), A (4), -A (1) / R3, -A (2) / R3],
               when stiff_linear =>
-                [-501.0 * Y (1) + 500.0 * Y (2),
-                 500.0 * Y (1) - 501.0 * Y (2)]);
+                [-501.0 * A (1) + 500.0 * A (2),
+                 500.0 * A (1) - 501.0 * A (2)]);
       end F;
+      function Tableau (Name : String) return Steps.Tableau;
+      function Values (Text : String) return Steps.Coefficients;
+      function Values (Text : String) return Steps.Coefficients is
+         Result : Steps.Coefficients (1 .. 49) := [others => 0.0];
+         Count  : Natural := 0;
+         First  : Positive := Text'First;
+         procedure Add (Last : Natural);
+         procedure Add (Last : Natural) is
+            Fraction : constant String := Text (First .. Last);
+            Slash    : constant Natural :=
+              Ada.Strings.Fixed.Index (Fraction, "/");
+         begin
+            Count := Count + 1;
+            Result (Count) :=
+              (if Slash = 0
+               then Number (Fraction)
+               else
+                 Number (Fraction (Fraction'First .. Slash - 1))
+                 / Number (Fraction (Slash + 1 .. Fraction'Last)));
+         end Add;
+      begin
+         for I in Text'Range loop
+            if Text (I) = ',' then
+               Add (I - 1);
+               First := I + 1;
+            end if;
+         end loop;
+         Add (Text'Last);
+         return Result (1 .. Count);
+      end Values;
+      type Table_Info is record
+         N, Order, Q : Positive;
+         FSAL        : Boolean;
+      end record;
+      function Make
+        (Info : Table_Info; A, B, E, C : String) return Steps.Tableau;
+      function Make
+        (Info : Table_Info; A, B, E, C : String) return Steps.Tableau
+      is
+         Flat : constant Steps.Coefficients := Values (A);
+         T    : Steps.Tableau (Info.N);
+      begin
+         for I in 1 .. Info.N loop
+            for J in 1 .. Info.N loop
+               T.A (I, J) := Flat ((I - 1) * Info.N + J);
+            end loop;
+         end loop;
+         T.B := Values (B);
+         T.E := Values (E);
+         T.C := Values (C);
+         T.Order := Info.Order;
+         T.Error_Order := Info.Q - 1;
+         T.FSAL := Info.FSAL;
+         return T;
+      end Make;
+      function Tableau (Name : String) return Steps.Tableau is
+      begin
+         if Name = "bs23" then
+            return
+              Make
+                ((4, 3, 3, True),
+                 "0.0,0.0,0.0,0.0,1.0/2.0,0.0,0.0,0.0,0.0,3.0/4.0,"
+                 & "0.0,0.0,2.0/9.0,1.0/3.0,4.0/9.0,0.0",
+                 "2.0/9.0,1.0/3.0,4.0/9.0,0.0",
+                 "-5.0/72.0,1.0/12.0,1.0/9.0,-1.0/8.0",
+                 "0.0,1.0/2.0,3.0/4.0,1.0");
+         elsif Name = "dopri5" then
+            return
+              Make
+                ((7, 5, 5, True),
+                 "0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0/5.0,0.0,0.0,0.0,"
+                 & "0.0,0.0,0.0,3.0/40.0,9.0/40.0,0.0,0.0,0.0,0.0,"
+                 & "0.0,44.0/45.0,-56.0/15.0,32.0/9.0,0.0,0.0,0.0,"
+                 & "0.0,19372.0/6561.0,-25360.0/2187.0,"
+                 & "64448.0/6561.0,-212.0/729.0,0.0,0.0,0.0,"
+                 & "9017.0/3168.0,-355.0/33.0,46732.0/5247.0,"
+                 & "49.0/176.0,-5103.0/18656.0,0.0,0.0,35.0/384.0,"
+                 & "0.0,500.0/1113.0,125.0/192.0,-2187.0/6784.0,"
+                 & "11.0/84.0,0.0",
+                 "35.0/384.0,0.0,500.0/1113.0,125.0/192.0,"
+                 & "-2187.0/6784.0,11.0/84.0,0.0",
+                 "71.0/57600.0,0.0,-71.0/16695.0,71.0/1920.0,"
+                 & "-17253.0/339_200.0,22.0/525.0,-1.0/40.0",
+                 "0.0,1.0/5.0,3.0/10.0,4.0/5.0,8.0/9.0,1.0,1.0");
+         elsif Name = "rkf45" then
+            return
+              Make
+                ((6, 5, 5, False),
+                 "0.0,0.0,0.0,0.0,0.0,0.0,1.0/4.0,0.0,0.0,0.0,0.0,"
+                 & "0.0,3.0/32.0,9.0/32.0,0.0,0.0,0.0,0.0,"
+                 & "1932.0/2197.0,-7200.0/2197.0,7296.0/2197.0,0.0,"
+                 & "0.0,0.0,439.0/216.0,-8.0,3680.0/513.0,"
+                 & "-845.0/4104.0,0.0,0.0,-8.0/27.0,2.0,"
+                 & "-3544.0/2565.0,1859.0/4104.0,-11.0/40.0,0.0",
+                 "16.0/135.0,0.0,6656.0/12825.0,28561.0/56430.0,"
+                 & "-9.0/50.0,2.0/55.0",
+                 "1.0/360.0,0.0,-128.0/4275.0,-2197.0/75240.0,"
+                 & "1.0/50.0,2.0/55.0",
+                 "0.0,1.0/4.0,3.0/8.0,12.0/13.0,1.0,1.0/2.0");
+         elsif Name = "cash_karp" then
+            return
+              Make
+                ((6, 5, 5, False),
+                 "0.0,0.0,0.0,0.0,0.0,0.0,1.0/5.0,0.0,0.0,0.0,0.0,"
+                 & "0.0,3.0/40.0,9.0/40.0,0.0,0.0,0.0,0.0,3.0/10.0,"
+                 & "-9.0/10.0,6.0/5.0,0.0,0.0,0.0,-11.0/54.0,5.0/2.0,"
+                 & "-70.0/27.0,35.0/27.0,0.0,0.0,1631.0/55296.0,"
+                 & "175.0/512.0,575.0/13824.0,44275.0/110_592.0,"
+                 & "253.0/4096.0,0.0",
+                 "37.0/378.0,0.0,250.0/621.0,125.0/594.0,0.0,"
+                 & "512.0/1771.0",
+                 "-277.0/64512.0,0.0,6925.0/370_944.0,"
+                 & "-6925.0/202_752.0,-277.0/14336.0,277.0/7084.0",
+                 "0.0,1.0/5.0,3.0/10.0,3.0/5.0,1.0,7.0/8.0");
+         elsif Name = "rk4" then
+            return
+              Make
+                ((4, 4, 1, False),
+                 "0.0,0.0,0.0,0.0,1.0/2.0,0.0,0.0,0.0,0.0,1.0/2.0,"
+                 & "0.0,0.0,0.0,0.0,1.0,0.0",
+                 "1.0/6.0,1.0/3.0,1.0/3.0,1.0/6.0",
+                 "0.0,0.0,0.0,0.0",
+                 "0.0,1.0/2.0,1.0/2.0,1.0");
+         else
+            raise Program_Error with "unknown tableau";
+         end if;
+      end Tableau;
       procedure Run (T0, T1 : Real; Y, Z : Vec; N : Natural := 2);
       procedure Run (T0, T1 : Real; Y, Z : Vec; N : Natural := 2) is
          W : Vec (1 .. N) := [others => 0.0];
@@ -280,6 +420,633 @@ is
                "route X");
          end if;
       end Replay_Row;
+      --  Given driver rows, when replayed, then O/X bounds and P counts hold.
+      procedure Dense_Row
+        (T      : Steps.Tableau;
+         Y, W   : in out Vec;
+         Got    : out Real;
+         Result : out Solvers.Result);
+      procedure Check_Result
+        (T : Steps.Tableau; Got : Real; Result : Solvers.Result);
+      procedure Dense_Row
+        (T      : Steps.Tableau;
+         Y, W   : in out Vec;
+         Got    : out Real;
+         Result : out Solvers.Result) is
+      begin
+         Got := 0.0;
+         declare
+            Times : Vec (1 .. 100);
+            Count : Natural := 0;
+         begin
+            for Other of Tab.Rows loop
+               if S ("error") = "-"
+                 and then Other.Element (5) = S ("t0")
+                 and then Other.Element (6) = S ("t1")
+                 and then Other.Element (8) = S ("atol")
+                 and then Other.Element (1) = "solve_dense"
+                 and then Other.Element (2) = S ("method")
+                 and then Other.Element (3) = S ("problem")
+                 and then Other.Element (4) = S ("variant")
+                 and then Other.Element (7) = S ("rtol")
+                 and then Other.Element (11) = "-"
+                 and then Other.Element (10) = "0"
+               then
+                  Count := Count + 1;
+                  Times (Count) := R (Number (Other.Element (9)));
+               end if;
+            end loop;
+            if S ("error") /= "-" then
+               declare
+                  Text  : constant String := S ("extra");
+                  First : Positive := Text'First;
+               begin
+                  for I in Text'Range loop
+                     if Text (I) = ',' then
+                        Count := Count + 1;
+                        Times (Count) := R (Number (Text (First .. I - 1)));
+                        First := I + 1;
+                     end if;
+                  end loop;
+                  Count := Count + 1;
+                  Times (Count) := R (Number (Text (First .. Text'Last)));
+               end;
+            end if;
+            declare
+               Out_Y :
+                 Vec
+                   (1
+                    .. Y'Length
+                       * Count
+                       - Boolean'Pos (S ("variant") = "short_y_out")) :=
+                   [others => 0.0];
+            begin
+               Dense.Solve_Dense
+                 (T,
+                  F'Access,
+                  V ("t0"),
+                  Y,
+                  Times (1 .. Count),
+                  Out_Y,
+                  O,
+                  W,
+                  Result);
+               if Result.Success then
+                  for J in 1 .. Count loop
+                     if Times (J) = V ("extra") then
+                        Got :=
+                          Out_Y
+                            ((J - 1)
+                             * Y'Length
+                             + Integer'Value (S ("index"))
+                             + 1);
+                        exit;
+                     end if;
+                  end loop;
+               end if;
+            end;
+         end;
+      end Dense_Row;
+      procedure Check_Result
+        (T : Steps.Tableau; Got : Real; Result : Solvers.Result) is
+      begin
+         if Result.Success then
+            Assert
+              (Calls
+               = (if S ("function") = "step"
+                  then T.Count
+                  else Result.Value.Evaluations),
+               "RHS count");
+            Assert (S ("error") = "-", "expected error");
+            Assert
+              (Result.Value.Steps
+               = Result.Value.Accepted + Result.Value.Rejected,
+               "stats");
+            declare
+               Want  : constant Long_Float := Number (S ("o"));
+               Bound : constant Long_Float :=
+                 Number (S ("k"))
+                 * Number (S ("scale"))
+                 * (if S ("unit") = "eps" then Unit else 1.0);
+            begin
+               Assert
+                 (Within (Long_Float (Got), Want, Bound, 1.0, 1.0),
+                  S ("function")
+                  & S ("method")
+                  & S ("problem")
+                  & S ("extra")
+                  & " route O");
+               if S ("x") /= "-" then
+                  Assert
+                    (abs (Long_Float (Got) - Number (S ("x")))
+                     <= Bound + abs (Number (S ("x")) - Want),
+                     "route X");
+               end if;
+            end;
+            if S ("steps") /= "-" then
+               declare
+                  Want : constant Integer := Integer'Value (S ("steps"));
+               begin
+                  Assert
+                    (abs (Result.Value.Steps - Want)
+                     <= Integer'Max (3, Want / 5),
+                     "route P");
+               end;
+            end if;
+         else
+            Assert
+              (S ("error")
+               = (if Result.Fault.Kind = Ricemath_Ode.Invalid_Input
+                  then "InvalidInput:" & To_String (Result.Fault.Name)
+                  elsif Result.Fault.Kind = Ricemath_Ode.Too_Many_Steps
+                  then "TooManySteps"
+                  else "unexpected error kind"),
+               "error kind and field");
+         end if;
+      end Check_Result;
+      procedure Driver_Row;
+      procedure Driver_Row is
+         T      : constant Steps.Tableau := Tableau (S ("method"));
+         Y      : Vec := Start;
+         W      : Vec (1 .. Solvers.Work_Len (T.Count, Y'Length)) :=
+           [others => 0.0];
+         K      : Vec (1 .. T.Count * Y'Length) := [others => 0.0];
+         Z, E   : Vec (Y'Range) := [others => 0.0];
+         B      : Steps.Result;
+         Result : Solvers.Result;
+         Got    : Real := 0.0;
+         Seen   : Natural := 0;
+         function Observe (T0, T1 : Real; Y0, Y1, F0, F1 : Vec) return Boolean;
+         function Observe (T0, T1 : Real; Y0, Y1, F0, F1 : Vec) return Boolean
+         is
+         begin
+            Assert
+              (T1 /= T0 and Y0'Length = Y1'Length and F0'Length = F1'Length,
+               "step shape");
+            Seen := Seen + 1;
+            return False;
+         end Observe;
+      begin
+         Calls := 0;
+         O := Types.Default_Options;
+         if S ("rtol") /= "-" then
+            O.RTol := V ("rtol");
+            O.ATol := V ("atol");
+         end if;
+         if S ("function") = "step" then
+            F (V ("t0"), Y, K (1 .. Y'Length));
+            Steps.Step
+              (T, F'Access, V ("t0"), V ("t1") - V ("t0"), Y, K, Z, E, B);
+            Assert (B.Success, "step succeeds");
+            Got :=
+              (if S ("variant") = "err"
+               then E (Integer'Value (S ("index")) + 1)
+               else Z (Integer'Value (S ("index")) + 1));
+            Result := (Success => True, Value => (others => 0));
+         elsif S ("function") = "solve_dense" then
+            Dense_Row (T, Y, W, Got, Result);
+         else
+            if S ("extra") /= "-" then
+               O.Max_Steps := Natural'Value (S ("extra"));
+            end if;
+            Solvers.Solve_With
+              (T,
+               F'Access,
+               V ("t0"),
+               V ("t1"),
+               Y (1 .. Y'Length * Boolean'Pos (S ("variant") /= "empty_y")),
+               O,
+               W (1 .. W'Length - Boolean'Pos (S ("variant") = "short_work")),
+               Observe'Access,
+               Result);
+            if Result.Success then
+               Got := Y (Integer'Value (S ("index")) + 1);
+               Assert (Seen = Result.Value.Accepted, "observer count");
+            end if;
+         end if;
+         Check_Result (T, Got, Result);
+      end Driver_Row;
+      procedure Drivers;
+      procedure Drivers is
+         N : Natural := 0;
+      begin
+         for Item of Tab.Rows loop
+            Row := Item;
+            if S ("function")
+               in "step" | "solve" | "solve_with" | "solve_dense"
+            then
+               P := Problem'Value (S ("problem"));
+               Driver_Row;
+               N := N + 1;
+            end if;
+         end loop;
+         Assert
+           (N = (if Real'Digits = Float'Digits then 1137 else 1184),
+            "all driver rows");
+      end Drivers;
+      --  Given invalid buffers, when stepping, then the first input is named.
+      procedure Step_Properties;
+      procedure Step_Properties is
+         T                  : constant Steps.Tableau := Tableau ("bs23");
+         K                  : Vec (1 .. 5) := [-1.0, 0.0, 0.0, 0.0, 17.0];
+         Z, E               : Vec (1 .. 2) := [0.0, 17.0];
+         B                  : Steps.Result;
+         A, EA, B_Error, EB : Real;
+         One                : constant Vec := [1 => 1.0];
+      begin
+         P := decay;
+         for I in 0 .. 5 loop
+            Steps.Step
+              (T,
+               F'Access,
+               (if I = 0 then R (Number ("nan")) else 0.0),
+               (if I = 1 then R (Number ("inf")) else R (0.02)),
+               One (1 .. Boolean'Pos (I /= 2)),
+               K (1 .. (if I = 3 then 3 else 5)),
+               Z (1 .. Boolean'Pos (I /= 4)),
+               E (1 .. Boolean'Pos (I /= 5)),
+               B);
+            Assert (not B.Success, "invalid step");
+            Assert
+              (To_String (B.Fault.Name)
+               = (case I is
+                    when 0      => "t",
+                    when 1      => "h",
+                    when 2      => "y",
+                    when 3      => "k",
+                    when 4      => "y_new",
+                    when others => "err"),
+               "step order");
+         end loop;
+         Steps.Step (T, F'Access, 0.0, R (0.02), [1.0], K, Z, E, B);
+         A := abs (Z (1) - M.Exp (-R (0.02)));
+         EA := abs E (1);
+         Steps.Step (T, F'Access, 0.0, R (0.01), [1.0], K, Z, E, B);
+         B_Error := abs (Z (1) - M.Exp (-R (0.01)));
+         EB := abs E (1);
+         Assert (Z (2) = 17.0 and E (2) = 17.0 and K (5) = 17.0, "tails");
+         if Real'Digits > Float'Digits then
+            Assert (A / B_Error > 14.0 and A / B_Error < 18.0, "order 4");
+         end if;
+         Assert (EA / EB > 7.0 and EA / EB < 9.0, "estimate order 3");
+      end Step_Properties;
+      --  Given accepted steps, when observed, then they are adjacent and stop.
+      procedure Solve_Properties;
+      procedure Solve_Properties is
+         T      : Steps.Tableau := Tableau ("bs23");
+         Y      : Vec (1 .. 1) := [1.0];
+         W      : Vec (1 .. 6) := [others => 0.0];
+         Result : Solvers.Result;
+         Last   : Real := 0.0;
+         Seen   : Natural := 0;
+         function Observe (T0, T1 : Real; Y0, Y1, F0, F1 : Vec) return Boolean;
+         function Observe (T0, T1 : Real; Y0, Y1, F0, F1 : Vec) return Boolean
+         is
+         begin
+            Assert
+              (T0 = Last
+               and T1 - T0 <= R (0.25) * (1.0 + 4.0 * Real'Model_Epsilon),
+               "adjacent and max step");
+            Assert (Y0'Length = Y1'Length and F0'Length = F1'Length, "shape");
+            Last := T1;
+            Seen := Seen + 1;
+            return T1 >= 1.0;
+         end Observe;
+         procedure Bad (Unused_T : Real; Unused_Y : Vec; D : out Vec);
+         procedure Bad (Unused_T : Real; Unused_Y : Vec; D : out Vec) is
+         begin
+            D := [others => R (Number ("nan"))];
+         end Bad;
+      begin
+         P := decay;
+         O := Types.Default_Options;
+         O.Unbounded_Max_Step := False;
+         O.Max_Step := R (0.25);
+         Solvers.Solve_With
+           (T, F'Access, 0.0, 10.0, Y, O, W, Observe'Access, Result);
+         Assert
+           (Result.Success
+            and then Result.Value.Accepted = Seen
+            and then Last >= 1.0
+            and then Last < 2.0,
+            "observer stop");
+         Solvers.Solve (T, Bad'Access, 0.0, 1.0, Y, O, W, Result);
+         Assert
+           (not Result.Success
+            and then Result.Fault.Kind = Ricemath_Ode.Non_Finite_Value,
+            "nonfinite RHS");
+         O.First_Step := Real'Model_Small;
+         O.Max_Step := Real'Model_Small;
+         Solvers.Solve (T, F'Access, 1.0, 2.0, Y, O, W, Result);
+         Assert
+           (not Result.Success
+            and then Result.Fault.Kind = Ricemath_Ode.Step_Size_Too_Small,
+            "tiny step");
+         T.Error_Order := 0;
+         Solvers.Solve (T, F'Access, R (Number ("nan")), 1.0, Y, O, W, Result);
+         Assert
+           (not Result.Success
+            and then To_String (Result.Fault.Name) = "tableau",
+            "tableau first");
+         Assert
+           (Solvers.Work_Len (Natural'Last, 2) = Natural'Last, "saturation");
+      end Solve_Properties;
+      --  Given overflow with zero norm, rejection uses the Rust shrink rule.
+      procedure Rejected_Zero_Norm;
+      procedure Rejected_Zero_Norm is
+         T      : constant Steps.Tableau :=
+           (Count       => 2,
+            A           => [others => [others => 0.0]],
+            B           => [0.5, 0.5],
+            E           => [0.0, 0.0],
+            C           => [0.0, 1.0],
+            Order       => 1,
+            Error_Order => 1,
+            FSAL        => False);
+         Y      : Vec (1 .. 1) := [Real'Last / 2.0];
+         W      : Vec (1 .. 4) := [others => 0.0];
+         Result : Solvers.Result;
+         Seen   : Natural := 0;
+         procedure Huge (Time : Real; Unused_Y : Vec; D : out Vec);
+         procedure Huge (Time : Real; Unused_Y : Vec; D : out Vec) is
+         begin
+            Seen := Seen + 1;
+            if Seen = 3 then
+               Assert (Time = 100.0, "zero-norm rejection reaches endpoint");
+            end if;
+            D := [others => Real'Last / 2.0];
+         end Huge;
+      begin
+         O := Types.Default_Options;
+         O.First_Step := 4.0;
+         O.Max_Steps := 2;
+         Solvers.Solve (T, Huge'Access, 0.0, 100.0, Y, O, W, Result);
+         Assert
+           (not Result.Success
+            and then Result.Fault.Kind = Ricemath_Ode.Too_Many_Steps
+            and then Seen = 3,
+            "overflow rejects both steps");
+      end Rejected_Zero_Norm;
+      --  Given repeated times, when sampled, then endpoints are preserved.
+      procedure Dense_Properties;
+      procedure Dense_Properties is
+         T              : constant Steps.Tableau := Tableau ("bs23");
+         Y, Z           : Vec (1 .. 1);
+         W              : Vec (1 .. 9) := [others => 0.0];
+         Out_Y          : Vec (1 .. 6);
+         Result, Direct : Solvers.Result;
+      begin
+         P := decay;
+         O := Types.Default_Options;
+         O.RTol := R (1.0e-5);
+         O.ATol := R (1.0e-7);
+         for Use_Dopri in Boolean loop
+            for Sign of Vec'[-1.0, 1.0] loop
+               Y := [1.0];
+               Z := Y;
+               Out_Y := [others => 17.0];
+               Dense.Solve_Dense
+                 (Tableau (if Use_Dopri then "dopri5" else "bs23"),
+                  F'Access,
+                  0.0,
+                  Y,
+                  [0.0, 0.0, Sign / 2.0, Sign, Sign],
+                  Out_Y,
+                  O,
+                  W,
+                  Result);
+               Solvers.Solve
+                 (Tableau (if Use_Dopri then "dopri5" else "bs23"),
+                  F'Access,
+                  0.0,
+                  Sign,
+                  Z,
+                  O,
+                  W,
+                  Direct);
+               Assert
+                 (Result.Success
+                  and then Direct.Success
+                  and then Result.Value = Direct.Value,
+                  "dense stats");
+               Assert
+                 (Y = Z
+                  and Out_Y (1) = 1.0
+                  and Out_Y (2) = 1.0
+                  and Out_Y (4) = Z (1)
+                  and Out_Y (5) = Z (1)
+                  and Out_Y (6) = 17.0,
+                  "dense ends and tail");
+               Assert
+                 (abs (Out_Y (3) - M.Exp (-Sign / 2.0)) < R (0.001),
+                  "interior");
+            end loop;
+         end loop;
+         Y := [-0.0];
+         O.RTol := -1.0;
+         Dense.Solve_Dense
+           (T, F'Access, 1.0, Y, [1.0, 1.0], Out_Y, O, W (1 .. 0), Result);
+         Assert
+           (Result.Success
+            and then Result.Value.Steps = 0
+            and then Same_Bits (Long_Float (Out_Y (1)), Long_Float (Y (1))),
+            "only start");
+         O := Types.Default_Options;
+      end Dense_Properties;
+      --  Given invalid dense inputs, the first invalid argument is reported.
+      procedure Dense_Input_Properties;
+      procedure Dense_Input_Properties is
+         T      : constant Steps.Tableau := Tableau ("bs23");
+         Y      : Vec (1 .. 1) := [1.0];
+         W      : Vec (1 .. 0);
+         Z      : Vec (1 .. 2) := [others => 0.0];
+         Result : Solvers.Result;
+         procedure Check (Times : Vec; Name : String);
+         procedure Check (Times : Vec; Name : String) is
+         begin
+            Dense.Solve_Dense (T, F'Access, 0.0, Y, Times, Z, O, W, Result);
+            Assert
+              (not Result.Success
+               and then Result.Fault.Kind = Ricemath_Ode.Invalid_Input
+               and then To_String (Result.Fault.Name) = Name,
+               "dense input " & Name);
+         end Check;
+      begin
+         O := Types.Default_Options;
+         Check ([1 .. 0 => 0.0], "t_out");
+         Check ([R (0.5), R (0.25)], "t_out");
+         Check ([-R (0.5), -R (0.25)], "t_out");
+         Check ([R (0.5), 0.0], "t_out");
+         Check ([1 => R (Number ("nan"))], "t_out");
+         Check ([1 => R (Number ("inf"))], "t_out");
+         Check ([1 => 1.0], "work");
+         Y := [R (Number ("nan"))];
+         Check ([1 .. 0 => 0.0], "y");
+         Dense.Solve_Dense
+           (T,
+            F'Access,
+            R (Number ("nan")),
+            Y,
+            [1 .. 0 => 0.0],
+            Z,
+            O,
+            W,
+            Result);
+         Assert
+           (not Result.Success and then To_String (Result.Fault.Name) = "t0",
+            "dense t0 first");
+      end Dense_Input_Properties;
+      procedure Integral_Properties;
+      procedure Integral_Properties is
+         T              : constant Steps.Tableau := Tableau ("bs23");
+         Y, Z           : Vec (1 .. 1);
+         W              : Vec (1 .. 6) := [others => 0.0];
+         Out_Y          : Vec (1 .. 6);
+         Result, Direct : Solvers.Result;
+         procedure Cubic (T : Real; Unused_Y : Vec; D : out Vec);
+         procedure Cubic (T : Real; Unused_Y : Vec; D : out Vec) is
+         begin
+            D := [others => 3.0 * T * T];
+         end Cubic;
+      begin
+         O := Types.Default_Options;
+         for End_Time of Vec'[0.0, R (0.5), 2.0, -1.0] loop
+            Y := [0.0];
+            Z := Y;
+            Out_Y := [others => 17.0];
+            Dense.Solve_Integral
+              (T, Cubic'Access, 0.0, End_Time, Y, Out_Y, O, W, Result);
+            Solvers.Solve (T, Cubic'Access, 0.0, End_Time, Z, O, W, Direct);
+            Assert
+              (Result.Success
+               and then Direct.Success
+               and then Result.Value = Direct.Value
+               and then Y = Z,
+               "integral stats");
+            Assert
+              (abs (Out_Y (1) - End_Time**4 / 4.0)
+               <= 16.0 * Real'Model_Epsilon * Real'Max (1.0, End_Time**4)
+               and Out_Y (2) = 17.0,
+               "cubic integral and tail");
+         end loop;
+      end Integral_Properties;
+      --  Given integral records, when solved, then bounds and errors hold.
+      procedure Integral_Rows;
+      function Part
+        (Text : String; J : Positive; Sep : Character := ';') return String;
+      function Part
+        (Text : String; J : Positive; Sep : Character := ';') return String
+      is
+         First : Positive := Text'First;
+         Count : Positive := 1;
+      begin
+         for I in Text'Range loop
+            if Text (I) = Sep then
+               if Count = J then
+                  return Text (First .. I - 1);
+               end if;
+               Count := Count + 1;
+               First := I + 1;
+            end if;
+         end loop;
+         return Text (First .. Text'Last);
+      end Part;
+      procedure Run (Row : Field_Vectors.Vector; J : Positive);
+      procedure Run (Row : Field_Vectors.Vector; J : Positive) is
+         function S (I : Positive) return String
+         is (Part (Row.Element (I), J));
+         T        : constant Steps.Tableau := Tableau (Row.Element (2));
+         Variant  : constant String := S (4);
+         Y        : Vec :=
+           (if Variant = "empty" then [1 .. 0 => 0.0] else Start);
+         Integral : Vec (1 .. Y'Length * Boolean'Pos (Variant /= "integral"));
+         W        :
+           Vec
+             (1
+              .. Solvers.Work_Len (T.Count, Y'Length)
+                 * Boolean'Pos (Variant /= "work")) := [others => 0.0];
+         Result   : Solvers.Result;
+         T0       : Real := 0.0;
+         T1       : Real := R (Number (S (5)));
+      begin
+         O := Types.Default_Options;
+         O.RTol := R (Number (S (6)));
+         O.ATol := R (Number (S (7)));
+         if Variant = "rtol" then
+            O.RTol := -1.0;
+         elsif Variant = "steps" then
+            O.Max_Steps := 1;
+         elsif Variant = "t0" then
+            T0 := R (Number ("nan"));
+         elsif Variant = "t1" then
+            T1 := R (Number ("inf"));
+         elsif Variant = "nonfinite" then
+            Y (1) := R (Number ("nan"));
+         end if;
+         Dense.Solve_Integral (T, F'Access, T0, T1, Y, Integral, O, W, Result);
+         if Variant = "-" then
+            Assert (Result.Success, "integral success");
+            for I in Integral'Range loop
+               declare
+                  Want  : constant Long_Float := Number (Part (S (8), I, ','));
+                  Bound : constant Long_Float :=
+                    Number (Part (S (9), I, ','))
+                    * (Long_Float (O.ATol) + Long_Float (O.RTol) * abs Want);
+                  X     : constant Long_Float :=
+                    Number (Part (S (10), I, ','));
+               begin
+                  Assert
+                    (abs (Long_Float (Integral (I)) - Want) <= Bound,
+                     "integral O");
+                  Assert
+                    (abs (Long_Float (Integral (I)) - X)
+                     <= Bound + abs (X - Want),
+                     "integral X");
+               end;
+            end loop;
+            Assert
+              (abs (Result.Value.Steps - Integer'Value (S (11)))
+               <= Integer'Max (3, Integer'Value (S (11)) / 5),
+               "integral P");
+         elsif Variant = "steps" then
+            Assert
+              (not Result.Success
+               and then Result.Fault.Kind = Ricemath_Ode.Too_Many_Steps,
+               "integral steps");
+         else
+            Assert
+              (not Result.Success
+               and then Result.Fault.Kind = Ricemath_Ode.Invalid_Input
+               and then To_String (Result.Fault.Name)
+                        = (if Variant in "empty" | "nonfinite"
+                           then "y"
+                           else Variant),
+               "integral input");
+         end if;
+      end Run;
+      procedure Integral_Rows is
+         Tab : constant Table :=
+           Read ("tests/data/solve_integral" & Suffix & ".tsv");
+         N   : Natural := 0;
+      begin
+         for Item of Tab.Rows loop
+            P := Problem'Value (Item.Element (3));
+            declare
+               Count : Positive := 1;
+            begin
+               for Ch of Item.Element (4) loop
+                  if Ch = ';' then
+                     Count := Count + 1;
+                  end if;
+               end loop;
+               for J in 1 .. Count loop
+                  Run (Item, J);
+                  N := N + 1;
+               end loop;
+            end;
+         end loop;
+         Assert (N = 56, "all integral records");
+      end Integral_Rows;
       procedure Replay is
          E     : constant Vec := [1 .. 0 => 0.0];
          One   : constant Vec := [1 => 1.0];
@@ -289,6 +1056,14 @@ is
          Out_Y : Vec (1 .. 1);
          N     : Natural := 0;
       begin
+         Drivers;
+         Step_Properties;
+         Solve_Properties;
+         Rejected_Zero_Norm;
+         Dense_Properties;
+         Dense_Input_Properties;
+         Integral_Properties;
+         Integral_Rows;
          for Item of Tab.Rows loop
             Row := Item;
             if S ("function") in "error_norm" | "initial_step" | "hermite" then
