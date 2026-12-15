@@ -322,6 +322,10 @@ is
          Work   : C.Vector (1 .. 2) := [others => 17.0];
          R      : C.Result;
          Nan    : constant Real := Coef (Number ("nan"));
+         Inf    : constant Real := Coef (Number ("inf"));
+         Z      : constant C.Vector := [1 => 0.0];
+         Bad    : constant C.Vector := [1 => Nan];
+         Empty  : constant C.Vector := [1 .. 0 => 0.0];
          procedure F (Unused_T : Real; Unused_Y : C.Vector; DY : out C.Vector);
          procedure F (Unused_T : Real; Unused_Y : C.Vector; DY : out C.Vector)
          is
@@ -347,67 +351,25 @@ is
          Nonneg : constant String := "must be finite and at least 0";
       begin
          O.RTol := -1.0;
-         Check
-           (Nan,
-            Coef (Number ("inf")),
-            [1 => Nan],
-            [1 .. 0 => 0.0],
-            "t0",
-            "must be finite");
-         Check
-           (0.0,
-            Coef (Number ("inf")),
-            [1 => Nan],
-            [1 .. 0 => 0.0],
-            "t1",
-            "must be finite");
-         Check
-           (0.0,
-            0.0,
-            [1 => Nan],
-            [1 .. 0 => 0.0],
-            "t1",
-            "must differ from t0");
-         Check
-           (0.0,
-            1.0,
-            [1 .. 0 => 0.0],
-            [1 .. 0 => 0.0],
-            "y",
-            "must hold at least one value");
-         Check
-           (0.0,
-            1.0,
-            [1 => Nan],
-            [1 .. 0 => 0.0],
-            "y",
-            "each value must be finite");
-         Check (0.0, 1.0, [1 => 0.0], [1 => 0.0], "rtol", Nonneg);
+         Check (Nan, Inf, Bad, Empty, "t0", "must be finite");
+         Check (0.0, Inf, Bad, Empty, "t1", "must be finite");
+         Check (0.0, 0.0, Bad, Empty, "t1", "must differ from t0");
+         Check (0.0, 1.0, Empty, Empty, "y", "must hold at least one value");
+         Check (0.0, 1.0, Bad, Empty, "y", "each value must be finite");
+         Check (0.0, 1.0, Z, Z, "rtol", Nonneg);
          O := Types.Default_Options;
          O.ATol := Nan;
-         Check (0.0, 1.0, [1 => 0.0], [1 => 0.0], "atol", Nonneg);
+         Check (0.0, 1.0, Z, Z, "atol", Nonneg);
          O.RTol := 0.0;
          O.ATol := 0.0;
-         Check
-           (0.0,
-            1.0,
-            [1 => 0.0],
-            [1 => 0.0],
-            "atol",
-            "rtol + atol must be greater than 0");
+         Check (0.0, 1.0, Z, Z, "atol", "rtol + atol must be greater than 0");
          O := Types.Default_Options;
-         O.First_Step := Coef (Number ("inf"));
-         Check (0.0, 1.0, [1 => 0.0], [1 => 0.0], "first_step", Nonneg);
+         O.First_Step := Inf;
+         Check (0.0, 1.0, Z, Z, "first_step", Nonneg);
          O := Types.Default_Options;
          O.Unbounded_Max_Step := False;
          O.Max_Step := 0.0;
-         Check
-           (0.0,
-            1.0,
-            [1 => 0.0],
-            [1 => 0.0],
-            "max_step",
-            "must be greater than 0");
+         Check (0.0, 1.0, Z, Z, "max_step", "must be greater than 0");
       end Validation_Properties;
       procedure Hermite_Properties is
          function Y (T : Real) return Real
