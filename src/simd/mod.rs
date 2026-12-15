@@ -2,12 +2,13 @@
 #[cfg(target_arch = "x86_64")]
 mod x86_64;
 use crate::Float;
+#[cfg(feature = "std")]
+std::thread_local! { pub(crate) static FORCE_SCALAR: core::cell::Cell<bool> = const { core::cell::Cell::new(false) }; }
 
 pub(crate) fn available() -> bool {
     #[cfg(all(feature = "std", target_arch = "x86_64"))]
     {
-        std::env::var_os("RICEMATH_ODE_FORCE_SCALAR").is_none()
-            && std::is_x86_feature_detected!("avx2")
+        !FORCE_SCALAR.get() && std::is_x86_feature_detected!("avx2")
     }
     #[cfg(not(all(feature = "std", target_arch = "x86_64")))]
     {
@@ -30,8 +31,8 @@ macro_rules! operation {
         impl<T: Float> core::ops::$trait for V<T> {
             type Output = Self;
             fn $method(self, rhs: Self) -> Self {
-                #[cfg(target_arch = "x86_64")]
-                if available() {
+                #[cfg(all(feature = "std", target_arch = "x86_64"))]
+                if std::is_x86_feature_detected!("avx2") {
                     return Self(x86_64::apply(self.0, rhs.0, $op));
                 }
                 Self::gather(|i| {

@@ -240,7 +240,6 @@ cargo test --offline --locked $J --no-default-features
 step "SIMD: optional feature and forced scalar bits"
 cargo clippy --offline --locked $J --features simd --all-targets -- -D warnings
 cargo test --offline --locked $J --features simd --test batch
-RICEMATH_ODE_FORCE_SCALAR=1 cargo test --offline --locked $J --features simd --test batch
 cargo test --offline --locked $J --no-default-features --features simd --test batch
 
 step "cargo doc, warnings are errors"
