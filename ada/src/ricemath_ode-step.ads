@@ -8,8 +8,8 @@ is
    type Coefficients is array (Natural range <>) of Long_Float;
    type Matrix is array (Natural range <>, Natural range <>) of Long_Float;
    type Tableau (Count : Positive) is record
-      A                  : Matrix (0 .. Count - 1, 0 .. Count - 1);
-      B, E, C            : Coefficients (0 .. Count - 1);
+      A                  : Matrix (1 .. Count, 1 .. Count);
+      B, E, C            : Coefficients (1 .. Count);
       Order, Error_Order : Natural;
       FSAL               : Boolean;
    end record;

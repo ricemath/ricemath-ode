@@ -35,7 +35,7 @@ is
             for M in 0 .. N - 1 loop
                Dest (Dest'First + M) :=
                  Dest (Dest'First + M)
-                 + Real (Weights (J)) * K (K'First + J * N + M);
+                 + Real (Weights (J + 1)) * K (K'First + J * N + M);
             end loop;
          end loop;
       end Combine;
@@ -59,18 +59,18 @@ is
          declare
             Z   : Vector renames Y_New (Y_New'First .. Y_New'First + N - 1);
             E   : Vector renames Err (Err'First .. Err'First + N - 1);
-            Row : Coefficients (0 .. Tab.Count - 1);
+            Row : Coefficients (1 .. Tab.Count);
          begin
             for I in 1 .. Tab.Count - 1 loop
                for J in Row'Range loop
-                  Row (J) := Tab.A (I, J);
+                  Row (J) := Tab.A (I + 1, J);
                end loop;
                Combine (Row, I, Z);
                for M in 0 .. N - 1 loop
                   Z (Z'First + M) := Y (Y'First + M) + H * Z (Z'First + M);
                end loop;
                F
-                 (T + Real (Tab.C (I)) * H,
+                 (T + Real (Tab.C (I + 1)) * H,
                   Z,
                   K (K'First + I * N .. K'First + (I + 1) * N - 1));
             end loop;

@@ -1,9 +1,11 @@
 with Ada.Strings.Unbounded;
 with Interfaces;
+with Ada.Numerics.Generic_Elementary_Functions;
 
 package body Ricemath_Ode.Solve
   with SPARK_Mode => Off  --  Float arithmetic follows the Rust operations.
 is
+   package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
    function Work_Len (Stages, N : Natural) return Natural is
       S : constant Natural := Stages + Natural'Min (2, Natural'Last - Stages);
    begin
@@ -59,7 +61,7 @@ is
        else
          Real'Max
            (Real (Long_Float'(0.2)),
-            Real (Long_Float'(0.9)) * Control.Power (EN, Expo)));
+            Real (Long_Float'(0.9)) * Math."**" (EN, Expo)));
    procedure Solve
      (Tab     : Steps.Tableau;
       F       :
