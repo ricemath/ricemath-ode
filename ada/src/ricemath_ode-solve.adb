@@ -167,7 +167,8 @@ is
      (F       :
         not null access procedure (T : Real; Y : Vector; DY : out Vector);
       T0, T1  : Real;
-      Y, K0   : in out Vector;
+      Y       : Vector;
+      K0      : in out Vector;
       Q       : Natural;
       Options : Types.Options;
       Tail    : in out Vector) return Control.Result;
@@ -175,7 +176,8 @@ is
      (F       :
         not null access procedure (T : Real; Y : Vector; DY : out Vector);
       T0, T1  : Real;
-      Y, K0   : in out Vector;
+      Y       : Vector;
+      K0      : in out Vector;
       Q       : Natural;
       Options : Types.Options;
       Tail    : in out Vector) return Control.Result
