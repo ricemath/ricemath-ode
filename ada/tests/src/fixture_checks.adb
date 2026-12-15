@@ -742,6 +742,13 @@ is
            (not Result.Success
             and then Result.Fault.Kind = Ricemath_Ode.Step_Size_Too_Small,
             "tiny step");
+         --  Given the largest valid order, validation must still run first.
+         T.Order := 0;
+         T.Error_Order := 2;
+         Solvers.Solve (T, F'Access, 0.0, 1.0, Y, O, W, Result);
+         Assert
+           (Result.Success or else Result.Fault.Kind /= Ricemath_Ode.Invalid_Input,
+            "zero order uses an exponent of minus one");
          T.Error_Order := 0;
          Solvers.Solve (T, F'Access, R (Number ("nan")), 1.0, Y, O, W, Result);
          Assert
