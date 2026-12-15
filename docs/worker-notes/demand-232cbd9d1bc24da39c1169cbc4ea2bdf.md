@@ -20,3 +20,4 @@ Python package tests and wheel replay pass. I shortened error-message expression
 Final focused Ada checks pass after the last reduction. Ada and its gate block total 384 lines; Perl tests pass and MATLAB/Octave checks are running.
 The full gate reached its final XLL test and failed because Wine used read-only /run/user/1000. I gave this test a private runtime directory under target/xll and am checking it.
 Wine still selects /run/user/1000 when XDG_RUNTIME_DIR is set locally. I am checking its supported options before choosing a repository-contained fix.
+I removed the ineffective Wine runtime override. The Ada work passes its checks; this host blocks the final Wine test at its read-only runtime directory.
