@@ -4,3 +4,4 @@ I will run focused checks, then the declared project gate, and record the result
 The prerequisite tests pass. I started the full gate and will consolidate the duplicated Ada project settings to reduce size.
 Five baseline AUnit tests pass. I consolidated the test project into the library project and shortened redundant Ada declarations; focused build and format checks are next.
 The compact gate harness retains nine scenarios. I am reducing AUnit registration boilerplate and checking the consolidated project before the next full gate.
+Nine compact Ada gate regressions pass in under one second. The consolidated AUnit build is being checked with strict compiler switches.

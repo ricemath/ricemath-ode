@@ -15,14 +15,6 @@ procedure Test_Runner is
    package Long_Types is new Ricemath_Ode.Generic_Types (Long_Float);
    type Fixture is new AUnit.Test_Fixtures.Test_Fixture with null record;
    package Caller is new AUnit.Test_Caller (Fixture);
-   procedure Check_Version (Unused : in out Fixture);
-   procedure Check_Version (Unused : in out Fixture)
-   is
-   begin
-      AUnit.Assertions.Assert
-        (Ricemath_Ode.Version = "0.1.1",
-         "Version is not the Cargo.toml one");
-   end Check_Version;
    generic
       type Real is digits <>;
       with package Types is new Ricemath_Ode.Generic_Types (Real);
@@ -67,7 +59,8 @@ procedure Test_Runner is
       Defaults : constant Options := Default_Options;
    begin
       AUnit.Assertions.Assert
-        (Defaults.Max_Steps = 100_000, "max steps");
+        (Ricemath_Ode.Version = "0.1.1", "Version equals Cargo.toml");
+      AUnit.Assertions.Assert (Defaults.Max_Steps = 100_000, "max steps");
       AUnit.Assertions.Assert
         (Defaults.RTol = Real (Long_Float'Value ("0.001")), "rtol");
       AUnit.Assertions.Assert
@@ -83,8 +76,6 @@ procedure Test_Runner is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test
-        (Caller.Create ("Version", Check_Version'Unrestricted_Access));
       Result.Add_Test
         (Caller.Create ("Float texts", Float_Texts'Unrestricted_Access));
       Result.Add_Test
