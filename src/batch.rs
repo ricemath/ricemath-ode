@@ -127,20 +127,5 @@ pub fn hermite_batch<T: Float>(
     Ok(())
 }
 
-/// Force scalar batch calls on the current thread. Used to test dispatch.
-/// # Usage
-/// Pass true before testing scalar calls; pass false to restore dispatch.
-/// # Errors
-/// Cannot fail.
-/// # Examples
-/// ```
-/// # #[cfg(all(feature = "simd", feature = "std"))]
-/// ricemath_ode::batch::force_scalar_for_tests(false);
-/// ```
-/// # See also
-/// [`batch_kernel`].
 #[cfg(all(feature = "simd", feature = "std"))]
-#[doc(hidden)]
-pub fn force_scalar_for_tests(force: bool) {
-    crate::simd::FORCE_SCALAR.set(force);
-}
+pub use crate::simd::force_scalar_for_tests;
