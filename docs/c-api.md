@@ -2249,6 +2249,8 @@ Each release also has a file named `SHA256SUMS.txt`. Download it with the archiv
 sha256sum -c SHA256SUMS.txt
 ```
 
+Not in this language: error_norm_batch, hermite_batch, batch_kernel (the batch functions are in the Rust library only).
+
 ## Release notes
 
 - **Unreleased:** C static, shared and no_std static libraries, both number types, callbacks and error details. Build from this repository. There is no C registry package.

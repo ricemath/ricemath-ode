@@ -1738,6 +1738,19 @@ A normalized value is not an absolute error and it is not a global accuracy guar
 
 [PROVENANCE.md](https://github.com/ricemath/ricemath-ode/blob/main/PROVENANCE.md) has the details and the citation table with its "Read" column.
 
+### `error_norm_batch`
+
+**In plain words:** Computes one error norm for each lane with the same result as a separate scalar call. All outer slices, including the output, must have the error slice's length. Inner vectors and numerical inputs follow `error_norm`. Empty batches succeed. Outputs have scalar bits.
+
+### `hermite_batch`
+
+**In plain words:** Samples one accepted step per lane with the same result as a separate scalar call. The times and output slices must have the accepted steps slice's length. Inner vectors and numerical inputs follow `hermite`. Empty batches succeed. Outputs have scalar bits; unwritten components stay unchanged.
+
+### `batch_kernel`
+
+**In plain words:** Tells you which implementation runs the batch calls. Returns `scalar` and cannot fail. Both batch functions use groups of at most 64 lanes without allocation. A wrong outer length returns `BatchError` with the argument name, expected length and found length before any output changes.
+
+
 ## Release notes
 
 Newest first. [CHANGELOG.md](https://github.com/ricemath/ricemath-ode/blob/main/CHANGELOG.md) has the full list.

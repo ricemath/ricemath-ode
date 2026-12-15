@@ -862,6 +862,8 @@ The [Python guide](https://github.com/ricemath/ricemath-ode/blob/main/docs/pytho
 
 We compared each function with an independent high-precision calculation (mpmath at 70 digits), with independent formulas, and with scipy and numpy. We also checked properties and input errors. The validation report has 44 records for f32 and f64, with 3,062 test rows. The `worst` value of a record is the largest normalized error of the comparison with the high-precision value. It is not an absolute error and not a global accuracy guarantee. Read the [validation report](https://github.com/ricemath/ricemath-ode/blob/main/docs/validation-report.json) for the numbers.
 
+Not in this language: error_norm_batch, hermite_batch, batch_kernel (the batch functions are in the Rust library only).
+
 ## Release notes
 
 Newest first. Only what a Python user sees.

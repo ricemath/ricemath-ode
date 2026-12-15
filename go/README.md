@@ -1324,6 +1324,8 @@ The Go tests run the same cases as the Rust tests. Each result must stay inside 
 - The largest error: the `worst` value of a record is its largest normalised error. The largest `worst` value is 1.286e+03, for `rosenbrock23` in `f64`.
 - This is not an absolute error. It is not a promise for every problem.
 
+Not in this language: error_norm_batch, hermite_batch, batch_kernel (the batch functions are in the Rust library only).
+
 ## Release notes
 
 Newest first. The full list for Go is in [CHANGELOG.md](CHANGELOG.md). The list for the Rust crate is in the [CHANGELOG.md of the repository](https://github.com/ricemath/ricemath-ode/blob/main/CHANGELOG.md).
