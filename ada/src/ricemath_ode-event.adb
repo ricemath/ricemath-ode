@@ -18,8 +18,7 @@ is
           To_Unbounded_String (Reason)));
    end Invalid;
    function Validate
-     (Tab    : Steps.Tableau;
-      Stages : Positive;
+     (Stages : Positive;
       T0, T1 : Real;
       Y      : Vector;
       O      : Types.Options;

@@ -35,7 +35,7 @@ is
       Order       => 4,
       Error_Order => 0,
       FSAL        => False);
-   EULER    : constant Steps.Tableau (1) :=
+   Euler    : constant Steps.Tableau (1) :=
      (Count       => 1,
       A           => [1 => [1 => 0.0]],
       B           => [1 => 1.0],
@@ -44,7 +44,7 @@ is
       Order       => 1,
       Error_Order => 0,
       FSAL        => False);
-   MIDPOINT : constant Steps.Tableau (2) :=
+   Midpoint : constant Steps.Tableau (2) :=
      (Count       => 2,
       A           => [[0.0, 0.0], [1.0 / 2.0, 0.0]],
       B           => [0.0, 1.0],
@@ -53,7 +53,7 @@ is
       Order       => 2,
       Error_Order => 0,
       FSAL        => False);
-   HEUN     : constant Steps.Tableau (2) :=
+   Heun     : constant Steps.Tableau (2) :=
      (Count       => 2,
       A           => [[0.0, 0.0], [1.0, 0.0]],
       B           => [1.0 / 2.0, 1.0 / 2.0],
@@ -62,7 +62,7 @@ is
       Order       => 2,
       Error_Order => 0,
       FSAL        => False);
-   RALSTON  : constant Steps.Tableau (2) :=
+   Ralston  : constant Steps.Tableau (2) :=
      (Count       => 2,
       A           => [[0.0, 0.0], [2.0 / 3.0, 0.0]],
       B           => [1.0 / 4.0, 3.0 / 4.0],
