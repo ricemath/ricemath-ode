@@ -24,34 +24,35 @@ is
       --  Test adapters pending native libm sqrt/pow ports.
       package M is new Ada.Numerics.Generic_Elementary_Functions (Real);
       package C is new Ricemath_Ode.Control (Real, Types, M.Sqrt, M."**");
-      package H is new Ricemath_Ode.Hermite (Real, C.Vector);
+      package H is new Ricemath_Ode.Hermite (Real, Vec);
+      subtype Vec is C.Vector;
       use type C.Vector;
-      Tab : constant Table :=
-        Read
-          (if Real'Digits = Float'Digits
-           then "tests/fixtures/cases_f32.tsv"
-           else "tests/fixtures/cases.tsv");
-      Row : Field_Vectors.Vector;
+      Suffix : constant String :=
+        (if Real'Digits = Float'Digits then "_f32" else "");
+      Tab    : constant Table :=
+        Read ("tests/fixtures/cases" & Suffix & ".tsv");
+      Unit   : constant Long_Float := Long_Float (Real'Model_Epsilon);
+      Row    : Field_Vectors.Vector;
       type Problem is
         (decay, oscillator, logistic, gaussian, kepler, stiff_linear);
-      P   : Problem := decay;
-      O   : Types.Options;
-      Q   : Interfaces.Unsigned_32 := 2;
+      P      : Problem := decay;
+      O      : Types.Options;
+      Q      : Interfaces.Unsigned_32 := 2;
       function R (X : Long_Float) return Real
       is (Real (X));
       function S (Key : String) return String
       is (Row.Element (Column (Tab, Key)));
       function V (Key : String) return Real
       is (R (Number (S (Key))));
-      function Start return C.Vector
+      function Start return Vec
       is (case P is
             when oscillator   => [1.0, 0.0],
             when logistic     => [1 => R (0.1)],
             when kepler       => [0.5, 0.0, 0.0, R (M64.Sqrt (3.0))],
             when stiff_linear => [2.0, 0.0],
             when others       => [1 => 1.0]);
-      procedure F (T : Real; Y : C.Vector; D : out C.Vector);
-      procedure F (T : Real; Y : C.Vector; D : out C.Vector) is
+      procedure F (T : Real; Y : Vec; D : out Vec);
+      procedure F (T : Real; Y : Vec; D : out Vec) is
          A  : constant Integer := Y'First;
          R2 : constant Real :=
            (if P = kepler then Y (A) * Y (A) + Y (A + 1) * Y (A + 1) else 1.0);
@@ -59,7 +60,7 @@ is
       begin
          D :=
            (case P is
-              when decay        => C.Vector'[-Y (A)],
+              when decay        => Vec'[-Y (A)],
               when oscillator   => [Y (A + 1), -Y (A)],
               when logistic     => [Y (A) * (1.0 - Y (A))],
               when gaussian     => [-(2.0 * T) * Y (A)],
@@ -70,11 +71,11 @@ is
                  500.0 * Y (A) - 501.0 * Y (A + 1)]);
       end F;
       function Run
-        (T0, T1 : Real; Y, Z : C.Vector; N : Natural := 2) return C.Result;
+        (T0, T1 : Real; Y, Z : Vec; N : Natural := 2) return C.Result;
       function Run
-        (T0, T1 : Real; Y, Z : C.Vector; N : Natural := 2) return C.Result
+        (T0, T1 : Real; Y, Z : Vec; N : Natural := 2) return C.Result
       is
-         W : C.Vector (1 .. N) := [others => 0.0];
+         W : Vec (1 .. N) := [others => 0.0];
          B : C.Result;
       begin
          C.Initial_Step (F'Access, T0, T1, Y, Z, Q, O, W, B);
@@ -82,10 +83,10 @@ is
       end Run;
       procedure Replay_Row;
       procedure Replay_Row is
-         Y     : constant C.Vector := Start;
-         Z     : C.Vector (Y'Range);
-         A     : C.Vector (1 .. 6) := [others => 0.0];
-         Out_Y : C.Vector (1 .. 1);
+         Y     : constant Vec := Start;
+         Z     : Vec (Y'Range);
+         A     : Vec (1 .. 6) := [others => 0.0];
+         Out_Y : Vec (1 .. 1);
          T0    : constant Real := V ("t0");
          T1    : constant Real := V ("t1");
          B     : C.Result;
@@ -96,27 +97,22 @@ is
          Short : constant Boolean := S ("variant") = "short_work";
          Want  : constant Long_Float := Number (S ("o"));
          Bound : constant Long_Float :=
-           Number (S ("k"))
-           * Long_Float (Real'Model_Epsilon)
-           * Number (S ("scale"));
+           Number (S ("k")) * Unit * Number (S ("scale"));
       begin
          O.ATol := V ("atol");
          O.RTol := V ("rtol");
          if S ("function") = "initial_step" then
-            F (V ("t0"), Y, Z);
+            F (T0, Y, Z);
             Q :=
               (if Short
                then 2
                else Interfaces.Unsigned_32'Value (S ("variant")));
-            B :=
-              Run
-                (V ("t0"), V ("t1"), Y, Z, 2 * Y'Length - Boolean'Pos (Short));
+            B := Run (T0, T1, Y, Z, 2 * Y'Length - Boolean'Pos (Short));
             if not B.Success then
+               Assert (B.Fault.Kind = Ricemath_Ode.Invalid_Input, "kind");
                Assert
-                 (B.Fault.Kind = Ricemath_Ode.Invalid_Input
-                  and then S ("error")
-                           = "InvalidInput:" & To_String (B.Fault.Name),
-                  "error kind and input");
+                 (S ("error") = "InvalidInput:" & To_String (B.Fault.Name),
+                  "input");
                return;
             end if;
             Got := B.Value;
@@ -135,14 +131,7 @@ is
                    (A (1 .. 2), A (3 .. 4), A (5 .. 6), O.ATol, O.RTol);
             else
                H.Evaluate
-                 (T0,
-                  T1,
-                  A (1 .. 1),
-                  A (2 .. 2),
-                  A (3 .. 3),
-                  A (4 .. 4),
-                  A (5),
-                  Out_Y);
+                 (T0, T1, [A (1)], [A (2)], [A (3)], [A (4)], A (5), Out_Y);
                Got := Out_Y (1);
             end if;
          end if;
@@ -157,17 +146,17 @@ is
       end Replay_Row;
       procedure Properties;
       procedure Properties is
-         E     : constant C.Vector := [1 .. 0 => 0.0];
-         One   : constant C.Vector := [1 => 1.0];
-         Z     : constant C.Vector := [1 => 0.0];
+         E     : constant Vec := [1 .. 0 => 0.0];
+         One   : constant Vec := [1 => 1.0];
+         Z     : constant Vec := [1 => 0.0];
          B     : C.Result;
          function Y (T : Real) return Real
          is (2.0 * T * T * T - T + 1.0);
-         X     : constant C.Vector := [R (0.3), -2.0];
-         V     : constant C.Vector := [R (0.7), 4.0];
-         A     : constant C.Vector := [1 => Y (1.0)];
-         D     : constant C.Vector := [1 => Y (3.0)];
-         Out_Y : C.Vector (1 .. 2);
+         X     : constant Vec := [R (0.3), -2.0];
+         V     : constant Vec := [R (0.7), 4.0];
+         A     : constant Vec := [1 => Y (1.0)];
+         D     : constant Vec := [1 => Y (3.0)];
+         Out_Y : Vec (1 .. 2);
       begin
          P := decay;
          Q := 2;
@@ -182,18 +171,15 @@ is
          Assert (B.Success and then B.Value = R (1.0e-9), "short span");
          B := Run (0.0, -1.0, One, [1 => -1.0]);
          Assert (B.Success and then B.Value > 0.0, "backward");
-         B := Run (0.0, 0.0, One, Z);
-         Assert (not B.Success and then To_String (B.Fault.Name) = "t1", "t1");
-         B := Run (0.0, 1.0, One, E);
-         Assert (not B.Success and then To_String (B.Fault.Name) = "f0", "f0");
-         B := Run (0.0, 1.0, One, Z, 1);
+         Assert (To_String (Run (0.0, 0.0, One, Z).Fault.Name) = "t1", "t1");
+         Assert (To_String (Run (0.0, 1.0, One, E).Fault.Name) = "f0", "f0");
          Assert
-           (not B.Success and then To_String (B.Fault.Name) = "work", "work");
+           (To_String (Run (0.0, 1.0, One, Z, 1).Fault.Name) = "work", "work");
          B := Run (R (Number ("nan")), 1.0, One, Z);
-         Assert (not B.Success and then To_String (B.Fault.Name) = "t0", "t0");
+         Assert (To_String (B.Fault.Name) = "t0", "t0");
          B := Run (0.0, 10.0, Z, Z);
          Assert (B.Success and then B.Value = R (1.0e-6), "zero RHS");
-         for T of C.Vector'([1.0, 1.5, 2.25, R (2.9), 3.0]) loop
+         for T of Vec'([1.0, 1.5, 2.25, R (2.9), 3.0]) loop
             H.Evaluate
               (1.0, 3.0, A, D, [1 => 5.0], [1 => 53.0], T, Out_Y (1 .. 1));
             Assert
@@ -201,7 +187,7 @@ is
                <= 64.0 * Real'Model_Epsilon * abs Y (T),
                "cubic");
          end loop;
-         for T of C.Vector'([1.0, 1.5]) loop
+         for T of Vec'([1.0, 1.5]) loop
             H.Evaluate (1.0, 1.5, X, V, [1.0, 9.0], [-1.0, 3.0], T, Out_Y);
             Assert (Out_Y = (if T = 1.0 then X else V), "endpoint");
          end loop;

@@ -6,14 +6,14 @@ is
    is
       H  : constant Real := T1 - T0;
       TH : constant Real := (T - T0) / H;
-      N  : constant Natural :=
-        Natural'Min
-          (Output'Length,
-           Natural'Min
-             (Y0'Length,
-              Natural'Min (Y1'Length, Natural'Min (F0'Length, F1'Length))));
+      I  : Natural := 0;
    begin
-      for I in 0 .. N - 1 loop
+      for O of Output loop
+         exit when
+           I >= Y0'Length
+           or I >= Y1'Length
+           or I >= F0'Length
+           or I >= F1'Length;
          declare
             A     : constant Real := Y0 (Y0'First + I);
             B     : constant Real := Y1 (Y1'First + I);
@@ -22,9 +22,9 @@ is
             Inner : constant Real :=
               (1.0 - 2.0 * TH) * (B - A) + (TH - 1.0) * H * FA + TH * H * FB;
          begin
-            Output (Output'First + I) :=
-              (1.0 - TH) * A + TH * B + TH * (TH - 1.0) * Inner;
+            O := (1.0 - TH) * A + TH * B + TH * (TH - 1.0) * Inner;
          end;
+         I := I + 1;
       end loop;
    end Evaluate;
 end Ricemath_Ode.Hermite;

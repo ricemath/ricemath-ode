@@ -5,6 +5,8 @@ package body Ricemath_Ode.Control
 is
    use Ada.Strings.Unbounded;
    use type Interfaces.Unsigned_32;
+   function R (X : Long_Float) return Real
+   is (Real (X));
    function Min (A, B : Real) return Real
    is (if A < B then A else B);
    function Max (A, B : Real) return Real
@@ -98,10 +100,9 @@ is
       D0 := Error_Norm (Y0, Y0, Y0, ATol, RTol);
       D1 := Error_Norm (F0, Y0, Y0, ATol, RTol);
       H0 :=
-        (if D0 < Real (Long_Float'(1.0e-5))
-           or else D1 < Real (Long_Float'(1.0e-5))
-         then Real (Long_Float'(1.0e-6))
-         else Real (Long_Float'(0.01)) * D0 / D1);
+        (if D0 < R (1.0e-5) or else D1 < R (1.0e-5)
+         then R (1.0e-6)
+         else R (0.01) * D0 / D1);
       H0 := Min (H0, Span);
       HS := (if T1 > T0 then H0 else -H0);
       declare
@@ -118,9 +119,9 @@ is
          Big := Max (D1, Error_Norm (F1, Y0, Y0, ATol, RTol) / H0);
       end;
       H1 :=
-        (if Big <= Real (Long_Float'(1.0e-15))
-         then Max (Real (Long_Float'(1.0e-6)), H0 * Real (Long_Float'(1.0e-3)))
-         else Power (Real (Long_Float'(0.01)) / Big, 1.0 / Real (Q1)));
+        (if Big <= R (1.0e-15)
+         then Max (R (1.0e-6), H0 * R (1.0e-3))
+         else Power (R (0.01) / Big, 1.0 / Real (Q1)));
       Output := (Success => True, Value => Min (Min (100.0 * H0, H1), Span));
    end Initial_Step;
 end Ricemath_Ode.Control;
