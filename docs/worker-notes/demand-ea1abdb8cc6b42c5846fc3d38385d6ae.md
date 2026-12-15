@@ -8,3 +8,5 @@ Supplemental replay is written. The first full test build exposed a local callba
 The focused AUnit executable is available; running it now. Replay covers 136 main event/fixed rows and 536 supplemental rows per precision.
 The first focused replay passed all eight AUnit groups. Added explicit RK4 convergence, equal-time counters, error precedence, starting-zero and decay-root checks; rebuilding the expanded suite.
 Expanded tests compiled far enough to find an invalid Ada array qualification; corrected the count-array type and rebuilt. Compact tableau aggregates retain the published coefficients.
+Kept the public tableau constants and factored common zero-error metadata into a private constructor to meet the row size limit.
+The full project gate is running. The focused executable reports eight successful AUnit groups with no assertion failures.
