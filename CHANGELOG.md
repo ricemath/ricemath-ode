@@ -4,7 +4,7 @@ This file lists what is new in each release of `ricemath-ode`, newest first.
 
 ## Unreleased
 
-- Rust: optional `simd` selects AVX2 batch arithmetic at run time. Without std it uses scalar calls. A thread-local test hook forces scalar dispatch.
+- Rust: optional `simd` selects AVX2 batch arithmetic at run time. ARM64 uses NEON with or without std. Other targets use scalar calls without std. A thread-local test hook forces scalar dispatch.
 - Rust: `error_norm_batch` and `hermite_batch` preserve scalar bits for each lane. `BatchError` reports outer length errors before writes. `batch_kernel` returns `scalar` by default.
 
 Changes after the last release. You can use them today when you build from a checkout of the repository.

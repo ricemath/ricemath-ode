@@ -1,7 +1,12 @@
 //! Pack independent lanes in the scalar operation order.
 use crate::{Accepted, Float, simd::V};
 fn width<T: Float>() -> usize {
-    if T::MANTISSA_DIGITS == 24 { 8 } else { 4 }
+    let width = if T::MANTISSA_DIGITS == 24 { 8 } else { 4 };
+    if cfg!(target_arch = "aarch64") {
+        width / 2
+    } else {
+        width
+    }
 }
 fn value<T: Float>(v: &[T], i: usize) -> T {
     v.get(i).copied().unwrap_or(T::ZERO)
