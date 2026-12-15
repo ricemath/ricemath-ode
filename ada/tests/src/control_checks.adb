@@ -18,7 +18,6 @@ is
       type Real is digits <>;
    package Checks is
       procedure Replay;
-      procedure Properties;
    end Checks;
    package body Checks is
       package Types is new Ricemath_Ode.Generic_Types (Real);
@@ -27,9 +26,20 @@ is
       package C is new Ricemath_Ode.Control (Real, Types, M.Sqrt, M."**");
       package H is new Ricemath_Ode.Hermite (Real, C.Vector);
       use type C.Vector;
+      Tab : constant Table :=
+        Read
+          (if Real'Digits = Float'Digits
+           then "tests/fixtures/cases_f32.tsv"
+           else "tests/fixtures/cases.tsv");
+      Row : Field_Vectors.Vector;
+      P   : Unbounded_String := To_Unbounded_String ("decay");
       function R (X : Long_Float) return Real
       is (Real (X));
-      function Start (P : String) return C.Vector
+      function S (Key : String) return String
+      is (Row.Element (Column (Tab, Key)));
+      function V (Key : String) return Real
+      is (R (Number (S (Key))));
+      function Start return C.Vector
       is (if P = "oscillator"
           then [1.0, 0.0]
           elsif P = "logistic"
@@ -39,11 +49,13 @@ is
           elsif P = "stiff_linear"
           then [2.0, 0.0]
           else [1 => 1.0]);
-      procedure RHS (P : String; T : Real; Y : C.Vector; D : out C.Vector);
-      procedure RHS (P : String; T : Real; Y : C.Vector; D : out C.Vector) is
+      procedure F (T : Real; Y : C.Vector; D : out C.Vector);
+      procedure F (T : Real; Y : C.Vector; D : out C.Vector) is
          A  : constant Integer := Y'First;
          R2 : constant Real :=
-           (if P = "kepler" then Y (A)**2 + Y (A + 1)**2 else 1.0);
+           (if P = "kepler"
+            then Y (A) * Y (A) + Y (A + 1) * Y (A + 1)
+            else 1.0);
          R3 : constant Real := R2 * M.Sqrt (R2);
       begin
          D :=
@@ -60,226 +72,198 @@ is
             else
               [-501.0 * Y (A) + 500.0 * Y (A + 1),
                500.0 * Y (A) - 501.0 * Y (A + 1)]);
-      end RHS;
+      end F;
       function Run
-        (P      : String;
-         T0, T1 : Real;
+        (T0, T1 : Real;
          Y, Z   : C.Vector;
-         O      : Types.Options;
-         Q      : Interfaces.Unsigned_32;
-         N      : Natural) return C.Result;
+         N      : Natural := 2;
+         Q      : Interfaces.Unsigned_32 := 2;
+         O      : Types.Options := Types.Default_Options) return C.Result;
       function Run
-        (P      : String;
-         T0, T1 : Real;
+        (T0, T1 : Real;
          Y, Z   : C.Vector;
-         O      : Types.Options;
-         Q      : Interfaces.Unsigned_32;
-         N      : Natural) return C.Result
+         N      : Natural := 2;
+         Q      : Interfaces.Unsigned_32 := 2;
+         O      : Types.Options := Types.Default_Options) return C.Result
       is
          W : C.Vector (1 .. N) := [others => 0.0];
          B : C.Result;
-         procedure F (T : Real; Y : C.Vector; D : out C.Vector);
-         procedure F (T : Real; Y : C.Vector; D : out C.Vector) is
-         begin
-            RHS (P, T, Y, D);
-         end F;
       begin
          C.Initial_Step (F'Access, T0, T1, Y, Z, Q, O, W, B);
          return B;
       end Run;
-      procedure Replay is
-         Tab    : constant Table :=
-           Read
-             (if Real'Digits = Float'Digits
-              then "tests/fixtures/cases_f32.tsv"
-              else "tests/fixtures/cases.tsv");
-         Counts : array (1 .. 4) of Natural := [others => 0];
-         procedure Row_Check (Row : Field_Vectors.Vector);
-         procedure Row_Check (Row : Field_Vectors.Vector) is
-            function S (Key : String) return String
-            is (Row.Element (Column (Tab, Key)));
-            function V (Key : String) return Real
-            is (R (Number (S (Key))));
-            Name  : constant String := S ("function");
-            Y     : constant C.Vector := Start (S ("problem"));
-            F0    : C.Vector (Y'Range);
-            O     : Types.Options;
-            Out_H : C.Result;
-            Got   : Real := 0.0;
-            Short : constant Boolean := S ("variant") = "short_work";
-            Q     : Interfaces.Unsigned_32;
-         begin
-            if Name = "initial_step" then
-               Counts (2) := Counts (2) + 1;
-               RHS (S ("problem"), V ("t0"), Y, F0);
-               O.ATol := V ("atol");
-               O.RTol := V ("rtol");
-               Q :=
-                 (if Short
-                  then 2
-                  else Interfaces.Unsigned_32'Value (S ("variant")));
-               Out_H :=
-                 Run
-                   (S ("problem"),
-                    V ("t0"),
-                    V ("t1"),
-                    Y,
-                    F0,
-                    O,
-                    Q,
-                    2 * Y'Length - Boolean'Pos (Short));
-               if not Out_H.Success then
-                  Assert
-                    (Out_H.Fault.Kind = Ricemath_Ode.Invalid_Input
-                     and then S ("error")
-                              = "InvalidInput:" & To_String (Out_H.Fault.Name),
-                     "error kind and input");
-                  Counts (4) := Counts (4) + 1;
-                  return;
-               end if;
-               Got := Out_H.Value;
-            else
-               declare
-                  Text  : constant String := S ("extra");
-                  A     : C.Vector (1 .. 6) := [others => 0.0];
-                  First : Positive := Text'First;
-                  N     : Positive := 1;
-                  Out_Y : C.Vector (1 .. 1);
-               begin
-                  for I in Text'Range loop
-                     if Text (I) = ',' then
-                        A (N) := R (Number (Text (First .. I - 1)));
-                        First := I + 1;
-                        N := N + 1;
-                     end if;
-                  end loop;
-                  A (N) := R (Number (Text (First .. Text'Last)));
-                  if Name = "error_norm" then
-                     Counts (1) := Counts (1) + 1;
-                     Got :=
-                       C.Error_Norm
-                         (A (1 .. 2),
-                          A (3 .. 4),
-                          A (5 .. 6),
-                          V ("atol"),
-                          V ("rtol"));
-                  else
-                     Counts (3) := Counts (3) + 1;
-                     H.Evaluate
-                       (V ("t0"),
-                        V ("t1"),
-                        A (1 .. 1),
-                        A (2 .. 2),
-                        A (3 .. 3),
-                        A (4 .. 4),
-                        A (5),
-                        Out_Y);
-                     Got := Out_Y (1);
-                  end if;
-               end;
-            end if;
-            Assert (S ("error") = "-", "expected error");
-            declare
-               Want  : constant Long_Float := Number (S ("o"));
-               Bound : constant Long_Float :=
-                 Number (S ("k"))
-                 * Long_Float (Real'Model_Epsilon)
-                 * Number (S ("scale"));
-            begin
-               Assert
-                 (Within (Long_Float (Got), Want, Bound, 1.0, 1.0),
-                  Name & " O");
-               if S ("x") /= "-" then
-                  Assert
-                    (abs (Long_Float (Got) - Number (S ("x")))
-                     <= Bound + abs (Number (S ("x")) - Want),
-                     Name & " X");
-               end if;
-            end;
-         end Row_Check;
-      begin
-         for Row of Tab.Rows loop
-            if Row.Element (Column (Tab, "function"))
-               in "error_norm" | "initial_step" | "hermite"
-            then
-               Row_Check (Row);
-            end if;
-         end loop;
-         Assert (Counts = [23, 74, 30, 2], "all fixture rows");
-      end Replay;
-      procedure Properties is
-         O     : Types.Options;
-         E     : constant C.Vector := [1 .. 0 => 0.0];
+      procedure Replay_Row;
+      procedure Replay_Row is
+         Y     : constant C.Vector := Start;
+         Z     : C.Vector (Y'Range);
+         A     : C.Vector (1 .. 6) := [others => 0.0];
+         Out_Y : C.Vector (1 .. 1);
          B     : C.Result;
-         procedure Try_Start
-           (T0, T1 : Real;
-            Y, Z   : C.Vector;
-            Name   : String := "";
-            N      : Natural := 2);
-         procedure Try_Start
-           (T0, T1 : Real;
-            Y, Z   : C.Vector;
-            Name   : String := "";
-            N      : Natural := 2) is
-         begin
-            B := Run ("decay", T0, T1, Y, Z, O, 2, N);
-            Assert (B.Success = (Name = ""), "start success");
-            if Name /= "" then
-               Assert (To_String (B.Fault.Name) = Name, "input " & Name);
+         O     : Types.Options;
+         Got   : Real;
+         Text  : constant String := S ("extra");
+         First : Positive := Text'First;
+         N     : Positive := 1;
+         Short : constant Boolean := S ("variant") = "short_work";
+         Q     : Interfaces.Unsigned_32;
+         Want  : constant Long_Float := Number (S ("o"));
+         Bound : constant Long_Float :=
+           Number (S ("k"))
+           * Long_Float (Real'Model_Epsilon)
+           * Number (S ("scale"));
+      begin
+         O.ATol := V ("atol");
+         O.RTol := V ("rtol");
+         if S ("function") = "initial_step" then
+            F (V ("t0"), Y, Z);
+            Q :=
+              (if Short
+               then 2
+               else Interfaces.Unsigned_32'Value (S ("variant")));
+            B :=
+              Run
+                (V ("t0"),
+                 V ("t1"),
+                 Y,
+                 Z,
+                 2 * Y'Length - Boolean'Pos (Short),
+                 Q,
+                 O);
+            if not B.Success then
+               Assert
+                 (B.Fault.Kind = Ricemath_Ode.Invalid_Input
+                  and then S ("error")
+                           = "InvalidInput:" & To_String (B.Fault.Name),
+                  "error kind and input");
+               return;
             end if;
-         end Try_Start;
+            Got := B.Value;
+         else
+            for I in Text'Range loop
+               if Text (I) = ',' then
+                  A (N) := R (Number (Text (First .. I - 1)));
+                  First := I + 1;
+                  N := N + 1;
+               end if;
+            end loop;
+            A (N) := R (Number (Text (First .. Text'Last)));
+            if S ("function") = "error_norm" then
+               Got :=
+                 C.Error_Norm
+                   (A (1 .. 2), A (3 .. 4), A (5 .. 6), O.ATol, O.RTol);
+            else
+               H.Evaluate
+                 (V ("t0"),
+                  V ("t1"),
+                  A (1 .. 1),
+                  A (2 .. 2),
+                  A (3 .. 3),
+                  A (4 .. 4),
+                  A (5),
+                  Out_Y);
+               Got := Out_Y (1);
+            end if;
+         end if;
+         Assert (S ("error") = "-", "expected error");
+         Assert (Within (Long_Float (Got), Want, Bound, 1.0, 1.0), "route O");
+         if S ("x") /= "-" then
+            Assert
+              (abs (Long_Float (Got) - Number (S ("x")))
+               <= Bound + abs (Number (S ("x")) - Want),
+               "route X");
+         end if;
+      end Replay_Row;
+      procedure Properties;
+      procedure Properties is
+         E     : constant C.Vector := [1 .. 0 => 0.0];
+         One   : constant C.Vector := [1 => 1.0];
+         Z     : constant C.Vector := [1 => 0.0];
+         B     : C.Result;
          function Y (T : Real) return Real
          is (2.0 * T * T * T - T + 1.0);
-         function DY (T : Real) return Real
-         is (6.0 * T * T - 1.0);
-         Times : constant C.Vector := [1.0, 1.5, 2.25, R (2.9), 3.0];
-         A     : constant C.Vector := [1 => Y (1.0)];
-         Z     : constant C.Vector := [1 => Y (3.0)];
-         D     : constant C.Vector := [1 => DY (1.0)];
-         F     : constant C.Vector := [1 => DY (3.0)];
          X     : constant C.Vector := [R (0.3), -2.0];
          V     : constant C.Vector := [R (0.7), 4.0];
+         A     : constant C.Vector := [1 => Y (1.0)];
+         D     : constant C.Vector := [1 => Y (3.0)];
          Out_Y : C.Vector (1 .. 2);
       begin
+         P := To_Unbounded_String ("decay");
          Assert (C.Error_Norm (E, E, E, 1.0, 1.0) = 0.0, "empty norm");
          Assert
-           (abs (C.Error_Norm ([3.0, 4.0], [0.0, 0.0], [0.0, 0.0], 1.0, 0.0)
+           (abs (C.Error_Norm ([3.0, 4.0], Z & Z, Z & Z, 1.0, 0.0)
                  - M.Sqrt (12.5))
             <= 4.0 * Real'Model_Epsilon,
             "RMS");
-         Try_Start (0.0, R (1.0e-9), [1 => 1.0], [1 => -1.0]);
-         Assert (B.Value = R (1.0e-9), "short span");
-         Try_Start (0.0, -1.0, [1 => 1.0], [1 => -1.0]);
-         Assert (B.Value > 0.0, "backward size");
-         Try_Start (0.0, 0.0, [1 => 1.0], E, "t1");
-         Try_Start (0.0, 1.0, [1 => 1.0], E, "f0");
-         Try_Start (0.0, 1.0, [1 => 1.0], [1 => -1.0], "work", 1);
-         Try_Start (R (Number ("nan")), 1.0, [1 => 1.0], E, "t0");
-         Try_Start (0.0, 10.0, [1 => 0.0], [1 => 0.0]);
-         Assert (B.Value = R (1.0e-6), "zero RHS");
-         for T of Times loop
-            H.Evaluate (1.0, 3.0, A, Z, D, F, T, Out_Y (1 .. 1));
+         B := Run (0.0, R (1.0e-9), One, [1 => -1.0]);
+         Assert (B.Success and then B.Value = R (1.0e-9), "short span");
+         B := Run (0.0, -1.0, One, [1 => -1.0]);
+         Assert (B.Success and then B.Value > 0.0, "backward");
+         for K in 1 .. 4 loop
+            B :=
+              (case K is
+                 when 1      => Run (0.0, 0.0, One, [1 => -1.0]),
+                 when 2      => Run (0.0, 1.0, One, E),
+                 when 3      => Run (0.0, 1.0, One, [1 => -1.0], 1),
+                 when others =>
+                   Run (R (Number ("nan")), 1.0, One, [1 => -1.0]));
+            Assert
+              (not B.Success
+               and then To_String (B.Fault.Name)
+                        = (case K is
+                             when 1      => "t1",
+                             when 2      => "f0",
+                             when 3      => "work",
+                             when others => "t0"),
+               "start errors");
+         end loop;
+         B := Run (0.0, 10.0, Z, Z);
+         Assert (B.Success and then B.Value = R (1.0e-6), "zero RHS");
+         for T of C.Vector'([1.0, 1.5, 2.25, R (2.9), 3.0]) loop
+            H.Evaluate
+              (1.0, 3.0, A, D, [1 => 5.0], [1 => 53.0], T, Out_Y (1 .. 1));
             Assert
               (abs (Out_Y (1) - Y (T))
                <= 64.0 * Real'Model_Epsilon * abs Y (T),
-               "exact cubic");
+               "cubic");
          end loop;
          for T of C.Vector'([1.0, 1.5]) loop
             H.Evaluate (1.0, 1.5, X, V, [1.0, 9.0], [-1.0, 3.0], T, Out_Y);
-            Assert (Out_Y = (if T = 1.0 then X else V), "exact endpoint");
+            Assert (Out_Y = (if T = 1.0 then X else V), "endpoint");
          end loop;
       end Properties;
+      procedure Replay is
+         Counts : array (1 .. 3) of Natural := [others => 0];
+      begin
+         for Item of Tab.Rows loop
+            Row := Item;
+            if S ("function") in "error_norm" | "initial_step" | "hermite" then
+               P := To_Unbounded_String (S ("problem"));
+               Replay_Row;
+               Counts
+                 ((if S ("function") = "error_norm"
+                   then 1
+                   elsif S ("function") = "initial_step"
+                   then 2
+                   else 3)) :=
+                 Counts
+                   ((if S ("function") = "error_norm"
+                     then 1
+                     elsif S ("function") = "initial_step"
+                     then 2
+                     else 3))
+                 + 1;
+            end if;
+         end loop;
+         Assert (Counts = [23, 74, 30], "all rows");
+         Properties;
+      end Replay;
    end Checks;
-   package Check32 is new Checks (Float);
-   package Check64 is new Checks (Long_Float);
+   package C32 is new Checks (Float);
+   package C64 is new Checks (Long_Float);
    procedure Replay is
    begin
-      Check32.Replay;
-      Check64.Replay;
+      C32.Replay;
+      C64.Replay;
    end Replay;
-   procedure Properties is
-   begin
-      Check32.Properties;
-      Check64.Properties;
-   end Properties;
+   procedure Properties is null;
 end Control_Checks;
