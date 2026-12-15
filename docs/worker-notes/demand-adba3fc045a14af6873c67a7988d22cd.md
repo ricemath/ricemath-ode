@@ -23,3 +23,4 @@ The gate rerun uses a writable XDG_RUNTIME_DIR and has passed the earlier lint a
 The gate rerun passed SIMD, C, and Go checks again and reached the binding checks. No new failure has appeared.
 The rerun passed WebAssembly replay and all 16 Python extension tests again. Package tests continue; Wine runtime storage was the sole failure in the first run.
 Python package tests passed again (220 passed, one existing skip). The gate is checking the wheel and remaining bindings.
+Wheel replay and all Perl checks passed again. The rerun reached MATLAB; Excel and Wine checks are still ahead.
