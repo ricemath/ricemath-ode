@@ -37,6 +37,7 @@ is
         (Row : Field_Vectors.Vector; Tab : Table) return C.Result;
       procedure Replay_Row (Row : Field_Vectors.Vector; Tab : Table);
       procedure Start_Properties;
+      procedure Validation_Properties;
       procedure Hermite_Properties;
       function Start (Name : String) return C.Vector is
       begin
@@ -316,6 +317,87 @@ is
            (Zero'Access, 0.0, 10.0, [1 => 0.0], [1 => 0.0], 4, O, Work, R);
          Assert (R.Success and then R.Value = Coef (1.0e-6), "zero RHS");
       end Start_Properties;
+      procedure Validation_Properties is
+         O      : Types.Options;
+         Work   : C.Vector (1 .. 2) := [others => 17.0];
+         R      : C.Result;
+         Nan    : constant Real := Coef (Number ("nan"));
+         Inf    : constant Real := Coef (Number ("inf"));
+         procedure F (Unused_T : Real; Unused_Y : C.Vector; DY : out C.Vector);
+         procedure F (Unused_T : Real; Unused_Y : C.Vector; DY : out C.Vector)
+         is
+         begin
+            DY := [others => 0.0];
+            Assert (False, "invalid inputs must not call RHS");
+         end F;
+         procedure Check
+           (T0, T1 : Real; Y, F0 : C.Vector; Name, Reason : String);
+         procedure Check
+           (T0, T1 : Real; Y, F0 : C.Vector; Name, Reason : String) is
+         begin
+            C.Initial_Step (F'Access, T0, T1, Y, F0, 2, O, Work, R);
+            Assert (not R.Success, "validation failure");
+            Assert
+              (Types.Message (R.Fault)
+               = "invalid input " & Name & ": " & Reason,
+               "validation order and text");
+            Assert
+              (Work (1) = 17.0 and Work (2) = 17.0,
+               "invalid inputs preserve work");
+         end Check;
+         Nonneg : constant String := "must be finite and at least 0";
+      begin
+         O.RTol := -1.0;
+         Check (Nan, Inf, [1 => Nan], [1 .. 0 => 0.0], "t0", "must be finite");
+         Check (0.0, Inf, [1 => Nan], [1 .. 0 => 0.0], "t1", "must be finite");
+         Check
+           (0.0,
+            0.0,
+            [1 => Nan],
+            [1 .. 0 => 0.0],
+            "t1",
+            "must differ from t0");
+         Check
+           (0.0,
+            1.0,
+            [1 .. 0 => 0.0],
+            [1 .. 0 => 0.0],
+            "y",
+            "must hold at least one value");
+         Check
+           (0.0,
+            1.0,
+            [1 => Nan],
+            [1 .. 0 => 0.0],
+            "y",
+            "each value must be finite");
+         Check (0.0, 1.0, [1 => 0.0], [1 => 0.0], "rtol", Nonneg);
+         O := Types.Default_Options;
+         O.ATol := Nan;
+         Check (0.0, 1.0, [1 => 0.0], [1 => 0.0], "atol", Nonneg);
+         O.RTol := 0.0;
+         O.ATol := 0.0;
+         Check
+           (0.0,
+            1.0,
+            [1 => 0.0],
+            [1 => 0.0],
+            "atol",
+            "rtol + atol must be greater than 0");
+         O := Types.Default_Options;
+         O.First_Step := Inf;
+         Check (0.0, 1.0, [1 => 0.0], [1 => 0.0], "first_step", Nonneg);
+         O := Types.Default_Options;
+         O.Unbounded_Max_Step := False;
+         O.Max_Step := 0.0;
+         Check
+           (0.0,
+            1.0,
+            [1 => 0.0],
+            [1 => 0.0],
+            "max_step",
+            "must be greater than 0");
+      end Validation_Properties;
       procedure Hermite_Properties is
          function Y (T : Real) return Real
          is (2.0 * T * T * T - T + 1.0);
@@ -377,6 +459,7 @@ is
            (abs (V - Math.Sqrt (12.5)) <= 4.0 * Real'Model_Epsilon,
             "two component norm");
          Start_Properties;
+         Validation_Properties;
          Hermite_Properties;
       end Properties;
    end Checks;
