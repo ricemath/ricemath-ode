@@ -106,6 +106,9 @@ fn special<T: Lane>() {
     let mut out = [T::ONE];
     error_norm_batch(&[&[]], &[&[]], &[&[]], &[T::ZERO], &[T::ZERO], &mut out).unwrap();
     assert_eq!(out[0].bits(), T::ZERO.bits());
+    varied::<T>();
+}
+fn varied<T: Lane>() {
     // Distinct, ragged lanes exercise gathers, component sums, and scalar tails.
     let data: [[T; 4]; 17] = core::array::from_fn(|i| {
         core::array::from_fn(|j| {
