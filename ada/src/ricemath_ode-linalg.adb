@@ -30,15 +30,9 @@ is
        then Invalid ("n", "must be positive")
        else Length_Check ("ab", AB'Length, Band_Len (N, KL, KU)));
    function Check_Pivots
-     (P    : Pivot_Vector;
-      N    : Natural;
-      Band : Boolean := False;
-      KL   : Natural := 0) return Result;
+     (P : Pivot_Vector; N : Natural; KL : Integer := -1) return Result;
    function Check_Pivots
-     (P    : Pivot_Vector;
-      N    : Natural;
-      Band : Boolean := False;
-      KL   : Natural := 0) return Result
+     (P : Pivot_Vector; N : Natural; KL : Integer := -1) return Result
    is
       E : constant Result := Length_Check ("pivots", P'Length, N);
    begin
@@ -47,14 +41,14 @@ is
       end if;
       for J in 0 .. N - 1 loop
          if P (P'First + J) >= N
-           or else (Band
+           or else (KL >= 0
                     and then (P (P'First + J) < J
                               or else P (P'First + J) - J > KL))
          then
             return
               Invalid
                 ("pivots",
-                 (if Band
+                 (if KL >= 0
                   then "each pivot must be in its column band"
                   else "each pivot must be less than n"));
          end if;
@@ -229,7 +223,7 @@ is
       if not E.Success then
          return E;
       end if;
-      return Check_Pivots (P, N, True, KL);
+      return Check_Pivots (P, N, KL);
    end Band_Factors;
    procedure Band_Lu_Solve
      (AB        : Vector;

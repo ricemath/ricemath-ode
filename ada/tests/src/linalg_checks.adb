@@ -31,6 +31,7 @@ package body Linalg_Checks is
          end loop;
          return V (0 .. N - 1);
       end Parse;
+      --  Given oracle rows, when replayed, then both precisions meet row bounds.
       procedure Conditions;
       procedure Conditions is
          T     : constant Table :=
@@ -122,43 +123,50 @@ package body Linalg_Checks is
            [others => Real (Number ("nan"))];
          E    : Result;
          Got  : Real := 0.0;
-      begin
-         if Fn = "band_lu_solve" or else Fn = "band_lu_det" then
-            for R in 0 .. N - 1 loop
-               for C in Integer'Max (0, R - KL) .. Integer'Min (N - 1, R + KU)
-               loop
-                  AB (C * (2 * KL + KU + 1) + KL + KU + R - C) :=
-                    A (R * N + C);
+         procedure Compute;
+         procedure Compute is
+         begin
+            if Fn = "band_lu_solve" or else Fn = "band_lu_det" then
+               for R in 0 .. N - 1 loop
+                  for C in
+                    Integer'Max (0, R - KL) .. Integer'Min (N - 1, R + KU)
+                  loop
+                     AB (C * (2 * KL + KU + 1) + KL + KU + R - C) :=
+                       A (R * N + C);
+                  end loop;
                end loop;
-            end loop;
-            Band_Lu_Factor (AB, N, KL, KU, P, E);
-            if E.Success then
-               if Fn = "band_lu_det" then
-                  E := Band_Lu_Det (AB, N, KL, KU, P);
-                  Got := E.Value;
-               else
-                  Band_Lu_Solve (AB, N, KL, KU, P, B, E);
-                  Got := B (Idx);
+               Band_Lu_Factor (AB, N, KL, KU, P, E);
+               if E.Success then
+                  if Fn = "band_lu_det" then
+                     E := Band_Lu_Det (AB, N, KL, KU, P);
+                     Got := E.Value;
+                  else
+                     Band_Lu_Solve (AB, N, KL, KU, P, B, E);
+                     Got := B (Idx);
+                  end if;
+               end if;
+            else
+               E := (Success => True, Value => 0.0);
+               if Want /= "SingularMatrix" or else Fn /= "lu_solve_transpose"
+               then
+                  Lu_Factor (A, N, P, E);
+               end if;
+               if E.Success then
+                  if Fn = "lu_det" then
+                     E := Lu_Det (A, N, P);
+                     Got := E.Value;
+                  elsif Fn = "lu_solve_transpose" then
+                     Lu_Solve_Transpose (A, N, P, B, E);
+                     Got := B (Idx);
+                  else
+                     Lu_Solve (A, N, P, B, E);
+                     Got := B (Idx);
+                  end if;
                end if;
             end if;
-         else
-            E := (Success => True, Value => 0.0);
-            if Want /= "SingularMatrix" or else Fn /= "lu_solve_transpose" then
-               Lu_Factor (A, N, P, E);
-            end if;
-            if E.Success then
-               if Fn = "lu_det" then
-                  E := Lu_Det (A, N, P);
-                  Got := E.Value;
-               elsif Fn = "lu_solve_transpose" then
-                  Lu_Solve_Transpose (A, N, P, B, E);
-                  Got := B (Idx);
-               else
-                  Lu_Solve (A, N, P, B, E);
-                  Got := B (Idx);
-               end if;
-            end if;
-         end if;
+         end Compute;
+      begin
+         Compute;
          if Want = "SingularMatrix" then
             Assert
               (not E.Success
