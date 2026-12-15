@@ -16,3 +16,4 @@ Python native binding lint and release build passed; 16 native error tests passe
 Python package tests completed with 220 passed and 1 skipped. Full gate is building and testing its local wheel, then continues with the remaining language bindings. No additional changes made.
 Local wheel validation passed all 4 tests, including fixture replay. Perl syntax, documentation, lint, and formatting checks pass; Perl test execution is running. Continue waiting for the full gate.
 Perl passed 756 repository tests and its standalone package smoke tests. MATLAB generated-file, style, lint, and metric checks pass; MEX/Octave tests are running. No new implementation issue found.
+MATLAB replay passed 2493 rows across all 30 functions with zero differences. The full gate is now checking Excel generated metadata and strict TypeScript compilation. Continue to the final gate result.
