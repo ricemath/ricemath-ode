@@ -1,5 +1,4 @@
 with Ada.Strings.Unbounded;
-with Interfaces;
 with Ada.Numerics.Generic_Elementary_Functions;
 
 package body Ricemath_Ode.Solve

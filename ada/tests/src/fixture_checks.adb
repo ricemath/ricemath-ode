@@ -696,6 +696,12 @@ is
          end Observe;
       begin
          Calls := 0;
+         if S ("function")
+            in "event_dir" | "fixed_richardson" | "fixed_tableaus"
+           and then P = logistic
+         then
+            Y (1) := R (0.25);
+         end if;
          O := Types.Default_Options;
          if S ("rtol") /= "-" then
             O.RTol := V ("rtol");
@@ -1211,6 +1217,8 @@ is
          Set ("x", (if Event_Row then "-" else S (9)));
          O := Types.Default_Options;
          if Event_Row then
+            Set ("rtol", S (9));
+            Set ("atol", S (10));
             O.RTol := R (Number (S (9)));
             O.ATol := R (Number (S (10)));
             Bound :=
