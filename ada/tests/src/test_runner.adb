@@ -7,6 +7,7 @@ with AUnit.Test_Caller;
 with AUnit.Test_Fixtures;
 with AUnit.Test_Suites;
 with Ricemath_Ode;
+
 procedure Test_Runner is
    use Ada.Strings.Unbounded;
    use type AUnit.Status;
@@ -21,16 +22,18 @@ procedure Test_Runner is
    procedure Check_Texts (Unused : in out Fixture);
    procedure Check_Texts (Unused : in out Fixture) is
       use Types;
-      Invalid : constant Error :=
-        (Kind => Ricemath_Ode.Invalid_Input,
-         Name => To_Unbounded_String ("rtol"),
+      Invalid    : constant Error :=
+        (Kind   => Ricemath_Ode.Invalid_Input,
+         Name   => To_Unbounded_String ("rtol"),
          Reason => To_Unbounded_String ("must be finite"));
-      Small : constant Error :=
+      Small      : constant Error :=
         (Kind => Ricemath_Ode.Step_Size_Too_Small, T => 0.5, H => 1.0E-20);
-      Many : constant Error := (Kind => Ricemath_Ode.Too_Many_Steps, T => 2.0);
+      Many       : constant Error :=
+        (Kind => Ricemath_Ode.Too_Many_Steps, T => 2.0);
       Non_Finite : constant Error :=
         (Kind => Ricemath_Ode.Non_Finite_Value, T => 0.1);
-      Singular : constant Error := (Ricemath_Ode.Singular_Matrix, Column => 3);
+      Singular   : constant Error :=
+        (Ricemath_Ode.Singular_Matrix, Column => 3);
    begin
       AUnit.Assertions.Assert
         (Message (Invalid) = "invalid input rtol: must be finite", "invalid");
@@ -50,16 +53,14 @@ procedure Test_Runner is
    generic
       type Real is digits <>;
       with package Types is new Ricemath_Ode.Generic_Types (Real);
-   procedure Check_Constants
-     (Unused : in out Fixture);
-   procedure Check_Constants
-     (Unused : in out Fixture)
-   is
+   procedure Check_Constants (Unused : in out Fixture);
+   procedure Check_Constants (Unused : in out Fixture) is
       use Types;
       Defaults : constant Options := Default_Options;
    begin
       AUnit.Assertions.Assert
-        (Ricemath_Ode.Version = "0.1.1", "Version equals Cargo.toml");
+        (To_String (To_Unbounded_String (Ricemath_Ode.Version)) = "0.1.1",
+         "Version equals Cargo.toml");
       AUnit.Assertions.Assert (Defaults.Max_Steps = 100_000, "max steps");
       AUnit.Assertions.Assert
         (Defaults.RTol = Real (Long_Float'Value ("0.001")), "rtol");
@@ -79,12 +80,13 @@ procedure Test_Runner is
       Result.Add_Test
         (Caller.Create ("Float texts", Float_Texts'Unrestricted_Access));
       Result.Add_Test
-        (Caller.Create ("Float constants", Float_Constants'Unrestricted_Access));
+        (Caller.Create
+           ("Float constants", Float_Constants'Unrestricted_Access));
       Result.Add_Test
         (Caller.Create ("Long_Float texts", Long_Texts'Unrestricted_Access));
       Result.Add_Test
-        (Caller.Create ("Long_Float constants",
-                        Long_Constants'Unrestricted_Access));
+        (Caller.Create
+           ("Long_Float constants", Long_Constants'Unrestricted_Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);

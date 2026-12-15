@@ -320,7 +320,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
-
 const gate = readFileSync("tools/gate.sh", "utf8");
 const checks = gate.split("# BEGIN ADA CHECKS\n")[1].split("# END ADA CHECKS")[0];
 const skipped = "SKIPPED" + ": ";
@@ -350,7 +349,6 @@ function run({ missing = [], failure = "", artifact = false } = {}) {
     rmSync(root, { recursive: true, force: true });
   }
 }
-
 for (const [label, options, skips, fails] of [
   ["no tools", { missing: tools }, tools.slice(0, 4).concat("AUnit"), false],
   ["all tools", {}, [], false],
