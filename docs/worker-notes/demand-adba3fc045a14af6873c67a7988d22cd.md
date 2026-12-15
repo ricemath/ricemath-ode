@@ -27,3 +27,4 @@ Wheel replay and all Perl checks passed again. The rerun reached MATLAB; Excel a
 Octave replay is still running in the gate rerun. No new failure has appeared.
 The gate remains in Octave replay with no additional output. I am waiting for its result rather than changing unrelated code.
 MATLAB replay and all 20 Excel tests passed again. The gate is back at XLL static analysis, before the Wine checks that use writable runtime storage.
+Final: the merged NEON implementation required no source correction. ARM64 clippy passed with and without std; QEMU batch tests passed (five with std, four without). Both full gate attempts stopped only at the XLL Wine harness because Wine uses read-only /run/user/1000 even with XDG_RUNTIME_DIR overridden. GATE GREEN was not reached; the Wine harness and later gate checks require a writable Wine runtime on the test host.
