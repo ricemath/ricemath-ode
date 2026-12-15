@@ -5,3 +5,4 @@ Preserve fixture data, task scope, and the existing acceptance criteria.
 Checked the retained review diagnostics: the Ada library now builds cleanly; adding AUnit coverage for the existing reader and bit vectors.
 Added AUnit acceptance checks for table counts, Rust exp vectors, malformed rows, special numbers, and replay bounds; compiling them exposes previously unbuilt reader code.
 AUnit compilation caught invalid static NaN/infinity expressions and missing declarations in the retained reader; fixed them and am running the new acceptance tests.
+All seven AUnit tests pass, including both fixture counts and generated Rust exp bits. Regenerated vectors with a real column header so the first data row is tested; applying gnatformat.
