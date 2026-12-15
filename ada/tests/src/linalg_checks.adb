@@ -45,8 +45,7 @@ package body Linalg_Checks is
       procedure Row_Check is
          Text : constant String := (if Core then S ("extra") else "");
          I    : constant Natural := Ada.Strings.Fixed.Index (Text, ";");
-         J    : constant Natural :=
-           Ada.Strings.Fixed.Index (Text, ";", I + 1);
+         J    : constant Natural := Ada.Strings.Fixed.Index (Text, ";", I + 1);
          N    : constant Natural :=
            Natural'Value
              ((if Core then Text (Text'First .. I - 1) else S ("n")));
