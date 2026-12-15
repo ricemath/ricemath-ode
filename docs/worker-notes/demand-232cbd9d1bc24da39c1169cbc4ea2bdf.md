@@ -10,3 +10,4 @@ WebAssembly checks and Python native-module lint/build/tests pass. The full gate
 - 2026-12-15T00:02:08Z launcher: no commit for 60 s; 302 s elapsed. Files changed so far: README.md, ada/src/ricemath_ode.adb, ada/src/ricemath_ode.ads, ada/tests/src/test_runner.adb, docs/go.md, docs/worker-notes/demand-232cbd9d1bc24da39c1169cbc4ea2bdf.md, go/CHANGELOG.md, go/CONTRIBUTING.md, go/INSTALL.md, go/README.md, go/doc.go, go/docs_test.go.
 The Python ctypes suite passed (220 passed, one skipped). The gate continues through wheel packaging and downstream binding/application checks, with the Ada changes already validated.
 The wheel installed and replayed successfully. Perl lint and the initial Perl tests also pass; the remaining gate sections are still running.
+Perl completed successfully (674 repository tests and standalone smoke checks). MATLAB source and gateway lint checks passed; the full gate continues toward its final sections.
