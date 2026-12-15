@@ -246,6 +246,9 @@ is
                return;
             end if;
             Got := B.Value;
+            Assert
+              (abs (T1 - T0) >= R (1.0e-7) or else Got = abs (T1 - T0),
+               "short span");
          else
             for I in Text'Range loop
                if Text (I) = ',' then
