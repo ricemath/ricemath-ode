@@ -15,3 +15,5 @@ Octave package tests are still running. They emitted help-cache/exit warnings, b
 The full gate remains active in the Octave tests, with no further output or reported failure. No additional source edits are justified while the required gate completes.
 MATLAB replay passed all 2493 rows with zero differences. All 20 Excel tests passed. The gate is running its final XLL checks.
 The full gate reached the XLL Wine harness and failed because /run/user/1000 is read-only. This is an environment failure; next I will use a writable XDG_RUNTIME_DIR and repeat the gate without weakening its checks.
+A focused XLL retry still fails at wineserver mkdir under read-only /run/user/1000/wine even with XDG_RUNTIME_DIR set inside target/. The runtime override does not resolve the host restriction. Ada validation and all gate sections before XLL execution pass.
+Finished: moved both removed Ada helper files into tools/gate.sh, meeting six counted files; nine gate regressions and five AUnit tests pass. gnatcheck is unavailable. Full-gate completion remains blocked by Wine's read-only runtime directory; the redundant retry was stopped, and no Ada artifacts remain.
