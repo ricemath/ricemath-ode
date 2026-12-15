@@ -2,7 +2,7 @@
 mod common;
 use common::{Case, Outcome};
 use ricemath_ode::{
-    Accepted, BatchError, Float, batch_kernel, error_norm, error_norm_batch, hermite, hermite_batch,
+    Accepted, Float, batch_kernel, error_norm, error_norm_batch, hermite, hermite_batch,
 };
 trait Lane: Float {
     fn bits(self) -> u64;
@@ -49,14 +49,12 @@ fn fixture<T: Lane>(c: &Case) -> Outcome<T> {
 fn fixture_lanes_both_precisions() {
     assert_eq!(batch_kernel(), "scalar");
     for (name, count) in [("error_norm", 23), ("hermite", 30)] {
-        assert_eq!(
+        for rows in [
             common::replay::<f64, _>(name, "-", |c| Ok(fixture(c))).rows,
-            count
-        );
-        assert_eq!(
             common::replay::<f32, _>(name, "-", |c| Ok(fixture(c))).rows,
-            count
-        );
+        ] {
+            assert_eq!(rows, count);
+        }
     }
 }
 fn special<T: Lane>() {
@@ -120,7 +118,8 @@ fn all_length_errors_write_nothing() {
                 if field == "rtol" { &tolerances } else { &[1.0] },
                 &mut out,
             );
-            assert_eq!(error, Err(length_error(field, n)));
+            let error = error.unwrap_err();
+            assert_eq!((error.name, error.expected, error.found), (field, 1, n));
             assert_eq!(out, vec![7.0; out.len()]);
         }
     }
@@ -130,19 +129,10 @@ fn all_length_errors_write_nothing() {
             let mut values = vec![[7.0]; if field == "out" { n } else { 1 }];
             let mut out: Vec<_> = values.iter_mut().map(<[f64; 1]>::as_mut_slice).collect();
             let times = vec![0.5; if field == "t" { n } else { 1 }];
-            assert_eq!(
-                hermite_batch(&[s], &times, &mut out),
-                Err(length_error(field, n))
-            );
+            let error = hermite_batch(&[s], &times, &mut out).unwrap_err();
+            assert_eq!((error.name, error.expected, error.found), (field, 1, n));
             assert!(values.iter().all(|a| a[0].to_bits() == 7.0_f64.to_bits()));
         }
-    }
-}
-fn length_error(name: &'static str, found: usize) -> BatchError {
-    BatchError {
-        name,
-        expected: 1,
-        found,
     }
 }
 fn accepted<T: Float>(v: &[T], t0: T, t1: T) -> Accepted<'_, T> {

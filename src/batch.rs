@@ -23,14 +23,12 @@ impl core::fmt::Display for BatchError {
 }
 impl core::error::Error for BatchError {}
 fn lengths(expected: usize, arguments: &[(&'static str, usize)]) -> Result<(), BatchError> {
-    for &(name, found) in arguments {
-        if found != expected {
-            return Err(BatchError {
-                name,
-                expected,
-                found,
-            });
-        }
+    if let Some(&(name, found)) = arguments.iter().find(|(_, found)| *found != expected) {
+        return Err(BatchError {
+            name,
+            expected,
+            found,
+        });
     }
     Ok(())
 }

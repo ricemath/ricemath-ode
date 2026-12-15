@@ -1,4 +1,3 @@
-# Batch wrapper of the scalar contract; no new reference values.
 name: hermite_batch
 module: batch
 status: implemented
