@@ -178,7 +178,7 @@ is
       Unit   : constant Long_Float := Long_Float (Real'Model_Epsilon);
       Row    : Field_Vectors.Vector;
       type Problem is
-        (decay, oscillator, logistic, gaussian, kepler, stiff_linear);
+        (decay, oscillator, logistic, gaussian, kepler, stiff_linear, cubic);
       P      : Problem := decay;
       O      : Types.Options;
       Q      : Interfaces.Unsigned_32 := 2;
@@ -193,6 +193,7 @@ is
       is (case P is
             when oscillator   => [1 => 1.0, 2 => 0.0],
             when logistic     => [1 => R (0.1)],
+            when cubic        => [1 => 0.0],
             when kepler       =>
               [1 => 0.5, 2 => 0.0, 3 => 0.0, 4 => M.Sqrt (3.0)],
             when stiff_linear => [1 => 2.0, 2 => 0.0],
@@ -207,6 +208,7 @@ is
          D :=
            (case P is
               when decay        => Vec'[-A (1)],
+              when cubic        => [3.0 * T * T],
               when oscillator   => [A (2), -A (1)],
               when logistic     => [A (1) * (1.0 - A (1))],
               when gaussian     => [-(2.0 * T) * A (1)],
@@ -825,6 +827,135 @@ is
                "cubic integral and tail");
          end loop;
       end Dense_Properties;
+      --  Given integral oracle records, when solved, then bounds and errors hold.
+      procedure Integral_Rows;
+      procedure Integral_Rows is
+         Tab : constant Table :=
+           Read ("tests/data/solve_integral" & Suffix & ".tsv");
+         function Part
+           (Text : String; J : Positive; Sep : Character := ';') return String;
+         function Part
+           (Text : String; J : Positive; Sep : Character := ';') return String
+         is
+            First : Positive := Text'First;
+            Count : Positive := 1;
+         begin
+            for I in Text'Range loop
+               if Text (I) = Sep then
+                  if Count = J then
+                     return Text (First .. I - 1);
+                  end if;
+                  Count := Count + 1;
+                  First := I + 1;
+               end if;
+            end loop;
+            return Text (First .. Text'Last);
+         end Part;
+         N   : Natural := 0;
+         procedure Run (Row : Field_Vectors.Vector; J : Positive);
+         procedure Run (Row : Field_Vectors.Vector; J : Positive) is
+            function S (I : Positive) return String
+            is (Part (Row.Element (I), J));
+            T        : constant Steps.Tableau := Tableau (Row.Element (2));
+            Y        : Vec := Start;
+            Integral : Vec (Y'Range);
+            W        : Vec (1 .. Solvers.Work_Len (T.Count, Y'Length)) :=
+              [others => 0.0];
+            Result   : Solvers.Result;
+            T0       : Real := 0.0;
+            T1       : Real := R (Number (S (5)));
+            Variant  : constant String := S (4);
+         begin
+            O := Types.Default_Options;
+            O.RTol := R (Number (S (6)));
+            O.ATol := R (Number (S (7)));
+            if Variant = "rtol" then
+               O.RTol := -1.0;
+            end if;
+            if Variant = "steps" then
+               O.Max_Steps := 1;
+            end if;
+            if Variant = "t0" then
+               T0 := R (Number ("nan"));
+            end if;
+            if Variant = "t1" then
+               T1 := R (Number ("inf"));
+            end if;
+            if Variant = "nonfinite" then
+               Y (1) := R (Number ("nan"));
+            end if;
+            Dense.Solve_Integral
+              (T,
+               F'Access,
+               T0,
+               T1,
+               Y (1 .. Y'Length * Boolean'Pos (Variant /= "empty")),
+               Integral
+                 (1 .. Integral'Length * Boolean'Pos (Variant /= "integral")),
+               O,
+               W (1 .. W'Length * Boolean'Pos (Variant /= "work")),
+               Result);
+            if Variant = "-" then
+               Assert (Result.Success, "integral success");
+               for I in Integral'Range loop
+                  declare
+                     Want  : constant Long_Float :=
+                       Number (Part (S (8), I, ','));
+                     Bound : constant Long_Float :=
+                       Number (Part (S (9), I, ','))
+                       * (Long_Float (O.ATol)
+                          + Long_Float (O.RTol) * abs Want);
+                     X     : constant Long_Float :=
+                       Number (Part (S (10), I, ','));
+                  begin
+                     Assert
+                       (abs (Long_Float (Integral (I)) - Want) <= Bound,
+                        "integral O");
+                     Assert
+                       (abs (Long_Float (Integral (I)) - X)
+                        <= Bound + abs (X - Want),
+                        "integral X");
+                  end;
+               end loop;
+               Assert
+                 (abs (Result.Value.Steps - Integer'Value (S (11)))
+                  <= Integer'Max (3, Integer'Value (S (11)) / 5),
+                  "integral P");
+            elsif Variant = "steps" then
+               Assert
+                 (not Result.Success
+                  and then Result.Fault.Kind = Ricemath_Ode.Too_Many_Steps,
+                  "integral steps");
+            else
+               Assert
+                 (not Result.Success
+                  and then Result.Fault.Kind = Ricemath_Ode.Invalid_Input
+                  and then To_String (Result.Fault.Name)
+                           = (if Variant in "empty" | "nonfinite"
+                              then "y"
+                              else Variant),
+                  "integral input");
+            end if;
+         end Run;
+      begin
+         for Item of Tab.Rows loop
+            P := Problem'Value (Item.Element (3));
+            declare
+               Count : Positive := 1;
+            begin
+               for Ch of Item.Element (4) loop
+                  if Ch = ';' then
+                     Count := Count + 1;
+                  end if;
+               end loop;
+               for J in 1 .. Count loop
+                  Run (Item, J);
+                  N := N + 1;
+               end loop;
+            end;
+         end loop;
+         Assert (N = 56, "all integral records");
+      end Integral_Rows;
       procedure Replay is
          E     : constant Vec := [1 .. 0 => 0.0];
          One   : constant Vec := [1 => 1.0];
@@ -838,6 +969,7 @@ is
          Step_Properties;
          Solve_Properties;
          Dense_Properties;
+         Integral_Rows;
          for Item of Tab.Rows loop
             Row := Item;
             if S ("function") in "error_norm" | "initial_step" | "hermite" then
