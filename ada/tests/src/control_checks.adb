@@ -17,17 +17,17 @@ is
         Ricemath_Ode.Control (Real, Types, Math.Sqrt, Math."**");
       package H is new Ricemath_Ode.Hermite (Real, C.Vector);
       Empty     : C.Vector (1 .. 0);
-      Out_State : C.Vector (1 .. 1) := (others => 0.0);
+      Out_State : C.Vector (1 .. 1) := [others => 0.0];
    begin
       Assert
         (C.Error_Norm (Empty, Empty, Empty, 1.0, 1.0) = 0.0, "empty norm");
       H.Evaluate
         (0.0,
          1.0,
-         (1 => 0.0),
-         (1 => 1.0),
-         (1 => 0.0),
-         (1 => 3.0),
+         [1 => 0.0],
+         [1 => 1.0],
+         [1 => 0.0],
+         [1 => 3.0],
          0.5,
          Out_State);
       Assert (Out_State (1) = 0.125, "exact cubic");

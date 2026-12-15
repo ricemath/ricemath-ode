@@ -124,7 +124,7 @@ is
       CFlat                   : constant Long_Float := 1.0e-15;
       C001                    : constant Long_Float := 1.0e-3;
       D0, D1, H0, HS, Big, H1 : Real;
-      Span                    : constant Real := abs (T1 - T0);
+      Span                    : Real;
       Q1                      : constant Interfaces.Unsigned_32 :=
         (if Q = Interfaces.Unsigned_32'Last then Q else Q + 1);
    begin
@@ -132,6 +132,7 @@ is
       if not Output.Success then
          return;
       end if;
+      Span := abs (T1 - T0);
       D0 := RMS (Y0, Y0, ATol, RTol);
       D1 := RMS (F0, Y0, ATol, RTol);
       H0 :=
