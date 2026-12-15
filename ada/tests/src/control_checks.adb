@@ -348,8 +348,20 @@ is
          Nonneg : constant String := "must be finite and at least 0";
       begin
          O.RTol := -1.0;
-         Check (Nan, Inf, [1 => Nan], [1 .. 0 => 0.0], "t0", "must be finite");
-         Check (0.0, Inf, [1 => Nan], [1 .. 0 => 0.0], "t1", "must be finite");
+         Check
+           (Nan,
+            Coef (Number ("inf")),
+            [1 => Nan],
+            [1 .. 0 => 0.0],
+            "t0",
+            "must be finite");
+         Check
+           (0.0,
+            Coef (Number ("inf")),
+            [1 => Nan],
+            [1 .. 0 => 0.0],
+            "t1",
+            "must be finite");
          Check
            (0.0,
             0.0,
@@ -385,7 +397,7 @@ is
             "atol",
             "rtol + atol must be greater than 0");
          O := Types.Default_Options;
-         O.First_Step := Inf;
+         O.First_Step := Coef (Number ("inf"));
          Check (0.0, 1.0, [1 => 0.0], [1 => 0.0], "first_step", Nonneg);
          O := Types.Default_Options;
          O.Unbounded_Max_Step := False;
