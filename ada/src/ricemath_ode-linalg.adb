@@ -30,8 +30,6 @@ is
        then Invalid ("n", "must be positive")
        else Length_Check ("ab", AB'Length, Band_Len (N, KL, KU)));
    function Check_Pivots
-     (P : Pivots; N : Natural; KL : Integer := -1) return Result;
-   function Check_Pivots
      (P : Pivots; N : Natural; KL : Integer := -1) return Result
    is
       E : constant Result := Length_Check ("pivots", P'Length, N);
@@ -55,13 +53,11 @@ is
       end loop;
       return (Success => True, Value => 0.0);
    end Check_Pivots;
-   function Factors (A : Vec; N : Natural; P : Pivots) return Result;
    function Factors (A : Vec; N : Natural; P : Pivots) return Result is
       E : constant Result := Shape (A, N);
    begin
       return (if E.Success then Check_Pivots (P, N) else E);
    end Factors;
-   procedure Swap (A : in out Vec; I, J : Integer);
    procedure Swap (A : in out Vec; I, J : Integer) is
       X : constant Real := A (I);
    begin
@@ -69,12 +65,6 @@ is
       A (J) := X;
    end Swap;
    --  Affine indices cover row-major and column-band storage.
-   procedure Factor
-     (A         : in out Vec;
-      N, KL, KU : Natural;
-      P         : in out Pivots;
-      E         : out Result;
-      Band      : Boolean);
    procedure Factor
      (A         : in out Vec;
       N, KL, KU : Natural;
@@ -180,8 +170,6 @@ is
          B (B'First + I) := S / A (Pos (I, I));
       end loop;
    end Lu_Solve;
-   function Band_Factors
-     (AB : Vec; N, KL, KU : Natural; P : Pivots) return Result;
    function Band_Factors
      (AB : Vec; N, KL, KU : Natural; P : Pivots) return Result
    is
