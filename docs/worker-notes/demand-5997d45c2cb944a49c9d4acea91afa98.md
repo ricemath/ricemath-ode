@@ -15,3 +15,4 @@ Both singular cases now pass. The validation test hit Ada's checked conversion o
 Restored the forward declarations required by GNAT style and shortened test calls instead. The full gate passed Rust std/no_std tests and is checking ARM64 SIMD. Continue with Ada replay and the remaining language checks.
 The corrected AUnit suite passes all nine groups in about one second. Simplified invalid-input setup to stay under the line cap. Rust, ARM64 and C checks passed; the gate is checking Go next.
 Correction to the previous record: that AUnit run still failed in the invalid-input test setup, not the port. Inspecting the exact range check and rerunning; no passing result is claimed until the runner exits zero.
+Confirmed AUnit exit 0: all nine groups pass, including 64 step rows in each precision, order, singular W, validation order and workspace saturation. The full gate also passed Ada formatting; gnatcheck is unavailable and skipped by the gate.
