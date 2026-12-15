@@ -92,7 +92,7 @@ fn special<T: Lane>() {
         err[62][0] = bad;
         let e: Vec<_> = err.iter().enumerate().map(|(i, a)| &a[..i % 3]).collect();
         let state = [T::ONE, T::TWO];
-        let states: [&[T]; 65] = core::array::from_fn(|i| &state[..(i + 1) % 3]);
+        let states: [&[T]; 65] = core::array::from_fn(|i| &state[..(i + 2) % 3]);
         let mut atol = [T::ONE; 65];
         if bad == T::ZERO {
             atol[62] = T::ZERO;
