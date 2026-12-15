@@ -19,3 +19,4 @@ Python package tests and wheel replay pass. I shortened error-message expression
 - 2026-12-15T00:21:55Z launcher: no commit for 60 s; 789 s elapsed. Files changed so far: README.md, ada/ricemath_ode.gpr, ada/src/ricemath_ode.adb, ada/src/ricemath_ode.ads, ada/tests/ricemath_ode_tests.gpr, ada/tests/src/test_runner.adb, docs/go.md, docs/worker-notes/demand-232cbd9d1bc24da39c1169cbc4ea2bdf.md, go/CHANGELOG.md, go/CONTRIBUTING.md, go/INSTALL.md, go/README.md.
 Final focused Ada checks pass after the last reduction. Ada and its gate block total 384 lines; Perl tests pass and MATLAB/Octave checks are running.
 The full gate reached its final XLL test and failed because Wine used read-only /run/user/1000. I gave this test a private runtime directory under target/xll and am checking it.
+Wine still selects /run/user/1000 when XDG_RUNTIME_DIR is set locally. I am checking its supported options before choosing a repository-contained fix.
