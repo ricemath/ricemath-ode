@@ -47,7 +47,15 @@ fn fixture<T: Lane>(c: &Case) -> Outcome<T> {
 }
 #[test]
 fn fixture_lanes_both_precisions() {
-    assert_eq!(batch_kernel(), "scalar");
+    #[cfg(not(all(feature = "simd", feature = "std", target_arch = "x86_64")))]
+    let expected = "scalar";
+    #[cfg(all(feature = "simd", feature = "std", target_arch = "x86_64"))]
+    let mut expected = "scalar";
+    #[cfg(all(feature = "simd", feature = "std", target_arch = "x86_64"))]
+    if std::is_x86_feature_detected!("avx2") {
+        expected = "avx2";
+    }
+    assert_eq!(batch_kernel(), expected);
     for (name, count) in [("error_norm", 23), ("hermite", 30)] {
         for rows in [
             common::replay::<f64, _>(name, "-", |c| Ok(fixture(c))).rows,
@@ -59,7 +67,8 @@ fn fixture_lanes_both_precisions() {
 }
 fn special<T: Lane>() {
     for bad in [T::NAN, T::INFINITY, T::ZERO] {
-        let mut t = [T::HALF; 65];
+        let mut t: [_; 65] =
+            core::array::from_fn(|i| T::from_u32(u32::try_from(i).unwrap()) / T::from_u32(64));
         t[63] = bad;
         let v = [T::ONE, T::TWO, T::ONE, T::ZERO];
         let s = accepted(&v, T::ZERO, T::ONE);
@@ -75,14 +84,15 @@ fn special<T: Lane>() {
             hermite(step, time, &mut expected);
             assert_eq!(got.map(Lane::bits), expected.map(Lane::bits));
         }
-        let mut err = [[T::ONE, -T::ZERO]; 65];
-        err[63][0] = bad;
-        let e: Vec<_> = err.iter().map(<[_; 2]>::as_slice).collect();
+        let mut err: [[T; 2]; 65] =
+            core::array::from_fn(|i| [T::from_u32(u32::try_from(i).unwrap()), -T::ZERO]);
+        err[62][0] = bad;
+        let e: Vec<_> = err.iter().enumerate().map(|(i, a)| &a[..i % 3]).collect();
         let state = [T::ONE, T::TWO];
-        let states = [&state[..]; 65];
+        let states: [&[T]; 65] = core::array::from_fn(|i| &state[..(i + 2) % 3]);
         let mut atol = [T::ONE; 65];
         if bad == T::ZERO {
-            atol[63] = T::ZERO;
+            atol[62] = T::ZERO;
         }
         let mut got = [T::ZERO; 65];
         error_norm_batch(&e, &states, &states, &atol, &[T::ZERO; 65], &mut got).unwrap();
@@ -96,6 +106,49 @@ fn special<T: Lane>() {
     let mut out = [T::ONE];
     error_norm_batch(&[&[]], &[&[]], &[&[]], &[T::ZERO], &[T::ZERO], &mut out).unwrap();
     assert_eq!(out[0].bits(), T::ZERO.bits());
+    varied::<T>();
+}
+fn varied<T: Lane>() {
+    // Distinct, ragged lanes exercise gathers, component sums, and scalar tails.
+    let data: [[T; 4]; 17] = core::array::from_fn(|i| {
+        [
+            -T::ZERO,
+            T::MIN_POSITIVE * T::EPSILON,
+            T::from_u32(u32::try_from(i).unwrap()) / T::from_f64(-3.0),
+            T::TWO,
+        ]
+    });
+    let states: Vec<_> = data.iter().enumerate().map(|(i, v)| &v[..i % 5]).collect();
+    let errors: Vec<_> = data.iter().map(<[_; 4]>::as_slice).collect();
+    let mut norms = [T::ZERO; 17];
+    let tol = &[T::ONE; 17];
+    error_norm_batch(&errors, &states, &errors, tol, tol, &mut norms).unwrap();
+    for i in 0..17 {
+        assert_eq!(
+            norms[i].bits(),
+            error_norm(errors[i], states[i], errors[i], T::ONE, T::ONE).bits()
+        );
+    }
+    let steps: Vec<_> = data
+        .iter()
+        .enumerate()
+        .map(|(i, v)| Accepted {
+            t0: T::ZERO,
+            t1: T::from_u32(u32::try_from(i + 1).unwrap()),
+            y0: v,
+            y1: &v[..i % 5],
+            f0: &v[..(i + 2) % 5],
+            f1: v,
+        })
+        .collect();
+    let mut values = [[T::TWO; 5]; 17];
+    let mut outputs: Vec<_> = values.iter_mut().map(<[_; 5]>::as_mut_slice).collect();
+    hermite_batch(&steps, &[T::HALF; 17], &mut outputs).unwrap();
+    for (s, got) in steps.iter().zip(values) {
+        let mut expected = [T::TWO; 5];
+        hermite(s, T::HALF, &mut expected);
+        assert_eq!(got.map(Lane::bits), expected.map(Lane::bits));
+    }
 }
 #[test]
 fn isolated_special_lanes() {
@@ -144,4 +197,18 @@ fn accepted<T: Float>(v: &[T], t0: T, t1: T) -> Accepted<'_, T> {
         f0: &v[2..3],
         f1: &v[3..4],
     }
+}
+
+#[cfg(all(feature = "simd", feature = "std"))]
+#[test]
+fn forced_scalar_fixture_lanes() {
+    ricemath_ode::batch::FORCE_SCALAR_FOR_TESTS(true);
+    assert_eq!(batch_kernel(), "scalar");
+    for name in ["error_norm", "hermite"] {
+        common::replay::<f64, _>(name, "-", |c| Ok(fixture(c)));
+        common::replay::<f32, _>(name, "-", |c| Ok(fixture(c)));
+    }
+    isolated_special_lanes();
+    all_length_errors_write_nothing();
+    ricemath_ode::batch::FORCE_SCALAR_FOR_TESTS(false);
 }

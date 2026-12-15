@@ -1,3 +1,4 @@
 # Lint standard v1 baseline: per file, the count of lint exceptions (#[expect] lint names, NOLINT,
 # cppcheck-suppress, //nolint markers). tools/lint/check_lints.py checks it. It only shrinks; a new
 # exception adds its line in the same change.
+src/lib.rs 1
