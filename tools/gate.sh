@@ -337,8 +337,8 @@ function run({ missing = [], failure = "", artifact = false } = {}) {
         writeFileSync(join(bin, tool), `#!/bin/bash\necho "RUN: ${tool} $*"\n[ "${tool}" != "$FAILURE" ]\n`, { mode: 0o755 });
       }
     }
-    mkdirSync(join(root, "target/ada/bin"), { recursive: true });
-    writeFileSync(join(root, "target/ada/bin/test_runner"), '#!/bin/bash\necho "RUN: AUnit"\n[ "$FAILURE" != AUnit ]\n', { mode: 0o755 });
+    mkdirSync(join(root, "target/ada"), { recursive: true });
+    writeFileSync(join(root, "target/ada/test_runner"), '#!/bin/bash\necho "RUN: AUnit"\n[ "$FAILURE" != AUnit ]\n', { mode: 0o755 });
     return spawnSync("/bin/bash", ["-c", checks], {
       cwd: root,
       env: { PATH: bin, FAILURE: failure },
@@ -382,7 +382,7 @@ if command -v gprbuild >/dev/null 2>&1; then
 else ada_skip gprbuild; fi
 step "Ada: gnatformat --check"
 if command -v gnatformat >/dev/null 2>&1; then
-  gnatformat --check -P ada/ricemath_ode.gpr
+  RICEMATH_ODE_ADA_TESTS=true gnatformat --check -P ada/ricemath_ode.gpr
 else ada_skip gnatformat; fi
 step "Ada: gnatcheck"
 if command -v gnatcheck >/dev/null 2>&1; then
@@ -401,7 +401,7 @@ end Tests;
 ADA_PROJECT
   if RICEMATH_ODE_ADA_TESTS=true gprls -P "$RICEMATH_ODE_ADA_OBJ/tests.gpr" >/dev/null 2>&1; then
     RICEMATH_ODE_ADA_TESTS=true gprbuild -j2 -P "$RICEMATH_ODE_ADA_OBJ/tests.gpr" -p -q
-    "$RICEMATH_ODE_ADA_OBJ/bin/test_runner"
+    "$RICEMATH_ODE_ADA_OBJ/test_runner"
   else ada_skip AUnit; fi
 else ada_skip AUnit; fi
 step "Ada: the build left no file under ada/"
