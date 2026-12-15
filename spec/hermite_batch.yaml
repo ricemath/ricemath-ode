@@ -11,7 +11,7 @@ fixture: cases.tsv hermite
 formula: "each lane calls hermite with the original operation order; batch_kernel returns scalar"
 range_note: "all outer lengths equal the first input length; check before any write; inner slices and numerical inputs retain the scalar contract; groups of at most 64 lanes, no allocation"
 citations:
-  - source: "scalar contract in spec/hermite.yaml; no new method source"
+  - source: "scalar contract in spec/hermite.yaml; no source text read"
     locator: "missing"
     read: none
 validation:

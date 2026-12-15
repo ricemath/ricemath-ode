@@ -5,6 +5,7 @@ status: implemented
 row: ODE-SIMD-1-BATCH-API-SCALAR-KERNELS
 items: [error_norm_batch, batch_kernel]
 signatures: |
+  pub struct BatchError { pub name: &'static str, pub expected: usize, pub found: usize }
   pub fn error_norm_batch<T: Float>(err: &[&[T]], y0: &[&[T]], y1: &[&[T]], atol: &[T], rtol: &[T], out: &mut [T]) -> Result<(), BatchError>
   pub const fn batch_kernel() -> &'static str
 summary: "independent error_norm calls with scalar bits; BatchError names an outer length mismatch"
@@ -12,7 +13,7 @@ fixture: cases.tsv error_norm
 formula: "each lane calls error_norm with the original operation order; batch_kernel returns scalar"
 range_note: "all outer lengths equal the first input length; check before any write; inner slices and numerical inputs retain the scalar contract; groups of at most 64 lanes, no allocation"
 citations:
-  - source: "scalar contract in spec/control.yaml; no new method source"
+  - source: "scalar contract in spec/control.yaml; no source text read"
     locator: "missing"
     read: none
 validation:
