@@ -12,3 +12,4 @@ Focused AUnit suite passes all seven tests in 0.051 seconds; gnatformat --check 
 Full gate passed Ada build, formatting, and all seven AUnit tests; gnatcheck is unavailable and was skipped by the gate. Remaining binding checks are still running.
 WebAssembly checks and Python native error tests pass; waiting for the remaining full-gate binding checks. No further source changes are needed.
 Python package tests passed: 220 passed and one skipped; the gate built the offline wheel and continues its binding checks.
+Python wheel replay and Perl tests passed; full gate is now checking MATLAB and the Excel bindings.
