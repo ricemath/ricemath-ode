@@ -158,7 +158,9 @@ is
             Y := Z;
             K0 := E;
             T := TN;
-
+            if Stop or Last then
+               return;
+            end if;
             Fac := Real'Min (10.0, Factor (EN, Expo));
             if Rejected then
                Fac := Real'Min (Fac, 1.0);
