@@ -103,7 +103,7 @@ let options = Options::default();
 match solve(&DOPRI5, f, 0.0, 1.0, &mut y, &options, &mut work) {
     Ok(_) => println!("solved"),
     Err(Error::InvalidInput { name, reason }) => {
-        println!("bad input {name}: {reason}")
+        println!("bad input {name}: {reason}");
     }
     Err(other) => println!("other error: {other}"),
 }
