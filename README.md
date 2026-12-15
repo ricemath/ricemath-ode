@@ -188,15 +188,13 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 - **Inputs:**
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `tableau` | `&Tableau<S>` | none | the method table, for example `DOPRI5`. | It must have an error estimate. |
-  | `f` | `F` | U_y/U_t (result) | your function. | It writes the rate of change of the state into its last argument. |
-  | `t0` | `T` | U_t | start time and end time, in your unit of time. | Both finite. `t1` may be less than `t0`. |
-  | `t1` | `T` | U_t | start time and end time, in your unit of time. | Both finite. `t1` may be less than `t0`. |
-  | `y` | `&mut [T]` | U_y | the state. | It holds the start state when you call, and the end state when the function returns. At least one value, all finite. |
-  | `options` | `&Options<T>` | none | the tolerances. | `rtol` and `atol` finite and at least 0, and not both 0. `first_step` finite and at least 0. `max_step` above 0. `max_steps` at least 1. |
-  | `work` | `&mut [T]` | none | work space. | At least `work_len(S, y.len())` values, where `S` is the number of stages of the tableau. |
+  - `tableau` (`&Tableau<S>`, no unit): the method table, for example `DOPRI5`. Limits: It must have an error estimate.
+  - `f` (`F`, unit U_y/U_t (result)): your function. Limits: It writes the rate of change of the state into its last argument.
+  - `t0` (`T`, unit U_t): start time and end time, in your unit of time. Limits: Both finite. `t1` may be less than `t0`.
+  - `t1` (`T`, unit U_t): start time and end time, in your unit of time. Limits: Both finite. `t1` may be less than `t0`.
+  - `y` (`&mut [T]`, unit U_y): the state. Limits: It holds the start state when you call, and the end state when the function returns. At least one value, all finite.
+  - `options` (`&Options<T>`, no unit): the tolerances. Limits: `rtol` and `atol` finite and at least 0, and not both 0. `first_step` finite and at least 0. `max_step` above 0. `max_steps` at least 1.
+  - `work` (`&mut [T]`, no unit): work space. Limits: At least `work_len(S, y.len())` values, where `S` is the number of stages of the tableau.
 
 - **Result:** `Result<Stats, Error<T>>`. The statistics of the run (`Stats`: accepted steps, rejected steps, calls of `f`). The state `y` holds the value at `t1`. `y` is in U_y. The counts have no unit.
 - **Errors:**
@@ -261,16 +259,14 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 - **Inputs:**
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `tableau` | `&Tableau<S>` | none | the method table, for example `DOPRI5`. | It must have an error estimate. |
-  | `f` | `F` | U_y/U_t (result) | your function. | It writes the rate of change of the state into its last argument. |
-  | `t0` | `T` | U_t | start time and end time, in your unit of time. | Both finite. `t1` may be less than `t0`. |
-  | `t1` | `T` | U_t | start time and end time, in your unit of time. | Both finite. `t1` may be less than `t0`. |
-  | `y` | `&mut [T]` | U_y | the state. | It holds the start state when you call, and the end state when the function returns. At least one value, all finite. |
-  | `options` | `&Options<T>` | none | the tolerances. | `rtol` and `atol` finite and at least 0, and not both 0. `first_step` finite and at least 0. `max_step` above 0. `max_steps` at least 1. |
-  | `work` | `&mut [T]` | none | work space. | At least `work_len(S, y.len())` values, where `S` is the number of stages of the tableau. |
-  | `observe` | `O` | none | your function. | It gets each accepted step. When it returns true, the run stops. |
+  - `tableau` (`&Tableau<S>`, no unit): the method table, for example `DOPRI5`. Limits: It must have an error estimate.
+  - `f` (`F`, unit U_y/U_t (result)): your function. Limits: It writes the rate of change of the state into its last argument.
+  - `t0` (`T`, unit U_t): start time and end time, in your unit of time. Limits: Both finite. `t1` may be less than `t0`.
+  - `t1` (`T`, unit U_t): start time and end time, in your unit of time. Limits: Both finite. `t1` may be less than `t0`.
+  - `y` (`&mut [T]`, unit U_y): the state. Limits: It holds the start state when you call, and the end state when the function returns. At least one value, all finite.
+  - `options` (`&Options<T>`, no unit): the tolerances. Limits: `rtol` and `atol` finite and at least 0, and not both 0. `first_step` finite and at least 0. `max_step` above 0. `max_steps` at least 1.
+  - `work` (`&mut [T]`, no unit): work space. Limits: At least `work_len(S, y.len())` values, where `S` is the number of stages of the tableau.
+  - `observe` (`O`, no unit): your function. Limits: It gets each accepted step. When it returns true, the run stops.
 
 - **Result:** `Result<Stats, Error<T>>`. The statistics of the run. `y` holds the state at the end of the last accepted step. `y` is in U_y. The counts have no unit.
 - **Errors:**
@@ -318,10 +314,8 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 - **Inputs:**
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `stages` | `usize` | none | the number of stages of the tableau. | A whole number. |
-  | `n` | `usize` | none | the number of values in the state. | A whole number. |
+  - `stages` (`usize`, no unit): the number of stages of the tableau. Limits: A whole number.
+  - `n` (`usize`, no unit): the number of values in the state. Limits: A whole number.
 
 - **Result:** `usize`. The number of values that the work space must hold. A count of values. No unit.
 - **Errors:**
@@ -360,16 +354,14 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 - **Inputs:**
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `tableau` | `&Tableau<S>` | none | the method table. | No other limit. |
-  | `f` | `&mut F` | U_y/U_t (result) | your function for the rate of change. | No other limit. |
-  | `t` | `T` | U_t | the time at the start of the step. | Finite. |
-  | `h` | `T` | U_t | the step size, in your unit of time. | Finite. A negative value steps back in time. |
-  | `y` | `&[T]` | U_y | the state at `t`. | At least one value. |
-  | `k` | `&mut [T]` | U_y/U_t | work space for the stages. | It holds `S * n` values. The first `n` values must hold `f(t, y)` when you call. |
-  | `y_new` | `&mut [T]` | U_y | the new state. | At least `n` values. |
-  | `err` | `&mut [T]` | U_y | the error estimate. | At least `n` values. |
+  - `tableau` (`&Tableau<S>`, no unit): the method table. Limits: No other limit.
+  - `f` (`&mut F`, unit U_y/U_t (result)): your function for the rate of change. Limits: No other limit.
+  - `t` (`T`, unit U_t): the time at the start of the step. Limits: Finite.
+  - `h` (`T`, unit U_t): the step size, in your unit of time. Limits: Finite. A negative value steps back in time.
+  - `y` (`&[T]`, unit U_y): the state at `t`. Limits: At least one value.
+  - `k` (`&mut [T]`, unit U_y/U_t): work space for the stages. Limits: It holds `S * n` values. The first `n` values must hold `f(t, y)` when you call.
+  - `y_new` (`&mut [T]`, unit U_y): the new state. Limits: At least `n` values.
+  - `err` (`&mut [T]`, unit U_y): the error estimate. Limits: At least `n` values.
 
 - **Result:** `Result<(), Error<T>>`. The new state in `y_new` and the error estimate in `err`. `y_new` and `err` are in U_y.
 - **Errors:**
@@ -401,17 +393,21 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
 - **Call:**
 
   ```rust,ignore
-  pub fn error_norm<T: Float>(err: &[T], y0: &[T], y1: &[T], atol: T, rtol: T) -> T
+  pub fn error_norm<T: Float>(
+      err: &[T],
+      y0: &[T],
+      y1: &[T],
+      atol: T,
+      rtol: T,
+  ) -> T
   ```
 - **Inputs:**
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `err` | `&[T]` | U_y | the error estimate of the step. | No other limit. |
-  | `y0` | `&[T]` | U_y | the state at the start of the step. | No other limit. |
-  | `y1` | `&[T]` | U_y | the state at the end of the step. | No other limit. |
-  | `atol` | `T` | U_y | the absolute tolerance, in the unit of the state. | At least 0. |
-  | `rtol` | `T` | none | the relative tolerance. | At least 0. |
+  - `err` (`&[T]`, unit U_y): the error estimate of the step. Limits: No other limit.
+  - `y0` (`&[T]`, unit U_y): the state at the start of the step. Limits: No other limit.
+  - `y1` (`&[T]`, unit U_y): the state at the end of the step. Limits: No other limit.
+  - `atol` (`T`, unit U_y): the absolute tolerance, in the unit of the state. Limits: At least 0.
+  - `rtol` (`T`, no unit): the relative tolerance. Limits: At least 0.
 
 - **Result:** `T`. One number: the root mean square of the scaled error. No unit.
 - **Errors:**
@@ -451,16 +447,14 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 - **Inputs:**
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `f` | `&mut F` | U_y/U_t (result) | your function for the rate of change. | No other limit. |
-  | `t0` | `T` | U_t | start time and end time. | Finite and not equal. |
-  | `t1` | `T` | U_t | start time and end time. | Finite and not equal. |
-  | `y0` | `&[T]` | U_y | the start state. | At least one value, all finite. |
-  | `f0` | `&[T]` | U_y/U_t | the rate of change at the start. | You must compute it first. At least as many values as `y0`. |
-  | `q` | `u32` | none | the order of the step size rule of the tableau. | No other limit. |
-  | `options` | `&Options<T>` | none | the tolerances. | `rtol` and `atol` finite and at least 0, and not both 0. `first_step` finite and at least 0. `max_step` above 0. `max_steps` at least 1. |
-  | `work` | `&mut [T]` | none | work space of at least `2 * y0.len()` values. | No other limit. |
+  - `f` (`&mut F`, unit U_y/U_t (result)): your function for the rate of change. Limits: No other limit.
+  - `t0` (`T`, unit U_t): start time and end time. Limits: Finite and not equal.
+  - `t1` (`T`, unit U_t): start time and end time. Limits: Finite and not equal.
+  - `y0` (`&[T]`, unit U_y): the start state. Limits: At least one value, all finite.
+  - `f0` (`&[T]`, unit U_y/U_t): the rate of change at the start. Limits: You must compute it first. At least as many values as `y0`.
+  - `q` (`u32`, no unit): the order of the step size rule of the tableau. Limits: No other limit.
+  - `options` (`&Options<T>`, no unit): the tolerances. Limits: `rtol` and `atol` finite and at least 0, and not both 0. `first_step` finite and at least 0. `max_step` above 0. `max_steps` at least 1.
+  - `work` (`&mut [T]`, no unit): work space of at least `2 * y0.len()` values. Limits: No other limit.
 
 - **Result:** `Result<T, Error<T>>`. A positive step size. U_t (a positive step size).
 - **Errors:**
@@ -514,16 +508,14 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 - **Inputs:**
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `tableau` | `&Tableau<S>` | none | the method table, for example `DOPRI5`. | It must have an error estimate. |
-  | `f` | `F` | U_y/U_t (result) | your function. | It writes the rate of change of the state into its last argument. |
-  | `t0` | `T` | U_t | the start time. | Finite. |
-  | `y` | `&mut [T]` | U_y | the start state. | It holds the state at the last output time at the end. |
-  | `t_out` | `&[T]` | U_t | the output times. | Not empty, all finite, and in one direction from `t0`. A time may repeat. |
-  | `y_out` | `&mut [T]` | U_y | room for the results. | At least `y.len() * t_out.len()` values, one group for each output time. |
-  | `options` | `&Options<T>` | none | the tolerances. | `rtol` and `atol` finite and at least 0, and not both 0. `first_step` finite and at least 0. `max_step` above 0. `max_steps` at least 1. |
-  | `work` | `&mut [T]` | none | work space. | At least `work_len(S, y.len())` values, where `S` is the number of stages of the tableau. |
+  - `tableau` (`&Tableau<S>`, no unit): the method table, for example `DOPRI5`. Limits: It must have an error estimate.
+  - `f` (`F`, unit U_y/U_t (result)): your function. Limits: It writes the rate of change of the state into its last argument.
+  - `t0` (`T`, unit U_t): the start time. Limits: Finite.
+  - `y` (`&mut [T]`, unit U_y): the start state. Limits: It holds the state at the last output time at the end.
+  - `t_out` (`&[T]`, unit U_t): the output times. Limits: Not empty, all finite, and in one direction from `t0`. A time may repeat.
+  - `y_out` (`&mut [T]`, unit U_y): room for the results. Limits: At least `y.len() * t_out.len()` values, one group for each output time.
+  - `options` (`&Options<T>`, no unit): the tolerances. Limits: `rtol` and `atol` finite and at least 0, and not both 0. `first_step` finite and at least 0. `max_step` above 0. `max_steps` at least 1.
+  - `work` (`&mut [T]`, no unit): work space. Limits: At least `work_len(S, y.len())` values, where `S` is the number of stages of the tableau.
 
 - **Result:** `Result<Stats, Error<T>>`. The statistics of the run. `y_out` holds the state at each output time. `y_out` and `y` are in U_y. The counts have no unit.
 - **Errors:**
@@ -567,11 +559,9 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 - **Inputs:**
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `step` | `&Accepted<'_, T>` | none | the accepted step, from `solve_with`. | It holds the times, the states and the rates of change at both ends. |
-  | `t` | `T` | U_t | the time to read, in your unit of time. | It should lie inside the step. |
-  | `out` | `&mut [T]` | U_y | room for the state. | It gets the smaller of `out.len()` and the state size. |
+  - `step` (`&Accepted<'_, T>`, no unit): the accepted step, from `solve_with`. Limits: It holds the times, the states and the rates of change at both ends.
+  - `t` (`T`, unit U_t): the time to read, in your unit of time. Limits: It should lie inside the step.
+  - `out` (`&mut [T]`, unit U_y): room for the state. Limits: It gets the smaller of `out.len()` and the state size.
 
 - **Result:** `()`. The state at `t` in `out`. `out` is in U_y.
 - **Errors:**
@@ -621,16 +611,14 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 - **Inputs:**
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `tableau` | `&Tableau<S>` | none | the method table, for example `DOPRI5`. | It must have an error estimate. |
-  | `f` | `F` | U_y/U_t (result) | your function. | It writes the rate of change of the state into its last argument. |
-  | `t0` | `T` | U_t | start time and end time. | Finite. |
-  | `t1` | `T` | U_t | start time and end time. | Finite. |
-  | `y` | `&mut [T]` | U_y | the state. | At least one value, all finite. |
-  | `integral` | `&mut [T]` | U_y*U_t | room for the areas. | At least `y.len()` values. The function sets them to 0 first. |
-  | `options` | `&Options<T>` | none | the tolerances. | `rtol` and `atol` finite and at least 0, and not both 0. `first_step` finite and at least 0. `max_step` above 0. `max_steps` at least 1. |
-  | `work` | `&mut [T]` | none | work space. | At least `work_len(S, y.len())` values, where `S` is the number of stages of the tableau. |
+  - `tableau` (`&Tableau<S>`, no unit): the method table, for example `DOPRI5`. Limits: It must have an error estimate.
+  - `f` (`F`, unit U_y/U_t (result)): your function. Limits: It writes the rate of change of the state into its last argument.
+  - `t0` (`T`, unit U_t): start time and end time. Limits: Finite.
+  - `t1` (`T`, unit U_t): start time and end time. Limits: Finite.
+  - `y` (`&mut [T]`, unit U_y): the state. Limits: At least one value, all finite.
+  - `integral` (`&mut [T]`, unit U_y*U_t): room for the areas. Limits: At least `y.len()` values. The function sets them to 0 first.
+  - `options` (`&Options<T>`, no unit): the tolerances. Limits: `rtol` and `atol` finite and at least 0, and not both 0. `first_step` finite and at least 0. `max_step` above 0. `max_steps` at least 1.
+  - `work` (`&mut [T]`, no unit): work space. Limits: At least `work_len(S, y.len())` values, where `S` is the number of stages of the tableau.
 
 - **Result:** `Result<Stats, Error<T>>`. The statistics of the run. `y` holds the state at `t1`. `integral` holds the areas. `y` is in U_y. `integral` is in U_y times U_t.
 - **Errors:**
@@ -681,16 +669,14 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 - **Inputs:**
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `tableau` | `&Tableau<S>` | none | the method table, for example `DOPRI5`. | It must have an error estimate. |
-  | `f` | `F` | U_y/U_t (result) | your function. | It writes the rate of change of the state into its last argument. |
-  | `g` | `G` | any one unit | your event function. | It gives a number. The event is where the sign changes. |
-  | `t0` | `T` | U_t | start time and end time. | Finite. |
-  | `t1` | `T` | U_t | start time and end time. | Finite. |
-  | `y` | `&mut [T]` | U_y | the state. | It holds the state at the event, or at `t1`, when you return. |
-  | `options` | `&Options<T>` | none | the tolerances. | `rtol` and `atol` finite and at least 0, and not both 0. `first_step` finite and at least 0. `max_step` above 0. `max_steps` at least 1. |
-  | `work` | `&mut [T]` | none | work space of at least `work_len(S, n) + n` values. | No other limit. |
+  - `tableau` (`&Tableau<S>`, no unit): the method table, for example `DOPRI5`. Limits: It must have an error estimate.
+  - `f` (`F`, unit U_y/U_t (result)): your function. Limits: It writes the rate of change of the state into its last argument.
+  - `g` (`G`, unit any one unit): your event function. Limits: It gives a number. The event is where the sign changes.
+  - `t0` (`T`, unit U_t): start time and end time. Limits: Finite.
+  - `t1` (`T`, unit U_t): start time and end time. Limits: Finite.
+  - `y` (`&mut [T]`, unit U_y): the state. Limits: It holds the state at the event, or at `t1`, when you return.
+  - `options` (`&Options<T>`, no unit): the tolerances. Limits: `rtol` and `atol` finite and at least 0, and not both 0. `first_step` finite and at least 0. `max_step` above 0. `max_steps` at least 1.
+  - `work` (`&mut [T]`, no unit): work space of at least `work_len(S, n) + n` values. Limits: No other limit.
 
 - **Result:** `Result<Event<T>, Error<T>>`. An `Event`: whether the event was found, the time of it, and the statistics. `y` holds the state at the event. `t` is in U_t. `y` is in U_y.
 - **Errors:**
@@ -759,16 +745,14 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 - **Inputs:**
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `tableau` | `&Tableau<S>` | none | the method table, for example `DOPRI5`. | It must have an error estimate. |
-  | `f` | `F` | U_y/U_t (result) | your function. | It writes the rate of change of the state into its last argument. |
-  | `g` | `G` | any one unit | your event function. | It gives a number. The event is where the sign changes. |
-  | `t0` | `T` | U_t | start time and end time. | Finite. |
-  | `t1` | `T` | U_t | start time and end time. | Finite. |
-  | `y` | `&mut [T]` | U_y | the state. | It holds the state at the event, or at `t1`, when you return. |
-  | `event_options` | `&EventOptions<'_, T>` | none | the tolerances and the direction, made with `EventOptions::new` and `EventOptions::with_direction`. | The direction is 1 (rising), -1 (falling) or 0 (both). |
-  | `work` | `&mut [T]` | none | work space of at least `work_len(S, n) + n` values. | No other limit. |
+  - `tableau` (`&Tableau<S>`, no unit): the method table, for example `DOPRI5`. Limits: It must have an error estimate.
+  - `f` (`F`, unit U_y/U_t (result)): your function. Limits: It writes the rate of change of the state into its last argument.
+  - `g` (`G`, unit any one unit): your event function. Limits: It gives a number. The event is where the sign changes.
+  - `t0` (`T`, unit U_t): start time and end time. Limits: Finite.
+  - `t1` (`T`, unit U_t): start time and end time. Limits: Finite.
+  - `y` (`&mut [T]`, unit U_y): the state. Limits: It holds the state at the event, or at `t1`, when you return.
+  - `event_options` (`&EventOptions<'_, T>`, no unit): the tolerances and the direction, made with `EventOptions::new` and `EventOptions::with_direction`. Limits: The direction is 1 (rising), -1 (falling) or 0 (both).
+  - `work` (`&mut [T]`, no unit): work space of at least `work_len(S, n) + n` values. Limits: No other limit.
 
 - **Result:** `Result<Event<T>, Error<T>>`. An `Event`, as for `solve_event`. `t` is in U_t. `y` is in U_y.
 - **Errors:**
@@ -830,15 +814,13 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 - **Inputs:**
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `tableau` | `&Tableau<S>` | none | the method table. | The error estimate is not used. |
-  | `f` | `F` | U_y/U_t (result) | your function for the rate of change. | No other limit. |
-  | `t0` | `T` | U_t | start time and end time. | Finite. |
-  | `t1` | `T` | U_t | start time and end time. | Finite. |
-  | `steps` | `u32` | none | the number of steps. | At least 1. |
-  | `y` | `&mut [T]` | U_y | the state. | At least one value, all finite. |
-  | `work` | `&mut [T]` | none | work space of at least `work_len(S, y.len())` values. | No other limit. |
+  - `tableau` (`&Tableau<S>`, no unit): the method table. Limits: The error estimate is not used.
+  - `f` (`F`, unit U_y/U_t (result)): your function for the rate of change. Limits: No other limit.
+  - `t0` (`T`, unit U_t): start time and end time. Limits: Finite.
+  - `t1` (`T`, unit U_t): start time and end time. Limits: Finite.
+  - `steps` (`u32`, no unit): the number of steps. Limits: At least 1.
+  - `y` (`&mut [T]`, unit U_y): the state. Limits: At least one value, all finite.
+  - `work` (`&mut [T]`, no unit): work space of at least `work_len(S, y.len())` values. Limits: No other limit.
 
 - **Result:** `Result<Stats, Error<T>>`. The statistics of the run. `y` holds the state at `t1`. `y` is in U_y. The counts have no unit.
 - **Errors:**
@@ -881,16 +863,14 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 - **Inputs:**
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `tableau` | `&Tableau<S>` | none | the method table. | The error estimate is not used. |
-  | `f` | `F` | U_y/U_t (result) | your function for the rate of change. | No other limit. |
-  | `t0` | `T` | U_t | start time and end time. | Finite. |
-  | `t1` | `T` | U_t | start time and end time. | Finite. |
-  | `steps` | `u32` | none | the number of steps. | At least 1. |
-  | `y` | `&mut [T]` | U_y | the state. | At least one value, all finite. |
-  | `err` | `&mut [T]` | U_y | room for the error estimate. | At least `y.len()` values. |
-  | `work` | `&mut [T]` | none | work space of at least `richardson_work_len(S, y.len())` values. | No other limit. |
+  - `tableau` (`&Tableau<S>`, no unit): the method table. Limits: The error estimate is not used.
+  - `f` (`F`, unit U_y/U_t (result)): your function for the rate of change. Limits: No other limit.
+  - `t0` (`T`, unit U_t): start time and end time. Limits: Finite.
+  - `t1` (`T`, unit U_t): start time and end time. Limits: Finite.
+  - `steps` (`u32`, no unit): the number of steps. Limits: At least 1.
+  - `y` (`&mut [T]`, unit U_y): the state. Limits: At least one value, all finite.
+  - `err` (`&mut [T]`, unit U_y): room for the error estimate. Limits: At least `y.len()` values.
+  - `work` (`&mut [T]`, no unit): work space of at least `richardson_work_len(S, y.len())` values. Limits: No other limit.
 
 - **Result:** `Result<Stats, Error<T>>`. The statistics of the run. `y` holds the improved state. `err` holds the estimate of the error. `y` and `err` are in U_y. The counts have no unit.
 - **Errors:**
@@ -924,10 +904,8 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 - **Inputs:**
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `stages` | `usize` | none | the number of stages of the tableau. | No other limit. |
-  | `n` | `usize` | none | the number of values in the state. | No other limit. |
+  - `stages` (`usize`, no unit): the number of stages of the tableau. Limits: No other limit.
+  - `n` (`usize`, no unit): the number of values in the state. Limits: No other limit.
 
 - **Result:** `usize`. The number of values that the work space must hold. A count of values. No unit.
 - **Errors:**
@@ -973,16 +951,14 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 - **Inputs:**
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `f` | `F` | U_y/U_t (result) | your function for the rate of change. | No other limit. |
-  | `jac` | `J` | U_y/(U_t*U_y), U_y/U_t^2 | your function for the Jacobian. | It writes the table of rates (row by row, `n * n` values) and the rate of change with time. |
-  | `t0` | `T` | U_t | start time and end time. | Finite. |
-  | `t1` | `T` | U_t | start time and end time. | Finite. |
-  | `y` | `&mut [T]` | U_y | the state. | No other limit. |
-  | `options` | `&Options<T>` | none | the tolerances. | `rtol` and `atol` finite and at least 0, and not both 0. `first_step` finite and at least 0. `max_step` above 0. `max_steps` at least 1. |
-  | `work` | `&mut [T]` | none | work space of at least `rosenbrock23_work_len(n)` values. | No other limit. |
-  | `pivots` | `&mut [usize]` | none | room for `n` whole numbers. | No other limit. |
+  - `f` (`F`, unit U_y/U_t (result)): your function for the rate of change. Limits: No other limit.
+  - `jac` (`J`, unit U_y/(U_t*U_y), U_y/U_t^2): your function for the Jacobian. Limits: It writes the table of rates (row by row, `n * n` values) and the rate of change with time.
+  - `t0` (`T`, unit U_t): start time and end time. Limits: Finite.
+  - `t1` (`T`, unit U_t): start time and end time. Limits: Finite.
+  - `y` (`&mut [T]`, unit U_y): the state. Limits: No other limit.
+  - `options` (`&Options<T>`, no unit): the tolerances. Limits: `rtol` and `atol` finite and at least 0, and not both 0. `first_step` finite and at least 0. `max_step` above 0. `max_steps` at least 1.
+  - `work` (`&mut [T]`, no unit): work space of at least `rosenbrock23_work_len(n)` values. Limits: No other limit.
+  - `pivots` (`&mut [usize]`, no unit): room for `n` whole numbers. Limits: No other limit.
 
 - **Result:** `Result<Stats, Error<T>>`. The statistics of the run, with the count of Jacobians. `y` holds the state at `t1`. `y` is in U_y. The counts have no unit.
 - **Errors:**
@@ -1031,15 +1007,13 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 - **Inputs:**
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `f` | `F` | U_y/U_t (result) | your function for the rate of change. | No other limit. |
-  | `t0` | `T` | U_t | start time and end time. | Finite. |
-  | `t1` | `T` | U_t | start time and end time. | Finite. |
-  | `y` | `&mut [T]` | U_y | the state. | No other limit. |
-  | `options` | `&Options<T>` | none | the tolerances. | `rtol` and `atol` finite and at least 0, and not both 0. `first_step` finite and at least 0. `max_step` above 0. `max_steps` at least 1. |
-  | `work` | `&mut [T]` | none | work space of at least `rosenbrock23_fd_work_len(n)` values. | No other limit. |
-  | `pivots` | `&mut [usize]` | none | room for `n` whole numbers. | No other limit. |
+  - `f` (`F`, unit U_y/U_t (result)): your function for the rate of change. Limits: No other limit.
+  - `t0` (`T`, unit U_t): start time and end time. Limits: Finite.
+  - `t1` (`T`, unit U_t): start time and end time. Limits: Finite.
+  - `y` (`&mut [T]`, unit U_y): the state. Limits: No other limit.
+  - `options` (`&Options<T>`, no unit): the tolerances. Limits: `rtol` and `atol` finite and at least 0, and not both 0. `first_step` finite and at least 0. `max_step` above 0. `max_steps` at least 1.
+  - `work` (`&mut [T]`, no unit): work space of at least `rosenbrock23_fd_work_len(n)` values. Limits: No other limit.
+  - `pivots` (`&mut [usize]`, no unit): room for `n` whole numbers. Limits: No other limit.
 
 - **Result:** `Result<Stats, Error<T>>`. The statistics of the run. `y` holds the state at `t1`. `y` is in U_y. The counts have no unit.
 - **Errors:**
@@ -1088,16 +1062,14 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 - **Inputs:**
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `f` | `&mut F` | U_y/U_t (result) | your function for the rate of change. | No other limit. |
-  | `jac` | `&mut J` | U_y/(U_t*U_y), U_y/U_t^2 | your function for the Jacobian. | It writes the table of rates (row by row, `n * n` values) and the rate of change with time. |
-  | `t` | `T` | U_t | the time at the start. | Finite. |
-  | `h` | `T` | U_t | the step size. | Finite and not 0. |
-  | `y` | `&[T]` | U_y | the state at `t`. | No other limit. |
-  | `out` | `&mut [T]` | U_y | room for the new state and then the error estimate. | `2 * n` values. |
-  | `work` | `&mut [T]` | none | work space of at least `rosenbrock23_work_len(n)` values. | No other limit. |
-  | `pivots` | `&mut [usize]` | none | room for `n` whole numbers. | No other limit. |
+  - `f` (`&mut F`, unit U_y/U_t (result)): your function for the rate of change. Limits: No other limit.
+  - `jac` (`&mut J`, unit U_y/(U_t*U_y), U_y/U_t^2): your function for the Jacobian. Limits: It writes the table of rates (row by row, `n * n` values) and the rate of change with time.
+  - `t` (`T`, unit U_t): the time at the start. Limits: Finite.
+  - `h` (`T`, unit U_t): the step size. Limits: Finite and not 0.
+  - `y` (`&[T]`, unit U_y): the state at `t`. Limits: No other limit.
+  - `out` (`&mut [T]`, unit U_y): room for the new state and then the error estimate. Limits: `2 * n` values.
+  - `work` (`&mut [T]`, no unit): work space of at least `rosenbrock23_work_len(n)` values. Limits: No other limit.
+  - `pivots` (`&mut [usize]`, no unit): room for `n` whole numbers. Limits: No other limit.
 
 - **Result:** `Result<(), Error<T>>`. The new state and the error estimate in `out`. `out` is in U_y.
 - **Errors:**
@@ -1148,9 +1120,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 - **Inputs:**
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `n` | `usize` | none | the number of values in the state. | No other limit. |
+  - `n` (`usize`, no unit): the number of values in the state. Limits: No other limit.
 
 - **Result:** `usize`. The number of values that the work space must hold. A count of values. No unit.
 - **Errors:**
@@ -1180,9 +1150,7 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 - **Inputs:**
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `n` | `usize` | none | the number of values in the state. | No other limit. |
+  - `n` (`usize`, no unit): the number of values in the state. Limits: No other limit.
 
 - **Result:** `usize`. The number of values that the work space must hold. A count of values. No unit.
 - **Errors:**
@@ -1220,15 +1188,13 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 - **Inputs:**
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `f` | `&mut F` | U_y/U_t (result) | your function for the rate of change. | No other limit. |
-  | `t` | `T` | U_t | the time. | Finite. |
-  | `y` | `&[T]` | U_y | the state at `t`. | At least one value, all finite. |
-  | `f0` | `&[T]` | U_y/U_t | the value of `f(t, y)`. | You must compute it first. |
-  | `jy` | `&mut [T]` | 1/U_t | room for the Jacobian, row by row. | `n * n` values. |
-  | `jt` | `&mut [T]` | U_y/U_t^2 | room for the rate of change with time. | `n` values. |
-  | `work` | `&mut [T]` | none | work space of `2 * n` values. | No other limit. |
+  - `f` (`&mut F`, unit U_y/U_t (result)): your function for the rate of change. Limits: No other limit.
+  - `t` (`T`, unit U_t): the time. Limits: Finite.
+  - `y` (`&[T]`, unit U_y): the state at `t`. Limits: At least one value, all finite.
+  - `f0` (`&[T]`, unit U_y/U_t): the value of `f(t, y)`. Limits: You must compute it first.
+  - `jy` (`&mut [T]`, unit 1/U_t): room for the Jacobian, row by row. Limits: `n * n` values.
+  - `jt` (`&mut [T]`, unit U_y/U_t^2): room for the rate of change with time. Limits: `n` values.
+  - `work` (`&mut [T]`, no unit): work space of `2 * n` values. Limits: No other limit.
 
 - **Result:** `Result<(), Error<T>>`. The Jacobian in `jy` and the time derivative in `jt`. `jy` is in U_y/(U_t*U_y). `jt` is in U_y/U_t^2.
 - **Errors:**
@@ -1265,15 +1231,17 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
 - **Call:**
 
   ```rust,ignore
-  pub fn lu_factor<T: Float>(a: &mut [T], n: usize, pivots: &mut [usize]) -> Result<(), Error<T>>
+  pub fn lu_factor<T: Float>(
+      a: &mut [T],
+      n: usize,
+      pivots: &mut [usize],
+  ) -> Result<(), Error<T>>
   ```
 - **Inputs:**
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `a` | `&mut [T]` | U_A | the matrix. | It holds the two parts when the function returns, row by row, `n * n` values. |
-  | `n` | `usize` | none | the size of the matrix. | It holds the two parts when the function returns. At least 1. |
-  | `pivots` | `&mut [usize]` | none | room for `n` whole numbers. | No other limit. |
+  - `a` (`&mut [T]`, unit U_A): the matrix. Limits: It holds the two parts when the function returns, row by row, `n * n` values.
+  - `n` (`usize`, no unit): the size of the matrix. Limits: It holds the two parts when the function returns. At least 1.
+  - `pivots` (`&mut [usize]`, no unit): room for `n` whole numbers. Limits: No other limit.
 
 - **Result:** `Result<(), Error<T>>`. `Ok`. The matrix `a` and the `pivots` hold the factors. The factors have the unit U_A (the lower part has no unit).
 - **Errors:**
@@ -1314,12 +1282,10 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 - **Inputs:**
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `a` | `&[T]` | U_A | the factors from `lu_factor`, row by row, `n * n` values. | No other limit. |
-  | `n` | `usize` | none | the size of the factors from `lu_factor`. | At least 1. |
-  | `pivots` | `&[usize]` | none | the pivots from `lu_factor`. | Each less than `n`. |
-  | `b` | `&mut [T]` | U_b | the right-hand side. | At least `n` values. It holds the answer `x` when the function returns. |
+  - `a` (`&[T]`, unit U_A): the factors from `lu_factor`, row by row, `n * n` values. Limits: No other limit.
+  - `n` (`usize`, no unit): the size of the factors from `lu_factor`. Limits: At least 1.
+  - `pivots` (`&[usize]`, no unit): the pivots from `lu_factor`. Limits: Each less than `n`.
+  - `b` (`&mut [T]`, unit U_b): the right-hand side. Limits: At least `n` values. It holds the answer `x` when the function returns.
 
 - **Result:** `Result<(), Error<T>>`. The answer `x` in `b`. `b` gets `x`, in the unit U_b/U_A.
 - **Errors:**
@@ -1360,12 +1326,10 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 - **Inputs:**
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `a` | `&[T]` | U_A | the factors from `lu_factor`, row by row, `n * n` values. | No other limit. |
-  | `n` | `usize` | none | the size of the factors from `lu_factor`. | At least 1. |
-  | `pivots` | `&[usize]` | none | the pivots from `lu_factor`. | Each less than `n`. |
-  | `b` | `&mut [T]` | U_b | the right-hand side. | At least `n` values. It holds the answer `x` when the function returns. |
+  - `a` (`&[T]`, unit U_A): the factors from `lu_factor`, row by row, `n * n` values. Limits: No other limit.
+  - `n` (`usize`, no unit): the size of the factors from `lu_factor`. Limits: At least 1.
+  - `pivots` (`&[usize]`, no unit): the pivots from `lu_factor`. Limits: Each less than `n`.
+  - `b` (`&mut [T]`, unit U_b): the right-hand side. Limits: At least `n` values. It holds the answer `x` when the function returns.
 
 - **Result:** `Result<(), Error<T>>`. The answer `x` in `b`. `b` gets `x`, in the unit U_b/U_A.
 - **Errors:**
@@ -1396,15 +1360,17 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
 - **Call:**
 
   ```rust,ignore
-  pub fn lu_det<T: Float>(a: &[T], n: usize, pivots: &[usize]) -> Result<T, Error<T>>
+  pub fn lu_det<T: Float>(
+      a: &[T],
+      n: usize,
+      pivots: &[usize],
+  ) -> Result<T, Error<T>>
   ```
 - **Inputs:**
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `a` | `&[T]` | U_A | the factors from `lu_factor`, row by row, `n * n` values. | No other limit. |
-  | `n` | `usize` | none | the size of the factors from `lu_factor`. | At least 1. |
-  | `pivots` | `&[usize]` | none | the pivots from `lu_factor`. | No other limit. |
+  - `a` (`&[T]`, unit U_A): the factors from `lu_factor`, row by row, `n * n` values. Limits: No other limit.
+  - `n` (`usize`, no unit): the size of the factors from `lu_factor`. Limits: At least 1.
+  - `pivots` (`&[usize]`, no unit): the pivots from `lu_factor`. Limits: No other limit.
 
 - **Result:** `Result<T, Error<T>>`. The determinant. U_A to the power `n`.
 - **Errors:**
@@ -1437,10 +1403,8 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 - **Inputs:**
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `a` | `&[T]` | U_A | the original matrix, before `lu_factor`, row by row, `n * n` values. | No other limit. |
-  | `n` | `usize` | none | the size of the original matrix, before `lu_factor`. | At least 1. |
+  - `a` (`&[T]`, unit U_A): the original matrix, before `lu_factor`, row by row, `n * n` values. Limits: No other limit.
+  - `n` (`usize`, no unit): the size of the original matrix, before `lu_factor`. Limits: At least 1.
 
 - **Result:** `Result<T, Error<T>>`. One number, the largest column sum. U_A.
 - **Errors:**
@@ -1477,13 +1441,11 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 - **Inputs:**
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `a` | `&[T]` | U_A | the factors from `lu_factor`, row by row, `n * n` values. | No other limit. |
-  | `n` | `usize` | none | the size of the factors from `lu_factor`. | At least 1. |
-  | `pivots` | `&[usize]` | none | the pivots from `lu_factor`. | No other limit. |
-  | `anorm` | `T` | U_A | the result of `matrix_norm1` for the original matrix. | Finite and at least 0. |
-  | `work` | `&mut [T]` | none | work space. | Read the rustdoc for the size. |
+  - `a` (`&[T]`, unit U_A): the factors from `lu_factor`, row by row, `n * n` values. Limits: No other limit.
+  - `n` (`usize`, no unit): the size of the factors from `lu_factor`. Limits: At least 1.
+  - `pivots` (`&[usize]`, no unit): the pivots from `lu_factor`. Limits: No other limit.
+  - `anorm` (`T`, unit U_A): the result of `matrix_norm1` for the original matrix. Limits: Finite and at least 0.
+  - `work` (`&mut [T]`, no unit): work space. Limits: Read the rustdoc for the size.
 
 - **Result:** `Result<T, Error<T>>`. An estimate of one divided by the condition number, between 0 and 1. No unit.
 - **Errors:**
@@ -1520,11 +1482,9 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 - **Inputs:**
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `n` | `usize` | none | the size of the matrix. | No other limit. |
-  | `kl` | `usize` | none | the number of diagonals below and above the main diagonal. | No other limit. |
-  | `ku` | `usize` | none | the number of diagonals below and above the main diagonal. | No other limit. |
+  - `n` (`usize`, no unit): the size of the matrix. Limits: No other limit.
+  - `kl` (`usize`, no unit): the number of diagonals below and above the main diagonal. Limits: No other limit.
+  - `ku` (`usize`, no unit): the number of diagonals below and above the main diagonal. Limits: No other limit.
 
 - **Result:** `usize`. The number of values of the storage. A count of values. No unit.
 - **Errors:**
@@ -1560,13 +1520,11 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 - **Inputs:**
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `ab` | `&mut [T]` | U_A | the matrix in band storage. | At least `band_len(n, kl, ku)` values. It holds the factors when the function returns. |
-  | `n` | `usize` | none | the size of the matrix. | At least 1. |
-  | `kl` | `usize` | none | the number of diagonals below and above the main diagonal. | No other limit. |
-  | `ku` | `usize` | none | the number of diagonals below and above the main diagonal. | No other limit. |
-  | `pivots` | `&mut [usize]` | none | room for `n` whole numbers. | No other limit. |
+  - `ab` (`&mut [T]`, unit U_A): the matrix in band storage. Limits: At least `band_len(n, kl, ku)` values. It holds the factors when the function returns.
+  - `n` (`usize`, no unit): the size of the matrix. Limits: At least 1.
+  - `kl` (`usize`, no unit): the number of diagonals below and above the main diagonal. Limits: No other limit.
+  - `ku` (`usize`, no unit): the number of diagonals below and above the main diagonal. Limits: No other limit.
+  - `pivots` (`&mut [usize]`, no unit): room for `n` whole numbers. Limits: No other limit.
 
 - **Result:** `Result<(), Error<T>>`. `Ok`. `ab` and `pivots` hold the factors. The factors have the unit U_A.
 - **Errors:**
@@ -1611,14 +1569,12 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 - **Inputs:**
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `ab` | `&[T]` | U_A | the factors of `band_lu_factor`. | No other limit. |
-  | `n` | `usize` | none | the size of the matrix. | At least 1. |
-  | `kl` | `usize` | none | the number of diagonals below and above the main diagonal. | No other limit. |
-  | `ku` | `usize` | none | the number of diagonals below and above the main diagonal. | No other limit. |
-  | `pivots` | `&[usize]` | none | the pivots of `band_lu_factor`. | No other limit. |
-  | `b` | `&mut [T]` | U_b | the right-hand side, at least `n` values. | It holds `x` when the function returns. |
+  - `ab` (`&[T]`, unit U_A): the factors of `band_lu_factor`. Limits: No other limit.
+  - `n` (`usize`, no unit): the size of the matrix. Limits: At least 1.
+  - `kl` (`usize`, no unit): the number of diagonals below and above the main diagonal. Limits: No other limit.
+  - `ku` (`usize`, no unit): the number of diagonals below and above the main diagonal. Limits: No other limit.
+  - `pivots` (`&[usize]`, no unit): the pivots of `band_lu_factor`. Limits: No other limit.
+  - `b` (`&mut [T]`, unit U_b): the right-hand side, at least `n` values. Limits: It holds `x` when the function returns.
 
 - **Result:** `Result<(), Error<T>>`. The answer `x` in `b`. `b` gets `x`, in the unit U_b/U_A.
 - **Errors:**
@@ -1662,13 +1618,11 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
   ```
 - **Inputs:**
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `ab` | `&[T]` | U_A | the factors of `band_lu_factor`. | No other limit. |
-  | `n` | `usize` | none | the size of the matrix. | At least 1. |
-  | `kl` | `usize` | none | the number of diagonals below and above the main diagonal. | No other limit. |
-  | `ku` | `usize` | none | the number of diagonals below and above the main diagonal. | No other limit. |
-  | `pivots` | `&[usize]` | none | the pivots of `band_lu_factor`. | No other limit. |
+  - `ab` (`&[T]`, unit U_A): the factors of `band_lu_factor`. Limits: No other limit.
+  - `n` (`usize`, no unit): the size of the matrix. Limits: At least 1.
+  - `kl` (`usize`, no unit): the number of diagonals below and above the main diagonal. Limits: No other limit.
+  - `ku` (`usize`, no unit): the number of diagonals below and above the main diagonal. Limits: No other limit.
+  - `pivots` (`&[usize]`, no unit): the pivots of `band_lu_factor`. Limits: No other limit.
 
 - **Result:** `Result<T, Error<T>>`. The determinant. U_A to the power `n`.
 - **Errors:**
