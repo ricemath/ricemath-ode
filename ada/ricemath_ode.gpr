@@ -1,0 +1,24 @@
+project Ricemath_Ode is
+   Tests := external ("RICEMATH_ODE_ADA_TESTS", "false");
+   Build_Dir := external ("RICEMATH_ODE_ADA_OBJ", "obj");
+
+   case Tests is
+      when "true" =>
+         for Source_Dirs use ("src", "tests/src");
+         for Main use ("test_runner.adb");
+         for Exec_Dir use Build_Dir & "/bin";
+      when others =>
+         for Source_Dirs use ("src");
+         for Library_Name use "ricemath_ode";
+         for Library_Dir use Build_Dir & "/libdir";
+   end case;
+   for Object_Dir use Build_Dir & "/lib";
+   for Create_Missing_Dirs use "True";
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-gnat2022", "-gnatwa", "-gnatwe", "-gnata", "-gnatVa", "-gnatVF",
+         "-ffp-contract=off", "-O1",
+         "-gnaty");
+   end Compiler;
+end Ricemath_Ode;

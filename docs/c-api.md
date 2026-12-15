@@ -1,16 +1,19 @@
-# C library
+# ricemath-ode, for C
 
-`capi/` is a thin C layer over the Rust crate, with no formulas of its own.
-For the same inputs and callbacks, each numeric result has the bits of the Rust result,
-for both f64 and f32. There is no library state and no allocation: the caller supplies
-all state, output, work and pivot buffers. The library is not published.
+**Languages:** [Rust](https://github.com/ricemath/ricemath-ode/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-ode/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-ode/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-ode/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-ode/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-ode/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-ode/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-ode/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#vb)
 
-## Build and link
+Many things change with time. A hot cup of tea cools down. A ball falls and bounces. A drug spreads in the body. A rule says how fast the thing changes at each moment. This library finds the whole path from that rule. It is a set of tools for a program that must predict such a path. Engineers, scientists and students use it. For example, you know that a tea cup loses heat faster when it is hotter. You give the library that rule and the first temperature. The library tells you the temperature of the tea after ten minutes. The library works on small devices too, because it does not use extra memory by itself.
+
+This library solves ordinary differential equations and linear equations. The header also works in C++.
+
+## Install
+
+Build from a checkout. There is no C package in a registry. Use Rust 1.85 or later and a C99 compiler. The commands below are for Linux. The build also supports a no_std static library for firmware.
 
 From the repository root, build the static and shared libraries:
 
 ```sh
-cargo build --release -p ricemath-ode-capi
+nice -n 10 cargo build --offline --locked -j 2 --release -p ricemath-ode-capi
 ```
 
 On Linux, compile a C99 program against the static library:
@@ -27,26 +30,131 @@ cc -std=c99 -I capi/include prog.c -L target/release -lricemath_ode_capi -lm -o 
 LD_LIBRARY_PATH=target/release ./prog
 ```
 
-For firmware, with the target installed:
+Include the header in your program:
 
-```sh
-cargo rustc --release -p ricemath-ode-capi --lib --crate-type staticlib --no-default-features --target thumbv7em-none-eabihf
+```c
+#include "ricemath_ode.h"
 ```
 
-The no_std static library contains a panic handler; firmware must link only one Rust
-static library. Regenerate `capi/include/ricemath_ode.h` with:
+## Quick start
 
-```sh
-python3 -I tools/gen_capi.py
+This complete program follows decay from 0 to 1. It prints the state and the number of steps.
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+static void rhs_quick(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = -y[0]; }
+int main(void)
+{
+    double y[] = {1}, w[64];
+    rm_ode_options o = {1e-6, 1e-9, 0, INFINITY, 100000};
+    rm_ode_stats s;
+    CHECK(rm_ode_solve(1, rhs_quick, NULL, 0, 1, y, 1, &o, w, 64, &s, NULL));
+    printf("%.12g %u\n", y[0], (unsigned)s.steps);
+    return 0;
+}
 ```
 
-## Names, methods and memory
+Output:
 
-Include `ricemath_ode.h`. A Rust function `name` maps to `rm_ode_name` for f64
-(`double`) and `rm_ode_name_f32` for f32 (`float`). The work-length helpers and
-`rm_ode_method_stages` are shared by both precisions. C arguments follow the Rust
-order, replacing a tableau by `method`, adding `ctx` after the callbacks, and
-representing slices by pointers and lengths; returned values use `out`.
+```text
+0.36787953615 6
+```
+
+This complete program shows an invalid tolerance and its error detail.
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+int main(void)
+{
+    rm_ode_options o = {-1, 1e-9, 0, INFINITY, 100000};
+    rm_ode_error_detail d;
+    int32_t code = rm_ode_validate_options(&o, &d);
+    printf("%s: %s: %s\n", rm_ode_error_kind_name(code), d.field, d.reason);
+    return 0;
+}
+```
+
+Output:
+
+```text
+invalid_input: rtol: must be finite and at least 0
+```
+
+## Functions
+
+Each section gives the C declaration. The section name omits the common `rm_ode_` prefix. A declaration with `_f32` uses single precision. The two forms follow the same rules.
+
+- **Differential equation:** a rule that tells how fast a value changes at each moment.
+- **State:** the list of values that you follow, for example the position and the speed of a ball.
+- **Right-hand side:** the function `f` that you write. It gives the rate of change of the state at time `t`.
+- **Solver:** a function that follows the state from a start time to an end time.
+- **Step:** one small move forward in time. A solver makes many steps.
+- **Step size:** the length of one step in time. Small steps give a better answer but take more work.
+- **Tolerance:** the error that you accept. `rtol` is the relative part. `atol` is the absolute part, in the unit of the state.
+- **Adaptive:** the solver changes the step size by itself to keep the error inside the tolerance.
+- **Tableau:** a table of numbers that defines one Runge-Kutta method. The library has ready tables, for example `DOPRI5`, `RKF45`, `BS23` and `RK4`.
+- **Runge-Kutta method:** a common way to make steps. It calls `f` a few times for each step.
+- **Embedded pair:** a Runge-Kutta method that also gives an estimate of the error of each step.
+- **Dense output:** values of the state at times between the steps.
+- **Event:** a moment when a value `g` that you choose changes sign, for example when a ball touches the floor.
+- **Stiff problem:** a problem with some very fast changes and some slow ones. An ordinary solver needs tiny steps for it. A stiff solver does not.
+- **Jacobian:** the table of rates of change of `f` with respect to each value of the state. A stiff solver uses it.
+- **LU factorisation:** a way to split a table of numbers (a matrix) in two parts. Then you can solve linear equations fast.
+- **Pivot:** the number that the LU method picks in each column. Row swaps are stored in a list of pivots.
+- **Work space:** an array that you give to a function for its own use. The library never asks the system for memory.
+- **Row-major:** a matrix stored row after row in one array.
+
+
+| C function | Section |
+|---|---|
+| `rm_ode_default_options` | [default_options](#default_options) |
+| `rm_ode_validate_options` | [validate_options](#validate_options) |
+| `rm_ode_method_stages` | [method_stages](#method_stages) |
+| `rm_ode_work_len` | [work_len](#work_len) |
+| `rm_ode_rosenbrock23_work_len` | [rosenbrock23_work_len](#rosenbrock23_work_len) |
+| `rm_ode_error_norm` | [error_norm](#error_norm) |
+| `rm_ode_hermite` | [hermite](#hermite) |
+| `rm_ode_lu_factor` | [lu_factor](#lu_factor) |
+| `rm_ode_lu_solve` | [lu_solve](#lu_solve) |
+| `rm_ode_step` | [step](#step) |
+| `rm_ode_initial_step` | [initial_step](#initial_step) |
+| `rm_ode_solve` | [solve](#solve) |
+| `rm_ode_solve_with` | [solve_with](#solve_with) |
+| `rm_ode_solve_fixed` | [solve_fixed](#solve_fixed) |
+| `rm_ode_solve_dense` | [solve_dense](#solve_dense) |
+| `rm_ode_solve_event` | [solve_event](#solve_event) |
+| `rm_ode_rosenbrock23_step` | [rosenbrock23_step](#rosenbrock23_step) |
+| `rm_ode_rosenbrock23` | [rosenbrock23](#rosenbrock23) |
+| `rm_ode_solve_integral` | [solve_integral](#solve_integral) |
+| `rm_ode_solve_event_dir` | [solve_event_dir](#solve_event_dir) |
+| `rm_ode_solve_fixed_richardson` | [solve_fixed_richardson](#solve_fixed_richardson) |
+| `rm_ode_richardson_work_len` | [richardson_work_len](#richardson_work_len) |
+| `rm_ode_error_kind` | [error_kind](#error_kind) |
+| `rm_ode_error_kind_name` | [error_kind_name](#error_kind_name) |
+| `rm_ode_version` | [version](#version) |
+| `rm_ode_band_len` | [band_len](#band_len) |
+| `rm_ode_rosenbrock23_fd_work_len` | [rosenbrock23_fd_work_len](#rosenbrock23_fd_work_len) |
+| `rm_ode_band_lu_factor` | [band_lu_factor](#band_lu_factor) |
+| `rm_ode_band_lu_solve` | [band_lu_solve](#band_lu_solve) |
+| `rm_ode_lu_det` | [lu_det](#lu_det) |
+| `rm_ode_lu_solve_transpose` | [lu_solve_transpose](#lu_solve_transpose) |
+| `rm_ode_band_lu_det` | [band_lu_det](#band_lu_det) |
+| `rm_ode_matrix_norm1` | [matrix_norm1](#matrix_norm1) |
+| `rm_ode_lu_rcond1` | [lu_rcond1](#lu_rcond1) |
+| `rm_ode_fd_jacobian` | [fd_jacobian](#fd_jacobian) |
+| `rm_ode_rosenbrock23_fd` | [rosenbrock23_fd](#rosenbrock23_fd) |
+
+Include `ricemath_ode.h`. A function `name` maps to `rm_ode_name` for f64
+(`double`) and `rm_ode_name_f32` for f32 (`float`). Work-length helpers use element counts for either precision. Some also have an `_f32` alias, as shown in their declarations. C callbacks receive your `ctx` pointer. Arrays use pointers and element counts. Returned values use `out`.
 Every fallible function returns `int32_t` status and takes optional `detail` last.
 The generated header gives the authoritative types and argument order.
 
@@ -57,11 +165,24 @@ The generated header gives the authoritative types and argument order.
 | `RKF45` | 2 | 6 | Embedded 4(5) |
 | `CASH_KARP` | 3 | 6 | Embedded 5(4) |
 | `RK4` | 4 | 4 | Fixed steps; no error estimate |
+| `EULER` | 5 | 1 | Fixed steps |
+| `MIDPOINT` | 6 | 2 | Fixed steps |
+| `HEUN` | 7 | 2 | Fixed steps |
+| `RALSTON` | 8 | 2 | Fixed steps |
+| `SSPRK3` | 9 | 3 | Fixed steps |
+| `RK38` | 10 | 4 | Fixed steps |
 
 `rm_ode_method_stages(method, out, detail)` writes S. Lengths are element counts,
 not bytes. `rm_ode_work_len(S, n, out, detail)` writes `(S + 2) * n`, the work
 length for `solve`, `solve_with`, `solve_fixed` and `solve_dense`.
-`solve_event` needs that length plus `n`. `step` needs `S * n` entries in `k`
+`solve_event` and `solve_event_dir` need that length plus `n`.
+`solve_integral` uses the same length as `solve`.
+`richardson_work_len(S,n)` is `work_len(S,n) + 2*n`.
+`rosenbrock23_fd_work_len(n)` is `n*n + 12*n`.
+`fd_jacobian` and `lu_rcond1` each need `2*n` work values.
+Band storage uses column `j` at `(2*kl+ku+1)*j`; place A(i,j) at
+offset `kl+ku+i-j` in that column. Indices start at 0.
+The extra rows hold fill from row swaps. `step` needs `S * n` entries in `k`
 and `n` each in `y_new` and `err`; fill the first `n` entries of `k` with `f(t,y)`.
 `initial_step` needs `2 * n` work entries and the supplied `f0 = f(t0,y)`.
 `rm_ode_rosenbrock23_work_len(n, out, detail)` writes `n * n + 9 * n` for
@@ -75,7 +196,7 @@ other arguments, including readable input buffers. The library checks nulls but
 cannot check storage validity, lifetime, alignment or overlap. Non-null pointers
 are required even for empty slices; `ctx` and `detail` may be null.
 
-## Structs and callbacks
+**Structs and callbacks**
 
 `rm_ode_options` contains `double` fields `rtol` (relative tolerance), `atol`
 (absolute tolerance), `first_step` (initial magnitude; zero selects automatic),
@@ -107,49 +228,1930 @@ types have suffix `_f32` and replace every `double` by `float`:
 | `rm_ode_event_fn` | `double (double t, const double *y, size_t n, void *ctx)`; return g(t,y). |
 | `rm_ode_observer` | `int32_t (const rm_ode_accepted *step, void *ctx)`; zero continues, nonzero stops after this accepted step. |
 
-## Function arguments
 
-These are the 15 core functions and their C argument lists. Every row appends
-`rm_ode_error_detail *detail`; all except the two work-length helpers also have
-an `_f32` C function with the same argument names. `n` is the state dimension
-(or matrix dimension for LU), `out` is caller-owned output. See the header for types.
+### `default_options`
 
-| Rust function | C function | Arguments before detail |
-|---|---|---|
-| `solve` | `rm_ode_solve` | method, f, ctx, t0, t1, y, n, options, work, work_len, out |
-| `solve_with` | `rm_ode_solve_with` | method, f, observe, ctx, t0, t1, y, n, options, work, work_len, out |
-| `work_len` | `rm_ode_work_len` | stages, n, out |
-| `step` | `rm_ode_step` | method, f, ctx, t, h, y, n, k, k_len, y_new, err |
-| `error_norm` | `rm_ode_error_norm` | err, y0, y1, n, atol, rtol, out |
-| `initial_step` | `rm_ode_initial_step` | f, ctx, t0, t1, y, f0, n, q, options, work, work_len, out |
-| `solve_fixed` | `rm_ode_solve_fixed` | method, f, ctx, t0, t1, steps, y, n, work, work_len, out |
-| `hermite` | `rm_ode_hermite` | step, t, out, out_len |
-| `solve_dense` | `rm_ode_solve_dense` | method, f, ctx, t0, y, n, t_out, t_out_len, y_out, y_out_len, options, work, work_len, out |
-| `solve_event` | `rm_ode_solve_event` | method, f, g, ctx, t0, t1, y, n, options, work, work_len, out |
-| `lu_factor` | `rm_ode_lu_factor` | a, a_len, n, pivots, pivots_len |
-| `lu_solve` | `rm_ode_lu_solve` | a, a_len, n, pivots, pivots_len, b, b_len |
-| `rosenbrock23_work_len` | `rm_ode_rosenbrock23_work_len` | n, out |
-| `rosenbrock23_step` | `rm_ode_rosenbrock23_step` | f, jac, ctx, t, h, y, n, out, out_len, work, work_len, pivots, pivots_len |
-| `rosenbrock23` | `rm_ode_rosenbrock23` | f, jac, ctx, t0, t1, y, n, options, work, work_len, pivots, pivots_len, out |
+- **In plain words:** Writes the default tolerances and step limits into your options struct.
 
-Solvers overwrite `y`. Dense output takes monotone times (repeats allowed), writes
-states grouped by time into `y_out` (`n * t_out_len` entries), and uses cubic
-Hermite interpolation. Events locate the first detected sign change of g by
-bisection on that interpolant; an initial zero does not count. LU uses row-major
-`n * n` storage and `n` pivots, replacing `a` by packed factors and `b` by the solution.
-`hermite` reads an accepted step and interpolates into `out`; supply matching
-n-element arrays and sufficient output space. `error_norm` writes the scaled RMS
-error. Times, states, derivatives and tolerances use the caller's consistent units.
+- **Call:**
 
-Additional exports append to the original set in source order: `rm_ode_solve_integral`
-adds `integral, integral_len` after `n` in `solve`; `rm_ode_solve_event_dir` adds
-`direction` after `options` in `solve_event` (-1 falling, 0 any, 1 rising in integration order).
-`rm_ode_solve_fixed_richardson` adds `err, err_len` after `n` in `solve_fixed`.
-Each has an `_f32` twin. `rm_ode_richardson_work_len(stages, n, out, detail)` is shared
-and writes the saturating `(stages + 4) * n` work length. Integral storage needs at least
-`n` entries; Richardson error storage needs at least `n` entries.
+```c
+int32_t rm_ode_default_options(rm_ode_options *out, rm_ode_error_detail *detail);
+int32_t rm_ode_default_options_f32(rm_ode_options_f32 *out, rm_ode_error_detail *detail);
+```
 
-## Status and error details
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `out` | `rm_ode_options *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The default options in *out: rtol=1e-3, atol=1e-6, first_step=0, max_step=positive infinity, max_steps=100000. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `rm_ode_options`; unit: mixed; fields are described above.
+- **Errors:** A null out pointer gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+int main(void)
+{
+    rm_ode_options o;
+    CHECK(rm_ode_default_options(&o, NULL));
+    printf("%.3g %.3g %u\n", o.rtol, o.atol, (unsigned)o.max_steps);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.001 1e-06 100000
+```
+
+- **Method:** It copies the default option values.
+
+### `validate_options`
+
+- **In plain words:** Checks that your tolerances and step limits are valid.
+
+- **Call:**
+
+```c
+int32_t rm_ode_validate_options(const rm_ode_options *options, rm_ode_error_detail *detail);
+int32_t rm_ode_validate_options_f32(const rm_ode_options_f32 *options, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `options` | `const rm_ode_options *` | mixed | Caller-owned tolerances and limits, as described above. | Non-null; must pass validate_options. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** Status 0 for valid options. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
+- **Errors:** A tolerance or step limit is invalid (invalid_input). Correct the field named by detail.field. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+int main(void)
+{
+    rm_ode_options o = {1e-6, 1e-9, 0, INFINITY, 100000};
+    CHECK(rm_ode_validate_options(&o, NULL));
+    puts("valid");
+    return 0;
+}
+```
+
+Output:
+
+```text
+valid
+```
+
+- **Method:** It checks each option against its limits.
+
+### `method_stages`
+
+- **In plain words:** Gives the number of rate evaluations in one step of the chosen method.
+
+- **Call:**
+
+```c
+int32_t rm_ode_method_stages(int32_t method, size_t *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `method` | `int32_t` | none | Method code from the table above. | 0 to 10. Adaptive calls require 0 to 3. |
+| `out` | `size_t *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The stage count in size_t *out. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `size_t`; unit: count.
+- **Errors:** An unknown method gives invalid_input. Choose a listed method code. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+int main(void)
+{
+    size_t s;
+    CHECK(rm_ode_method_stages(RM_ODE_METHOD_DOPRI5, &s, NULL));
+    printf("%zu\n", s);
+    return 0;
+}
+```
+
+Output:
+
+```text
+7
+```
+
+- **Method:** It looks up the stage count of the method.
+
+### `work_len`
+
+- **In plain words:** Tells you how big the work space must be for `solve` and `solve_fixed`.
+
+- **Call:**
+
+```c
+int32_t rm_ode_work_len(size_t stages, size_t n, size_t *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `stages` | `size_t` | count | Number of stages of the method. | Use method_stages for your method. |
+| `n` | `size_t` | count | State or matrix size. | At least 1 for numerical calls; length helpers permit 0. |
+| `out` | `size_t *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The number of values that the work space must hold. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `size_t`; unit: count.
+- **Errors:** The size calculation saturates at SIZE_MAX on overflow. Choose a size that fits the available memory. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+int main(void)
+{
+    size_t n;
+    CHECK(rm_ode_work_len(7, 2, &n, NULL));
+    printf("%zu\n", n);
+    return 0;
+}
+```
+
+Output:
+
+```text
+18
+```
+
+- **Method:** It multiplies the number of stages by the size of the state and adds the room for the other arrays.
+
+### `rosenbrock23_work_len`
+
+- **In plain words:** Tells you how big the work space must be for `rosenbrock23` and `rosenbrock23_step`.
+
+- **Call:**
+
+```c
+int32_t rm_ode_rosenbrock23_work_len(size_t n, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_rosenbrock23_work_len_f32(size_t n, size_t *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `size_t` | count | State or matrix size. | At least 1 for numerical calls; length helpers permit 0. |
+| `out` | `size_t *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The number of values that the work space must hold. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `size_t`; unit: count.
+- **Errors:** The size calculation saturates at SIZE_MAX on overflow. Choose a size that fits the available memory. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+int main(void)
+{
+    size_t n;
+    CHECK(rm_ode_rosenbrock23_work_len(2, &n, NULL));
+    printf("%zu\n", n);
+    return 0;
+}
+```
+
+Output:
+
+```text
+22
+```
+
+- **Method:** It gives a fixed number of arrays of size `n` and one matrix of size `n * n`.
+
+### `error_norm`
+
+- **In plain words:** Tells you how big the error of a step is, compared with what you accept. A value of 1 or less means the step is good.
+
+- **Call:**
+
+```c
+int32_t rm_ode_error_norm(const double *err, const double *y0, const double *y1, size_t n, double atol, double rtol, double *out, rm_ode_error_detail *detail);
+int32_t rm_ode_error_norm_f32(const float *err, const float *y0, const float *y1, size_t n, float atol, float rtol, float *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `err` | `const double *` | state | Caller-owned error estimate. Richardson writes it; error_norm reads it. | Non-null; n values. |
+| `y0` | `const double *` | state | Caller-owned start state. | Non-null; n values. |
+| `y1` | `const double *` | state | Caller-owned end state. | Non-null; n values. |
+| `n` | `size_t` | count | State or matrix size. | At least 1 for numerical calls; length helpers permit 0. |
+| `atol` | `double` | state | Absolute tolerance. | Finite and at least 0. |
+| `rtol` | `double` | none | Relative tolerance. | Finite and at least 0; the tolerance sum must be positive. |
+| `out` | `double *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** One number: the root mean square of the scaled error. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `double`; unit: none.
+- **Errors:** The numerical formula has no core error status. The result is not a number when a tolerance makes the scale zero. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+int main(void)
+{
+    double e[] = {1e-4}, a[] = {1}, b[] = {0.9}, out;
+    CHECK(rm_ode_error_norm(e, a, b, 1, 1e-6, 1e-3, &out, NULL));
+    printf("%.12g\n", out);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.0999000999001
+```
+
+- **Method:** It divides each error by `atol + rtol * max(|y0|, |y1|)` and takes the root mean square.
+
+### `hermite`
+
+- **In plain words:** Gives you the state at a time inside a step that the solver accepted. Use it in the `observe` function of `solve_with`.
+
+- **Call:**
+
+```c
+int32_t rm_ode_hermite(const rm_ode_accepted *step, double t, double *out, size_t out_len, rm_ode_error_detail *detail);
+int32_t rm_ode_hermite_f32(const rm_ode_accepted_f32 *step, float t, float *out, size_t out_len, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `step` | `const rm_ode_accepted *` | mixed | Caller-owned accepted step: times, endpoint states and rates. | Non-null; each member pointer holds n values. |
+| `t` | `double` | time | Time to evaluate, or the start of a step. | Finite. |
+| `out` | `double *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. At least n values. |
+| `out_len` | `size_t` | count | Number of elements in `out`, not bytes. | Must cover the buffer described in this table. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The state at `t` in `out`. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `double`; unit: state.
+- **Errors:** The numerical formula has no core error status. A time outside the step gives a guess that gets worse far from the step. A step of zero length gives values that are not numbers. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+int main(void)
+{
+    double a[] = {1}, b[] = {0.9}, f[] = {-1}, g[] = {-0.9}, out[1];
+    rm_ode_accepted s = {0, 0.1, a, b, f, g, 1};
+    CHECK(rm_ode_hermite(&s, 0.05, out, 1, NULL));
+    printf("%.12g\n", out[0]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.94875
+```
+
+- **Method:** It fits a cubic curve through the states and the rates of change at both ends of the step.
+
+### `lu_factor`
+
+- **In plain words:** Splits a square table of numbers in two parts, so that you can solve linear equations with it fast. Use it before `lu_solve`.
+
+- **Call:**
+
+```c
+int32_t rm_ode_lu_factor(double *a, size_t a_len, size_t n, size_t *pivots, size_t pivots_len, rm_ode_error_detail *detail);
+int32_t rm_ode_lu_factor_f32(float *a, size_t a_len, size_t n, size_t *pivots, size_t pivots_len, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `double *` | matrix | Caller-owned row-major matrix; factor overwrites it, other LU calls read factors. | Non-null; at least n*n values. |
+| `a_len` | `size_t` | count | Number of elements in `a`, not bytes. | Must cover the buffer described in this table. |
+| `n` | `size_t` | count | State or matrix size. | At least 1 for numerical calls; length helpers permit 0. |
+| `pivots` | `size_t *` | index | Caller-owned row swap indices. Factor calls write them. | Non-null; at least n values; input indices must be valid. |
+| `pivots_len` | `size_t` | count | Number of elements in `pivots`, not bytes. | Must cover the buffer described in this table. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** status 0. The matrix `a` and the `pivots` hold the factors. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
+- **Errors:** `n` is 0, or `a` or `pivots` is too short (`invalid_input`). A column has no usable number (`singular_matrix`, with the column). A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. Check the matrix; a unique solution requires nonzero pivots. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+int main(void)
+{
+    double a[] = {4, 3, 6, 3};
+    size_t p[2];
+    CHECK(rm_ode_lu_factor(a, 4, 2, p, 2, NULL));
+    printf("%.12g %.12g %zu %zu\n", a[0], a[2], p[0], p[1]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+6 0.666666666667 1 1
+```
+
+- **Method:** It does Doolittle elimination in place and swaps rows to take the largest number of each column.
+
+### `lu_solve`
+
+- **In plain words:** Finds the unknown values `x` of the equations `A x = b`. Use it after `lu_factor`.
+
+- **Call:**
+
+```c
+int32_t rm_ode_lu_solve(const double *a, size_t a_len, size_t n, const size_t *pivots, size_t pivots_len, double *b, size_t b_len, rm_ode_error_detail *detail);
+int32_t rm_ode_lu_solve_f32(const float *a, size_t a_len, size_t n, const size_t *pivots, size_t pivots_len, float *b, size_t b_len, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `const double *` | matrix | Caller-owned row-major matrix; factor overwrites it, other LU calls read factors. | Non-null; at least n*n values. |
+| `a_len` | `size_t` | count | Number of elements in `a`, not bytes. | Must cover the buffer described in this table. |
+| `n` | `size_t` | count | State or matrix size. | At least 1 for numerical calls; length helpers permit 0. |
+| `pivots` | `const size_t *` | index | Caller-owned row swap indices. Factor calls write them. | Non-null; at least n values; input indices must be valid. |
+| `pivots_len` | `size_t` | count | Number of elements in `pivots`, not bytes. | Must cover the buffer described in this table. |
+| `b` | `double *` | right-hand side | Caller-owned right-hand side; replaced by the solution. | Non-null; at least n writable values. |
+| `b_len` | `size_t` | count | Number of elements in `b`, not bytes. | Must cover the buffer described in this table. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The answer `x` in `b`. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
+- **Errors:** An input is not valid (`invalid_input`): `n` is 0, the factors or `b` are too short, or a pivot is not less than `n`. A diagonal number is 0 (`singular_matrix`). A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. Check the matrix; a unique solution requires nonzero pivots. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+int main(void)
+{
+    double a[] = {4, 3, 6, 3};
+    size_t p[2];
+    CHECK(rm_ode_lu_factor(a, 4, 2, p, 2, NULL));
+    double b[] = {10, 12};
+    CHECK(rm_ode_lu_solve(a, 4, 2, p, 2, b, 2, NULL));
+    printf("%.12g %.12g\n", b[0], b[1]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+1 2
+```
+
+- **Method:** It applies the row swaps, then solves forward and then backward.
+
+### `step`
+
+- **In plain words:** Makes one single step of a Runge-Kutta method. Use it when you write your own loop. It does not decide if the step is good.
+
+- **Call:**
+
+```c
+int32_t rm_ode_step(int32_t method, rm_ode_rhs f, void *ctx, double t, double h, const double *y, size_t n, double *k, size_t k_len, double *y_new, double *err, rm_ode_error_detail *detail);
+int32_t rm_ode_step_f32(int32_t method, rm_ode_rhs_f32 f, void *ctx, float t, float h, const float *y, size_t n, float *k, size_t k_len, float *y_new, float *err, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `method` | `int32_t` | none | Method code from the table above. | 0 to 10. Adaptive calls require 0 to 3. |
+| `f` | `rm_ode_rhs` | state/time | Callback that writes the rate of change. | Non-null; write n rates. |
+| `ctx` | `void *` | none | Your callback context. The library passes it unchanged. | May be NULL; you own its memory. |
+| `t` | `double` | time | Time to evaluate, or the start of a step. | Finite. |
+| `h` | `double` | time | Signed size of one step. | Finite and nonzero. |
+| `y` | `const double *` | state | Caller-owned state. Solvers replace it with the final state. | Non-null; n finite values. |
+| `n` | `size_t` | count | State or matrix size. | At least 1 for numerical calls; length helpers permit 0. |
+| `k` | `double *` | state/time | Caller-owned stage buffer; fill its first n entries with f(t,y). | Non-null; at least S*n writable values. |
+| `k_len` | `size_t` | count | Number of elements in `k`, not bytes. | Must cover the buffer described in this table. |
+| `y_new` | `double *` | state | Caller-owned output state after one step. | Non-null; n writable values. |
+| `err` | `double *` | state | Caller-owned error estimate. Richardson writes it; error_norm reads it. | Non-null; n values. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The new state in `y_new` and the error estimate in `err`. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
+- **Errors:** An input is not valid (`invalid_input`): `t` or `h` is not finite, `y` is empty, or `k`, `y_new` or `err` is too short. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+static void rhs_step(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = -y[0]; }
+int main(void)
+{
+    double y[] = {1}, k[7] = {-1}, out[1], err[1];
+    CHECK(rm_ode_step(1, rhs_step, NULL, 0, 0.1, y, 1, k, 7, out, err, NULL));
+    printf("%.12g %.12g\n", out[0], err[0]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.904837418333 8.41250000043e-09
+```
+
+- **Method:** It computes each stage of the tableau, then adds the weighted stages to the state.
+
+### `initial_step`
+
+- **In plain words:** Suggests the size of the first step. Use it when you write your own solver. The function `solve` already calls it for you.
+
+- **Call:**
+
+```c
+int32_t rm_ode_initial_step(rm_ode_rhs f, void *ctx, double t0, double t1, const double *y, const double *f0, size_t n, uint32_t q, const rm_ode_options *options, double *work, size_t work_len, double *out, rm_ode_error_detail *detail);
+int32_t rm_ode_initial_step_f32(rm_ode_rhs_f32 f, void *ctx, float t0, float t1, const float *y, const float *f0, size_t n, uint32_t q, const rm_ode_options_f32 *options, float *work, size_t work_len, float *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_ode_rhs` | state/time | Callback that writes the rate of change. | Non-null; write n rates. |
+| `ctx` | `void *` | none | Your callback context. The library passes it unchanged. | May be NULL; you own its memory. |
+| `t0` | `double` | time | Start time. | Finite. |
+| `t1` | `double` | time | End time. Backward solves are allowed. | Finite. |
+| `y` | `const double *` | state | Caller-owned state. Solvers replace it with the final state. | Non-null; n finite values. |
+| `f0` | `const double *` | state/time | Caller-owned rates at the start, computed before this call. | Non-null; n values. |
+| `n` | `size_t` | count | State or matrix size. | At least 1 for numerical calls; length helpers permit 0. |
+| `q` | `uint32_t` | none | Error order used to choose the step size. | Use the order of your step size rule. |
+| `options` | `const rm_ode_options *` | mixed | Caller-owned tolerances and limits, as described above. | Non-null; must pass validate_options. |
+| `work` | `double *` | none | Caller-owned scratch space. Contents may change. | Non-null; at least `2*n` writable values. |
+| `work_len` | `size_t` | count | Number of elements in `work`, not bytes. | Must cover the buffer described in this table. |
+| `out` | `double *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** A positive step size. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `double`; unit: time.
+- **Errors:** An input is not valid (`invalid_input`): `t0` or `t1` is not finite, `t1` equals `t0`, `y0` is empty or not finite, `f0` is too short, an option is wrong or `work` is too short. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+static void rhs_initial_step(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = -y[0]; }
+int main(void)
+{
+    double y[] = {1}, f0[] = {-1}, w[2], h;
+    rm_ode_options o = {1e-3, 1e-6, 0, INFINITY, 100000};
+    CHECK(rm_ode_initial_step(rhs_initial_step, NULL, 0, 1, y, f0, 1, 5, &o, w, 2, &h, NULL));
+    printf("%.12g\n", h);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.146804379897
+```
+
+- **Method:** It uses the usual start step rule: it tries a small test step and scales the size from the size of `y0` and of the rates of change.
+
+### `solve`
+
+- **In plain words:** Gives you the state of your system at a later time, when you know the rule of change and the start state. Use it as your first choice. It picks the step size by itself and keeps the error small.
+
+- **Call:**
+
+```c
+int32_t rm_ode_solve(int32_t method, rm_ode_rhs f, void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_solve_f32(int32_t method, rm_ode_rhs_f32 f, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `method` | `int32_t` | none | Method code from the table above. | 0 to 10. Adaptive calls require 0 to 3. |
+| `f` | `rm_ode_rhs` | state/time | Callback that writes the rate of change. | Non-null; write n rates. |
+| `ctx` | `void *` | none | Your callback context. The library passes it unchanged. | May be NULL; you own its memory. |
+| `t0` | `double` | time | Start time. | Finite. |
+| `t1` | `double` | time | End time. Backward solves are allowed. | Finite. |
+| `y` | `double *` | state | Caller-owned state. Solvers replace it with the final state. | Non-null; n finite values. |
+| `n` | `size_t` | count | State or matrix size. | At least 1 for numerical calls; length helpers permit 0. |
+| `options` | `const rm_ode_options *` | mixed | Caller-owned tolerances and limits, as described above. | Non-null; must pass validate_options. |
+| `work` | `double *` | none | Caller-owned scratch space. Contents may change. | Non-null; at least `work_len(S,n)` writable values. |
+| `work_len` | `size_t` | count | Number of elements in `work`, not bytes. | Must cover the buffer described in this table. |
+| `out` | `rm_ode_stats *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The statistics of the run (`rm_ode_stats`: accepted steps, rejected steps, calls of `f`). The state `y` holds the value at `t1`. The return type is `int32_t`: 0 means success; other codes are described in Errors below. `out` has counts `steps`, `accepted`, `rejected`, `evaluations` and `jacobians` (all `uint32_t`). Output storage: `rm_ode_stats`; unit: mixed; fields are described above.
+- **Errors:** An input is not valid (`invalid_input`, with the name of the first wrong input). `f` is not finite at the start (`non_finite_value`). The solver makes `max_steps` steps before the end (`too_many_steps`). The step size gets too small (`step_size_too_small`). A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. Correct your rate callback. Raise options.max_steps or relax tolerances. Relax tolerances or check the time scale. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+static void rhs_solve(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = -y[0]; }
+int main(void)
+{
+    double y[] = {1}, w[64];
+    rm_ode_options o = {1e-6, 1e-9, 0, INFINITY, 100000};
+    rm_ode_stats s;
+    CHECK(rm_ode_solve(1, rhs_solve, NULL, 0, 1, y, 1, &o, w, 64, &s, NULL));
+    printf("%.12g\n", y[0]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.36787953615
+```
+
+- **Method:** It makes adaptive Runge-Kutta steps with an embedded pair and checks the error of each step against the tolerance.
+
+### `solve_with`
+
+- **In plain words:** Does the same work as `solve`, and also shows you each accepted step while it runs. Use it when you want to record the path, or to stop early.
+
+- **Call:**
+
+```c
+int32_t rm_ode_solve_with(int32_t method, rm_ode_rhs f, rm_ode_observer observe, void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_solve_with_f32(int32_t method, rm_ode_rhs_f32 f, rm_ode_observer_f32 observe, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `method` | `int32_t` | none | Method code from the table above. | 0 to 10. Adaptive calls require 0 to 3. |
+| `f` | `rm_ode_rhs` | state/time | Callback that writes the rate of change. | Non-null; write n rates. |
+| `observe` | `rm_ode_observer` | none | Callback for each accepted step. | Non-null; return nonzero to stop. |
+| `ctx` | `void *` | none | Your callback context. The library passes it unchanged. | May be NULL; you own its memory. |
+| `t0` | `double` | time | Start time. | Finite. |
+| `t1` | `double` | time | End time. Backward solves are allowed. | Finite. |
+| `y` | `double *` | state | Caller-owned state. Solvers replace it with the final state. | Non-null; n finite values. |
+| `n` | `size_t` | count | State or matrix size. | At least 1 for numerical calls; length helpers permit 0. |
+| `options` | `const rm_ode_options *` | mixed | Caller-owned tolerances and limits, as described above. | Non-null; must pass validate_options. |
+| `work` | `double *` | none | Caller-owned scratch space. Contents may change. | Non-null; at least `work_len(S,n)` writable values. |
+| `work_len` | `size_t` | count | Number of elements in `work`, not bytes. | Must cover the buffer described in this table. |
+| `out` | `rm_ode_stats *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The statistics of the run. `y` holds the state at the end of the last accepted step. The return type is `int32_t`: 0 means success; other codes are described in Errors below. `out` has counts `steps`, `accepted`, `rejected`, `evaluations` and `jacobians` (all `uint32_t`). Output storage: `rm_ode_stats`; unit: mixed; fields are described above.
+- **Errors:** An input is not valid (`invalid_input`, with the name of the first wrong input). `f` is not finite at the start (`non_finite_value`). The solver makes `max_steps` steps before the end (`too_many_steps`). The step size gets too small (`step_size_too_small`). The tableau has no error estimate (`invalid_input`, name `tableau`). A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. Correct your rate callback. Raise options.max_steps or relax tolerances. Relax tolerances or check the time scale. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+static void rhs_solve_with(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = -y[0]; }
+static int32_t obs_solve_with(const rm_ode_accepted *s, void *ctx)
+{ (void)s; (void)ctx; return 0; }
+int main(void)
+{
+    double y[] = {1}, w[64];
+    rm_ode_options o = {1e-6, 1e-9, 0, INFINITY, 100000};
+    rm_ode_stats s;
+    CHECK(rm_ode_solve_with(1, rhs_solve_with, obs_solve_with, NULL, 0, 1, y, 1, &o, w, 64, &s, NULL));
+    printf("%.12g\n", y[0]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.36787953615
+```
+
+- **Method:** It makes the same steps as `solve` and calls `observe` after each accepted step.
+
+### `solve_fixed`
+
+- **In plain words:** Follows the system with a number of equal steps that you choose. Use it when you need the same work and the same answer on every run.
+
+- **Call:**
+
+```c
+int32_t rm_ode_solve_fixed(int32_t method, rm_ode_rhs f, void *ctx, double t0, double t1, uint32_t steps, double *y, size_t n, double *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_solve_fixed_f32(int32_t method, rm_ode_rhs_f32 f, void *ctx, float t0, float t1, uint32_t steps, float *y, size_t n, float *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `method` | `int32_t` | none | Method code from the table above. | 0 to 10. Adaptive calls require 0 to 3. |
+| `f` | `rm_ode_rhs` | state/time | Callback that writes the rate of change. | Non-null; write n rates. |
+| `ctx` | `void *` | none | Your callback context. The library passes it unchanged. | May be NULL; you own its memory. |
+| `t0` | `double` | time | Start time. | Finite. |
+| `t1` | `double` | time | End time. Backward solves are allowed. | Finite. |
+| `steps` | `uint32_t` | count | Number of equal steps. | At least 1. |
+| `y` | `double *` | state | Caller-owned state. Solvers replace it with the final state. | Non-null; n finite values. |
+| `n` | `size_t` | count | State or matrix size. | At least 1 for numerical calls; length helpers permit 0. |
+| `work` | `double *` | none | Caller-owned scratch space. Contents may change. | Non-null; at least `work_len(S,n)` writable values. |
+| `work_len` | `size_t` | count | Number of elements in `work`, not bytes. | Must cover the buffer described in this table. |
+| `out` | `rm_ode_stats *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The statistics of the run. `y` holds the state at `t1`. The return type is `int32_t`: 0 means success; other codes are described in Errors below. `out` has counts `steps`, `accepted`, `rejected`, `evaluations` and `jacobians` (all `uint32_t`). Output storage: `rm_ode_stats`; unit: mixed; fields are described above.
+- **Errors:** An input is not valid (`invalid_input`): `t0` or `t1` is not finite, `steps` is 0, `y` is wrong, or `work` is too short. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+static void rhs_solve_fixed(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = -y[0]; }
+int main(void)
+{
+    double y[] = {1}, w[64];
+    rm_ode_stats s;
+    CHECK(rm_ode_solve_fixed(4, rhs_solve_fixed, NULL, 0, 1, 10, y, 1, w, 64, &s, NULL));
+    printf("%.12g\n", y[0]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.367879774412
+```
+
+- **Method:** It takes `steps` steps of the size `(t1 - t0) / steps` with the table that you give.
+
+### `solve_dense`
+
+- **In plain words:** Gives you the state at the times that you choose, for example every second. Use it when you want a table of values, not only the last one.
+
+- **Call:**
+
+```c
+int32_t rm_ode_solve_dense(int32_t method, rm_ode_rhs f, void *ctx, double t0, double *y, size_t n, const double *t_out, size_t t_out_len, double *y_out, size_t y_out_len, const rm_ode_options *options, double *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_solve_dense_f32(int32_t method, rm_ode_rhs_f32 f, void *ctx, float t0, float *y, size_t n, const float *t_out, size_t t_out_len, float *y_out, size_t y_out_len, const rm_ode_options_f32 *options, float *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `method` | `int32_t` | none | Method code from the table above. | 0 to 10. Adaptive calls require 0 to 3. |
+| `f` | `rm_ode_rhs` | state/time | Callback that writes the rate of change. | Non-null; write n rates. |
+| `ctx` | `void *` | none | Your callback context. The library passes it unchanged. | May be NULL; you own its memory. |
+| `t0` | `double` | time | Start time. | Finite. |
+| `y` | `double *` | state | Caller-owned state. Solvers replace it with the final state. | Non-null; n finite values. |
+| `n` | `size_t` | count | State or matrix size. | At least 1 for numerical calls; length helpers permit 0. |
+| `t_out` | `const double *` | time | Caller-owned output times. | Non-null; finite and monotone from t0; repeats allowed. |
+| `t_out_len` | `size_t` | count | Number of elements in `t_out`, not bytes. | Must cover the buffer described in this table. |
+| `y_out` | `double *` | state | Caller-owned samples, grouped by time. | Non-null; at least n*t_out_len writable values. |
+| `y_out_len` | `size_t` | count | Number of elements in `y_out`, not bytes. | Must cover the buffer described in this table. |
+| `options` | `const rm_ode_options *` | mixed | Caller-owned tolerances and limits, as described above. | Non-null; must pass validate_options. |
+| `work` | `double *` | none | Caller-owned scratch space. Contents may change. | Non-null; at least `work_len(S,n)` writable values. |
+| `work_len` | `size_t` | count | Number of elements in `work`, not bytes. | Must cover the buffer described in this table. |
+| `out` | `rm_ode_stats *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The statistics of the run. `y_out` holds the state at each output time. The return type is `int32_t`: 0 means success; other codes are described in Errors below. `out` has counts `steps`, `accepted`, `rejected`, `evaluations` and `jacobians` (all `uint32_t`). Output storage: `rm_ode_stats`; unit: mixed; fields are described above.
+- **Errors:** An input is not valid (`invalid_input`, with the name of the first wrong input). `f` is not finite at the start (`non_finite_value`). The solver makes `max_steps` steps before the end (`too_many_steps`). The step size gets too small (`step_size_too_small`). `t_out` is empty or not in order (`invalid_input`). A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. Correct your rate callback. Raise options.max_steps or relax tolerances. Relax tolerances or check the time scale. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+static void rhs_solve_dense(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = -y[0]; }
+int main(void)
+{
+    double y[] = {1}, w[64];
+    rm_ode_options o = {1e-6, 1e-9, 0, INFINITY, 100000};
+    rm_ode_stats s;
+    double times[] = {0.5, 1}, samples[2];
+    CHECK(rm_ode_solve_dense(1, rhs_solve_dense, NULL, 0, y, 1, times, 2, samples, 2, &o, w, 64, &s, NULL));
+    printf("%.12g %.12g\n", samples[0], samples[1]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.606530669198 0.36787953615
+```
+
+- **Method:** It runs the adaptive solver and fills each output time with a cubic curve over the step that holds it.
+
+### `solve_event`
+
+- **In plain words:** Follows the system until your value `g` changes sign, for example until a ball hits the floor. It tells you when this happens and where the system is then.
+
+- **Call:**
+
+```c
+int32_t rm_ode_solve_event(int32_t method, rm_ode_rhs f, rm_ode_event_fn g, void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, rm_ode_event *out, rm_ode_error_detail *detail);
+int32_t rm_ode_solve_event_f32(int32_t method, rm_ode_rhs_f32 f, rm_ode_event_fn_f32 g, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, rm_ode_event_f32 *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `method` | `int32_t` | none | Method code from the table above. | 0 to 10. Adaptive calls require 0 to 3. |
+| `f` | `rm_ode_rhs` | state/time | Callback that writes the rate of change. | Non-null; write n rates. |
+| `g` | `rm_ode_event_fn` | user choice | Callback that returns the event value. | Non-null; return a finite value. |
+| `ctx` | `void *` | none | Your callback context. The library passes it unchanged. | May be NULL; you own its memory. |
+| `t0` | `double` | time | Start time. | Finite. |
+| `t1` | `double` | time | End time. Backward solves are allowed. | Finite. |
+| `y` | `double *` | state | Caller-owned state. Solvers replace it with the final state. | Non-null; n finite values. |
+| `n` | `size_t` | count | State or matrix size. | At least 1 for numerical calls; length helpers permit 0. |
+| `options` | `const rm_ode_options *` | mixed | Caller-owned tolerances and limits, as described above. | Non-null; must pass validate_options. |
+| `work` | `double *` | none | Caller-owned scratch space. Contents may change. | Non-null; at least `work_len(S,n)+n` writable values. |
+| `work_len` | `size_t` | count | Number of elements in `work`, not bytes. | Must cover the buffer described in this table. |
+| `out` | `rm_ode_event *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** An `rm_ode_event`: whether the event was found, the time of it, and the statistics. `y` holds the state at the event. The return type is `int32_t`: 0 means success; other codes are described in Errors below. `out` has `t` (`double`, time), `found` (`int32_t`, nonzero if found), and `stats` (the five `uint32_t` counts above). Output storage: `rm_ode_event`; unit: mixed; fields are described above.
+- **Errors:** An input is not valid (`invalid_input`, with the name of the first wrong input). `f` is not finite at the start (`non_finite_value`). The solver makes `max_steps` steps before the end (`too_many_steps`). The step size gets too small (`step_size_too_small`). A zero of g at t0 is not an event. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. Correct your rate callback. Raise options.max_steps or relax tolerances. Relax tolerances or check the time scale. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+static void rhs_solve_event(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = -y[0]; }
+static double event_solve_event(double t, const double *y, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; return y[0] - 0.5; }
+int main(void)
+{
+    double y[] = {1}, w[64];
+    rm_ode_options o = {1e-6, 1e-9, 0, INFINITY, 100000};
+    rm_ode_event ev;
+    CHECK(rm_ode_solve_event(1, rhs_solve_event, event_solve_event, NULL, 0, 2, y, 1, &o, w, 64, &ev, NULL));
+    printf("%d %.12g %.12g\n", (int)ev.found, ev.t, y[0]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+1 0.693145670739 0.5
+```
+
+- **Method:** It runs the adaptive solver, then finds the sign change inside the step with a bisection of the cubic curve.
+
+### `rosenbrock23_step`
+
+- **In plain words:** Makes one step of the stiff method. Use it when you write your own loop for a stiff problem.
+
+- **Call:**
+
+```c
+int32_t rm_ode_rosenbrock23_step(rm_ode_rhs f, rm_ode_jac jac, void *ctx, double t, double h, const double *y, size_t n, double *out, size_t out_len, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_error_detail *detail);
+int32_t rm_ode_rosenbrock23_step_f32(rm_ode_rhs_f32 f, rm_ode_jac_f32 jac, void *ctx, float t, float h, const float *y, size_t n, float *out, size_t out_len, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_ode_rhs` | state/time | Callback that writes the rate of change. | Non-null; write n rates. |
+| `jac` | `rm_ode_jac` | rate/state; rate/time | Callback that writes the Jacobian and partial time rates. | Non-null; write n*n and n values. |
+| `ctx` | `void *` | none | Your callback context. The library passes it unchanged. | May be NULL; you own its memory. |
+| `t` | `double` | time | Time to evaluate, or the start of a step. | Finite. |
+| `h` | `double` | time | Signed size of one step. | Finite and nonzero. |
+| `y` | `const double *` | state | Caller-owned state. Solvers replace it with the final state. | Non-null; n finite values. |
+| `n` | `size_t` | count | State or matrix size. | At least 1 for numerical calls; length helpers permit 0. |
+| `out` | `double *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. At least 2*n values: state, then error. |
+| `out_len` | `size_t` | count | Number of elements in `out`, not bytes. | Must cover the buffer described in this table. |
+| `work` | `double *` | none | Caller-owned scratch space. Contents may change. | Non-null; at least `rosenbrock23_work_len(n)` writable values. |
+| `work_len` | `size_t` | count | Number of elements in `work`, not bytes. | Must cover the buffer described in this table. |
+| `pivots` | `size_t *` | index | Caller-owned row swap indices. Factor calls write them. | Non-null; at least n values; input indices must be valid. |
+| `pivots_len` | `size_t` | count | Number of elements in `pivots`, not bytes. | Must cover the buffer described in this table. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The new state and the error estimate in `out`. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `double`; unit: state.
+- **Errors:** An input is not valid (`invalid_input`). A matrix is singular (`singular_matrix`). `f` is not finite (`non_finite_value`). A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. Correct your rate callback. Check the matrix; a unique solution requires nonzero pivots. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+static void rhs_rosenbrock23_step(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = -y[0]; }
+static void jac_rosenbrock23_step(double t, const double *y, double *jy, double *jt, size_t n, void *ctx)
+{ (void)t; (void)y; (void)n; (void)ctx; jy[0] = -1; jt[0] = 0; }
+int main(void)
+{
+    double y[] = {1}, out[2], w[10];
+    size_t p[1];
+    CHECK(rm_ode_rosenbrock23_step(rhs_rosenbrock23_step, jac_rosenbrock23_step, NULL, 0, 0.1, y, 1, out, 2, w, 10, p, 1, NULL));
+    printf("%.12g %.12g\n", out[0], out[1]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.904800463641 3.70851444384e-05
+```
+
+- **Method:** It solves one linear system with the matrix `I - h J / (2 + sqrt(2))` and combines the results into a second order answer and an error estimate.
+
+### `rosenbrock23`
+
+- **In plain words:** Follows a stiff system, one with very fast and very slow changes together. Use it when `solve` needs tiny steps or fails. You must give the Jacobian.
+
+- **Call:**
+
+```c
+int32_t rm_ode_rosenbrock23(rm_ode_rhs f, rm_ode_jac jac, void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_rosenbrock23_f32(rm_ode_rhs_f32 f, rm_ode_jac_f32 jac, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_ode_rhs` | state/time | Callback that writes the rate of change. | Non-null; write n rates. |
+| `jac` | `rm_ode_jac` | rate/state; rate/time | Callback that writes the Jacobian and partial time rates. | Non-null; write n*n and n values. |
+| `ctx` | `void *` | none | Your callback context. The library passes it unchanged. | May be NULL; you own its memory. |
+| `t0` | `double` | time | Start time. | Finite. |
+| `t1` | `double` | time | End time. Backward solves are allowed. | Finite. |
+| `y` | `double *` | state | Caller-owned state. Solvers replace it with the final state. | Non-null; n finite values. |
+| `n` | `size_t` | count | State or matrix size. | At least 1 for numerical calls; length helpers permit 0. |
+| `options` | `const rm_ode_options *` | mixed | Caller-owned tolerances and limits, as described above. | Non-null; must pass validate_options. |
+| `work` | `double *` | none | Caller-owned scratch space. Contents may change. | Non-null; at least `rosenbrock23_work_len(n)` writable values. |
+| `work_len` | `size_t` | count | Number of elements in `work`, not bytes. | Must cover the buffer described in this table. |
+| `pivots` | `size_t *` | index | Caller-owned row swap indices. Factor calls write them. | Non-null; at least n values; input indices must be valid. |
+| `pivots_len` | `size_t` | count | Number of elements in `pivots`, not bytes. | Must cover the buffer described in this table. |
+| `out` | `rm_ode_stats *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The statistics of the run, with the count of Jacobians. `y` holds the state at `t1`. The return type is `int32_t`: 0 means success; other codes are described in Errors below. `out` has counts `steps`, `accepted`, `rejected`, `evaluations` and `jacobians` (all `uint32_t`). Output storage: `rm_ode_stats`; unit: mixed; fields are described above.
+- **Errors:** An input is not valid (`invalid_input`, with the name of the first wrong input). `f` is not finite at the start (`non_finite_value`). The solver makes `max_steps` steps before the end (`too_many_steps`). The step size gets too small (`step_size_too_small`). A step matrix can be singular (singular_matrix). A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. Correct your rate callback. Raise options.max_steps or relax tolerances. Relax tolerances or check the time scale. Check the matrix; a unique solution requires nonzero pivots. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+static void rhs_rosenbrock23(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = -y[0]; }
+static void jac_rosenbrock23(double t, const double *y, double *jy, double *jt, size_t n, void *ctx)
+{ (void)t; (void)y; (void)n; (void)ctx; jy[0] = -1; jt[0] = 0; }
+int main(void)
+{
+    double y[] = {1}, w[64];
+    rm_ode_options o = {1e-6, 1e-9, 0, INFINITY, 100000};
+    rm_ode_stats s;
+    size_t p[1];
+    CHECK(rm_ode_rosenbrock23(rhs_rosenbrock23, jac_rosenbrock23, NULL, 0, 1, y, 1, &o, w, 64, p, 1, &s, NULL));
+    printf("%.12g\n", y[0]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.367869150733
+```
+
+- **Method:** It makes adaptive steps of the Rosenbrock 2(3) method and solves a linear system with LU factorisation in each step.
+
+### `solve_integral`
+
+- **In plain words:** Gives you the state at `t1` and also the area under the curve of each value, from `t0` to `t1`. Use it for a total, for example the total amount that flowed.
+
+- **Call:**
+
+```c
+int32_t rm_ode_solve_integral(int32_t method, rm_ode_rhs f, void *ctx, double t0, double t1, double *y, size_t n, double *integral, size_t integral_len, const rm_ode_options *options, double *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_solve_integral_f32(int32_t method, rm_ode_rhs_f32 f, void *ctx, float t0, float t1, float *y, size_t n, float *integral, size_t integral_len, const rm_ode_options_f32 *options, float *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `method` | `int32_t` | none | Method code from the table above. | 0 to 10. Adaptive calls require 0 to 3. |
+| `f` | `rm_ode_rhs` | state/time | Callback that writes the rate of change. | Non-null; write n rates. |
+| `ctx` | `void *` | none | Your callback context. The library passes it unchanged. | May be NULL; you own its memory. |
+| `t0` | `double` | time | Start time. | Finite. |
+| `t1` | `double` | time | End time. Backward solves are allowed. | Finite. |
+| `y` | `double *` | state | Caller-owned state. Solvers replace it with the final state. | Non-null; n finite values. |
+| `n` | `size_t` | count | State or matrix size. | At least 1 for numerical calls; length helpers permit 0. |
+| `integral` | `double *` | state*time | Caller-owned output area. | Non-null; at least n writable values; output replaces their contents. |
+| `integral_len` | `size_t` | count | Number of elements in `integral`, not bytes. | Must cover the buffer described in this table. |
+| `options` | `const rm_ode_options *` | mixed | Caller-owned tolerances and limits, as described above. | Non-null; must pass validate_options. |
+| `work` | `double *` | none | Caller-owned scratch space. Contents may change. | Non-null; at least `work_len(S,n)` writable values. |
+| `work_len` | `size_t` | count | Number of elements in `work`, not bytes. | Must cover the buffer described in this table. |
+| `out` | `rm_ode_stats *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The statistics of the run. `y` holds the state at `t1`. `integral` holds the areas. The return type is `int32_t`: 0 means success; other codes are described in Errors below. `out` has counts `steps`, `accepted`, `rejected`, `evaluations` and `jacobians` (all `uint32_t`). Output storage: `rm_ode_stats`; unit: mixed; fields are described above.
+- **Errors:** An input is not valid (`invalid_input`), including an `integral` that is too short. The other failures are those of `solve`. When `t0` equals `t1`, the areas are 0 and `f` is not called. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+static void rhs_solve_integral(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = -y[0]; }
+int main(void)
+{
+    double y[] = {1}, w[64];
+    rm_ode_options o = {1e-6, 1e-9, 0, INFINITY, 100000};
+    rm_ode_stats s;
+    double area[1] = {0};
+    CHECK(rm_ode_solve_integral(1, rhs_solve_integral, NULL, 0, 1, y, 1, area, 1, &o, w, 64, &s, NULL));
+    printf("%.12g %.12g\n", y[0], area[0]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.36787953615 0.632118214071
+```
+
+- **Method:** It adds the area of the cubic curve of each accepted step.
+
+### `solve_event_dir`
+
+- **In plain words:** Does the same as `solve_event`, but it stops only for a crossing in the direction that you choose. Use it to catch only a ball that falls, not a ball that rises.
+
+- **Call:**
+
+```c
+int32_t rm_ode_solve_event_dir(int32_t method, rm_ode_rhs f, rm_ode_event_fn g, void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options, int32_t direction, double *work, size_t work_len, rm_ode_event *out, rm_ode_error_detail *detail);
+int32_t rm_ode_solve_event_dir_f32(int32_t method, rm_ode_rhs_f32 f, rm_ode_event_fn_f32 g, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, int32_t direction, float *work, size_t work_len, rm_ode_event_f32 *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `method` | `int32_t` | none | Method code from the table above. | 0 to 10. Adaptive calls require 0 to 3. |
+| `f` | `rm_ode_rhs` | state/time | Callback that writes the rate of change. | Non-null; write n rates. |
+| `g` | `rm_ode_event_fn` | user choice | Callback that returns the event value. | Non-null; return a finite value. |
+| `ctx` | `void *` | none | Your callback context. The library passes it unchanged. | May be NULL; you own its memory. |
+| `t0` | `double` | time | Start time. | Finite. |
+| `t1` | `double` | time | End time. Backward solves are allowed. | Finite. |
+| `y` | `double *` | state | Caller-owned state. Solvers replace it with the final state. | Non-null; n finite values. |
+| `n` | `size_t` | count | State or matrix size. | At least 1 for numerical calls; length helpers permit 0. |
+| `options` | `const rm_ode_options *` | mixed | Caller-owned tolerances and limits, as described above. | Non-null; must pass validate_options. |
+| `direction` | `int32_t` | none | Sign crossing to accept, in the direction of travel. | -1 falling, 0 either, 1 rising. |
+| `work` | `double *` | none | Caller-owned scratch space. Contents may change. | Non-null; at least `work_len(S,n)+n` writable values. |
+| `work_len` | `size_t` | count | Number of elements in `work`, not bytes. | Must cover the buffer described in this table. |
+| `out` | `rm_ode_event *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** An `rm_ode_event`, as for `solve_event`. The return type is `int32_t`: 0 means success; other codes are described in Errors below. `out` has `t` (`double`, time), `found` (`int32_t`, nonzero if found), and `stats` (the five `uint32_t` counts above). Output storage: `rm_ode_event`; unit: mixed; fields are described above.
+- **Errors:** An input is not valid (`invalid_input`, with the name of the first wrong input). `f` is not finite at the start (`non_finite_value`). The solver makes `max_steps` steps before the end (`too_many_steps`). The step size gets too small (`step_size_too_small`). direction must be -1, 0 or 1. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. Correct your rate callback. Raise options.max_steps or relax tolerances. Relax tolerances or check the time scale. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+static void rhs_solve_event_dir(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = -y[0]; }
+static double event_solve_event_dir(double t, const double *y, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; return y[0] - 0.5; }
+int main(void)
+{
+    double y[] = {1}, w[64];
+    rm_ode_options o = {1e-6, 1e-9, 0, INFINITY, 100000};
+    rm_ode_event ev;
+    CHECK(rm_ode_solve_event_dir(1, rhs_solve_event_dir, event_solve_event_dir, NULL, 0, 2, y, 1, &o, -1, w, 64, &ev, NULL));
+    printf("%d %.12g %.12g\n", (int)ev.found, ev.t, y[0]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+1 0.693145670739 0.5
+```
+
+- **Method:** It does the work of `solve_event`, and it accepts a sign change only in the direction that you ask for.
+
+### `solve_fixed_richardson`
+
+- **In plain words:** Follows the system with fixed steps, and also tells you how large the error is. Use it when the step count is fixed and you still want an error estimate.
+
+- **Call:**
+
+```c
+int32_t rm_ode_solve_fixed_richardson(int32_t method, rm_ode_rhs f, void *ctx, double t0, double t1, uint32_t steps, double *y, size_t n, double *err, size_t err_len, double *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_solve_fixed_richardson_f32(int32_t method, rm_ode_rhs_f32 f, void *ctx, float t0, float t1, uint32_t steps, float *y, size_t n, float *err, size_t err_len, float *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `method` | `int32_t` | none | Method code from the table above. | 0 to 10. Adaptive calls require 0 to 3. |
+| `f` | `rm_ode_rhs` | state/time | Callback that writes the rate of change. | Non-null; write n rates. |
+| `ctx` | `void *` | none | Your callback context. The library passes it unchanged. | May be NULL; you own its memory. |
+| `t0` | `double` | time | Start time. | Finite. |
+| `t1` | `double` | time | End time. Backward solves are allowed. | Finite. |
+| `steps` | `uint32_t` | count | Number of equal steps. | At least 1. |
+| `y` | `double *` | state | Caller-owned state. Solvers replace it with the final state. | Non-null; n finite values. |
+| `n` | `size_t` | count | State or matrix size. | At least 1 for numerical calls; length helpers permit 0. |
+| `err` | `double *` | state | Caller-owned error estimate. Richardson writes it; error_norm reads it. | Non-null; n values. |
+| `err_len` | `size_t` | count | Number of elements in `err`, not bytes. | Must cover the buffer described in this table. |
+| `work` | `double *` | none | Caller-owned scratch space. Contents may change. | Non-null; at least `richardson_work_len(S,n)` writable values. |
+| `work_len` | `size_t` | count | Number of elements in `work`, not bytes. | Must cover the buffer described in this table. |
+| `out` | `rm_ode_stats *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The statistics of the run. `y` holds the improved state. `err` holds the estimate of the error. The return type is `int32_t`: 0 means success; other codes are described in Errors below. `out` has counts `steps`, `accepted`, `rejected`, `evaluations` and `jacobians` (all `uint32_t`). Output storage: `rm_ode_stats`; unit: mixed; fields are described above.
+- **Errors:** An input is not valid (`invalid_input`): as for `solve_fixed`, or twice `steps` does not fit in a 32-bit number, or the method has order 0, or `err` or `work` is too short. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+static void rhs_solve_fixed_richardson(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = -y[0]; }
+int main(void)
+{
+    double y[] = {1}, w[64];
+    rm_ode_stats s;
+    double err[1];
+    CHECK(rm_ode_solve_fixed_richardson(4, rhs_solve_fixed_richardson, NULL, 0, 1, 10, y, 1, err, 1, w, 64, &s, NULL));
+    printf("%.12g %.12g\n", y[0], err[0]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.367879440263 -2.08843305834e-08
+```
+
+- **Method:** It runs with `steps` and with `2 * steps` steps and uses the difference of the two results to estimate and remove the error.
+
+### `richardson_work_len`
+
+- **In plain words:** Tells you how big the work space must be for `solve_fixed_richardson`.
+
+- **Call:**
+
+```c
+int32_t rm_ode_richardson_work_len(size_t stages, size_t n, size_t *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `stages` | `size_t` | count | Number of stages of the method. | Use method_stages for your method. |
+| `n` | `size_t` | count | State or matrix size. | At least 1 for numerical calls; length helpers permit 0. |
+| `out` | `size_t *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The number of values that the work space must hold. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `size_t`; unit: count.
+- **Errors:** The size calculation saturates at SIZE_MAX on overflow. Choose a size that fits the available memory. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+int main(void)
+{
+    size_t n;
+    CHECK(rm_ode_richardson_work_len(4, 2, &n, NULL));
+    printf("%zu\n", n);
+    return 0;
+}
+```
+
+Output:
+
+```text
+16
+```
+
+- **Method:** It adds the work space of one run to the room for the extra results.
+
+### `error_kind`
+
+- **In plain words:** Gives the kind of error from a C status code.
+
+- **Call:**
+
+```c
+int32_t rm_ode_error_kind(int32_t code);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `code` | `int32_t` | none | Status code from a C call. | Any int32_t value. |
+
+- **Result:** int32_t error kind (the low byte).
+- **Errors:** None.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+int main(void)
+{
+    printf("%d\n", (int)rm_ode_error_kind(257));
+    return 0;
+}
+```
+
+Output:
+
+```text
+1
+```
+
+- **Method:** It extracts the low byte of the code.
+
+### `error_kind_name`
+
+- **In plain words:** Gives a short name for the kind of error in a C status code.
+
+- **Call:**
+
+```c
+const char *rm_ode_error_kind_name(int32_t code);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `code` | `int32_t` | none | Status code from a C call. | Any int32_t value. |
+
+- **Result:** const char * to the static NUL-terminated kind name. Do not free it.
+- **Errors:** None. Unknown kinds give the name unknown.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+int main(void)
+{
+    printf("%s\n", rm_ode_error_kind_name(257));
+    return 0;
+}
+```
+
+Output:
+
+```text
+invalid_input
+```
+
+- **Method:** It looks up the name of the low byte.
+
+### `version`
+
+- **In plain words:** Gives the version of the core library.
+
+- **Call:**
+
+```c
+const char *rm_ode_version(void);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+
+- **Result:** const char * to the static NUL-terminated version. Do not free it.
+- **Errors:** None.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+int main(void)
+{
+    printf("%s\n", rm_ode_version());
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.1.2
+```
+
+- **Method:** It returns the static version string.
+
+### `band_len`
+
+- **In plain words:** Tells you how much storage a band matrix needs. A band matrix has numbers only near the main diagonal.
+
+- **Call:**
+
+```c
+int32_t rm_ode_band_len(size_t n, size_t kl, size_t ku, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_band_len_f32(size_t n, size_t kl, size_t ku, size_t *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `size_t` | count | State or matrix size. | At least 1 for numerical calls; length helpers permit 0. |
+| `kl` | `size_t` | count | Number of lower diagonals. | Choose representable storage sizes. |
+| `ku` | `size_t` | count | Number of upper diagonals. | Choose representable storage sizes. |
+| `out` | `size_t *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The number of values of the storage. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `size_t`; unit: count.
+- **Errors:** The size calculation saturates at SIZE_MAX on overflow. Choose a size that fits the available memory. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+int main(void)
+{
+    size_t n;
+    CHECK(rm_ode_band_len(3, 1, 1, &n, NULL));
+    printf("%zu\n", n);
+    return 0;
+}
+```
+
+Output:
+
+```text
+12
+```
+
+- **Method:** It multiplies `n` by the width `2 * kl + ku + 1` of the band storage.
+
+### `rosenbrock23_fd_work_len`
+
+- **In plain words:** Tells you how big the work space must be for `rosenbrock23_fd`.
+
+- **Call:**
+
+```c
+int32_t rm_ode_rosenbrock23_fd_work_len(size_t n, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_rosenbrock23_fd_work_len_f32(size_t n, size_t *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `size_t` | count | State or matrix size. | At least 1 for numerical calls; length helpers permit 0. |
+| `out` | `size_t *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The number of values that the work space must hold. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `size_t`; unit: count.
+- **Errors:** The size calculation saturates at SIZE_MAX on overflow. Choose a size that fits the available memory. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+int main(void)
+{
+    size_t n;
+    CHECK(rm_ode_rosenbrock23_fd_work_len(2, &n, NULL));
+    printf("%zu\n", n);
+    return 0;
+}
+```
+
+Output:
+
+```text
+28
+```
+
+- **Method:** It adds the room for the finite difference Jacobian to the work space of `rosenbrock23`.
+
+### `band_lu_factor`
+
+- **In plain words:** Splits a band matrix in two parts, so that you can solve equations with it fast and with little storage.
+
+- **Call:**
+
+```c
+int32_t rm_ode_band_lu_factor(double *ab, size_t ab_len, size_t n, size_t kl, size_t ku, size_t *pivots, size_t pivots_len, rm_ode_error_detail *detail);
+int32_t rm_ode_band_lu_factor_f32(float *ab, size_t ab_len, size_t n, size_t kl, size_t ku, size_t *pivots, size_t pivots_len, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `ab` | `double *` | matrix | Caller-owned band matrix; factor overwrites it, other band calls read factors. | Non-null; at least band_len(n, kl, ku) values. |
+| `ab_len` | `size_t` | count | Number of elements in `ab`, not bytes. | Must cover the buffer described in this table. |
+| `n` | `size_t` | count | State or matrix size. | At least 1 for numerical calls; length helpers permit 0. |
+| `kl` | `size_t` | count | Number of lower diagonals. | Choose representable storage sizes. |
+| `ku` | `size_t` | count | Number of upper diagonals. | Choose representable storage sizes. |
+| `pivots` | `size_t *` | index | Caller-owned row swap indices. Factor calls write them. | Non-null; at least n values; input indices must be valid. |
+| `pivots_len` | `size_t` | count | Number of elements in `pivots`, not bytes. | Must cover the buffer described in this table. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** status 0. `ab` and `pivots` hold the factors. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
+- **Errors:** `n` is 0 or a storage is too short (`invalid_input`). A pivot is 0 (`singular_matrix`, with the column). A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. Check the matrix; a unique solution requires nonzero pivots. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+int main(void)
+{
+    double a[] = {0, 0, 4, 6, 0, 3, 3, 0};
+    size_t p[2];
+    CHECK(rm_ode_band_lu_factor(a, 8, 2, 1, 1, p, 2, NULL));
+    printf("%.12g %.12g %zu %zu\n", a[0], a[2], p[0], p[1]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0 6 1 1
+```
+
+- **Method:** It does Gaussian elimination with row swaps, inside the band.
+
+### `band_lu_solve`
+
+- **In plain words:** Finds the unknown values `x` of `A x = b` for a band matrix. Use it after `band_lu_factor`.
+
+- **Call:**
+
+```c
+int32_t rm_ode_band_lu_solve(const double *ab, size_t ab_len, size_t n, size_t kl, size_t ku, const size_t *pivots, size_t pivots_len, double *b, size_t b_len, rm_ode_error_detail *detail);
+int32_t rm_ode_band_lu_solve_f32(const float *ab, size_t ab_len, size_t n, size_t kl, size_t ku, const size_t *pivots, size_t pivots_len, float *b, size_t b_len, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `ab` | `const double *` | matrix | Caller-owned band matrix; factor overwrites it, other band calls read factors. | Non-null; at least band_len(n, kl, ku) values. |
+| `ab_len` | `size_t` | count | Number of elements in `ab`, not bytes. | Must cover the buffer described in this table. |
+| `n` | `size_t` | count | State or matrix size. | At least 1 for numerical calls; length helpers permit 0. |
+| `kl` | `size_t` | count | Number of lower diagonals. | Choose representable storage sizes. |
+| `ku` | `size_t` | count | Number of upper diagonals. | Choose representable storage sizes. |
+| `pivots` | `const size_t *` | index | Caller-owned row swap indices. Factor calls write them. | Non-null; at least n values; input indices must be valid. |
+| `pivots_len` | `size_t` | count | Number of elements in `pivots`, not bytes. | Must cover the buffer described in this table. |
+| `b` | `double *` | right-hand side | Caller-owned right-hand side; replaced by the solution. | Non-null; at least n writable values. |
+| `b_len` | `size_t` | count | Number of elements in `b`, not bytes. | Must cover the buffer described in this table. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The answer `x` in `b`. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
+- **Errors:** An input is not valid (`invalid_input`): `n` is 0, a storage is too short, a pivot is out of its band. A diagonal number is 0 (`singular_matrix`). A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. Check the matrix; a unique solution requires nonzero pivots. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+int main(void)
+{
+    double a[] = {0, 0, 4, 6, 0, 3, 3, 0};
+    size_t p[2];
+    CHECK(rm_ode_band_lu_factor(a, 8, 2, 1, 1, p, 2, NULL));
+    double b[] = {10, 12};
+    CHECK(rm_ode_band_lu_solve(a, 8, 2, 1, 1, p, 2, b, 2, NULL));
+    printf("%.12g %.12g\n", b[0], b[1]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+1 2
+```
+
+- **Method:** It applies the row swaps and solves forward and then backward inside the band.
+
+### `lu_det`
+
+- **In plain words:** Gives the determinant of a matrix, a number that is 0 only when the matrix has no solution for all right-hand sides. Use it after `lu_factor`.
+
+- **Call:**
+
+```c
+int32_t rm_ode_lu_det(const double *a, size_t a_len, size_t n, const size_t *pivots, size_t pivots_len, double *out, rm_ode_error_detail *detail);
+int32_t rm_ode_lu_det_f32(const float *a, size_t a_len, size_t n, const size_t *pivots, size_t pivots_len, float *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `const double *` | matrix | Caller-owned row-major matrix; factor overwrites it, other LU calls read factors. | Non-null; at least n*n values. |
+| `a_len` | `size_t` | count | Number of elements in `a`, not bytes. | Must cover the buffer described in this table. |
+| `n` | `size_t` | count | State or matrix size. | At least 1 for numerical calls; length helpers permit 0. |
+| `pivots` | `const size_t *` | index | Caller-owned row swap indices. Factor calls write them. | Non-null; at least n values; input indices must be valid. |
+| `pivots_len` | `size_t` | count | Number of elements in `pivots`, not bytes. | Must cover the buffer described in this table. |
+| `out` | `double *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The determinant. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `double`; unit: matrix.
+- **Errors:** `n` is 0, the factors are too short or a pivot is not less than `n` (`invalid_input`). A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+int main(void)
+{
+    double a[] = {4, 3, 6, 3};
+    size_t p[2];
+    CHECK(rm_ode_lu_factor(a, 4, 2, p, 2, NULL));
+    double out;
+    CHECK(rm_ode_lu_det(a, 4, 2, p, 2, &out, NULL));
+    printf("%.12g\n", out);
+    return 0;
+}
+```
+
+Output:
+
+```text
+-6
+```
+
+- **Method:** It multiplies the diagonal numbers and changes the sign for each row swap.
+
+### `lu_solve_transpose`
+
+- **In plain words:** Finds the unknown values `x` of the equations with the matrix turned on its diagonal (`A^T x = b`). Use it with the factors of `lu_factor`.
+
+- **Call:**
+
+```c
+int32_t rm_ode_lu_solve_transpose(const double *a, size_t a_len, size_t n, const size_t *pivots, size_t pivots_len, double *b, size_t b_len, rm_ode_error_detail *detail);
+int32_t rm_ode_lu_solve_transpose_f32(const float *a, size_t a_len, size_t n, const size_t *pivots, size_t pivots_len, float *b, size_t b_len, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `const double *` | matrix | Caller-owned row-major matrix; factor overwrites it, other LU calls read factors. | Non-null; at least n*n values. |
+| `a_len` | `size_t` | count | Number of elements in `a`, not bytes. | Must cover the buffer described in this table. |
+| `n` | `size_t` | count | State or matrix size. | At least 1 for numerical calls; length helpers permit 0. |
+| `pivots` | `const size_t *` | index | Caller-owned row swap indices. Factor calls write them. | Non-null; at least n values; input indices must be valid. |
+| `pivots_len` | `size_t` | count | Number of elements in `pivots`, not bytes. | Must cover the buffer described in this table. |
+| `b` | `double *` | right-hand side | Caller-owned right-hand side; replaced by the solution. | Non-null; at least n writable values. |
+| `b_len` | `size_t` | count | Number of elements in `b`, not bytes. | Must cover the buffer described in this table. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The answer `x` in `b`. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
+- **Errors:** An input is not valid (`invalid_input`): `n` is 0, the factors or `b` are too short, or a pivot is not less than `n`. A diagonal number is 0 (`singular_matrix`). A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. Check the matrix; a unique solution requires nonzero pivots. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+int main(void)
+{
+    double a[] = {4, 3, 6, 3};
+    size_t p[2];
+    CHECK(rm_ode_lu_factor(a, 4, 2, p, 2, NULL));
+    double b[] = {10, 12};
+    CHECK(rm_ode_lu_solve_transpose(a, 4, 2, p, 2, b, 2, NULL));
+    printf("%.12g %.12g\n", b[0], b[1]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+7 -3
+```
+
+- **Method:** It solves with the two parts in the reverse order and then undoes the row swaps.
+
+### `band_lu_det`
+
+- **In plain words:** Gives the determinant of a band matrix. Use it after `band_lu_factor`.
+
+- **Call:**
+
+```c
+int32_t rm_ode_band_lu_det(const double *ab, size_t ab_len, size_t n, size_t kl, size_t ku, const size_t *pivots, size_t pivots_len, double *out, rm_ode_error_detail *detail);
+int32_t rm_ode_band_lu_det_f32(const float *ab, size_t ab_len, size_t n, size_t kl, size_t ku, const size_t *pivots, size_t pivots_len, float *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `ab` | `const double *` | matrix | Caller-owned band matrix; factor overwrites it, other band calls read factors. | Non-null; at least band_len(n, kl, ku) values. |
+| `ab_len` | `size_t` | count | Number of elements in `ab`, not bytes. | Must cover the buffer described in this table. |
+| `n` | `size_t` | count | State or matrix size. | At least 1 for numerical calls; length helpers permit 0. |
+| `kl` | `size_t` | count | Number of lower diagonals. | Choose representable storage sizes. |
+| `ku` | `size_t` | count | Number of upper diagonals. | Choose representable storage sizes. |
+| `pivots` | `const size_t *` | index | Caller-owned row swap indices. Factor calls write them. | Non-null; at least n values; input indices must be valid. |
+| `pivots_len` | `size_t` | count | Number of elements in `pivots`, not bytes. | Must cover the buffer described in this table. |
+| `out` | `double *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The determinant. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `double`; unit: matrix.
+- **Errors:** `n` is 0, a storage is too short or a pivot is out of its band (`invalid_input`). A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+int main(void)
+{
+    double a[] = {0, 0, 4, 6, 0, 3, 3, 0};
+    size_t p[2];
+    CHECK(rm_ode_band_lu_factor(a, 8, 2, 1, 1, p, 2, NULL));
+    double out;
+    CHECK(rm_ode_band_lu_det(a, 8, 2, 1, 1, p, 2, &out, NULL));
+    printf("%.12g\n", out);
+    return 0;
+}
+```
+
+Output:
+
+```text
+-6
+```
+
+- **Method:** It multiplies the diagonal numbers and changes the sign for each row swap.
+
+### `matrix_norm1`
+
+- **In plain words:** Gives the size of a matrix as the largest sum of the absolute values of one column. Use it before `lu_rcond1`.
+
+- **Call:**
+
+```c
+int32_t rm_ode_matrix_norm1(const double *a, size_t a_len, size_t n, double *out, rm_ode_error_detail *detail);
+int32_t rm_ode_matrix_norm1_f32(const float *a, size_t a_len, size_t n, float *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `const double *` | matrix | Caller-owned row-major matrix; factor overwrites it, other LU calls read factors. | Non-null; at least n*n values. |
+| `a_len` | `size_t` | count | Number of elements in `a`, not bytes. | Must cover the buffer described in this table. |
+| `n` | `size_t` | count | State or matrix size. | At least 1 for numerical calls; length helpers permit 0. |
+| `out` | `double *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** One number, the largest column sum. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `double`; unit: matrix.
+- **Errors:** `n` is 0, or the storage is too short (`invalid_input`). A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+int main(void)
+{
+    double a[] = {4, 3, 6, 3};
+    double out;
+    CHECK(rm_ode_matrix_norm1(a, 4, 2, &out, NULL));
+    printf("%.12g\n", out);
+    return 0;
+}
+```
+
+Output:
+
+```text
+10
+```
+
+- **Method:** It adds the absolute values in each column and takes the largest sum.
+
+### `lu_rcond1`
+
+- **In plain words:** Tells you how safe it is to solve with a matrix. A value near 0 means that small errors in the data can give large errors in the answer.
+
+- **Call:**
+
+```c
+int32_t rm_ode_lu_rcond1(const double *a, size_t a_len, size_t n, const size_t *pivots, size_t pivots_len, double anorm, double *work, size_t work_len, double *out, rm_ode_error_detail *detail);
+int32_t rm_ode_lu_rcond1_f32(const float *a, size_t a_len, size_t n, const size_t *pivots, size_t pivots_len, float anorm, float *work, size_t work_len, float *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `const double *` | matrix | Caller-owned row-major matrix; factor overwrites it, other LU calls read factors. | Non-null; at least n*n values. |
+| `a_len` | `size_t` | count | Number of elements in `a`, not bytes. | Must cover the buffer described in this table. |
+| `n` | `size_t` | count | State or matrix size. | At least 1 for numerical calls; length helpers permit 0. |
+| `pivots` | `const size_t *` | index | Caller-owned row swap indices. Factor calls write them. | Non-null; at least n values; input indices must be valid. |
+| `pivots_len` | `size_t` | count | Number of elements in `pivots`, not bytes. | Must cover the buffer described in this table. |
+| `anorm` | `double` | matrix | Largest absolute column sum of the original matrix. | Finite and at least 0. |
+| `work` | `double *` | none | Caller-owned scratch space. Contents may change. | Non-null; at least `2*n` writable values. |
+| `work_len` | `size_t` | count | Number of elements in `work`, not bytes. | Must cover the buffer described in this table. |
+| `out` | `double *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** An estimate of one divided by the condition number, between 0 and 1. The return type is `int32_t`: 0 means success; other codes are described in Errors below. Output storage: `double`; unit: none.
+- **Errors:** An input is not valid (`invalid_input`), including `anorm` that is not finite or is negative. A diagonal number is 0 (`singular_matrix`). A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. Check the matrix; a unique solution requires nonzero pivots. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+int main(void)
+{
+    double a[] = {4, 3, 6, 3};
+    size_t p[2];
+    CHECK(rm_ode_lu_factor(a, 4, 2, p, 2, NULL));
+    double out;
+    double w[8];
+    CHECK(rm_ode_lu_rcond1(a, 4, 2, p, 2, 10, w, 8, &out, NULL));
+    printf("%.12g\n", out);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.0666666666667
+```
+
+- **Method:** It estimates the size of the inverse with at most five rounds of the Hager method.
+
+### `fd_jacobian`
+
+- **In plain words:** Estimates the Jacobian of your function by small changes of each value. Use it when you cannot write the Jacobian by hand.
+
+- **Call:**
+
+```c
+int32_t rm_ode_fd_jacobian(rm_ode_rhs f, void *ctx, double t, const double *y, size_t n, const double *f0, size_t f0_len, double *jy, size_t jy_len, double *jt, size_t jt_len, double *work, size_t work_len, rm_ode_error_detail *detail);
+int32_t rm_ode_fd_jacobian_f32(rm_ode_rhs_f32 f, void *ctx, float t, const float *y, size_t n, const float *f0, size_t f0_len, float *jy, size_t jy_len, float *jt, size_t jt_len, float *work, size_t work_len, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_ode_rhs` | state/time | Callback that writes the rate of change. | Non-null; write n rates. |
+| `ctx` | `void *` | none | Your callback context. The library passes it unchanged. | May be NULL; you own its memory. |
+| `t` | `double` | time | Time to evaluate, or the start of a step. | Finite. |
+| `y` | `const double *` | state | Caller-owned state. Solvers replace it with the final state. | Non-null; n finite values. |
+| `n` | `size_t` | count | State or matrix size. | At least 1 for numerical calls; length helpers permit 0. |
+| `f0` | `const double *` | state/time | Caller-owned rates at the start, computed before this call. | Non-null; n values. |
+| `f0_len` | `size_t` | count | Number of elements in `f0`, not bytes. | Must cover the buffer described in this table. |
+| `jy` | `double *` | rate/state | Caller-owned output Jacobian, row-major. | Non-null; at least n*n writable values. |
+| `jy_len` | `size_t` | count | Number of elements in `jy`, not bytes. | Must cover the buffer described in this table. |
+| `jt` | `double *` | rate/time | Caller-owned output partial time derivatives. | Non-null; at least n writable values. |
+| `jt_len` | `size_t` | count | Number of elements in `jt`, not bytes. | Must cover the buffer described in this table. |
+| `work` | `double *` | none | Caller-owned scratch space. Contents may change. | Non-null; at least `2*n` writable values. |
+| `work_len` | `size_t` | count | Number of elements in `work`, not bytes. | Must cover the buffer described in this table. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The Jacobian in `jy` and the time derivative in `jt`. The return type is `int32_t`: 0 means success; other codes are described in Errors below.
+- **Errors:** An input is not valid (`invalid_input`): `t` is not finite, `y` is empty or not finite, or `f0`, `jy`, `jt` or `work` is too short. A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+static void rhs_fd_jacobian(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = -y[0]; }
+int main(void)
+{
+    double y[] = {1}, f0[] = {-1}, jy[1], jt[1], w[3];
+    CHECK(rm_ode_fd_jacobian(rhs_fd_jacobian, NULL, 0, y, 1, f0, 1, jy, 1, jt, 1, w, 3, NULL));
+    printf("%.12g %.12g\n", jy[0], jt[0]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+-1 0
+```
+
+- **Method:** It makes one small change in each value and in time and divides the change of `f` by the size of the change.
+
+### `rosenbrock23_fd`
+
+- **In plain words:** Does the same as `rosenbrock23`, but you do not give the Jacobian. The library estimates it. Use it when the Jacobian is hard to write.
+
+- **Call:**
+
+```c
+int32_t rm_ode_rosenbrock23_fd(rm_ode_rhs f, void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_rosenbrock23_fd_f32(rm_ode_rhs_f32 f, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_ode_rhs` | state/time | Callback that writes the rate of change. | Non-null; write n rates. |
+| `ctx` | `void *` | none | Your callback context. The library passes it unchanged. | May be NULL; you own its memory. |
+| `t0` | `double` | time | Start time. | Finite. |
+| `t1` | `double` | time | End time. Backward solves are allowed. | Finite. |
+| `y` | `double *` | state | Caller-owned state. Solvers replace it with the final state. | Non-null; n finite values. |
+| `n` | `size_t` | count | State or matrix size. | At least 1 for numerical calls; length helpers permit 0. |
+| `options` | `const rm_ode_options *` | mixed | Caller-owned tolerances and limits, as described above. | Non-null; must pass validate_options. |
+| `work` | `double *` | none | Caller-owned scratch space. Contents may change. | Non-null; at least `rosenbrock23_fd_work_len(n)` writable values. |
+| `work_len` | `size_t` | count | Number of elements in `work`, not bytes. | Must cover the buffer described in this table. |
+| `pivots` | `size_t *` | index | Caller-owned row swap indices. Factor calls write them. | Non-null; at least n values; input indices must be valid. |
+| `pivots_len` | `size_t` | count | Number of elements in `pivots`, not bytes. | Must cover the buffer described in this table. |
+| `out` | `rm_ode_stats *` | as result | Caller-owned result described below. | Non-null; caller owns writable output storage. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The statistics of the run. `y` holds the state at `t1`. The return type is `int32_t`: 0 means success; other codes are described in Errors below. `out` has counts `steps`, `accepted`, `rejected`, `evaluations` and `jacobians` (all `uint32_t`). Output storage: `rm_ode_stats`; unit: mixed; fields are described above.
+- **Errors:** An input is not valid (`invalid_input`, with the name of the first wrong input). `f` is not finite at the start (`non_finite_value`). The solver makes `max_steps` steps before the end (`too_many_steps`). The step size gets too small (`step_size_too_small`). A step matrix can be singular (singular_matrix). A required null pointer or callback gives `null_pointer`. Supply valid storage and callbacks. Correct the input named in detail.field. Correct your rate callback. Raise options.max_steps or relax tolerances. Relax tolerances or check the time scale. Check the matrix; a unique solution requires nonzero pivots. The std build can return `panic` after an internal panic, or `unknown_error` for an unknown core error. See Errors for status encoding and detail.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+static void rhs_rosenbrock23_fd(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = -y[0]; }
+int main(void)
+{
+    double y[] = {1}, w[64];
+    rm_ode_options o = {1e-6, 1e-9, 0, INFINITY, 100000};
+    rm_ode_stats s;
+    size_t p[1];
+    CHECK(rm_ode_rosenbrock23_fd(rhs_rosenbrock23_fd, NULL, 0, 1, y, 1, &o, w, 64, p, 1, &s, NULL));
+    printf("%.12g\n", y[0]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.367869150733
+```
+
+- **Method:** It builds the Jacobian with small changes of each value (`fd_jacobian`) and then runs the same method as `rosenbrock23`.
+
+## Errors
+
 
 Zero means success. Otherwise the code is a kind alone, or
 `kind + 256 * (k + 1)` when zero-based C argument k is at fault.
@@ -216,9 +2218,50 @@ handler. This does not permit callbacks to unwind or make invalid memory safe.
 Calls may run concurrently with their own buffers and detail structs. The library
 has no shared mutable state; callers must synchronize any shared callback context.
 
-## Example
 
-The complete C99 program is [capi/examples/example.c](../capi/examples/example.c).
+## Number types
+
+`double` is f64 (about 15 decimal digits). `float` is f32 (about 7 decimal digits). Use the `_f32` declarations for float arrays, callbacks and options. In each function section, every double input or output uses float in the `_f32` declaration. All lengths count elements in that type. Time and state units are yours; use the same units throughout a call. Matrix units depend on your equations. A determinant has the product of the row units. A condition estimate has no unit. Counts are `size_t` or `uint32_t`, as declared. The error detail uses double values in both precisions.
+
+## Accuracy
+
+The C layer uses the Rust numerical methods. Tests compare results through the C calls with the core on the same inputs, for f64 and f32. The largest difference is 0 bits. This comparison checks the binding. It does not mean the numerical solution is exact. Tolerances control step error, and cubic Hermite output between steps has order 3.
+
+## Prebuilt archives
+
+Prebuilt archives are on the [releases page](https://github.com/ricemath/ricemath-ode/releases). Each release has one archive for each target.
+
+The archive name is `ricemath-ode-capi-<version>-<target>.tar.gz`. On Windows, the name ends in `.zip`.
+
+These targets are supported:
+
+- `x86_64-unknown-linux-gnu`
+- `aarch64-unknown-linux-gnu`
+- `x86_64-apple-darwin`
+- `aarch64-apple-darwin`
+- `x86_64-pc-windows-msvc`
+
+Each archive holds `include/ricemath_ode.h`, the shared and static libraries in `lib/`, and the license files.
+
+Each release also has a file named `SHA256SUMS.txt`. Download it with the archives. Then check the archives:
+
+```sh
+sha256sum -c SHA256SUMS.txt
+```
+
+## Release notes
+
+- **Unreleased:** C static, shared and no_std static libraries, both number types, callbacks and error details. Build from this repository. There is no C registry package.
+
+See the [full release notes](https://github.com/ricemath/ricemath-ode/blob/main/CHANGELOG.md).
+
+## Help
+
+Report a fault or ask a question on the [issues page](https://github.com/ricemath/ricemath-ode/issues).
+
+## Technical notes
+
+The complete C99 program is [capi/examples/example.c](https://github.com/ricemath/ricemath-ode/blob/main/capi/examples/example.c).
 It integrates an oscillator, samples dense output, locates a decay event, repeats
 an oscillator solve in f32, and reports the adaptive RK4 error with its detail.
 The gate compiles and runs it against both libraries and compares this output:
@@ -234,3 +2277,18 @@ rk4: code=257 kind=1 name=invalid_input argument=0 field=tableau reason=has no e
 
 Appended `rm_ode_` exports (all with `_f32` twins): `band_len`, `band_lu_factor`, `band_lu_solve`, `lu_det`, `lu_solve_transpose`, `band_lu_det`, `matrix_norm1`, `lu_rcond1`, `fd_jacobian`, `rosenbrock23_fd_work_len`, `rosenbrock23_fd`.
 They use the existing buffers, RHS callback and error detail; length helpers write `size_t` through `out`, including `rm_ode_rosenbrock23_work_len_f32`.
+
+For firmware, with the target installed:
+
+```sh
+cargo rustc --release -p ricemath-ode-capi --lib --crate-type staticlib --no-default-features --target thumbv7em-none-eabihf
+```
+
+The no_std static library contains a panic handler. Firmware must link only one Rust static library. Regenerate the header with `python3 -I tools/gen_capi.py`. The C layer has no numerical formulas and no shared mutable state.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-ode/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-ode/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

@@ -121,7 +121,7 @@ console.log(result.y, result.stats);
 ```
 
 After the build above, run these checks from the repository root. The first
-prints `0.1.1 18 10`; the second checks both precisions, error details and the
+prints `0.1.2 18 10`; the second checks both precisions, error details and the
 exact declaration/member correspondence, and prints `wrapper checks passed`.
 
 ```sh

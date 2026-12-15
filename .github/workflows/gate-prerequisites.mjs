@@ -327,7 +327,7 @@ test("release workflow runs the gate on pushes and pull requests", () => {
     workflow,
     /rustup toolchain install 1\.100\.1 --profile minimal --component clippy,rustfmt\n          rustup default 1\.100\.1/,
   );
-  assert.match(workflow, /node-version: 22/);
+  assert.match(workflow, /node-version: "22\.22\.1"/);
   assert.match(
     workflow,
     /go-version: ['"]1\.26\.11['"]\n          cache: false/,
@@ -359,7 +359,10 @@ function checkPackage(list, exitCode = 0) {
     const block = source.match(
       /step "crates\.io package: file list and size"\npython3 -I - <<'PY'\n([\s\S]*?)\nPY/,
     );
-    assert.ok(block, "gate must check the crates.io package with isolated Python");
+    assert.ok(
+      block,
+      "gate must check the crates.io package with isolated Python",
+    );
     return spawnSync("python3", ["-I", "-c", block[1]], {
       cwd: root,
       encoding: "utf8",
@@ -398,7 +401,10 @@ test("crates.io package: list of this repository passes", () => {
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(
     result.stdout,
-    new RegExp(`^crates\\.io package: ${list.length} files, archive \\d+ bytes$`, "m"),
+    new RegExp(
+      `^crates\\.io package: ${list.length} files, archive \\d+ bytes$`,
+      "m",
+    ),
   );
 });
 
@@ -406,7 +412,10 @@ test("crates.io package: list of this repository passes", () => {
 test("crates.io package: extra path tools/gate.sh fails", () => {
   const result = checkPackage([...repositoryList(), "tools/gate.sh"]);
   assert.equal(result.status, 1, result.stdout + result.stderr);
-  assert.match(result.stderr, /crates\.io package: path tools\/gate\.sh is not allowed/);
+  assert.match(
+    result.stderr,
+    /crates\.io package: path tools\/gate\.sh is not allowed/,
+  );
 });
 
 test("crates.io package: missing LICENSE-MIT fails", () => {
@@ -419,41 +428,207 @@ test("crates.io package: missing LICENSE-MIT fails", () => {
 test("crates.io package: failing cargo fails", () => {
   const result = checkPackage(["Cargo.toml"], 1);
   assert.equal(result.status, 1, result.stdout + result.stderr);
-  assert.match(result.stderr, /crates\.io package: cargo package --list failed/);
+  assert.match(
+    result.stderr,
+    /crates\.io package: cargo package --list failed/,
+  );
 });
 
-// Given the release workflow, when read, then it publishes only from a tag with trusted publishing.
-test("release workflow publishes a tag with trusted publishing only", () => {
+// Given the release workflow, when read, then it publishes only from a tag with the organization token.
+test("release workflow publishes a tag with the organization token only", () => {
   const text = readFileSync(new URL("release.yml", import.meta.url), "utf8");
   assert.match(text, /^name: release$/m);
-  assert.match(text, /^on:\n  push:\n    tags: \["v\*"\]\npermissions:\n  contents: read\njobs:$/m);
+  assert.match(
+    text,
+    /^on:\n  push:\n    tags: \["v\*"\]\npermissions:\n  contents: read\njobs:$/m,
+  );
   assert.equal(text.match(/^on:/gm).length, 1);
   assert.doesNotMatch(text, /pull_request|workflow_dispatch|schedule/);
-  assert.doesNotMatch(text, /secrets\./);
-  assert.match(text, /^# This file has never run\./);
+  assert.deepEqual(text.match(/secrets\.\w+/g), ["secrets.CARGO_REGISTRY_TOKEN"]);
+  assert.doesNotMatch(text, /# This file has never run/);
   const [check, publish] = text.split(/^  publish-crate:$/m);
   assert.ok(publish, "job publish-crate is missing");
-  assert.doesNotMatch(check, /id-token/);
+  assert.doesNotMatch(text, /id-token/);
+  assert.doesNotMatch(check, /secrets\./);
   assert.match(check, /^  check:\n    runs-on: ubuntu-24\.04$/m);
   assert.match(check, /test "\$\{GITHUB_REF_NAME\}" = "v\$\{v\}"/);
   assert.match(check, /cargo publish --dry-run --locked/);
   const ci = readFileSync(new URL("ci.yml", import.meta.url), "utf8");
   const ciSteps = ci.split("    steps:\n")[1];
-  assert.ok(check.includes(ciSteps), "job check must repeat the steps of ci.yml");
+  assert.ok(
+    check.includes(ciSteps),
+    "job check must repeat the steps of ci.yml",
+  );
   assert.match(publish, /^    needs: check$/m);
   assert.match(publish, /^    environment: crates-io$/m);
-  assert.match(publish, /^    permissions:\n      contents: read\n      id-token: write$/m);
+  assert.match(
+    publish,
+    /^    permissions:\n      contents: read$/m,
+  );
   assert.match(publish, /^      - id: exists$/m);
   assert.match(publish, /https:\/\/index\.crates\.io\/ri\/ce\/ricemath-ode/);
+  assert.doesNotMatch(text, /crates-io-auth-action/);
   assert.match(
     publish,
-    /uses: rust-lang\/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1\.0\.6\n        id: auth\n        if: steps\.exists\.outputs\.found == 'false'/,
-  );
-  assert.match(
-    publish,
-    /if: steps\.exists\.outputs\.found == 'false'\n        run: cargo publish --locked\n        env:\n          CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}/,
+    /if: steps\.exists\.outputs\.found == 'false'\n        run: cargo publish --locked\n        env:\n          CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}/,
   );
   for (const line of text.match(/^\s*-?\s*uses: .*$/gm)) {
     assert.match(line, /@[0-9a-f]{40} # v\d/, line);
   }
+});
+
+// Given setup, when it runs, then every gate dependency and lockfile is provisioned.
+function setupCommands(source) {
+  const root = mkdtempSync(join(tmpdir(), "ode-setup-"));
+  try {
+    const bin = join(root, "bin");
+    mkdirSync(bin);
+    mkdirSync(join(root, ".github/workflows"), { recursive: true });
+    writeFileSync(join(root, ".github/workflows/gate-setup.sh"), source);
+    for (const name of ["sudo", "rustup", "npm", "python3", "go", "cargo"]) {
+      writeFileSync(
+        join(bin, name),
+        '#!/bin/bash\nprintf "%s" "${0##*/}"\nprintf " <%s>" "$@"\nprintf "\\n"\n',
+        { mode: 0o755 },
+      );
+    }
+    const locks = spawnSync(
+      "git",
+      ["ls-files", "-z", "--", "Cargo.lock", "**/Cargo.lock"],
+      {
+        cwd: new URL("../..", import.meta.url),
+        encoding: "utf8",
+      },
+    );
+    assert.ifError(locks.error);
+    assert.equal(locks.status, 0, locks.stderr);
+    const paths = locks.stdout.split("\0").filter(Boolean);
+    // A new independent crate must need no setup edit. Ignore build output locks.
+    paths.push("extra crate/Cargo.lock", "target/ignored/Cargo.lock");
+    for (const path of paths) {
+      mkdirSync(join(root, path, ".."), { recursive: true });
+      writeFileSync(join(root, path), "");
+    }
+    const result = spawnSync(
+      "/bin/bash",
+      [join(root, ".github/workflows/gate-setup.sh")],
+      {
+        encoding: "utf8",
+        timeout: 3000,
+        env: { ...process.env, PATH: `${bin}:/usr/bin:/bin` },
+      },
+    );
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    return {
+      commands: result.stdout,
+      paths: paths.filter((path) => !path.startsWith("target/")),
+    };
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+const setupDependencies = [
+  "python3-venv",
+  "maturin==1.16.0",
+  "ruff==0.17.6",
+  "pytest==9.2.0",
+  "miss_hit==0.9.44",
+  "build-essential",
+  "clang-tidy",
+  "cppcheck",
+  "gcc-mingw-w64-x86-64",
+  "libffi-platypus-perl",
+  "octave-dev",
+  "libperl-critic-perl",
+  "libtest2-suite-perl",
+  "octave",
+  "perltidy",
+  "wine",
+  "wine64",
+  "mvdan.cc/gofumpt@v0.8.0",
+  "golang.org/x/tools/cmd/goimports@v0.31.0",
+  "honnef.co/go/tools/cmd/staticcheck@v0.8.2",
+  "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0",
+  "eslint@9.39.1",
+  "prettier@3.6.2",
+  "typescript-eslint@8.48.1",
+  "@types/node@22.19.1",
+  "typescript@5.9.3",
+  ...targets,
+];
+
+function checkSetup(source) {
+  const { commands, paths } = setupCommands(source);
+  for (const path of paths) {
+    const manifest = path.replace(/Cargo\.lock$/, "Cargo.toml");
+    assert.ok(
+      commands.includes(
+        `cargo <fetch> <--locked> <--manifest-path> <./${manifest}>`,
+      ),
+      `setup must fetch ${manifest}`,
+    );
+  }
+  assert.ok(
+    !commands.includes("target/ignored"),
+    "setup must ignore build output",
+  );
+  for (const dependency of setupDependencies) {
+    assert.ok(
+      commands.includes(`<${dependency}>`),
+      `setup must install ${dependency}`,
+    );
+  }
+}
+
+const setupSource = readFileSync(
+  new URL("gate-setup.sh", import.meta.url),
+  "utf8",
+);
+test("setup installs gate prerequisites and fetches all repository lockfiles", () => {
+  checkSetup(setupSource);
+});
+
+// Given a removed setup dependency, when checked, then the error names it.
+for (const dependency of setupDependencies) {
+  test(`setup rejects removed ${dependency}`, () => {
+    const missing = setupSource
+      .split(/(\s+)/)
+      .map((token) => (token === dependency ? "" : token))
+      .join("");
+    assert.notEqual(missing, setupSource);
+    assert.throws(() => checkSetup(missing), {
+      message: `setup must install ${dependency}`,
+    });
+  });
+}
+
+// Given a new gate tool, when setup coverage runs, then it needs an inventory entry.
+test("setup inventory covers every required gate tool", () => {
+  const source = readFileSync(gate, "utf8");
+  const required = source.match(/for tool in ([\s\S]*?); do\n  require_tool/);
+  assert.ok(required, "gate must declare required tools");
+  assert.deepEqual(
+    required[1].replaceAll("\\", "").trim().split(/\s+/).sort(),
+    [...tools].sort(),
+  );
+  const requiredTargets = source.match(/for target in ([^;]+); do/);
+  assert.ok(requiredTargets, "gate must declare required targets");
+  assert.deepEqual(
+    requiredTargets[1].trim().split(/\s+/).sort(),
+    [...targets].sort(),
+  );
+});
+
+// Given only the workspace fetch, when checked, then the independent crate is named.
+test("setup rejects a missing independent lockfile fetch", () => {
+  const workspaceOnly = setupSource.replace(
+    /while IFS= read -r -d '' lock; do[\s\S]*?-print0\)/,
+    "cargo fetch --locked --manifest-path ./Cargo.toml",
+  );
+  assert.notEqual(workspaceOnly, setupSource);
+  assert.throws(() => checkSetup(workspaceOnly), {
+    message: "setup must fetch python/pyo3/Cargo.toml",
+  });
 });

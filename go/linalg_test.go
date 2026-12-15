@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-ode-rust/go/internal/fixture"
+	"ricemath.com/ode/internal/fixture"
 )
 
 func TestLuSolveReplays(t *testing.T) { luReplay[float64](t); luReplay[float32](t) }
@@ -19,7 +19,7 @@ func luReplay[T Float](t *testing.T) {
 	t.Logf("cases f32=%v: %+v", is32[T](), r)
 	for name, count := range map[string]int{"band_lu": 414, "lu_extras": 84, "lu_rcond": 34} {
 		suffix := map[bool]string{true: "_f32", false: ""}[is32[T]()]
-		table, e := fixture.Read("../tests/data/" + name + suffix + ".tsv")
+		table, e := fixture.ReadFS(repoDir(t, "tests/data"), name+suffix+".tsv")
 		part3Check(t, e == nil, e)
 		report, failures := replayReport{}, replayFailures{}
 		for _, row := range table.Rows {

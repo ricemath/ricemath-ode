@@ -1,6 +1,6 @@
 [package]
 name = "ricemath-ode"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 rust-version = "1.85"
 description = "Rust ODE solvers: adaptive Runge-Kutta (Dormand-Prince, Bogacki-Shampine, Fehlberg, Cash-Karp), fixed-step RK4, dense output, events and stiff Rosenbrock integration; f32/f64, no_std, no allocation."
@@ -19,8 +19,6 @@ include = [
     "!/tests/doc_examples.rs", "!/tests/fn_docs.rs", "!/tests/sverif.rs",
     "!/tests/validation_report.rs",
 ]
-# Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
-publish = false
 
 [lib]
 name = "ricemath_ode"

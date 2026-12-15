@@ -25,15 +25,76 @@ my %METHOD = (
 my %WRITTEN = map { $_ => 1 } qw(y k y_new work y_out integral out err a ab b jy jt pivots);
 my $PLATYPUS;
 
+my $RELEASES = 'https://github.com/ricemath/ricemath-ode/releases';
+
+sub library_names {
+    my ($os) = @_;
+    $os //= $^O;
+    return qw(ricemath_ode_capi.dll libricemath_ode_capi.dll) if $os eq 'MSWin32';
+    return 'libricemath_ode_capi.dylib'                       if $os eq 'darwin';
+    return 'libricemath_ode_capi.so';
+}
+
+sub _first_in {
+    my ( $dirs, $names ) = @_;
+    for my $dir ( grep { defined && length } @{$dirs} ) {
+        for my $name ( @{$names} ) {
+            my $file = File::Spec->catfile( $dir, $name );
+            return $file if -f $file;
+        }
+    }
+    return;
+}
+
+sub _alien_dirs {
+    my @dirs;
+    eval {
+        require Alien::RiceMath;
+        push @dirs, Alien::RiceMath->rpath;
+        1;
+    } or return ();
+    return @dirs;
+}
+
+sub _checklib_file {
+    my $found;
+    eval {
+        require FFI::CheckLib;
+        $found = FFI::CheckLib::find_lib( lib => 'ricemath_ode_capi' );
+        1;
+    } or return;
+    return $found;
+}
+
+sub _search_dirs {
+    my ($os) = @_;
+    my $sep  = $os eq 'MSWin32' ? q{;} : q{:};
+    my @dirs = map { split /\Q$sep\E/msx, $ENV{$_} // q{} } qw(LD_LIBRARY_PATH DYLD_LIBRARY_PATH);
+    push @dirs, split /\Q$sep\E/msx, $ENV{PATH} // q{} if $os eq 'MSWin32';
+    return ( @dirs, qw(/usr/local/lib /usr/lib /opt/homebrew/lib) );
+}
+
 sub library_path {
-    my $env  = $ENV{RICEMATH_ODE_LIB};
-    my $ext  = $^O eq 'darwin' ? 'dylib' : 'so';
-    my $file = File::Spec->catfile( dirname(__FILE__), (q{..}) x 5,
-        'target', 'release', "libricemath_ode_capi.$ext" );
-    return $env  if defined $env && -f $env;
-    return $file if -f $file;
-    return Math::RiceMath::Ode::Error::LibraryNotFound->throw(
-        message => 'library not found: RICEMATH_ODE_LIB=' . ( $env // 'unset' ) . " and $file" );
+    my $env   = $ENV{RICEMATH_ODE_LIB};
+    my @names = library_names();
+    if ( defined $env && length $env ) {
+        return $env if -f $env;
+        return Math::RiceMath::Ode::Error::LibraryNotFound->throw(
+            message => "library not found: RICEMATH_ODE_LIB=$env does not exist; see $RELEASES" );
+    }
+    my $found = _first_in( [ _alien_dirs() ], \@names );
+    return $found if $found;
+    my @share = map { File::Spec->catdir( $_, 'auto', 'share', 'dist', 'Math-RiceMath-Ode' ) } @INC;
+    $found = _first_in( \@share, \@names );
+    return $found if $found;
+    $found = _checklib_file() // _first_in( [ _search_dirs($^O) ], \@names );
+    return $found if $found;
+    my $root = File::Spec->catdir( dirname(__FILE__), (q{..}) x 5, 'target', 'release' );
+    $found = _first_in( [$root], \@names );
+    return $found if $found;
+    return Math::RiceMath::Ode::Error::LibraryNotFound->throw( message =>
+            "library not found: set RICEMATH_ODE_LIB to $names[0] (platform file name); prebuilt archives are at $RELEASES"
+    );
 }
 
 sub platypus {

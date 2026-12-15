@@ -1,3 +1,3 @@
-module github.com/ricemath/ricemath-ode-rust/go
+module ricemath.com/ode
 
 go 1.24

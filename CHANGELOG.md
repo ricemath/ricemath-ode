@@ -1,27 +1,41 @@
-# Changelog
+# Release notes
+
+This file lists what is new in each release of `ricemath-ode`, newest first.
 
 ## Unreleased
 
-- Python package `python/ricemath_ode` over the C library with `ctypes`, fixture replay with equal bits, thread test and `docs/python.md` with a checked example (not published).
+Changes after the last release. You can use them today when you build from a checkout of the repository.
 
-- Private WebAssembly module and JavaScript wrapper for f64 and f32, with build documentation and a gate-checked Node example.
+- C library `capi/`: static, shared and no_std static library with a header file `capi/include/ricemath_ode.h`. It gives every solver in `f64` and `f32` with C callbacks, and it gives error details. It is in no package registry. See `docs/c-api.md`.
+- Bindings for Go, Perl, MATLAB and Octave, and Excel are in the repository. They are in no package registry. Build them from a checkout. See `docs/go.md`, `docs/perl.md`, `docs/matlab.md` and `docs/excel.md`.
 
-- C library `capi/` (static, shared and no_std static library, generated header `capi/include/ricemath_ode.h`, error details, every solver in f64 and f32 with C callbacks, not published).
+## 0.1.2 for Rust and Python (2026-12-14)
 
-## 0.1.0 (not yet published)
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
+- No change to the functions or their results.
 
-- Allocation-free solvers for `f32` and `f64`, with `no_std` support, `libm` as the only dependency,
-  and no unsafe code. Publication remains disabled until the owner performs the first publish.
-- Shared API: `Float`, `Error`, `Options`, `Stats`, `Accepted`, `Event`, `Tableau`, `VERSION`,
-  `work_len` and `rosenbrock23_work_len`.
-- Explicit pairs `BS23`, `DOPRI5`, `RKF45` and `CASH_KARP`; generic `step`, adaptive `solve` and
-  `solve_with`, `error_norm` and `initial_step`.
-- Classical `RK4` and generic `solve_fixed`; cubic `hermite`, `solve_dense` and `solve_event`.
-- Stiff `rosenbrock23_step` and `rosenbrock23`, with a caller-supplied Jacobian;
-  `lu_factor` and `lu_solve` with partial pivoting.
-- Root re-exports of every solver, tableau and linear algebra item. Oracle replay and property tests
-  for both float types; fixture, spec and lint standard v1 checks in `tools/gate.sh`.
-- Committed [validation report](docs/validation-report.json): 44 measured function/method/type groups,
-  reproduced and compared by `tests/validation_report.rs`.
-- README item table and dense-output example; [owner release checklist](docs/release-checklist-0.1.md)
-  with package contents, open validation points and the scope decisions for 0.1.
+## 0.1.1 for Python and JavaScript (2026-12-11)
+
+First release of these two packages.
+
+- Python: package `pyrmathode` on PyPI. It calls the C library with `ctypes`. It gives the same results as the Rust crate, bit for bit, and it is safe to use from several threads. See `docs/python.md`.
+- JavaScript and TypeScript: package `@ricemath/ode` on npm. It is a WebAssembly module with a JavaScript wrapper for `f64` and `f32`. See `docs/wasm.md`.
+
+## 0.1.1 for Rust (2026-12-08)
+
+- The version number of the crate is now 0.1.1, the same number as the Python and JavaScript packages.
+
+## 0.1.0 for Rust (2026-12-08)
+
+First release of the crate `ricemath-ode` on crates.io.
+
+- Solvers for `f32` and `f64` that use no extra memory by themselves. You give the work space. The crate works with `no_std`, uses `libm` as its only dependency, and has no unsafe code.
+- Shared items: `Float`, `Error`, `Options`, `Stats`, `Accepted`, `Event`, `Tableau`, `VERSION`, `work_len` and `rosenbrock23_work_len`.
+- Adaptive solvers: the method tables `BS23`, `DOPRI5`, `RKF45` and `CASH_KARP`; the functions `step`, `solve`, `solve_with`, `error_norm` and `initial_step`.
+- Fixed-step solvers: the classical method `RK4` and the function `solve_fixed`.
+- Output between steps and events: `hermite`, `solve_dense` and `solve_event`.
+- Stiff problems: `rosenbrock23_step` and `rosenbrock23`, with a Jacobian that you give.
+- Linear equations: `lu_factor` and `lu_solve` with row swaps.
+- Every solver, method table and linear algebra function is available from the crate root.
+- A [validation report](docs/validation-report.json) lists 44 measured groups of functions, methods and types.
+- The README has a table of all items and an example of dense output.

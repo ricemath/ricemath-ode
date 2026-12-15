@@ -16,15 +16,15 @@
 
 ## Use
 
-Use Go 1.24 or newer. The module path is `github.com/ricemath/ricemath-ode-rust/go`; its package name is `ode`. There are no third-party modules, `require` directives or `go.sum`. Until publication, clone this repository and add a local replacement to your application's `go.mod`, with the path pointing to the clone's `go/` directory:
+Use Go 1.24 or newer. The module path is `ricemath.com/ode`; its package name is `ode`. There are no third-party modules, `require` directives or `go.sum`. Install from the module proxy:
 
-```mod
-require github.com/ricemath/ricemath-ode-rust/go v0.0.0
-
-replace github.com/ricemath/ricemath-ode-rust/go => /path/to/clone/go
+```sh
+go get ricemath.com/ode@latest
 ```
 
-Import as `ode "github.com/ricemath/ricemath-ode-rust/go"`.
+See [go/README.md](../go/README.md) for the page of the package and [go/INSTALL.md](../go/INSTALL.md) for more ways to install. The package page is https://pkg.go.dev/ricemath.com/ode.
+
+Import as `ode "ricemath.com/ode"`.
 
 ## API
 
@@ -161,7 +161,7 @@ field: rtol; reason: must be finite and at least 0
 
 ## cgo package
 
-The optional package `github.com/ricemath/ricemath-ode-rust/go/cgo` (package name `odecgo`) calls the Rust implementation through the C library. Build the static library from the repository root before building or testing Go:
+The optional package `ricemath.com/ode/cgo` (package name `odecgo`) calls the Rust implementation through the C library. Build the static library from the repository root before building or testing Go:
 
 ```sh
 cargo build --release -p ricemath-ode-capi
