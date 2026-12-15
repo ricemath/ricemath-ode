@@ -1450,7 +1450,7 @@ is
               (F'Access,
                Rosen_Jac'Access,
                (if K = 0 then Real (Number ("nan")) else 0.0),
-               (if K <= 1 then Real (Number ("inf")) else 0.0),
+               (if K <= 1 then Real (Number ("nan")) else 0.0),
                One (1 .. Boolean'Pos (K /= 2)),
                Z (0 .. Boolean'Pos (K /= 3)),
                W (0 .. 9 - Boolean'Pos (K = 4)),

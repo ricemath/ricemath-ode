@@ -47,12 +47,6 @@ is
       W, JT, K1, K2, F1, F2, Start : Vec;
       Err                          : in out Vec;
       P                            : Pivots;
-      E                            : out Result);
-   procedure Estimate
-     (H, HD                        : Real;
-      W, JT, K1, K2, F1, F2, Start : Vec;
-      Err                          : in out Vec;
-      P                            : Pivots;
       E                            : out Result)
    is
       E32 : constant Real := Real (Long_Float'(6.0)) + Math.Sqrt (2.0);
@@ -76,16 +70,6 @@ is
       end loop;
    end Estimate;
    --  Endpoint derivative stays in work for use by the adaptive driver.
-   procedure Advance
-     (F           :
-        not null access procedure (T : Real; Y : Vec; DY : out Vec);
-      Jac         :
-        not null access procedure (T : Real; Y : Vec; J, JT : out Vec);
-      T, H        : Real;
-      Y           : Vec;
-      Out_Y, Work : in out Vec;
-      P           : in out Pivots;
-      E           : out Result);
    procedure Advance
      (F           :
         not null access procedure (T : Real; Y : Vec; DY : out Vec);
