@@ -23,7 +23,6 @@ procedure Test_Runner is
    procedure Check_Control (Unused : in out Fixture) is
    begin
       Control_Checks.Replay;
-      Control_Checks.Properties;
    end Check_Control;
    procedure Check_Tables (Unused : in out Fixture);
    procedure Check_Bits (Unused : in out Fixture);

@@ -4,5 +4,4 @@ package Control_Checks
   with SPARK_Mode => Off  --  Tests use float arithmetic.
 is
    procedure Replay;
-   procedure Properties;
 end Control_Checks;

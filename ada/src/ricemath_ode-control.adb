@@ -52,35 +52,26 @@ is
        else (Success => True, Value => 0.0));
    function Validate
      (T0, T1 : Real; Y0, F0 : Vector; O : Types.Options; Work : Vector)
-      return Result;
-   function Validate
-     (T0, T1 : Real; Y0, F0 : Vector; O : Types.Options; Work : Vector)
       return Result
-   is
-      Short   : constant String :=
-        "is shorter than the length that the function needs";
-      Checked : constant Result :=
-        (if not Finite (T0)
-         then Invalid ("t0", "must be finite")
-         elsif not Finite (T1)
-         then Invalid ("t1", "must be finite")
-         elsif T1 = T0
-         then Invalid ("t1", "must differ from t0")
-         elsif Y0'Length = 0
-         then Invalid ("y", "must hold at least one value")
-         elsif (for some V of Y0 => not Finite (V))
-         then Invalid ("y", "each value must be finite")
-         elsif F0'Length < Y0'Length
-         then Invalid ("f0", Short)
-         else Validate_Options (O));
-   begin
-      return
-        (if not Checked.Success
-         then Checked
-         elsif Work'Length / 2 < Y0'Length
-         then Invalid ("work", Short)
-         else Checked);
-   end Validate;
+   is (if not Finite (T0)
+       then Invalid ("t0", "must be finite")
+       elsif not Finite (T1)
+       then Invalid ("t1", "must be finite")
+       elsif T1 = T0
+       then Invalid ("t1", "must differ from t0")
+       elsif Y0'Length = 0
+       then Invalid ("y", "must hold at least one value")
+       elsif (for some V of Y0 => not Finite (V))
+       then Invalid ("y", "each value must be finite")
+       elsif F0'Length < Y0'Length
+       then
+         Invalid ("f0", "is shorter than the length that the function needs")
+       elsif not Validate_Options (O).Success
+       then Validate_Options (O)
+       elsif Work'Length / 2 < Y0'Length
+       then
+         Invalid ("work", "is shorter than the length that the function needs")
+       else (Success => True, Value => 0.0));
    procedure Initial_Step
      (F       :
         not null access procedure (T : Real; Y : Vector; DY : out Vector);
