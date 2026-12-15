@@ -70,7 +70,8 @@ fn fixture_lanes_both_precisions() {
 }
 fn special<T: Lane>() {
     for bad in [T::NAN, T::INFINITY, T::ZERO] {
-        let mut t = [T::HALF; 65];
+        let mut t: [_; 65] =
+            core::array::from_fn(|i| T::from_u32(u32::try_from(i).unwrap()) / T::from_u32(64));
         t[63] = bad;
         let v = [T::ONE, T::TWO, T::ONE, T::ZERO];
         let s = accepted(&v, T::ZERO, T::ONE);
@@ -86,9 +87,10 @@ fn special<T: Lane>() {
             hermite(step, time, &mut expected);
             assert_eq!(got.map(Lane::bits), expected.map(Lane::bits));
         }
-        let mut err = [[T::ONE, -T::ZERO]; 65];
+        let mut err: [[T; 2]; 65] =
+            core::array::from_fn(|i| [T::from_u32(u32::try_from(i).unwrap()), -T::ZERO]);
         err[63][0] = bad;
-        let e: Vec<_> = err.iter().map(<[_; 2]>::as_slice).collect();
+        let e: Vec<_> = err.iter().enumerate().map(|(i, a)| &a[..i % 3]).collect();
         let state = [T::ONE, T::TWO];
         let states = [&state[..]; 65];
         let mut atol = [T::ONE; 65];

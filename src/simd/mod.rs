@@ -31,8 +31,8 @@ macro_rules! operation {
         impl<T: Float> core::ops::$trait for V<T> {
             type Output = Self;
             fn $method(self, rhs: Self) -> Self {
-                #[cfg(all(feature = "std", target_arch = "x86_64"))]
-                if std::is_x86_feature_detected!("avx2") {
+                #[cfg(target_arch = "x86_64")]
+                if available() {
                     return Self(x86_64::apply(self.0, rhs.0, $op));
                 }
                 Self::gather(|i| {
