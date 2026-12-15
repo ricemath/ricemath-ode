@@ -47,7 +47,10 @@ fn fixture<T: Lane>(c: &Case) -> Outcome<T> {
 }
 #[test]
 fn fixture_lanes_both_precisions() {
-    #[cfg(not(all(feature = "simd", feature = "std", target_arch = "x86_64")))]
+    #[cfg(not(any(
+        all(feature = "simd", feature = "std", target_arch = "x86_64"),
+        all(feature = "simd", target_arch = "aarch64")
+    )))]
     let expected = "scalar";
     #[cfg(all(feature = "simd", feature = "std", target_arch = "x86_64"))]
     let mut expected = "scalar";
@@ -55,6 +58,8 @@ fn fixture_lanes_both_precisions() {
     if std::is_x86_feature_detected!("avx2") {
         expected = "avx2";
     }
+    #[cfg(all(feature = "simd", target_arch = "aarch64"))]
+    let expected = "neon";
     assert_eq!(batch_kernel(), expected);
     for (name, count) in [("error_norm", 23), ("hermite", 30)] {
         for rows in [
@@ -211,4 +216,19 @@ fn forced_scalar_fixture_lanes() {
     isolated_special_lanes();
     all_length_errors_write_nothing();
     ricemath_ode::batch::FORCE_SCALAR_FOR_TESTS(false);
+}
+
+// Given ARM64, when SIMD runs, then both precisions retain scalar bits, including tails.
+#[cfg(all(feature = "simd", target_arch = "aarch64"))]
+#[test]
+fn neon_scalar_bits_and_tails() {
+    assert_eq!(batch_kernel(), "neon");
+    varied::<f64>();
+    varied::<f32>();
+    special::<f64>();
+    special::<f32>();
+    for name in ["error_norm", "hermite"] {
+        common::replay::<f64, _>(name, "-", |c| Ok(fixture(c)));
+        common::replay::<f32, _>(name, "-", |c| Ok(fixture(c)));
+    }
 }
