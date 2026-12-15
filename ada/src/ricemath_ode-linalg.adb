@@ -83,7 +83,7 @@ is
    is
       function Pos (I, J : Natural) return Integer
       is (A'First + I * N + J);
-      P       : Natural;
+      Pivot   : Natural;
       Largest : Real;
    begin
       E := Shape (A, N);
@@ -95,21 +95,21 @@ is
          return;
       end if;
       for C in 0 .. N - 1 loop
-         P := C;
+         Pivot := C;
          Largest := 0.0;
          for R in C .. N - 1 loop
             if abs A (Pos (R, C)) > Largest then
                Largest := abs A (Pos (R, C));
-               P := R;
+               Pivot := R;
             end if;
          end loop;
-         P (P'First + C) := P;
+         P (P'First + C) := Pivot;
          if Largest = 0.0 then
             E := (False, (Singular_Matrix, C));
             return;
          end if;
          for J in 0 .. N - 1 loop
-            Swap (A, Pos (C, J), Pos (P, J));
+            Swap (A, Pos (C, J), Pos (Pivot, J));
          end loop;
          for R in C + 1 .. N - 1 loop
             A (Pos (R, C)) := A (Pos (R, C)) / A (Pos (C, C));

@@ -238,9 +238,9 @@ package body Linalg_Checks is
          end loop;
          Assert
            (AA (4) = 99.0 and then PP (2) = Natural'Last, "trailing factors");
-         for N of Vec'[0.0, 2.0, Real (Natural'Last)] loop
-            E := Lu_Det (Vec'[1.0], Natural (N), Pivot_Vector'[0]);
-            Bad (E, (if N = 0.0 then "n" else "a"));
+         for N of Pivot_Vector'[0, 2, Natural'Last] loop
+            E := Lu_Det (Vec'[1.0], N, Pivot_Vector'[0]);
+            Bad (E, (if N = 0 then "n" else "a"));
          end loop;
          for K in 0 .. 2 loop
             Lu_Solve (Vec'[0.0, 0.0, 0.0, 0.0], 2, Pivot_Vector'[0, 1], BB, E);
