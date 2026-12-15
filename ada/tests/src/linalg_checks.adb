@@ -17,6 +17,10 @@ package body Linalg_Checks is
       Unit    : constant Long_Float := Long_Float (Real'Model_Epsilon);
       Suffix  : constant String :=
         (if Real'Digits = Float'Digits then "_f32" else "");
+      function Input_Name (E : Result) return String
+      is (if not E.Success and then E.Fault.Kind = Ricemath_Ode.Invalid_Input
+          then To_String (E.Fault.Name)
+          else "");
       function Parse (Text : String) return Vec;
       function Parse (Text : String) return Vec is
          V     : Vec (0 .. Text'Length) := [others => 0.0];
@@ -63,11 +67,7 @@ package body Linalg_Checks is
                        P,
                        Real (V ("anorm")),
                        W (0 .. (if S ("case") = "work" then -1 else W'Last)));
-                  Assert
-                    (not E.Success
-                     and then E.Fault.Kind = Ricemath_Ode.Invalid_Input
-                     and then To_String (E.Fault.Name) = S ("o"),
-                     "condition error");
+                  Assert (Input_Name (E) = S ("o"), "condition error");
                else
                   Norm := Matrix_Norm1 (A, N);
                   Assert
@@ -182,11 +182,7 @@ package body Linalg_Checks is
                Assert (E.Fault.Column = Idx, "singular column");
             end if;
          elsif Want = "InvalidInput:a" then
-            Assert
-              (not E.Success
-               and then E.Fault.Kind = Ricemath_Ode.Invalid_Input
-               and then To_String (E.Fault.Name) = "a",
-               "short fixture");
+            Assert (Input_Name (E) = "a", "short fixture");
          else
             Assert (E.Success, "fixture success " & Fn);
             Assert
@@ -219,15 +215,6 @@ package body Linalg_Checks is
          PP : Pivots (0 .. 2) := [0, 0, Natural'Last];
          BB : Vec (0 .. 2) := [3.0, 7.0, 99.0];
          W  : Vec (0 .. 2) := [others => 99.0];
-         procedure Bad (R : Result; Name : String);
-         procedure Bad (R : Result; Name : String) is
-         begin
-            Assert
-              (not R.Success
-               and then R.Fault.Kind = Ricemath_Ode.Invalid_Input
-               and then To_String (R.Fault.Name) = Name,
-               "input " & Name);
-         end Bad;
       begin
          Lu_Factor (A, 3, P, E);
          Assert (E.Success and then P = [1, 1, 2], "pivot tie");
@@ -249,7 +236,8 @@ package body Linalg_Checks is
            (AA (4) = 99.0 and then PP (2) = Natural'Last, "trailing factors");
          for N of Pivots'[0, 2, Natural'Last] loop
             E := Lu_Det (Vec'[1.0], N, Pivots'[0]);
-            Bad (E, (if N = 0 then "n" else "a"));
+            Assert
+              (Input_Name (E) = (if N = 0 then "n" else "a"), "input error");
          end loop;
          for K in 0 .. 2 loop
             Lu_Solve (Vec'[0.0, 0.0, 0.0, 0.0], 2, Pivots'[0, 1], BB, E);
@@ -257,13 +245,13 @@ package body Linalg_Checks is
               (not E.Success and then E.Fault.Column = 0, "zero diagonal");
             Lu_Solve (AA, 2, PP (0 .. K - 1), BB, E);
             if K < 2 then
-               Bad (E, "pivots");
+               Assert (Input_Name (E) = "pivots", "input error");
             end if;
          end loop;
          Lu_Solve (AA, 2, Pivots'[0, 2], BB, E);
-         Bad (E, "pivots");
+         Assert (Input_Name (E) = "pivots", "input error");
          Lu_Solve (AA, 2, PP, BB (0 .. 0), E);
-         Bad (E, "b");
+         Assert (Input_Name (E) = "b", "input error");
          E := Lu_Rcond1 (Vec'[2.0, 99.0], 1, Pivots'[0, Natural'Last], 2.0, W);
          Assert
            (E.Success and then E.Value = 1.0 and then W (2) = 99.0,
@@ -276,7 +264,7 @@ package body Linalg_Checks is
             and then B = [1.0, 0.0, 2.0],
             "band singular unchanged");
          Band_Lu_Solve (AA, 2, 0, 0, Pivots'[0, 2], B (0 .. 0), E);
-         Bad (E, "pivots");
+         Assert (Input_Name (E) = "pivots", "input error");
          Assert
            (Band_Len (0, 2, 1) = 0
             and then Band_Len (2, Natural'Last, 0) = Natural'Last,
