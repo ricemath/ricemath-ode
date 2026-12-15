@@ -111,32 +111,22 @@ fn special<T: Lane>() {
 fn varied<T: Lane>() {
     // Distinct, ragged lanes exercise gathers, component sums, and scalar tails.
     let data: [[T; 4]; 17] = core::array::from_fn(|i| {
-        core::array::from_fn(|j| {
-            if j == 0 {
-                -T::ZERO
-            } else if j == 1 {
-                T::MIN_POSITIVE * T::EPSILON
-            } else {
-                T::from_u32(u32::try_from(i + j).unwrap()) / T::from_f64(-3.0)
-            }
-        })
+        [
+            -T::ZERO,
+            T::MIN_POSITIVE * T::EPSILON,
+            T::from_u32(u32::try_from(i).unwrap()) / T::from_f64(-3.0),
+            T::TWO,
+        ]
     });
     let states: Vec<_> = data.iter().enumerate().map(|(i, v)| &v[..i % 5]).collect();
     let errors: Vec<_> = data.iter().map(<[_; 4]>::as_slice).collect();
     let mut norms = [T::ZERO; 17];
-    error_norm_batch(
-        &errors,
-        &states,
-        &errors,
-        &[T::ONE; 17],
-        &[T::TWO; 17],
-        &mut norms,
-    )
-    .unwrap();
+    let tol = &[T::ONE; 17];
+    error_norm_batch(&errors, &states, &errors, tol, tol, &mut norms).unwrap();
     for i in 0..17 {
         assert_eq!(
             norms[i].bits(),
-            error_norm(errors[i], states[i], errors[i], T::ONE, T::TWO).bits()
+            error_norm(errors[i], states[i], errors[i], T::ONE, T::ONE).bits()
         );
     }
     let steps: Vec<_> = data

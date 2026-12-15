@@ -24,6 +24,6 @@ validation:
     what: "existing independent float64 values for the scalar function"
     test: tests/batch.rs
   - route: P
-    what: "fixture_lanes_both_precisions, forced_scalar_fixture_lanes, isolated_special_lanes, all_length_errors_write_nothing; exact bits, atomic lengths, counts 0 1 63 64 65 200"
+    what: "fixture_lanes_both_precisions, forced_scalar_fixture_lanes, isolated_special_lanes, all_length_errors_write_nothing; exact bits, ragged lanes, signed zero, subnormals, atomic lengths, counts 0 1 63 64 65 200"
     test: tests/batch.rs
 types: [f32, f64]
