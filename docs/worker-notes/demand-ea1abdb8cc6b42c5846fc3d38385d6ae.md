@@ -9,3 +9,4 @@ Found a replay regression: the Richardson overflow sentinel was also applied to 
 Option checks now reuse Control.Validate_Options, and Event uses the solver work validator with extra output space. The new generic formal declarations also reuse boxed math functions.
 AUnit passed after the shared-validator changes. The full gate is running; the final replay simplification uses an in-memory normalized row and shorter decoded solver inputs.
 The full gate reached Ada but rejected container aggregate syntax in the normalized test row. Replaced it with the existing vector Append API; no fixture or production arithmetic changed.
+Final focused build and all eight AUnit groups pass; gnatformat --check passes. The full gate is running again with a caller-owned XDG runtime directory. The cumulative Ada change still exceeds 400 lines.
