@@ -1265,6 +1265,97 @@ is
          Replay ("fixed_richardson", 124);
          Replay ("fixed_tableaus", 96);
       end Extra_Rows;
+      --  Given decay, when steps double, then RK4 has fourth-order error.
+      procedure Fixed_Properties;
+      procedure Fixed_Properties is
+         Y        : Vec (1 .. 1);
+         W        : Vec (1 .. 8);
+         B        : Solvers.Result;
+         Previous : Real := 0.0;
+      begin
+         P := decay;
+         for N of Interfaces.Unsigned_32'([20, 40]) loop
+            Y := [1 => 1.0];
+            Calls := 0;
+            Fixed.Solve_Fixed (Fixed.RK4, F'Access, 0.0, 1.0, N, Y, W, B);
+            Assert (B.Success and then Calls = Natural (N) * 4, "RK4 calls");
+            if Real'Digits > Float'Digits and then N = 40 then
+               Assert
+                 (Previous / abs (Y (1) - M.Exp (-1.0)) > 15.0
+                  and then Previous / abs (Y (1) - M.Exp (-1.0)) < 17.0,
+                  "order");
+            end if;
+            Previous := abs (Y (1) - M.Exp (-1.0));
+         end loop;
+         Y := [1 => 1.0];
+         Fixed.Solve_Fixed (Fixed.RK4, F'Access, 0.5, 0.5, 5, Y, W, B);
+         Assert
+           (B.Success and then Y (1) = 1.0 and then B.Value.Evaluations = 20,
+            "equal endpoints");
+         Fixed.Solve_Fixed
+           (Fixed.RK4, F'Access, 0.0, 1.0, 0, Y (1 .. 0), W (1 .. 0), B);
+         Assert
+           (not B.Success and then To_String (B.Fault.Name) = "steps",
+            "steps before state");
+         Assert
+           (Fixed.Richardson_Work_Len (Natural'Last, 2) = Natural'Last,
+            "saturated work");
+      end Fixed_Properties;
+      --  Given a starting zero, when solving, then it is ignored.
+      procedure Event_Properties;
+      procedure Event_Properties is
+         Y : Vec := [1 => 0.5];
+         W : Vec (1 .. 7);
+         E : Events.Result;
+         O : Types.Options := Types.Default_Options;
+      begin
+         P := decay;
+         O.RTol := R (1.0e-6);
+         O.ATol := R (1.0e-8);
+         Events.Solve_Event
+           (Tableau ("bs23"), F'Access, G'Access, 0.0, 1.0, Y, O, W, E);
+         Assert
+           (E.Success and then not E.Value.Found and then E.Value.T = 1.0,
+            "starting zero");
+         Assert (abs (Y (1) - 0.5 * M.Exp (-1.0)) < R (1.0e-5), "end state");
+         Y := [1 => 1.0];
+         Events.Solve_Event
+           (Tableau ("bs23"), F'Access, G'Access, 0.0, 2.0, Y, O, W, E);
+         Assert
+           (E.Success
+            and then E.Value.Found
+            and then abs (E.Value.T - M.Log (2.0)) < R (1.0e-5),
+            "ln two");
+         Calls := 0;
+         Events.Solve_Event_Dir
+           (Tableau ("bs23"),
+            F'Access,
+            G'Access,
+            R (Number ("nan")),
+            1.0,
+            Y (1 .. 0),
+            Events.With_Direction (Events.New_Event_Options (O), 2),
+            W (1 .. 0),
+            E);
+         Assert
+           (not E.Success
+            and then Calls = 0
+            and then To_String (E.Fault.Name) = "direction",
+            "direction first");
+         Events.Solve_Event
+           (Tableau ("bs23"),
+            F'Access,
+            G'Access,
+            0.0,
+            1.0,
+            Y,
+            O,
+            W (1 .. 6),
+            E);
+         Assert
+           (not E.Success and then To_String (E.Fault.Name) = "work",
+            "event buffer required");
+      end Event_Properties;
       procedure Replay is
          E     : constant Vec := [1 .. 0 => 0.0];
          One   : constant Vec := [1 => 1.0];
@@ -1283,6 +1374,8 @@ is
          Integral_Properties;
          Integral_Rows;
          Extra_Rows;
+         Fixed_Properties;
+         Event_Properties;
          for Item of Tab.Rows loop
             Row := Item;
             if S ("function") in "error_norm" | "initial_step" | "hermite" then
