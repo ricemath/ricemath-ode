@@ -165,6 +165,8 @@ is
       package M is new Ada.Numerics.Generic_Elementary_Functions (Real);
       package C is new Ricemath_Ode.Control (Real, Types, M.Sqrt, M."**");
       subtype Vec is C.Vector;
+      use type C.Vector;
+      use type Ricemath_Ode.Stats;
       package Steps is new Ricemath_Ode.Step (Real, Types, Vec);
       package Solvers is new Ricemath_Ode.Solve (Real, Types, C, Steps);
       package Dense is new Ricemath_Ode.Dense (Real, Types, C, Steps, Solvers);
@@ -709,8 +711,8 @@ is
             Seen := Seen + 1;
             return T1 >= 1.0;
          end Observe;
-         procedure Bad (T : Real; Y : Vec; D : out Vec);
-         procedure Bad (T : Real; Y : Vec; D : out Vec) is
+         procedure Bad (Unused_T : Real; Unused_Y : Vec; D : out Vec);
+         procedure Bad (Unused_T : Real; Unused_Y : Vec; D : out Vec) is
          begin
             D := [others => R (Number ("nan"))];
          end Bad;
@@ -756,8 +758,8 @@ is
          W              : Vec (1 .. 6) := [others => 0.0];
          Out_Y          : Vec (1 .. 6);
          Result, Direct : Solvers.Result;
-         procedure Cubic (T : Real; Y : Vec; D : out Vec);
-         procedure Cubic (T : Real; Y : Vec; D : out Vec) is
+         procedure Cubic (T : Real; Unused_Y : Vec; D : out Vec);
+         procedure Cubic (T : Real; Unused_Y : Vec; D : out Vec) is
          begin
             D := [others => 3.0 * T * T];
          end Cubic;
