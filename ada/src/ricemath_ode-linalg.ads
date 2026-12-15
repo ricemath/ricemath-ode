@@ -1,0 +1,32 @@
+generic
+   type Real is digits <>;
+   with package Types is new Ricemath_Ode.Generic_Types (Real);
+   type Vec is array (Integer range <>) of Real;
+package Ricemath_Ode.Linalg with
+    SPARK_Mode => Off  --  Float arithmetic follows the Rust operations.
+is
+   type Pivots is array (Integer range <>) of Natural;
+   type Result (Success : Boolean := True) is record
+      case Success is
+         when True =>
+            Value : Real := 0.0;
+
+         when False =>
+            Fault : Types.Error;
+      end case;
+   end record;
+   --  PA=LU, row-major, first largest pivot. L unitless; U matrix units.
+   --  Invalid_Input: n,a,pivots; Singular_Matrix: zero pivot column.
+   procedure Lu_Factor
+     (A : in out Vec; N : Natural; P : in out Pivots; E : out Result);
+   --  Ax=b by swaps, forward L, backward U; x has b/A units.
+   --  Invalid_Input: n,a,pivots,b, then Singular_Matrix for zero U diagonal.
+   procedure Lu_Solve
+     (A : Vec; N : Natural; P : Pivots; B : in out Vec; E : out Result);
+   --  det(A)=product(Uii)*swap signs; matrix units to power n.
+   --  Invalid_Input: n,a,pivots.
+   function Lu_Det (A : Vec; N : Natural; P : Pivots) return Result;
+   --  max_j sum_i abs(Aij), in matrix units, rows summed in order.
+   --  Invalid_Input: n,a, including matrix size overflow.
+   function Matrix_Norm1 (A : Vec; N : Natural) return Result;
+end Ricemath_Ode.Linalg;
