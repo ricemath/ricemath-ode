@@ -151,8 +151,9 @@ package body Linalg_Checks is
             if not Core then
                Assert (E.Fault.Column = Idx, "singular column");
             end if;
-         elsif Ada.Strings.Fixed.Index (Want, "InvalidInput:") = 1 then
-            Assert (Input_Name (E) = Want (14 .. Want'Last), "input fixture");
+         elsif not E.Success and then E.Fault.Kind = Ricemath_Ode.Invalid_Input
+         then
+            Assert (Want = "InvalidInput:" & Input_Name (E), "input fixture");
          else
             Assert
               (E.Success
@@ -162,7 +163,7 @@ package body Linalg_Checks is
                            Unit,
                            V ("scale"),
                            V ("k")),
-               "fixture bound " & Fn & Text & Got'Image & S ("o"));
+               "fixture bound " & Fn);
          end if;
       end Row_Check;
       procedure Replay (Path : String; Expected : Natural);
