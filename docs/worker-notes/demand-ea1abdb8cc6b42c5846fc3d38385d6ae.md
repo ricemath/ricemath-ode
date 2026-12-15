@@ -15,3 +15,5 @@ The cumulative Ada diff is 716 net lines, down from 784, so the 400-line post-ch
 The full gate passed the Ada build, formatting, proof checks, and AUnit stage; gnatcheck is unavailable and was skipped by the declared gate. Later language checks are still running.
 No source changes since the passing Ada checks. Waiting for the repository gate to finish its later package checks.
 Validation remains in progress through the final integration checks. The size finding requires a continuation: reduce the remaining cumulative Ada diff from 716 to at most 400 lines while preserving APIs and replay coverage.
+Final source review: no fixture edits, no public API removal, and no production arithmetic changes. AUnit and formatting pass; the 400-line size requirement is not complete.
+Stopped with a partial size fix: 716 cumulative net Ada lines remain against the 400-line cap. All eight AUnit groups and formatting passed. The full gate failed only at the final Wine harness because /run/user/1000 is read-only; it did not print GATE GREEN. gnatcheck was unavailable.
