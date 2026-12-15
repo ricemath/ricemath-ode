@@ -75,7 +75,6 @@ is
               + Err (Err'First + I));
       end loop;
    end Estimate;
-   --  Endpoint derivative stays in work for use by the adaptive driver.
    procedure Advance
      (F           :
         not null access procedure (T : Real; Y : Vec; DY : out Vec);
