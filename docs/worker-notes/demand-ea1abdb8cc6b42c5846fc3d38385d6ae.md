@@ -19,3 +19,4 @@ Go race tests passed. The private tableau constructor now reads only the strict 
 - 2026-12-15T05:22:02Z launcher: no commit for 60 s; 1111 s elapsed. Files changed so far: ada/src/ricemath_ode-event.adb, ada/src/ricemath_ode-event.ads, ada/src/ricemath_ode-fixed.adb, ada/src/ricemath_ode-fixed.ads, ada/tests/src/fixture_checks.adb, docs/worker-notes/demand-ea1abdb8cc6b42c5846fc3d38385d6ae.md.
 Checked the running gate at 5 one-minute intervals during Rust builds, with no source changes in those intervals.
 Ada style checks required restoring local procedure declarations. GNAT crashed on nested iterated aggregates; restored explicit matrices and will verify the freshly built executable.
+The fresh Ada build succeeded with warnings treated as errors. All eight AUnit groups passed, including every new main and supplemental fixture row in Float and Long_Float. Rerunning the complete gate.
