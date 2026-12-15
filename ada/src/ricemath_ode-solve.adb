@@ -163,6 +163,36 @@ is
          Rejected := True;
       end if;
    end Advance;
+   function Start_Step
+     (F       :
+        not null access procedure (T : Real; Y : Vector; DY : out Vector);
+      T0, T1  : Real;
+      Y, K0   : in out Vector;
+      Q       : Natural;
+      Options : Types.Options;
+      Tail    : in out Vector) return Control.Result;
+   function Start_Step
+     (F       :
+        not null access procedure (T : Real; Y : Vector; DY : out Vector);
+      T0, T1  : Real;
+      Y, K0   : in out Vector;
+      Q       : Natural;
+      Options : Types.Options;
+      Tail    : in out Vector) return Control.Result
+   is
+      Output : Control.Result;
+   begin
+      F (T0, Y, K0);
+      if (for some V of K0 => not Finite (V)) then
+         return (False, (Non_Finite_Value, T0));
+      end if;
+      if Options.First_Step > 0.0 then
+         return (True, Options.First_Step);
+      end if;
+      Control.Initial_Step
+        (F, T0, T1, Y, K0, Interfaces.Unsigned_32 (Q), Options, Tail, Output);
+      return Output;
+   end Start_Step;
    procedure Solve_With
      (Tab     : Steps.Tableau;
       F       :
@@ -197,30 +227,14 @@ is
          E  : Vector renames Work (Z'Last + 1 .. Z'Last + N);
          K0 : Vector renames K (K'First .. K'First + N - 1);
       begin
-         F (T, Y, K0);
-         S.Evaluations := 1;
-         if (for some V of K0 => not Finite (V)) then
-            Output := (False, (Non_Finite_Value, T));
+         Start :=
+           Start_Step (F, T0, T1, Y, K0, Q, Options, Work (Z'First .. E'Last));
+         if not Start.Success then
+            Output := (False, Start.Fault);
             return;
          end if;
-         if H = 0.0 then
-            Control.Initial_Step
-              (F,
-               T0,
-               T1,
-               Y,
-               K0,
-               Interfaces.Unsigned_32 (Q),
-               Options,
-               Work (Z'First .. E'Last),
-               Start);
-            if not Start.Success then
-               Output := (False, Start.Fault);
-               return;
-            end if;
-            H := Start.Value;
-            S.Evaluations := S.Evaluations + 1;
-         end if;
+         H := Start.Value;
+         S.Evaluations := (if Options.First_Step > 0.0 then 1 else 2);
          if not Options.Unbounded_Max_Step then
             H := Real'Min (H, Options.Max_Step);
          end if;

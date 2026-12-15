@@ -249,27 +249,29 @@ is
          Add (Text'Last);
          return Result (1 .. Count);
       end Values;
+      type Table_Info is record
+         N, Order, Q : Positive;
+         FSAL        : Boolean;
+      end record;
       function Make
-        (N, Order, Q : Positive; FSAL : Boolean; A, B, E, C : String)
-         return Steps.Tableau;
+        (Info : Table_Info; A, B, E, C : String) return Steps.Tableau;
       function Make
-        (N, Order, Q : Positive; FSAL : Boolean; A, B, E, C : String)
-         return Steps.Tableau
+        (Info : Table_Info; A, B, E, C : String) return Steps.Tableau
       is
          Flat : constant Steps.Coefficients := Values (A);
-         T    : Steps.Tableau (N);
+         T    : Steps.Tableau (Info.N);
       begin
-         for I in 1 .. N loop
-            for J in 1 .. N loop
-               T.A (I, J) := Flat ((I - 1) * N + J);
+         for I in 1 .. Info.N loop
+            for J in 1 .. Info.N loop
+               T.A (I, J) := Flat ((I - 1) * Info.N + J);
             end loop;
          end loop;
          T.B := Values (B);
          T.E := Values (E);
          T.C := Values (C);
-         T.Order := Order;
-         T.Error_Order := Q - 1;
-         T.FSAL := FSAL;
+         T.Order := Info.Order;
+         T.Error_Order := Info.Q - 1;
+         T.FSAL := Info.FSAL;
          return T;
       end Make;
       function Tableau (Name : String) return Steps.Tableau is
@@ -277,10 +279,7 @@ is
          if Name = "bs23" then
             return
               Make
-                (4,
-                 3,
-                 3,
-                 True,
+                ((4, 3, 3, True),
                  "0.0,0.0,0.0,0.0,1.0/2.0,0.0,0.0,0.0,0.0,3.0/4.0,"
                  & "0.0,0.0,2.0/9.0,1.0/3.0,4.0/9.0,0.0",
                  "2.0/9.0,1.0/3.0,4.0/9.0,0.0",
@@ -289,10 +288,7 @@ is
          elsif Name = "dopri5" then
             return
               Make
-                (7,
-                 5,
-                 5,
-                 True,
+                ((7, 5, 5, True),
                  "0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0/5.0,0.0,0.0,0.0,"
                  & "0.0,0.0,0.0,3.0/40.0,9.0/40.0,0.0,0.0,0.0,0.0,"
                  & "0.0,44.0/45.0,-56.0/15.0,32.0/9.0,0.0,0.0,0.0,"
@@ -310,10 +306,7 @@ is
          elsif Name = "rkf45" then
             return
               Make
-                (6,
-                 5,
-                 5,
-                 False,
+                ((6, 5, 5, False),
                  "0.0,0.0,0.0,0.0,0.0,0.0,1.0/4.0,0.0,0.0,0.0,0.0,"
                  & "0.0,3.0/32.0,9.0/32.0,0.0,0.0,0.0,0.0,"
                  & "1932.0/2197.0,-7200.0/2197.0,7296.0/2197.0,0.0,"
@@ -328,10 +321,7 @@ is
          elsif Name = "cash_karp" then
             return
               Make
-                (6,
-                 5,
-                 5,
-                 False,
+                ((6, 5, 5, False),
                  "0.0,0.0,0.0,0.0,0.0,0.0,1.0/5.0,0.0,0.0,0.0,0.0,"
                  & "0.0,3.0/40.0,9.0/40.0,0.0,0.0,0.0,0.0,3.0/10.0,"
                  & "-9.0/10.0,6.0/5.0,0.0,0.0,0.0,-11.0/54.0,5.0/2.0,"
@@ -346,10 +336,7 @@ is
          elsif Name = "rk4" then
             return
               Make
-                (4,
-                 4,
-                 1,
-                 False,
+                ((4, 4, 1, False),
                  "0.0,0.0,0.0,0.0,1.0/2.0,0.0,0.0,0.0,0.0,1.0/2.0,"
                  & "0.0,0.0,0.0,0.0,1.0,0.0",
                  "1.0/6.0,1.0/3.0,1.0/3.0,1.0/6.0",
@@ -772,11 +759,6 @@ is
          W              : Vec (1 .. 9) := [others => 0.0];
          Out_Y          : Vec (1 .. 6);
          Result, Direct : Solvers.Result;
-         procedure Cubic (T : Real; Unused_Y : Vec; D : out Vec);
-         procedure Cubic (T : Real; Unused_Y : Vec; D : out Vec) is
-         begin
-            D := [others => 3.0 * T * T];
-         end Cubic;
       begin
          P := decay;
          O := Types.Default_Options;
@@ -834,6 +816,21 @@ is
             and then Same_Bits (Long_Float (Out_Y (1)), Long_Float (Y (1))),
             "only start");
          O := Types.Default_Options;
+      end Dense_Properties;
+      procedure Integral_Properties;
+      procedure Integral_Properties is
+         T              : constant Steps.Tableau := Tableau ("bs23");
+         Y, Z           : Vec (1 .. 1);
+         W              : Vec (1 .. 6) := [others => 0.0];
+         Out_Y          : Vec (1 .. 6);
+         Result, Direct : Solvers.Result;
+         procedure Cubic (T : Real; Unused_Y : Vec; D : out Vec);
+         procedure Cubic (T : Real; Unused_Y : Vec; D : out Vec) is
+         begin
+            D := [others => 3.0 * T * T];
+         end Cubic;
+      begin
+         O := Types.Default_Options;
          for End_Time of Vec'[0.0, R (0.5), 2.0, -1.0] loop
             Y := [0.0];
             Z := Y;
@@ -853,7 +850,7 @@ is
                and Out_Y (2) = 17.0,
                "cubic integral and tail");
          end loop;
-      end Dense_Properties;
+      end Integral_Properties;
       --  Given integral records, when solved, then bounds and errors hold.
       procedure Integral_Rows;
       function Part
@@ -892,21 +889,25 @@ is
          O := Types.Default_Options;
          O.RTol := R (Number (S (6)));
          O.ATol := R (Number (S (7)));
-         if Variant = "rtol" then
-            O.RTol := -1.0;
-         end if;
-         if Variant = "steps" then
-            O.Max_Steps := 1;
-         end if;
-         if Variant = "t0" then
-            T0 := R (Number ("nan"));
-         end if;
-         if Variant = "t1" then
-            T1 := R (Number ("inf"));
-         end if;
-         if Variant = "nonfinite" then
-            Y (1) := R (Number ("nan"));
-         end if;
+         case Variant is
+            when "rtol"      =>
+               O.RTol := -1.0;
+
+            when "steps"     =>
+               O.Max_Steps := 1;
+
+            when "t0"        =>
+               T0 := R (Number ("nan"));
+
+            when "t1"        =>
+               T1 := R (Number ("inf"));
+
+            when "nonfinite" =>
+               Y (1) := R (Number ("nan"));
+
+            when others      =>
+               null;
+         end case;
          Dense.Solve_Integral
            (T,
             F'Access,
@@ -994,6 +995,7 @@ is
          Step_Properties;
          Solve_Properties;
          Dense_Properties;
+         Integral_Properties;
          Integral_Rows;
          for Item of Tab.Rows loop
             Row := Item;

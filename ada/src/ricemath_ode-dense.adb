@@ -66,8 +66,7 @@ is
       Output := State (T0, Y);
       if not Output.Success then
          return;
-      end if;
-      if T_Out'Length = 0 then
+      elsif T_Out'Length = 0 then
          Output := Invalid ("t_out", "must not be empty");
          return;
       end if;
