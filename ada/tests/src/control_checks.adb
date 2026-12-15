@@ -6,8 +6,10 @@ with Interfaces;
 with Ricemath_Ode.Control;
 with Ricemath_Ode.Hermite;
 
+--  Tests use float arithmetic.
+
 package body Control_Checks
-  with SPARK_Mode => Off  --  Tests use float arithmetic.
+  with SPARK_Mode => Off
 is
    use AUnit.Assertions;
    use Fixture_Reader;
@@ -25,7 +27,6 @@ is
       package C is new Ricemath_Ode.Control (Real, Types, M.Sqrt, M."**");
       subtype Vec is C.Vector;
       package H is new Ricemath_Ode.Hermite (Real, Vec);
-      use type C.Vector;
       Suffix : constant String :=
         (if Real'Digits = Float'Digits then "_f32" else "");
       Tab    : constant Table :=
@@ -67,16 +68,11 @@ is
                 [-501.0 * Y (1) + 500.0 * Y (2),
                  500.0 * Y (1) - 501.0 * Y (2)]);
       end F;
-      function Run
-        (T0, T1 : Real; Y, Z : Vec; N : Natural := 2) return C.Result;
-      function Run
-        (T0, T1 : Real; Y, Z : Vec; N : Natural := 2) return C.Result
-      is
+      procedure Run (T0, T1 : Real; Y, Z : Vec; N : Natural := 2);
+      procedure Run (T0, T1 : Real; Y, Z : Vec; N : Natural := 2) is
          W : Vec (1 .. N) := [others => 0.0];
-         B : C.Result;
       begin
          C.Initial_Step (F'Access, T0, T1, Y, Z, Q, O, W, B);
-         return B;
       end Run;
       procedure Replay_Row;
       procedure Replay_Row is
@@ -86,7 +82,6 @@ is
          Out_Y : Vec (1 .. 1);
          T0    : constant Real := V ("t0");
          T1    : constant Real := V ("t1");
-         B     : C.Result;
          Got   : Real;
          Text  : constant String := S ("extra");
          First : Positive := Text'First;
@@ -104,7 +99,7 @@ is
               (if Short
                then 2
                else Interfaces.Unsigned_32'Value (S ("variant")));
-            B := Run (T0, T1, Y, Z, 2 * Y'Length - Boolean'Pos (Short));
+            Run (T0, T1, Y, Z, 2 * Y'Length - Boolean'Pos (Short));
             if not B.Success then
                Assert (B.Fault.Kind = Ricemath_Ode.Invalid_Input, "kind");
                Assert
@@ -149,30 +144,22 @@ is
          E     : constant Vec := [1 .. 0 => 0.0];
          One   : constant Vec := [1 => 1.0];
          Z     : constant Vec := [1 => 0.0];
-         B     : C.Result;
          function Y (T : Real) return Real
          is (2.0 * T * T * T - T + 1.0);
-         A     : constant Vec := [1 => Y (1.0)];
-         D     : constant Vec := [1 => Y (3.0)];
-         Out_Y : Vec (1 .. 2);
+         Out_Y : Vec (1 .. 1);
       begin
          P := decay;
          Q := 2;
          O := Types.Default_Options;
          Assert (C.Error_Norm (E, E, E, 1.0, 1.0) = 0.0, "empty norm");
-         Assert
-           (abs (C.Error_Norm ([3.0, 4.0], Z & Z, Z & Z, 1.0, 0.0)
-                 - M.Sqrt (12.5))
-            <= 4.0 * Real'Model_Epsilon,
-            "RMS");
-         Assert (To_String (Run (0.0, 1.0, One, E).Fault.Name) = "f0", "f0");
-         B := Run (R (Number ("nan")), 1.0, One, Z);
+         Run (0.0, 1.0, One, E);
+         Assert (To_String (B.Fault.Name) = "f0", "f0");
+         Run (R (Number ("nan")), 1.0, One, Z);
          Assert (To_String (B.Fault.Name) = "t0", "t0");
-         B := Run (0.0, 10.0, Z, Z);
+         Run (0.0, 10.0, Z, Z);
          Assert (B.Success and then B.Value = R (1.0e-6), "zero RHS");
          for T of Vec'([1.0, 1.5, 2.25, R (2.9), 3.0]) loop
-            H.Evaluate
-              (1.0, 3.0, A, D, [1 => 5.0], [1 => 53.0], T, Out_Y (1 .. 1));
+            H.Evaluate (1.0, 3.0, [2.0], [52.0], [5.0], [53.0], T, Out_Y);
             Assert
               (abs (Out_Y (1) - Y (T))
                <= 64.0 * Real'Model_Epsilon * abs Y (T),

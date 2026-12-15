@@ -1,7 +1,9 @@
 with Ada.Strings.Unbounded;
 
+--  Float arithmetic follows the Rust operations.
+
 package body Ricemath_Ode.Control
-  with SPARK_Mode => Off  --  Float arithmetic follows the Rust operations.
+  with SPARK_Mode => Off
 is
    use Ada.Strings.Unbounded;
    use type Interfaces.Unsigned_32;
@@ -14,11 +16,10 @@ is
    function Finite (X : Real) return Boolean
    is (X >= -Real'Last and then X <= Real'Last);
    function Invalid (Name, Reason : String) return Result
-   is (Success => False,
-       Fault   =>
-         (Invalid_Input,
-          To_Unbounded_String (Name),
-          To_Unbounded_String (Reason)));
+   is (False,
+       (Invalid_Input,
+        To_Unbounded_String (Name),
+        To_Unbounded_String (Reason)));
    function Error_Norm (Err, Y0, Y1 : Vector; ATol, RTol : Real) return Real is
       Total : Real := 0.0;
       N     : constant Natural :=
