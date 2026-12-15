@@ -47,7 +47,9 @@ fn fixture<T: Lane>(c: &Case) -> Outcome<T> {
 }
 #[test]
 fn fixture_lanes_both_precisions() {
-    assert_eq!(batch_kernel(), "scalar");
+    let expected = if cfg!(all(feature = "simd", feature = "std", target_arch = "x86_64"))
+        && std::is_x86_feature_detected!("avx2") { "avx2" } else { "scalar" };
+    assert_eq!(batch_kernel(), expected);
     for (name, count) in [("error_norm", 23), ("hermite", 30)] {
         for rows in [
             common::replay::<f64, _>(name, "-", |c| Ok(fixture(c))).rows,
