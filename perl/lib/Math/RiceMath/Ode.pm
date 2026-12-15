@@ -143,37 +143,19 @@ Call: C<< Math::RiceMath::Ode::solve( $tableau, $f, $t0, $t1, $y, $options, $wor
 
 Inputs:
 
-=over 4
+Input C<< tableau >>: the method table, for example C<< DOPRI5 >>.. Type: string. Unit: none. It must have an error estimate.
 
-=item C<< tableau >>
+Input C<< f >>: your function.. Type: code reference. Unit: none. It writes the rate of change of the state into its last argument.
 
-Type: string. Unit: none. the method table, for example C<< DOPRI5 >>. It must have an error estimate.
+Input C<< t0 >>: start time and end time, in your unit of time.. Type: number. Unit: time. Both finite. C<< t1 >> may be less than C<< t0 >>.
 
-=item C<< f >>
+Input C<< t1 >>: start time and end time, in your unit of time.. Type: number. Unit: time. Both finite. C<< t1 >> may be less than C<< t0 >>.
 
-Type: code reference. Unit: none. your function. It writes the rate of change of the state into its last argument.
+Input C<< y >>: the state.. Type: array reference of numbers. Unit: state. It holds the start state when you call, and the end state when the function returns. At least one value, all finite.
 
-=item C<< t0 >>
+Input C<< options >>: the tolerances.. Type: hash reference or undef. Unit: none. C<< rtol >> and C<< atol >> finite and at least 0, and not both 0. C<< first_step >> finite and at least 0. C<< max_step >> above 0. C<< max_steps >> at least 1.
 
-Type: number. Unit: time. start time and end time, in your unit of time. Both finite. C<< t1 >> may be less than C<< t0 >>.
-
-=item C<< t1 >>
-
-Type: number. Unit: time. start time and end time, in your unit of time. Both finite. C<< t1 >> may be less than C<< t0 >>.
-
-=item C<< y >>
-
-Type: array reference of numbers. Unit: state. the state. It holds the start state when you call, and the end state when the function returns. At least one value, all finite.
-
-=item C<< options >>
-
-Type: hash reference or undef. Unit: none. the tolerances. C<< rtol >> and C<< atol >> finite and at least 0, and not both 0. C<< first_step >> finite and at least 0. C<< max_step >> above 0. C<< max_steps >> at least 1.
-
-=item C<< work >>
-
-Type: array reference of numbers. Unit: none. work space. At least C<< work_len(S, the number of values of  >>yC<< ) >> values, where C<< S >> is the number of stages of the tableau.
-
-=back
+Input C<< work >>: work space.. Type: array reference of numbers. Unit: none. At least C<< work_len(S, the number of values of  >>yC<< ) >> values, where C<< S >> is the number of stages of the tableau.
 
 Result: Stats hash; y changes. The statistics of the run (C<< Stats >>: accepted steps, rejected steps, calls of C<< f >>). The state C<< y >> holds the value at C<< t1 >>.
 
@@ -206,41 +188,21 @@ Call: C<< Math::RiceMath::Ode::solve_with( $tableau, $f, $t0, $t1, $y, $options,
 
 Inputs:
 
-=over 4
+Input C<< tableau >>: the method table, for example C<< DOPRI5 >>.. Type: string. Unit: none. It must have an error estimate.
 
-=item C<< tableau >>
+Input C<< f >>: your function.. Type: code reference. Unit: none. It writes the rate of change of the state into its last argument.
 
-Type: string. Unit: none. the method table, for example C<< DOPRI5 >>. It must have an error estimate.
+Input C<< t0 >>: start time and end time, in your unit of time.. Type: number. Unit: time. Both finite. C<< t1 >> may be less than C<< t0 >>.
 
-=item C<< f >>
+Input C<< t1 >>: start time and end time, in your unit of time.. Type: number. Unit: time. Both finite. C<< t1 >> may be less than C<< t0 >>.
 
-Type: code reference. Unit: none. your function. It writes the rate of change of the state into its last argument.
+Input C<< y >>: the state.. Type: array reference of numbers. Unit: state. It holds the start state when you call, and the end state when the function returns. At least one value, all finite.
 
-=item C<< t0 >>
+Input C<< options >>: the tolerances.. Type: hash reference or undef. Unit: none. C<< rtol >> and C<< atol >> finite and at least 0, and not both 0. C<< first_step >> finite and at least 0. C<< max_step >> above 0. C<< max_steps >> at least 1.
 
-Type: number. Unit: time. start time and end time, in your unit of time. Both finite. C<< t1 >> may be less than C<< t0 >>.
+Input C<< work >>: work space.. Type: array reference of numbers. Unit: none. At least C<< work_len(S, the number of values of  >>yC<< ) >> values, where C<< S >> is the number of stages of the tableau.
 
-=item C<< t1 >>
-
-Type: number. Unit: time. start time and end time, in your unit of time. Both finite. C<< t1 >> may be less than C<< t0 >>.
-
-=item C<< y >>
-
-Type: array reference of numbers. Unit: state. the state. It holds the start state when you call, and the end state when the function returns. At least one value, all finite.
-
-=item C<< options >>
-
-Type: hash reference or undef. Unit: none. the tolerances. C<< rtol >> and C<< atol >> finite and at least 0, and not both 0. C<< first_step >> finite and at least 0. C<< max_step >> above 0. C<< max_steps >> at least 1.
-
-=item C<< work >>
-
-Type: array reference of numbers. Unit: none. work space. At least C<< work_len(S, the number of values of  >>yC<< ) >> values, where C<< S >> is the number of stages of the tableau.
-
-=item C<< observe >>
-
-Type: code reference. Unit: none. your function. It gets each accepted step. When it returns true, the run stops.
-
-=back
+Input C<< observe >>: your function.. Type: code reference. Unit: none. It gets each accepted step. When it returns true, the run stops.
 
 Result: Stats hash; y changes. The statistics of the run. C<< y >> holds the state at the end of the last accepted step.
 
@@ -274,17 +236,9 @@ Call: C<< Math::RiceMath::Ode::work_len( $stages, $n ) >>. Import it with C<< us
 
 Inputs:
 
-=over 4
+Input C<< stages >>: the number of stages of the tableau.. Type: integer. Unit: none. A whole number.
 
-=item C<< stages >>
-
-Type: integer. Unit: none. the number of stages of the tableau. A whole number.
-
-=item C<< n >>
-
-Type: integer. Unit: none. the number of values in the state. A whole number.
-
-=back
+Input C<< n >>: the number of values in the state.. Type: integer. Unit: none. A whole number.
 
 Result: Work length C<< (stages + 2) * n >>. The number of values that the work space must hold.
 
@@ -315,41 +269,21 @@ Call: C<< Math::RiceMath::Ode::step( $tableau, $f, $t, $h, $y, $k, $y_new, $err 
 
 Inputs:
 
-=over 4
+Input C<< tableau >>: the method table.. Type: string. Unit: none.
 
-=item C<< tableau >>
+Input C<< f >>: your function for the rate of change.. Type: code reference. Unit: none.
 
-Type: string. Unit: none. the method table. none
+Input C<< t >>: the time at the start of the step.. Type: number. Unit: time. Finite.
 
-=item C<< f >>
+Input C<< h >>: the step size, in your unit of time.. Type: number. Unit: time. Finite. A negative value steps back in time.
 
-Type: code reference. Unit: none. your function for the rate of change. none
+Input C<< y >>: the state at C<< t >>.. Type: array reference of numbers. Unit: state. At least one value.
 
-=item C<< t >>
+Input C<< k >>: work space for the stages.. Type: array reference of numbers. Unit: none. It holds C<< S * n >> values. The first C<< n >> values must hold C<< f(t, y) >> when you call.
 
-Type: number. Unit: time. the time at the start of the step. Finite.
+Input C<< y_new >>: the new state.. Type: array reference of numbers. Unit: state. At least C<< n >> values.
 
-=item C<< h >>
-
-Type: number. Unit: time. the step size, in your unit of time. Finite. A negative value steps back in time.
-
-=item C<< y >>
-
-Type: array reference of numbers. Unit: state. the state at C<< t >>. At least one value.
-
-=item C<< k >>
-
-Type: array reference of numbers. Unit: none. work space for the stages. It holds C<< S * n >> values. The first C<< n >> values must hold C<< f(t, y) >> when you call.
-
-=item C<< y_new >>
-
-Type: array reference of numbers. Unit: state. the new state. At least C<< n >> values.
-
-=item C<< err >>
-
-Type: array reference of numbers. Unit: state. the error estimate. At least C<< n >> values.
-
-=back
+Input C<< err >>: the error estimate.. Type: array reference of numbers. Unit: state. At least C<< n >> values.
 
 Result: undef; k, y_new and err change. The new state in C<< y_new >> and the error estimate in C<< err >>.
 
@@ -383,29 +317,15 @@ Call: C<< Math::RiceMath::Ode::error_norm( $err, $y0, $y1, $atol, $rtol ) >>. Im
 
 Inputs:
 
-=over 4
+Input C<< err >>: the error estimate of the step.. Type: array reference of numbers. Unit: state.
 
-=item C<< err >>
+Input C<< y0 >>: the state at the start of the step.. Type: array reference of numbers. Unit: state.
 
-Type: array reference of numbers. Unit: state. the error estimate of the step. none
+Input C<< y1 >>: the state at the end of the step.. Type: array reference of numbers. Unit: state.
 
-=item C<< y0 >>
+Input C<< atol >>: the absolute tolerance, in the unit of the state.. Type: number. Unit: state. At least 0.
 
-Type: array reference of numbers. Unit: state. the state at the start of the step. none
-
-=item C<< y1 >>
-
-Type: array reference of numbers. Unit: state. the state at the end of the step. none
-
-=item C<< atol >>
-
-Type: number. Unit: state. the absolute tolerance, in the unit of the state. At least 0.
-
-=item C<< rtol >>
-
-Type: number. Unit: none. the relative tolerance. At least 0.
-
-=back
+Input C<< rtol >>: the relative tolerance.. Type: number. Unit: none. At least 0.
 
 Result: Scaled RMS error. One number: the root mean square of the scaled error.
 
@@ -437,41 +357,21 @@ Call: C<< Math::RiceMath::Ode::initial_step( $f, $t0, $t1, $y0, $f0, $q, $option
 
 Inputs:
 
-=over 4
+Input C<< f >>: your function for the rate of change.. Type: code reference. Unit: none.
 
-=item C<< f >>
+Input C<< t0 >>: start time and end time.. Type: number. Unit: time. Finite and not equal.
 
-Type: code reference. Unit: none. your function for the rate of change. none
+Input C<< t1 >>: start time and end time.. Type: number. Unit: time. Finite and not equal.
 
-=item C<< t0 >>
+Input C<< y0 >>: the start state.. Type: array reference of numbers. Unit: state. At least one value, all finite.
 
-Type: number. Unit: time. start time and end time. Finite and not equal.
+Input C<< f0 >>: the rate of change at the start.. Type: array reference of numbers. Unit: state per time. You must compute it first. At least as many values as C<< y0 >>.
 
-=item C<< t1 >>
+Input C<< q >>: the order of the step size rule of the tableau.. Type: integer. Unit: none.
 
-Type: number. Unit: time. start time and end time. Finite and not equal.
+Input C<< options >>: the tolerances, as for C<< solve >>.. Type: hash reference or undef. Unit: none.
 
-=item C<< y0 >>
-
-Type: array reference of numbers. Unit: state. the start state. At least one value, all finite.
-
-=item C<< f0 >>
-
-Type: array reference of numbers. Unit: state per time. the rate of change at the start. You must compute it first. At least as many values as C<< y0 >>.
-
-=item C<< q >>
-
-Type: integer. Unit: none. the order of the step size rule of the tableau. none
-
-=item C<< options >>
-
-Type: hash reference or undef. Unit: none. the tolerances, as for C<< solve >>. none
-
-=item C<< work >>
-
-Type: array reference of numbers. Unit: none. work space of at least C<< 2 * y0.len() >> values. none
-
-=back
+Input C<< work >>: work space of at least C<< 2 * y0.len() >> values.. Type: array reference of numbers. Unit: none.
 
 Result: Initial step magnitude; work changes. A positive step size.
 
@@ -503,41 +403,21 @@ Call: C<< Math::RiceMath::Ode::solve_dense( $tableau, $f, $t0, $y, $t_out, $y_ou
 
 Inputs:
 
-=over 4
+Input C<< tableau >>: as for C<< solve >>.. Type: string. Unit: none.
 
-=item C<< tableau >>
+Input C<< f >>: as for C<< solve >>.. Type: code reference. Unit: none.
 
-Type: string. Unit: none. as for C<< solve >>. none
+Input C<< options >>: as for C<< solve >>.. Type: hash reference or undef. Unit: none.
 
-=item C<< f >>
+Input C<< work >>: as for C<< solve >>.. Type: array reference of numbers. Unit: none.
 
-Type: code reference. Unit: none. as for C<< solve >>. none
+Input C<< t0 >>: the start time.. Type: number. Unit: time. Finite.
 
-=item C<< options >>
+Input C<< y >>: the start state.. Type: array reference of numbers. Unit: state. It holds the state at the last output time at the end.
 
-Type: hash reference or undef. Unit: none. as for C<< solve >>. none
+Input C<< t_out >>: the output times.. Type: array reference of numbers. Unit: time. Not empty, all finite, and in one direction from C<< t0 >>. A time may repeat.
 
-=item C<< work >>
-
-Type: array reference of numbers. Unit: none. as for C<< solve >>. none
-
-=item C<< t0 >>
-
-Type: number. Unit: time. the start time. Finite.
-
-=item C<< y >>
-
-Type: array reference of numbers. Unit: state. the start state. It holds the state at the last output time at the end.
-
-=item C<< t_out >>
-
-Type: array reference of numbers. Unit: time. the output times. Not empty, all finite, and in one direction from C<< t0 >>. A time may repeat.
-
-=item C<< y_out >>
-
-Type: array reference of numbers. Unit: state. room for the results. At least C<< the number of values of  >>yC<<  * t_out.len() >> values, one group for each output time.
-
-=back
+Input C<< y_out >>: room for the results.. Type: array reference of numbers. Unit: state. At least C<< the number of values of  >>yC<<  * t_out.len() >> values, one group for each output time.
 
 Result: Stats hash; y and y_out change. The statistics of the run. C<< y_out >> holds the state at each output time.
 
@@ -570,21 +450,11 @@ Call: C<< Math::RiceMath::Ode::hermite( $step, $t, $out ) >>. Import it with C<<
 
 Inputs:
 
-=over 4
+Input C<< step >>: the accepted step, from C<< solve_with >>.. Type: hash reference. Unit: none. It holds the times, the states and the rates of change at both ends.
 
-=item C<< step >>
+Input C<< t >>: the time to read, in your unit of time.. Type: number. Unit: time. It should lie inside the step.
 
-Type: hash reference. Unit: none. the accepted step, from C<< solve_with >>. It holds the times, the states and the rates of change at both ends.
-
-=item C<< t >>
-
-Type: number. Unit: time. the time to read, in your unit of time. It should lie inside the step.
-
-=item C<< out >>
-
-Type: array reference of numbers. Unit: state. room for the state. It gets the smaller of C<< out.len() >> and the state size.
-
-=back
+Input C<< out >>: room for the state.. Type: array reference of numbers. Unit: state. It gets the smaller of C<< out.len() >> and the state size.
 
 Result: undef; interpolated state in out. The state at C<< t >> in C<< out >>.
 
@@ -618,41 +488,21 @@ Call: C<< Math::RiceMath::Ode::solve_integral( $tableau, $f, $t0, $t1, $y, $inte
 
 Inputs:
 
-=over 4
+Input C<< tableau >>: as for C<< solve >>.. Type: string. Unit: none.
 
-=item C<< tableau >>
+Input C<< f >>: as for C<< solve >>.. Type: code reference. Unit: none.
 
-Type: string. Unit: none. as for C<< solve >>. none
+Input C<< options >>: as for C<< solve >>.. Type: hash reference or undef. Unit: none.
 
-=item C<< f >>
+Input C<< work >>: as for C<< solve >>.. Type: array reference of numbers. Unit: none.
 
-Type: code reference. Unit: none. as for C<< solve >>. none
+Input C<< t0 >>: start time and end time.. Type: number. Unit: time. Finite.
 
-=item C<< options >>
+Input C<< t1 >>: start time and end time.. Type: number. Unit: time. Finite.
 
-Type: hash reference or undef. Unit: none. as for C<< solve >>. none
+Input C<< y >>: the state.. Type: array reference of numbers. Unit: state. At least one value, all finite.
 
-=item C<< work >>
-
-Type: array reference of numbers. Unit: none. as for C<< solve >>. none
-
-=item C<< t0 >>
-
-Type: number. Unit: time. start time and end time. Finite.
-
-=item C<< t1 >>
-
-Type: number. Unit: time. start time and end time. Finite.
-
-=item C<< y >>
-
-Type: array reference of numbers. Unit: state. the state. At least one value, all finite.
-
-=item C<< integral >>
-
-Type: array reference of numbers. Unit: state times time. room for the areas. At least C<< the number of values of  >>y values. The function sets them to 0 first.
-
-=back
+Input C<< integral >>: room for the areas.. Type: array reference of numbers. Unit: state times time. At least C<< the number of values of  >>y values. The function sets them to 0 first.
 
 Result: Stats hash; y and integral change. The statistics of the run. C<< y >> holds the state at C<< t1 >>. C<< integral >> holds the areas.
 
@@ -685,41 +535,21 @@ Call: C<< Math::RiceMath::Ode::solve_event( $tableau, $f, $g, $t0, $t1, $y, $opt
 
 Inputs:
 
-=over 4
+Input C<< tableau >>: as for C<< solve >>.. Type: string. Unit: none.
 
-=item C<< tableau >>
+Input C<< f >>: as for C<< solve >>.. Type: code reference. Unit: none.
 
-Type: string. Unit: none. as for C<< solve >>. none
+Input C<< options >>: as for C<< solve >>.. Type: hash reference or undef. Unit: none.
 
-=item C<< f >>
+Input C<< g >>: your event function.. Type: code reference. Unit: none. It gives a number. The event is where the sign changes.
 
-Type: code reference. Unit: none. as for C<< solve >>. none
+Input C<< t0 >>: start time and end time.. Type: number. Unit: time. Finite.
 
-=item C<< options >>
+Input C<< t1 >>: start time and end time.. Type: number. Unit: time. Finite.
 
-Type: hash reference or undef. Unit: none. as for C<< solve >>. none
+Input C<< y >>: the state.. Type: array reference of numbers. Unit: state. It holds the state at the event, or at C<< t1 >>, when you return.
 
-=item C<< g >>
-
-Type: code reference. Unit: none. your event function. It gives a number. The event is where the sign changes.
-
-=item C<< t0 >>
-
-Type: number. Unit: time. start time and end time. Finite.
-
-=item C<< t1 >>
-
-Type: number. Unit: time. start time and end time. Finite.
-
-=item C<< y >>
-
-Type: array reference of numbers. Unit: state. the state. It holds the state at the event, or at C<< t1 >>, when you return.
-
-=item C<< work >>
-
-Type: array reference of numbers. Unit: none. work space of at least C<< work_len(S, n) + n >> values. none
-
-=back
+Input C<< work >>: work space of at least C<< work_len(S, n) + n >> values.. Type: array reference of numbers. Unit: none.
 
 Result: Event hash; y changes. An C<< Event >>: whether the event was found, the time of it, and the statistics. C<< y >> holds the state at the event.
 
@@ -752,41 +582,21 @@ Call: C<< Math::RiceMath::Ode::solve_event_dir( $tableau, $f, $g, $t0, $t1, $y, 
 
 Inputs:
 
-=over 4
+Input C<< tableau >>: as for C<< solve >>.. Type: string. Unit: none.
 
-=item C<< tableau >>
+Input C<< f >>: as for C<< solve >>.. Type: code reference. Unit: none.
 
-Type: string. Unit: none. as for C<< solve >>. none
+Input C<< g >>: your event function.. Type: code reference. Unit: none. It gives a number. The event is where the sign changes.
 
-=item C<< f >>
+Input C<< t0 >>: start time and end time.. Type: number. Unit: time. Finite.
 
-Type: code reference. Unit: none. as for C<< solve >>. none
+Input C<< t1 >>: start time and end time.. Type: number. Unit: time. Finite.
 
-=item C<< g >>
+Input C<< event_options >>: the tolerances and the direction, made with a hash with the C<< direction >> key.. Type: hash reference or undef. Unit: none. The direction is 1 (rising), -1 (falling) or 0 (both).
 
-Type: code reference. Unit: none. your event function. It gives a number. The event is where the sign changes.
+Input C<< y >>: the state.. Type: array reference of numbers. Unit: state. It holds the state at the event, or at C<< t1 >>, when you return.
 
-=item C<< t0 >>
-
-Type: number. Unit: time. start time and end time. Finite.
-
-=item C<< t1 >>
-
-Type: number. Unit: time. start time and end time. Finite.
-
-=item C<< event_options >>
-
-Type: hash reference or undef. Unit: none. the tolerances and the direction, made with a hash with the C<< direction >> key. The direction is 1 (rising), -1 (falling) or 0 (both).
-
-=item C<< y >>
-
-Type: array reference of numbers. Unit: state. the state. It holds the state at the event, or at C<< t1 >>, when you return.
-
-=item C<< work >>
-
-Type: array reference of numbers. Unit: none. work space of at least C<< work_len(S, n) + n >> values. none
-
-=back
+Input C<< work >>: work space of at least C<< work_len(S, n) + n >> values.. Type: array reference of numbers. Unit: none.
 
 Result: Event hash; y changes. An C<< Event >>, as for C<< solve_event >>.
 
@@ -820,37 +630,19 @@ Call: C<< Math::RiceMath::Ode::solve_fixed( $tableau, $f, $t0, $t1, $steps, $y, 
 
 Inputs:
 
-=over 4
+Input C<< tableau >>: the method table.. Type: string. Unit: none. The error estimate is not used.
 
-=item C<< tableau >>
+Input C<< f >>: your function for the rate of change.. Type: code reference. Unit: none.
 
-Type: string. Unit: none. the method table. The error estimate is not used.
+Input C<< t0 >>: start time and end time.. Type: number. Unit: time. Finite.
 
-=item C<< f >>
+Input C<< t1 >>: start time and end time.. Type: number. Unit: time. Finite.
 
-Type: code reference. Unit: none. your function for the rate of change. none
+Input C<< steps >>: the number of steps.. Type: integer. Unit: none. At least 1.
 
-=item C<< t0 >>
+Input C<< y >>: the state.. Type: array reference of numbers. Unit: state. At least one value, all finite.
 
-Type: number. Unit: time. start time and end time. Finite.
-
-=item C<< t1 >>
-
-Type: number. Unit: time. start time and end time. Finite.
-
-=item C<< steps >>
-
-Type: integer. Unit: none. the number of steps. At least 1.
-
-=item C<< y >>
-
-Type: array reference of numbers. Unit: state. the state. At least one value, all finite.
-
-=item C<< work >>
-
-Type: array reference of numbers. Unit: none. work space of at least C<< work_len(S, the number of values of  >>yC<< ) >> values. none
-
-=back
+Input C<< work >>: work space of at least C<< work_len(S, the number of values of  >>yC<< ) >> values.. Type: array reference of numbers. Unit: none.
 
 Result: Stats hash; y changes. The statistics of the run. C<< y >> holds the state at C<< t1 >>.
 
@@ -883,41 +675,21 @@ Call: C<< Math::RiceMath::Ode::solve_fixed_richardson( $tableau, $f, $t0, $t1, $
 
 Inputs:
 
-=over 4
+Input C<< tableau >>: the method table.. Type: string. Unit: none. The error estimate is not used.
 
-=item C<< tableau >>
+Input C<< f >>: your function for the rate of change.. Type: code reference. Unit: none.
 
-Type: string. Unit: none. the method table. The error estimate is not used.
+Input C<< t0 >>: start time and end time.. Type: number. Unit: time. Finite.
 
-=item C<< f >>
+Input C<< t1 >>: start time and end time.. Type: number. Unit: time. Finite.
 
-Type: code reference. Unit: none. your function for the rate of change. none
+Input C<< steps >>: the number of steps.. Type: integer. Unit: none. At least 1.
 
-=item C<< t0 >>
+Input C<< y >>: the state.. Type: array reference of numbers. Unit: state. At least one value, all finite.
 
-Type: number. Unit: time. start time and end time. Finite.
+Input C<< err >>: room for the error estimate.. Type: array reference of numbers. Unit: state. At least C<< the number of values of  >>y values.
 
-=item C<< t1 >>
-
-Type: number. Unit: time. start time and end time. Finite.
-
-=item C<< steps >>
-
-Type: integer. Unit: none. the number of steps. At least 1.
-
-=item C<< y >>
-
-Type: array reference of numbers. Unit: state. the state. At least one value, all finite.
-
-=item C<< err >>
-
-Type: array reference of numbers. Unit: state. room for the error estimate. At least C<< the number of values of  >>y values.
-
-=item C<< work >>
-
-Type: array reference of numbers. Unit: none. work space of at least C<< richardson_work_len(S, the number of values of  >>yC<< ) >> values. none
-
-=back
+Input C<< work >>: work space of at least C<< richardson_work_len(S, the number of values of  >>yC<< ) >> values.. Type: array reference of numbers. Unit: none.
 
 Result: Stats hash; y and err change. The statistics of the run. C<< y >> holds the improved state. C<< err >> holds the estimate of the error.
 
@@ -950,17 +722,9 @@ Call: C<< Math::RiceMath::Ode::richardson_work_len( $stages, $n ) >>. Import it 
 
 Inputs:
 
-=over 4
+Input C<< stages >>: the number of stages of the tableau.. Type: integer. Unit: none.
 
-=item C<< stages >>
-
-Type: integer. Unit: none. the number of stages of the tableau. none
-
-=item C<< n >>
-
-Type: integer. Unit: none. the number of values in the state. none
-
-=back
+Input C<< n >>: the number of values in the state.. Type: integer. Unit: none.
 
 Result: Work length C<< (stages + 4) * n >>. The number of values that the work space must hold.
 
@@ -991,41 +755,21 @@ Call: C<< Math::RiceMath::Ode::rosenbrock23( $f, $jac, $t0, $t1, $y, $options, $
 
 Inputs:
 
-=over 4
+Input C<< f >>: your function for the rate of change.. Type: code reference. Unit: none.
 
-=item C<< f >>
+Input C<< jac >>: your function for the Jacobian.. Type: code reference. Unit: none. It writes the table of rates (row by row, C<< n * n >> values) and the rate of change with time.
 
-Type: code reference. Unit: none. your function for the rate of change. none
+Input C<< t0 >>: start time and end time.. Type: number. Unit: time. Finite.
 
-=item C<< jac >>
+Input C<< t1 >>: start time and end time.. Type: number. Unit: time. Finite.
 
-Type: code reference. Unit: none. your function for the Jacobian. It writes the table of rates (row by row, C<< n * n >> values) and the rate of change with time.
+Input C<< y >>: the state.. Type: array reference of numbers. Unit: state.
 
-=item C<< t0 >>
+Input C<< options >>: the tolerances, as for C<< solve >>.. Type: hash reference or undef. Unit: none.
 
-Type: number. Unit: time. start time and end time. Finite.
+Input C<< work >>: work space of at least C<< rosenbrock23_work_len(n) >> values.. Type: array reference of numbers. Unit: none.
 
-=item C<< t1 >>
-
-Type: number. Unit: time. start time and end time. Finite.
-
-=item C<< y >>
-
-Type: array reference of numbers. Unit: state. the state. none
-
-=item C<< options >>
-
-Type: hash reference or undef. Unit: none. the tolerances, as for C<< solve >>. none
-
-=item C<< work >>
-
-Type: array reference of numbers. Unit: none. work space of at least C<< rosenbrock23_work_len(n) >> values. none
-
-=item C<< pivots >>
-
-Type: array reference of integers. Unit: none. room for C<< n >> whole numbers. none
-
-=back
+Input C<< pivots >>: room for C<< n >> whole numbers.. Type: array reference of integers. Unit: none.
 
 Result: Stats hash; y, work and pivots change. The statistics of the run, with the count of Jacobians. C<< y >> holds the state at C<< t1 >>.
 
@@ -1059,37 +803,19 @@ Call: C<< Math::RiceMath::Ode::rosenbrock23_fd( $f, $t0, $t1, $y, $options, $wor
 
 Inputs:
 
-=over 4
+Input C<< f >>: your function for the rate of change.. Type: code reference. Unit: none.
 
-=item C<< f >>
+Input C<< t0 >>: start time and end time.. Type: number. Unit: time. Finite.
 
-Type: code reference. Unit: none. your function for the rate of change. none
+Input C<< t1 >>: start time and end time.. Type: number. Unit: time. Finite.
 
-=item C<< t0 >>
+Input C<< y >>: the state.. Type: array reference of numbers. Unit: state.
 
-Type: number. Unit: time. start time and end time. Finite.
+Input C<< options >>: the tolerances, as for C<< solve >>.. Type: hash reference or undef. Unit: none.
 
-=item C<< t1 >>
+Input C<< work >>: work space of at least C<< rosenbrock23_fd_work_len(n) >> values.. Type: array reference of numbers. Unit: none.
 
-Type: number. Unit: time. start time and end time. Finite.
-
-=item C<< y >>
-
-Type: array reference of numbers. Unit: state. the state. none
-
-=item C<< options >>
-
-Type: hash reference or undef. Unit: none. the tolerances, as for C<< solve >>. none
-
-=item C<< work >>
-
-Type: array reference of numbers. Unit: none. work space of at least C<< rosenbrock23_fd_work_len(n) >> values. none
-
-=item C<< pivots >>
-
-Type: array reference of integers. Unit: none. room for C<< n >> whole numbers. none
-
-=back
+Input C<< pivots >>: room for C<< n >> whole numbers.. Type: array reference of integers. Unit: none.
 
 Result: Stats hash; y, work and pivots change. The statistics of the run. C<< y >> holds the state at C<< t1 >>.
 
@@ -1122,41 +848,21 @@ Call: C<< Math::RiceMath::Ode::rosenbrock23_step( $f, $jac, $t, $h, $y, $out, $w
 
 Inputs:
 
-=over 4
+Input C<< f >>: as for C<< rosenbrock23 >>.. Type: code reference. Unit: none.
 
-=item C<< f >>
+Input C<< jac >>: as for C<< rosenbrock23 >>.. Type: code reference. Unit: none.
 
-Type: code reference. Unit: none. as for C<< rosenbrock23 >>. none
+Input C<< t >>: the time at the start.. Type: number. Unit: time. Finite.
 
-=item C<< jac >>
+Input C<< h >>: the step size.. Type: number. Unit: time. Finite and not 0.
 
-Type: code reference. Unit: none. as for C<< rosenbrock23 >>. none
+Input C<< y >>: the state at C<< t >>.. Type: array reference of numbers. Unit: state.
 
-=item C<< t >>
+Input C<< out >>: room for the new state and then the error estimate.. Type: array reference of numbers. Unit: state. C<< 2 * n >> values.
 
-Type: number. Unit: time. the time at the start. Finite.
+Input C<< work >>: work space of at least C<< rosenbrock23_work_len(n) >> values.. Type: array reference of numbers. Unit: none.
 
-=item C<< h >>
-
-Type: number. Unit: time. the step size. Finite and not 0.
-
-=item C<< y >>
-
-Type: array reference of numbers. Unit: state. the state at C<< t >>. none
-
-=item C<< out >>
-
-Type: array reference of numbers. Unit: state. room for the new state and then the error estimate. C<< 2 * n >> values.
-
-=item C<< work >>
-
-Type: array reference of numbers. Unit: none. work space of at least C<< rosenbrock23_work_len(n) >> values. none
-
-=item C<< pivots >>
-
-Type: array reference of integers. Unit: none. room for C<< n >> whole numbers. none
-
-=back
+Input C<< pivots >>: room for C<< n >> whole numbers.. Type: array reference of integers. Unit: none.
 
 Result: undef; out receives state then error; work and pivots change. The new state and the error estimate in C<< out >>.
 
@@ -1190,13 +896,7 @@ Call: C<< Math::RiceMath::Ode::rosenbrock23_work_len( $n ) >>. Import it with C<
 
 Inputs:
 
-=over 4
-
-=item C<< n >>
-
-Type: integer. Unit: none. the number of values in the state. none
-
-=back
+Input C<< n >>: the number of values in the state.. Type: integer. Unit: none.
 
 Result: Work length C<< n * n + 9 * n >>. The number of values that the work space must hold.
 
@@ -1227,13 +927,7 @@ Call: C<< Math::RiceMath::Ode::rosenbrock23_fd_work_len( $n ) >>. Import it with
 
 Inputs:
 
-=over 4
-
-=item C<< n >>
-
-Type: integer. Unit: none. the number of values in the state. none
-
-=back
+Input C<< n >>: the number of values in the state.. Type: integer. Unit: none.
 
 Result: Work length for the finite-difference solver. The number of values that the work space must hold.
 
@@ -1264,37 +958,19 @@ Call: C<< Math::RiceMath::Ode::fd_jacobian( $f, $t, $y, $f0, $jy, $jt, $work ) >
 
 Inputs:
 
-=over 4
+Input C<< f >>: your function for the rate of change.. Type: code reference. Unit: none.
 
-=item C<< f >>
+Input C<< t >>: the time.. Type: number. Unit: time. Finite.
 
-Type: code reference. Unit: none. your function for the rate of change. none
+Input C<< y >>: the state at C<< t >>.. Type: array reference of numbers. Unit: state. At least one value, all finite.
 
-=item C<< t >>
+Input C<< f0 >>: the value of C<< f(t, y) >>.. Type: array reference of numbers. Unit: state per time. You must compute it first.
 
-Type: number. Unit: time. the time. Finite.
+Input C<< jy >>: room for the Jacobian, row by row.. Type: array reference of numbers. Unit: none. C<< n * n >> values.
 
-=item C<< y >>
+Input C<< jt >>: room for the rate of change with time.. Type: array reference of numbers. Unit: none. C<< n >> values.
 
-Type: array reference of numbers. Unit: state. the state at C<< t >>. At least one value, all finite.
-
-=item C<< f0 >>
-
-Type: array reference of numbers. Unit: state per time. the value of C<< f(t, y) >>. You must compute it first.
-
-=item C<< jy >>
-
-Type: array reference of numbers. Unit: none. room for the Jacobian, row by row. C<< n * n >> values.
-
-=item C<< jt >>
-
-Type: array reference of numbers. Unit: none. room for the rate of change with time. C<< n >> values.
-
-=item C<< work >>
-
-Type: array reference of numbers. Unit: none. work space of C<< 2 * n >> values. none
-
-=back
+Input C<< work >>: work space of C<< 2 * n >> values.. Type: array reference of numbers. Unit: none.
 
 Result: undef; jy and jt receive derivatives; work changes. The Jacobian in C<< jy >> and the time derivative in C<< jt >>.
 
@@ -1327,21 +1003,11 @@ Call: C<< Math::RiceMath::Ode::lu_factor( $a, $n, $pivots ) >>. Import it with C
 
 Inputs:
 
-=over 4
+Input C<< a >>: the matrix.. Type: array reference of numbers. Unit: matrix units. It holds the two parts when the function returns, row by row, C<< n * n >> values.
 
-=item C<< a >>
+Input C<< n >>: the size of the matrix.. Type: integer. Unit: none. It holds the two parts when the function returns. At least 1.
 
-Type: array reference of numbers. Unit: matrix units. the matrix. It holds the two parts when the function returns, row by row, C<< n * n >> values.
-
-=item C<< n >>
-
-Type: integer. Unit: none. the size of the matrix. It holds the two parts when the function returns. At least 1.
-
-=item C<< pivots >>
-
-Type: array reference of integers. Unit: none. room for C<< n >> whole numbers. none
-
-=back
+Input C<< pivots >>: room for C<< n >> whole numbers.. Type: array reference of integers. Unit: none.
 
 Result: undef; a and pivots change. C<< Ok >>. The matrix C<< a >> and the C<< pivots >> hold the factors.
 
@@ -1374,25 +1040,13 @@ Call: C<< Math::RiceMath::Ode::lu_solve( $a, $n, $pivots, $b ) >>. Import it wit
 
 Inputs:
 
-=over 4
+Input C<< a >>: the factors from C<< lu_factor >>, row by row, C<< n * n >> values.. Type: array reference of numbers. Unit: matrix units.
 
-=item C<< a >>
+Input C<< n >>: the size of the factors from C<< lu_factor >>.. Type: integer. Unit: none. At least 1.
 
-Type: array reference of numbers. Unit: matrix units. the factors from C<< lu_factor >>, row by row, C<< n * n >> values. none
+Input C<< pivots >>: the pivots from C<< lu_factor >>.. Type: array reference of integers. Unit: none. Each less than C<< n >>.
 
-=item C<< n >>
-
-Type: integer. Unit: none. the size of the factors from C<< lu_factor >>. At least 1.
-
-=item C<< pivots >>
-
-Type: array reference of integers. Unit: none. the pivots from C<< lu_factor >>. Each less than C<< n >>.
-
-=item C<< b >>
-
-Type: array reference of numbers. Unit: matrix units. the right-hand side. At least C<< n >> values. It holds the answer C<< x >> when the function returns.
-
-=back
+Input C<< b >>: the right-hand side.. Type: array reference of numbers. Unit: matrix units. At least C<< n >> values. It holds the answer C<< x >> when the function returns.
 
 Result: undef; b becomes the solution. The answer C<< x >> in C<< b >>.
 
@@ -1427,9 +1081,7 @@ Call: C<< Math::RiceMath::Ode::lu_solve_transpose( $a, $n, $pivots, $b ) >>. Imp
 
 Inputs:
 
-=over 4
-
-=back
+Inputs: as for the function that it names in its text.
 
 Result: undef; b solves the transposed system. The answer C<< x >> in C<< b >>.
 
@@ -1464,21 +1116,11 @@ Call: C<< Math::RiceMath::Ode::lu_det( $a, $n, $pivots ) >>. Import it with C<< 
 
 Inputs:
 
-=over 4
+Input C<< a >>: the factors from C<< lu_factor >>, row by row, C<< n * n >> values.. Type: array reference of numbers. Unit: matrix units.
 
-=item C<< a >>
+Input C<< n >>: the size of the factors from C<< lu_factor >>.. Type: integer. Unit: none. At least 1.
 
-Type: array reference of numbers. Unit: matrix units. the factors from C<< lu_factor >>, row by row, C<< n * n >> values. none
-
-=item C<< n >>
-
-Type: integer. Unit: none. the size of the factors from C<< lu_factor >>. At least 1.
-
-=item C<< pivots >>
-
-Type: array reference of integers. Unit: none. the pivots from C<< lu_factor >>. none
-
-=back
+Input C<< pivots >>: the pivots from C<< lu_factor >>.. Type: array reference of integers. Unit: none.
 
 Result: Determinant from LU factors. The determinant.
 
@@ -1511,17 +1153,9 @@ Call: C<< Math::RiceMath::Ode::matrix_norm1( $a, $n ) >>. Import it with C<< use
 
 Inputs:
 
-=over 4
+Input C<< a >>: the original matrix, before C<< lu_factor >>, row by row, C<< n * n >> values.. Type: array reference of numbers. Unit: matrix units.
 
-=item C<< a >>
-
-Type: array reference of numbers. Unit: matrix units. the original matrix, before C<< lu_factor >>, row by row, C<< n * n >> values. none
-
-=item C<< n >>
-
-Type: integer. Unit: none. the size of the original matrix, before C<< lu_factor >>. At least 1.
-
-=back
+Input C<< n >>: the size of the original matrix, before C<< lu_factor >>.. Type: integer. Unit: none. At least 1.
 
 Result: Matrix 1-norm before factorization. One number, the largest column sum.
 
@@ -1552,29 +1186,15 @@ Call: C<< Math::RiceMath::Ode::lu_rcond1( $a, $n, $pivots, $anorm, $work ) >>. I
 
 Inputs:
 
-=over 4
+Input C<< a >>: the factors from C<< lu_factor >>, row by row, C<< n * n >> values.. Type: array reference of numbers. Unit: matrix units.
 
-=item C<< a >>
+Input C<< n >>: the size of the factors from C<< lu_factor >>.. Type: integer. Unit: none. At least 1.
 
-Type: array reference of numbers. Unit: matrix units. the factors from C<< lu_factor >>, row by row, C<< n * n >> values. none
+Input C<< pivots >>: the pivots from C<< lu_factor >>.. Type: array reference of integers. Unit: none.
 
-=item C<< n >>
+Input C<< anorm >>: the result of C<< matrix_norm1 >> for the original matrix.. Type: number. Unit: matrix units. Finite and at least 0.
 
-Type: integer. Unit: none. the size of the factors from C<< lu_factor >>. At least 1.
-
-=item C<< pivots >>
-
-Type: array reference of integers. Unit: none. the pivots from C<< lu_factor >>. none
-
-=item C<< anorm >>
-
-Type: number. Unit: matrix units. the result of C<< matrix_norm1 >> for the original matrix. Finite and at least 0.
-
-=item C<< work >>
-
-Type: array reference of numbers. Unit: none. work space. Read the rustdoc for the size.
-
-=back
+Input C<< work >>: work space.. Type: array reference of numbers. Unit: none. Read the rustdoc for the size.
 
 Result: Reciprocal condition estimate; work changes. An estimate of one divided by the condition number, between 0 and 1.
 
@@ -1608,21 +1228,11 @@ Call: C<< Math::RiceMath::Ode::band_len( $n, $kl, $ku ) >>. Import it with C<< u
 
 Inputs:
 
-=over 4
+Input C<< n >>: the size of the matrix.. Type: integer. Unit: none.
 
-=item C<< n >>
+Input C<< kl >>: the number of diagonals below and above the main diagonal.. Type: integer. Unit: none.
 
-Type: integer. Unit: none. the size of the matrix. none
-
-=item C<< kl >>
-
-Type: integer. Unit: none. the number of diagonals below and above the main diagonal. none
-
-=item C<< ku >>
-
-Type: integer. Unit: none. the number of diagonals below and above the main diagonal. none
-
-=back
+Input C<< ku >>: the number of diagonals below and above the main diagonal.. Type: integer. Unit: none.
 
 Result: Band storage length. The number of values of the storage.
 
@@ -1653,29 +1263,15 @@ Call: C<< Math::RiceMath::Ode::band_lu_factor( $ab, $n, $kl, $ku, $pivots ) >>. 
 
 Inputs:
 
-=over 4
+Input C<< n >>: the size of the matrix.. Type: integer. Unit: none. At least 1.
 
-=item C<< n >>
+Input C<< kl >>: the number of diagonals below and above the main diagonal.. Type: integer. Unit: none.
 
-Type: integer. Unit: none. the size of the matrix. At least 1.
+Input C<< ku >>: the number of diagonals below and above the main diagonal.. Type: integer. Unit: none.
 
-=item C<< kl >>
+Input C<< ab >>: the matrix in band storage.. Type: array reference of numbers. Unit: matrix units. At least C<< band_len(n, kl, ku) >> values. It holds the factors when the function returns.
 
-Type: integer. Unit: none. the number of diagonals below and above the main diagonal. none
-
-=item C<< ku >>
-
-Type: integer. Unit: none. the number of diagonals below and above the main diagonal. none
-
-=item C<< ab >>
-
-Type: array reference of numbers. Unit: matrix units. the matrix in band storage. At least C<< band_len(n, kl, ku) >> values. It holds the factors when the function returns.
-
-=item C<< pivots >>
-
-Type: array reference of integers. Unit: none. room for C<< n >> whole numbers. none
-
-=back
+Input C<< pivots >>: room for C<< n >> whole numbers.. Type: array reference of integers. Unit: none.
 
 Result: undef; ab and pivots change. C<< Ok >>. C<< ab >> and C<< pivots >> hold the factors.
 
@@ -1708,33 +1304,17 @@ Call: C<< Math::RiceMath::Ode::band_lu_solve( $ab, $n, $kl, $ku, $pivots, $b ) >
 
 Inputs:
 
-=over 4
+Input C<< n >>: the size of the matrix.. Type: integer. Unit: none. At least 1.
 
-=item C<< n >>
+Input C<< kl >>: the number of diagonals below and above the main diagonal.. Type: integer. Unit: none.
 
-Type: integer. Unit: none. the size of the matrix. At least 1.
+Input C<< ku >>: the number of diagonals below and above the main diagonal.. Type: integer. Unit: none.
 
-=item C<< kl >>
+Input C<< ab >>: the factors of C<< band_lu_factor >>.. Type: array reference of numbers. Unit: matrix units.
 
-Type: integer. Unit: none. the number of diagonals below and above the main diagonal. none
+Input C<< pivots >>: the pivots of C<< band_lu_factor >>.. Type: array reference of integers. Unit: none.
 
-=item C<< ku >>
-
-Type: integer. Unit: none. the number of diagonals below and above the main diagonal. none
-
-=item C<< ab >>
-
-Type: array reference of numbers. Unit: matrix units. the factors of C<< band_lu_factor >>. none
-
-=item C<< pivots >>
-
-Type: array reference of integers. Unit: none. the pivots of C<< band_lu_factor >>. none
-
-=item C<< b >>
-
-Type: array reference of numbers. Unit: matrix units. the right-hand side, at least C<< n >> values. It holds C<< x >> when the function returns.
-
-=back
+Input C<< b >>: the right-hand side, at least C<< n >> values.. Type: array reference of numbers. Unit: matrix units. It holds C<< x >> when the function returns.
 
 Result: undef; b becomes the solution. The answer C<< x >> in C<< b >>.
 
@@ -1769,29 +1349,15 @@ Call: C<< Math::RiceMath::Ode::band_lu_det( $ab, $n, $kl, $ku, $pivots ) >>. Imp
 
 Inputs:
 
-=over 4
+Input C<< n >>: the size of the matrix.. Type: integer. Unit: none. At least 1.
 
-=item C<< n >>
+Input C<< kl >>: the number of diagonals below and above the main diagonal.. Type: integer. Unit: none.
 
-Type: integer. Unit: none. the size of the matrix. At least 1.
+Input C<< ku >>: the number of diagonals below and above the main diagonal.. Type: integer. Unit: none.
 
-=item C<< kl >>
+Input C<< ab >>: the factors of C<< band_lu_factor >>.. Type: array reference of numbers. Unit: matrix units.
 
-Type: integer. Unit: none. the number of diagonals below and above the main diagonal. none
-
-=item C<< ku >>
-
-Type: integer. Unit: none. the number of diagonals below and above the main diagonal. none
-
-=item C<< ab >>
-
-Type: array reference of numbers. Unit: matrix units. the factors of C<< band_lu_factor >>. none
-
-=item C<< pivots >>
-
-Type: array reference of integers. Unit: none. the pivots of C<< band_lu_factor >>. none
-
-=back
+Input C<< pivots >>: the pivots of C<< band_lu_factor >>.. Type: array reference of integers. Unit: none.
 
 Result: Determinant from band factors. The determinant.
 

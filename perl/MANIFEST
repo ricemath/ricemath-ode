@@ -18,3 +18,4 @@ examples/example.pl
 t/20-docs.t
 t/21-dist.t
 t/22-pages.t
+t/22-pod.t
