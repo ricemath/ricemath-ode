@@ -1,0 +1,196 @@
+V "GNAT Lib v14"
+A -O1
+A -gnatA
+A -gnat2022
+A -gnatwa
+A -gnatwe
+A -gnata
+A -gnatVa
+A -gnatVF
+A -ffp-contract=off
+A -gnaty
+A -mtune=generic
+A -march=x86-64
+P SS ZX
+
+RN
+RV NO_DIRECT_BOOLEAN_OPERATORS
+RV NO_EXCEPTION_HANDLERS
+RV NO_EXCEPTIONS
+RV NO_FLOATING_POINT
+RV NO_IO
+RV NO_STANDARD_STORAGE_POOLS
+RV NO_DYNAMIC_SIZED_OBJECTS
+RV NO_IMPLEMENTATION_ASPECT_SPECIFICATIONS
+RV NO_IMPLEMENTATION_PRAGMAS
+RV NO_IMPLICIT_LOOPS
+
+U ricemath_ode%b	ricemath_ode.adb	79d59706 NE OO PK
+W ada%s			ada.ads			ada.ali
+W ada.strings%s		a-string.ads		a-string.ali
+W ada.strings.fixed%s	a-strfix.adb		a-strfix.ali
+Z ada.strings.text_buffers%s  a-sttebu.adb	a-sttebu.ali
+W ada.text_io%s		a-textio.adb		a-textio.ali
+Z ada.text_io.float_aux%s
+Z ada.text_io.float_io%s
+Z ada.text_io.generic_aux%s  a-tigeau.adb	a-tigeau.ali
+W system%s		system.ads		system.ali
+Z system.img_flt%s	s-imgflt.ads		s-imgflt.ali
+Z system.img_lflt%s	s-imglfl.ads		s-imglfl.ali
+Z system.img_llf%s	s-imgllf.ads		s-imgllf.ali
+Z system.img_util%s	s-imguti.adb		s-imguti.ali
+Z system.val_flt%s	s-valflt.ads		s-valflt.ali
+Z system.val_lflt%s	s-vallfl.ads		s-vallfl.ali
+Z system.val_llf%s	s-valllf.ads		s-valllf.ali
+
+U ricemath_ode%s	ricemath_ode.ads	7c4fa5ca BN EE NE OO PK
+W ada%s			ada.ads			ada.ali
+W ada.strings%s		a-string.ads		a-string.ali
+Z ada.strings.text_buffers%s  a-sttebu.adb	a-sttebu.ali
+W ada.strings.unbounded%s  a-strunb.adb		a-strunb.ali
+
+D ada.ads		20250523110204 76789da1 ada%s
+D a-charac.ads		20250523110204 2d3ec45b ada.characters%s
+D a-chlat1.ads		20250523110204 e0d72e76 ada.characters.latin_1%s
+D a-except.ads		20250523110204 e7970cd9 ada.exceptions%s
+D a-finali.ads		20250523110204 bf4f806b ada.finalization%s
+D a-ioexce.ads		20250523110204 40018c65 ada.io_exceptions%s
+D a-stream.ads		20250523110204 119b8fb3 ada.streams%s
+D a-string.ads		20250523110204 90ac6797 ada.strings%s
+D a-strfix.ads		20250523110204 100e0a05 ada.strings.fixed%s
+D a-strmap.ads		20250523110204 1f91ebb6 ada.strings.maps%s
+D a-strsea.ads		20250523110204 2b7aab86 ada.strings.search%s
+D a-sttebu.ads		20250523110204 f1ad67a2 ada.strings.text_buffers%s
+D a-strunb.ads		20250523110204 98c60381 ada.strings.unbounded%s
+D a-stuten.ads		20250523110204 c6ced0ae ada.strings.utf_encoding%s
+D a-tags.ads		20250523110204 9eaa38c6 ada.tags%s
+D a-textio.ads		20250523110204 34ef47de ada.text_io%s
+D a-tiflau.ads		20250523110204 40ab5f5e ada.text_io.float_aux%s
+D a-tiflau.adb		20250523110204 1a734a41 ada.text_io.float_aux%b
+D a-tiflio.ads		20250523110204 48a0360d ada.text_io.float_io%s
+D a-tiflio.adb		20250523110204 46ae63e6 ada.text_io.float_io%b
+D a-tigeau.ads		20250523110204 e643cdf3 ada.text_io.generic_aux%s
+D a-unccon.ads		20250523110204 0e9b276f ada.unchecked_conversion%s
+D interfac.ads		20250523110204 9111f9c1 interfaces%s
+D i-cstrea.ads		20250523110204 ffd01b9d interfaces.c_streams%s
+D ricemath_ode.ads	20261215083735 e489a64b ricemath_ode%s
+D ricemath_ode.adb	20261215083735 b9bd7c96 ricemath_ode%b
+D system.ads		20250523110204 14286b0f system%s
+D s-atocou.ads		20250523110204 dc18efc3 system.atomic_counters%s
+D s-crtl.ads		20250523110204 beb39b9e system.crtl%s
+D s-exctab.ads		20250523110204 91bef6ef system.exception_table%s
+D s-ficobl.ads		20250523110204 dc5161d4 system.file_control_block%s
+D s-finroo.ads		20250523110204 4ff27390 system.finalization_root%s
+D s-imager.ads		20250523110204 45c7157d system.image_r%s
+D s-imageu.ads		20250523110204 b0b50650 system.image_u%s
+D s-imgflt.ads		20250523110204 d12816b5 system.img_flt%s
+D s-imglfl.ads		20250523110204 941be202 system.img_lflt%s
+D s-imgllf.ads		20250523110204 e85a7fe5 system.img_llf%s
+D s-imgllu.ads		20250523110204 55ba53d8 system.img_llu%s
+D s-imguns.ads		20250523110204 c4e23690 system.img_uns%s
+D s-imguti.ads		20250523110204 7719a4b9 system.img_util%s
+D s-parame.ads		20261209135821 a1aeab5c system.parameters%s
+D s-powflt.ads		20250523110204 a51ab9b8 system.powten_flt%s
+D s-powlfl.ads		20250523110204 ac0852c8 system.powten_lflt%s
+D s-powllf.ads		20250523110204 9b99e843 system.powten_llf%s
+D s-putima.ads		20250523110204 17291fe4 system.put_images%s
+D s-retsta.ads		20250523110204 0f6b06cb system.return_stack%s
+D s-secsta.ads		20250523110204 578279f5 system.secondary_stack%s
+D s-soflin.ads		20250523110204 df77073e system.soft_links%s
+D s-stache.ads		20250523110204 0b81c1fe system.stack_checking%s
+D s-stalib.ads		20250523110204 1c9580f6 system.standard_library%s
+D s-stoele.ads		20250523110204 ccded4e8 system.storage_elements%s
+D s-stratt.ads		20250523110204 a1861007 system.stream_attributes%s
+D s-traent.ads		20250523110204 c81cbf8c system.traceback_entries%s
+D s-unstyp.ads		20250523110204 fa2a7f59 system.unsigned_types%s
+D s-valflt.ads		20250523110204 78fc9326 system.val_flt%s
+D s-vallfl.ads		20250523110204 944236a7 system.val_lflt%s
+D s-valllf.ads		20250523110204 03043e61 system.val_llf%s
+D s-valrea.ads		20250523110204 f0598c00 system.val_real%s
+D s-valspe.ads		20250523110204 b0fcd073 system.val_spec%s
+D s-vauspe.ads		20250523110204 89269ba5 system.value_u_spec%s
+D s-vs_llu.ads		20250523110204 8f3536c5 system.vs_llu%s
+D s-vs_uns.ads		20250523110204 e7f47a27 system.vs_uns%s
+D s-wchcon.ads		20250523110204 d9032363 system.wch_con%s
+G a e
+G c Z s s [statsIP ricemath_ode 13 9 none]
+X 1 ada.ads
+16K9*Ada 20e8 25|1r6 27r11 26|1r6 2r6 10r30 14r11 14r54 16r11 35r18 35r47
+. 36r43
+X 8 a-string.ads
+16K13*Strings 35e16 25|1r10 27r15 26|1r10 14r15 14r58 16r15 35r22 35r51 36r47
+33n24*Left{33E9} 26|14r66
+33n37*Both{33E9} 26|35r59
+X 9 a-strfix.ads
+49K21*Fixed 1386e22 26|1w18 14r23 16r23 35r30 36r55
+252V13*Index{natural} 26|36s61
+1129V13*Trim{string} 26|14s29 35s36
+1338V14*"*"{string} 26|16s30
+X 13 a-strunb.ads
+85K21*Unbounded 772e26 25|1w18 27r23
+91R9*Unbounded_String<5|43R9> 751e15 25|31r25 32r25
+120V13*To_String{string} 26|80s17 82s17
+X 16 a-textio.ads
+58K13*Text_IO 785e16 26|2w10 10r34
+X 19 a-tiflio.ads
+46k21*Float_IO 121e25 26|10r42
+108U14 Put 26|32s21[10]
+X 25 ricemath_ode.ads
+3K9*Ricemath_Ode 60l5 60e17 26|4b14 97l5 97t17
+6a4*Version{string}
+7E9*Error_Kind 12e23 28r26
+8n7*Invalid_Input{7E9} 28r40 30r18 26|78r18
+9n7*Step_Size_Too_Small{7E9} 34r18 37r24 26|83r18
+10n7*Too_Many_Steps{7E9} 34r40 26|88r18
+11n7*Non_Finite_Value{7E9} 34r57 26|90r18
+12n7*Singular_Matrix{7E9} 44r18 26|92r18
+13R9*Stats 19e14
+14i7*Steps{natural}
+15i7*Accepted{natural}
+16i7*Rejected{natural}
+17i7*Evaluations{natural}
+18i7*Jacobians{natural}
+20N4*Default_Max_Steps 56r42
+21f4*Default_RTol_C64{long_float} 51r45
+22f4*Default_ATol_C64{long_float} 52r45
+24F12 Real 35r20 38r26 49r34 51r31 51r39 52r31 52r39 53r31 54r31 54r39 26|10r52
+. 12r36 28r36 31r35 38r19 38r64 60r34 64r20 66r21 69r24
+26k12*Generic_Types 24z12 59l8 59e21 26|7b17 96l8 96t21
+28R12*Error 28d19 47e17 48r29 26|76r29
+28e19 Kind{7E9} 29r15 36r21 26|77r18
+31r16 Name{13|91R9} 26|80r30
+32r16 Reason{13|91R9} 26|82r30
+35*16 T{24F12} 26|87r33 89r67 91r65
+38*22 H{24F12} 26|85r33
+45i16 Column{natural} 26|93r59
+48V16*Message{string} 48>25 26|76b16
+48r25 E{28R12} 26|77r16 80r28 82r28 85r31 87r31 89r65 91r63 93r57
+49V16*Number_Image{string} 49>30 26|60b16 75l11 75t23 85s17 87s17 89s51 91s49
+49*30 V{24F12} 26|60b30 62r13 62r18 64r16 66r16 68r16 69r45 70r16 71r43 73r36
+50R12*Options 57e17 58r39 26|94r39 95r11
+51*10 RTol{24F12}
+52*10 ATol{24F12}
+53*10 First_Step{24F12}
+54*10 Max_Step{24F12}
+55b10 Unbounded_Max_Step{boolean}
+56i10 Max_Steps{natural}
+58V16*Default_Options{50R12} 26|94b16
+X 26 ricemath_ode.adb
+10K15 Real_IO[19|46] 32r13
+11V16 Plain{string} 11>23 11>35 17b16 27l11 27t16 51s24
+11a23 D{string} 17b23 20r44 21r16 22r20 22r39 25r15 25r18 25r29 25r50 25r53
+. 25r72
+11i35 E{integer} 17b35 19r13 20r35 21r28 22r31 25r39 25r63
+12V16 Positive_Image{string} 12>32 28b16 59l11 59t25 71s26 73s20
+12*32 V{25|24F12} 28b32 32r31 38r39
+13V16 Int_Image{string} 13>27 93s46
+13i27 N{integer} 14r50
+15V16 Zeros{string} 15>23 20s27 22s24
+15i23 N{natural} 16r34
+29a10 Buf{string} 32m26 35r42
+31i14 Digits_Count{integer} 32r50 38r49
+34a16 Text{string} 36r68 38r31 42r24 42r30 42r44 43r26 43r32 53r42 53r60
+36i16 Mark{natural} 43r50 53r48
+41a22 Mantissa{string} 44r44 46r35 46r59 52r27 52r37
+44i22 Last{natural} 46r28 46r69 48m25 48r33 52r55
+
