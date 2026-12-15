@@ -113,7 +113,7 @@ procedure Test_Runner is
            ("Long_Float constants", Long_Constants'Unrestricted_Access));
       Result.Add_Test
         (Caller.Create
-           ("Control and Hermite", Check_Control'Unrestricted_Access));
+           ("ODE fixtures and properties", Check_Control'Unrestricted_Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
