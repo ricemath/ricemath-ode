@@ -7,10 +7,10 @@ package body Fixture_Reader is
    use type Ada.Containers.Count_Type;
    use type Interfaces.Unsigned_64;
 
-   function Bits is new Ada.Unchecked_Conversion
-     (Long_Float, Interfaces.Unsigned_64);
-   function From_Bits is new Ada.Unchecked_Conversion
-     (Interfaces.Unsigned_64, Long_Float);
+   function Bits is new
+     Ada.Unchecked_Conversion (Long_Float, Interfaces.Unsigned_64);
+   function From_Bits is new
+     Ada.Unchecked_Conversion (Interfaces.Unsigned_64, Long_Float);
 
    function Split (Line : String) return Field_Vectors.Vector;
    function Split (Line : String) return Field_Vectors.Vector is
@@ -48,10 +48,12 @@ package body Fixture_Reader is
                      if Fields.Length /= Result.Columns.Length then
                         Ada.Text_IO.Close (File);
                         raise Bad_Row
-                          with Path & ":"
-                          & Ada.Strings.Fixed.Trim
-                              (Natural'Image (Number), Ada.Strings.Left)
-                          & ": bad row, wrong number of fields";
+                          with
+                            Path
+                            & ":"
+                            & Ada.Strings.Fixed.Trim
+                                (Natural'Image (Number), Ada.Strings.Left)
+                            & ": bad row, wrong number of fields";
                      end if;
                      Result.Rows.Append (Fields);
                   end;

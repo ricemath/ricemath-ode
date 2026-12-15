@@ -7,15 +7,15 @@ is
    use Interfaces;
 
    function To_Bits is new Ada.Unchecked_Conversion (Long_Float, Unsigned_64);
-   function From_Bits is new Ada.Unchecked_Conversion
-     (Unsigned_64, Long_Float);
+   function From_Bits is new
+     Ada.Unchecked_Conversion (Unsigned_64, Long_Float);
    function To_Bits32 is new Ada.Unchecked_Conversion (Float, Unsigned_32);
    function From_Bits32 is new Ada.Unchecked_Conversion (Unsigned_32, Float);
 
-   function Pow2 (E : Integer) return Long_Float is
-     (From_Bits (Shift_Left (Unsigned_64 (E + 1023), 52)));
-   function Pow2 (E : Integer) return Float is
-     (From_Bits32 (Shift_Left (Unsigned_32 (E + 127), 23)));
+   function Pow2 (E : Integer) return Long_Float
+   is (From_Bits (Shift_Left (Unsigned_64 (E + 1023), 52)));
+   function Pow2 (E : Integer) return Float
+   is (From_Bits32 (Shift_Left (Unsigned_32 (E + 127), 23)));
 
    function Scalbn (X : Long_Float; N : Integer) return Long_Float is
       Y  : Long_Float := X;

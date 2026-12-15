@@ -7,10 +7,13 @@ package Fixture_Reader is
    Bad_Row : exception;
    --  The message names the file and the line: "path:LINE: reason".
 
-   package Field_Vectors is new Ada.Containers.Indefinite_Vectors
-     (Positive, String);
-   package Row_Vectors is new Ada.Containers.Vectors
-     (Positive, Field_Vectors.Vector, Field_Vectors."=");
+   package Field_Vectors is new
+     Ada.Containers.Indefinite_Vectors (Positive, String);
+   package Row_Vectors is new
+     Ada.Containers.Vectors
+       (Positive,
+        Field_Vectors.Vector,
+        Field_Vectors."=");
 
    type Table is record
       Columns : Field_Vectors.Vector;
@@ -31,7 +34,6 @@ package Fixture_Reader is
    function Same_Bits (Got, Want : Long_Float) return Boolean;
    --  Equal bits; every NaN equals every NaN.
 
-   function Within
-     (Got, Want, Unit, Scale, K : Long_Float) return Boolean
+   function Within (Got, Want, Unit, Scale, K : Long_Float) return Boolean
    is (Same_Bits (Got, Want) or else abs (Got - Want) <= K * Unit * Scale);
 end Fixture_Reader;

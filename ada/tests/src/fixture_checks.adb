@@ -17,12 +17,12 @@ is
    use type Interfaces.Unsigned_32;
    use type Interfaces.Unsigned_64;
 
-   function From64 is new Ada.Unchecked_Conversion
-     (Interfaces.Unsigned_64, Long_Float);
-   function From32 is new Ada.Unchecked_Conversion
-     (Interfaces.Unsigned_32, Float);
-   function To32 is new Ada.Unchecked_Conversion
-     (Float, Interfaces.Unsigned_32);
+   function From64 is new
+     Ada.Unchecked_Conversion (Interfaces.Unsigned_64, Long_Float);
+   function From32 is new
+     Ada.Unchecked_Conversion (Interfaces.Unsigned_32, Float);
+   function To32 is new
+     Ada.Unchecked_Conversion (Float, Interfaces.Unsigned_32);
 
    --  Given each shared table, when read, then counts match TestFixtureTables
    --  in go/ode_test.go and column lookup preserves the header order.
@@ -50,22 +50,25 @@ is
          begin
             if Row.Element (1) = "exp" then
                declare
-                  X : constant Long_Float := From64
-                    (Interfaces.Unsigned_64'Value ("16#" & Input & "#"));
-                  Y : constant Long_Float := From64
-                    (Interfaces.Unsigned_64'Value ("16#" & Output & "#"));
+                  X : constant Long_Float :=
+                    From64
+                      (Interfaces.Unsigned_64'Value ("16#" & Input & "#"));
+                  Y : constant Long_Float :=
+                    From64
+                      (Interfaces.Unsigned_64'Value ("16#" & Output & "#"));
                begin
                   Assert
-                    (Same_Bits (Ricemath_Ode.Libm.Exp (X), Y),
-                     "exp " & Input);
+                    (Same_Bits (Ricemath_Ode.Libm.Exp (X), Y), "exp " & Input);
                end;
             else
                Assert (Row.Element (1) = "expf", "known function");
                declare
-                  X : constant Float := From32
-                    (Interfaces.Unsigned_32'Value ("16#" & Input & "#"));
-                  Y : constant Float := From32
-                    (Interfaces.Unsigned_32'Value ("16#" & Output & "#"));
+                  X   : constant Float :=
+                    From32
+                      (Interfaces.Unsigned_32'Value ("16#" & Input & "#"));
+                  Y   : constant Float :=
+                    From32
+                      (Interfaces.Unsigned_32'Value ("16#" & Output & "#"));
                   Got : constant Float := Ricemath_Ode.Libm.Exp (X);
                begin
                   Assert
@@ -107,7 +110,8 @@ is
          when E : Bad_Row =>
             Assert
               (Ada.Strings.Fixed.Index
-                 (Ada.Exceptions.Exception_Message (E), Path & ":4:") = 1,
+                 (Ada.Exceptions.Exception_Message (E), Path & ":4:")
+               = 1,
                "error names line 4");
       end;
       Assert (Same_Bits (Number ("nan"), Number ("-")), "NaN fields");
@@ -121,7 +125,8 @@ is
          Assert (Number ("") = 0.0, "empty field accepted");
          Assert (False, "empty field must raise");
       exception
-         when Bad_Row => null;
+         when Bad_Row =>
+            null;
       end;
    end Edges;
 end Fixture_Checks;
