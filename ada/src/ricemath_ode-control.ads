@@ -5,8 +5,9 @@ generic
    with package Types is new Ricemath_Ode.Generic_Types (Real);
    with function Sqrt (X : Real) return Real;
    with function Power (X, Y : Real) return Real;
-   --  Float arithmetic follows the Rust operations.
-package Ricemath_Ode.Control with SPARK_Mode => Off is
+   package Ricemath_Ode.Control
+  with SPARK_Mode => Off  --  Float arithmetic follows the Rust operations.
+is
    type Vector is array (Integer range <>) of Real;
    type Result (Success : Boolean := True) is record
       case Success is

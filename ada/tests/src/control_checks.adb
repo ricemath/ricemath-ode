@@ -38,6 +38,7 @@ is
       P      : Problem := decay;
       O      : Types.Options;
       Q      : Interfaces.Unsigned_32 := 2;
+      B : C.Result;
       function R (X : Long_Float) return Real
       is (Real (X));
       function S (Key : String) return String
@@ -46,10 +47,10 @@ is
       is (R (Number (S (Key))));
       function Start return Vec
       is (case P is
-            when oscillator   => [1.0, 0.0],
+            when oscillator   => [1 => 1.0, 2 => 0.0],
             when logistic     => [1 => R (0.1)],
-            when kepler       => [0.5, 0.0, 0.0, M.Sqrt (3.0)],
-            when stiff_linear => [2.0, 0.0],
+            when kepler       => [1 => 0.5, 2 => 0.0, 3 => 0.0, 4 => M.Sqrt (3.0)],
+            when stiff_linear => [1 => 2.0, 2 => 0.0],
             when others       => [1 => 1.0]);
       procedure F (T : Real; Y : Vec; D : out Vec);
       procedure F (T : Real; Y : Vec; D : out Vec) is
@@ -139,15 +140,26 @@ is
                "route X");
          end if;
       end Replay_Row;
-      procedure Properties;
-      procedure Properties is
+      procedure Replay is
          E     : constant Vec := [1 .. 0 => 0.0];
          One   : constant Vec := [1 => 1.0];
          Z     : constant Vec := [1 => 0.0];
          function Y (T : Real) return Real
          is (2.0 * T * T * T - T + 1.0);
          Out_Y : Vec (1 .. 1);
+         N : Natural := 0;
       begin
+         for Item of Tab.Rows loop
+            Row := Item;
+            if S ("function") in "error_norm" | "initial_step" | "hermite" then
+               if S ("function") = "initial_step" then
+                  P := Problem'Value (S ("problem"));
+               end if;
+               Replay_Row;
+               N := N + 1;
+            end if;
+         end loop;
+         Assert (N = 127, "all rows");
          P := decay;
          Q := 2;
          O := Types.Default_Options;
@@ -165,22 +177,6 @@ is
                <= 64.0 * Real'Model_Epsilon * abs Y (T),
                "cubic");
          end loop;
-      end Properties;
-      procedure Replay is
-         N : Natural := 0;
-      begin
-         for Item of Tab.Rows loop
-            Row := Item;
-            if S ("function") in "error_norm" | "initial_step" | "hermite" then
-               if S ("function") = "initial_step" then
-                  P := Problem'Value (S ("problem"));
-               end if;
-               Replay_Row;
-               N := N + 1;
-            end if;
-         end loop;
-         Assert (N = 127, "all rows");
-         Properties;
       end Replay;
    end Checks;
    package C32 is new Checks (Float);
