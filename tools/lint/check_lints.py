@@ -176,7 +176,7 @@ def check_simd_policy(root: pathlib.Path) -> list[str]:
     # Whitespace from rustfmt does not change the required attributes.
     def compact(t: str) -> str:
         return re.sub(r"\s+", "", t)
-    if policy not in text or compact(exception) not in compact(text):
+    if text.count(policy) != 1 or compact(exception) not in compact(text):
         faults.append("src/lib.rs: incorrect SIMD unsafe policy")
     for path in files(root / "src", (".rs",)):
         source = path.read_text(encoding="utf-8")

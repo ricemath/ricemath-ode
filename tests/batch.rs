@@ -47,17 +47,14 @@ fn fixture<T: Lane>(c: &Case) -> Outcome<T> {
 }
 #[test]
 fn fixture_lanes_both_precisions() {
-    let expected = if cfg!(all(
-        feature = "simd",
-        feature = "std",
-        target_arch = "x86_64"
-    )) && std::env::var_os("RICEMATH_ODE_FORCE_SCALAR").is_none()
-        && std::is_x86_feature_detected!("avx2")
-    {
-        "avx2"
-    } else {
-        "scalar"
-    };
+    #[cfg(not(all(feature = "simd", feature = "std", target_arch = "x86_64")))]
+    let expected = "scalar";
+    #[cfg(all(feature = "simd", feature = "std", target_arch = "x86_64"))]
+    let mut expected = "scalar";
+    #[cfg(all(feature = "simd", feature = "std", target_arch = "x86_64"))]
+    if std::is_x86_feature_detected!("avx2") {
+        expected = "avx2";
+    }
     assert_eq!(batch_kernel(), expected);
     for (name, count) in [("error_norm", 23), ("hermite", 30)] {
         for rows in [
