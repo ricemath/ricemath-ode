@@ -85,4 +85,4 @@ ok( -e $changes, 'Changes exists' );
 ( my $version = $Math::RiceMath::Ode::VERSION ) =~ s/\Av//msx;
 like( read_text($changes), qr/\Q$version\E/msx, 'Changes mentions the version' );
 
-done_testing;
+done_testing();
