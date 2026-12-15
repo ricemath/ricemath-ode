@@ -22,3 +22,5 @@ The gate reached XLL cross-build and static checks. The outstanding item is the 
 The gate stopped at Wine because /run/user/1000 is read-only. Retrying the declared gate with XDG_RUNTIME_DIR in caller-owned build storage.
 The gate retry is running with a writable Wine runtime directory. The source patch is unchanged.
 The retry passed Rust checks and Go lint and continues through the language checks.
+- 2026-12-15T06:11:55Z launcher: no commit for 60 s; 1108 s elapsed. Files changed so far: ada/src/ricemath_ode-control.ads, ada/src/ricemath_ode-event.adb, ada/src/ricemath_ode-event.ads, ada/src/ricemath_ode-fixed.adb, ada/src/ricemath_ode-fixed.ads, ada/src/ricemath_ode-solve.adb, ada/src/ricemath_ode-solve.ads, ada/tests/src/fixture_checks.adb, docs/worker-notes/demand-ea1abdb8cc6b42c5846fc3d38385d6ae.md.
+Ada revalidation passed on the retry; the gate is checking Python bindings before MATLAB and XLL.
