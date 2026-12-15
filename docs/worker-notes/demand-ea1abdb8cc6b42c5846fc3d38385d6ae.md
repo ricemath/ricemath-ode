@@ -27,3 +27,4 @@ Ada revalidation passed on the retry; the gate is checking Python bindings befor
 - 2026-12-15T06:12:59Z launcher: no commit for 60 s; 1173 s elapsed. Files changed so far: ada/src/ricemath_ode-control.ads, ada/src/ricemath_ode-event.adb, ada/src/ricemath_ode-event.ads, ada/src/ricemath_ode-fixed.adb, ada/src/ricemath_ode-fixed.ads, ada/src/ricemath_ode-solve.adb, ada/src/ricemath_ode-solve.ads, ada/tests/src/fixture_checks.adb, docs/worker-notes/demand-ea1abdb8cc6b42c5846fc3d38385d6ae.md.
 The retry continues through Python fixture tests with no new failures reported.
 Python checks completed on the retry, which is now running Perl checks. The 400-line limit remains unmet.
+MATLAB style, lint, and metric checks passed on the retry; continuing toward XLL and Wine validation.
