@@ -95,58 +95,65 @@ package body Linalg_Checks is
          W       : Vec (0 .. 2 * N - 1);
          E, Norm : Result;
          Got     : Real := 0.0;
-      begin
-         if Condition then
-            Norm := Matrix_Norm1 (A, N);
-            if S ("x") /= "-" then
-               Assert (Norm.Success, "norm");
-               Bound (Norm.Value, V ("anorm"), V ("anorm"), 8.0);
+         procedure Compute;
+         procedure Compute is
+         begin
+            if Condition then
+               Norm := Matrix_Norm1 (A, N);
+               if S ("x") /= "-" then
+                  Assert (Norm.Success, "norm");
+                  Bound (Norm.Value, V ("anorm"), V ("anorm"), 8.0);
+               end if;
             end if;
-         end if;
-         if Fn in "band_lu_solve" | "band_lu_det" then
-            for R in 0 .. N - 1 loop
-               for C in Integer'Max (0, R - KL) .. Integer'Min (N - 1, R + KU)
-               loop
-                  AB (C * (2 * KL + KU + 1) + KL + KU + R - C) :=
-                    A (R * N + C);
+            if Fn in "band_lu_solve" | "band_lu_det" then
+               for R in 0 .. N - 1 loop
+                  for C in
+                    Integer'Max (0, R - KL) .. Integer'Min (N - 1, R + KU)
+                  loop
+                     AB (C * (2 * KL + KU + 1) + KL + KU + R - C) :=
+                       A (R * N + C);
+                  end loop;
                end loop;
-            end loop;
-            Band_Lu_Factor (AB, N, KL, KU, P, E);
-         elsif Want = "SingularMatrix" and then Fn = "lu_solve_transpose" then
-            E := (True, 0.0);
-         elsif Condition and then S ("x") = "-" then
-            P := [others => (if S ("case") = "pivots" then N else 0)];
-            E := (True, 0.0);
-         else
-            Lu_Factor (A, N, P, E);
-         end if;
-         if E.Success then
-            if Fn = "band_lu_det" then
-               E := Band_Lu_Det (AB, N, KL, KU, P);
-            elsif Fn = "lu_det" then
-               E := Lu_Det (A, N, P);
-            elsif Condition then
-               E :=
-                 Lu_Rcond1
-                   (A,
-                    N,
-                    P,
-                    Real (V ("anorm")),
-                    W (0 .. (if S ("case") = "work" then -1 else W'Last)));
-            elsif Fn = "band_lu_solve" then
-               Band_Lu_Solve (AB, N, KL, KU, P, B, E);
-            elsif Fn = "lu_solve_transpose" then
-               Lu_Solve_Transpose (A, N, P, B, E);
+               Band_Lu_Factor (AB, N, KL, KU, P, E);
+            elsif Want = "SingularMatrix" and then Fn = "lu_solve_transpose"
+            then
+               E := (True, 0.0);
+            elsif Condition and then S ("x") = "-" then
+               P := [others => (if S ("case") = "pivots" then N else 0)];
+               E := (True, 0.0);
             else
-               Lu_Solve (A, N, P, B, E);
+               Lu_Factor (A, N, P, E);
             end if;
             if E.Success then
-               Got :=
-                 (if Condition or Fn in "lu_det" | "band_lu_det"
-                  then E.Value
-                  else B (Idx));
+               if Fn = "band_lu_det" then
+                  E := Band_Lu_Det (AB, N, KL, KU, P);
+               elsif Fn = "lu_det" then
+                  E := Lu_Det (A, N, P);
+               elsif Condition then
+                  E :=
+                    Lu_Rcond1
+                      (A,
+                       N,
+                       P,
+                       Real (V ("anorm")),
+                       W (0 .. (if S ("case") = "work" then -1 else W'Last)));
+               elsif Fn = "band_lu_solve" then
+                  Band_Lu_Solve (AB, N, KL, KU, P, B, E);
+               elsif Fn = "lu_solve_transpose" then
+                  Lu_Solve_Transpose (A, N, P, B, E);
+               else
+                  Lu_Solve (A, N, P, B, E);
+               end if;
+               if E.Success then
+                  Got :=
+                    (if Condition or Fn in "lu_det" | "band_lu_det"
+                     then E.Value
+                     else B (Idx));
+               end if;
             end if;
-         end if;
+         end Compute;
+      begin
+         Compute;
          if Want = "SingularMatrix" then
             Assert
               (not E.Success
