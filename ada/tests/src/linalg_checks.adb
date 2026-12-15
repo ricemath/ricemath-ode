@@ -9,6 +9,7 @@ package body Linalg_Checks is
       type Real is digits <>;
    procedure Check;
    procedure Check is
+      use type Ricemath_Ode.Error_Kind;
       package Types is new Ricemath_Ode.Generic_Types (Real);
       type Vec is array (Integer range <>) of Real;
       package L is new Ricemath_Ode.Linalg (Real, Types, Vec);
@@ -62,7 +63,7 @@ package body Linalg_Checks is
                        Parse
                          ((if Core
                            then Extra (Sep + 1 .. Sep2 - 1)
-                           else S ("a")));
+                           else S ("A")));
                      B     : Vec :=
                        Parse
                          ((if Core
