@@ -4,3 +4,4 @@ Fix only the needed Ada files and run the focused Ada checks.
 Run tools/gate.sh and record its final result before handing back the work.
 Reproduced gnatformat failure and applied its one-line wrap fix. Relocated pre-existing generated ada/obj artifacts to target/ada-retained-build so the gate can enforce a clean source tree. Next run the unchanged Ada gate checks.
 The focused Ada checks pass: build, formatting, SPARK proof, and source artifact check. gnatcheck and AUnit are skipped by the gate on this installation. The removed ada/obj files were tracked compiler outputs; retaining them would fail the required artifact check. Full gate is running.
+The initial AUnit probe skipped because target/ada/bin did not exist. Created that build directory and started the actual AUnit build; this verifies fixture replay instead of accepting the probe skip. Full gate has passed prerequisite and fixture-integrity checks.
