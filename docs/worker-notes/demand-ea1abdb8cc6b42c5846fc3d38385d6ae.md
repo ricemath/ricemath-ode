@@ -12,3 +12,4 @@ Kept the public tableau constants and factored common zero-error metadata into a
 The full project gate is running. The focused executable reports eight successful AUnit groups with no assertion failures.
 Removed redundant forward declarations and simplified local error constructors; no fixture or shared solver changes. The full gate remains in progress.
 Final review keeps six changed files and the implementation within the 800-line row limit. Gate checks have passed provenance, fixtures, specs, formatting and Rust linting so far.
+- 2026-12-15T05:13:17Z launcher: no commit for 60 s; 587 s elapsed. Files changed so far: ada/src/ricemath_ode-event.adb, ada/src/ricemath_ode-event.ads, ada/src/ricemath_ode-fixed.adb, ada/src/ricemath_ode-fixed.ads, ada/tests/src/fixture_checks.adb, docs/worker-notes/demand-ea1abdb8cc6b42c5846fc3d38385d6ae.md.
