@@ -9,6 +9,8 @@ with Ricemath_Ode.Hermite;
 package body Control_Checks
   with SPARK_Mode => Off  --  Tests use float arithmetic.
 is
+   package Math64 is new
+     Ada.Numerics.Generic_Elementary_Functions (Long_Float);
    use AUnit.Assertions;
    use Fixture_Reader;
    use Ada.Strings.Unbounded;
@@ -45,7 +47,7 @@ is
          elsif Name = "logistic" then
             return [1 => Coef (0.1)];
          elsif Name = "kepler" then
-            return [0.5, 0.0, 0.0, Coef (Long_Float'Sqrt (3.0))];
+            return [0.5, 0.0, 0.0, Coef (Math64.Sqrt (3.0))];
          end if;
          Assert (Name = "stiff_linear", "known problem");
          return [2.0, 0.0];
@@ -258,8 +260,10 @@ is
             Calls := Calls + 1;
             RHS ("decay", T, Y, DY);
          end F;
-         procedure Zero (T : Real; Y : C.Vector; DY : out C.Vector);
-         procedure Zero (T : Real; Y : C.Vector; DY : out C.Vector) is
+         procedure Zero
+           (Unused_T : Real; Unused_Y : C.Vector; DY : out C.Vector);
+         procedure Zero
+           (Unused_T : Real; Unused_Y : C.Vector; DY : out C.Vector) is
          begin
             DY := [others => 0.0];
          end Zero;
