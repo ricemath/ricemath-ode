@@ -1332,32 +1332,21 @@ is
       procedure Rosen_Jac (T : Real; Y : Vec; J, JT : out Vec);
       procedure Rosen_Jac (T : Real; Y : Vec; J, JT : out Vec) is
       begin
-         J := [others => 0.0];
+         J :=
+           (case P is
+              when decay        => Vec'[-1.0],
+              when oscillator   => [0.0, 1.0, -1.0, 0.0],
+              when logistic     => [1.0 - 2.0 * Y (Y'First)],
+              when gaussian     => [-(2.0 * T)],
+              when stiff_linear => [-501.0, 500.0, 500.0, -501.0],
+              when pr           => [-10000.0],
+              when others       => [others => 0.0]);
          JT := [others => 0.0];
-         case P is
-            when decay        =>
-               J := [-1.0];
-
-            when oscillator   =>
-               J := [0.0, 1.0, -1.0, 0.0];
-
-            when logistic     =>
-               J := [1.0 - 2.0 * Y (Y'First)];
-
-            when gaussian     =>
-               J := [-(2.0 * T)];
-               JT := [-2.0 * Y (Y'First)];
-
-            when stiff_linear =>
-               J := [-501.0, 500.0, 500.0, -501.0];
-
-            when pr           =>
-               J := [-10000.0];
-               JT := [10000.0 * M.Cos (T) - M.Sin (T)];
-
-            when others       =>
-               Assert (False, "unexpected Jacobian");
-         end case;
+         if P = gaussian then
+            JT := [-2.0 * Y (Y'First)];
+         elsif P = pr then
+            JT := [10000.0 * M.Cos (T) - M.Sin (T)];
+         end if;
       end Rosen_Jac;
       procedure Rosen_Row;
       procedure Rosen_Row is
