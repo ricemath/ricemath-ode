@@ -139,7 +139,7 @@ Each function has a twin with the suffix C<_f32> for single precision.
 
 In plain words: Gives you the state of your system at a later time, when you know the rule of change and the start state. Use it as your first choice. It picks the step size by itself and keeps the error small.
 
-Call: C<< Math::RiceMath::Ode::solve( $tableau, $f, $t0, $t1, $y, $options, $work ) >>. Import it with C<< use Math::RiceMath::Ode qw(solve); >>.
+Call: C<solve( $tableau, $f, $t0, $t1, $y, $options, $work )>. Import it with C<< use Math::RiceMath::Ode qw(solve); >>.
 
 Inputs:
 
@@ -184,7 +184,7 @@ Single-precision twin of L</solve>. It takes the same arguments. It rounds the i
 
 In plain words: Does the same work as C<< solve >>, and also shows you each accepted step while it runs. Use it when you want to record the path, or to stop early.
 
-Call: C<< Math::RiceMath::Ode::solve_with( $tableau, $f, $t0, $t1, $y, $options, $work, $observe ) >>. Import it with C<< use Math::RiceMath::Ode qw(solve_with); >>.
+Call: C<solve_with( $tableau, $f, $t0, $t1, $y, $options, $work, $observe )>. Import it with C<< use Math::RiceMath::Ode qw(solve_with); >>.
 
 Inputs:
 
@@ -232,7 +232,7 @@ Single-precision twin of L</solve_with>. It takes the same arguments. It rounds 
 
 In plain words: Tells you how big the work space must be for C<< solve >> and C<< solve_fixed >>.
 
-Call: C<< Math::RiceMath::Ode::work_len( $stages, $n ) >>. Import it with C<< use Math::RiceMath::Ode qw(work_len); >>.
+Call: C<work_len( $stages, $n )>. Import it with C<< use Math::RiceMath::Ode qw(work_len); >>.
 
 Inputs:
 
@@ -265,7 +265,7 @@ Single-precision twin of L</work_len>. It takes the same arguments. It rounds th
 
 In plain words: Makes one single step of a Runge-Kutta method. Use it when you write your own loop. It does not decide if the step is good.
 
-Call: C<< Math::RiceMath::Ode::step( $tableau, $f, $t, $h, $y, $k, $y_new, $err ) >>. Import it with C<< use Math::RiceMath::Ode qw(step); >>.
+Call: C<step( $tableau, $f, $t, $h, $y, $k, $y_new, $err )>. Import it with C<< use Math::RiceMath::Ode qw(step); >>.
 
 Inputs:
 
@@ -313,7 +313,7 @@ Single-precision twin of L</step>. It takes the same arguments. It rounds the in
 
 In plain words: Tells you how big the error of a step is, compared with what you accept. A value of 1 or less means the step is good.
 
-Call: C<< Math::RiceMath::Ode::error_norm( $err, $y0, $y1, $atol, $rtol ) >>. Import it with C<< use Math::RiceMath::Ode qw(error_norm); >>.
+Call: C<error_norm( $err, $y0, $y1, $atol, $rtol )>. Import it with C<< use Math::RiceMath::Ode qw(error_norm); >>.
 
 Inputs:
 
@@ -353,7 +353,7 @@ Single-precision twin of L</error_norm>. It takes the same arguments. It rounds 
 
 In plain words: Suggests the size of the first step. Use it when you write your own solver. The function C<< solve >> already calls it for you.
 
-Call: C<< Math::RiceMath::Ode::initial_step( $f, $t0, $t1, $y0, $f0, $q, $options, $work ) >>. Import it with C<< use Math::RiceMath::Ode qw(initial_step); >>.
+Call: C<initial_step( $f, $t0, $t1, $y0, $f0, $q, $options, $work )>. Import it with C<< use Math::RiceMath::Ode qw(initial_step); >>.
 
 Inputs:
 
@@ -399,7 +399,7 @@ Single-precision twin of L</initial_step>. It takes the same arguments. It round
 
 In plain words: Gives you the state at the times that you choose, for example every second. Use it when you want a table of values, not only the last one.
 
-Call: C<< Math::RiceMath::Ode::solve_dense( $tableau, $f, $t0, $y, $t_out, $y_out, $options, $work ) >>. Import it with C<< use Math::RiceMath::Ode qw(solve_dense); >>.
+Call: C<solve_dense( $tableau, $f, $t0, $y, $t_out, $y_out, $options, $work )>. Import it with C<< use Math::RiceMath::Ode qw(solve_dense); >>.
 
 Inputs:
 
@@ -446,7 +446,7 @@ Single-precision twin of L</solve_dense>. It takes the same arguments. It rounds
 
 In plain words: Gives you the state at a time inside a step that the solver accepted. Use it in the C<< observe >> function of C<< solve_with >>.
 
-Call: C<< Math::RiceMath::Ode::hermite( $step, $t, $out ) >>. Import it with C<< use Math::RiceMath::Ode qw(hermite); >>.
+Call: C<hermite( $step, $t, $out )>. Import it with C<< use Math::RiceMath::Ode qw(hermite); >>.
 
 Inputs:
 
@@ -484,7 +484,7 @@ Single-precision twin of L</hermite>. It takes the same arguments. It rounds the
 
 In plain words: Gives you the state at C<< t1 >> and also the area under the curve of each value, from C<< t0 >> to C<< t1 >>. Use it for a total, for example the total amount that flowed.
 
-Call: C<< Math::RiceMath::Ode::solve_integral( $tableau, $f, $t0, $t1, $y, $integral, $options, $work ) >>. Import it with C<< use Math::RiceMath::Ode qw(solve_integral); >>.
+Call: C<solve_integral( $tableau, $f, $t0, $t1, $y, $integral, $options, $work )>. Import it with C<< use Math::RiceMath::Ode qw(solve_integral); >>.
 
 Inputs:
 
@@ -531,7 +531,7 @@ Single-precision twin of L</solve_integral>. It takes the same arguments. It rou
 
 In plain words: Follows the system until your value C<< g >> changes sign, for example until a ball hits the floor. It tells you when this happens and where the system is then.
 
-Call: C<< Math::RiceMath::Ode::solve_event( $tableau, $f, $g, $t0, $t1, $y, $options, $work ) >>. Import it with C<< use Math::RiceMath::Ode qw(solve_event); >>.
+Call: C<solve_event( $tableau, $f, $g, $t0, $t1, $y, $options, $work )>. Import it with C<< use Math::RiceMath::Ode qw(solve_event); >>.
 
 Inputs:
 
@@ -578,7 +578,7 @@ Single-precision twin of L</solve_event>. It takes the same arguments. It rounds
 
 In plain words: Does the same as C<< solve_event >>, but it stops only for a crossing in the direction that you choose. Use it to catch only a ball that falls, not a ball that rises.
 
-Call: C<< Math::RiceMath::Ode::solve_event_dir( $tableau, $f, $g, $t0, $t1, $y, $event_options, $work ) >>. Import it with C<< use Math::RiceMath::Ode qw(solve_event_dir); >>.
+Call: C<solve_event_dir( $tableau, $f, $g, $t0, $t1, $y, $event_options, $work )>. Import it with C<< use Math::RiceMath::Ode qw(solve_event_dir); >>.
 
 Inputs:
 
@@ -626,7 +626,7 @@ Single-precision twin of L</solve_event_dir>. It takes the same arguments. It ro
 
 In plain words: Follows the system with a number of equal steps that you choose. Use it when you need the same work and the same answer on every run.
 
-Call: C<< Math::RiceMath::Ode::solve_fixed( $tableau, $f, $t0, $t1, $steps, $y, $work ) >>. Import it with C<< use Math::RiceMath::Ode qw(solve_fixed); >>.
+Call: C<solve_fixed( $tableau, $f, $t0, $t1, $steps, $y, $work )>. Import it with C<< use Math::RiceMath::Ode qw(solve_fixed); >>.
 
 Inputs:
 
@@ -671,7 +671,7 @@ Single-precision twin of L</solve_fixed>. It takes the same arguments. It rounds
 
 In plain words: Follows the system with fixed steps, and also tells you how large the error is. Use it when the step count is fixed and you still want an error estimate.
 
-Call: C<< Math::RiceMath::Ode::solve_fixed_richardson( $tableau, $f, $t0, $t1, $steps, $y, $err, $work ) >>. Import it with C<< use Math::RiceMath::Ode qw(solve_fixed_richardson); >>.
+Call: C<solve_fixed_richardson( $tableau, $f, $t0, $t1, $steps, $y, $err, $work )>. Import it with C<< use Math::RiceMath::Ode qw(solve_fixed_richardson); >>.
 
 Inputs:
 
@@ -718,7 +718,7 @@ Single-precision twin of L</solve_fixed_richardson>. It takes the same arguments
 
 In plain words: Tells you how big the work space must be for C<< solve_fixed_richardson >>.
 
-Call: C<< Math::RiceMath::Ode::richardson_work_len( $stages, $n ) >>. Import it with C<< use Math::RiceMath::Ode qw(richardson_work_len); >>.
+Call: C<richardson_work_len( $stages, $n )>. Import it with C<< use Math::RiceMath::Ode qw(richardson_work_len); >>.
 
 Inputs:
 
@@ -751,7 +751,7 @@ Single-precision twin of L</richardson_work_len>. It takes the same arguments. I
 
 In plain words: Follows a stiff system, one with very fast and very slow changes together. Use it when C<< solve >> needs tiny steps or fails. You must give the Jacobian.
 
-Call: C<< Math::RiceMath::Ode::rosenbrock23( $f, $jac, $t0, $t1, $y, $options, $work, $pivots ) >>. Import it with C<< use Math::RiceMath::Ode qw(rosenbrock23); >>.
+Call: C<rosenbrock23( $f, $jac, $t0, $t1, $y, $options, $work, $pivots )>. Import it with C<< use Math::RiceMath::Ode qw(rosenbrock23); >>.
 
 Inputs:
 
@@ -799,7 +799,7 @@ Single-precision twin of L</rosenbrock23>. It takes the same arguments. It round
 
 In plain words: Does the same as C<< rosenbrock23 >>, but you do not give the Jacobian. The library estimates it. Use it when the Jacobian is hard to write.
 
-Call: C<< Math::RiceMath::Ode::rosenbrock23_fd( $f, $t0, $t1, $y, $options, $work, $pivots ) >>. Import it with C<< use Math::RiceMath::Ode qw(rosenbrock23_fd); >>.
+Call: C<rosenbrock23_fd( $f, $t0, $t1, $y, $options, $work, $pivots )>. Import it with C<< use Math::RiceMath::Ode qw(rosenbrock23_fd); >>.
 
 Inputs:
 
@@ -844,7 +844,7 @@ Single-precision twin of L</rosenbrock23_fd>. It takes the same arguments. It ro
 
 In plain words: Makes one step of the stiff method. Use it when you write your own loop for a stiff problem.
 
-Call: C<< Math::RiceMath::Ode::rosenbrock23_step( $f, $jac, $t, $h, $y, $out, $work, $pivots ) >>. Import it with C<< use Math::RiceMath::Ode qw(rosenbrock23_step); >>.
+Call: C<rosenbrock23_step( $f, $jac, $t, $h, $y, $out, $work, $pivots )>. Import it with C<< use Math::RiceMath::Ode qw(rosenbrock23_step); >>.
 
 Inputs:
 
@@ -892,7 +892,7 @@ Single-precision twin of L</rosenbrock23_step>. It takes the same arguments. It 
 
 In plain words: Tells you how big the work space must be for C<< rosenbrock23 >> and C<< rosenbrock23_step >>.
 
-Call: C<< Math::RiceMath::Ode::rosenbrock23_work_len( $n ) >>. Import it with C<< use Math::RiceMath::Ode qw(rosenbrock23_work_len); >>.
+Call: C<rosenbrock23_work_len( $n )>. Import it with C<< use Math::RiceMath::Ode qw(rosenbrock23_work_len); >>.
 
 Inputs:
 
@@ -923,7 +923,7 @@ Single-precision twin of L</rosenbrock23_work_len>. It takes the same arguments.
 
 In plain words: Tells you how big the work space must be for C<< rosenbrock23_fd >>.
 
-Call: C<< Math::RiceMath::Ode::rosenbrock23_fd_work_len( $n ) >>. Import it with C<< use Math::RiceMath::Ode qw(rosenbrock23_fd_work_len); >>.
+Call: C<rosenbrock23_fd_work_len( $n )>. Import it with C<< use Math::RiceMath::Ode qw(rosenbrock23_fd_work_len); >>.
 
 Inputs:
 
@@ -954,7 +954,7 @@ Single-precision twin of L</rosenbrock23_fd_work_len>. It takes the same argumen
 
 In plain words: Estimates the Jacobian of your function by small changes of each value. Use it when you cannot write the Jacobian by hand.
 
-Call: C<< Math::RiceMath::Ode::fd_jacobian( $f, $t, $y, $f0, $jy, $jt, $work ) >>. Import it with C<< use Math::RiceMath::Ode qw(fd_jacobian); >>.
+Call: C<fd_jacobian( $f, $t, $y, $f0, $jy, $jt, $work )>. Import it with C<< use Math::RiceMath::Ode qw(fd_jacobian); >>.
 
 Inputs:
 
@@ -999,7 +999,7 @@ Single-precision twin of L</fd_jacobian>. It takes the same arguments. It rounds
 
 In plain words: Splits a square table of numbers in two parts, so that you can solve linear equations with it fast. Use it before C<< lu_solve >>.
 
-Call: C<< Math::RiceMath::Ode::lu_factor( $a, $n, $pivots ) >>. Import it with C<< use Math::RiceMath::Ode qw(lu_factor); >>.
+Call: C<lu_factor( $a, $n, $pivots )>. Import it with C<< use Math::RiceMath::Ode qw(lu_factor); >>.
 
 Inputs:
 
@@ -1036,7 +1036,7 @@ Single-precision twin of L</lu_factor>. It takes the same arguments. It rounds t
 
 In plain words: Finds the unknown values C<< x >> of the equations C<< A x = b >>. Use it after C<< lu_factor >>.
 
-Call: C<< Math::RiceMath::Ode::lu_solve( $a, $n, $pivots, $b ) >>. Import it with C<< use Math::RiceMath::Ode qw(lu_solve); >>.
+Call: C<lu_solve( $a, $n, $pivots, $b )>. Import it with C<< use Math::RiceMath::Ode qw(lu_solve); >>.
 
 Inputs:
 
@@ -1077,7 +1077,7 @@ Single-precision twin of L</lu_solve>. It takes the same arguments. It rounds th
 
 In plain words: Finds the unknown values C<< x >> of the equations with the matrix turned on its diagonal (C<< A^T x = b >>). Use it with the factors of C<< lu_factor >>.
 
-Call: C<< Math::RiceMath::Ode::lu_solve_transpose( $a, $n, $pivots, $b ) >>. Import it with C<< use Math::RiceMath::Ode qw(lu_solve_transpose); >>.
+Call: C<lu_solve_transpose( $a, $n, $pivots, $b )>. Import it with C<< use Math::RiceMath::Ode qw(lu_solve_transpose); >>.
 
 Inputs:
 
@@ -1112,7 +1112,7 @@ Single-precision twin of L</lu_solve_transpose>. It takes the same arguments. It
 
 In plain words: Gives the determinant of a matrix, a number that is 0 only when the matrix has no solution for all right-hand sides. Use it after C<< lu_factor >>.
 
-Call: C<< Math::RiceMath::Ode::lu_det( $a, $n, $pivots ) >>. Import it with C<< use Math::RiceMath::Ode qw(lu_det); >>.
+Call: C<lu_det( $a, $n, $pivots )>. Import it with C<< use Math::RiceMath::Ode qw(lu_det); >>.
 
 Inputs:
 
@@ -1149,7 +1149,7 @@ Single-precision twin of L</lu_det>. It takes the same arguments. It rounds the 
 
 In plain words: Gives the size of a matrix as the largest sum of the absolute values of one column. Use it before C<< lu_rcond1 >>.
 
-Call: C<< Math::RiceMath::Ode::matrix_norm1( $a, $n ) >>. Import it with C<< use Math::RiceMath::Ode qw(matrix_norm1); >>.
+Call: C<matrix_norm1( $a, $n )>. Import it with C<< use Math::RiceMath::Ode qw(matrix_norm1); >>.
 
 Inputs:
 
@@ -1182,7 +1182,7 @@ Single-precision twin of L</matrix_norm1>. It takes the same arguments. It round
 
 In plain words: Tells you how safe it is to solve with a matrix. A value near 0 means that small errors in the data can give large errors in the answer.
 
-Call: C<< Math::RiceMath::Ode::lu_rcond1( $a, $n, $pivots, $anorm, $work ) >>. Import it with C<< use Math::RiceMath::Ode qw(lu_rcond1); >>.
+Call: C<lu_rcond1( $a, $n, $pivots, $anorm, $work )>. Import it with C<< use Math::RiceMath::Ode qw(lu_rcond1); >>.
 
 Inputs:
 
@@ -1224,7 +1224,7 @@ Single-precision twin of L</lu_rcond1>. It takes the same arguments. It rounds t
 
 In plain words: Tells you how much storage a band matrix needs. A band matrix has numbers only near the main diagonal.
 
-Call: C<< Math::RiceMath::Ode::band_len( $n, $kl, $ku ) >>. Import it with C<< use Math::RiceMath::Ode qw(band_len); >>.
+Call: C<band_len( $n, $kl, $ku )>. Import it with C<< use Math::RiceMath::Ode qw(band_len); >>.
 
 Inputs:
 
@@ -1259,7 +1259,7 @@ Single-precision twin of L</band_len>. It takes the same arguments. It rounds th
 
 In plain words: Splits a band matrix in two parts, so that you can solve equations with it fast and with little storage.
 
-Call: C<< Math::RiceMath::Ode::band_lu_factor( $ab, $n, $kl, $ku, $pivots ) >>. Import it with C<< use Math::RiceMath::Ode qw(band_lu_factor); >>.
+Call: C<band_lu_factor( $ab, $n, $kl, $ku, $pivots )>. Import it with C<< use Math::RiceMath::Ode qw(band_lu_factor); >>.
 
 Inputs:
 
@@ -1300,7 +1300,7 @@ Single-precision twin of L</band_lu_factor>. It takes the same arguments. It rou
 
 In plain words: Finds the unknown values C<< x >> of C<< A x = b >> for a band matrix. Use it after C<< band_lu_factor >>.
 
-Call: C<< Math::RiceMath::Ode::band_lu_solve( $ab, $n, $kl, $ku, $pivots, $b ) >>. Import it with C<< use Math::RiceMath::Ode qw(band_lu_solve); >>.
+Call: C<band_lu_solve( $ab, $n, $kl, $ku, $pivots, $b )>. Import it with C<< use Math::RiceMath::Ode qw(band_lu_solve); >>.
 
 Inputs:
 
@@ -1345,7 +1345,7 @@ Single-precision twin of L</band_lu_solve>. It takes the same arguments. It roun
 
 In plain words: Gives the determinant of a band matrix. Use it after C<< band_lu_factor >>.
 
-Call: C<< Math::RiceMath::Ode::band_lu_det( $ab, $n, $kl, $ku, $pivots ) >>. Import it with C<< use Math::RiceMath::Ode qw(band_lu_det); >>.
+Call: C<band_lu_det( $ab, $n, $kl, $ku, $pivots )>. Import it with C<< use Math::RiceMath::Ode qw(band_lu_det); >>.
 
 Inputs:
 

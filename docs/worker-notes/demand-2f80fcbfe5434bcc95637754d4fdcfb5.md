@@ -17,3 +17,5 @@ The full gate is still running. Focused POD execution and Perl lint checks passe
 The full gate is still running. Focused POD execution and Perl lint checks passed; no additional edits are pending while remaining cross-language and packaging checks complete.
 The full gate is still running. Focused POD execution and Perl lint checks passed; no additional edits are pending while remaining cross-language and packaging checks complete.
 Full-gate validation remains in progress with the focused fix unchanged. Recording continued verification while the remaining binding tests and distribution checks run.
+The gate uncovered older Perl coverage tests that require C<name(...)> call forms. Updated the 30 POD call lines to imported names while retaining signatures and import instructions; executable module code is unchanged. Running focused Perl checks before restarting the gate.
+Full-gate validation remains in progress with the focused fix unchanged. Recording continued verification while the remaining binding tests and distribution checks run.
