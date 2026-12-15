@@ -432,6 +432,191 @@ is
          end if;
       end Replay_Row;
       --  Given driver rows, when replayed, then O/X bounds and P counts hold.
+      procedure Driver_Row;
+      procedure Driver_Row is
+         T      : constant Steps.Tableau := Tableau (S ("method"));
+         Y      : Vec := Start;
+         W      : Vec (1 .. Solvers.Work_Len (T.Count, Y'Length)) :=
+           [others => 0.0];
+         K      : Vec (1 .. T.Count * Y'Length) := [others => 0.0];
+         Z, E   : Vec (Y'Range) := [others => 0.0];
+         B      : Steps.Result;
+         Result : Solvers.Result;
+         Got    : Real := 0.0;
+         Seen   : Natural := 0;
+         function Observe (T0, T1 : Real; Y0, Y1, F0, F1 : Vec) return Boolean;
+         function Observe (T0, T1 : Real; Y0, Y1, F0, F1 : Vec) return Boolean
+         is
+         begin
+            Assert
+              (T1 /= T0 and Y0'Length = Y1'Length and F0'Length = F1'Length,
+               "step shape");
+            Seen := Seen + 1;
+            return False;
+         end Observe;
+         procedure Dense_Row;
+         procedure Check_Result;
+         procedure Dense_Row is
+         begin
+            declare
+               Times : Vec (1 .. 100);
+               Count : Natural := 0;
+            begin
+               for Other of Tab.Rows loop
+                  if S ("error") = "-"
+                    and then Other.Element (5) = S ("t0")
+                    and then Other.Element (6) = S ("t1")
+                    and then Other.Element (8) = S ("atol")
+                    and then Other.Element (1) = "solve_dense"
+                    and then Other.Element (2) = S ("method")
+                    and then Other.Element (3) = S ("problem")
+                    and then Other.Element (4) = S ("variant")
+                    and then Other.Element (7) = S ("rtol")
+                    and then Other.Element (11) = "-"
+                    and then Other.Element (10) = "0"
+                  then
+                     Count := Count + 1;
+                     Times (Count) := R (Number (Other.Element (9)));
+                  end if;
+               end loop;
+               if S ("error") /= "-" then
+                  declare
+                     Text  : constant String := S ("extra");
+                     First : Positive := Text'First;
+                  begin
+                     for I in Text'Range loop
+                        if Text (I) = ',' then
+                           Count := Count + 1;
+                           Times (Count) := R (Number (Text (First .. I - 1)));
+                           First := I + 1;
+                        end if;
+                     end loop;
+                     Count := Count + 1;
+                     Times (Count) := R (Number (Text (First .. Text'Last)));
+                  end;
+               end if;
+               declare
+                  Out_Y :
+                    Vec
+                      (1
+                       .. Y'Length
+                          * Count
+                          - Boolean'Pos (S ("variant") = "short_y_out")) :=
+                      [others => 0.0];
+               begin
+                  Dense.Solve_Dense
+                    (T,
+                     F'Access,
+                     V ("t0"),
+                     Y,
+                     Times (1 .. Count),
+                     Out_Y,
+                     O,
+                     W,
+                     Result);
+                  if Result.Success then
+                     for J in 1 .. Count loop
+                        if Times (J) = V ("extra") then
+                           Got :=
+                             Out_Y
+                               ((J - 1)
+                                * Y'Length
+                                + Integer'Value (S ("index"))
+                                + 1);
+                           exit;
+                        end if;
+                     end loop;
+                  end if;
+               end;
+            end;
+         end Dense_Row;
+         procedure Check_Result is
+         begin
+            if Result.Success then
+               Assert (S ("error") = "-", "expected error");
+               Assert
+                 (Result.Value.Steps
+                  = Result.Value.Accepted + Result.Value.Rejected,
+                  "stats");
+               declare
+                  Want  : constant Long_Float := Number (S ("o"));
+                  Bound : constant Long_Float :=
+                    Number (S ("k"))
+                    * Number (S ("scale"))
+                    * (if S ("unit") = "eps" then Unit else 1.0);
+               begin
+                  Assert
+                    (Within (Long_Float (Got), Want, Bound, 1.0, 1.0),
+                     S ("function")
+                     & S ("method")
+                     & S ("problem")
+                     & S ("extra")
+                     & " route O");
+                  if S ("x") /= "-" then
+                     Assert
+                       (abs (Long_Float (Got) - Number (S ("x")))
+                        <= Bound + abs (Number (S ("x")) - Want),
+                        "route X");
+                  end if;
+               end;
+               if S ("steps") /= "-" then
+                  declare
+                     Want : constant Integer := Integer'Value (S ("steps"));
+                  begin
+                     Assert
+                       (abs (Result.Value.Steps - Want)
+                        <= Integer'Max (3, Want / 5),
+                        "route P");
+                  end;
+               end if;
+            else
+               Assert
+                 (S ("error")
+                  = (if Result.Fault.Kind = Ricemath_Ode.Invalid_Input
+                     then "InvalidInput:" & To_String (Result.Fault.Name)
+                     else "TooManySteps"),
+                  "error kind and field");
+            end if;
+         end Check_Result;
+      begin
+         O := Types.Default_Options;
+         if S ("rtol") /= "-" then
+            O.RTol := V ("rtol");
+            O.ATol := V ("atol");
+         end if;
+         if S ("function") = "step" then
+            F (V ("t0"), Y, K (1 .. Y'Length));
+            Steps.Step
+              (T, F'Access, V ("t0"), V ("t1") - V ("t0"), Y, K, Z, E, B);
+            Assert (B.Success, "step succeeds");
+            Got :=
+              (if S ("variant") = "err"
+               then E (Integer'Value (S ("index")) + 1)
+               else Z (Integer'Value (S ("index")) + 1));
+            Result := (Success => True, Value => (others => 0));
+         elsif S ("function") = "solve_dense" then
+            Dense_Row;
+         else
+            if S ("extra") /= "-" then
+               O.Max_Steps := Natural'Value (S ("extra"));
+            end if;
+            Solvers.Solve_With
+              (T,
+               F'Access,
+               V ("t0"),
+               V ("t1"),
+               Y (1 .. Y'Length * Boolean'Pos (S ("variant") /= "empty_y")),
+               O,
+               W (1 .. W'Length - Boolean'Pos (S ("variant") = "short_work")),
+               Observe'Access,
+               Result);
+            if Result.Success then
+               Got := Y (Integer'Value (S ("index")) + 1);
+               Assert (Seen = Result.Value.Accepted, "observer count");
+            end if;
+         end if;
+         Check_Result;
+      end Driver_Row;
       procedure Drivers;
       procedure Drivers is
          N : Natural := 0;
@@ -442,203 +627,8 @@ is
                in "step" | "solve" | "solve_with" | "solve_dense"
             then
                P := Problem'Value (S ("problem"));
-               declare
-                  T      : constant Steps.Tableau := Tableau (S ("method"));
-                  Y      : Vec := Start;
-                  W      : Vec (1 .. Solvers.Work_Len (T.Count, Y'Length)) :=
-                    [others => 0.0];
-                  K      : Vec (1 .. T.Count * Y'Length) := [others => 0.0];
-                  Z, E   : Vec (Y'Range) := [others => 0.0];
-                  B      : Steps.Result;
-                  Result : Solvers.Result;
-                  Got    : Real := 0.0;
-                  Seen   : Natural := 0;
-                  function Observe
-                    (T0, T1 : Real; Y0, Y1, F0, F1 : Vec) return Boolean;
-                  function Observe
-                    (T0, T1 : Real; Y0, Y1, F0, F1 : Vec) return Boolean is
-                  begin
-                     Assert
-                       (T1 /= T0
-                        and Y0'Length = Y1'Length
-                        and F0'Length = F1'Length,
-                        "step shape");
-                     Seen := Seen + 1;
-                     return False;
-                  end Observe;
-               begin
-                  O := Types.Default_Options;
-                  if S ("rtol") /= "-" then
-                     O.RTol := V ("rtol");
-                     O.ATol := V ("atol");
-                  end if;
-                  if S ("function") = "step" then
-                     F (V ("t0"), Y, K (1 .. Y'Length));
-                     Steps.Step
-                       (T,
-                        F'Access,
-                        V ("t0"),
-                        V ("t1") - V ("t0"),
-                        Y,
-                        K,
-                        Z,
-                        E,
-                        B);
-                     Assert (B.Success, "step succeeds");
-                     Got :=
-                       (if S ("variant") = "err"
-                        then E (Integer'Value (S ("index")) + 1)
-                        else Z (Integer'Value (S ("index")) + 1));
-                     Result := (Success => True, Value => (others => 0));
-                  elsif S ("function") = "solve_dense" then
-                     declare
-                        Times : Vec (1 .. 100);
-                        Count : Natural := 0;
-                     begin
-                        for Other of Tab.Rows loop
-                           if S ("error") = "-"
-                             and then Other.Element (5) = S ("t0")
-                             and then Other.Element (6) = S ("t1")
-                             and then Other.Element (8) = S ("atol")
-                             and then Other.Element (1) = "solve_dense"
-                             and then Other.Element (2) = S ("method")
-                             and then Other.Element (3) = S ("problem")
-                             and then Other.Element (4) = S ("variant")
-                             and then Other.Element (7) = S ("rtol")
-                             and then Other.Element (11) = "-"
-                             and then Other.Element (10) = "0"
-                           then
-                              Count := Count + 1;
-                              Times (Count) := R (Number (Other.Element (9)));
-                           end if;
-                        end loop;
-                        if S ("error") /= "-" then
-                           declare
-                              Text  : constant String := S ("extra");
-                              First : Positive := Text'First;
-                           begin
-                              for I in Text'Range loop
-                                 if Text (I) = ',' then
-                                    Count := Count + 1;
-                                    Times (Count) :=
-                                      R (Number (Text (First .. I - 1)));
-                                    First := I + 1;
-                                 end if;
-                              end loop;
-                              Count := Count + 1;
-                              Times (Count) :=
-                                R (Number (Text (First .. Text'Last)));
-                           end;
-                        end if;
-                        declare
-                           Out_Y :
-                             Vec
-                               (1
-                                .. Y'Length
-                                   * Count
-                                   - Boolean'Pos
-                                       (S ("variant") = "short_y_out")) :=
-                               [others => 0.0];
-                        begin
-                           Dense.Solve_Dense
-                             (T,
-                              F'Access,
-                              V ("t0"),
-                              Y,
-                              Times (1 .. Count),
-                              Out_Y,
-                              O,
-                              W,
-                              Result);
-                           if Result.Success then
-                              for J in 1 .. Count loop
-                                 if Times (J) = V ("extra") then
-                                    Got :=
-                                      Out_Y
-                                        ((J - 1)
-                                         * Y'Length
-                                         + Integer'Value (S ("index"))
-                                         + 1);
-                                    exit;
-                                 end if;
-                              end loop;
-                           end if;
-                        end;
-                     end;
-                  else
-                     if S ("extra") /= "-" then
-                        O.Max_Steps := Natural'Value (S ("extra"));
-                     end if;
-                     Solvers.Solve_With
-                       (T,
-                        F'Access,
-                        V ("t0"),
-                        V ("t1"),
-                        Y
-                          (1
-                           .. Y'Length
-                              * Boolean'Pos (S ("variant") /= "empty_y")),
-                        O,
-                        W
-                          (1
-                           .. W'Length
-                              - Boolean'Pos (S ("variant") = "short_work")),
-                        Observe'Access,
-                        Result);
-                     if Result.Success then
-                        Got := Y (Integer'Value (S ("index")) + 1);
-                        Assert
-                          (Seen = Result.Value.Accepted, "observer count");
-                     end if;
-                  end if;
-                  if Result.Success then
-                     Assert (S ("error") = "-", "expected error");
-                     Assert
-                       (Result.Value.Steps
-                        = Result.Value.Accepted + Result.Value.Rejected,
-                        "stats");
-                     declare
-                        Want  : constant Long_Float := Number (S ("o"));
-                        Bound : constant Long_Float :=
-                          Number (S ("k"))
-                          * Number (S ("scale"))
-                          * (if S ("unit") = "eps" then Unit else 1.0);
-                     begin
-                        Assert
-                          (Within (Long_Float (Got), Want, Bound, 1.0, 1.0),
-                           S ("function")
-                           & S ("method")
-                           & S ("problem")
-                           & S ("extra")
-                           & " route O");
-                        if S ("x") /= "-" then
-                           Assert
-                             (abs (Long_Float (Got) - Number (S ("x")))
-                              <= Bound + abs (Number (S ("x")) - Want),
-                              "route X");
-                        end if;
-                     end;
-                     if S ("steps") /= "-" then
-                        declare
-                           Want : constant Integer :=
-                             Integer'Value (S ("steps"));
-                        begin
-                           Assert
-                             (abs (Result.Value.Steps - Want)
-                              <= Integer'Max (3, Want / 5),
-                              "route P");
-                        end;
-                     end if;
-                  else
-                     Assert
-                       (S ("error")
-                        = (if Result.Fault.Kind = Ricemath_Ode.Invalid_Input
-                           then "InvalidInput:" & To_String (Result.Fault.Name)
-                           else "TooManySteps"),
-                        "error kind and field");
-                  end if;
-                  N := N + 1;
-               end;
+               Driver_Row;
+               N := N + 1;
             end if;
          end loop;
          Assert
