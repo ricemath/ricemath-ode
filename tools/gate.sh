@@ -312,6 +312,103 @@ step "Go: the module alone (a copy of go/ outside the repository)"
   go test -count=1 ./...
   go mod tidy -diff
 )
+step "Ada: gate regression tests"
+node --input-type=module - <<'ADA_TESTS'
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import test from "node:test";
+const gate = readFileSync("tools/gate.sh", "utf8");
+const checks = gate.split("# BEGIN ADA CHECKS\n")[1].split("# END ADA CHECKS")[0];
+const skipped = "SKIPPED" + ": ";
+const tools = ["gprbuild", "gnatformat", "gnatcheck", "gnatprove", "gprls"];
+function run({ missing = [], failure = "", artifact = false } = {}) {
+  const root = mkdtempSync(join(tmpdir(), "ode-ada-gate-"));
+  try {
+    const bin = join(root, "bin");
+    mkdirSync(bin);
+    mkdirSync(join(root, "ada"));
+    if (artifact) writeFileSync(join(root, "ada", "unexpected.o"), "");
+    for (const name of ["find", "cat"]) symlinkSync(`/usr/bin/${name}`, join(bin, name));
+    for (const tool of tools) {
+      if (!missing.includes(tool)) {
+        writeFileSync(join(bin, tool), `#!/bin/bash\necho "RUN: ${tool} $*"\n[ "${tool}" != "$FAILURE" ]\n`, { mode: 0o755 });
+      }
+    }
+    mkdirSync(join(root, "target/ada"), { recursive: true });
+    writeFileSync(join(root, "target/ada/test_runner"), '#!/bin/bash\necho "RUN: AUnit"\n[ "$FAILURE" != AUnit ]\n', { mode: 0o755 });
+    return spawnSync("/bin/bash", ["-c", checks], {
+      cwd: root,
+      env: { PATH: bin, FAILURE: failure },
+      encoding: "utf8",
+      timeout: 1000,
+    });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+for (const [label, options, skips, fails] of [
+  ["no tools", { missing: tools }, tools.slice(0, 4).concat("AUnit"), false],
+  ["all tools", {}, [], false],
+  ["no gprbuild", { missing: ["gprbuild"] }, tools.slice(0, 4).concat("AUnit"), false],
+  ["artifact", { artifact: true }, [], true],
+  ...[...tools.slice(0, 4), "AUnit"].map((failure) => [failure, { failure }, [], true]),
+]) {
+  test(`Given ${label}, when Ada checks run, then skips and status agree`, () => {
+    const result = run(options);
+    assert.ifError(result.error);
+    assert.equal(result.status !== 0, fails, result.stdout + result.stderr);
+    if (options.artifact) assert.match(result.stderr, /the Ada build left a file under ada/);
+    else if (fails) assert.ok(result.stdout.includes(`RUN: ${options.failure}`));
+    else {
+      assert.deepEqual(result.stdout.match(new RegExp(skipped + ".+", "g")) ?? [], skips.map((name) => skipped + name));
+      for (const tool of [...tools.slice(0, 4), "AUnit"].filter((name) => !skips.includes(name))) assert.ok(result.stdout.includes(`RUN: ${tool}`));
+    }
+  });
+}
+ADA_TESTS
+(
+# BEGIN ADA CHECKS
+set -euo pipefail
+step() { printf '\n== %s\n' "$*"; }
+fail() { printf 'gate: ERROR: %s\n' "$*" >&2; exit 1; }
+ada_skip() { printf '%s: %s\n' SKIPPED "$1"; }
+export RICEMATH_ODE_ADA_OBJ="$PWD/target/ada"
+step "Ada: build with warnings as errors (ada/)"
+if command -v gprbuild >/dev/null 2>&1; then
+  gprbuild -j2 -P ada/ricemath_ode.gpr -p -q
+else ada_skip gprbuild; fi
+step "Ada: gnatformat --check"
+if command -v gprbuild >/dev/null 2>&1 && command -v gnatformat >/dev/null 2>&1; then
+  RICEMATH_ODE_ADA_TESTS=true gnatformat --check -P ada/ricemath_ode.gpr
+else ada_skip gnatformat; fi
+step "Ada: gnatcheck"
+if command -v gprbuild >/dev/null 2>&1 && command -v gnatcheck >/dev/null 2>&1; then
+  gnatcheck -P ada/ricemath_ode.gpr -rules -from=ada/gnatcheck.rules
+else ada_skip gnatcheck; fi
+step "Ada: gnatprove level 2, silver, on the SPARK units"
+if command -v gprbuild >/dev/null 2>&1 && command -v gnatprove >/dev/null 2>&1; then
+  gnatprove -P ada/ricemath_ode.gpr --level=2 --mode=silver --warnings=error -q
+else ada_skip gnatprove; fi
+step "Ada: AUnit tests for Float and Long_Float"
+if command -v gprbuild >/dev/null 2>&1; then
+  cat > "$RICEMATH_ODE_ADA_OBJ/tests.gpr" <<'ADA_PROJECT'
+with "aunit";
+project Tests extends "../../ada/ricemath_ode.gpr" is
+end Tests;
+ADA_PROJECT
+  if RICEMATH_ODE_ADA_TESTS=true gprls -P "$RICEMATH_ODE_ADA_OBJ/tests.gpr" >/dev/null 2>&1; then
+    RICEMATH_ODE_ADA_TESTS=true gprbuild -j2 -P "$RICEMATH_ODE_ADA_OBJ/tests.gpr" -p -q
+    "$RICEMATH_ODE_ADA_OBJ/test_runner"
+  else ada_skip AUnit; fi
+else ada_skip AUnit; fi
+step "Ada: the build left no file under ada/"
+test -z "$(find ada -type f \( -name '*.o' -o -name '*.ali' -o -name '*.bexch' -o -name '*.a' -o -name 'b__*' \) -print -quit)" || fail "the Ada build left a file under ada/"
+# END ADA CHECKS
+)
+
 step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build"
 WASM_TARGET=wasm32-unknown-unknown
 cargo build --offline --locked $J --release --target "$WASM_TARGET" -p ricemath-ode-wasm
@@ -504,5 +601,6 @@ XLL_START=$SECONDS
 # LoadLibraryW in the Windows harness needs Windows directory separators.
 WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe 'target\xll\ricemath_ode.xll' target/xll/fixture_results.tsv tests/fixtures
 echo "XLL: wine harness $((SECONDS - XLL_START)) seconds"
+
 
 printf '\nGATE GREEN\n'
