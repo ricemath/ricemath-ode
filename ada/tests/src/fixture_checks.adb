@@ -161,7 +161,7 @@ is
    end Checks;
    package body Checks is
       package Types is new Ricemath_Ode.Generic_Types (Real);
-      --  Test adapters pending native libm sqrt/pow ports.
+      --  Elementary functions supply the generic scalar math.
       package M is new Ada.Numerics.Generic_Elementary_Functions (Real);
       package C is new Ricemath_Ode.Control (Real, Types, M.Sqrt, M."**");
       subtype Vec is C.Vector;
