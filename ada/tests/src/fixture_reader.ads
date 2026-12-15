@@ -22,6 +22,7 @@ is
       Rows    : Row_Vectors.Vector;
    end record;
 
+   function Split (Line : String) return Field_Vectors.Vector;
    function Read (Path : String) return Table;
    --  Skips lines that start with '#', takes the first other line as the
    --  column names, and checks that each row has as many fields.

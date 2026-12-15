@@ -1185,19 +1185,44 @@ is
          K         : constant String := (if Event_Row then S (13) else S (7));
       begin
          --  Normalize only in memory; the common checker proves O/X/P.
-         Row := Split
-           (Kind & "|" & S (2) & "|" & S (3) & "|"
-            & (if Event_Row then S (5)
-               elsif Kind = "fixed_richardson" then S (10) else "y")
-            & "|" & (if Event_Row then S (7) else "0")
-            & "|" & (if Event_Row then S (8) else "1")
-            & "|" & (if Event_Row then S (9) else "-")
-            & "|" & (if Event_Row then S (10) else "-") & "|" & S (4)
-            & "|" & (if Event_Row then S (11) else S (5))
-            & "|" & (if Bad = "-" then "-" else "InvalidInput:" & Bad)
-            & "|" & Want & "|-|" & (if Event_Row then "tol" else "eps")
-            & "|" & Long_Float'Image (Scale) & "|" & K
-            & "|" & (if Event_Row then "-" else S (9)) & "|-");
+         Row :=
+           Split
+             (Kind
+              & ASCII.HT
+              & S (2)
+              & ASCII.HT
+              & S (3)
+              & ASCII.HT
+              & (if Event_Row
+                 then S (5)
+                 elsif Kind = "fixed_richardson"
+                 then S (10)
+                 else "y")
+              & ASCII.HT
+              & (if Event_Row then S (7) else "0")
+              & ASCII.HT
+              & (if Event_Row then S (8) else "1")
+              & ASCII.HT
+              & (if Event_Row then S (9) else "-")
+              & ASCII.HT
+              & (if Event_Row then S (10) else "-")
+              & ASCII.HT
+              & S (4)
+              & ASCII.HT
+              & (if Event_Row then S (11) else S (5))
+              & ASCII.HT
+              & (if Bad = "-" then "-" else "InvalidInput:" & Bad)
+              & ASCII.HT
+              & Want
+              & (ASCII.HT & "-" & ASCII.HT)
+              & (if Event_Row then "tol" else "eps")
+              & ASCII.HT
+              & Long_Float'Image (Scale)
+              & ASCII.HT
+              & K
+              & ASCII.HT
+              & (if Event_Row then "-" else S (9))
+              & (ASCII.HT & "-"));
          if Event_Row and then Bad = "-" then
             Assert
               (abs (Number (S (15)) - Number (Want))
