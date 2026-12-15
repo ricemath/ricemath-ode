@@ -5,3 +5,4 @@ Read the Rust and Go definitions and found the later directional-event, Richards
 Added replay tests first; the focused build failed because both Ada packages were absent, as expected. Implemented the packages and am resolving compiler diagnostics before replay.
 The packages compile after fixing a validation signature and Ada identifier casing. Added replay for all supplemental fixture tables without changing fixtures.
 Supplemental replay is written. The first full test build exposed a local callback-name ambiguity; renamed it and split the replay paths into short subprograms.
+The focused AUnit executable is available; running it now. Replay covers 136 main event/fixed rows and 536 supplemental rows per precision.
