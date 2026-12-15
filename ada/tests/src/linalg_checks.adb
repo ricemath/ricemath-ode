@@ -43,6 +43,8 @@ package body Linalg_Checks is
             declare
                function S (Key : String) return String
                is (Row.Element (Column (T, Key)));
+               function V (Key : String) return Long_Float
+               is (Number (S (Key)));
                N    : constant Natural := Natural'Value (S ("n"));
                A    : Vec := Parse (S ("A"));
                P    : Pivots (0 .. N - 1) := [others => 0];
@@ -59,7 +61,7 @@ package body Linalg_Checks is
                       (A,
                        N,
                        P,
-                       Real (Number (S ("anorm"))),
+                       Real (V ("anorm")),
                        W (0 .. (if S ("case") = "work" then -1 else W'Last)));
                   Assert
                     (not E.Success
@@ -72,9 +74,9 @@ package body Linalg_Checks is
                     (Norm.Success
                      and then Within
                                 (Long_Float (Norm.Value),
-                                 Number (S ("anorm")),
+                                 V ("anorm"),
                                  Unit,
-                                 Number (S ("anorm")),
+                                 V ("anorm"),
                                  8.0),
                      "matrix norm");
                   Lu_Factor (A, N, P, E);
@@ -84,10 +86,10 @@ package body Linalg_Checks is
                     (E.Success
                      and then Within
                                 (Long_Float (E.Value),
-                                 Number (S ("o")),
+                                 V ("o"),
                                  Unit,
-                                 Number (S ("scale")),
-                                 Number (S ("k"))),
+                                 V ("scale"),
+                                 V ("k")),
                      "condition bound");
                   Count := Count + 1;
                end if;
@@ -100,6 +102,8 @@ package body Linalg_Checks is
       Core    : Boolean;
       function S (Key : String) return String
       is (Current.Element (Column (T, Key)));
+      function V (Key : String) return Long_Float
+      is (Number (S (Key)));
       procedure Row_Check;
       procedure Row_Check is
          Text : constant String := (if Core then S ("extra") else "0;0;0");
@@ -186,12 +190,7 @@ package body Linalg_Checks is
          else
             Assert (E.Success, "fixture success " & Fn);
             Assert
-              (Within
-                 (Long_Float (Got),
-                  Number (S ("o")),
-                  Unit,
-                  Number (S ("scale")),
-                  Number (S ("k"))),
+              (Within (Long_Float (Got), V ("o"), Unit, V ("scale"), V ("k")),
                "fixture bound " & Fn);
          end if;
       end Row_Check;
