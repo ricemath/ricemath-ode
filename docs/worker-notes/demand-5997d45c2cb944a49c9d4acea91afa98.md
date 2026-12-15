@@ -20,3 +20,4 @@ The gate passed Ada build, format, proof and both-precision AUnit; it is now bui
 The compact test Jacobian needed explicit aggregate bounds; supplied them and rebuilt. Remaining scope is fd_jacobian plus both adaptive drivers, f64/f32 driver replays, and Rust driver stiffness/reuse tests. Python gate tests are running.
 Python gate tests passed (220 passed, one skipped); wheel packaging completed. Rechecking the final test helper after the line-budget edit, then waiting for the remaining bindings and final gate status.
 Final Ada AUnit and format checks pass after the test-only edit. Perl's 756 checks and standalone package tests passed; MATLAB lint and MEX checks are now running. Changes remain below 400 added lines, including these notes.
+MATLAB lint completed and Octave package tests are running. Ada implementation and tests are final: workspace sizing and the shared order-two/order-three step only; the continuation scope is unchanged.
