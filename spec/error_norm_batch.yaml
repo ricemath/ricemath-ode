@@ -2,12 +2,12 @@ name: error_norm_batch
 module: batch
 status: implemented
 row: ODE-SIMD-1-BATCH-API-SCALAR-KERNELS
-items: [error_norm_batch, batch_kernel, force_scalar_for_tests]
+items: [error_norm_batch, batch_kernel, FORCE_SCALAR_FOR_TESTS]
 signatures: |
   pub struct BatchError { pub name: &'static str, pub expected: usize, pub found: usize }
   pub fn error_norm_batch<T: Float>(err: &[&[T]], y0: &[&[T]], y1: &[&[T]], atol: &[T], rtol: &[T], out: &mut [T]) -> Result<(), BatchError>
   pub fn batch_kernel() -> &'static str
-  pub fn force_scalar_for_tests(force: bool)
+  pub const FORCE_SCALAR_FOR_TESTS: fn(bool)
 summary: "independent error_norm calls with scalar bits; BatchError names an outer length mismatch"
 fixture: cases.tsv error_norm
 formula: "each lane evaluates error_norm in its original operation order; batch_kernel returns avx2 with std, simd and AVX2, otherwise scalar"

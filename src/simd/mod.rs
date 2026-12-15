@@ -49,20 +49,7 @@ operation!(Sub, sub, 1);
 operation!(Mul, mul, 2);
 operation!(Div, div, 3);
 
-/// Force scalar batch calls on the current thread. Used to test dispatch.
-/// # Usage
-/// Pass true before testing scalar calls; pass false to restore dispatch.
-/// # Errors
-/// Cannot fail.
-/// # Examples
-/// ```
-/// # #[cfg(feature = "std")]
-/// ricemath_ode::batch::force_scalar_for_tests(false);
-/// ```
-/// # See also
-/// [`crate::batch_kernel`].
 #[cfg(feature = "std")]
-#[doc(hidden)]
-pub fn force_scalar_for_tests(force: bool) {
+pub(crate) fn force_scalar_for_tests(force: bool) {
     FORCE_SCALAR.set(force);
 }

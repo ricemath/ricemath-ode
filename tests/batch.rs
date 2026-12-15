@@ -159,7 +159,7 @@ fn accepted<T: Float>(v: &[T], t0: T, t1: T) -> Accepted<'_, T> {
 #[cfg(all(feature = "simd", feature = "std"))]
 #[test]
 fn forced_scalar_fixture_lanes() {
-    ricemath_ode::batch::force_scalar_for_tests(true);
+    ricemath_ode::batch::FORCE_SCALAR_FOR_TESTS(true);
     assert_eq!(batch_kernel(), "scalar");
     for name in ["error_norm", "hermite"] {
         common::replay::<f64, _>(name, "-", |c| Ok(fixture(c)));
@@ -167,5 +167,5 @@ fn forced_scalar_fixture_lanes() {
     }
     isolated_special_lanes();
     all_length_errors_write_nothing();
-    ricemath_ode::batch::force_scalar_for_tests(false);
+    ricemath_ode::batch::FORCE_SCALAR_FOR_TESTS(false);
 }

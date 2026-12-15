@@ -128,4 +128,6 @@ pub fn hermite_batch<T: Float>(
 }
 
 #[cfg(all(feature = "simd", feature = "std"))]
-pub use crate::simd::force_scalar_for_tests;
+#[doc(hidden)]
+/// Force scalar dispatch on this thread for tests; false restores dispatch.
+pub const FORCE_SCALAR_FOR_TESTS: fn(bool) = crate::simd::force_scalar_for_tests;
