@@ -11,3 +11,4 @@ Expanded tests compiled far enough to find an invalid Ada array qualification; c
 Kept the public tableau constants and factored common zero-error metadata into a private constructor to meet the row size limit.
 The full project gate is running. The focused executable reports eight successful AUnit groups with no assertion failures.
 Removed redundant forward declarations and simplified local error constructors; no fixture or shared solver changes. The full gate remains in progress.
+Final review keeps six changed files and the implementation within the 800-line row limit. Gate checks have passed provenance, fixtures, specs, formatting and Rust linting so far.
