@@ -8,6 +8,7 @@ with AUnit.Test_Fixtures;
 with AUnit.Test_Suites;
 with Ricemath_Ode;
 with Fixture_Checks;
+with Linalg_Checks;
 
 procedure Test_Runner is
    use Ada.Strings.Unbounded;
@@ -38,6 +39,11 @@ procedure Test_Runner is
    begin
       Fixture_Checks.Edges;
    end Check_Edges;
+   procedure Check_Linalg (Unused : in out Fixture);
+   procedure Check_Linalg (Unused : in out Fixture) is
+   begin
+      Linalg_Checks.Run;
+   end Check_Linalg;
    generic
       type Real is digits <>;
       with package Types is new Ricemath_Ode.Generic_Types (Real);
@@ -114,6 +120,10 @@ procedure Test_Runner is
       Result.Add_Test
         (Caller.Create
            ("ODE fixtures and properties", Check_Control'Unrestricted_Access));
+      Result.Add_Test
+        (Caller.Create
+           ("Linalg fixtures and properties",
+            Check_Linalg'Unrestricted_Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
