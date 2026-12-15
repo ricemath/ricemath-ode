@@ -1409,7 +1409,7 @@ is
          PV  : Rosen.Pivots (0 .. 0);
          E   : Rosen.Result;
          Bad : Vec (0 .. 1);
-         One : constant Vec := [1.0];
+         One : constant Vec (1 .. 1) := [1.0];
          H   : constant Real :=
            (if Real'Digits = Float'Digits
             then Real'Adjacent (0.25 / (1.0 / (2.0 + M.Sqrt (2.0))), Real'Last)
