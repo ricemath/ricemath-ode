@@ -75,7 +75,7 @@ SKIP: {
     print {$out} $code, "\n" or croak "Cannot print: $!";
     close $out or croak "Cannot close $file: $!";
     open my $pipe, '-|', $^X, "-I$lib", $file or croak "Cannot run $file: $!";
-    my $result = do { local $INPUT_RECORD_SEPARATOR = undef; <$pipe> } // q{};
+    my $result = do { local $/ = undef; <$pipe> } // q{};
     close $pipe or diag "SYNOPSIS exit status: $?";
     is( $? >> 8, 0, 'the SYNOPSIS exits 0' ) or diag $result;
     ok( length $result, 'the SYNOPSIS prints output' );
