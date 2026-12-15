@@ -1340,7 +1340,7 @@ is
               when gaussian     => [-(2.0 * T)],
               when stiff_linear => [-501.0, 500.0, 500.0, -501.0],
               when pr           => [-10000.0],
-              when others       => [others => 0.0]);
+              when others       => [1 .. J'Length => 0.0]);
          JT := [others => 0.0];
          if P = gaussian then
             JT := [-2.0 * Y (Y'First)];
