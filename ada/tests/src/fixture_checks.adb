@@ -174,7 +174,7 @@ is
       package Dense is new Ricemath_Ode.Dense (Real, Types, C, Steps, Solvers);
       package Events is new
         Ricemath_Ode.Event (Real, Types, C, Steps, Solvers);
-      package Fixed is new Ricemath_Ode.Fixed (Real, Types, C, Steps, Solvers);
+      package Fixed is new Ricemath_Ode.Fixed (Real, Solvers);
       package H is new Ricemath_Ode.Hermite (Real, Vec);
       Suffix   : constant String :=
         (if Real'Digits = Float'Digits then "_f32" else "");

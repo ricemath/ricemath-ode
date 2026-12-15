@@ -1,20 +1,15 @@
 with Interfaces;
-with Ricemath_Ode.Control;
-with Ricemath_Ode.Step;
 with Ricemath_Ode.Solve;
 
 generic
    type Real is digits <>;
-   with package Types is new Ricemath_Ode.Generic_Types (Real);
-   with package Control is new
-     Ricemath_Ode.Control (Real, Types, others => <>);
-   with package Steps is new Ricemath_Ode.Step (Real, Types, Control.Vector);
-   with package Solvers is new
-     Ricemath_Ode.Solve (Real, Types, Control, Steps);
+   with package Solvers is new Ricemath_Ode.Solve (Real, others => <>);
 package Ricemath_Ode.Fixed with
     SPARK_Mode => Off  --  Float arithmetic follows the Rust operations.
 is
-   subtype Vector is Control.Vector;
+   package Types renames Solvers.Types;
+   package Steps renames Solvers.Steps;
+   subtype Vector is Solvers.Vector;
    --  Dimensionless explicit RK weights, zero error weights, no FSAL.
    --  Order is 1 (Euler), 2 (Midpoint, Heun, Ralston), 3 (SSPRK3),
    --  or 4 (RK4, RK38). No errors; adaptive solves reject these tableaux.
