@@ -3,3 +3,4 @@ If batch functions were selected, I will add the ARM64 kernels and required gate
 I will preserve scalar operation order and check bit equality through the batch tests.
 I will run the declared gate and record the outcome and any limits here.
 The merged changes already include NEON kernels, dispatch, tests, and mandatory gate tools; I will verify them before making source changes.
+The first standalone cross-test used the host linker and failed; I reran it with the linker and emulator variables declared by the gate. The full gate is also running.
