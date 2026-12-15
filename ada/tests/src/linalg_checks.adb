@@ -14,6 +14,7 @@ package body Linalg_Checks is
       type Vec is array (Integer range <>) of Real;
       package L is new Ricemath_Ode.Linalg (Real, Types, Vec);
       use L;
+      Unit    : constant Long_Float := Long_Float (Real'Model_Epsilon);
       Suffix  : constant String :=
         (if Real'Digits = Float'Digits then "_f32" else "");
       function Parse (Text : String) return Vec;
@@ -72,7 +73,7 @@ package body Linalg_Checks is
                      and then Within
                                 (Long_Float (Norm.Value),
                                  Number (S ("anorm")),
-                                 Long_Float (Real'Model_Epsilon),
+                                 Unit,
                                  Number (S ("anorm")),
                                  8.0),
                      "matrix norm");
@@ -84,7 +85,7 @@ package body Linalg_Checks is
                      and then Within
                                 (Long_Float (E.Value),
                                  Number (S ("o")),
-                                 Long_Float (Real'Model_Epsilon),
+                                 Unit,
                                  Number (S ("scale")),
                                  Number (S ("k"))),
                      "condition bound");
@@ -188,7 +189,7 @@ package body Linalg_Checks is
               (Within
                  (Long_Float (Got),
                   Number (S ("o")),
-                  Long_Float (Real'Model_Epsilon),
+                  Unit,
                   Number (S ("scale")),
                   Number (S ("k"))),
                "fixture bound " & Fn);
