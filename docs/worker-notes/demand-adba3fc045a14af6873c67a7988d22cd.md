@@ -15,3 +15,4 @@ WebAssembly replay passed all 2493 fixture rows with equal bits. Python binding 
 The Python native extension built and all 16 extension tests passed. The broader package suite is running; I will wait for the full gate result.
 Python package tests passed (220 passed, one existing skip), and wheel replay passed. Perl syntax and lint checks passed; Perl tests are running.
 All 756 Perl tests and the standalone package smoke test passed. MATLAB generated-file and lint checks passed; remaining binding checks continue.
+Octave is running the MATLAB MEX tests. It printed help-cache and shutdown warnings; the gate is still active and has not returned a failure.
