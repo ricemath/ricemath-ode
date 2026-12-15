@@ -8,6 +8,7 @@ with AUnit.Test_Fixtures;
 with AUnit.Test_Suites;
 with Ricemath_Ode;
 with Fixture_Checks;
+with Control_Checks;
 
 procedure Test_Runner is
    use Ada.Strings.Unbounded;
@@ -18,6 +19,12 @@ procedure Test_Runner is
    package Long_Types is new Ricemath_Ode.Generic_Types (Long_Float);
    type Fixture is new AUnit.Test_Fixtures.Test_Fixture with null record;
    package Caller is new AUnit.Test_Caller (Fixture);
+   procedure Check_Control (Unused : in out Fixture);
+   procedure Check_Control (Unused : in out Fixture) is
+   begin
+      Control_Checks.Replay;
+      Control_Checks.Properties;
+   end Check_Control;
    procedure Check_Tables (Unused : in out Fixture);
    procedure Check_Bits (Unused : in out Fixture);
    procedure Check_Edges (Unused : in out Fixture);
@@ -106,6 +113,8 @@ procedure Test_Runner is
       Result.Add_Test
         (Caller.Create
            ("Long_Float constants", Long_Constants'Unrestricted_Access));
+      Result.Add_Test
+        (Caller.Create ("Control and Hermite", Check_Control'Unrestricted_Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
