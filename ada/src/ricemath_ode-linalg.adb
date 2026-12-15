@@ -28,7 +28,6 @@ is
    function Sat_Mul (A, B : Natural) return Natural;
    function Sat_Mul (A, B : Natural) return Natural
    is (if B /= 0 and then A > Natural'Last / B then Natural'Last else A * B);
-   function Band_Len (N, KL, KU : Natural) return Natural;
    function Band_Len (N, KL, KU : Natural) return Natural
    is (Sat_Mul (Sat_Add (Sat_Add (Sat_Mul (KL, 2), KU), 1), N));
    function Band_Shape (AB : Vector; N, KL, KU : Natural) return Result;
@@ -36,6 +35,11 @@ is
    is (if N = 0
        then Invalid ("n", "must be positive")
        else Length_Check ("ab", AB'Length, Band_Len (N, KL, KU)));
+   function Check_Pivots
+     (P    : Pivot_Vector;
+      N    : Natural;
+      Band : Boolean := False;
+      KL   : Natural := 0) return Result;
    function Check_Pivots
      (P    : Pivot_Vector;
       N    : Natural;
