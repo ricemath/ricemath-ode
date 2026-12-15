@@ -1,8 +1,10 @@
 //! AVX2 arithmetic with separate multiply and add instructions.
 use crate::Float;
 use core::arch::x86_64::{
-    _mm256_add_pd, _mm256_add_ps, _mm256_div_pd, _mm256_div_ps, _mm256_loadu_pd, _mm256_loadu_ps,
-    _mm256_mul_pd, _mm256_mul_ps, _mm256_storeu_pd, _mm256_storeu_ps, _mm256_sub_pd, _mm256_sub_ps,
+    _mm256_add_pd as add64, _mm256_add_ps as add32, _mm256_div_pd as div64, _mm256_div_ps as div32,
+    _mm256_loadu_pd as load64, _mm256_loadu_ps as load32, _mm256_mul_pd as mul64,
+    _mm256_mul_ps as mul32, _mm256_storeu_pd as store64, _mm256_storeu_ps as store32,
+    _mm256_sub_pd as sub64, _mm256_sub_ps as sub32,
 };
 
 macro_rules! arithmetic {
@@ -29,26 +31,8 @@ macro_rules! arithmetic {
         }
     };
 }
-arithmetic!(
-    wide,
-    f64,
-    _mm256_loadu_pd,
-    _mm256_storeu_pd,
-    _mm256_add_pd,
-    _mm256_sub_pd,
-    _mm256_mul_pd,
-    _mm256_div_pd
-);
-arithmetic!(
-    narrow,
-    f32,
-    _mm256_loadu_ps,
-    _mm256_storeu_ps,
-    _mm256_add_ps,
-    _mm256_sub_ps,
-    _mm256_mul_ps,
-    _mm256_div_ps
-);
+arithmetic!(wide, f64, load64, store64, add64, sub64, mul64, div64);
+arithmetic!(narrow, f32, load32, store32, add32, sub32, mul32, div32);
 
 pub(super) fn apply<T: Float>(a: [T; 8], b: [T; 8], op: u8) -> [T; 8] {
     // Float is sealed to f32 and f64; their significand widths identify the type.
