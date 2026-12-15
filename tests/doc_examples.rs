@@ -212,8 +212,6 @@ fn fixed_step_runge_kutta_block_1() {
 }
 
 /// Given the guide problem, when solved, then its documented example checks hold.
-// The body is the README example, with lines of at most 72 characters.
-#[rustfmt::skip]
 #[test]
 fn sample_ode_solutions_with_dense_output_block_1() {
     use ricemath_ode::{DOPRI5, Options, solve_dense, work_len};
@@ -507,6 +505,8 @@ const README_EXAMPLES: &[Example] = &[
     ("band_lu_det", readme_example_band_lu_det),
 ];
 
+// The body is the README example, with lines of at most 72 characters.
+#[rustfmt::skip]
 fn readme_quick_start_ok(out: &mut String) {
     use core::fmt::Write as _;
     macro_rules! println {
