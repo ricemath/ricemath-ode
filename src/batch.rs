@@ -16,26 +16,27 @@ pub struct BatchError {
 
 impl core::fmt::Display for BatchError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        write!(
-            f,
-            "{}: expected {} lanes, found {}",
-            self.name, self.expected, self.found
-        )
+        let Self {
+            name,
+            expected,
+            found,
+        } = self;
+        write!(f, "{name}: expected {expected} lanes, found {found}")
     }
 }
 impl core::error::Error for BatchError {}
 
 fn lengths(expected: usize, arguments: &[(&'static str, usize)]) -> Result<(), BatchError> {
-    arguments
-        .iter()
-        .find(|(_, found)| *found != expected)
-        .map_or(Ok(()), |&(name, found)| {
-            Err(BatchError {
+    for &(name, found) in arguments {
+        if found != expected {
+            return Err(BatchError {
                 name,
                 expected,
                 found,
-            })
-        })
+            });
+        }
+    }
+    Ok(())
 }
 
 /// The batch implementation in use.
