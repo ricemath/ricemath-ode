@@ -1740,11 +1740,21 @@ A normalized value is not an absolute error and it is not a global accuracy guar
 
 ## Batch calls (Rust only)
 
-### `error_norm_batch` **In plain words:** Computes one error norm for each lane with the same result as a separate scalar call. **Inputs:** Slices of error vectors, start states, end states, absolute tolerances and relative tolerances, plus an output slice. All outer lengths must equal the number of error vectors. Inner vectors follow `error_norm`. **Result:** Each output lane has the bits of `error_norm` for that lane. An empty batch succeeds. **It fails when:** An outer length differs. `BatchError` gives the argument name, expected length and found length. No output changes on this error. Invalid numerical inputs keep the scalar behavior. **Method:** Scalar calls in groups of at most 64 lanes. No allocation.
+### `error_norm_batch`
 
-### `hermite_batch` **In plain words:** Samples one accepted step per lane with the same result as a separate scalar call. **Inputs:** A slice of accepted steps, a slice of sample times and a slice of output slices. All outer lengths must equal the number of steps. Inner vectors follow `hermite`. **Result:** Each output lane has the bits of `hermite` for that lane. Unwritten inner components stay unchanged. An empty batch succeeds. **It fails when:** An outer length differs. `BatchError` gives the argument name, expected length and found length. No output changes on this error. Equal step times keep the scalar behavior. **Method:** Scalar calls in groups of at most 64 lanes. No allocation.
+**In plain words:** Computes one error norm for each lane with the same result as a separate scalar call.
+All outer slices, including the output, must have the error slice's length. Inner vectors and numerical inputs follow `error_norm`. Empty batches succeed. Outputs have scalar bits.
 
-### `batch_kernel` **In plain words:** Tells you which implementation runs the batch calls. **Inputs:** None. **Result:** The string `scalar`. **It fails when:** It cannot fail. **Method:** Returns the implementation name.
+### `hermite_batch`
+
+**In plain words:** Samples one accepted step per lane with the same result as a separate scalar call.
+The times and output slices must have the accepted steps slice's length. Inner vectors and numerical inputs follow `hermite`. Empty batches succeed. Outputs have scalar bits; unwritten components stay unchanged.
+
+### `batch_kernel`
+
+**In plain words:** Tells you which implementation runs the batch calls.
+Returns `scalar` and cannot fail. Both batch functions use groups of at most 64 lanes without allocation. A wrong outer length returns `BatchError` with the argument name, expected length and found length before any output changes.
+
 
 ## Release notes
 

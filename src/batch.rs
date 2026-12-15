@@ -26,21 +26,21 @@ impl core::fmt::Display for BatchError {
 impl core::error::Error for BatchError {}
 
 fn lengths(expected: usize, arguments: &[(&'static str, usize)]) -> Result<(), BatchError> {
-    for &(name, found) in arguments {
-        if found != expected {
-            return Err(BatchError {
+    arguments
+        .iter()
+        .find(|(_, found)| *found != expected)
+        .map_or(Ok(()), |&(name, found)| {
+            Err(BatchError {
                 name,
                 expected,
                 found,
-            });
-        }
-    }
-    Ok(())
+            })
+        })
 }
 
 /// The batch implementation in use.
 /// # Usage
-/// Returns `"scalar"`; each lane calls the scalar function.
+/// Each lane calls the scalar function.
 /// # Examples
 /// ```
 /// assert_eq!(ricemath_ode::batch_kernel(), "scalar");
@@ -57,12 +57,10 @@ pub const fn batch_kernel() -> &'static str {
 /// Evaluate independent error norms with the same bits as [`crate::error_norm`].
 ///
 /// # Usage
-/// All outer slices have `err.len()` lanes. Scalar rules apply within each lane:
-/// empty error vectors give zero, short state vectors truncate, invalid scales can
-/// give NaN or infinity. Groups use at most 64 lanes on the stack, without allocation.
+/// Outer lengths equal `err.len()`. Scalar rules apply: empty error vectors give zero,
+/// short states truncate, invalid scales can give NaN or infinity. No allocation.
 /// # Errors
-/// Returns [`BatchError`] for the first mismatched length, in argument order,
-/// before writing any output. The scalar function has no typed errors.
+/// Returns [`BatchError`] for the first length mismatch before any write; no lane errors.
 /// # Examples
 /// ```
 /// use ricemath_ode::error_norm_batch;
@@ -101,12 +99,10 @@ pub fn error_norm_batch<T: Float>(
 /// Evaluate independent Hermite forms with the same bits as [`crate::hermite()`].
 ///
 /// # Usage
-/// `t` and `out` have `steps.len()` lanes. Scalar truncation leaves unwritten components
-/// unchanged; equal step times can give NaN or infinity. Groups use at most 64 lanes
-/// on the stack, without allocation.
+/// Outer lengths equal `steps.len()`. Scalar truncation leaves unwritten components
+/// unchanged; equal step times can give NaN or infinity. No allocation.
 /// # Errors
-/// Returns [`BatchError`] for `t`, then `out`, before any output is written.
-/// The scalar function has no typed errors, including for equal step times.
+/// Returns [`BatchError`] for `t`, then `out`, before any write; no lane errors.
 /// # Examples
 /// ```
 /// use ricemath_ode::{Accepted, hermite_batch};
