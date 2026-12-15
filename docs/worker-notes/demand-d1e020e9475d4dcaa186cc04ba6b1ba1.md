@@ -8,3 +8,4 @@ The initial AUnit probe skipped because target/ada/bin did not exist. Created th
 AUnit completed: 9 tests passed, including Linalg fixtures and properties for Float and Long_Float, with zero failed assertions or unexpected errors. Full gate continues through the Rust tests after lint checks passed.
 Full gate has reached the Rust and C replay suites; the reported tests pass. The focused AUnit suite already passed in both precisions. Continue waiting for all configured gate checks to finish.
 Rust tests and doctests passed in standard and no_std modes. Full gate is now checking optional SIMD behavior; no failure reported. No implementation changes are needed beyond the retained review fix and artifact cleanup.
+SIMD, documentation, microcontroller builds, and C smoke tests passed. Gate has reached Go lint and tests. Continue the configured gate without changing its checks.
