@@ -14,3 +14,4 @@ Final focused build and all eight AUnit groups pass; gnatformat --check passes. 
 The cumulative Ada diff is 716 net lines, down from 784, so the 400-line post-check remains unresolved. I preserved all current APIs and both-precision fixture/property coverage rather than removing required behavior.
 The full gate passed the Ada build, formatting, proof checks, and AUnit stage; gnatcheck is unavailable and was skipped by the declared gate. Later language checks are still running.
 No source changes since the passing Ada checks. Waiting for the repository gate to finish its later package checks.
+Validation remains in progress through the final integration checks. The size finding requires a continuation: reduce the remaining cumulative Ada diff from 716 to at most 400 lines while preserving APIs and replay coverage.
