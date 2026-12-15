@@ -23,3 +23,4 @@ Final Ada AUnit and format checks pass after the test-only edit. Perl's 756 chec
 MATLAB lint completed and Octave package tests are running. Ada implementation and tests are final: workspace sizing and the shared order-two/order-three step only; the continuation scope is unchanged.
 Added the state and error-estimate equations to the public step comment; format check still passes. The existing Octave gate tests remain in progress, with no new code or fixture changes.
 MATLAB replay passed 2,493 native lines with zero differences; Excel passed all 20 tests. The gate is now linting the XLL after its Windows cross build. No further implementation changes are planned for this bounded row.
+The full gate stopped at Wine: its server tried to create a directory under read-only /run/user/1000. All prior checks passed. Retry with XDG_RUNTIME_DIR in this checkout's target/; do not change gate code or any service.
