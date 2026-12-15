@@ -13,7 +13,7 @@ UC = "docs/pages/under-construction.md#"
 _ITEMS = (
     "Rust=README.md|Go=go/README.md|Python=python/README.md|"
     "JavaScript and TypeScript=wasm/js/README.md|C=docs/c-api.md|R (under construction)=#r|"
-    "Perl=docs/perl.md|Java (under construction)=#java|Ada (under construction)=#ada|"
+    "Perl=docs/perl.md|Java (under construction)=#java|Ada=docs/ada.md|"
     "Kotlin (under construction)=#kotlin|Fortran (under construction)=#fortran|"
     "MATLAB and Octave=docs/matlab.md|C# and .NET (under construction)=#csharp|"
     "Excel=docs/excel.md|PHP (under construction)=#php|Swift (under construction)=#swift|"

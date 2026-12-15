@@ -92,7 +92,7 @@ is
          new String'("Solve_Integral"), new String'("Solve_Event"),
          new String'("Solve_Event_Dir"), new String'("Solve_Fixed"),
          new String'("Richardson_Work_Len"),
-         new String'("Solve_Fixed_Richardson"), new String'("Evaluate"),
+         new String'("Solve_Fixed_Richardson"), new String'("Hermite"),
          new String'("Lu_Factor"), new String'("Lu_Solve"),
          new String'("Lu_Det"), new String'("Matrix_Norm1"),
          new String'("Rosenbrock23_Work_Len"),
