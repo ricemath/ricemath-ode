@@ -1386,11 +1386,7 @@ is
          Assert (E.Success and then Calls = 3, "step and RHS reuse");
          Assert
            (Within
-              (Long_Float
-                 (Z
-                    (Z'First
-                     + I
-                     + (if S ("variant") = "err" then Y'Length else 0))),
+              (Long_Float (Z (I)),
                Number (S ("o")),
                Unit,
                Number (S ("scale")),
