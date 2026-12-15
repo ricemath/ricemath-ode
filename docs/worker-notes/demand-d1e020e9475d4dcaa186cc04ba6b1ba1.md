@@ -18,3 +18,4 @@ Local wheel validation passed all 4 tests, including fixture replay. Perl syntax
 Perl passed 756 repository tests and its standalone package smoke tests. MATLAB generated-file, style, lint, and metric checks pass; MEX/Octave tests are running. No new implementation issue found.
 MATLAB replay passed 2493 rows across all 30 functions with zero differences. The full gate is now checking Excel generated metadata and strict TypeScript compilation. Continue to the final gate result.
 Excel metadata, TypeScript, lint, formatting, manifest, and all 20 Node tests pass. The add-in build passed. Full gate is now checking the native XLL cross build and C lint.
+Full gate reached the XLL Wine harness and stopped because /run/user/1000 is read-only. All earlier checks passed. Retry with XDG_RUNTIME_DIR in writable target storage; this changes only the test process environment, not source or gate settings.
