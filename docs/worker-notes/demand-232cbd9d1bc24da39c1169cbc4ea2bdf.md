@@ -13,3 +13,4 @@ Focused checks pass: strict Ada build, formatting, proof, four AUnit tests, and 
 All focused Ada checks pass. The full gate is still active; completion depends on its final exit status.
 The first full-gate output pipeline has not closed. I started a direct-output gate run so its active step and final failure can be observed without a buffered tail.
 - 2026-12-15T00:17:52Z launcher: no commit for 60 s; 545 s elapsed. Files changed so far: README.md, ada/ricemath_ode.gpr, ada/src/ricemath_ode.adb, ada/src/ricemath_ode.ads, ada/tests/ricemath_ode_tests.gpr, ada/tests/src/test_runner.adb, docs/go.md, docs/worker-notes/demand-232cbd9d1bc24da39c1169cbc4ea2bdf.md, go/CHANGELOG.md, go/CONTRIBUTING.md, go/INSTALL.md, go/README.md.
+The direct full gate has passed prerequisite tests, Rust checks, C checks, and Go lint/race tests. It is progressing through the remaining language checks.
