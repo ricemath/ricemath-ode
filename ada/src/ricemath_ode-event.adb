@@ -92,34 +92,39 @@ is
          return True;
       end Observe;
    begin
-      B := (if Options.Direction not in -1 .. 1
-       then Invalid ("direction", "must be -1, 0 or 1")
-       elsif not Finite (T0)
-       then Invalid ("t0", "must be finite")
-       elsif not Finite (T1)
-       then Invalid ("t1", "must be finite")
-       elsif Y'Length = 0
-       then Invalid ("y", "must hold at least one value")
-       elsif (for some V of Y => not Finite (V))
-       then Invalid ("y", "each value must be finite")
-       elsif not Finite (Options.Solve.RTol) or else Options.Solve.RTol < 0.0
-       then Invalid ("rtol", "must be finite and at least 0")
-       elsif not Finite (Options.Solve.ATol) or else Options.Solve.ATol < 0.0
-       then Invalid ("atol", "must be finite and at least 0")
-       elsif Options.Solve.RTol + Options.Solve.ATol <= 0.0
-       then Invalid ("atol", "rtol + atol must be greater than 0")
-       elsif not Finite (Options.Solve.First_Step) or else Options.Solve.First_Step < 0.0
-       then Invalid ("first_step", "must be finite and at least 0")
-       elsif not Options.Solve.Unbounded_Max_Step
-         and then (Options.Solve.Max_Step /= Options.Solve.Max_Step or else Options.Solve.Max_Step <= 0.0)
-       then Invalid ("max_step", "must be greater than 0")
-       elsif Options.Solve.Max_Steps = 0
-       then Invalid ("max_steps", "must be at least 1")
-       elsif Work'Length < Y'Length
-         or else Work'Length - Y'Length < Solvers.Work_Len (Tab.Count, Y'Length)
-       then
-         Invalid ("work", "is shorter than the length that the function needs")
-       else (True, (others => 0)));
+      B :=
+        (if Options.Direction not in -1 .. 1
+         then Invalid ("direction", "must be -1, 0 or 1")
+         elsif not Finite (T0)
+         then Invalid ("t0", "must be finite")
+         elsif not Finite (T1)
+         then Invalid ("t1", "must be finite")
+         elsif Y'Length = 0
+         then Invalid ("y", "must hold at least one value")
+         elsif (for some V of Y => not Finite (V))
+         then Invalid ("y", "each value must be finite")
+         elsif not Finite (Options.Solve.RTol) or else Options.Solve.RTol < 0.0
+         then Invalid ("rtol", "must be finite and at least 0")
+         elsif not Finite (Options.Solve.ATol) or else Options.Solve.ATol < 0.0
+         then Invalid ("atol", "must be finite and at least 0")
+         elsif Options.Solve.RTol + Options.Solve.ATol <= 0.0
+         then Invalid ("atol", "rtol + atol must be greater than 0")
+         elsif not Finite (Options.Solve.First_Step)
+           or else Options.Solve.First_Step < 0.0
+         then Invalid ("first_step", "must be finite and at least 0")
+         elsif not Options.Solve.Unbounded_Max_Step
+           and then (Options.Solve.Max_Step /= Options.Solve.Max_Step
+                     or else Options.Solve.Max_Step <= 0.0)
+         then Invalid ("max_step", "must be greater than 0")
+         elsif Options.Solve.Max_Steps = 0
+         then Invalid ("max_steps", "must be at least 1")
+         elsif Work'Length < Y'Length
+           or else Work'Length - Y'Length
+                   < Solvers.Work_Len (Tab.Count, Y'Length)
+         then
+           Invalid
+             ("work", "is shorter than the length that the function needs")
+         else (True, (others => 0)));
       if not B.Success then
          Output := (False, B.Fault);
          return;
