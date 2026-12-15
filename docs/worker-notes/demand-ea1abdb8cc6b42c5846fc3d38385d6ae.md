@@ -20,3 +20,4 @@ The project gate is still running; waiting for its next checks without changing 
 The project gate is still running; waiting for its next checks without changing source files.
 Rust tests passed. Shared the event callback and row adapter to keep Driver_Row short; the no_std gate build is running.
 The no_std and C checks passed; Go lint passed and race tests are running. Compact private tableau construction preserves the Rust coefficients and controls row size.
+Go race tests passed. The private tableau constructor now reads only the strict lower triangle, which avoids repeated zeros and preserves each coefficient.

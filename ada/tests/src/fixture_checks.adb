@@ -624,7 +624,6 @@ is
                else Y (Integer'Value (S ("index")) + 1));
          else
             Result := (False, E.Fault);
-            Got := 0.0;
          end if;
       end Event_Fixed_Row;
       procedure Driver_Row;

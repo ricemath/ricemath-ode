@@ -54,11 +54,13 @@ is
       Y, Err, Work : in out Vector;
       Output       : out Solvers.Result);
 private
+   --  A stores the strict lower triangle, one row after another.
    function Make
      (A, B, C : Steps.Coefficients; Order : Natural) return Steps.Tableau
    is ((B'Length,
         [for I in 1 .. B'Length =>
-           [for J in 1 .. B'Length => A ((I - 1) * B'Length + J)]],
+           [for J in 1 .. B'Length =>
+              (if J < I then A ((I - 1) * (I - 2) / 2 + J) else 0.0)]],
         B,
         [others => 0.0],
         C,
@@ -67,61 +69,27 @@ private
         False));
    RK4      : constant Steps.Tableau (4) :=
      Make
-       ([0.0,
-         0.0,
-         0.0,
-         0.0,
-         1.0 / 2.0,
-         0.0,
-         0.0,
-         0.0,
-         0.0,
-         1.0 / 2.0,
-         0.0,
-         0.0,
-         0.0,
-         0.0,
-         1.0,
-         0.0],
+       ([1.0 / 2.0, 0.0, 1.0 / 2.0, 0.0, 0.0, 1.0],
         [1.0 / 6.0, 1.0 / 3.0, 1.0 / 3.0, 1.0 / 6.0],
         [0.0, 1.0 / 2.0, 1.0 / 2.0, 1.0],
         4);
    Euler    : constant Steps.Tableau (1) :=
      Make ([1 => 0.0], [1 => 1.0], [1 => 0.0], 1);
    Midpoint : constant Steps.Tableau (2) :=
-     Make ([0.0, 0.0, 1.0 / 2.0, 0.0], [0.0, 1.0], [0.0, 1.0 / 2.0], 2);
+     Make ([1 => 1.0 / 2.0], [0.0, 1.0], [0.0, 1.0 / 2.0], 2);
    Heun     : constant Steps.Tableau (2) :=
-     Make ([0.0, 0.0, 1.0, 0.0], [1.0 / 2.0, 1.0 / 2.0], [0.0, 1.0], 2);
+     Make ([1 => 1.0], [1.0 / 2.0, 1.0 / 2.0], [0.0, 1.0], 2);
    Ralston  : constant Steps.Tableau (2) :=
-     Make
-       ([0.0, 0.0, 2.0 / 3.0, 0.0],
-        [1.0 / 4.0, 3.0 / 4.0],
-        [0.0, 2.0 / 3.0],
-        2);
+     Make ([1 => 2.0 / 3.0], [1.0 / 4.0, 3.0 / 4.0], [0.0, 2.0 / 3.0], 2);
    SSPRK3   : constant Steps.Tableau (3) :=
      Make
-       ([0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0 / 4.0, 1.0 / 4.0, 0.0],
+       ([1.0, 1.0 / 4.0, 1.0 / 4.0],
         [1.0 / 6.0, 1.0 / 6.0, 2.0 / 3.0],
         [0.0, 1.0, 1.0 / 2.0],
         3);
    RK38     : constant Steps.Tableau (4) :=
      Make
-       ([0.0,
-         0.0,
-         0.0,
-         0.0,
-         1.0 / 3.0,
-         0.0,
-         0.0,
-         0.0,
-         -1.0 / 3.0,
-         1.0,
-         0.0,
-         0.0,
-         1.0,
-         -1.0,
-         1.0,
-         0.0],
+       ([1.0 / 3.0, -1.0 / 3.0, 1.0, 1.0, -1.0, 1.0],
         [1.0 / 8.0, 3.0 / 8.0, 3.0 / 8.0, 1.0 / 8.0],
         [0.0, 1.0 / 3.0, 2.0 / 3.0, 1.0],
         4);
