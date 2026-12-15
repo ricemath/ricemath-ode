@@ -212,6 +212,8 @@ fn fixed_step_runge_kutta_block_1() {
 }
 
 /// Given the guide problem, when solved, then its documented example checks hold.
+// The body is the README example, with lines of at most 72 characters.
+#[rustfmt::skip]
 #[test]
 fn sample_ode_solutions_with_dense_output_block_1() {
     use ricemath_ode::{DOPRI5, Options, solve_dense, work_len};
