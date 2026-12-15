@@ -11,3 +11,4 @@ ARM64 clippy passed with and without std. All five QEMU SIMD tests with std pass
 All ARM64 checks passed: clippy in both modes, five std tests, and four no-default-feature tests. Documentation, microcontroller, and C checks passed; binding checks continue.
 Go lint, race tests, and benchmark checks passed. Cross-platform binding builds are running; no source correction is needed.
 Go cross-builds passed. Ada checks completed with existing GNATcheck and AUnit skips. WebAssembly built and Node fixture replay is running.
+WebAssembly replay passed all 2493 fixture rows with equal bits. Python binding lint passed and its native build is running; the gate has reported no failure.
