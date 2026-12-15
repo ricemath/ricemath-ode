@@ -1,11 +1,9 @@
 //! Given scalar fixture rows, batches preserve every lane and reject lengths before writes.
 mod common;
-
 use common::{Case, Outcome};
 use ricemath_ode::{
     Accepted, BatchError, Float, batch_kernel, error_norm, error_norm_batch, hermite, hermite_batch,
 };
-
 trait Lane: Float {
     fn bits(self) -> u64;
 }
@@ -19,7 +17,6 @@ impl Lane for f32 {
         u64::from(self.to_bits())
     }
 }
-
 fn fixture<T: Lane>(c: &Case) -> Outcome<T> {
     let v = c.list::<T>();
     let o = c.options::<T>();
@@ -48,7 +45,6 @@ fn fixture<T: Lane>(c: &Case) -> Outcome<T> {
         steps: None,
     }
 }
-
 #[test]
 fn fixture_lanes_both_precisions() {
     assert_eq!(batch_kernel(), "scalar");
@@ -63,9 +59,8 @@ fn fixture_lanes_both_precisions() {
         );
     }
 }
-
 fn special<T: Lane>() {
-    for bad in [T::from_f64(f64::NAN), T::from_f64(f64::INFINITY), T::ZERO] {
+    for bad in [T::NAN, T::INFINITY, T::ZERO] {
         let mut t = [T::HALF; 65];
         t[63] = bad;
         let v = [T::ONE, T::TWO, T::ONE, T::ZERO];
@@ -104,13 +99,11 @@ fn special<T: Lane>() {
     error_norm_batch(&[&[]], &[&[]], &[&[]], &[T::ZERO], &[T::ZERO], &mut out).unwrap();
     assert_eq!(out[0].bits(), T::ZERO.bits());
 }
-
 #[test]
 fn isolated_special_lanes() {
     special::<f64>();
     special::<f32>();
 }
-
 #[test]
 fn all_length_errors_write_nothing() {
     for field in ["y0", "y1", "atol", "rtol", "out"] {
@@ -145,7 +138,6 @@ fn all_length_errors_write_nothing() {
         }
     }
 }
-
 fn length_error(name: &'static str, found: usize) -> BatchError {
     BatchError {
         name,
@@ -153,7 +145,6 @@ fn length_error(name: &'static str, found: usize) -> BatchError {
         found,
     }
 }
-
 fn accepted<T: Float>(v: &[T], t0: T, t1: T) -> Accepted<'_, T> {
     Accepted {
         t0,

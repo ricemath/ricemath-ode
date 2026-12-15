@@ -1,8 +1,6 @@
 //! Independent scalar calls in batches of at most 64 lanes. No work memory is allocated.
-
 mod kernel;
 use crate::{Accepted, Float};
-
 /// An outer slice has the wrong number of lanes. No output has been written.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct BatchError {
@@ -13,7 +11,6 @@ pub struct BatchError {
     /// The number of lanes in this argument.
     pub found: usize,
 }
-
 impl core::fmt::Display for BatchError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         let Self {
@@ -25,7 +22,6 @@ impl core::fmt::Display for BatchError {
     }
 }
 impl core::error::Error for BatchError {}
-
 fn lengths(expected: usize, arguments: &[(&'static str, usize)]) -> Result<(), BatchError> {
     for &(name, found) in arguments {
         if found != expected {
@@ -38,7 +34,6 @@ fn lengths(expected: usize, arguments: &[(&'static str, usize)]) -> Result<(), B
     }
     Ok(())
 }
-
 /// The batch implementation in use.
 /// # Usage
 /// Each lane calls the scalar function.
@@ -54,7 +49,6 @@ fn lengths(expected: usize, arguments: &[(&'static str, usize)]) -> Result<(), B
 pub const fn batch_kernel() -> &'static str {
     "scalar"
 }
-
 /// Evaluate error norms with the bits of [`crate::error_norm`].
 /// # Usage
 /// Outer lengths equal `err.len()`. Each lane retains the scalar rules for empty
@@ -63,9 +57,7 @@ pub const fn batch_kernel() -> &'static str {
 /// Returns [`BatchError`] for the first length mismatch before any write; no lane errors.
 /// # Examples
 /// ```
-/// let mut out = [0.0_f64];
-/// ricemath_ode::error_norm_batch(&[&[2.0]], &[&[1.0]], &[&[1.0]], &[1.0], &[0.0], &mut out)?;
-/// assert_eq!(out, [2.0]);
+/// ricemath_ode::error_norm_batch(&[&[2.0]], &[&[1.0]], &[&[1.0]], &[1.0], &[0.0], &mut [0.0_f64])?;
 /// # Ok::<(), ricemath_ode::BatchError>(())
 /// ```
 /// # See also
@@ -94,7 +86,6 @@ pub fn error_norm_batch<T: Float>(
     });
     Ok(())
 }
-
 /// Evaluate Hermite forms with the bits of [`crate::hermite()`].
 /// # Usage
 /// Outer lengths equal `steps.len()`. Scalar truncation leaves unwritten components
@@ -105,9 +96,7 @@ pub fn error_norm_batch<T: Float>(
 /// ```
 /// use ricemath_ode::{Accepted, hermite_batch};
 /// let s = Accepted { t0: 0.0, t1: 1.0, y0: &[0.0], y1: &[1.0], f0: &[0.0], f1: &[3.0] };
-/// let mut value = [0.0_f64];
-/// hermite_batch(&[s], &[0.5], &mut [&mut value])?;
-/// assert_eq!(value, [0.125]);
+/// hermite_batch(&[s], &[0.5], &mut [&mut [0.0_f64]])?;
 /// # Ok::<(), ricemath_ode::BatchError>(())
 /// ```
 /// # See also

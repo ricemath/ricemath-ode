@@ -2249,9 +2249,7 @@ Each release also has a file named `SHA256SUMS.txt`. Download it with the archiv
 sha256sum -c SHA256SUMS.txt
 ```
 
-The batch functions are in the Rust library only.
-
-Not in this language: error_norm_batch, hermite_batch, batch_kernel
+Not in this language: error_norm_batch, hermite_batch, batch_kernel (the batch functions are in the Rust library only).
 
 ## Release notes
 

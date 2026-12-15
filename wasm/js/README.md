@@ -1376,9 +1376,7 @@ An error that a callback throws is thrown again without change. A Rust panic giv
 
 The wrapper runs no numerical formula. The results are the results of the Rust library, which the `.wasm` file holds. The tests compare every function of this package, in f64 and in f32, with the Rust library on the same inputs. The results are the same bit for bit; the largest difference is 0. The Rust library itself was compared with reference values from high-precision arithmetic and from scipy.
 
-The batch functions are in the Rust library only.
-
-Not in this language: error_norm_batch, hermite_batch, batch_kernel
+Not in this language: error_norm_batch, hermite_batch, batch_kernel (the batch functions are in the Rust library only).
 
 ## Release notes
 
