@@ -4,7 +4,7 @@ with Ricemath_Ode.Step;
 generic
    type Real is digits <>;
    with package Types is new Ricemath_Ode.Generic_Types (Real);
-   with package Control is new Ricemath_Ode.Control (Real, Types, <>);
+   with package Control is new Ricemath_Ode.Control (Real, Types, <>, <>);
    with package Steps is new Ricemath_Ode.Step (Real, Types, Control.Vector);
 package Ricemath_Ode.Solve with
     SPARK_Mode => Off  --  Float arithmetic follows the Rust operations.
