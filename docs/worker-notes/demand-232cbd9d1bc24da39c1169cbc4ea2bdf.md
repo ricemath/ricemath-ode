@@ -13,3 +13,4 @@ The wheel installed and replayed successfully. Perl lint and the initial Perl te
 Perl completed successfully (674 repository tests and standalone smoke checks). MATLAB source and gateway lint checks passed; the full gate continues toward its final sections.
 Octave package tests are still running. They emitted help-cache/exit warnings, but the gate has not stopped; waiting for the process result before drawing a conclusion.
 The full gate remains active in the Octave tests, with no further output or reported failure. No additional source edits are justified while the required gate completes.
+MATLAB replay passed all 2493 rows with zero differences. All 20 Excel tests passed. The gate is running its final XLL checks.
