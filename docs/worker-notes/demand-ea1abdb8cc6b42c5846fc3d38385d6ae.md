@@ -30,3 +30,4 @@ Python checks completed on the retry, which is now running Perl checks. The 400-
 MATLAB style, lint, and metric checks passed on the retry; continuing toward XLL and Wine validation.
 The retry is executing MATLAB and Octave integration checks before the XLL harness.
 The full gate remains in binding integration checks; waiting for the final Wine and gate status.
+MATLAB and Octave checks completed; the retry is running Excel and XLL validation.
