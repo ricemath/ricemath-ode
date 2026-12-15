@@ -31,6 +31,68 @@ package body Linalg_Checks is
          end loop;
          return V (0 .. N - 1);
       end Parse;
+      procedure Conditions;
+      procedure Conditions is
+         T     : constant Table :=
+           Read ("tests/data/lu_rcond" & Suffix & ".tsv");
+         Count : Natural := 0;
+      begin
+         for Row of T.Rows loop
+            declare
+               function S (Key : String) return String
+               is (Row.Element (Column (T, Key)));
+               N    : constant Natural := Natural'Value (S ("n"));
+               A    : Vec := Parse (S ("A"));
+               P    : Pivot_Vector (0 .. N - 1) := [others => 0];
+               W    : Vec (0 .. 2 * N - 1);
+               E    : Result;
+               Norm : Result;
+            begin
+               if S ("x") = "-" then
+                  if S ("case") = "pivots" then
+                     P := [others => N];
+                  end if;
+                  E :=
+                    Lu_Rcond1
+                      (A,
+                       N,
+                       P,
+                       Real (Number (S ("anorm"))),
+                       W (0 .. (if S ("case") = "work" then -1 else W'Last)));
+                  Assert
+                    (not E.Success
+                     and then E.Fault.Kind = Ricemath_Ode.Invalid_Input
+                     and then To_String (E.Fault.Name) = S ("o"),
+                     "condition error");
+               else
+                  Norm := Matrix_Norm1 (A, N);
+                  Assert
+                    (Norm.Success
+                     and then Within
+                                (Long_Float (Norm.Value),
+                                 Number (S ("anorm")),
+                                 Long_Float (Real'Model_Epsilon),
+                                 Number (S ("anorm")),
+                                 8.0),
+                     "matrix norm");
+                  Lu_Factor (A, N, P, E);
+                  Assert (E.Success, "condition factor");
+                  E := Lu_Rcond1 (A, N, P, Norm.Value, W);
+                  Assert
+                    (E.Success
+                     and then Within
+                                (Long_Float (E.Value),
+                                 Number (S ("o")),
+                                 Long_Float (Real'Model_Epsilon),
+                                 Number (S ("scale")),
+                                 Number (S ("k"))),
+                     "condition bound");
+                  Count := Count + 1;
+               end if;
+            end;
+         end loop;
+         Assert (Count = 30, "condition row count");
+      end Conditions;
       procedure Replay (Path : String; Expected : Natural);
       procedure Replay (Path : String; Expected : Natural) is
          T     : constant Table := Read (Path);
@@ -158,6 +220,7 @@ package body Linalg_Checks is
          Assert (Count = Expected, "fixture count " & Path);
       end Replay;
    begin
+      Conditions;
       Replay ("tests/fixtures/cases" & Suffix & ".tsv", 17);
       Replay ("tests/data/band_lu" & Suffix & ".tsv", 414);
       Replay ("tests/data/lu_extras" & Suffix & ".tsv", 84);
