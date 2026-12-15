@@ -1368,7 +1368,9 @@ is
            [others => 0.0];
          PV : Rosen.Pivots (-1 .. Y'Length - 2) := [others => 0];
          E  : Rosen.Result;
-         I : constant Integer := Z'First + Integer'Value (S ("index"))
+         I  : constant Integer :=
+           Z'First
+           + Integer'Value (S ("index"))
            + (if S ("variant") = "err" then Y'Length else 0);
       begin
          Calls := 0;
@@ -1434,7 +1436,8 @@ is
             Singular'Access,
             0.0,
             (if Real'Digits = Float'Digits
-             then 0.25 / (1.0 / (2.0 + M.Sqrt (2.0)))
+             then
+               Real'Adjacent (0.25 / (1.0 / (2.0 + M.Sqrt (2.0))), Real'Last)
              else 1.0),
             Vec'[1.0],
             Z,
@@ -1445,12 +1448,7 @@ is
            (not E.Success
             and then E.Fault.Kind = Ricemath_Ode.Singular_Matrix
             and then E.Fault.Column = 0,
-            "singular W digits="
-            & Integer'Image (Real'Digits)
-            & " success="
-            & Boolean'Image (E.Success)
-            & " W="
-            & Real'Image (W (0)));
+            "singular W");
          for K in 0 .. 5 loop
             Calls := 0;
             Rosen.Rosenbrock23_Step

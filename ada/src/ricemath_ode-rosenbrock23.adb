@@ -121,12 +121,14 @@ is
             W (W'First + I * N + J) :=
               (if I = J then 1.0 else 0.0) - HD * W (W'First + I * N + J);
          end loop;
-         K1 (K1'First + I) := Start (Start'First + I) + HD * JT (JT'First + I);
       end loop;
       Linear.Lu_Factor (W, N, P, E);
       if not E.Success then
          return;
       end if;
+      for I in 0 .. N - 1 loop
+         K1 (K1'First + I) := Start (Start'First + I) + HD * JT (JT'First + I);
+      end loop;
       Linear.Lu_Solve (W, N, P, K1, E);
       if not E.Success then
          return;
