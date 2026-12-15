@@ -19,3 +19,4 @@ Octave is running the MATLAB MEX tests. It printed help-cache and shutdown warni
 MATLAB replay passed 2493 rows across 30 functions with zero differences. Excel type, lint, formatting, and manifest checks passed; Node tests continue.
 All 20 Excel Node tests and the add-in build passed. The XLL Windows cross-build passed; static analysis and Wine checks remain.
 The gate stopped at Wine: /run/user/1000 is read-only. I will rerun with XDG_RUNTIME_DIR in caller-owned target storage; no source change is needed for this environment failure.
+The gate rerun uses a writable XDG_RUNTIME_DIR and has passed the earlier lint and Rust tests again. Source and gate files remain unchanged.
