@@ -19,53 +19,25 @@ is
        elsif N > Natural'Last / N
        then Invalid ("a", "matrix size overflows usize")
        else Length_Check ("a", A'Length, N * N));
-   function Sat_Add (A, B : Natural) return Natural
-   is (A + Natural'Min (B, Natural'Last - A));
-   function Sat_Mul (A, B : Natural) return Natural
-   is (if B /= 0 and then A > Natural'Last / B then Natural'Last else A * B);
-   function Band_Len (N, KL, KU : Natural) return Natural
-   is (Sat_Mul (Sat_Add (Sat_Add (Sat_Mul (KL, 2), KU), 1), N));
-   function Band_Shape (AB : Vec; N, KL, KU : Natural) return Result
-   is (if N = 0
-       then Invalid ("n", "must be positive")
-       else Length_Check ("ab", AB'Length, Band_Len (N, KL, KU)));
-   function Factors
-     (A     : Vec;
-      N     : Natural;
-      P     : Pivots;
-      KL    : Integer := -1;
-      KU    : Natural := 0;
-      Check : Boolean := True) return Result;
-   function Factors
-     (A     : Vec;
-      N     : Natural;
-      P     : Pivots;
-      KL    : Integer := -1;
-      KU    : Natural := 0;
-      Check : Boolean := True) return Result
-   is
-      E : Result :=
-        (if KL < 0 then Shape (A, N) else Band_Shape (A, N, KL, KU));
+   function Factors (A : Vec; N : Natural; P : Pivots) return Result;
+   function Factors (A : Vec; N : Natural; P : Pivots) return Result is
+      E : constant Result := Shape (A, N);
    begin
-      if E.Success then
-         E := Length_Check ("pivots", P'Length, N);
+      if not E.Success then
+         return E;
       end if;
-      if E.Success and then Check then
-         for J in 0 .. N - 1 loop
-            if P (P'First + J) >= N
-              or else (KL >= 0
-                       and then (P (P'First + J) < J
-                                 or else P (P'First + J) - J > KL))
-            then
-               return
-                 Invalid
-                   ("pivots",
-                    (if KL < 0
-                     then "each pivot must be less than n"
-                     else "each pivot must be in its column band"));
-            end if;
-         end loop;
-      end if;
+      declare
+         L : constant Result := Length_Check ("pivots", P'Length, N);
+      begin
+         if not L.Success then
+            return L;
+         end if;
+      end;
+      for J in 0 .. N - 1 loop
+         if P (P'First + J) >= N then
+            return Invalid ("pivots", "each pivot must be less than n");
+         end if;
+      end loop;
       return E;
    end Factors;
    procedure Swap (A : in out Vec; I, J : Integer);
@@ -75,43 +47,25 @@ is
       A (I) := A (J);
       A (J) := X;
    end Swap;
-   --  Affine indices cover row-major and column-band storage.
-   procedure Factor
-     (A         : in out Vec;
-      N, KL, KU : Natural;
-      P         : in out Pivots;
-      E         : out Result;
-      Band      : Boolean);
-   procedure Factor
-     (A         : in out Vec;
-      N, KL, KU : Natural;
-      P         : in out Pivots;
-      E         : out Result;
-      Band      : Boolean)
+   procedure Lu_Factor
+     (A : in out Vec; N : Natural; P : in out Pivots; E : out Result)
    is
       function Pos (I, J : Natural) return Integer
-      is (A'First
-          + (if Band then J * (2 * KL + KU) + KL + KU + I else I * N + J));
-      Pivot, Last, End_Col : Natural;
-      Big                  : Real;
+      is (A'First + I * N + J);
+      Pivot : Natural;
+      Big   : Real;
    begin
-      E := Factors (A, N, P, (if Band then KL else -1), KU, False);
+      E := Shape (A, N);
+      if E.Success then
+         E := Length_Check ("pivots", P'Length, N);
+      end if;
       if not E.Success then
          return;
       end if;
-      if Band then
-         for J in 0 .. N - 1 loop
-            A (Pos (0, J) + J - KL - KU .. Pos (0, J) + J - KU - 1) :=
-              [others => 0.0];
-         end loop;
-      end if;
       for C in 0 .. N - 1 loop
-         Last := (if Band then C + Natural'Min (KL, N - 1 - C) else N - 1);
-         End_Col :=
-           (if Band then C + Natural'Min (KL + KU, N - 1 - C) else N - 1);
          Pivot := C;
          Big := 0.0;
-         for R in C .. Last loop
+         for R in C .. N - 1 loop
             if abs A (Pos (R, C)) > Big then
                Big := abs A (Pos (R, C));
                Pivot := R;
@@ -122,29 +76,18 @@ is
             E := (False, (Singular_Matrix, C));
             return;
          end if;
-         for J in (if Band then C else 0) .. End_Col loop
+         for J in 0 .. N - 1 loop
             Swap (A, Pos (C, J), Pos (Pivot, J));
          end loop;
-         for R in C + 1 .. Last loop
+         for R in C + 1 .. N - 1 loop
             A (Pos (R, C)) := A (Pos (R, C)) / A (Pos (C, C));
-            for J in C + 1 .. End_Col loop
+            for J in C + 1 .. N - 1 loop
                A (Pos (R, J)) :=
                  A (Pos (R, J)) - A (Pos (R, C)) * A (Pos (C, J));
             end loop;
          end loop;
       end loop;
-   end Factor;
-   procedure Lu_Factor
-     (A : in out Vec; N : Natural; P : in out Pivots; E : out Result) is
-   begin
-      Factor (A, N, 0, 0, P, E, False);
    end Lu_Factor;
-   procedure Band_Lu_Factor
-     (AB : in out Vec; N, KL, KU : Natural; P : in out Pivots; E : out Result)
-   is
-   begin
-      Factor (AB, N, KL, KU, P, E, True);
-   end Band_Lu_Factor;
    procedure Lu_Solve
      (A : Vec; N : Natural; P : Pivots; B : in out Vec; E : out Result)
    is
@@ -153,10 +96,9 @@ is
       S : Real;
    begin
       E := Factors (A, N, P);
-      if not E.Success then
-         return;
+      if E.Success then
+         E := Length_Check ("b", B'Length, N);
       end if;
-      E := Length_Check ("b", B'Length, N);
       if not E.Success then
          return;
       end if;
@@ -184,113 +126,19 @@ is
          B (B'First + I) := S / A (Pos (I, I));
       end loop;
    end Lu_Solve;
-   procedure Band_Lu_Solve
-     (AB        : Vec;
-      N, KL, KU : Natural;
-      P         : Pivots;
-      B         : in out Vec;
-      E         : out Result)
-   is
-      W, D : Natural;
-      S    : Real;
-      function Pos (J, K : Natural) return Integer
-      is (AB'First + J * W + K);
-   begin
-      E := Factors (AB, N, P, KL, KU);
-      if not E.Success then
-         return;
-      end if;
-      E := Length_Check ("b", B'Length, N);
-      if not E.Success then
-         return;
-      end if;
-      W := Band_Len (N, KL, KU) / N;
-      D := KL + KU;
-      for I in 0 .. N - 1 loop
-         if AB (Pos (I, D)) = 0.0 then
-            E := (False, (Singular_Matrix, I));
-            return;
-         end if;
-      end loop;
-      for J in 0 .. N - 1 loop
-         Swap (B, B'First + J, B'First + P (P'First + J));
-         for R in 1 .. Natural'Min (KL, N - 1 - J) loop
-            B (B'First + J + R) :=
-              B (B'First + J + R) - AB (Pos (J, D + R)) * B (B'First + J);
-         end loop;
-      end loop;
-      for I in reverse 0 .. N - 1 loop
-         S := B (B'First + I);
-         for Shift in 1 .. Natural'Min (D, N - 1 - I) loop
-            S := S - AB (Pos (I + Shift, D - Shift)) * B (B'First + I + Shift);
-         end loop;
-         B (B'First + I) := S / AB (Pos (I, D));
-      end loop;
-   end Band_Lu_Solve;
-   procedure Lu_Solve_Transpose
-     (A : Vec; N : Natural; P : Pivots; B : in out Vec; E : out Result)
-   is
-      function Pos (I, J : Natural) return Integer
-      is (A'First + I * N + J);
-   begin
-      E := Factors (A, N, P);
-      if not E.Success then
-         return;
-      end if;
-      E := Length_Check ("b", B'Length, N);
-      if not E.Success then
-         return;
-      end if;
-      for I in 0 .. N - 1 loop
-         if A (Pos (I, I)) = 0.0 then
-            E := (False, (Singular_Matrix, I));
-            return;
-         end if;
-         B (B'First + I) := B (B'First + I) / A (Pos (I, I));
-         for J in I + 1 .. N - 1 loop
-            B (B'First + J) :=
-              B (B'First + J) - A (Pos (I, J)) * B (B'First + I);
-         end loop;
-      end loop;
-      for I in reverse 0 .. N - 1 loop
-         for J in 0 .. I - 1 loop
-            B (B'First + J) :=
-              B (B'First + J) - A (Pos (I, J)) * B (B'First + I);
-         end loop;
-      end loop;
-      for I in reverse 0 .. N - 1 loop
-         Swap (B, B'First + I, B'First + P (P'First + I));
-      end loop;
-   end Lu_Solve_Transpose;
-   function Det
-     (A : Vec; N : Natural; P : Pivots; E : Result; Stride, Offset : Natural)
-      return Result;
-   function Det
-     (A : Vec; N : Natural; P : Pivots; E : Result; Stride, Offset : Natural)
-      return Result
-   is
+   function Lu_Det (A : Vec; N : Natural; P : Pivots) return Result is
+      E : constant Result := Factors (A, N, P);
       D : Real := 1.0;
    begin
       if not E.Success then
          return E;
       end if;
       for I in 0 .. N - 1 loop
-         D := D * A (A'First + I * Stride + Offset);
+         D := D * A (A'First + I * N + I);
          D := (if P (P'First + I) = I then D else -D);
       end loop;
       return (True, D);
-   end Det;
-   function Lu_Det (A : Vec; N : Natural; P : Pivots) return Result
-   is (Det (A, N, P, Factors (A, N, P), Sat_Add (N, 1), 0));
-   function Band_Lu_Det
-     (AB : Vec; N, KL, KU : Natural; P : Pivots) return Result
-   is (Det
-         (AB,
-          N,
-          P,
-          Factors (AB, N, P, KL, KU),
-          Band_Len (1, KL, KU),
-          Sat_Add (KL, KU)));
+   end Lu_Det;
    function Matrix_Norm1 (A : Vec; N : Natural) return Result is
       E       : constant Result := Shape (A, N);
       Norm, S : Real := 0.0;
@@ -309,62 +157,4 @@ is
       end loop;
       return (True, Norm);
    end Matrix_Norm1;
-   function Lu_Rcond1
-     (A : Vec; N : Natural; P : Pivots; ANorm : Real; Work : in out Vec)
-      return Result
-   is
-      E        : Result := Factors (A, N, P);
-      Prev, J  : Natural := N;
-      Est, Big : Real := 0.0;
-   begin
-      if not E.Success then
-         return E;
-      end if;
-      if not (ANorm >= 0.0 and then ANorm <= Real'Last) then
-         return Invalid ("anorm", "must be finite and nonnegative");
-      end if;
-      E := Length_Check ("work", Work'Length, Sat_Mul (N, 2));
-      if not E.Success then
-         return E;
-      end if;
-      if ANorm = 0.0 then
-         return (True, 0.0);
-      end if;
-      declare
-         Y : Vec renames Work (Work'First .. Work'First + (N - 1));
-         Z : Vec renames Work (Work'First + N .. Work'First + (2 * N - 1));
-      begin
-         for Round in 0 .. 4 loop
-            Y := [others => (if Prev = N then 1.0 / Real (N) else 0.0)];
-            if Prev < N then
-               Y (Y'First + Prev) := 1.0;
-            end if;
-            Lu_Solve (A, N, P, Y, E);
-            if not E.Success then
-               return E;
-            end if;
-            Est := 0.0;
-            for I in 0 .. N - 1 loop
-               Est := Est + abs Y (Y'First + I);
-               Z (Z'First + I) :=
-                 (if Y (Y'First + I) >= 0.0 then 1.0 else -1.0);
-            end loop;
-            Lu_Solve_Transpose (A, N, P, Z, E);
-            if not E.Success then
-               return E;
-            end if;
-            J := 0;
-            Big := 0.0;
-            for I in 0 .. N - 1 loop
-               if abs Z (Z'First + I) > Big then
-                  J := I;
-                  Big := abs Z (Z'First + I);
-               end if;
-            end loop;
-            exit when Round > 0 and then Big <= Z (Z'First + Prev);
-            Prev := J;
-         end loop;
-      end;
-      return (True, (if Est = 0.0 then 0.0 else 1.0 / (ANorm * Est)));
-   end Lu_Rcond1;
 end Ricemath_Ode.Linalg;
