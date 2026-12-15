@@ -1,5 +1,7 @@
 //! Independent scalar calls in batches of at most 64 lanes. No work memory is allocated.
 mod kernel;
+#[cfg(feature = "simd")]
+mod vector;
 use crate::{Accepted, Float};
 /// An outer slice has the wrong number of lanes. No output has been written.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -37,14 +39,16 @@ fn lengths(expected: usize, arguments: &[(&'static str, usize)]) -> Result<(), B
 /// Each lane calls the scalar function.
 /// # Examples
 /// ```
-/// assert_eq!(ricemath_ode::batch_kernel(), "scalar");
+/// assert!(["scalar", "avx2"].contains(&ricemath_ode::batch_kernel()));
 /// ```
 /// # Errors
 /// Cannot fail.
 /// # See also
 /// [`error_norm_batch`], [`hermite_batch`].
 #[must_use]
-pub const fn batch_kernel() -> &'static str {
+pub fn batch_kernel() -> &'static str {
+    #[cfg(feature = "simd")]
+    if crate::simd::available() { return "avx2"; }
     "scalar"
 }
 /// Evaluate error norms with the bits of [`crate::error_norm`].
@@ -78,6 +82,11 @@ pub fn error_norm_batch<T: Float>(
             ("out", out.len()),
         ],
     )?;
+    #[cfg(feature = "simd")]
+    if crate::simd::available() {
+        vector::norm(err, y0, y1, atol, rtol, out);
+        return Ok(());
+    }
     let lanes = err.iter().zip(y0).zip(y1).zip(atol).zip(rtol).zip(out);
     kernel::run(lanes, |(((((e, a), b), at), rt), o)| {
         *o = crate::error_norm(e, a, b, *at, *rt);
@@ -105,6 +114,11 @@ pub fn hermite_batch<T: Float>(
     out: &mut [&mut [T]],
 ) -> Result<(), BatchError> {
     lengths(steps.len(), &[("t", t.len()), ("out", out.len())])?;
+    #[cfg(feature = "simd")]
+    if crate::simd::available() {
+        vector::hermite(steps, t, out);
+        return Ok(());
+    }
     kernel::run(steps.iter().zip(t).zip(out), |((s, time), o)| {
         crate::hermite(s, *time, o);
     });
