@@ -1413,15 +1413,18 @@ is
             Assert (E.Success, "decay step");
             return abs (Z (1) - M.Exp (-H));
          end Error_At;
-         --  Given singular W or bad inputs, when called, then errors are values.
+         --  Given bad inputs, when called, then errors are values.
          procedure Edges;
          procedure Edges is
-            Z  : Vec (0 .. 1);
-            W  : Vec (0 .. 9);
-            PV : Rosen.Pivots (0 .. 0);
-            E  : Rosen.Result;
-            procedure Singular (T : Real; Y : Vec; J, JT : out Vec);
-            procedure Singular (T : Real; Y : Vec; J, JT : out Vec) is
+            Z   : Vec (0 .. 1);
+            W   : Vec (0 .. 9);
+            PV  : Rosen.Pivots (0 .. 0);
+            E   : Rosen.Result;
+            One : constant Vec := [1.0];
+            procedure Singular
+              (Unused_T : Real; Unused_Y : Vec; J, JT : out Vec);
+            procedure Singular
+              (Unused_T : Real; Unused_Y : Vec; J, JT : out Vec) is
             begin
                J := [1.0 / (1.0 / (2.0 + M.Sqrt (2.0)))];
                JT := [others => 0.0];
@@ -1441,7 +1444,7 @@ is
                   Jac'Access,
                   (if K = 0 then Real (Number ("nan")) else 0.0),
                   (if K <= 1 then Real (Number ("inf")) else 0.0),
-                  Vec'[1.0] (1 .. Boolean'Pos (K /= 2)),
+                  One (1 .. Boolean'Pos (K /= 2)),
                   Z (0 .. Boolean'Pos (K /= 3)),
                   W (0 .. 9 - Boolean'Pos (K = 4)),
                   PV (0 .. -Boolean'Pos (K = 5)),

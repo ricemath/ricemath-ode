@@ -65,17 +65,15 @@ is
       E           : out Result)
    is
       N     : constant Natural := Y'Length;
-      W     : Vec (0 .. N * N - 1) renames
-        Work (Work'First .. Work'First + N * N - 1);
-      JT    : Vec (0 .. N - 1) renames Work (W'Last + 1 .. W'Last + N);
-      K1    : Vec (0 .. N - 1) renames Work (JT'Last + 1 .. JT'Last + N);
-      K2    : Vec (0 .. N - 1) renames Work (K1'Last + 1 .. K1'Last + N);
-      F1    : Vec (0 .. N - 1) renames Work (K2'Last + 1 .. K2'Last + N);
-      F2    : Vec (0 .. N - 1) renames Work (F1'Last + 1 .. F1'Last + N);
-      Start : Vec (0 .. N - 1) renames Work (F2'Last + 1 .. F2'Last + N);
-      Z     : Vec (0 .. N - 1) renames
-        Out_Y (Out_Y'First .. Out_Y'First + N - 1);
-      Err   : Vec (0 .. N - 1) renames Out_Y (Z'Last + 1 .. Z'Last + N);
+      W     : Vec renames Work (Work'First .. Work'First + N * N - 1);
+      JT    : Vec renames Work (W'Last + 1 .. W'Last + N);
+      K1    : Vec renames Work (JT'Last + 1 .. JT'Last + N);
+      K2    : Vec renames Work (K1'Last + 1 .. K1'Last + N);
+      F1    : Vec renames Work (K2'Last + 1 .. K2'Last + N);
+      F2    : Vec renames Work (F1'Last + 1 .. F1'Last + N);
+      Start : Vec renames Work (F2'Last + 1 .. F2'Last + N);
+      Z     : Vec renames Out_Y (Out_Y'First .. Out_Y'First + N - 1);
+      Err   : Vec renames Out_Y (Z'Last + 1 .. Z'Last + N);
       HD    : constant Real := H * (1.0 / (2.0 + Math.Sqrt (2.0)));
       E32   : constant Real := Real (Long_Float'(6.0)) + Math.Sqrt (2.0);
       HH    : constant Real := H * Real (Long_Float'(0.5));
@@ -88,9 +86,10 @@ is
       Jac (T, Y, W, JT);
       for I in 0 .. N - 1 loop
          for J in 0 .. N - 1 loop
-            W (I * N + J) := (if I = J then 1.0 else 0.0) - HD * W (I * N + J);
+            W (W'First + I * N + J) :=
+              (if I = J then 1.0 else 0.0) - HD * W (W'First + I * N + J);
          end loop;
-         K1 (I) := Start (I) + HD * JT (I);
+         K1 (K1'First + I) := Start (Start'First + I) + HD * JT (JT'First + I);
       end loop;
       Linear.Lu_Factor (W, N, P, E);
       if not E.Success then
@@ -101,35 +100,37 @@ is
          return;
       end if;
       for I in 0 .. N - 1 loop
-         Z (I) := Y (Y'First + I) + HH * K1 (I);
+         Z (Z'First + I) := Y (Y'First + I) + HH * K1 (K1'First + I);
       end loop;
       F (T + HH, Z, F1);
       for I in 0 .. N - 1 loop
-         K2 (I) := F1 (I) - K1 (I);
+         K2 (K2'First + I) := F1 (F1'First + I) - K1 (K1'First + I);
       end loop;
       Linear.Lu_Solve (W, N, P, K2, E);
       if not E.Success then
          return;
       end if;
       for I in 0 .. N - 1 loop
-         K2 (I) := K2 (I) + K1 (I);
-         Z (I) := Y (Y'First + I) + H * K2 (I);
+         K2 (K2'First + I) := K2 (K2'First + I) + K1 (K1'First + I);
+         Z (Z'First + I) := Y (Y'First + I) + H * K2 (K2'First + I);
       end loop;
       F (T + H, Z, F2);
       for I in 0 .. N - 1 loop
-         Err (I) :=
-           F2 (I)
-           - E32 * (K2 (I) - F1 (I))
-           - 2.0 * (K1 (I) - Start (I))
-           + HD * JT (I);
+         Err (Err'First + I) :=
+           F2 (F2'First + I)
+           - E32 * (K2 (K2'First + I) - F1 (F1'First + I))
+           - 2.0 * (K1 (K1'First + I) - Start (Start'First + I))
+           + HD * JT (JT'First + I);
       end loop;
       Linear.Lu_Solve (W, N, P, Err, E);
       if not E.Success then
          return;
       end if;
       for I in 0 .. N - 1 loop
-         Err (I) :=
-           (H / Real (Long_Float'(6.0))) * ((K1 (I) - 2.0 * K2 (I)) + Err (I));
+         Err (Err'First + I) :=
+           (H / Real (Long_Float'(6.0)))
+           * ((K1 (K1'First + I) - 2.0 * K2 (K2'First + I))
+              + Err (Err'First + I));
       end loop;
    end Advance;
    procedure Rosenbrock23_Step
