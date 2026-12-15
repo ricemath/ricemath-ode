@@ -20,24 +20,10 @@ impl Lane for f32 {
     }
 }
 
-fn norms<T: Lane>(c: &Case) -> Outcome<T> {
+fn fixture<T: Lane>(c: &Case) -> Outcome<T> {
     let v = c.list::<T>();
     let o = c.options::<T>();
-    let expected = error_norm(&v[0..2], &v[2..4], &v[4..6], o.atol, o.rtol);
-    for n in [0, 1, 63, 64, 65, 200] {
-        let (e, a, b) = (vec![&v[0..2]; n], vec![&v[2..4]; n], vec![&v[4..6]; n]);
-        let mut out = vec![T::ZERO; n];
-        error_norm_batch(&e, &a, &b, &vec![o.atol; n], &vec![o.rtol; n], &mut out).unwrap();
-        assert!(out.iter().all(|x| x.bits() == expected.bits()));
-    }
-    Outcome {
-        values: vec![expected],
-        steps: None,
-    }
-}
-
-fn cubics<T: Lane>(c: &Case) -> Outcome<T> {
-    let v = c.list::<T>();
+    let norm = c.function == "error_norm";
     let s = Accepted {
         t0: c.t0(),
         t1: c.t1(),
@@ -47,13 +33,22 @@ fn cubics<T: Lane>(c: &Case) -> Outcome<T> {
         f1: &v[3..4],
     };
     let mut expected = [T::ZERO];
-    hermite(&s, v[4], &mut expected);
+    if norm {
+        expected[0] = error_norm(&v[0..2], &v[2..4], &v[4..6], o.atol, o.rtol);
+    } else {
+        hermite(&s, v[4], &mut expected);
+    }
     for n in [0, 1, 63, 64, 65, 200] {
-        let steps: Vec<_> = (0..n).map(|_| Accepted { ..s }).collect();
-        let mut values = vec![[T::ZERO]; n];
-        let mut out: Vec<_> = values.iter_mut().map(<[_; 1]>::as_mut_slice).collect();
-        hermite_batch(&steps, &vec![v[4]; n], &mut out).unwrap();
-        assert!(values.iter().all(|x| x[0].bits() == expected[0].bits()));
+        let mut values = vec![T::ZERO; n];
+        if norm {
+            let (e, a, b) = (vec![&v[0..2]; n], vec![&v[2..4]; n], vec![&v[4..6]; n]);
+            error_norm_batch(&e, &a, &b, &vec![o.atol; n], &vec![o.rtol; n], &mut values).unwrap();
+        } else {
+            let steps: Vec<_> = (0..n).map(|_| Accepted { ..s }).collect();
+            let mut out: Vec<_> = values.chunks_mut(1).collect();
+            hermite_batch(&steps, &vec![v[4]; n], &mut out).unwrap();
+        }
+        assert!(values.iter().all(|x| x.bits() == expected[0].bits()));
     }
     Outcome {
         values: expected.to_vec(),
@@ -64,22 +59,16 @@ fn cubics<T: Lane>(c: &Case) -> Outcome<T> {
 #[test]
 fn fixture_lanes_both_precisions() {
     assert_eq!(batch_kernel(), "scalar");
-    assert_eq!(
-        common::replay::<f64, _>("error_norm", "-", |c| Ok(norms(c))).rows,
-        23
-    );
-    assert_eq!(
-        common::replay::<f32, _>("error_norm", "-", |c| Ok(norms(c))).rows,
-        23
-    );
-    assert_eq!(
-        common::replay::<f64, _>("hermite", "-", |c| Ok(cubics(c))).rows,
-        30
-    );
-    assert_eq!(
-        common::replay::<f32, _>("hermite", "-", |c| Ok(cubics(c))).rows,
-        30
-    );
+    for (name, count) in [("error_norm", 23), ("hermite", 30)] {
+        assert_eq!(
+            common::replay::<f64, _>(name, "-", |c| Ok(fixture(c))).rows,
+            count
+        );
+        assert_eq!(
+            common::replay::<f32, _>(name, "-", |c| Ok(fixture(c))).rows,
+            count
+        );
+    }
 }
 
 fn special<T: Lane>() {
@@ -157,14 +146,7 @@ fn all_length_errors_write_nothing() {
                 if field == "rtol" { &tolerances } else { &[1.0] },
                 &mut out,
             );
-            assert_eq!(
-                error,
-                Err(BatchError {
-                    name: field,
-                    expected: 1,
-                    found: n
-                })
-            );
+            assert_eq!(error, Err(length_error(field, n)));
             assert_eq!(out, vec![7.0; out.len()]);
         }
     }
@@ -183,13 +165,17 @@ fn all_length_errors_write_nothing() {
             let times = vec![0.5; if field == "t" { n } else { 1 }];
             assert_eq!(
                 hermite_batch(&[s], &times, &mut out),
-                Err(BatchError {
-                    name: field,
-                    expected: 1,
-                    found: n
-                })
+                Err(length_error(field, n))
             );
             assert!(values.iter().all(|a| a[0].to_bits() == 7.0_f64.to_bits()));
         }
+    }
+}
+
+fn length_error(name: &'static str, found: usize) -> BatchError {
+    BatchError {
+        name,
+        expected: 1,
+        found,
     }
 }
