@@ -1,58 +1,77 @@
 with Ada.Strings.Unbounded;
-package body Ricemath_Ode.Step with
-    SPARK_Mode => Off  --  Float arithmetic follows the Rust operations.
+
+package body Ricemath_Ode.Step
+  with SPARK_Mode => Off  --  Float arithmetic follows the Rust operations.
 is
    procedure Step
-     (Tab : Tableau;
-      F : not null access procedure (T : Real; Y : Vector; DY : out Vector);
-      T, H : Real; Y : Vector; K, Y_New, Err : in out Vector;
-      Output : out Result)
+     (Tab           : Tableau;
+      F             :
+        not null access procedure (T : Real; Y : Vector; DY : out Vector);
+      T, H          : Real;
+      Y             : Vector;
+      K, Y_New, Err : in out Vector;
+      Output        : out Result)
    is
-      N : constant Natural := Y'Length;
+      N     : constant Natural := Y'Length;
       function Finite (X : Real) return Boolean
       is (X >= -Real'Last and then X <= Real'Last);
       procedure Invalid (Name, Reason : String);
       procedure Invalid (Name, Reason : String) is
          use Ada.Strings.Unbounded;
       begin
-         Output := (False, (Invalid_Input, To_Unbounded_String (Name),
-                           To_Unbounded_String (Reason)));
+         Output :=
+           (False,
+            (Invalid_Input,
+             To_Unbounded_String (Name),
+             To_Unbounded_String (Reason)));
       end Invalid;
-      procedure Combine (Weights : Coefficients; Count : Natural;
-                         Dest : in out Vector);
-      procedure Combine (Weights : Coefficients; Count : Natural;
-                         Dest : in out Vector) is
+      procedure Combine
+        (Weights : Coefficients; Count : Natural; Dest : in out Vector);
+      procedure Combine
+        (Weights : Coefficients; Count : Natural; Dest : in out Vector) is
       begin
          Dest := [others => 0.0];
          for J in 0 .. Count - 1 loop
             for M in 0 .. N - 1 loop
-               Dest (Dest'First + M) := Dest (Dest'First + M)
+               Dest (Dest'First + M) :=
+                 Dest (Dest'First + M)
                  + Real (Weights (J)) * K (K'First + J * N + M);
             end loop;
          end loop;
       end Combine;
-      Short : constant String := "is shorter than the length that the function needs";
+      Short : constant String :=
+        "is shorter than the length that the function needs";
    begin
       Output := (Success => True);
-      if not Finite (T) then Invalid ("t", "must be finite");
-      elsif not Finite (H) then Invalid ("h", "must be finite");
-      elsif N = 0 then Invalid ("y", "must hold at least one value");
-      elsif K'Length / Tab.Count < N then Invalid ("k", Short);
-      elsif Y_New'Length < N then Invalid ("y_new", Short);
-      elsif Err'Length < N then Invalid ("err", Short);
+      if not Finite (T) then
+         Invalid ("t", "must be finite");
+      elsif not Finite (H) then
+         Invalid ("h", "must be finite");
+      elsif N = 0 then
+         Invalid ("y", "must hold at least one value");
+      elsif K'Length / Tab.Count < N then
+         Invalid ("k", Short);
+      elsif Y_New'Length < N then
+         Invalid ("y_new", Short);
+      elsif Err'Length < N then
+         Invalid ("err", Short);
       else
          declare
-            Z : Vector renames Y_New (Y_New'First .. Y_New'First + N - 1);
-            E : Vector renames Err (Err'First .. Err'First + N - 1);
+            Z   : Vector renames Y_New (Y_New'First .. Y_New'First + N - 1);
+            E   : Vector renames Err (Err'First .. Err'First + N - 1);
             Row : Coefficients (0 .. Tab.Count - 1);
          begin
             for I in 1 .. Tab.Count - 1 loop
-               for J in Row'Range loop Row (J) := Tab.A (I, J); end loop;
+               for J in Row'Range loop
+                  Row (J) := Tab.A (I, J);
+               end loop;
                Combine (Row, I, Z);
                for M in 0 .. N - 1 loop
                   Z (Z'First + M) := Y (Y'First + M) + H * Z (Z'First + M);
                end loop;
-               F (T + Real (Tab.C (I)) * H, Z,
+               F
+                 (T + Real (Tab.C (I)) * H,
+                  Z,
                   K (K'First + I * N .. K'First + (I + 1) * N - 1));
             end loop;
             Combine (Tab.B, Tab.Count, Z);
@@ -60,7 +79,9 @@ is
                Z (Z'First + M) := Y (Y'First + M) + H * Z (Z'First + M);
             end loop;
             Combine (Tab.E, Tab.Count, E);
-            for V of E loop V := H * V; end loop;
+            for V of E loop
+               V := H * V;
+            end loop;
          end;
       end if;
    end Step;

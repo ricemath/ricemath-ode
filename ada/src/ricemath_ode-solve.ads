@@ -1,5 +1,6 @@
 with Ricemath_Ode.Control;
 with Ricemath_Ode.Step;
+
 generic
    type Real is digits <>;
    with package Types is new Ricemath_Ode.Generic_Types (Real);
@@ -11,8 +12,11 @@ is
    subtype Vector is Control.Vector;
    type Result (Success : Boolean := True) is record
       case Success is
-         when True => Value : Stats;
-         when False => Fault : Types.Error;
+         when True =>
+            Value : Stats;
+
+         when False =>
+            Fault : Types.Error;
       end case;
    end record;
    --  (stages+2)*n scalar entries, saturated at Natural'Last. No errors.
@@ -20,20 +24,28 @@ is
    --  Integrate y'=f(t,y), time T0..T1, state Y, RMS error <=1.
    --  Errors and units are those of Solve_With. No observer stops the run.
    procedure Solve
-     (Tab : Steps.Tableau;
-      F : not null access procedure (T : Real; Y : Vector; DY : out Vector);
-      T0, T1 : Real; Y : in out Vector; Options : Types.Options;
-      Work : in out Vector; Output : out Result);
+     (Tab     : Steps.Tableau;
+      F       :
+        not null access procedure (T : Real; Y : Vector; DY : out Vector);
+      T0, T1  : Real;
+      Y       : in out Vector;
+      Options : Types.Options;
+      Work    : in out Vector;
+      Output  : out Result);
    --  Accept RMS<=1; h *= clamp(0.9*RMS**(-1/(q+1)),0.2,10).
    --  Time has time units, Y state units; observer true stops at the step end.
    --  Invalid_Input checks tableau,t0,t1,y,options,work in order.
    --  Non_Finite_Value at first RHS; Too_Many_Steps; Step_Size_Too_Small.
    procedure Solve_With
-     (Tab : Steps.Tableau;
-      F : not null access procedure (T : Real; Y : Vector; DY : out Vector);
-      T0, T1 : Real; Y : in out Vector; Options : Types.Options;
-      Work : in out Vector;
-      Observe : not null access function
-        (T0, T1 : Real; Y0, Y1, F0, F1 : Vector) return Boolean;
-      Output : out Result);
+     (Tab     : Steps.Tableau;
+      F       :
+        not null access procedure (T : Real; Y : Vector; DY : out Vector);
+      T0, T1  : Real;
+      Y       : in out Vector;
+      Options : Types.Options;
+      Work    : in out Vector;
+      Observe :
+        not null access function
+          (T0, T1 : Real; Y0, Y1, F0, F1 : Vector) return Boolean;
+      Output  : out Result);
 end Ricemath_Ode.Solve;

@@ -216,45 +216,275 @@ is
       function Tableau (Name : String) return Steps.Tableau is
       begin
          if Name = "bs23" then
-            return (Count => 4,
-              A => (0 => (0 => 0.0, 1 => 0.0, 2 => 0.0, 3 => 0.0), 1 => (0 => 1.0 / 2.0, 1 => 0.0, 2 => 0.0, 3 => 0.0), 2 => (0 => 0.0, 1 => 3.0 / 4.0, 2 => 0.0, 3 => 0.0), 3 => (0 => 2.0 / 9.0, 1 => 1.0 / 3.0, 2 => 4.0 / 9.0, 3 => 0.0)),
-              B => (0 => 2.0 / 9.0, 1 => 1.0 / 3.0, 2 => 4.0 / 9.0, 3 => 0.0),
-              E => (0 => -5.0 / 72.0, 1 => 1.0 / 12.0, 2 => 1.0 / 9.0, 3 => -1.0 / 8.0),
-              C => (0 => 0.0, 1 => 1.0 / 2.0, 2 => 3.0 / 4.0, 3 => 1.0),
-              Order => 3, Error_Order => 2,
-              FSAL => true);
+            return
+              (Count       => 4,
+               A           =>
+                 (0 => (0 => 0.0, 1 => 0.0, 2 => 0.0, 3 => 0.0),
+                  1 => (0 => 1.0 / 2.0, 1 => 0.0, 2 => 0.0, 3 => 0.0),
+                  2 => (0 => 0.0, 1 => 3.0 / 4.0, 2 => 0.0, 3 => 0.0),
+                  3 =>
+                    (0 => 2.0 / 9.0,
+                     1 => 1.0 / 3.0,
+                     2 => 4.0 / 9.0,
+                     3 => 0.0)),
+               B           =>
+                 (0 => 2.0 / 9.0, 1 => 1.0 / 3.0, 2 => 4.0 / 9.0, 3 => 0.0),
+               E           =>
+                 (0 => -5.0 / 72.0,
+                  1 => 1.0 / 12.0,
+                  2 => 1.0 / 9.0,
+                  3 => -1.0 / 8.0),
+               C           =>
+                 (0 => 0.0, 1 => 1.0 / 2.0, 2 => 3.0 / 4.0, 3 => 1.0),
+               Order       => 3,
+               Error_Order => 2,
+               FSAL        => true);
          elsif Name = "dopri5" then
-            return (Count => 7,
-              A => (0 => (0 => 0.0, 1 => 0.0, 2 => 0.0, 3 => 0.0, 4 => 0.0, 5 => 0.0, 6 => 0.0), 1 => (0 => 1.0 / 5.0, 1 => 0.0, 2 => 0.0, 3 => 0.0, 4 => 0.0, 5 => 0.0, 6 => 0.0), 2 => (0 => 3.0 / 40.0, 1 => 9.0 / 40.0, 2 => 0.0, 3 => 0.0, 4 => 0.0, 5 => 0.0, 6 => 0.0), 3 => (0 => 44.0 / 45.0, 1 => -56.0 / 15.0, 2 => 32.0 / 9.0, 3 => 0.0, 4 => 0.0, 5 => 0.0, 6 => 0.0), 4 => (0 => 19372.0 / 6561.0, 1 => -25360.0 / 2187.0, 2 => 64448.0 / 6561.0, 3 => -212.0 / 729.0, 4 => 0.0, 5 => 0.0, 6 => 0.0), 5 => (0 => 9017.0 / 3168.0, 1 => -355.0 / 33.0, 2 => 46732.0 / 5247.0, 3 => 49.0 / 176.0, 4 => -5103.0 / 18656.0, 5 => 0.0, 6 => 0.0), 6 => (0 => 35.0 / 384.0, 1 => 0.0, 2 => 500.0 / 1113.0, 3 => 125.0 / 192.0, 4 => -2187.0 / 6784.0, 5 => 11.0 / 84.0, 6 => 0.0)),
-              B => (0 => 35.0 / 384.0, 1 => 0.0, 2 => 500.0 / 1113.0, 3 => 125.0 / 192.0, 4 => -2187.0 / 6784.0, 5 => 11.0 / 84.0, 6 => 0.0),
-              E => (0 => 71.0 / 57600.0, 1 => 0.0, 2 => -71.0 / 16695.0, 3 => 71.0 / 1920.0, 4 => -17253.0 / 339_200.0, 5 => 22.0 / 525.0, 6 => -1.0 / 40.0),
-              C => (0 => 0.0, 1 => 1.0 / 5.0, 2 => 3.0 / 10.0, 3 => 4.0 / 5.0, 4 => 8.0 / 9.0, 5 => 1.0, 6 => 1.0),
-              Order => 5, Error_Order => 4,
-              FSAL => true);
+            return
+              (Count       => 7,
+               A           =>
+                 (0 =>
+                    (0 => 0.0,
+                     1 => 0.0,
+                     2 => 0.0,
+                     3 => 0.0,
+                     4 => 0.0,
+                     5 => 0.0,
+                     6 => 0.0),
+                  1 =>
+                    (0 => 1.0 / 5.0,
+                     1 => 0.0,
+                     2 => 0.0,
+                     3 => 0.0,
+                     4 => 0.0,
+                     5 => 0.0,
+                     6 => 0.0),
+                  2 =>
+                    (0 => 3.0 / 40.0,
+                     1 => 9.0 / 40.0,
+                     2 => 0.0,
+                     3 => 0.0,
+                     4 => 0.0,
+                     5 => 0.0,
+                     6 => 0.0),
+                  3 =>
+                    (0 => 44.0 / 45.0,
+                     1 => -56.0 / 15.0,
+                     2 => 32.0 / 9.0,
+                     3 => 0.0,
+                     4 => 0.0,
+                     5 => 0.0,
+                     6 => 0.0),
+                  4 =>
+                    (0 => 19372.0 / 6561.0,
+                     1 => -25360.0 / 2187.0,
+                     2 => 64448.0 / 6561.0,
+                     3 => -212.0 / 729.0,
+                     4 => 0.0,
+                     5 => 0.0,
+                     6 => 0.0),
+                  5 =>
+                    (0 => 9017.0 / 3168.0,
+                     1 => -355.0 / 33.0,
+                     2 => 46732.0 / 5247.0,
+                     3 => 49.0 / 176.0,
+                     4 => -5103.0 / 18656.0,
+                     5 => 0.0,
+                     6 => 0.0),
+                  6 =>
+                    (0 => 35.0 / 384.0,
+                     1 => 0.0,
+                     2 => 500.0 / 1113.0,
+                     3 => 125.0 / 192.0,
+                     4 => -2187.0 / 6784.0,
+                     5 => 11.0 / 84.0,
+                     6 => 0.0)),
+               B           =>
+                 (0 => 35.0 / 384.0,
+                  1 => 0.0,
+                  2 => 500.0 / 1113.0,
+                  3 => 125.0 / 192.0,
+                  4 => -2187.0 / 6784.0,
+                  5 => 11.0 / 84.0,
+                  6 => 0.0),
+               E           =>
+                 (0 => 71.0 / 57600.0,
+                  1 => 0.0,
+                  2 => -71.0 / 16695.0,
+                  3 => 71.0 / 1920.0,
+                  4 => -17253.0 / 339_200.0,
+                  5 => 22.0 / 525.0,
+                  6 => -1.0 / 40.0),
+               C           =>
+                 (0 => 0.0,
+                  1 => 1.0 / 5.0,
+                  2 => 3.0 / 10.0,
+                  3 => 4.0 / 5.0,
+                  4 => 8.0 / 9.0,
+                  5 => 1.0,
+                  6 => 1.0),
+               Order       => 5,
+               Error_Order => 4,
+               FSAL        => true);
          elsif Name = "rkf45" then
-            return (Count => 6,
-              A => (0 => (0 => 0.0, 1 => 0.0, 2 => 0.0, 3 => 0.0, 4 => 0.0, 5 => 0.0), 1 => (0 => 1.0 / 4.0, 1 => 0.0, 2 => 0.0, 3 => 0.0, 4 => 0.0, 5 => 0.0), 2 => (0 => 3.0 / 32.0, 1 => 9.0 / 32.0, 2 => 0.0, 3 => 0.0, 4 => 0.0, 5 => 0.0), 3 => (0 => 1932.0 / 2197.0, 1 => -7200.0 / 2197.0, 2 => 7296.0 / 2197.0, 3 => 0.0, 4 => 0.0, 5 => 0.0), 4 => (0 => 439.0 / 216.0, 1 => -8.0, 2 => 3680.0 / 513.0, 3 => -845.0 / 4104.0, 4 => 0.0, 5 => 0.0), 5 => (0 => -8.0 / 27.0, 1 => 2.0, 2 => -3544.0 / 2565.0, 3 => 1859.0 / 4104.0, 4 => -11.0 / 40.0, 5 => 0.0)),
-              B => (0 => 16.0 / 135.0, 1 => 0.0, 2 => 6656.0 / 12825.0, 3 => 28561.0 / 56430.0, 4 => -9.0 / 50.0, 5 => 2.0 / 55.0),
-              E => (0 => 1.0 / 360.0, 1 => 0.0, 2 => -128.0 / 4275.0, 3 => -2197.0 / 75240.0, 4 => 1.0 / 50.0, 5 => 2.0 / 55.0),
-              C => (0 => 0.0, 1 => 1.0 / 4.0, 2 => 3.0 / 8.0, 3 => 12.0 / 13.0, 4 => 1.0, 5 => 1.0 / 2.0),
-              Order => 5, Error_Order => 4,
-              FSAL => false);
+            return
+              (Count       => 6,
+               A           =>
+                 (0 =>
+                    (0 => 0.0,
+                     1 => 0.0,
+                     2 => 0.0,
+                     3 => 0.0,
+                     4 => 0.0,
+                     5 => 0.0),
+                  1 =>
+                    (0 => 1.0 / 4.0,
+                     1 => 0.0,
+                     2 => 0.0,
+                     3 => 0.0,
+                     4 => 0.0,
+                     5 => 0.0),
+                  2 =>
+                    (0 => 3.0 / 32.0,
+                     1 => 9.0 / 32.0,
+                     2 => 0.0,
+                     3 => 0.0,
+                     4 => 0.0,
+                     5 => 0.0),
+                  3 =>
+                    (0 => 1932.0 / 2197.0,
+                     1 => -7200.0 / 2197.0,
+                     2 => 7296.0 / 2197.0,
+                     3 => 0.0,
+                     4 => 0.0,
+                     5 => 0.0),
+                  4 =>
+                    (0 => 439.0 / 216.0,
+                     1 => -8.0,
+                     2 => 3680.0 / 513.0,
+                     3 => -845.0 / 4104.0,
+                     4 => 0.0,
+                     5 => 0.0),
+                  5 =>
+                    (0 => -8.0 / 27.0,
+                     1 => 2.0,
+                     2 => -3544.0 / 2565.0,
+                     3 => 1859.0 / 4104.0,
+                     4 => -11.0 / 40.0,
+                     5 => 0.0)),
+               B           =>
+                 (0 => 16.0 / 135.0,
+                  1 => 0.0,
+                  2 => 6656.0 / 12825.0,
+                  3 => 28561.0 / 56430.0,
+                  4 => -9.0 / 50.0,
+                  5 => 2.0 / 55.0),
+               E           =>
+                 (0 => 1.0 / 360.0,
+                  1 => 0.0,
+                  2 => -128.0 / 4275.0,
+                  3 => -2197.0 / 75240.0,
+                  4 => 1.0 / 50.0,
+                  5 => 2.0 / 55.0),
+               C           =>
+                 (0 => 0.0,
+                  1 => 1.0 / 4.0,
+                  2 => 3.0 / 8.0,
+                  3 => 12.0 / 13.0,
+                  4 => 1.0,
+                  5 => 1.0 / 2.0),
+               Order       => 5,
+               Error_Order => 4,
+               FSAL        => false);
          elsif Name = "cash_karp" then
-            return (Count => 6,
-              A => (0 => (0 => 0.0, 1 => 0.0, 2 => 0.0, 3 => 0.0, 4 => 0.0, 5 => 0.0), 1 => (0 => 1.0 / 5.0, 1 => 0.0, 2 => 0.0, 3 => 0.0, 4 => 0.0, 5 => 0.0), 2 => (0 => 3.0 / 40.0, 1 => 9.0 / 40.0, 2 => 0.0, 3 => 0.0, 4 => 0.0, 5 => 0.0), 3 => (0 => 3.0 / 10.0, 1 => -9.0 / 10.0, 2 => 6.0 / 5.0, 3 => 0.0, 4 => 0.0, 5 => 0.0), 4 => (0 => -11.0 / 54.0, 1 => 5.0 / 2.0, 2 => -70.0 / 27.0, 3 => 35.0 / 27.0, 4 => 0.0, 5 => 0.0), 5 => (0 => 1631.0 / 55296.0, 1 => 175.0 / 512.0, 2 => 575.0 / 13824.0, 3 => 44275.0 / 110_592.0, 4 => 253.0 / 4096.0, 5 => 0.0)),
-              B => (0 => 37.0 / 378.0, 1 => 0.0, 2 => 250.0 / 621.0, 3 => 125.0 / 594.0, 4 => 0.0, 5 => 512.0 / 1771.0),
-              E => (0 => -277.0 / 64512.0, 1 => 0.0, 2 => 6925.0 / 370_944.0, 3 => -6925.0 / 202_752.0, 4 => -277.0 / 14336.0, 5 => 277.0 / 7084.0),
-              C => (0 => 0.0, 1 => 1.0 / 5.0, 2 => 3.0 / 10.0, 3 => 3.0 / 5.0, 4 => 1.0, 5 => 7.0 / 8.0),
-              Order => 5, Error_Order => 4,
-              FSAL => false);
+            return
+              (Count       => 6,
+               A           =>
+                 (0 =>
+                    (0 => 0.0,
+                     1 => 0.0,
+                     2 => 0.0,
+                     3 => 0.0,
+                     4 => 0.0,
+                     5 => 0.0),
+                  1 =>
+                    (0 => 1.0 / 5.0,
+                     1 => 0.0,
+                     2 => 0.0,
+                     3 => 0.0,
+                     4 => 0.0,
+                     5 => 0.0),
+                  2 =>
+                    (0 => 3.0 / 40.0,
+                     1 => 9.0 / 40.0,
+                     2 => 0.0,
+                     3 => 0.0,
+                     4 => 0.0,
+                     5 => 0.0),
+                  3 =>
+                    (0 => 3.0 / 10.0,
+                     1 => -9.0 / 10.0,
+                     2 => 6.0 / 5.0,
+                     3 => 0.0,
+                     4 => 0.0,
+                     5 => 0.0),
+                  4 =>
+                    (0 => -11.0 / 54.0,
+                     1 => 5.0 / 2.0,
+                     2 => -70.0 / 27.0,
+                     3 => 35.0 / 27.0,
+                     4 => 0.0,
+                     5 => 0.0),
+                  5 =>
+                    (0 => 1631.0 / 55296.0,
+                     1 => 175.0 / 512.0,
+                     2 => 575.0 / 13824.0,
+                     3 => 44275.0 / 110_592.0,
+                     4 => 253.0 / 4096.0,
+                     5 => 0.0)),
+               B           =>
+                 (0 => 37.0 / 378.0,
+                  1 => 0.0,
+                  2 => 250.0 / 621.0,
+                  3 => 125.0 / 594.0,
+                  4 => 0.0,
+                  5 => 512.0 / 1771.0),
+               E           =>
+                 (0 => -277.0 / 64512.0,
+                  1 => 0.0,
+                  2 => 6925.0 / 370_944.0,
+                  3 => -6925.0 / 202_752.0,
+                  4 => -277.0 / 14336.0,
+                  5 => 277.0 / 7084.0),
+               C           =>
+                 (0 => 0.0,
+                  1 => 1.0 / 5.0,
+                  2 => 3.0 / 10.0,
+                  3 => 3.0 / 5.0,
+                  4 => 1.0,
+                  5 => 7.0 / 8.0),
+               Order       => 5,
+               Error_Order => 4,
+               FSAL        => false);
          elsif Name = "rk4" then
-            return (Count => 4,
-              A => (0 => (0 => 0.0, 1 => 0.0, 2 => 0.0, 3 => 0.0), 1 => (0 => 1.0 / 2.0, 1 => 0.0, 2 => 0.0, 3 => 0.0), 2 => (0 => 0.0, 1 => 1.0 / 2.0, 2 => 0.0, 3 => 0.0), 3 => (0 => 0.0, 1 => 0.0, 2 => 1.0, 3 => 0.0)),
-              B => (0 => 1.0 / 6.0, 1 => 1.0 / 3.0, 2 => 1.0 / 3.0, 3 => 1.0 / 6.0),
-              E => (0 => 0.0; 4),
-              C => (0 => 0.0, 1 => 1.0 / 2.0, 2 => 1.0 / 2.0, 3 => 1.0),
-              Order => 4, Error_Order => 0,
-              FSAL => false);
+            return
+              (Count       => 4,
+               A           =>
+                 (0 => (0 => 0.0, 1 => 0.0, 2 => 0.0, 3 => 0.0),
+                  1 => (0 => 1.0 / 2.0, 1 => 0.0, 2 => 0.0, 3 => 0.0),
+                  2 => (0 => 0.0, 1 => 1.0 / 2.0, 2 => 0.0, 3 => 0.0),
+                  3 => (0 => 0.0, 1 => 0.0, 2 => 1.0, 3 => 0.0)),
+               B           =>
+                 (0 => 1.0 / 6.0,
+                  1 => 1.0 / 3.0,
+                  2 => 1.0 / 3.0,
+                  3 => 1.0 / 6.0),
+               E           => (others => 0.0),
+               C           =>
+                 (0 => 0.0, 1 => 1.0 / 2.0, 2 => 1.0 / 2.0, 3 => 1.0),
+               Order       => 4,
+               Error_Order => 0,
+               FSAL        => false);
          else
             raise Program_Error with "unknown tableau";
          end if;
@@ -340,33 +570,57 @@ is
       begin
          for Item of Tab.Rows loop
             Row := Item;
-            if S ("function") in "step" | "solve" | "solve_with" | "solve_dense" then
+            if S ("function")
+               in "step" | "solve" | "solve_with" | "solve_dense"
+            then
                P := Problem'Value (S ("problem"));
                declare
-                  T : constant Steps.Tableau := Tableau (S ("method"));
-                  Y : Vec := Start;
-                  W : Vec (1 .. Solvers.Work_Len (T.Count, Y'Length)) := [others => 0.0];
-                  K : Vec (1 .. T.Count * Y'Length) := [others => 0.0];
-                  Z, E : Vec (Y'Range) := [others => 0.0];
-                  B : Steps.Result;
+                  T      : constant Steps.Tableau := Tableau (S ("method"));
+                  Y      : Vec := Start;
+                  W      : Vec (1 .. Solvers.Work_Len (T.Count, Y'Length)) :=
+                    [others => 0.0];
+                  K      : Vec (1 .. T.Count * Y'Length) := [others => 0.0];
+                  Z, E   : Vec (Y'Range) := [others => 0.0];
+                  B      : Steps.Result;
                   Result : Solvers.Result;
-                  Got : Real := 0.0;
-                  Seen : Natural := 0;
-                  function Observe (T0, T1 : Real; Y0, Y1, F0, F1 : Vec) return Boolean;
-                  function Observe (T0, T1 : Real; Y0, Y1, F0, F1 : Vec) return Boolean is
+                  Got    : Real := 0.0;
+                  Seen   : Natural := 0;
+                  function Observe
+                    (T0, T1 : Real; Y0, Y1, F0, F1 : Vec) return Boolean;
+                  function Observe
+                    (T0, T1 : Real; Y0, Y1, F0, F1 : Vec) return Boolean is
                   begin
-                     Assert (T1 /= T0 and Y0'Length = Y1'Length and F0'Length = F1'Length, "step shape");
+                     Assert
+                       (T1 /= T0
+                        and Y0'Length = Y1'Length
+                        and F0'Length = F1'Length,
+                        "step shape");
                      Seen := Seen + 1;
                      return False;
                   end Observe;
                begin
                   O := Types.Default_Options;
-                  if S ("rtol") /= "-" then O.RTol := V ("rtol"); O.ATol := V ("atol"); end if;
+                  if S ("rtol") /= "-" then
+                     O.RTol := V ("rtol");
+                     O.ATol := V ("atol");
+                  end if;
                   if S ("function") = "step" then
                      F (V ("t0"), Y, K (1 .. Y'Length));
-                     Steps.Step (T, F'Access, V ("t0"), V ("t1") - V ("t0"), Y, K, Z, E, B);
+                     Steps.Step
+                       (T,
+                        F'Access,
+                        V ("t0"),
+                        V ("t1") - V ("t0"),
+                        Y,
+                        K,
+                        Z,
+                        E,
+                        B);
                      Assert (B.Success, "step succeeds");
-                     Got := (if S ("variant") = "err" then E (Integer'Value (S ("index")) + 1) else Z (Integer'Value (S ("index")) + 1));
+                     Got :=
+                       (if S ("variant") = "err"
+                        then E (Integer'Value (S ("index")) + 1)
+                        else Z (Integer'Value (S ("index")) + 1));
                      Result := (Success => True, Value => (others => 0));
                   elsif S ("function") = "solve_dense" then
                      declare
@@ -374,62 +628,150 @@ is
                         Count : Natural := 0;
                      begin
                         for Other of Tab.Rows loop
-                           if Other.Element (1) = "solve_dense" and then Other.Element (2) = S ("method") and then Other.Element (3) = S ("problem") and then Other.Element (4) = S ("variant") and then Other.Element (7) = S ("rtol") and then Other.Element (11) = "-" and then Other.Element (10) = "0" then
-                              Count := Count + 1; Times (Count) := R (Number (Other.Element (9)));
+                           if Other.Element (1) = "solve_dense"
+                             and then Other.Element (2) = S ("method")
+                             and then Other.Element (3) = S ("problem")
+                             and then Other.Element (4) = S ("variant")
+                             and then Other.Element (7) = S ("rtol")
+                             and then Other.Element (11) = "-"
+                             and then Other.Element (10) = "0"
+                           then
+                              Count := Count + 1;
+                              Times (Count) := R (Number (Other.Element (9)));
                            end if;
                         end loop;
                         if S ("error") /= "-" then
                            declare
-                              Text : constant String := S ("extra"); First : Positive := Text'First;
+                              Text  : constant String := S ("extra");
+                              First : Positive := Text'First;
                            begin
                               for I in Text'Range loop
-                                 if Text (I) = ',' then Count := Count + 1; Times (Count) := R (Number (Text (First .. I - 1))); First := I + 1; end if;
+                                 if Text (I) = ',' then
+                                    Count := Count + 1;
+                                    Times (Count) :=
+                                      R (Number (Text (First .. I - 1)));
+                                    First := I + 1;
+                                 end if;
                               end loop;
-                              Count := Count + 1; Times (Count) := R (Number (Text (First .. Text'Last)));
+                              Count := Count + 1;
+                              Times (Count) :=
+                                R (Number (Text (First .. Text'Last)));
                            end;
                         end if;
                         declare
-                           Out_Y : Vec (1 .. Y'Length * Count - Boolean'Pos (S ("variant") = "short_y_out")) := [others => 0.0];
+                           Out_Y :
+                             Vec
+                               (1
+                                .. Y'Length
+                                   * Count
+                                   - Boolean'Pos
+                                       (S ("variant") = "short_y_out")) :=
+                               [others => 0.0];
                         begin
-                           Dense.Solve_Dense (T, F'Access, V ("t0"), Y, Times (1 .. Count), Out_Y, O, W, Result);
+                           Dense.Solve_Dense
+                             (T,
+                              F'Access,
+                              V ("t0"),
+                              Y,
+                              Times (1 .. Count),
+                              Out_Y,
+                              O,
+                              W,
+                              Result);
                            if Result.Success then
                               for J in 1 .. Count loop
-                                 if Times (J) = V ("extra") then Got := Out_Y ((J - 1) * Y'Length + Integer'Value (S ("index")) + 1); exit; end if;
+                                 if Times (J) = V ("extra") then
+                                    Got :=
+                                      Out_Y
+                                        ((J - 1)
+                                         * Y'Length
+                                         + Integer'Value (S ("index"))
+                                         + 1);
+                                    exit;
+                                 end if;
                               end loop;
                            end if;
                         end;
                      end;
                   else
-                     if S ("extra") /= "-" then O.Max_Steps := Positive'Value (S ("extra")); end if;
-                     Solvers.Solve_With (T, F'Access, V ("t0"), V ("t1"), Y (1 .. Y'Length * Boolean'Pos (S ("variant") /= "empty_y")), O, W (1 .. W'Length - Boolean'Pos (S ("variant") = "short_work")), Observe'Access, Result);
+                     if S ("extra") /= "-" then
+                        O.Max_Steps := Positive'Value (S ("extra"));
+                     end if;
+                     Solvers.Solve_With
+                       (T,
+                        F'Access,
+                        V ("t0"),
+                        V ("t1"),
+                        Y
+                          (1
+                           .. Y'Length
+                              * Boolean'Pos (S ("variant") /= "empty_y")),
+                        O,
+                        W
+                          (1
+                           .. W'Length
+                              - Boolean'Pos (S ("variant") = "short_work")),
+                        Observe'Access,
+                        Result);
                      if Result.Success then
                         Got := Y (Integer'Value (S ("index")) + 1);
-                        Assert (Seen = Result.Value.Accepted, "observer count");
+                        Assert
+                          (Seen = Result.Value.Accepted, "observer count");
                      end if;
                   end if;
                   if Result.Success then
                      Assert (S ("error") = "-", "expected error");
-                     Assert (Result.Value.Steps = Result.Value.Accepted + Result.Value.Rejected, "stats");
+                     Assert
+                       (Result.Value.Steps
+                        = Result.Value.Accepted + Result.Value.Rejected,
+                        "stats");
                      declare
-                        Want : constant Long_Float := Number (S ("o"));
-                        Bound : constant Long_Float := Number (S ("k")) * Number (S ("scale")) * (if S ("unit") = "eps" then Unit else 1.0);
+                        Want  : constant Long_Float := Number (S ("o"));
+                        Bound : constant Long_Float :=
+                          Number (S ("k"))
+                          * Number (S ("scale"))
+                          * (if S ("unit") = "eps" then Unit else 1.0);
                      begin
-                        Assert (Within (Long_Float (Got), Want, Bound, 1.0, 1.0), S ("function") & S ("method") & S ("problem") & S ("extra") & " route O");
-                        if S ("x") /= "-" then Assert (abs (Long_Float (Got) - Number (S ("x"))) <= Bound + abs (Number (S ("x")) - Want), "route X"); end if;
+                        Assert
+                          (Within (Long_Float (Got), Want, Bound, 1.0, 1.0),
+                           S ("function")
+                           & S ("method")
+                           & S ("problem")
+                           & S ("extra")
+                           & " route O");
+                        if S ("x") /= "-" then
+                           Assert
+                             (abs (Long_Float (Got) - Number (S ("x")))
+                              <= Bound + abs (Number (S ("x")) - Want),
+                              "route X");
+                        end if;
                      end;
                      if S ("steps") /= "-" then
-                        declare Want : constant Integer := Integer'Value (S ("steps")); begin
-                           Assert (abs (Result.Value.Steps - Want) <= Integer'Max (3, Want / 5), "route P");
+                        declare
+                           Want : constant Integer :=
+                             Integer'Value (S ("steps"));
+                        begin
+                           Assert
+                             (abs (Result.Value.Steps - Want)
+                              <= Integer'Max (3, Want / 5),
+                              "route P");
                         end;
                      end if;
                   else
-                     Assert (S ("error") = (if Result.Fault.Kind = Ricemath_Ode.Invalid_Input then "InvalidInput:" & To_String (Result.Fault.Name) else "TooManySteps"), "error kind and field");
+                     Assert
+                       (S ("error")
+                        = (if Result.Fault.Kind = Ricemath_Ode.Invalid_Input
+                           then "InvalidInput:" & To_String (Result.Fault.Name)
+                           else "TooManySteps"),
+                        "error kind and field");
                   end if;
                   N := N + 1;
                end;
             end if;
          end loop;
-         Assert (N = (if Real'Digits = Float'Digits then 1216 else 1272), "all driver rows");
+         Assert
+           (N = (if Real'Digits = Float'Digits then 1216 else 1272),
+            "all driver rows");
       end Drivers;
       procedure Replay is
          E     : constant Vec := [1 .. 0 => 0.0];
