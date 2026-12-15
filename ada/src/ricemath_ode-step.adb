@@ -3,6 +3,16 @@ with Ada.Strings.Unbounded;
 package body Ricemath_Ode.Step
   with SPARK_Mode => Off  --  Float arithmetic follows the Rust operations.
 is
+   function Invalid (Name, Reason : String) return Result;
+   function Invalid (Name, Reason : String) return Result is
+      use Ada.Strings.Unbounded;
+   begin
+      return
+        (False,
+         (Invalid_Input,
+          To_Unbounded_String (Name),
+          To_Unbounded_String (Reason)));
+   end Invalid;
    procedure Step
      (Tab           : Tableau;
       F             :
@@ -15,16 +25,6 @@ is
       N     : constant Natural := Y'Length;
       function Finite (X : Real) return Boolean
       is (X >= -Real'Last and then X <= Real'Last);
-      procedure Invalid (Name, Reason : String);
-      procedure Invalid (Name, Reason : String) is
-         use Ada.Strings.Unbounded;
-      begin
-         Output :=
-           (False,
-            (Invalid_Input,
-             To_Unbounded_String (Name),
-             To_Unbounded_String (Reason)));
-      end Invalid;
       procedure Combine
         (Weights : Coefficients; Count : Natural; Dest : in out Vector);
       procedure Combine
@@ -44,17 +44,17 @@ is
    begin
       Output := (Success => True);
       if not Finite (T) then
-         Invalid ("t", "must be finite");
+         Output := Invalid ("t", "must be finite");
       elsif not Finite (H) then
-         Invalid ("h", "must be finite");
+         Output := Invalid ("h", "must be finite");
       elsif N = 0 then
-         Invalid ("y", "must hold at least one value");
+         Output := Invalid ("y", "must hold at least one value");
       elsif K'Length / Tab.Count < N then
-         Invalid ("k", Short);
+         Output := Invalid ("k", Short);
       elsif Y_New'Length < N then
-         Invalid ("y_new", Short);
+         Output := Invalid ("y_new", Short);
       elsif Err'Length < N then
-         Invalid ("err", Short);
+         Output := Invalid ("err", Short);
       else
          declare
             Z   : Vector renames Y_New (Y_New'First .. Y_New'First + N - 1);
