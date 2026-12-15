@@ -877,48 +877,34 @@ is
          function S (I : Positive) return String
          is (Part (Row.Element (I), J));
          T        : constant Steps.Tableau := Tableau (Row.Element (2));
-         Y        : Vec := Start;
-         Integral : Vec (Y'Range);
-         W        : Vec (1 .. Solvers.Work_Len (T.Count, Y'Length)) :=
-           [others => 0.0];
+         Variant  : constant String := S (4);
+         Y        : Vec :=
+           (if Variant = "empty" then [1 .. 0 => 0.0] else Start);
+         Integral : Vec (1 .. Y'Length * Boolean'Pos (Variant /= "integral"));
+         W        :
+           Vec
+             (1
+              .. Solvers.Work_Len (T.Count, Y'Length)
+                 * Boolean'Pos (Variant /= "work")) := [others => 0.0];
          Result   : Solvers.Result;
          T0       : Real := 0.0;
          T1       : Real := R (Number (S (5)));
-         Variant  : constant String := S (4);
       begin
          O := Types.Default_Options;
          O.RTol := R (Number (S (6)));
          O.ATol := R (Number (S (7)));
-         case Variant is
-            when "rtol"      =>
-               O.RTol := -1.0;
-
-            when "steps"     =>
-               O.Max_Steps := 1;
-
-            when "t0"        =>
-               T0 := R (Number ("nan"));
-
-            when "t1"        =>
-               T1 := R (Number ("inf"));
-
-            when "nonfinite" =>
-               Y (1) := R (Number ("nan"));
-
-            when others      =>
-               null;
-         end case;
-         Dense.Solve_Integral
-           (T,
-            F'Access,
-            T0,
-            T1,
-            Y (1 .. Y'Length * Boolean'Pos (Variant /= "empty")),
-            Integral
-              (1 .. Integral'Length * Boolean'Pos (Variant /= "integral")),
-            O,
-            W (1 .. W'Length * Boolean'Pos (Variant /= "work")),
-            Result);
+         if Variant = "rtol" then
+            O.RTol := -1.0;
+         elsif Variant = "steps" then
+            O.Max_Steps := 1;
+         elsif Variant = "t0" then
+            T0 := R (Number ("nan"));
+         elsif Variant = "t1" then
+            T1 := R (Number ("inf"));
+         elsif Variant = "nonfinite" then
+            Y (1) := R (Number ("nan"));
+         end if;
+         Dense.Solve_Integral (T, F'Access, T0, T1, Y, Integral, O, W, Result);
          if Variant = "-" then
             Assert (Result.Success, "integral success");
             for I in Integral'Range loop
