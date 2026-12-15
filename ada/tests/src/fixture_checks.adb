@@ -184,7 +184,14 @@ is
       Unit     : constant Long_Float := Long_Float (Real'Model_Epsilon);
       Row      : Field_Vectors.Vector;
       type Problem is
-        (decay, oscillator, logistic, gaussian, kepler, stiff_linear, cubic, prothero_robinson);
+        (decay,
+         oscillator,
+         logistic,
+         gaussian,
+         kepler,
+         stiff_linear,
+         cubic,
+         prothero_robinson);
       P        : Problem := decay;
       Calls    : Natural := 0;
       O        : Types.Options;
@@ -198,13 +205,13 @@ is
       is (R (Number (S (Key))));
       function Start return Vec
       is (case P is
-            when oscillator   => [1 => 1.0, 2 => 0.0],
-            when logistic     => [1 => R (0.1)],
+            when oscillator                => [1 => 1.0, 2 => 0.0],
+            when logistic                  => [1 => R (0.1)],
             when cubic | prothero_robinson => [1 => 0.0],
-            when kepler       =>
+            when kepler                    =>
               [1 => 0.5, 2 => 0.0, 3 => 0.0, 4 => M.Sqrt (3.0)],
-            when stiff_linear => [1 => 2.0, 2 => 0.0],
-            when others       => [1 => 1.0]);
+            when stiff_linear              => [1 => 2.0, 2 => 0.0],
+            when others                    => [1 => 1.0]);
       procedure F (T : Real; Y : Vec; D : out Vec);
       procedure F (T : Real; Y : Vec; D : out Vec) is
          A  : constant Vec (1 .. Y'Length) := Y;
@@ -217,13 +224,14 @@ is
            (case P is
               when prothero_robinson =>
                 [-10000.0 * (A (1) - M.Sin (T)) + M.Cos (T)],
-              when decay        => Vec'[-A (1)],
-              when cubic        => [3.0 * T * T],
-              when oscillator   => [A (2), -A (1)],
-              when logistic     => [A (1) * (1.0 - A (1))],
-              when gaussian     => [-(2.0 * T) * A (1)],
-              when kepler       => [A (3), A (4), -A (1) / R3, -A (2) / R3],
-              when stiff_linear =>
+              when decay             => Vec'[-A (1)],
+              when cubic             => [3.0 * T * T],
+              when oscillator        => [A (2), -A (1)],
+              when logistic          => [A (1) * (1.0 - A (1))],
+              when gaussian          => [-(2.0 * T) * A (1)],
+              when kepler            =>
+                [A (3), A (4), -A (1) / R3, -A (2) / R3],
+              when stiff_linear      =>
                 [-501.0 * A (1) + 500.0 * A (2),
                  500.0 * A (1) - 501.0 * A (2)]);
       end F;
@@ -1331,49 +1339,73 @@ is
             J := [others => 0.0];
             JT := [others => 0.0];
             case P is
-               when decay => J := [-1.0];
-               when oscillator => J := [0.0, 1.0, -1.0, 0.0];
-               when logistic => J := [1.0 - 2.0 * Y (Y'First)];
-               when gaussian =>
+               when decay             =>
+                  J := [-1.0];
+
+               when oscillator        =>
+                  J := [0.0, 1.0, -1.0, 0.0];
+
+               when logistic          =>
+                  J := [1.0 - 2.0 * Y (Y'First)];
+
+               when gaussian          =>
                   J := [-(2.0 * T)];
                   JT := [-2.0 * Y (Y'First)];
-               when stiff_linear => J := [-501.0, 500.0, 500.0, -501.0];
+
+               when stiff_linear      =>
+                  J := [-501.0, 500.0, 500.0, -501.0];
+
                when prothero_robinson =>
                   J := [-10000.0];
                   JT := [10000.0 * M.Cos (T) - M.Sin (T)];
-               when others => Assert (False, "unexpected Jacobian");
+
+               when others            =>
+                  Assert (False, "unexpected Jacobian");
             end case;
          end Jac;
          N : Natural := 0;
          procedure One_Row;
          procedure One_Row is
-            Y : constant Vec := Start;
-            Z : Vec (-3 .. 2 * Y'Length - 4) := [others => 0.0];
-            W : Vec (7 .. 6 + Rosen.Rosenbrock23_Work_Len (Y'Length)) :=
+            Y  : constant Vec := Start;
+            Z  : Vec (-3 .. 2 * Y'Length - 4) := [others => 0.0];
+            W  : Vec (7 .. 6 + Rosen.Rosenbrock23_Work_Len (Y'Length)) :=
               [others => 0.0];
             PV : Rosen.Pivots (-1 .. Y'Length - 2) := [others => 0];
-            E : Rosen.Result;
-            I : constant Integer := Integer'Value (S ("index"));
+            E  : Rosen.Result;
+            I  : constant Integer := Integer'Value (S ("index"));
          begin
             Calls := 0;
             Rosen.Rosenbrock23_Step
-              (F'Access, Jac'Access, V ("t0"), V ("t1") - V ("t0"),
-               Y, Z, W, PV, E);
+              (F'Access,
+               Jac'Access,
+               V ("t0"),
+               V ("t1") - V ("t0"),
+               Y,
+               Z,
+               W,
+               PV,
+               E);
             Assert (E.Success and then Calls = 3, "step and RHS reuse");
             Assert
               (Within
-                 (Long_Float (Z (Z'First + I +
-                    (if S ("variant") = "err" then Y'Length else 0))),
-                  Number (S ("o")), Unit, Number (S ("scale")),
-                  Number (S ("k"))), "Rosenbrock step bound " & S ("problem"));
+                 (Long_Float
+                    (Z
+                       (Z'First
+                        + I
+                        + (if S ("variant") = "err" then Y'Length else 0))),
+                  Number (S ("o")),
+                  Unit,
+                  Number (S ("scale")),
+                  Number (S ("k"))),
+               "Rosenbrock step bound " & S ("problem"));
          end One_Row;
          --  Given decay, when h halves, then the local error has order three.
          function Error_At (H : Real) return Real;
          function Error_At (H : Real) return Real is
-            Z : Vec (1 .. 2);
-            W : Vec (1 .. 10);
+            Z  : Vec (1 .. 2);
+            W  : Vec (1 .. 10);
             PV : Rosen.Pivots (1 .. 1);
-            E : Rosen.Result;
+            E  : Rosen.Result;
          begin
             P := decay;
             Rosen.Rosenbrock23_Step
@@ -1384,10 +1416,10 @@ is
          --  Given singular W or bad inputs, when called, then errors are values.
          procedure Edges;
          procedure Edges is
-            Z : Vec (0 .. 1);
-            W : Vec (0 .. 9);
+            Z  : Vec (0 .. 1);
+            W  : Vec (0 .. 9);
             PV : Rosen.Pivots (0 .. 0);
-            E : Rosen.Result;
+            E  : Rosen.Result;
             procedure Singular (T : Real; Y : Vec; J, JT : out Vec);
             procedure Singular (T : Real; Y : Vec; J, JT : out Vec) is
             begin
@@ -1397,26 +1429,38 @@ is
          begin
             Rosen.Rosenbrock23_Step
               (F'Access, Singular'Access, 0.0, 1.0, Vec'[1.0], Z, W, PV, E);
-            Assert (not E.Success and then E.Fault.Kind =
-              Ricemath_Ode.Singular_Matrix and then E.Fault.Column = 0,
-              "singular W");
+            Assert
+              (not E.Success
+               and then E.Fault.Kind = Ricemath_Ode.Singular_Matrix
+               and then E.Fault.Column = 0,
+               "singular W");
             for K in 0 .. 5 loop
                Calls := 0;
                Rosen.Rosenbrock23_Step
-                 (F'Access, Jac'Access,
+                 (F'Access,
+                  Jac'Access,
                   (if K = 0 then Real (Number ("nan")) else 0.0),
                   (if K <= 1 then Real (Number ("inf")) else 0.0),
                   Vec'[1.0] (1 .. Boolean'Pos (K /= 2)),
                   Z (0 .. Boolean'Pos (K /= 3)),
                   W (0 .. 9 - Boolean'Pos (K = 4)),
-                  PV (0 .. -Boolean'Pos (K = 5)), E);
-               Assert (not E.Success and then E.Fault.Kind =
-                 Ricemath_Ode.Invalid_Input and then Calls = 0,
-                 "validation precedes callbacks");
-               Assert (To_String (E.Fault.Name) =
-                 (case K is when 0 => "t", when 1 => "h", when 2 => "y",
-                  when 3 => "out", when 4 => "work", when others => "pivots"),
-                 "input order");
+                  PV (0 .. -Boolean'Pos (K = 5)),
+                  E);
+               Assert
+                 (not E.Success
+                  and then E.Fault.Kind = Ricemath_Ode.Invalid_Input
+                  and then Calls = 0,
+                  "validation precedes callbacks");
+               Assert
+                 (To_String (E.Fault.Name)
+                  = (case K is
+                       when 0      => "t",
+                       when 1      => "h",
+                       when 2      => "y",
+                       when 3      => "out",
+                       when 4      => "work",
+                       when others => "pivots"),
+                  "input order");
             end loop;
          end Edges;
       begin
@@ -1429,15 +1473,19 @@ is
             end if;
          end loop;
          Assert (N = 64, "all Rosenbrock step rows");
-         Assert (abs (M.Log (Error_At (R (0.04)) / Error_At (R (0.02)), 2.0)
-           - 3.0) < R (0.3), "local error order");
+         Assert
+           (abs (M.Log (Error_At (R (0.04)) / Error_At (R (0.02)), 2.0) - 3.0)
+            < R (0.3),
+            "local error order");
          Edges;
-         Assert (Rosen.Rosenbrock23_Work_Len (0) = 0 and then
-           Rosen.Rosenbrock23_Work_Len (2) = 22 and then
-           Rosen.Rosenbrock23_Fd_Work_Len (2) = 28 and then
-           Rosen.Rosenbrock23_Work_Len (Natural'Last) = Natural'Last and then
-           Rosen.Rosenbrock23_Fd_Work_Len (Natural'Last / 9) = Natural'Last,
-           "workspace sizes saturate");
+         Assert
+           (Rosen.Rosenbrock23_Work_Len (0) = 0
+            and then Rosen.Rosenbrock23_Work_Len (2) = 22
+            and then Rosen.Rosenbrock23_Fd_Work_Len (2) = 28
+            and then Rosen.Rosenbrock23_Work_Len (Natural'Last) = Natural'Last
+            and then Rosen.Rosenbrock23_Fd_Work_Len (Natural'Last / 9)
+                     = Natural'Last,
+            "workspace sizes saturate");
       end Rosen_Rows;
       procedure Replay is
          E     : constant Vec := [1 .. 0 => 0.0];
