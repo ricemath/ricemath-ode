@@ -29,26 +29,26 @@ is
    --  Times have time units, Y state units. Equal times still run all steps.
    --  Invalid_Input checks t0,t1,count,y,work; Step errors propagate.
    procedure Solve_Fixed
-     (Tab     : Steps.Tableau;
-      F       :
+     (Tab    : Steps.Tableau;
+      F      :
         not null access procedure (T : Real; Y : Vector; DY : out Vector);
-      T0, T1  : Real;
-      Count   : Interfaces.Unsigned_32;
-      Y, Work : in out Vector;
-      Output  : out Solvers.Result);
+      T0, T1 : Real;
+      Count  : Interfaces.Unsigned_32;
+      Y, W   : in out Vector;
+      R      : out Solvers.Result);
    --  Work_Len(stages,n)+2*n scalar entries, saturated. No errors.
    function Richardson_Work_Len (Stages, N : Natural) return Natural;
    --  err=(fine-coarse)/(2**order-1); y=fine+err, in state units.
    --  Runs count and 2*count steps. Counters sum both runs.
    --  Checks t0,t1,count,y,doubled count,order,err,work; solve errors follow.
    procedure Solve_Fixed_Richardson
-     (Tab          : Steps.Tableau;
-      F            :
+     (Tab       : Steps.Tableau;
+      F         :
         not null access procedure (T : Real; Y : Vector; DY : out Vector);
-      T0, T1       : Real;
-      Count        : Interfaces.Unsigned_32;
-      Y, Err, Work : in out Vector;
-      Output       : out Solvers.Result);
+      T0, T1    : Real;
+      Count     : Interfaces.Unsigned_32;
+      Y, Err, W : in out Vector;
+      R         : out Solvers.Result);
 private
    function Make
      (A : Steps.Matrix; B, C : Steps.Coefficients; Order : Natural)

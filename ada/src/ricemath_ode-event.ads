@@ -19,12 +19,12 @@ is
       Direction : Integer := 0;
    end record;
    --  Store solve options and dimensionless direction zero. No errors.
-   function New_Event_Options (Options : Types.Options) return Event_Options
-   is ((Options, 0));
+   function New_Event_Options (O : Types.Options) return Event_Options
+   is ((O, 0));
    --  Store dimensionless direction; solving checks -1,0,1. No errors here.
    function With_Direction
-     (Options : Event_Options; Direction : Integer) return Event_Options
-   is ((Options.Solve, Direction));
+     (O : Event_Options; Direction : Integer) return Event_Options
+   is ((O.Solve, Direction));
    type Event is record
       Found    : Boolean;
       T        : Real;
@@ -43,25 +43,25 @@ is
    --  T has time units, Y state units; a starting zero is ignored.
    --  Checks t0,t1,y,options,work (Work_Len+n); Solve_With errors follow.
    procedure Solve_Event
-     (Tab     : Steps.Tableau;
-      F       :
+     (Tab    : Steps.Tableau;
+      F      :
         not null access procedure (T : Real; Y : Vector; DY : out Vector);
-      G       : not null access function (T : Real; Y : Vector) return Real;
-      T0, T1  : Real;
-      Y       : in out Vector;
-      Options : Types.Options;
-      Work    : in out Vector;
-      Output  : out Result);
+      G      : not null access function (T : Real; Y : Vector) return Real;
+      T0, T1 : Real;
+      Y      : in out Vector;
+      O      : Types.Options;
+      W      : in out Vector;
+      R      : out Result);
    --  Same formula and units, crossing direction follows integration order.
    --  Invalid direction is checked before all inputs and callbacks.
    procedure Solve_Event_Dir
-     (Tab     : Steps.Tableau;
-      F       :
+     (Tab    : Steps.Tableau;
+      F      :
         not null access procedure (T : Real; Y : Vector; DY : out Vector);
-      G       : not null access function (T : Real; Y : Vector) return Real;
-      T0, T1  : Real;
-      Y       : in out Vector;
-      Options : Event_Options;
-      Work    : in out Vector;
-      Output  : out Result);
+      G      : not null access function (T : Real; Y : Vector) return Real;
+      T0, T1 : Real;
+      Y      : in out Vector;
+      O      : Event_Options;
+      W      : in out Vector;
+      R      : out Result);
 end Ricemath_Ode.Event;

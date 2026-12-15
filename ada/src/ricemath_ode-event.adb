@@ -7,49 +7,47 @@ is
    function Invalid (Name, Reason : String) return Solvers.Result
    renames Solvers.Invalid;
    procedure Solve_Event
-     (Tab     : Steps.Tableau;
-      F       :
+     (Tab    : Steps.Tableau;
+      F      :
         not null access procedure (T : Real; Y : Vector; DY : out Vector);
-      G       : not null access function (T : Real; Y : Vector) return Real;
-      T0, T1  : Real;
-      Y       : in out Vector;
-      Options : Types.Options;
-      Work    : in out Vector;
-      Output  : out Result) is
+      G      : not null access function (T : Real; Y : Vector) return Real;
+      T0, T1 : Real;
+      Y      : in out Vector;
+      O      : Types.Options;
+      W      : in out Vector;
+      R      : out Result) is
    begin
-      Solve_Event_Dir
-        (Tab, F, G, T0, T1, Y, New_Event_Options (Options), Work, Output);
+      Solve_Event_Dir (Tab, F, G, T0, T1, Y, New_Event_Options (O), W, R);
    end Solve_Event;
    procedure Solve_Event_Dir
-     (Tab     : Steps.Tableau;
-      F       :
+     (Tab    : Steps.Tableau;
+      F      :
         not null access procedure (T : Real; Y : Vector; DY : out Vector);
-      G       : not null access function (T : Real; Y : Vector) return Real;
-      T0, T1  : Real;
-      Y       : in out Vector;
-      Options : Event_Options;
-      Work    : in out Vector;
-      Output  : out Result)
+      G      : not null access function (T : Real; Y : Vector) return Real;
+      T0, T1 : Real;
+      Y      : in out Vector;
+      O      : Event_Options;
+      W      : in out Vector;
+      R      : out Result)
    is
-      N         : constant Natural := Y'Length;
-      At_Buffer : constant Integer := Work'Last - N + 1;
-      Previous  : Real;
-      Found     : Boolean := False;
-      Hit       : Real := T1;
-      B         : Solvers.Result;
+      N     : constant Natural := Y'Length;
+      A     : constant Integer := W'Last - N + 1;
+      Prev  : Real;
+      Found : Boolean := False;
+      Hit   : Real := T1;
+      B     : Solvers.Result;
       function Observe (T0, T1 : Real; Y0, Y1, F0, F1 : Vector) return Boolean;
       function Observe (T0, T1 : Real; Y0, Y1, F0, F1 : Vector) return Boolean
       is
-         Start  : constant Real := Previous;
+         Start  : constant Real := Prev;
          Finish : constant Real := G (T1, Y1);
          Left   : Real := T0;
          Right  : Real := T1;
          Value  : Real := Start;
       begin
-         Previous := Finish;
-         if (Options.Direction = 1
-             and then not (Start < 0.0 and Finish >= 0.0))
-           or else (Options.Direction = -1
+         Prev := Finish;
+         if (O.Direction = 1 and then not (Start < 0.0 and Finish >= 0.0))
+           or else (O.Direction = -1
                     and then not (Start > 0.0 and Finish <= 0.0))
            or else Start * Finish > 0.0
            or else Start = 0.0
@@ -59,7 +57,7 @@ is
          Found := True;
          if Finish = 0.0 then
             Hit := T1;
-            Work (At_Buffer .. Work'Last) := Y1;
+            W (A .. W'Last) := Y1;
             return True;
          end if;
          for I in 1 .. 200 loop
@@ -68,9 +66,8 @@ is
                GM  : Real;
             begin
                exit when Mid = Left or else Mid = Right;
-               H.Evaluate
-                 (T0, T1, Y0, Y1, F0, F1, Mid, Work (At_Buffer .. Work'Last));
-               GM := G (Mid, Work (At_Buffer .. Work'Last));
+               H.Evaluate (T0, T1, Y0, Y1, F0, F1, Mid, W (A .. W'Last));
+               GM := G (Mid, W (A .. W'Last));
                if (GM < 0.0) = (Value < 0.0) then
                   Left := Mid;
                   Value := GM;
@@ -79,47 +76,31 @@ is
                end if;
             end;
          end loop;
-         H.Evaluate
-           (T0, T1, Y0, Y1, F0, F1, Left, Work (At_Buffer .. Work'Last));
+         H.Evaluate (T0, T1, Y0, Y1, F0, F1, Left, W (A .. W'Last));
          Hit := Left;
          return True;
       end Observe;
    begin
       B :=
-        (if Options.Direction not in -1 .. 1
+        (if O.Direction not in -1 .. 1
          then Invalid ("direction", "must be -1, 0 or 1")
          else
            Solvers.Validate
-             (Tab,
-              T0,
-              T1,
-              Y,
-              Options.Solve,
-              Work,
-              Extra         => N,
-              Check_Tableau => False));
+             (Tab, T0, T1, Y, O.Solve, W, Extra => N, Check_Tableau => False));
       if not B.Success then
-         Output := (False, B.Fault);
+         R := (False, B.Fault);
          return;
       end if;
-      Previous := G (T0, Y);
+      Prev := G (T0, Y);
       Solvers.Solve_With
-        (Tab,
-         F,
-         T0,
-         T1,
-         Y,
-         Options.Solve,
-         Work (Work'First .. At_Buffer - 1),
-         Observe'Access,
-         B);
+        (Tab, F, T0, T1, Y, O.Solve, W (W'First .. A - 1), Observe'Access, B);
       if not B.Success then
-         Output := (False, B.Fault);
+         R := (False, B.Fault);
          return;
       end if;
       if Found then
-         Y := Work (At_Buffer .. Work'Last);
+         Y := W (A .. W'Last);
       end if;
-      Output := (True, (Found, Hit, B.Value));
+      R := (True, (Found, Hit, B.Value));
    end Solve_Event_Dir;
 end Ricemath_Ode.Event;
