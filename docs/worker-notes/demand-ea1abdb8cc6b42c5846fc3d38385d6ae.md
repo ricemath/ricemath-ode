@@ -7,3 +7,4 @@ The packages compile after fixing a validation signature and Ada identifier casi
 Supplemental replay is written. The first full test build exposed a local callback-name ambiguity; renamed it and split the replay paths into short subprograms.
 The focused AUnit executable is available; running it now. Replay covers 136 main event/fixed rows and 536 supplemental rows per precision.
 The first focused replay passed all eight AUnit groups. Added explicit RK4 convergence, equal-time counters, error precedence, starting-zero and decay-root checks; rebuilding the expanded suite.
+Expanded tests compiled far enough to find an invalid Ada array qualification; corrected the count-array type and rebuilt. Compact tableau aggregates retain the published coefficients.
