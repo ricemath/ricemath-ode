@@ -38,30 +38,36 @@ is
       end loop;
    end Tables;
 
-   --  Given generated Rust vectors, when exp runs, then both types match bits.
+   --  Given Rust vectors, when exp or scalbn runs, then both types match bits.
    procedure Bits is
       T : constant Table := Read ("ada/tests/data/libm_bits.tsv");
    begin
-      Assert (not T.Rows.Is_Empty, "Rust vectors present");
+      Assert (T.Rows.Length = 4220, "all Rust vectors present");
       for Row of T.Rows loop
          declare
             Input  : constant String := Row.Element (2);
             Output : constant String := Row.Element (3);
+            Name   : constant String := Row.Element (1);
+            N      : constant Integer := Integer'Value (Row.Element (4));
          begin
-            if Row.Element (1) = "exp" then
+            if Name = "exp" or else Name = "scalbn" then
                declare
-                  X : constant Long_Float :=
+                  X   : constant Long_Float :=
                     From64
                       (Interfaces.Unsigned_64'Value ("16#" & Input & "#"));
-                  Y : constant Long_Float :=
+                  Y   : constant Long_Float :=
                     From64
                       (Interfaces.Unsigned_64'Value ("16#" & Output & "#"));
+                  Got : constant Long_Float :=
+                    (if Name = "exp"
+                     then Ricemath_Ode.Libm.Exp (X)
+                     else Ricemath_Ode.Libm.Scalbn (X, N));
                begin
-                  Assert
-                    (Same_Bits (Ricemath_Ode.Libm.Exp (X), Y), "exp " & Input);
+                  Assert (Same_Bits (Got, Y), Name & " " & Input & N'Image);
                end;
             else
-               Assert (Row.Element (1) = "expf", "known function");
+               Assert
+                 (Name = "expf" or else Name = "scalbnf", "known function");
                declare
                   X   : constant Float :=
                     From32
@@ -69,12 +75,15 @@ is
                   Y   : constant Float :=
                     From32
                       (Interfaces.Unsigned_32'Value ("16#" & Output & "#"));
-                  Got : constant Float := Ricemath_Ode.Libm.Exp (X);
+                  Got : constant Float :=
+                    (if Name = "expf"
+                     then Ricemath_Ode.Libm.Exp (X)
+                     else Ricemath_Ode.Libm.Scalbn (X, N));
                begin
                   Assert
                     ((Got /= Got and then Y /= Y)
                      or else To32 (Got) = To32 (Y),
-                     "expf " & Input);
+                     Name & " " & Input & N'Image);
                end;
             end if;
          end;
