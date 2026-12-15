@@ -13,3 +13,4 @@ Go lint reports zero issues and race-detector tests pass. Cross-platform Go buil
 Full gate passed Go cross builds and Ada regression checks. The real Ada build and gnatformat check pass at the point of the retained failure. gnatcheck is unavailable and skipped by existing policy; SPARK and AUnit checks follow.
 The full gate repeated AUnit successfully: 9 of 9 tests pass, including Linalg fixtures and properties. Ada source artifact check and WebAssembly fixture replay also pass. Python binding compilation is running.
 Python native binding lint and release build passed; 16 native error tests passed. Full gate now runs the Python package suite. Continue to the final configured checks.
+Python package tests completed with 220 passed and 1 skipped. Full gate is building and testing its local wheel, then continues with the remaining language bindings. No additional changes made.
