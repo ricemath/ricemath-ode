@@ -3,33 +3,31 @@ with Ada.Strings.Unbounded;
 with AUnit.Assertions;
 with AUnit.Reporter.Text;
 with AUnit.Run;
-with AUnit.Test_Cases;
+with AUnit.Test_Caller;
+with AUnit.Test_Fixtures;
 with AUnit.Test_Suites;
 with Ricemath_Ode;
 procedure Test_Runner is
    use Ada.Strings.Unbounded;
    use type AUnit.Status;
-   use AUnit.Test_Cases.Registration;
+
    package Float_Types is new Ricemath_Ode.Generic_Types (Float);
    package Long_Types is new Ricemath_Ode.Generic_Types (Long_Float);
-   type Test_Kind is (Single, Double);
-   type Float_Case (Kind : Test_Kind) is
-     new AUnit.Test_Cases.Test_Case with null record;
-   overriding procedure Register_Tests (T : in out Float_Case);
-   overriding function Name (T : Float_Case) return AUnit.Message_String;
-   procedure Check_Version (Unused : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Check_Version (Unused : in out AUnit.Test_Cases.Test_Case'Class)
+   type Fixture is new AUnit.Test_Fixtures.Test_Fixture with null record;
+   package Caller is new AUnit.Test_Caller (Fixture);
+   procedure Check_Version (Unused : in out Fixture);
+   procedure Check_Version (Unused : in out Fixture)
    is
    begin
       AUnit.Assertions.Assert
-        (To_String (To_Unbounded_String (Ricemath_Ode.Version)) = "0.1.1",
+        (Ricemath_Ode.Version = "0.1.1",
          "Version is not the Cargo.toml one");
    end Check_Version;
    generic
       type Real is digits <>;
       with package Types is new Ricemath_Ode.Generic_Types (Real);
-   procedure Check_Texts (Unused : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Check_Texts (Unused : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Check_Texts (Unused : in out Fixture);
+   procedure Check_Texts (Unused : in out Fixture) is
       use Types;
       Invalid : constant Error :=
         (Kind => Ricemath_Ode.Invalid_Input,
@@ -61,15 +59,15 @@ procedure Test_Runner is
       type Real is digits <>;
       with package Types is new Ricemath_Ode.Generic_Types (Real);
    procedure Check_Constants
-     (Unused : in out AUnit.Test_Cases.Test_Case'Class);
+     (Unused : in out Fixture);
    procedure Check_Constants
-     (Unused : in out AUnit.Test_Cases.Test_Case'Class)
+     (Unused : in out Fixture)
    is
       use Types;
       Defaults : constant Options := Default_Options;
    begin
       AUnit.Assertions.Assert
-        (Defaults.Max_Steps = Ricemath_Ode.Default_Max_Steps, "max steps");
+        (Defaults.Max_Steps = 100_000, "max steps");
       AUnit.Assertions.Assert
         (Defaults.RTol = Real (Long_Float'Value ("0.001")), "rtol");
       AUnit.Assertions.Assert
@@ -80,34 +78,22 @@ procedure Test_Runner is
    procedure Long_Texts is new Check_Texts (Long_Float, Long_Types);
    procedure Float_Constants is new Check_Constants (Float, Float_Types);
    procedure Long_Constants is new Check_Constants (Long_Float, Long_Types);
-   overriding procedure Register_Tests (T : in out Float_Case) is
-   begin
-      if T.Kind = Single then
-         Register_Routine
-           (T, Check_Version'Unrestricted_Access, "Version equals Cargo.toml");
-         Register_Routine (T, Float_Texts'Unrestricted_Access, "Float texts");
-         Register_Routine
-           (T, Float_Constants'Unrestricted_Access, "Float constants");
-      else
-         Register_Routine
-           (T, Long_Texts'Unrestricted_Access, "Long_Float texts");
-         Register_Routine
-           (T, Long_Constants'Unrestricted_Access, "Long_Float constants");
-      end if;
-   end Register_Tests;
-   overriding function Name (T : Float_Case) return AUnit.Message_String is
-   begin
-      return AUnit.Format (if T.Kind = Single then "Float" else "Long_Float");
-   end Name;
-   One : aliased Float_Case (Single);
-   Two : aliased Float_Case (Double);
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      AUnit.Test_Suites.Add_Test (Result, One'Unchecked_Access);
-      AUnit.Test_Suites.Add_Test (Result, Two'Unchecked_Access);
+      Result.Add_Test
+        (Caller.Create ("Version", Check_Version'Unrestricted_Access));
+      Result.Add_Test
+        (Caller.Create ("Float texts", Float_Texts'Unrestricted_Access));
+      Result.Add_Test
+        (Caller.Create ("Float constants", Float_Constants'Unrestricted_Access));
+      Result.Add_Test
+        (Caller.Create ("Long_Float texts", Long_Texts'Unrestricted_Access));
+      Result.Add_Test
+        (Caller.Create ("Long_Float constants",
+                        Long_Constants'Unrestricted_Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
