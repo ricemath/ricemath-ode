@@ -14,3 +14,4 @@ Go cross-builds passed. Ada checks completed with existing GNATcheck and AUnit s
 WebAssembly replay passed all 2493 fixture rows with equal bits. Python binding lint passed and its native build is running; the gate has reported no failure.
 The Python native extension built and all 16 extension tests passed. The broader package suite is running; I will wait for the full gate result.
 Python package tests passed (220 passed, one existing skip), and wheel replay passed. Perl syntax and lint checks passed; Perl tests are running.
+All 756 Perl tests and the standalone package smoke test passed. MATLAB generated-file and lint checks passed; remaining binding checks continue.
