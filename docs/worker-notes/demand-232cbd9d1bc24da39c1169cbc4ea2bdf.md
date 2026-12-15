@@ -14,3 +14,4 @@ Perl completed successfully (674 repository tests and standalone smoke checks). 
 Octave package tests are still running. They emitted help-cache/exit warnings, but the gate has not stopped; waiting for the process result before drawing a conclusion.
 The full gate remains active in the Octave tests, with no further output or reported failure. No additional source edits are justified while the required gate completes.
 MATLAB replay passed all 2493 rows with zero differences. All 20 Excel tests passed. The gate is running its final XLL checks.
+The full gate reached the XLL Wine harness and failed because /run/user/1000 is read-only. This is an environment failure; next I will use a writable XDG_RUNTIME_DIR and repeat the gate without weakening its checks.
