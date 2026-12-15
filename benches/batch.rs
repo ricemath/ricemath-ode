@@ -1,7 +1,7 @@
 //! Times the batch functions: a loop over the scalar function, the scalar batch and the SIMD batch.
 //! Run: `cargo bench --features simd --bench batch`. Output is a Markdown table.
+use core::hint::black_box;
 use ricemath_ode::{Accepted, error_norm, error_norm_batch, hermite, hermite_batch};
-use std::hint::black_box;
 use std::io::Write;
 use std::time::Instant;
 
@@ -18,13 +18,15 @@ fn time(n: usize, mut run: impl FnMut()) -> f64 {
             run();
         }
         let ns = start.elapsed().as_secs_f64() * 1e9;
-        best = best.min(ns / (reps * n) as f64);
+        best = best.min(ns / f64::from(u32::try_from(reps * n).unwrap_or(u32::MAX)));
     }
     best
 }
 
 fn data(n: usize) -> Vec<f64> {
-    (0..n * DIM).map(|i| 1.0 + (i % 17) as f64 * 0.125).collect()
+    (0..n * DIM)
+        .map(|i| 1.0 + f64::from(u8::try_from(i % 17).unwrap_or(0)) * 0.125)
+        .collect()
 }
 
 fn row(out: &mut impl Write, name: &str, n: usize, cells: [f64; 3]) -> std::io::Result<()> {
@@ -65,7 +67,14 @@ fn main() -> std::io::Result<()> {
         let d = data(n);
         let steps: Vec<Accepted<'_, f64>> = d
             .chunks(DIM)
-            .map(|c| Accepted { t0: 0.0, t1: 1.0, y0: c, y1: c, f0: c, f1: c })
+            .map(|c| Accepted {
+                t0: 0.0,
+                t1: 1.0,
+                y0: c,
+                y1: c,
+                f0: c,
+                f1: c,
+            })
             .collect();
         let t = vec![0.3; n];
         let mut store = vec![0.0; n * DIM];
