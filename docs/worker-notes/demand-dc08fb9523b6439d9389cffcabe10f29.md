@@ -14,3 +14,4 @@ WebAssembly checks and Python native error tests pass; waiting for the remaining
 Python package tests passed: 220 passed and one skipped; the gate built the offline wheel and continues its binding checks.
 Python wheel replay and Perl tests passed; full gate is now checking MATLAB and the Excel bindings.
 Full gate is running the Octave package tests; no failing exit status has been reported. Ada changes remain verified.
+MATLAB replay passed 2,493 rows across 30 functions with zero differences. The gate reached Excel metadata and TypeScript checks.
