@@ -74,7 +74,9 @@ SKIP: {
     open my $out, '>', $file or croak "Cannot write $file: $!";
     print {$out} $code, "\n" or croak "Cannot print: $!";
     close $out or croak "Cannot close $file: $!";
-    my $result = qx{"$^X" "-I$lib" "$file" 2>&1};    ## no critic (InputOutput::ProhibitBacktickOperators)
+    open my $pipe, '-|', $^X, "-I$lib", $file or croak "Cannot run $file: $!";
+    my $result = do { local $INPUT_RECORD_SEPARATOR = undef; <$pipe> } // q{};
+    close $pipe or diag "SYNOPSIS exit status: $?";
     is( $? >> 8, 0, 'the SYNOPSIS exits 0' ) or diag $result;
     ok( length $result, 'the SYNOPSIS prints output' );
 }
