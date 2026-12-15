@@ -11,3 +11,4 @@ Rust tests and doctests passed in standard and no_std modes. Full gate is now ch
 SIMD, documentation, microcontroller builds, and C smoke tests passed. Gate has reached Go lint and tests. Continue the configured gate without changing its checks.
 Go lint reports zero issues and race-detector tests pass. Cross-platform Go builds are running. The full gate remains green so far; next it will repeat the Ada checks.
 Full gate passed Go cross builds and Ada regression checks. The real Ada build and gnatformat check pass at the point of the retained failure. gnatcheck is unavailable and skipped by existing policy; SPARK and AUnit checks follow.
+The full gate repeated AUnit successfully: 9 of 9 tests pass, including Linalg fixtures and properties. Ada source artifact check and WebAssembly fixture replay also pass. Python binding compilation is running.
