@@ -5,6 +5,7 @@ with Ada.Numerics.Generic_Elementary_Functions;
 package body Ricemath_Ode.Solve
   with SPARK_Mode => Off  --  Float arithmetic follows the Rust operations.
 is
+   use type Interfaces.Unsigned_32;
    package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
    function Work_Len (Stages, N : Natural) return Natural is
       S : constant Natural := Stages + Natural'Min (2, Natural'Last - Stages);
@@ -13,7 +14,6 @@ is
    end Work_Len;
    function Finite (X : Real) return Boolean
    is (X >= -Real'Last and then X <= Real'Last);
-   function Invalid (Name, Reason : String) return Result;
    function Invalid (Name, Reason : String) return Result is
       use Ada.Strings.Unbounded;
    begin
@@ -24,21 +24,28 @@ is
           To_Unbounded_String (Reason)));
    end Invalid;
    function Validate
-     (Tab    : Steps.Tableau;
-      T0, T1 : Real;
-      Y      : Vector;
-      O      : Types.Options;
-      Work   : Vector) return Result
-   is (if Tab.Error_Order = 0
+     (Tab           : Steps.Tableau;
+      T0, T1        : Real;
+      Y             : Vector;
+      O             : Types.Options;
+      Work          : Vector;
+      Fixed         : Boolean := False;
+      Count         : Interfaces.Unsigned_32 := 1;
+      Check_Tableau : Boolean := True) return Result
+   is (if Check_Tableau and then Tab.Error_Order = 0
        then Invalid ("tableau", "has no error estimate")
        elsif not Finite (T0)
        then Invalid ("t0", "must be finite")
        elsif not Finite (T1)
        then Invalid ("t1", "must be finite")
+       elsif Fixed and then Count = 0
+       then Invalid ("steps", "must be at least one")
        elsif Y'Length = 0
        then Invalid ("y", "must hold at least one value")
        elsif (for some V of Y => not Finite (V))
        then Invalid ("y", "each value must be finite")
+       elsif Fixed
+       then (True, (others => 0))
        elsif not Finite (O.RTol) or else O.RTol < 0.0
        then Invalid ("rtol", "must be finite and at least 0")
        elsif not Finite (O.ATol) or else O.ATol < 0.0

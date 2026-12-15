@@ -1,31 +1,9 @@
-with Ada.Strings.Unbounded;
-
 package body Ricemath_Ode.Fixed
   with SPARK_Mode => Off  --  Float arithmetic follows the Rust operations.
 is
    use type Interfaces.Unsigned_32;
-   function Finite (X : Real) return Boolean
-   is (X >= -Real'Last and then X <= Real'Last);
-   use Ada.Strings.Unbounded;
    function Invalid (Name, Reason : String) return Solvers.Result
-   is ((False,
-        (Invalid_Input,
-         To_Unbounded_String (Name),
-         To_Unbounded_String (Reason))));
-   function Inputs
-     (T0, T1 : Real; Count : Interfaces.Unsigned_32; Y : Vector)
-      return Solvers.Result
-   is (if not Finite (T0)
-       then Invalid ("t0", "must be finite")
-       elsif not Finite (T1)
-       then Invalid ("t1", "must be finite")
-       elsif Count = 0
-       then Invalid ("steps", "must be at least one")
-       elsif Y'Length = 0
-       then Invalid ("y", "must hold at least one value")
-       elsif (for some V of Y => not Finite (V))
-       then Invalid ("y", "each value must be finite")
-       else (True, (others => 0)));
+   renames Solvers.Invalid;
    procedure Solve_Fixed
      (Tab     : Steps.Tableau;
       F       :
@@ -42,7 +20,17 @@ is
       H : Real;
       B : Steps.Result;
    begin
-      Output := Inputs (T0, T1, Count, Y);
+      Output :=
+        Solvers.Validate
+          (Tab,
+           T0,
+           T1,
+           Y,
+           Types.Default_Options,
+           Work,
+           Fixed         => True,
+           Count         => Count,
+           Check_Tableau => False);
       if not Output.Success then
          return;
       elsif Work'Length < Solvers.Work_Len (Tab.Count, N) then
@@ -103,7 +91,17 @@ is
       D     : Real := 1.0;
       First : Solvers.Result;
    begin
-      Output := Inputs (T0, T1, Count, Y);
+      Output :=
+        Solvers.Validate
+          (Tab,
+           T0,
+           T1,
+           Y,
+           Types.Default_Options,
+           Work,
+           Fixed         => True,
+           Count         => Count,
+           Check_Tableau => False);
       if not Output.Success then
          return;
       elsif Count > Interfaces.Unsigned_32'Last / 2 then
