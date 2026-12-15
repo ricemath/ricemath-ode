@@ -14,7 +14,7 @@ package body Linalg_Checks is
       type Vec is array (Integer range <>) of Real;
       package L is new Ricemath_Ode.Linalg (Real, Types, Vec);
       use L;
-      Suffix : constant String :=
+      Suffix  : constant String :=
         (if Real'Digits = Float'Digits then "_f32" else "");
       function Parse (Text : String) return Vec;
       function Parse (Text : String) return Vec is
@@ -93,133 +93,181 @@ package body Linalg_Checks is
          end loop;
          Assert (Count = 30, "condition row count");
       end Conditions;
+      Current : Field_Vectors.Vector;
+      T       : Table;
+      Core    : Boolean;
+      function S (Key : String) return String
+      is (Current.Element (Column (T, Key)));
+      procedure Row_Check;
+      procedure Row_Check is
+         Text : constant String := (if Core then S ("extra") else "0;0;0");
+         I    : constant Natural := Ada.Strings.Fixed.Index (Text, ";");
+         J    : constant Natural := Ada.Strings.Fixed.Index (Text, ";", I + 1);
+         N    : constant Natural :=
+           Natural'Value ((if Core then Text (1 .. I - 1) else S ("n")));
+         KL   : constant Natural :=
+           (if Core then 0 else Natural'Value (S ("kl")));
+         KU   : constant Natural :=
+           (if Core then 0 else Natural'Value (S ("ku")));
+         A    : Vec :=
+           Parse ((if Core then Text (I + 1 .. J - 1) else S ("A")));
+         B    : Vec :=
+           Parse ((if Core then Text (J + 1 .. Text'Last) else S ("b")));
+         P    : Pivot_Vector (0 .. N - 1) := [others => 0];
+         Fn   : constant String := S ("function");
+         Want : constant String := S ((if Core then "error" else "o"));
+         Idx  : constant Natural :=
+           Natural'Value (S ((if Core then "index" else "i")));
+         AB   : Vec (0 .. Band_Len (N, KL, KU) - 1) :=
+           [others => Real (Number ("nan"))];
+         E    : Result;
+         Got  : Real := 0.0;
+      begin
+         if Fn = "band_lu_solve" or else Fn = "band_lu_det" then
+            for R in 0 .. N - 1 loop
+               for C in Integer'Max (0, R - KL) .. Integer'Min (N - 1, R + KU)
+               loop
+                  AB (C * (2 * KL + KU + 1) + KL + KU + R - C) :=
+                    A (R * N + C);
+               end loop;
+            end loop;
+            Band_Lu_Factor (AB, N, KL, KU, P, E);
+            if E.Success then
+               if Fn = "band_lu_det" then
+                  E := Band_Lu_Det (AB, N, KL, KU, P);
+                  Got := E.Value;
+               else
+                  Band_Lu_Solve (AB, N, KL, KU, P, B, E);
+                  Got := B (Idx);
+               end if;
+            end if;
+         else
+            E := (Success => True, Value => 0.0);
+            if Want /= "SingularMatrix" or else Fn /= "lu_solve_transpose" then
+               Lu_Factor (A, N, P, E);
+            end if;
+            if E.Success then
+               if Fn = "lu_det" then
+                  E := Lu_Det (A, N, P);
+                  Got := E.Value;
+               elsif Fn = "lu_solve_transpose" then
+                  Lu_Solve_Transpose (A, N, P, B, E);
+                  Got := B (Idx);
+               else
+                  Lu_Solve (A, N, P, B, E);
+                  Got := B (Idx);
+               end if;
+            end if;
+         end if;
+         if Want = "SingularMatrix" then
+            Assert
+              (not E.Success
+               and then E.Fault.Kind = Ricemath_Ode.Singular_Matrix,
+               "singular fixture");
+            if not Core then
+               Assert (E.Fault.Column = Idx, "singular column");
+            end if;
+         elsif Want = "InvalidInput:a" then
+            Assert
+              (not E.Success
+               and then E.Fault.Kind = Ricemath_Ode.Invalid_Input
+               and then To_String (E.Fault.Name) = "a",
+               "short fixture");
+         else
+            Assert (E.Success, "fixture success " & Fn);
+            Assert
+              (Within
+                 (Long_Float (Got),
+                  Number (S ("o")),
+                  Long_Float (Real'Model_Epsilon),
+                  Number (S ("scale")),
+                  Number (S ("k"))),
+               "fixture bound " & Fn);
+         end if;
+      end Row_Check;
       procedure Replay (Path : String; Expected : Natural);
       procedure Replay (Path : String; Expected : Natural) is
-         T     : constant Table := Read (Path);
          Count : Natural := 0;
       begin
+         T := Read (Path);
+         Core := Ada.Strings.Fixed.Index (Path, "cases") /= 0;
          for Row of T.Rows loop
-            declare
-               function S (Key : String) return String
-               is (Row.Element (Column (T, Key)));
-               Core : constant Boolean :=
-                 Path = "tests/fixtures/cases" & Suffix & ".tsv";
-               Fn   : constant String := S ("function");
-            begin
-               if not Core or else Fn = "lu_solve" then
-                  declare
-                     Extra : constant String :=
-                       (if Core then S ("extra") else "");
-                     Sep   : constant Natural :=
-                       (if Core
-                        then Ada.Strings.Fixed.Index (Extra, ";")
-                        else 0);
-                     Sep2  : constant Natural :=
-                       (if Core
-                        then Ada.Strings.Fixed.Index (Extra, ";", Sep + 1)
-                        else 0);
-                     N     : constant Natural :=
-                       Natural'Value
-                         ((if Core
-                           then Extra (Extra'First .. Sep - 1)
-                           else S ("n")));
-                     A     : Vec :=
-                       Parse
-                         ((if Core
-                           then Extra (Sep + 1 .. Sep2 - 1)
-                           else S ("A")));
-                     B     : Vec :=
-                       Parse
-                         ((if Core
-                           then Extra (Sep2 + 1 .. Extra'Last)
-                           else S ("b")));
-                     P     : Pivot_Vector (0 .. N - 1);
-                     E     : Result;
-                     KL    : constant Natural :=
-                       (if Core then 0 else Natural'Value (S ("kl")));
-                     KU    : constant Natural :=
-                       (if Core then 0 else Natural'Value (S ("ku")));
-                     AB    : Vec (0 .. Band_Len (N, KL, KU) - 1) :=
-                       [others => Real (Number ("nan"))];
-                     Got   : Real := 0.0;
-                     Want  : constant String :=
-                       S ((if Core then "error" else "o"));
-                     Idx   : constant Natural :=
-                       Natural'Value (S ((if Core then "index" else "i")));
-                  begin
-                     if Fn = "band_lu_solve" or else Fn = "band_lu_det" then
-                        for I in 0 .. N - 1 loop
-                           for J in
-                             Integer'Max (0, I - KL)
-                             .. Integer'Min (N - 1, I + KU)
-                           loop
-                              AB (J * (2 * KL + KU + 1) + KL + KU + I - J) :=
-                                A (I * N + J);
-                           end loop;
-                        end loop;
-                        Band_Lu_Factor (AB, N, KL, KU, P, E);
-                        if E.Success then
-                           if Fn = "band_lu_det" then
-                              E := Band_Lu_Det (AB, N, KL, KU, P);
-                              Got := E.Value;
-                           else
-                              Band_Lu_Solve (AB, N, KL, KU, P, B, E);
-                              Got := B (Idx);
-                           end if;
-                        end if;
-                     elsif Want = "SingularMatrix"
-                       and then Fn = "lu_solve_transpose"
-                     then
-                        P := [others => 0];
-                        Lu_Solve_Transpose (A, N, P, B, E);
-                     else
-                        Lu_Factor (A, N, P, E);
-                        if E.Success then
-                           if Fn = "lu_det" then
-                              E := Lu_Det (A, N, P);
-                              Got := E.Value;
-                           elsif Fn = "lu_solve_transpose" then
-                              Lu_Solve_Transpose (A, N, P, B, E);
-                              Got := B (Idx);
-                           else
-                              Lu_Solve (A, N, P, B, E);
-                              Got := B (Idx);
-                           end if;
-                        end if;
-                     end if;
-                     if Want = "SingularMatrix" then
-                        Assert
-                          (not E.Success
-                           and then E.Fault.Kind
-                                    = Ricemath_Ode.Singular_Matrix,
-                           "singular fixture");
-                        if not Core then
-                           Assert (E.Fault.Column = Idx, "singular column");
-                        end if;
-                     elsif Want = "InvalidInput:a" then
-                        Assert
-                          (not E.Success
-                           and then To_String (E.Fault.Name) = "a",
-                           "short fixture");
-                     else
-                        Assert (E.Success, "fixture success " & Fn);
-                        Assert
-                          (Within
-                             (Long_Float (Got),
-                              Number (S ("o")),
-                              Long_Float (Real'Model_Epsilon),
-                              Number (S ("scale")),
-                              Number (S ("k"))),
-                           "fixture bound " & Fn);
-                     end if;
-                     Count := Count + 1;
-                  end;
-               end if;
-            end;
+            Current := Row;
+            if not Core or else S ("function") = "lu_solve" then
+               Row_Check;
+               Count := Count + 1;
+            end if;
          end loop;
          Assert (Count = Expected, "fixture count " & Path);
       end Replay;
+      procedure Edges;
+      procedure Edges is
+         A  : Vec := [2.0, 1.0, 1.0, 4.0, -6.0, 0.0, -2.0, 7.0, 2.0];
+         P  : Pivot_Vector (5 .. 7);
+         E  : Result;
+         B  : Vec := [5.0, -2.0, 9.0];
+         AA : Vec := [2.0, 1.0, 4.0, 3.0, 99.0];
+         PP : Pivot_Vector := [0, 0, Natural'Last];
+         BB : Vec := [3.0, 7.0, 99.0];
+         W  : Vec (0 .. 2) := [others => 99.0];
+         procedure Bad (R : Result; Name : String);
+         procedure Bad (R : Result; Name : String) is
+         begin
+            Assert
+              (not R.Success
+               and then R.Fault.Kind = Ricemath_Ode.Invalid_Input
+               and then To_String (R.Fault.Name) = Name,
+               "input " & Name);
+         end Bad;
+      begin
+         Lu_Factor (A, 3, P, E);
+         Assert (E.Success and then P = [1, 1, 2], "pivot tie");
+         Lu_Solve (A, 3, P, B, E);
+         Assert (E.Success, "pivot solve");
+         Assert
+           (abs (2.0 * B (0) + B (1) + B (2) - 5.0)
+            < 64.0 * Real'Model_Epsilon,
+            "residual");
+         Lu_Factor (AA, 2, PP, E);
+         for K in 1 .. 2 loop
+            BB := [Real (3 * K), Real (7 * K), 99.0];
+            Lu_Solve (AA, 2, PP, BB, E);
+            Assert
+              (E.Success and then BB = [Real (K), Real (K), 99.0],
+               "reused factors");
+         end loop;
+         Assert
+           (AA (4) = 99.0 and then PP (2) = Natural'Last, "trailing factors");
+         for N of Vec'[0.0, 2.0, Real (Natural'Last)] loop
+            E := Lu_Det (Vec'[1.0], Natural (N), Pivot_Vector'[0]);
+            Bad (E, (if N = 0.0 then "n" else "a"));
+         end loop;
+         for K in 0 .. 2 loop
+            Lu_Solve (Vec'[0.0, 0.0, 0.0, 0.0], 2, Pivot_Vector'[0, 1], BB, E);
+            Assert
+              (not E.Success and then E.Fault.Column = 0, "zero diagonal");
+            Lu_Solve (AA, 2, PP (0 .. K - 1), BB, E);
+            if K < 2 then
+               Bad (E, "pivots");
+            end if;
+         end loop;
+         Lu_Solve (AA, 2, Pivot_Vector'[0, 2], BB, E);
+         Bad (E, "pivots");
+         Lu_Solve (AA, 2, PP, BB (0 .. 0), E);
+         Bad (E, "b");
+         E :=
+           Lu_Rcond1
+             (Vec'[2.0, 99.0], 1, Pivot_Vector'[0, Natural'Last], 2.0, W);
+         Assert
+           (E.Success and then E.Value = 1.0 and then W (2) = 99.0,
+            "condition trailing");
+         Assert
+           (Band_Len (0, 2, 1) = 0
+            and then Band_Len (2, Natural'Last, 0) = Natural'Last,
+            "saturated band");
+      end Edges;
    begin
+      Edges;
       Conditions;
       Replay ("tests/fixtures/cases" & Suffix & ".tsv", 17);
       Replay ("tests/data/band_lu" & Suffix & ".tsv", 414);
