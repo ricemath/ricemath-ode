@@ -25,22 +25,22 @@ impl core::fmt::Display for BatchError {
 }
 impl core::error::Error for BatchError {}
 
-fn length(name: &'static str, expected: usize, found: usize) -> Result<(), BatchError> {
-    if found == expected {
-        Ok(())
-    } else {
-        Err(BatchError {
-            name,
-            expected,
-            found,
-        })
+fn lengths(expected: usize, arguments: &[(&'static str, usize)]) -> Result<(), BatchError> {
+    for &(name, found) in arguments {
+        if found != expected {
+            return Err(BatchError {
+                name,
+                expected,
+                found,
+            });
+        }
     }
+    Ok(())
 }
 
 /// The batch implementation in use.
-///
 /// # Usage
-/// Returns `"scalar"`. Each lane calls the corresponding scalar function.
+/// Returns `"scalar"`; each lane calls the scalar function.
 /// # Examples
 /// ```
 /// assert_eq!(ricemath_ode::batch_kernel(), "scalar");
@@ -57,10 +57,9 @@ pub const fn batch_kernel() -> &'static str {
 /// Evaluate independent error norms with the same bits as [`crate::error_norm`].
 ///
 /// # Usage
-/// Each outer slice has `err.len()` lanes, including `out`. Inner slices and tolerances
-/// retain the scalar contract: an empty error vector gives zero, short state vectors
-/// truncate the sum, and invalid scales can give NaN or infinity. A lane never stops
-/// another lane. Work proceeds in groups of at most 64, using only stack memory.
+/// All outer slices have `err.len()` lanes. Scalar rules apply within each lane:
+/// empty error vectors give zero, short state vectors truncate, invalid scales can
+/// give NaN or infinity. Groups use at most 64 lanes on the stack, without allocation.
 /// # Errors
 /// Returns [`BatchError`] for the first mismatched length, in argument order,
 /// before writing any output. The scalar function has no typed errors.
@@ -82,16 +81,16 @@ pub fn error_norm_batch<T: Float>(
     rtol: &[T],
     out: &mut [T],
 ) -> Result<(), BatchError> {
-    let n = err.len();
-    for (name, found) in [
-        ("y0", y0.len()),
-        ("y1", y1.len()),
-        ("atol", atol.len()),
-        ("rtol", rtol.len()),
-        ("out", out.len()),
-    ] {
-        length(name, n, found)?;
-    }
+    lengths(
+        err.len(),
+        &[
+            ("y0", y0.len()),
+            ("y1", y1.len()),
+            ("atol", atol.len()),
+            ("rtol", rtol.len()),
+            ("out", out.len()),
+        ],
+    )?;
     let lanes = err.iter().zip(y0).zip(y1).zip(atol).zip(rtol).zip(out);
     kernel::run(lanes, |(((((e, a), b), at), rt), o)| {
         *o = crate::error_norm(e, a, b, *at, *rt);
@@ -102,10 +101,9 @@ pub fn error_norm_batch<T: Float>(
 /// Evaluate independent Hermite forms with the same bits as [`crate::hermite()`].
 ///
 /// # Usage
-/// `t` and `out` have `steps.len()` lanes. Each lane is one complete scalar call.
-/// Inner slice lengths retain the scalar truncation rule; unwritten components stay
-/// unchanged. Equal step times can give NaN or infinity. Work proceeds in groups of
-/// at most 64 lanes on the stack, without allocation.
+/// `t` and `out` have `steps.len()` lanes. Scalar truncation leaves unwritten components
+/// unchanged; equal step times can give NaN or infinity. Groups use at most 64 lanes
+/// on the stack, without allocation.
 /// # Errors
 /// Returns [`BatchError`] for `t`, then `out`, before any output is written.
 /// The scalar function has no typed errors, including for equal step times.
@@ -125,8 +123,7 @@ pub fn hermite_batch<T: Float>(
     t: &[T],
     out: &mut [&mut [T]],
 ) -> Result<(), BatchError> {
-    length("t", steps.len(), t.len())?;
-    length("out", steps.len(), out.len())?;
+    lengths(steps.len(), &[("t", t.len()), ("out", out.len())])?;
     kernel::run(steps.iter().zip(t).zip(out), |((s, time), o)| {
         crate::hermite(s, *time, o);
     });
