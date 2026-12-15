@@ -37,6 +37,11 @@ is
       return Sqrt (Total / Real (Err'Length));
    end Error_Norm;
 
+   function Validate_Options (O : Types.Options) return Result;
+   function Validate
+     (T0, T1 : Real; Y0, F0 : Vector; O : Types.Options; Work : Vector)
+      return Result;
+   function RMS (V, S : Vector; ATol, RTol : Real) return Real;
    function Validate_Options (O : Types.Options) return Result is
       Reason : constant String := "must be finite and at least 0";
    begin
