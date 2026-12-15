@@ -110,9 +110,9 @@ package body Linalg_Checks is
            (if Core then 0 else Natural'Value (S ("kl")));
          KU   : constant Natural :=
            (if Core then 0 else Natural'Value (S ("ku")));
-         A    : Vec (0 .. 8) :=
+         A    : Vec :=
            Parse ((if Core then Text (I + 1 .. J - 1) else S ("A")));
-         B    : Vec (0 .. 2) :=
+         B    : Vec :=
            Parse ((if Core then Text (J + 1 .. Text'Last) else S ("b")));
          P    : Pivot_Vector (0 .. N - 1) := [others => 0];
          Fn   : constant String := S ("function");

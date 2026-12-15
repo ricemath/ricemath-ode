@@ -268,21 +268,34 @@ is
          B (B'First + I) := S / AB (Pos (I, D));
       end loop;
    end Band_Lu_Solve;
-   function Lu_Det (A : Vector; N : Natural; P : Pivot_Vector) return Result is
-      E : constant Result := Factors (A, N, P);
+   function Determinant
+     (A              : Vector;
+      N              : Natural;
+      P              : Pivot_Vector;
+      Stride, Offset : Natural;
+      Check          : Result) return Result;
+   function Determinant
+     (A              : Vector;
+      N              : Natural;
+      P              : Pivot_Vector;
+      Stride, Offset : Natural;
+      Check          : Result) return Result
+   is
       D : Real := 1.0;
    begin
-      if not E.Success then
-         return E;
+      if not Check.Success then
+         return Check;
       end if;
       for I in 0 .. N - 1 loop
-         D := D * A (A'First + I * N + I);
+         D := D * A (A'First + I * Stride + Offset);
          if P (P'First + I) /= I then
             D := -D;
          end if;
       end loop;
       return (True, D);
-   end Lu_Det;
+   end Determinant;
+   function Lu_Det (A : Vector; N : Natural; P : Pivot_Vector) return Result
+   is (Determinant (A, N, P, Sat_Add (N, 1), 0, Factors (A, N, P)));
    procedure Lu_Solve_Transpose
      (A : Vector;
       N : Natural;
@@ -324,21 +337,13 @@ is
    end Lu_Solve_Transpose;
    function Band_Lu_Det
      (AB : Vector; N, KL, KU : Natural; P : Pivot_Vector) return Result
-   is
-      E : constant Result := Band_Factors (AB, N, KL, KU, P);
-      D : Real := 1.0;
-   begin
-      if not E.Success then
-         return E;
-      end if;
-      for I in 0 .. N - 1 loop
-         D := D * AB (AB'First + I * (Band_Len (N, KL, KU) / N) + KL + KU);
-         if P (P'First + I) /= I then
-            D := -D;
-         end if;
-      end loop;
-      return (True, D);
-   end Band_Lu_Det;
+   is (Determinant
+         (AB,
+          N,
+          P,
+          (if N = 0 then 0 else Band_Len (N, KL, KU) / N),
+          Sat_Add (KL, KU),
+          Band_Factors (AB, N, KL, KU, P)));
    function Matrix_Norm1 (A : Vector; N : Natural) return Result is
       E       : constant Result := Shape (A, N);
       Norm, S : Real := 0.0;
