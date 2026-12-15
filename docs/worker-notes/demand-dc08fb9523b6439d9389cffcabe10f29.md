@@ -11,3 +11,4 @@ All 4,220 Rust bit comparisons pass for exp/expf and scalbn/scalbnf. Added expli
 Focused AUnit suite passes all seven tests in 0.051 seconds; gnatformat --check and git diff --check are clean. Full gate has passed Go race tests and is running cross builds.
 Full gate passed Ada build, formatting, and all seven AUnit tests; gnatcheck is unavailable and was skipped by the gate. Remaining binding checks are still running.
 WebAssembly checks and Python native error tests pass; waiting for the remaining full-gate binding checks. No further source changes are needed.
+Python package tests passed: 220 passed and one skipped; the gate built the offline wheel and continues its binding checks.
