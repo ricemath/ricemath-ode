@@ -10,3 +10,4 @@ Full gate has reached the Rust and C replay suites; the reported tests pass. The
 Rust tests and doctests passed in standard and no_std modes. Full gate is now checking optional SIMD behavior; no failure reported. No implementation changes are needed beyond the retained review fix and artifact cleanup.
 SIMD, documentation, microcontroller builds, and C smoke tests passed. Gate has reached Go lint and tests. Continue the configured gate without changing its checks.
 Go lint reports zero issues and race-detector tests pass. Cross-platform Go builds are running. The full gate remains green so far; next it will repeat the Ada checks.
+Full gate passed Go cross builds and Ada regression checks. The real Ada build and gnatformat check pass at the point of the retained failure. gnatcheck is unavailable and skipped by existing policy; SPARK and AUnit checks follow.
