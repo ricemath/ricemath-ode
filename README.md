@@ -48,6 +48,19 @@ Other languages: use the Languages line at the top of this page.
 - Perl: install with `cpanm Math::RiceMath::Ode`. See [docs/perl.md](https://github.com/ricemath/ricemath-ode/blob/main/docs/perl.md).
 - C, MATLAB and Octave, Excel: they are in this repository and in no package registry. Build them from a checkout, for example the C library with `cargo build --release -p ricemath-ode-capi`. See [C](https://github.com/ricemath/ricemath-ode/blob/main/docs/c-api.md), MATLAB and Octave documentation, and Excel documentation.
 
+## SIMD batch kernels
+
+The cargo feature `simd` is off by default. To turn it on:
+
+```toml
+ricemath-ode = { version = "0.1", features = ["simd"] }
+```
+
+It gives vector kernels for `error_norm_batch` and `hermite_batch` on x86-64 (AVX2) and ARM64 (NEON).
+Results do not change: each batch result has the same bits as the scalar function for that element.
+The feature adds `unsafe` code in one module. Without it, the crate forbids `unsafe` code.
+Speed depends on the processor. See [docs/benchmarks.md](docs/benchmarks.md) for measured times.
+
 ## Quick start
 
 This program solves exponential decay, `y' = -y`, from `y(0) = 1` to `t = 1` with Dormand-Prince 5(4).
