@@ -322,7 +322,6 @@ is
          Work   : C.Vector (1 .. 2) := [others => 17.0];
          R      : C.Result;
          Nan    : constant Real := Coef (Number ("nan"));
-         Inf    : constant Real := Coef (Number ("inf"));
          procedure F (Unused_T : Real; Unused_Y : C.Vector; DY : out C.Vector);
          procedure F (Unused_T : Real; Unused_Y : C.Vector; DY : out C.Vector)
          is
