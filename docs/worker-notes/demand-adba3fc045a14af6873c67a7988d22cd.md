@@ -26,3 +26,4 @@ Python package tests passed again (220 passed, one existing skip). The gate is c
 Wheel replay and all Perl checks passed again. The rerun reached MATLAB; Excel and Wine checks are still ahead.
 Octave replay is still running in the gate rerun. No new failure has appeared.
 The gate remains in Octave replay with no additional output. I am waiting for its result rather than changing unrelated code.
+MATLAB replay and all 20 Excel tests passed again. The gate is back at XLL static analysis, before the Wine checks that use writable runtime storage.
