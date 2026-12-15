@@ -47,7 +47,7 @@ fn lengths(expected: usize, arguments: &[(&'static str, usize)]) -> Result<(), B
 /// assert_eq!(ricemath_ode::batch_kernel(), "scalar");
 /// ```
 /// # Errors
-/// This function cannot fail.
+/// Cannot fail.
 /// # See also
 /// [`error_norm_batch`], [`hermite_batch`].
 #[must_use]
@@ -55,23 +55,21 @@ pub const fn batch_kernel() -> &'static str {
     "scalar"
 }
 
-/// Evaluate independent error norms with the same bits as [`crate::error_norm`].
-///
+/// Evaluate error norms with the bits of [`crate::error_norm`].
 /// # Usage
-/// Outer lengths equal `err.len()`. Scalar rules apply: empty error vectors give zero,
-/// short states truncate, invalid scales can give NaN or infinity. No allocation.
+/// Outer lengths equal `err.len()`. Each lane retains the scalar rules for empty
+/// vectors, truncated states, NaN and infinity. Uses at most 64 lanes, no allocation.
 /// # Errors
 /// Returns [`BatchError`] for the first length mismatch before any write; no lane errors.
 /// # Examples
 /// ```
-/// use ricemath_ode::error_norm_batch;
 /// let mut out = [0.0_f64];
-/// error_norm_batch(&[&[2.0]], &[&[1.0]], &[&[1.0]], &[1.0], &[0.0], &mut out)?;
+/// ricemath_ode::error_norm_batch(&[&[2.0]], &[&[1.0]], &[&[1.0]], &[1.0], &[0.0], &mut out)?;
 /// assert_eq!(out, [2.0]);
 /// # Ok::<(), ricemath_ode::BatchError>(())
 /// ```
 /// # See also
-/// [`crate::error_norm`], [`hermite_batch`], [`batch_kernel`].
+/// [`crate::error_norm`], [`batch_kernel`].
 pub fn error_norm_batch<T: Float>(
     err: &[&[T]],
     y0: &[&[T]],
@@ -97,11 +95,10 @@ pub fn error_norm_batch<T: Float>(
     Ok(())
 }
 
-/// Evaluate independent Hermite forms with the same bits as [`crate::hermite()`].
-///
+/// Evaluate Hermite forms with the bits of [`crate::hermite()`].
 /// # Usage
 /// Outer lengths equal `steps.len()`. Scalar truncation leaves unwritten components
-/// unchanged; equal step times can give NaN or infinity. No allocation.
+/// unchanged; equal step times can give NaN or infinity. No allocation; at most 64 lanes.
 /// # Errors
 /// Returns [`BatchError`] for `t`, then `out`, before any write; no lane errors.
 /// # Examples
@@ -114,7 +111,7 @@ pub fn error_norm_batch<T: Float>(
 /// # Ok::<(), ricemath_ode::BatchError>(())
 /// ```
 /// # See also
-/// [`crate::hermite()`], [`error_norm_batch`], [`batch_kernel`].
+/// [`crate::hermite()`], [`batch_kernel`].
 pub fn hermite_batch<T: Float>(
     steps: &[Accepted<'_, T>],
     t: &[T],
