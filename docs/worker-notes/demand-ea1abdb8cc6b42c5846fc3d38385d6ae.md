@@ -18,3 +18,4 @@ The project gate is still running; waiting for its next checks without changing 
 The project gate is still running; waiting for its next checks without changing source files.
 The project gate is still running; waiting for its next checks without changing source files.
 The project gate is still running; waiting for its next checks without changing source files.
+Rust tests passed. Shared the event callback and row adapter to keep Driver_Row short; the no_std gate build is running.

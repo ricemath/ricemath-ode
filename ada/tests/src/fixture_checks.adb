@@ -176,19 +176,19 @@ is
         Ricemath_Ode.Event (Real, Types, C, Steps, Solvers);
       package Fixed is new Ricemath_Ode.Fixed (Real, Types, C, Steps, Solvers);
       package H is new Ricemath_Ode.Hermite (Real, Vec);
-      Suffix : constant String :=
+      Suffix   : constant String :=
         (if Real'Digits = Float'Digits then "_f32" else "");
-      Tab    : constant Table :=
+      Tab      : constant Table :=
         Read ("tests/fixtures/cases" & Suffix & ".tsv");
-      Unit   : constant Long_Float := Long_Float (Real'Model_Epsilon);
-      Row    : Field_Vectors.Vector;
+      Unit     : constant Long_Float := Long_Float (Real'Model_Epsilon);
+      Row      : Field_Vectors.Vector;
       type Problem is
         (decay, oscillator, logistic, gaussian, kepler, stiff_linear, cubic);
-      P      : Problem := decay;
-      Calls  : Natural := 0;
-      O      : Types.Options;
-      Q      : Interfaces.Unsigned_32 := 2;
-      B      : C.Result;
+      P        : Problem := decay;
+      Calls    : Natural := 0;
+      O        : Types.Options;
+      Q        : Interfaces.Unsigned_32 := 2;
+      B        : C.Result;
       function R (X : Long_Float) return Real
       is (Real (X));
       function S (Key : String) return String
@@ -575,17 +575,43 @@ is
          end if;
       end Check_Result;
       --  Given event rows, when g changes sign, then Hermite locates its zero.
+      Directed : Boolean := False;
       function G (T : Real; Y : Vec) return Real
-      is (if P in decay | logistic then Y (Y'First) - 0.5 else Y (Y'First));
-      procedure Event_Row
+      is (if P in decay | logistic
+          then Y (Y'First) - 0.5
+          elsif P = kepler and then Directed
+          then Y (Y'First + 1)
+          else Y (Y'First));
+      procedure Event_Fixed_Row
         (T      : Steps.Tableau;
          Y      : in out Vec;
          Got    : out Real;
          Result : out Solvers.Result)
       is
-         W : Vec (1 .. Solvers.Work_Len (T.Count, Y'Length) + Y'Length);
+         W :
+           Vec
+             (1
+              .. Solvers.Work_Len (T.Count, Y'Length)
+                 + (if S ("function") = "solve_event" then Y'Length else 0));
          E : Events.Result;
       begin
+         Got := 0.0;
+         if S ("function") = "solve_fixed" then
+            Fixed.Solve_Fixed
+              (T,
+               F'Access,
+               V ("t0"),
+               V ("t1"),
+               Interfaces.Unsigned_32'Value (S ("extra")),
+               Y,
+               W (1 .. W'Length - Boolean'Pos (S ("variant") = "short_work")),
+               Result);
+            if Result.Success then
+               Got := Y (Integer'Value (S ("index")) + 1);
+            end if;
+            return;
+         end if;
+         Directed := False;
          Events.Solve_Event
            (T, F'Access, G'Access, V ("t0"), V ("t1"), Y, O, W, E);
          if E.Success then
@@ -600,7 +626,7 @@ is
             Result := (False, E.Fault);
             Got := 0.0;
          end if;
-      end Event_Row;
+      end Event_Fixed_Row;
       procedure Driver_Row;
       procedure Driver_Row is
          T      : constant Steps.Tableau := Tableau (S ("method"));
@@ -640,21 +666,8 @@ is
                then E (Integer'Value (S ("index")) + 1)
                else Z (Integer'Value (S ("index")) + 1));
             Result := (Success => True, Value => (others => 0));
-         elsif S ("function") = "solve_event" then
-            Event_Row (T, Y, Got, Result);
-         elsif S ("function") = "solve_fixed" then
-            Fixed.Solve_Fixed
-              (T,
-               F'Access,
-               V ("t0"),
-               V ("t1"),
-               Interfaces.Unsigned_32'Value (S ("extra")),
-               Y,
-               W (1 .. W'Length - Boolean'Pos (S ("variant") = "short_work")),
-               Result);
-            if Result.Success then
-               Got := Y (Integer'Value (S ("index")) + 1);
-            end if;
+         elsif S ("function") in "solve_event" | "solve_fixed" then
+            Event_Fixed_Row (T, Y, Got, Result);
          elsif S ("function") = "solve_dense" then
             Dense_Row (T, Y, W, Got, Result);
          else
@@ -1124,20 +1137,15 @@ is
            (if Kind = "fixed_richardson" and then S (10) = "error"
             then S (6)
             else "-");
-         function Directed_G (T : Real; Y : Vec) return Real
-         is (if P = kepler
-             then Y (Y'First + 1)
-             elsif P = decay
-             then Y (Y'First) - 0.5
-             else Y (Y'First));
          procedure Run_Event is
          begin
+            Directed := True;
             O.RTol := V (9);
             O.ATol := V (10);
             Events.Solve_Event_Dir
               (T,
                F'Access,
-               Directed_G'Access,
+               G'Access,
                V (7),
                V (8),
                Y,
