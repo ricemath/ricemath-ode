@@ -1404,13 +1404,13 @@ is
       --  Given bad inputs, when called, then errors are values.
       procedure Rosen_Edges;
       procedure Rosen_Edges is
-         Z            : Vec (0 .. 1);
-         W            : Vec (0 .. 9);
-         PV           : Rosen.Pivots (0 .. 0);
-         E            : Rosen.Result;
-         Bad_T, Bad_H : Real;
-         One          : constant Vec := [1.0];
-         H            : constant Real :=
+         Z   : Vec (0 .. 1);
+         W   : Vec (0 .. 9);
+         PV  : Rosen.Pivots (0 .. 0);
+         E   : Rosen.Result;
+         Bad : Vec (0 .. 1);
+         One : constant Vec := [1.0];
+         H   : constant Real :=
            (if Real'Digits = Float'Digits
             then Real'Adjacent (0.25 / (1.0 / (2.0 + M.Sqrt (2.0))), Real'Last)
             else 1.0);
@@ -1434,19 +1434,15 @@ is
             "singular W");
          for K in 0 .. 5 loop
             Calls := 0;
-            Bad_T := 0.0;
-            Bad_H := 0.0;
-            if K = 0 then
-               Bad_T := R (Number ("nan"));
-            end if;
+            Bad := [others => 0.0];
             if K <= 1 then
-               Bad_H := R (Number ("nan"));
+               Bad (K) := R (Number ("nan"));
             end if;
             Rosen.Rosenbrock23_Step
               (F'Access,
                Rosen_Jac'Access,
-               Bad_T,
-               Bad_H,
+               Bad (0),
+               Bad (1),
                One (1 .. Boolean'Pos (K /= 2)),
                Z (0 .. Boolean'Pos (K /= 3)),
                W (0 .. 9 - Boolean'Pos (K = 4)),
