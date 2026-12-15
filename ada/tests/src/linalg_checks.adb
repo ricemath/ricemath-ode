@@ -109,9 +109,9 @@ package body Linalg_Checks is
            (if Core then 0 else Natural'Value (S ("kl")));
          KU   : constant Natural :=
            (if Core then 0 else Natural'Value (S ("ku")));
-         A    : Vec :=
+         A    : Vec (0 .. 8) :=
            Parse ((if Core then Text (I + 1 .. J - 1) else S ("A")));
-         B    : Vec :=
+         B    : Vec (0 .. 2) :=
            Parse ((if Core then Text (J + 1 .. Text'Last) else S ("b")));
          P    : Pivot_Vector (0 .. N - 1) := [others => 0];
          Fn   : constant String := S ("function");
@@ -202,13 +202,13 @@ package body Linalg_Checks is
       end Replay;
       procedure Edges;
       procedure Edges is
-         A  : Vec := [2.0, 1.0, 1.0, 4.0, -6.0, 0.0, -2.0, 7.0, 2.0];
+         A  : Vec (0 .. 8) := [2.0, 1.0, 1.0, 4.0, -6.0, 0.0, -2.0, 7.0, 2.0];
          P  : Pivot_Vector (5 .. 7);
          E  : Result;
-         B  : Vec := [5.0, -2.0, 9.0];
-         AA : Vec := [2.0, 1.0, 4.0, 3.0, 99.0];
-         PP : Pivot_Vector := [0, 0, Natural'Last];
-         BB : Vec := [3.0, 7.0, 99.0];
+         B  : Vec (0 .. 2) := [5.0, -2.0, 9.0];
+         AA : Vec (0 .. 4) := [2.0, 1.0, 4.0, 3.0, 99.0];
+         PP : Pivot_Vector (0 .. 2) := [0, 0, Natural'Last];
+         BB : Vec (0 .. 2) := [3.0, 7.0, 99.0];
          W  : Vec (0 .. 2) := [others => 99.0];
          procedure Bad (R : Result; Name : String);
          procedure Bad (R : Result; Name : String) is
