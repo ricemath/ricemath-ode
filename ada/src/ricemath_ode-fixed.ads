@@ -55,53 +55,74 @@ is
       Output       : out Solvers.Result);
 private
    function Make
-     (A : Steps.Matrix; B, C : Steps.Coefficients; Order : Natural)
-      return Steps.Tableau
-   is ((A'Length (1), A, B, [others => 0.0], C, Order, 0, False));
+     (A, B, C : Steps.Coefficients; Order : Natural) return Steps.Tableau
+   is ((B'Length,
+        [for I in 1 .. B'Length =>
+           [for J in 1 .. B'Length => A ((I - 1) * B'Length + J)]],
+        B,
+        [others => 0.0],
+        C,
+        Order,
+        0,
+        False));
    RK4      : constant Steps.Tableau (4) :=
      Make
-       ([2      => [1 => 0.5, others => 0.0],
-         3      => [2 => 0.5, others => 0.0],
-         4      => [3 => 1.0, others => 0.0],
-         others => [others => 0.0]],
+       ([0.0,
+         0.0,
+         0.0,
+         0.0,
+         1.0 / 2.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         1.0 / 2.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         1.0,
+         0.0],
         [1.0 / 6.0, 1.0 / 3.0, 1.0 / 3.0, 1.0 / 6.0],
-        [0.0, 0.5, 0.5, 1.0],
+        [0.0, 1.0 / 2.0, 1.0 / 2.0, 1.0],
         4);
    Euler    : constant Steps.Tableau (1) :=
-     Make ([others => [others => 0.0]], [1 => 1.0], [others => 0.0], 1);
+     Make ([1 => 0.0], [1 => 1.0], [1 => 0.0], 1);
    Midpoint : constant Steps.Tableau (2) :=
-     Make
-       ([2 => [1 => 0.5, others => 0.0], others => [others => 0.0]],
-        [0.0, 1.0],
-        [0.0, 0.5],
-        2);
+     Make ([0.0, 0.0, 1.0 / 2.0, 0.0], [0.0, 1.0], [0.0, 1.0 / 2.0], 2);
    Heun     : constant Steps.Tableau (2) :=
-     Make
-       ([2 => [1 => 1.0, others => 0.0], others => [others => 0.0]],
-        [0.5, 0.5],
-        [0.0, 1.0],
-        2);
+     Make ([0.0, 0.0, 1.0, 0.0], [1.0 / 2.0, 1.0 / 2.0], [0.0, 1.0], 2);
    Ralston  : constant Steps.Tableau (2) :=
      Make
-       ([2 => [1 => 2.0 / 3.0, others => 0.0], others => [others => 0.0]],
-        [0.25, 0.75],
+       ([0.0, 0.0, 2.0 / 3.0, 0.0],
+        [1.0 / 4.0, 3.0 / 4.0],
         [0.0, 2.0 / 3.0],
         2);
    SSPRK3   : constant Steps.Tableau (3) :=
      Make
-       ([2      => [1 => 1.0, others => 0.0],
-         3      => [1 => 0.25, 2 => 0.25, others => 0.0],
-         others => [others => 0.0]],
+       ([0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0 / 4.0, 1.0 / 4.0, 0.0],
         [1.0 / 6.0, 1.0 / 6.0, 2.0 / 3.0],
-        [0.0, 1.0, 0.5],
+        [0.0, 1.0, 1.0 / 2.0],
         3);
    RK38     : constant Steps.Tableau (4) :=
      Make
-       ([2      => [1 => 1.0 / 3.0, others => 0.0],
-         3      => [1 => -1.0 / 3.0, 2 => 1.0, others => 0.0],
-         4      => [1 => 1.0, 2 => -1.0, 3 => 1.0, others => 0.0],
-         others => [others => 0.0]],
-        [0.125, 0.375, 0.375, 0.125],
+       ([0.0,
+         0.0,
+         0.0,
+         0.0,
+         1.0 / 3.0,
+         0.0,
+         0.0,
+         0.0,
+         -1.0 / 3.0,
+         1.0,
+         0.0,
+         0.0,
+         1.0,
+         -1.0,
+         1.0,
+         0.0],
+        [1.0 / 8.0, 3.0 / 8.0, 3.0 / 8.0, 1.0 / 8.0],
         [0.0, 1.0 / 3.0, 2.0 / 3.0, 1.0],
         4);
 end Ricemath_Ode.Fixed;
