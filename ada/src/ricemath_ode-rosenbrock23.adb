@@ -42,6 +42,39 @@ is
        then
          Length_Check ("work", Work'Length, Rosenbrock23_Work_Len (Y'Length))
        else Length_Check ("pivots", P'Length, Y'Length));
+   procedure Estimate
+     (H, HD                        : Real;
+      W, JT, K1, K2, F1, F2, Start : Vec;
+      Err                          : in out Vec;
+      P                            : Pivots;
+      E                            : out Result);
+   procedure Estimate
+     (H, HD                        : Real;
+      W, JT, K1, K2, F1, F2, Start : Vec;
+      Err                          : in out Vec;
+      P                            : Pivots;
+      E                            : out Result)
+   is
+      E32 : constant Real := Real (Long_Float'(6.0)) + Math.Sqrt (2.0);
+   begin
+      for I in 0 .. K1'Length - 1 loop
+         Err (Err'First + I) :=
+           F2 (F2'First + I)
+           - E32 * (K2 (K2'First + I) - F1 (F1'First + I))
+           - 2.0 * (K1 (K1'First + I) - Start (Start'First + I))
+           + HD * JT (JT'First + I);
+      end loop;
+      Linear.Lu_Solve (W, K1'Length, P, Err, E);
+      if not E.Success then
+         return;
+      end if;
+      for I in 0 .. K1'Length - 1 loop
+         Err (Err'First + I) :=
+           (H / Real (Long_Float'(6.0)))
+           * ((K1 (K1'First + I) - 2.0 * K2 (K2'First + I))
+              + Err (Err'First + I));
+      end loop;
+   end Estimate;
    --  Internal step accepts a cached starting derivative for the driver.
    procedure Advance
      (F           :
@@ -75,7 +108,6 @@ is
       Z     : Vec renames Out_Y (Out_Y'First .. Out_Y'First + N - 1);
       Err   : Vec renames Out_Y (Z'Last + 1 .. Z'Last + N);
       HD    : constant Real := H * (1.0 / (2.0 + Math.Sqrt (2.0)));
-      E32   : constant Real := Real (Long_Float'(6.0)) + Math.Sqrt (2.0);
       HH    : constant Real := H * Real (Long_Float'(0.5));
    begin
       if F0'Length = 0 then
@@ -115,23 +147,7 @@ is
          Z (Z'First + I) := Y (Y'First + I) + H * K2 (K2'First + I);
       end loop;
       F (T + H, Z, F2);
-      for I in 0 .. N - 1 loop
-         Err (Err'First + I) :=
-           F2 (F2'First + I)
-           - E32 * (K2 (K2'First + I) - F1 (F1'First + I))
-           - 2.0 * (K1 (K1'First + I) - Start (Start'First + I))
-           + HD * JT (JT'First + I);
-      end loop;
-      Linear.Lu_Solve (W, N, P, Err, E);
-      if not E.Success then
-         return;
-      end if;
-      for I in 0 .. N - 1 loop
-         Err (Err'First + I) :=
-           (H / Real (Long_Float'(6.0)))
-           * ((K1 (K1'First + I) - 2.0 * K2 (K2'First + I))
-              + Err (Err'First + I));
-      end loop;
+      Estimate (H, HD, W, JT, K1, K2, F1, F2, Start, Err, P, E);
    end Advance;
    procedure Rosenbrock23_Step
      (F           :

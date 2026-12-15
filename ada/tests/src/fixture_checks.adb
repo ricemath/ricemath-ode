@@ -1330,157 +1330,171 @@ is
            (not E.Success and then To_String (E.Fault.Name) = "work",
             "event buffer required");
       end Event_Properties;
-      --  Given step fixtures, when both types replay, then every bound holds.
-      procedure Rosen_Rows;
-      procedure Rosen_Rows is
-         procedure Jac (T : Real; Y : Vec; J, JT : out Vec);
-         procedure Jac (T : Real; Y : Vec; J, JT : out Vec) is
+      procedure Rosen_Jac (T : Real; Y : Vec; J, JT : out Vec);
+      procedure Rosen_Jac (T : Real; Y : Vec; J, JT : out Vec) is
+      begin
+         J := [others => 0.0];
+         JT := [others => 0.0];
+         case P is
+            when decay             =>
+               J := [-1.0];
+
+            when oscillator        =>
+               J := [0.0, 1.0, -1.0, 0.0];
+
+            when logistic          =>
+               J := [1.0 - 2.0 * Y (Y'First)];
+
+            when gaussian          =>
+               J := [-(2.0 * T)];
+               JT := [-2.0 * Y (Y'First)];
+
+            when stiff_linear      =>
+               J := [-501.0, 500.0, 500.0, -501.0];
+
+            when prothero_robinson =>
+               J := [-10000.0];
+               JT := [10000.0 * M.Cos (T) - M.Sin (T)];
+
+            when others            =>
+               Assert (False, "unexpected Jacobian");
+         end case;
+      end Rosen_Jac;
+      procedure Rosen_Row;
+      procedure Rosen_Row is
+         Y  : constant Vec := Start;
+         Z  : Vec (-3 .. 2 * Y'Length - 4) := [others => 0.0];
+         W  : Vec (7 .. 6 + Rosen.Rosenbrock23_Work_Len (Y'Length)) :=
+           [others => 0.0];
+         PV : Rosen.Pivots (-1 .. Y'Length - 2) := [others => 0];
+         E  : Rosen.Result;
+         I  : constant Integer := Integer'Value (S ("index"));
+      begin
+         Calls := 0;
+         Rosen.Rosenbrock23_Step
+           (F'Access,
+            Rosen_Jac'Access,
+            V ("t0"),
+            V ("t1") - V ("t0"),
+            Y,
+            Z,
+            W,
+            PV,
+            E);
+         Assert (E.Success and then Calls = 3, "step and RHS reuse");
+         Assert
+           (Within
+              (Long_Float
+                 (Z
+                    (Z'First
+                     + I
+                     + (if S ("variant") = "err" then Y'Length else 0))),
+               Number (S ("o")),
+               Unit,
+               Number (S ("scale")),
+               Number (S ("k"))),
+            "Rosenbrock step bound " & S ("problem"));
+      end Rosen_Row;
+      --  Given decay, when h halves, then the local error has order three.
+      function Rosen_Error_At (H : Real) return Real;
+      function Rosen_Error_At (H : Real) return Real is
+         Z  : Vec (1 .. 2);
+         W  : Vec (1 .. 10);
+         PV : Rosen.Pivots (1 .. 1);
+         E  : Rosen.Result;
+      begin
+         P := decay;
+         Rosen.Rosenbrock23_Step
+           (F'Access, Rosen_Jac'Access, 0.0, H, Vec'[1.0], Z, W, PV, E);
+         Assert (E.Success, "decay step");
+         return abs (Z (1) - M.Exp (-H));
+      end Rosen_Error_At;
+      --  Given bad inputs, when called, then errors are values.
+      procedure Rosen_Edges;
+      procedure Rosen_Edges is
+         Z   : Vec (0 .. 1);
+         W   : Vec (0 .. 9);
+         PV  : Rosen.Pivots (0 .. 0);
+         E   : Rosen.Result;
+         One : constant Vec := [1.0];
+         procedure Singular (Unused_T : Real; Unused_Y : Vec; J, JT : out Vec);
+         procedure Singular (Unused_T : Real; Unused_Y : Vec; J, JT : out Vec)
+         is
          begin
-            J := [others => 0.0];
+            J :=
+              [(if Real'Digits = Float'Digits
+                then 4.0
+                else 1.0 / (1.0 / (2.0 + M.Sqrt (2.0))))];
             JT := [others => 0.0];
-            case P is
-               when decay             =>
-                  J := [-1.0];
-
-               when oscillator        =>
-                  J := [0.0, 1.0, -1.0, 0.0];
-
-               when logistic          =>
-                  J := [1.0 - 2.0 * Y (Y'First)];
-
-               when gaussian          =>
-                  J := [-(2.0 * T)];
-                  JT := [-2.0 * Y (Y'First)];
-
-               when stiff_linear      =>
-                  J := [-501.0, 500.0, 500.0, -501.0];
-
-               when prothero_robinson =>
-                  J := [-10000.0];
-                  JT := [10000.0 * M.Cos (T) - M.Sin (T)];
-
-               when others            =>
-                  Assert (False, "unexpected Jacobian");
-            end case;
-         end Jac;
-         N : Natural := 0;
-         procedure One_Row;
-         procedure One_Row is
-            Y  : constant Vec := Start;
-            Z  : Vec (-3 .. 2 * Y'Length - 4) := [others => 0.0];
-            W  : Vec (7 .. 6 + Rosen.Rosenbrock23_Work_Len (Y'Length)) :=
-              [others => 0.0];
-            PV : Rosen.Pivots (-1 .. Y'Length - 2) := [others => 0];
-            E  : Rosen.Result;
-            I  : constant Integer := Integer'Value (S ("index"));
-         begin
+         end Singular;
+      begin
+         Rosen.Rosenbrock23_Step
+           (F'Access,
+            Singular'Access,
+            0.0,
+            (if Real'Digits = Float'Digits
+             then 0.25 / (1.0 / (2.0 + M.Sqrt (2.0)))
+             else 1.0),
+            Vec'[1.0],
+            Z,
+            W,
+            PV,
+            E);
+         Assert
+           (not E.Success
+            and then E.Fault.Kind = Ricemath_Ode.Singular_Matrix
+            and then E.Fault.Column = 0,
+            "singular W");
+         for K in 0 .. 5 loop
             Calls := 0;
             Rosen.Rosenbrock23_Step
               (F'Access,
-               Jac'Access,
-               V ("t0"),
-               V ("t1") - V ("t0"),
-               Y,
-               Z,
-               W,
-               PV,
+               Rosen_Jac'Access,
+               (if K = 0 then Real (Number ("nan")) else 0.0),
+               (if K <= 1 then Real (Number ("inf")) else 0.0),
+               One (1 .. Boolean'Pos (K /= 2)),
+               Z (0 .. Boolean'Pos (K /= 3)),
+               W (0 .. 9 - Boolean'Pos (K = 4)),
+               PV (0 .. -Boolean'Pos (K = 5)),
                E);
-            Assert (E.Success and then Calls = 3, "step and RHS reuse");
-            Assert
-              (Within
-                 (Long_Float
-                    (Z
-                       (Z'First
-                        + I
-                        + (if S ("variant") = "err" then Y'Length else 0))),
-                  Number (S ("o")),
-                  Unit,
-                  Number (S ("scale")),
-                  Number (S ("k"))),
-               "Rosenbrock step bound " & S ("problem"));
-         end One_Row;
-         --  Given decay, when h halves, then the local error has order three.
-         function Error_At (H : Real) return Real;
-         function Error_At (H : Real) return Real is
-            Z  : Vec (1 .. 2);
-            W  : Vec (1 .. 10);
-            PV : Rosen.Pivots (1 .. 1);
-            E  : Rosen.Result;
-         begin
-            P := decay;
-            Rosen.Rosenbrock23_Step
-              (F'Access, Jac'Access, 0.0, H, Vec'[1.0], Z, W, PV, E);
-            Assert (E.Success, "decay step");
-            return abs (Z (1) - M.Exp (-H));
-         end Error_At;
-         --  Given bad inputs, when called, then errors are values.
-         procedure Edges;
-         procedure Edges is
-            Z   : Vec (0 .. 1);
-            W   : Vec (0 .. 9);
-            PV  : Rosen.Pivots (0 .. 0);
-            E   : Rosen.Result;
-            One : constant Vec := [1.0];
-            procedure Singular
-              (Unused_T : Real; Unused_Y : Vec; J, JT : out Vec);
-            procedure Singular
-              (Unused_T : Real; Unused_Y : Vec; J, JT : out Vec) is
-            begin
-               J := [1.0 / (1.0 / (2.0 + M.Sqrt (2.0)))];
-               JT := [others => 0.0];
-            end Singular;
-         begin
-            Rosen.Rosenbrock23_Step
-              (F'Access, Singular'Access, 0.0, 1.0, Vec'[1.0], Z, W, PV, E);
             Assert
               (not E.Success
-               and then E.Fault.Kind = Ricemath_Ode.Singular_Matrix
-               and then E.Fault.Column = 0,
-               "singular W");
-            for K in 0 .. 5 loop
-               Calls := 0;
-               Rosen.Rosenbrock23_Step
-                 (F'Access,
-                  Jac'Access,
-                  (if K = 0 then Real (Number ("nan")) else 0.0),
-                  (if K <= 1 then Real (Number ("inf")) else 0.0),
-                  One (1 .. Boolean'Pos (K /= 2)),
-                  Z (0 .. Boolean'Pos (K /= 3)),
-                  W (0 .. 9 - Boolean'Pos (K = 4)),
-                  PV (0 .. -Boolean'Pos (K = 5)),
-                  E);
-               Assert
-                 (not E.Success
-                  and then E.Fault.Kind = Ricemath_Ode.Invalid_Input
-                  and then Calls = 0,
-                  "validation precedes callbacks");
-               Assert
-                 (To_String (E.Fault.Name)
-                  = (case K is
-                       when 0      => "t",
-                       when 1      => "h",
-                       when 2      => "y",
-                       when 3      => "out",
-                       when 4      => "work",
-                       when others => "pivots"),
-                  "input order");
-            end loop;
-         end Edges;
+               and then E.Fault.Kind = Ricemath_Ode.Invalid_Input
+               and then Calls = 0,
+               "validation precedes callbacks");
+            Assert
+              (To_String (E.Fault.Name)
+               = (case K is
+                    when 0      => "t",
+                    when 1      => "h",
+                    when 2      => "y",
+                    when 3      => "out",
+                    when 4      => "work",
+                    when others => "pivots"),
+               "input order");
+         end loop;
+      end Rosen_Edges;
+      --  Given step fixtures, when both types replay, then every bound holds.
+      procedure Rosen_Rows;
+      procedure Rosen_Rows is
+         N : Natural := 0;
       begin
          for Item of Tab.Rows loop
             Row := Item;
             if S ("function") = "rosenbrock23_step" then
                P := Problem'Value (S ("problem"));
-               One_Row;
+               Rosen_Row;
                N := N + 1;
             end if;
          end loop;
          Assert (N = 64, "all Rosenbrock step rows");
          Assert
-           (abs (M.Log (Error_At (R (0.04)) / Error_At (R (0.02)), 2.0) - 3.0)
+           (abs (M.Log
+                   (Rosen_Error_At (R (0.04)) / Rosen_Error_At (R (0.02)), 2.0)
+                 - 3.0)
             < R (0.3),
             "local error order");
-         Edges;
+         Rosen_Edges;
          Assert
            (Rosen.Rosenbrock23_Work_Len (0) = 0
             and then Rosen.Rosenbrock23_Work_Len (2) = 22
