@@ -38,7 +38,7 @@ is
       P      : Problem := decay;
       O      : Types.Options;
       Q      : Interfaces.Unsigned_32 := 2;
-      B : C.Result;
+      B      : C.Result;
       function R (X : Long_Float) return Real
       is (Real (X));
       function S (Key : String) return String
@@ -49,7 +49,8 @@ is
       is (case P is
             when oscillator   => [1 => 1.0, 2 => 0.0],
             when logistic     => [1 => R (0.1)],
-            when kepler       => [1 => 0.5, 2 => 0.0, 3 => 0.0, 4 => M.Sqrt (3.0)],
+            when kepler       =>
+              [1 => 0.5, 2 => 0.0, 3 => 0.0, 4 => M.Sqrt (3.0)],
             when stiff_linear => [1 => 2.0, 2 => 0.0],
             when others       => [1 => 1.0]);
       procedure F (T : Real; Y : Vec; D : out Vec);
@@ -147,7 +148,7 @@ is
          function Y (T : Real) return Real
          is (2.0 * T * T * T - T + 1.0);
          Out_Y : Vec (1 .. 1);
-         N : Natural := 0;
+         N     : Natural := 0;
       begin
          for Item of Tab.Rows loop
             Row := Item;
