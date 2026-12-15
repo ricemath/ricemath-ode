@@ -8,3 +8,4 @@ AUnit compilation caught invalid static NaN/infinity expressions and missing dec
 All seven AUnit tests pass, including both fixture counts and generated Rust exp bits. Regenerated vectors with a real column header so the first data row is tested; applying gnatformat.
 Expanded the Rust generator with scalbn/scalbnf edge vectors and observed the expected failing AUnit check before wiring those cases; now checking all 4,220 generated results.
 All 4,220 Rust bit comparisons pass for exp/expf and scalbn/scalbnf. Added explicit SPARK exclusions for fixture float operations and an invalid-number rejection check.
+Focused AUnit suite passes all seven tests in 0.051 seconds; gnatformat --check and git diff --check are clean. Full gate has passed Go race tests and is running cross builds.
