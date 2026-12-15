@@ -352,7 +352,7 @@ function run({ missing = [], failure = "", artifact = false } = {}) {
 for (const [label, options, skips, fails] of [
   ["no tools", { missing: tools }, tools.slice(0, 4).concat("AUnit"), false],
   ["all tools", {}, [], false],
-  ["no gprbuild", { missing: ["gprbuild"] }, ["gprbuild", "AUnit"], false],
+  ["no gprbuild", { missing: ["gprbuild"] }, tools.slice(0, 4).concat("AUnit"), false],
   ["artifact", { artifact: true }, [], true],
   ...[...tools.slice(0, 4), "AUnit"].map((failure) => [failure, { failure }, [], true]),
 ]) {
@@ -381,15 +381,15 @@ if command -v gprbuild >/dev/null 2>&1; then
   gprbuild -j2 -P ada/ricemath_ode.gpr -p -q
 else ada_skip gprbuild; fi
 step "Ada: gnatformat --check"
-if command -v gnatformat >/dev/null 2>&1; then
+if command -v gprbuild >/dev/null 2>&1 && command -v gnatformat >/dev/null 2>&1; then
   RICEMATH_ODE_ADA_TESTS=true gnatformat --check -P ada/ricemath_ode.gpr
 else ada_skip gnatformat; fi
 step "Ada: gnatcheck"
-if command -v gnatcheck >/dev/null 2>&1; then
+if command -v gprbuild >/dev/null 2>&1 && command -v gnatcheck >/dev/null 2>&1; then
   gnatcheck -P ada/ricemath_ode.gpr -rules -from=ada/gnatcheck.rules
 else ada_skip gnatcheck; fi
 step "Ada: gnatprove level 2, silver, on the SPARK units"
-if command -v gnatprove >/dev/null 2>&1; then
+if command -v gprbuild >/dev/null 2>&1 && command -v gnatprove >/dev/null 2>&1; then
   gnatprove -P ada/ricemath_ode.gpr --level=2 --mode=silver --warnings=error -q
 else ada_skip gnatprove; fi
 step "Ada: AUnit tests for Float and Long_Float"
