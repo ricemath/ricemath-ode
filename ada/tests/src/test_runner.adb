@@ -8,7 +8,6 @@ with AUnit.Test_Fixtures;
 with AUnit.Test_Suites;
 with Ricemath_Ode;
 with Fixture_Checks;
-with Control_Checks;
 
 procedure Test_Runner is
    use Ada.Strings.Unbounded;
@@ -22,7 +21,7 @@ procedure Test_Runner is
    procedure Check_Control (Unused : in out Fixture);
    procedure Check_Control (Unused : in out Fixture) is
    begin
-      Control_Checks.Replay;
+      Fixture_Checks.Control;
    end Check_Control;
    procedure Check_Tables (Unused : in out Fixture);
    procedure Check_Bits (Unused : in out Fixture);
