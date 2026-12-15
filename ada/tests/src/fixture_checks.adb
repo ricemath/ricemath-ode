@@ -172,7 +172,8 @@ is
       package Steps is new Ricemath_Ode.Step (Real, Types, Vec);
       package Solvers is new Ricemath_Ode.Solve (Real, Types, C, Steps);
       package Dense is new Ricemath_Ode.Dense (Real, Types, C, Steps, Solvers);
-      package Events is new Ricemath_Ode.Event (Real, Types, C, Steps, Solvers);
+      package Events is new
+        Ricemath_Ode.Event (Real, Types, C, Steps, Solvers);
       package Fixed is new Ricemath_Ode.Fixed (Real, Types, C, Steps, Solvers);
       package H is new Ricemath_Ode.Hermite (Real, Vec);
       Suffix : constant String :=
@@ -576,13 +577,16 @@ is
       --  Given event rows, when g changes sign, then Hermite locates its zero.
       function G (T : Real; Y : Vec) return Real;
       function G (T : Real; Y : Vec) return Real
-      is (if P in decay | logistic then Y (Y'First) - 0.5
-          else Y (Y'First));
+      is (if P in decay | logistic then Y (Y'First) - 0.5 else Y (Y'First));
       procedure Event_Row
-        (T : Steps.Tableau; Y : in out Vec; Got : out Real;
+        (T      : Steps.Tableau;
+         Y      : in out Vec;
+         Got    : out Real;
          Result : out Solvers.Result);
       procedure Event_Row
-        (T : Steps.Tableau; Y : in out Vec; Got : out Real;
+        (T      : Steps.Tableau;
+         Y      : in out Vec;
+         Got    : out Real;
          Result : out Solvers.Result)
       is
          W : Vec (1 .. Solvers.Work_Len (T.Count, Y'Length) + Y'Length);
@@ -592,10 +596,12 @@ is
            (T, F'Access, G'Access, V ("t0"), V ("t1"), Y, O, W, E);
          if E.Success then
             Result := (True, E.Value.Counters);
-            Got := (if S ("variant") = "found"
-                    then Real (Boolean'Pos (E.Value.Found))
-                    elsif S ("variant") = "t" then E.Value.T
-                    else Y (Integer'Value (S ("index")) + 1));
+            Got :=
+              (if S ("variant") = "found"
+               then Real (Boolean'Pos (E.Value.Found))
+               elsif S ("variant") = "t"
+               then E.Value.T
+               else Y (Integer'Value (S ("index")) + 1));
          else
             Result := (False, E.Fault);
             Got := 0.0;
@@ -644,8 +650,12 @@ is
             Event_Row (T, Y, Got, Result);
          elsif S ("function") = "solve_fixed" then
             Fixed.Solve_Fixed
-              (T, F'Access, V ("t0"), V ("t1"),
-               Interfaces.Unsigned_32'Value (S ("extra")), Y,
+              (T,
+               F'Access,
+               V ("t0"),
+               V ("t1"),
+               Interfaces.Unsigned_32'Value (S ("extra")),
+               Y,
                W (1 .. W'Length - Boolean'Pos (S ("variant") = "short_work")),
                Result);
             if Result.Success then
@@ -681,8 +691,12 @@ is
          for Item of Tab.Rows loop
             Row := Item;
             if S ("function")
-               in "step" | "solve" | "solve_with" | "solve_dense"
-                 | "solve_event" | "solve_fixed"
+               in "step"
+                | "solve"
+                | "solve_with"
+                | "solve_dense"
+                | "solve_event"
+                | "solve_fixed"
             then
                P := Problem'Value (S ("problem"));
                Driver_Row;

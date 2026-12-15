@@ -10,24 +10,34 @@ is
    function Invalid (Name, Reason : String) return Solvers.Result is
       use Ada.Strings.Unbounded;
    begin
-      return (False, (Invalid_Input, To_Unbounded_String (Name),
-                     To_Unbounded_String (Reason)));
+      return
+        (False,
+         (Invalid_Input,
+          To_Unbounded_String (Name),
+          To_Unbounded_String (Reason)));
    end Invalid;
    function Inputs
      (T0, T1 : Real; Count : Interfaces.Unsigned_32; Y : Vector)
       return Solvers.Result
-   is (if not Finite (T0) then Invalid ("t0", "must be finite")
-       elsif not Finite (T1) then Invalid ("t1", "must be finite")
-       elsif Count = 0 then Invalid ("steps", "must be at least one")
-       elsif Y'Length = 0 then Invalid ("y", "must hold at least one value")
+   is (if not Finite (T0)
+       then Invalid ("t0", "must be finite")
+       elsif not Finite (T1)
+       then Invalid ("t1", "must be finite")
+       elsif Count = 0
+       then Invalid ("steps", "must be at least one")
+       elsif Y'Length = 0
+       then Invalid ("y", "must hold at least one value")
        elsif (for some V of Y => not Finite (V))
        then Invalid ("y", "each value must be finite")
        else (True, (others => 0)));
    procedure Solve_Fixed
-     (Tab : Steps.Tableau;
-      F : not null access procedure (T : Real; Y : Vector; DY : out Vector);
-      T0, T1 : Real; Count : Interfaces.Unsigned_32;
-      Y, Work : in out Vector; Output : out Solvers.Result)
+     (Tab     : Steps.Tableau;
+      F       :
+        not null access procedure (T : Real; Y : Vector; DY : out Vector);
+      T0, T1  : Real;
+      Count   : Interfaces.Unsigned_32;
+      Y, Work : in out Vector;
+      Output  : out Solvers.Result)
    is
       N : constant Natural := Y'Length;
       K : constant Integer := Work'First;
@@ -40,8 +50,9 @@ is
       if not Output.Success then
          return;
       elsif Work'Length < Solvers.Work_Len (Tab.Count, N) then
-         Output := Invalid
-           ("work", "is shorter than the length that the function needs");
+         Output :=
+           Invalid
+             ("work", "is shorter than the length that the function needs");
          return;
       end if;
       H := (T1 - T0) / Real (Long_Float (Count));
@@ -50,8 +61,16 @@ is
             T : constant Real := T0 + Real (Long_Float (I)) * H;
          begin
             F (T, Y, Work (K .. K + N - 1));
-            Steps.Step (Tab, F, T, H, Y, Work (K .. Z - 1),
-                        Work (Z .. E - 1), Work (E .. E + N - 1), B);
+            Steps.Step
+              (Tab,
+               F,
+               T,
+               H,
+               Y,
+               Work (K .. Z - 1),
+               Work (Z .. E - 1),
+               Work (E .. E + N - 1),
+               B);
             if not B.Success then
                Output := (False, B.Fault);
                return;
@@ -59,27 +78,33 @@ is
             Y := Work (Z .. E - 1);
          end;
       end loop;
-      Output := (True, (Steps => Natural (Count), Accepted => Natural (Count),
-                        Evaluations => Natural (Count) * Tab.Count,
-                        others => 0));
+      Output :=
+        (True,
+         (Steps       => Natural (Count),
+          Accepted    => Natural (Count),
+          Evaluations => Natural (Count) * Tab.Count,
+          others      => 0));
    end Solve_Fixed;
    function Richardson_Work_Len (Stages, N : Natural) return Natural is
       Base : constant Natural := Solvers.Work_Len (Stages, N);
    begin
-      return (if N > (Natural'Last - Base) / 2
-              then Natural'Last else Base + 2 * N);
+      return
+        (if N > (Natural'Last - Base) / 2 then Natural'Last else Base + 2 * N);
    end Richardson_Work_Len;
    procedure Solve_Fixed_Richardson
-     (Tab : Steps.Tableau;
-      F : not null access procedure (T : Real; Y : Vector; DY : out Vector);
-      T0, T1 : Real; Count : Interfaces.Unsigned_32;
-      Y, Err, Work : in out Vector; Output : out Solvers.Result)
+     (Tab          : Steps.Tableau;
+      F            :
+        not null access procedure (T : Real; Y : Vector; DY : out Vector);
+      T0, T1       : Real;
+      Count        : Interfaces.Unsigned_32;
+      Y, Err, Work : in out Vector;
+      Output       : out Solvers.Result)
    is
-      N : constant Natural := Y'Length;
-      A : constant Integer := Work'First;
-      B : constant Integer := A + N;
-      C : constant Integer := B + N;
-      D : Real := 1.0;
+      N     : constant Natural := Y'Length;
+      A     : constant Integer := Work'First;
+      B     : constant Integer := A + N;
+      C     : constant Integer := B + N;
+      D     : Real := 1.0;
       First : Solvers.Result;
    begin
       Output := Inputs (T0, T1, Count, Y);
@@ -90,11 +115,13 @@ is
       elsif Tab.Order = 0 then
          Output := Invalid ("tableau", "needs an order of at least one");
       elsif Err'Length < N then
-         Output := Invalid
-           ("err", "is shorter than the length that the function needs");
+         Output :=
+           Invalid
+             ("err", "is shorter than the length that the function needs");
       elsif Work'Length < Richardson_Work_Len (Tab.Count, N) then
-         Output := Invalid
-           ("work", "is shorter than the length that the function needs");
+         Output :=
+           Invalid
+             ("work", "is shorter than the length that the function needs");
       end if;
       if not Output.Success then
          return;
@@ -107,7 +134,8 @@ is
       end if;
       Work (B .. C - 1) := Y;
       Y := Work (A .. B - 1);
-      Solve_Fixed (Tab, F, T0, T1, 2 * Count, Y, Work (C .. Work'Last), Output);
+      Solve_Fixed
+        (Tab, F, T0, T1, 2 * Count, Y, Work (C .. Work'Last), Output);
       if not Output.Success then
          return;
       end if;
