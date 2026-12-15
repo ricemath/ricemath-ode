@@ -25,13 +25,6 @@ is
       P     : Pivots;
       KL    : Integer := -1;
       KU    : Natural := 0;
-      Check : Boolean := True) return Result;
-   function Validate
-     (A     : Vec;
-      N     : Natural;
-      P     : Pivots;
-      KL    : Integer := -1;
-      KU    : Natural := 0;
       Check : Boolean := True) return Result
    is
       Band : constant Boolean := KL >= 0;
@@ -60,7 +53,6 @@ is
       end if;
       return (True, 0.0);
    end Validate;
-   procedure Swap (A : in out Vec; I, J : Integer);
    procedure Swap (A : in out Vec; I, J : Integer) is
       X : constant Real := A (I);
    begin
@@ -73,18 +65,12 @@ is
       N, KL, KU : Natural;
       P         : in out Pivots;
       E         : out Result;
-      Band      : Boolean);
-   procedure Factor
-     (A         : in out Vec;
-      N, KL, KU : Natural;
-      P         : in out Pivots;
-      E         : out Result;
       Band      : Boolean)
    is
       function Pos (I, J : Natural) return Integer
       is (A'First
           + (if Band then J * (2 * KL + KU) + KL + KU + I else I * N + J));
-      Pivot, Last : Natural;
+      Pivot, Last, End_Col : Natural;
       Big         : Real;
    begin
       E := Validate (A, N, P, (if Band then KL else -1), KU, False);
@@ -102,6 +88,7 @@ is
       end if;
       for C in 0 .. N - 1 loop
          Last := (if Band then C + Natural'Min (KL, N - 1 - C) else N - 1);
+         End_Col := (if Band then C + Natural'Min (KL + KU, N - 1 - C) else N - 1);
          Pivot := C;
          Big := 0.0;
          for R in C .. Last loop
@@ -115,19 +102,12 @@ is
             E := (False, (Singular_Matrix, C));
             return;
          end if;
-         for J in
-           (if Band then C else 0)
-           .. (if Band then C + Natural'Min (KL + KU, N - 1 - C) else N - 1)
-         loop
+         for J in (if Band then C else 0) .. End_Col loop
             Swap (A, Pos (C, J), Pos (Pivot, J));
          end loop;
          for R in C + 1 .. Last loop
             A (Pos (R, C)) := A (Pos (R, C)) / A (Pos (C, C));
-            for J in
-              C
-              + 1
-              .. (if Band then C + Natural'Min (KL + KU, N - 1 - C) else N - 1)
-            loop
+            for J in C + 1 .. End_Col loop
                A (Pos (R, J)) :=
                  A (Pos (R, J)) - A (Pos (R, C)) * A (Pos (C, J));
             end loop;
@@ -146,15 +126,6 @@ is
       Factor (AB, N, KL, KU, P, E, True);
    end Band_Lu_Factor;
    --  The same affine layout serves both substitution forms.
-   procedure Solve
-     (A         : Vec;
-      N         : Natural;
-      P         : Pivots;
-      B         : in out Vec;
-      E         : out Result;
-      KL        : Integer := -1;
-      KU        : Natural := 0;
-      Transpose : Boolean := False);
    procedure Solve
      (A         : Vec;
       N         : Natural;
@@ -255,20 +226,6 @@ is
    begin
       Solve (AB, N, P, B, E, KL, KU);
    end Band_Lu_Solve;
-   function Determinant
-     (A : Vec; N : Natural; P : Pivots; Stride, Offset : Natural; E : Result)
-      return Result;
-   function Determinant
-     (A : Vec; N : Natural; P : Pivots; Stride, Offset : Natural; E : Result)
-      return Result
-   is
-      D : Real := 1.0;
-   begin
-      if not E.Success then
-         return E;
-      end if;
-      for I in 0 .. N - 1 loop
-         D := D * A (A'First + I * Stride + Offset);
          if P (P'First + I) /= I then
             D := -D;
          end if;
