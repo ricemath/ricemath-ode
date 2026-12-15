@@ -37,11 +37,6 @@ is
       return Sqrt (Total / Real (Err'Length));
    end Error_Norm;
 
-   function Validate_Options (O : Types.Options) return Result;
-   function Validate
-     (T0, T1 : Real; Y0, F0 : Vector; O : Types.Options; Work : Vector)
-      return Result;
-   function RMS (V, S : Vector; ATol, RTol : Real) return Real;
    function Validate_Options (O : Types.Options) return Result is
       Reason : constant String := "must be finite and at least 0";
    begin
@@ -95,21 +90,6 @@ is
       return (Success => True, Value => 0.0);
    end Validate;
 
-   function RMS (V, S : Vector; ATol, RTol : Real) return Real is
-      Total : Real := 0.0;
-      N     : constant Natural := Natural'Min (V'Length, S'Length);
-   begin
-      for I in 0 .. N - 1 loop
-         declare
-            R : constant Real :=
-              V (V'First + I) / (ATol + RTol * abs S (S'First + I));
-         begin
-            Total := Total + R * R;
-         end;
-      end loop;
-      return Sqrt (Total / Real (V'Length));
-   end RMS;
-
    procedure Initial_Step
      (F       :
         not null access procedure (T : Real; Y : Vector; DY : out Vector);
@@ -138,8 +118,8 @@ is
          return;
       end if;
       Span := abs (T1 - T0);
-      D0 := RMS (Y0, Y0, ATol, RTol);
-      D1 := RMS (F0, Y0, ATol, RTol);
+      D0 := Error_Norm (Y0, Y0, Y0, ATol, RTol);
+      D1 := Error_Norm (F0, Y0, Y0, ATol, RTol);
       H0 :=
         (if D0 < Real (CSmall) or else D1 < Real (CSmall)
          then Real (CTiny)
@@ -157,7 +137,7 @@ is
          for I in 0 .. Natural'Min (N, F0'Length) - 1 loop
             F1 (F1'First + I) := F1 (F1'First + I) - F0 (F0'First + I);
          end loop;
-         Big := Max (D1, RMS (F1, Y0, ATol, RTol) / H0);
+         Big := Max (D1, Error_Norm (F1, Y0, Y0, ATol, RTol) / H0);
       end;
       H1 :=
         (if Big <= Real (CFlat)
