@@ -3,3 +3,4 @@ Read the plan, provenance, existing Ada interfaces and Rust and Go tests.
 Write failing Ada tests first, preserve arithmetic and error ordering, then run the gate.
 Read the Rust and Go definitions and found the later directional-event, Richardson and fixed-tableau APIs; include them in the Ada port and replay.
 Added replay tests first; the focused build failed because both Ada packages were absent, as expected. Implemented the packages and am resolving compiler diagnostics before replay.
+The packages compile after fixing a validation signature and Ada identifier casing. Added replay for all supplemental fixture tables without changing fixtures.

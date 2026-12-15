@@ -1110,6 +1110,115 @@ is
          end loop;
          Assert (N = 56, "all integral records");
       end Integral_Rows;
+      --  Given generated extra rows, when both types run, then O/X and errors hold.
+      procedure Extra_Row (Item : Field_Vectors.Vector; Kind : String);
+      procedure Extra_Row (Item : Field_Vectors.Vector; Kind : String) is
+         function S (I : Positive) return String is (Item.Element (I));
+         function V (I : Positive) return Real is (R (Number (S (I))));
+         T : Steps.Tableau := Tableau (S (2));
+         Y : Vec := Start;
+         W : Vec (1 .. Fixed.Richardson_Work_Len (T.Count, Y'Length));
+         E : Vec (Y'Range);
+         B : Solvers.Result;
+         EV : Events.Result;
+         O : Types.Options := Types.Default_Options;
+         Count : Interfaces.Unsigned_32 := 4;
+         Got, Want, Bound, X : Long_Float;
+         Bad : constant String :=
+           (if Kind = "fixed_richardson" and then S (10) = "error"
+            then S (6) else "-");
+         function G (T : Real; Y : Vec) return Real;
+         function G (T : Real; Y : Vec) return Real
+         is (if P = kepler then Y (Y'First + 1)
+             elsif P = decay then Y (Y'First) - 0.5 else Y (Y'First));
+      begin
+         Calls := 0;
+         if P = logistic then
+            Y (1) := R (0.25);
+         end if;
+         if Kind = "event_dir" then
+            O.RTol := V (9);
+            O.ATol := V (10);
+            Events.Solve_Event_Dir
+              (T, F'Access, G'Access, V (7), V (8), Y,
+               Events.With_Direction
+                 (Events.New_Event_Options (O), Integer'Value (S (4))),
+               W, EV);
+            if S (5) = "error" then
+               Assert (not EV.Success and then
+                       To_String (EV.Fault.Name) = "direction", "direction");
+               return;
+            end if;
+            Assert (EV.Success, "directed success");
+            Got := Long_Float
+              (if S (5) = "found" then Real (Boolean'Pos (EV.Value.Found))
+               elsif S (5) = "t" then EV.Value.T
+               else Y (Integer'Value (S (11)) + 1));
+            Want := Number (S (12));
+            Bound := Number (S (13)) * Number (S (14)) *
+              (Long_Float (O.ATol) + Long_Float (O.RTol) * abs Want);
+            X := Number (S (15));
+            Assert (Calls = EV.Value.Counters.Evaluations, "event calls");
+            Assert (abs (X - Want) <= 100.0 * Bound, "directed X");
+         else
+            Count := Interfaces.Unsigned_32'Value (S (4));
+            if Bad = "steps" then
+               Count := Interfaces.Unsigned_32'Last;
+            elsif Bad = "tableau" then
+               T.Order := 0;
+            end if;
+            if Kind = "fixed_richardson" then
+               Fixed.Solve_Fixed_Richardson
+                 (T, F'Access, 0.0, 1.0, Count, Y,
+                  E (1 .. E'Length * Boolean'Pos (Bad /= "err")),
+                  W (1 .. W'Length - Boolean'Pos (Bad = "work")), B);
+            else
+               Fixed.Solve_Fixed (T, F'Access, 0.0, 1.0, Count, Y, W, B);
+            end if;
+            if Bad /= "-" then
+               Assert (not B.Success and then
+                       B.Fault.Kind = Ricemath_Ode.Invalid_Input and then
+                       To_String (B.Fault.Name) = Bad, "Richardson input");
+               return;
+            end if;
+            Assert (B.Success, "fixed success");
+            Assert (Calls = B.Value.Evaluations and then
+                    B.Value.Steps = Natural (Count) *
+                      (if Kind = "fixed_richardson" then 3 else 1) and then
+                    B.Value.Accepted = B.Value.Steps and then
+                    B.Value.Rejected = 0 and then B.Value.Jacobians = 0,
+                    "fixed counters");
+            Got := Long_Float
+              (if Kind = "fixed_richardson" and then S (10) = "err"
+               then E (Integer'Value (S (5)) + 1)
+               else Y (Integer'Value (S (5)) + 1));
+            Want := Number (S (6));
+            Bound := Number (S (7)) * Number (S (8)) * Unit;
+            X := Number (S (9));
+            Assert (abs (Got - X) <= Bound + abs (Want - X), "fixed X");
+         end if;
+         Assert (abs (Got - Want) <= Bound, Kind & " route O");
+      end Extra_Row;
+      procedure Extra_Rows;
+      procedure Extra_Rows is
+         procedure Replay (Name : String; Want : Natural);
+         procedure Replay (Name : String; Want : Natural) is
+            T : constant Table :=
+              Read ("tests/data/" & Name & Suffix & ".tsv");
+            N : Natural := 0;
+         begin
+            for Item of T.Rows loop
+               P := Problem'Value (Item.Element (3));
+               Extra_Row (Item, Name);
+               N := N + 1;
+            end loop;
+            Assert (N = Want, Name & " all rows");
+         end Replay;
+      begin
+         Replay ("event_dir", 316);
+         Replay ("fixed_richardson", 124);
+         Replay ("fixed_tableaus", 96);
+      end Extra_Rows;
       procedure Replay is
          E     : constant Vec := [1 .. 0 => 0.0];
          One   : constant Vec := [1 => 1.0];
@@ -1127,6 +1236,7 @@ is
          Dense_Input_Properties;
          Integral_Properties;
          Integral_Rows;
+         Extra_Rows;
          for Item of Tab.Rows loop
             Row := Item;
             if S ("function") in "error_norm" | "initial_step" | "hermite" then
