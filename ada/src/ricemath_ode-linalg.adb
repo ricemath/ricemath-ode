@@ -60,10 +60,7 @@ is
    is
       E : constant Result := Shape (A, N);
    begin
-      if not E.Success then
-         return E;
-      end if;
-      return Check_Pivots (P, N);
+      return (if E.Success then Check_Pivots (P, N) else E);
    end Factors;
    procedure Swap (A : in out Vector; I, J : Integer);
    procedure Swap (A : in out Vector; I, J : Integer) is
@@ -77,8 +74,8 @@ is
    is
       function Pos (I, J : Natural) return Integer
       is (A'First + I * N + J);
-      Pivot   : Natural;
-      Largest : Real;
+      Pivot : Natural;
+      Big   : Real;
    begin
       E := Shape (A, N);
       if not E.Success then
@@ -90,15 +87,15 @@ is
       end if;
       for C in 0 .. N - 1 loop
          Pivot := C;
-         Largest := 0.0;
+         Big := 0.0;
          for R in C .. N - 1 loop
-            if abs A (Pos (R, C)) > Largest then
-               Largest := abs A (Pos (R, C));
+            if abs A (Pos (R, C)) > Big then
+               Big := abs A (Pos (R, C));
                Pivot := R;
             end if;
          end loop;
          P (P'First + C) := Pivot;
-         if Largest = 0.0 then
+         if Big = 0.0 then
             E := (False, (Singular_Matrix, C));
             return;
          end if;
@@ -164,7 +161,7 @@ is
       E         : out Result)
    is
       W, D, Below, Offset : Natural;
-      Largest             : Real;
+      Big                 : Real;
       function Pos (J, K : Natural) return Integer
       is (AB'First + J * W + K);
    begin
@@ -184,15 +181,15 @@ is
       for J in 0 .. N - 1 loop
          Below := Natural'Min (KL, N - 1 - J);
          Offset := 0;
-         Largest := 0.0;
+         Big := 0.0;
          for R in 0 .. Below loop
-            if abs AB (Pos (J, D + R)) > Largest then
-               Largest := abs AB (Pos (J, D + R));
+            if abs AB (Pos (J, D + R)) > Big then
+               Big := abs AB (Pos (J, D + R));
                Offset := R;
             end if;
          end loop;
          P (P'First + J) := J + Offset;
-         if Largest = 0.0 then
+         if Big = 0.0 then
             E := (False, (Singular_Matrix, J));
             return;
          end if;
@@ -220,10 +217,7 @@ is
    is
       E : constant Result := Band_Shape (AB, N, KL, KU);
    begin
-      if not E.Success then
-         return E;
-      end if;
-      return Check_Pivots (P, N, KL);
+      return (if E.Success then Check_Pivots (P, N, KL) else E);
    end Band_Factors;
    procedure Band_Lu_Solve
      (AB        : Vector;
@@ -283,8 +277,8 @@ is
    is
       D : Real := 1.0;
    begin
-      if not Check.Success then
-         return Check;
+      if not C.Success then
+         return C;
       end if;
       for I in 0 .. N - 1 loop
          D := D * A (A'First + I * Stride + Offset);
@@ -369,9 +363,9 @@ is
       ANorm : Real;
       Work  : in out Vector) return Result
    is
-      E            : Result := Factors (A, N, P);
-      Previous, J  : Natural := N;
-      Est, Largest : Real := 0.0;
+      E        : Result := Factors (A, N, P);
+      Prev, J  : Natural := N;
+      Est, Big : Real := 0.0;
    begin
       if not E.Success then
          return E;
@@ -391,9 +385,9 @@ is
          Z : Vector renames Work (Work'First + N .. Work'First + 2 * N - 1);
       begin
          for Round in 0 .. 4 loop
-            Y := [others => (if Previous = N then 1.0 / Real (N) else 0.0)];
-            if Previous < N then
-               Y (Y'First + Previous) := 1.0;
+            Y := [others => (if Prev = N then 1.0 / Real (N) else 0.0)];
+            if Prev < N then
+               Y (Y'First + Prev) := 1.0;
             end if;
             Lu_Solve (A, N, P, Y, E);
             if not E.Success then
@@ -410,15 +404,15 @@ is
                return E;
             end if;
             J := 0;
-            Largest := 0.0;
+            Big := 0.0;
             for I in 0 .. N - 1 loop
-               if abs Z (Z'First + I) > Largest then
+               if abs Z (Z'First + I) > Big then
                   J := I;
-                  Largest := abs Z (Z'First + I);
+                  Big := abs Z (Z'First + I);
                end if;
             end loop;
-            exit when Round > 0 and then Largest <= Z (Z'First + Previous);
-            Previous := J;
+            exit when Round > 0 and then Big <= Z (Z'First + Prev);
+            Prev := J;
          end loop;
       end;
       return (True, (if Est = 0.0 then 0.0 else 1.0 / (ANorm * Est)));

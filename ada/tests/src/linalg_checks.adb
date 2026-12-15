@@ -31,7 +31,7 @@ package body Linalg_Checks is
          end loop;
          return V (0 .. N - 1);
       end Parse;
-      --  Given oracle rows, when replayed, then both precisions meet row bounds.
+      --  Given oracle rows, when replayed, then row bounds hold.
       procedure Conditions;
       procedure Conditions is
          T     : constant Table :=

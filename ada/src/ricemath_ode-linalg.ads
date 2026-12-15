@@ -15,9 +15,8 @@ is
             Fault : Types.Error;
       end case;
    end record;
-   --  PA=LU by Doolittle, first largest pivot; row-major storage.
-   --  L is dimensionless, U has matrix units. Invalid_Input: n,a,pivots;
-   --  Singular_Matrix: zero pivot column.
+   --  PA=LU, first largest pivot. L is unitless; U has matrix units.
+   --  Invalid_Input: n,a,pivots; Singular_Matrix: zero pivot column.
    procedure Lu_Factor
      (A : in out Vector; N : Natural; P : in out Pivot_Vector; E : out Result);
    --  Ax=b by swaps, forward L, backward U; x has b/A units.
@@ -30,9 +29,8 @@ is
       E : out Result);
    --  (2*kl+ku+1)*n dimensionless entries, saturating. No errors.
    function Band_Len (N, KL, KU : Natural) return Natural;
-   --  PA=LU in band columns: ab[j*w+kl+ku+i-j]=A[i,j].
-   --  L is dimensionless, U has matrix units. Invalid_Input: n,ab,pivots;
-   --  Singular_Matrix: zero pivot.
+   --  PA=LU: ab[j*w+kl+ku+i-j]=Aij. L unitless; U has matrix units.
+   --  Invalid_Input: n,ab,pivots; Singular_Matrix: zero pivot.
    procedure Band_Lu_Factor
      (AB        : in out Vector;
       N, KL, KU : Natural;
