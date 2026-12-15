@@ -67,14 +67,17 @@ for my $name ( sort @Math::RiceMath::Ode::EXPORT_OK ) {
 
 # Check 4: the SYNOPSIS runs and prints something other than the version.
 my ($synopsis) = $text =~ /^=head1[ ]+SYNOPSIS\n(.*?)^=head1/msx;
-my @code       = ( $synopsis // q{} ) =~ /^[ ]{4}(.*)$/gmx;
-my $code       = join "\n", @code;
+
+# The unindented Output paragraph ends the executable example.
+($synopsis) = split /^\S/msx, $synopsis // q{}, 2;
+my @code = ( $synopsis // q{} ) =~ /^[ ]{4}(.*)$/gmx;
+my $code = join "\n", @code;
 unlike( $code, qr/^\s*print\w*\s+.*\$VERSION/msx, 'the SYNOPSIS does not only print $VERSION' );
 like( $code, qr/\buse\s+Math::RiceMath::Ode\b/msx, 'the SYNOPSIS loads the module' );
-my $have_lib
-    = $ENV{RICEMATH_ODE_LIB}
-    ? -e $ENV{RICEMATH_ODE_LIB}
-    : eval { Math::RiceMath::Ode::work_len( 4, 1 ); 1 };
+
+# An explicit override must run, so an invalid path fails instead of skipping.
+my $have_lib = length( $ENV{RICEMATH_ODE_LIB} // q{} )
+    || eval { Math::RiceMath::Ode::FFI::library_path() };
 SKIP: {
     skip( 'no native library on this machine', 2 ) if !$have_lib;
     my $dir  = tempdir( CLEANUP => 1 );
@@ -85,8 +88,8 @@ SKIP: {
     open my $pipe, '-|', $^X, "-I$lib", $file or croak "Cannot run $file: $!";
     my $result = do { local $/ = undef; <$pipe> }
         // q{};
-    close $pipe                              or diag("SYNOPSIS exit status: $?");
-    is( $? >> 8, 0, 'the SYNOPSIS exits 0' ) or diag($result);
+    my $success = close $pipe;
+    ok( $success,       'the SYNOPSIS exits 0' ) or diag($result);
     ok( length $result, 'the SYNOPSIS prints output' );
 }
 
