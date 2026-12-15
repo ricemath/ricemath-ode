@@ -17,3 +17,4 @@ Python package tests passed (220 passed, one existing skip), and wheel replay pa
 All 756 Perl tests and the standalone package smoke test passed. MATLAB generated-file and lint checks passed; remaining binding checks continue.
 Octave is running the MATLAB MEX tests. It printed help-cache and shutdown warnings; the gate is still active and has not returned a failure.
 MATLAB replay passed 2493 rows across 30 functions with zero differences. Excel type, lint, formatting, and manifest checks passed; Node tests continue.
+All 20 Excel Node tests and the add-in build passed. The XLL Windows cross-build passed; static analysis and Wine checks remain.
