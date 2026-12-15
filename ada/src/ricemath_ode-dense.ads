@@ -5,7 +5,12 @@ with Ricemath_Ode.Solve;
 generic
    type Real is digits <>;
    with package Types is new Ricemath_Ode.Generic_Types (Real);
-   with package Control is new Ricemath_Ode.Control (Real, Types, <>, <>);
+   with package Control is new
+     Ricemath_Ode.Control
+       (Real  => Real,
+        Types => Types,
+        Sqrt  => <>,
+        Power => <>);
    with package Steps is new Ricemath_Ode.Step (Real, Types, Control.Vector);
    with package Solvers is new
      Ricemath_Ode.Solve (Real, Types, Control, Steps);
