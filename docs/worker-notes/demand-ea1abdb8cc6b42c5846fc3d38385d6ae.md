@@ -10,3 +10,4 @@ Kept tableau construction private to avoid expanding the public API. The complet
 Final validation is running after restoring private tableau helpers; no fixtures, gate rules, or Rust modules were changed.
 The reduction removes 34 net lines from the prior attempt. Library and fixture coverage remain intact; the 400-line total budget is still unresolved.
 - 2026-12-15T06:01:03Z launcher: no commit for 61 s; 456 s elapsed. Files changed so far: ada/src/ricemath_ode-control.ads, ada/src/ricemath_ode-event.adb, ada/src/ricemath_ode-event.ads, ada/src/ricemath_ode-fixed.adb, ada/src/ricemath_ode-fixed.ads, ada/src/ricemath_ode-solve.adb, ada/src/ricemath_ode-solve.ads, ada/tests/src/fixture_checks.adb, docs/worker-notes/demand-ea1abdb8cc6b42c5846fc3d38385d6ae.md.
+The full gate is still running through the project checks. No additional code changes were made during validation.
