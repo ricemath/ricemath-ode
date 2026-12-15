@@ -14,6 +14,7 @@ is
    function From_Bits is new
      Ada.Unchecked_Conversion (Interfaces.Unsigned_64, Long_Float);
 
+   function Split (Line : String) return Field_Vectors.Vector;
    function Split (Line : String) return Field_Vectors.Vector is
       Result : Field_Vectors.Vector;
       First  : Positive := Line'First;

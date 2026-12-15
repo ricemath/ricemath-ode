@@ -13,13 +13,6 @@ is
    --  Dimensionless explicit RK weights, zero error weights, no FSAL.
    --  Order is 1 (Euler), 2 (Midpoint, Heun, Ralston), 3 (SSPRK3),
    --  or 4 (RK4, RK38). No errors; adaptive solves reject these tableaux.
-   RK4      : constant Steps.Tableau (4);
-   Euler    : constant Steps.Tableau (1);
-   Midpoint : constant Steps.Tableau (2);
-   Heun     : constant Steps.Tableau (2);
-   Ralston  : constant Steps.Tableau (2);
-   SSPRK3   : constant Steps.Tableau (3);
-   RK38     : constant Steps.Tableau (4);
    --  h=(t1-t0)/count, t=t0+i*h, y_new=y+h*sum(b*k).
    --  Times have time units, Y state units. Equal times still run all steps.
    --  Invalid_Input checks t0,t1,count,y,work; Step errors propagate.
@@ -44,45 +37,49 @@ is
       Count     : Interfaces.Unsigned_32;
       Y, Err, W : in out Vector;
       R         : out Solvers.Result);
-private
+   Half     : constant Long_Float := 1.0 / 2.0;
+   Quarter  : constant Long_Float := 1.0 / 4.0;
+   Third    : constant Long_Float := 1.0 / 3.0;
+   Sixth    : constant Long_Float := 1.0 / 6.0;
+   Eighth   : constant Long_Float := 1.0 / 8.0;
    function Make
      (A : Steps.Matrix; B, C : Steps.Coefficients; Order : Natural)
       return Steps.Tableau
    is ((B'Length, A, B, [others => 0.0], C, Order, 0, False));
-   RK4      : constant Steps.Tableau (4) :=
+   RK4      : constant Steps.Tableau :=
      Make
        ([[0.0, 0.0, 0.0, 0.0],
-         [1.0 / 2.0, 0.0, 0.0, 0.0],
-         [0.0, 1.0 / 2.0, 0.0, 0.0],
+         [Half, 0.0, 0.0, 0.0],
+         [0.0, Half, 0.0, 0.0],
          [0.0, 0.0, 1.0, 0.0]],
-        [1.0 / 6.0, 1.0 / 3.0, 1.0 / 3.0, 1.0 / 6.0],
-        [0.0, 1.0 / 2.0, 1.0 / 2.0, 1.0],
+        [Sixth, Third, Third, Sixth],
+        [0.0, Half, Half, 1.0],
         4);
-   Euler    : constant Steps.Tableau (1) :=
+   Euler    : constant Steps.Tableau :=
      Make ([1 => [1 => 0.0]], [1 => 1.0], [1 => 0.0], 1);
-   Midpoint : constant Steps.Tableau (2) :=
-     Make ([[0.0, 0.0], [1.0 / 2.0, 0.0]], [0.0, 1.0], [0.0, 1.0 / 2.0], 2);
-   Heun     : constant Steps.Tableau (2) :=
-     Make ([[0.0, 0.0], [1.0, 0.0]], [1.0 / 2.0, 1.0 / 2.0], [0.0, 1.0], 2);
-   Ralston  : constant Steps.Tableau (2) :=
+   Midpoint : constant Steps.Tableau :=
+     Make ([[0.0, 0.0], [Half, 0.0]], [0.0, 1.0], [0.0, Half], 2);
+   Heun     : constant Steps.Tableau :=
+     Make ([[0.0, 0.0], [1.0, 0.0]], [Half, Half], [0.0, 1.0], 2);
+   Ralston  : constant Steps.Tableau :=
      Make
        ([[0.0, 0.0], [2.0 / 3.0, 0.0]],
-        [1.0 / 4.0, 3.0 / 4.0],
+        [Quarter, 3.0 / 4.0],
         [0.0, 2.0 / 3.0],
         2);
-   SSPRK3   : constant Steps.Tableau (3) :=
+   SSPRK3   : constant Steps.Tableau :=
      Make
-       ([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0 / 4.0, 1.0 / 4.0, 0.0]],
-        [1.0 / 6.0, 1.0 / 6.0, 2.0 / 3.0],
-        [0.0, 1.0, 1.0 / 2.0],
+       ([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [Quarter, Quarter, 0.0]],
+        [Sixth, Sixth, 2.0 / 3.0],
+        [0.0, 1.0, Half],
         3);
-   RK38     : constant Steps.Tableau (4) :=
+   RK38     : constant Steps.Tableau :=
      Make
        ([[0.0, 0.0, 0.0, 0.0],
-         [1.0 / 3.0, 0.0, 0.0, 0.0],
-         [-1.0 / 3.0, 1.0, 0.0, 0.0],
+         [Third, 0.0, 0.0, 0.0],
+         [-Third, 1.0, 0.0, 0.0],
          [1.0, -1.0, 1.0, 0.0]],
-        [1.0 / 8.0, 3.0 / 8.0, 3.0 / 8.0, 1.0 / 8.0],
-        [0.0, 1.0 / 3.0, 2.0 / 3.0, 1.0],
+        [Eighth, 3.0 / 8.0, 3.0 / 8.0, Eighth],
+        [0.0, Third, 2.0 / 3.0, 1.0],
         4);
 end Ricemath_Ode.Fixed;

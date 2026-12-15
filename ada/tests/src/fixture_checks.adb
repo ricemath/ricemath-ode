@@ -172,8 +172,7 @@ is
       package Steps is new Ricemath_Ode.Step (Real, Types, Vec);
       package Solvers is new Ricemath_Ode.Solve (Real, Types, C, Steps);
       package Dense is new Ricemath_Ode.Dense (Real, Types, C, Steps, Solvers);
-      package Events is new
-        Ricemath_Ode.Event (Real, Types, C, Steps, Solvers);
+      package Events is new Ricemath_Ode.Event (Real, Solvers);
       package Fixed is new Ricemath_Ode.Fixed (Real, Solvers);
       package H is new Ricemath_Ode.Hermite (Real, Vec);
       Suffix   : constant String :=
@@ -1185,44 +1184,32 @@ is
          K         : constant String := (if Event_Row then S (13) else S (7));
       begin
          --  Normalize only in memory; the common checker proves O/X/P.
-         Row :=
-           Split
-             (Kind
-              & ASCII.HT
-              & S (2)
-              & ASCII.HT
-              & S (3)
-              & ASCII.HT
-              & (if Event_Row
-                 then S (5)
-                 elsif Kind = "fixed_richardson"
-                 then S (10)
-                 else "y")
-              & ASCII.HT
-              & (if Event_Row then S (7) else "0")
-              & ASCII.HT
-              & (if Event_Row then S (8) else "1")
-              & ASCII.HT
-              & (if Event_Row then S (9) else "-")
-              & ASCII.HT
-              & (if Event_Row then S (10) else "-")
-              & ASCII.HT
-              & S (4)
-              & ASCII.HT
-              & (if Event_Row then S (11) else S (5))
-              & ASCII.HT
-              & (if Bad = "-" then "-" else "InvalidInput:" & Bad)
-              & ASCII.HT
-              & Want
-              & (ASCII.HT & "-" & ASCII.HT)
-              & (if Event_Row then "tol" else "eps")
-              & ASCII.HT
-              & Long_Float'Image (Scale)
-              & ASCII.HT
-              & K
-              & ASCII.HT
-              & (if Event_Row then "-" else S (9))
-              & (ASCII.HT & "-"));
+         Row.Clear;
+         for I in 1 .. 18 loop
+            Row.Append
+              (case I is
+                 when 1      => Kind,
+                 when 2 | 3  => S (I),
+                 when 4      =>
+                   (if Event_Row
+                    then S (5)
+                    elsif Kind = "fixed_richardson"
+                    then S (10)
+                    else "y"),
+                 when 5      => (if Event_Row then S (7) else "0"),
+                 when 6      => (if Event_Row then S (8) else "1"),
+                 when 7 | 8  => (if Event_Row then S (I + 2) else "-"),
+                 when 9      => S (4),
+                 when 10     => (if Event_Row then S (11) else S (5)),
+                 when 11     =>
+                   (if Bad = "-" then "-" else "InvalidInput:" & Bad),
+                 when 12     => Want,
+                 when 14     => (if Event_Row then "tol" else "eps"),
+                 when 15     => Long_Float'Image (Scale),
+                 when 16     => K,
+                 when 17     => (if Event_Row then "-" else S (9)),
+                 when others => "-");
+         end loop;
          if Event_Row and then Bad = "-" then
             Assert
               (abs (Number (S (15)) - Number (Want))
@@ -1288,6 +1275,7 @@ is
       --  Given a starting zero, when solving, then it is ignored.
       procedure Event_Properties;
       procedure Event_Properties is
+         T : constant Steps.Tableau := Tableau ("bs23");
          Y : Vec := [1 => 0.5];
          W : Vec (1 .. 7);
          E : Events.Result;
@@ -1296,15 +1284,13 @@ is
          P := decay;
          O.RTol := R (1.0e-6);
          O.ATol := R (1.0e-8);
-         Events.Solve_Event
-           (Tableau ("bs23"), F'Access, G'Access, 0.0, 1.0, Y, O, W, E);
+         Events.Solve_Event (T, F'Access, G'Access, 0.0, 1.0, Y, O, W, E);
          Assert
            (E.Success and then not E.Value.Found and then E.Value.T = 1.0,
             "starting zero");
          Assert (abs (Y (1) - 0.5 * M.Exp (-1.0)) < R (1.0e-5), "end state");
          Y := [1 => 1.0];
-         Events.Solve_Event
-           (Tableau ("bs23"), F'Access, G'Access, 0.0, 2.0, Y, O, W, E);
+         Events.Solve_Event (T, F'Access, G'Access, 0.0, 2.0, Y, O, W, E);
          Assert
            (E.Success
             and then E.Value.Found
@@ -1312,7 +1298,7 @@ is
             "ln two");
          Calls := 0;
          Events.Solve_Event_Dir
-           (Tableau ("bs23"),
+           (T,
             F'Access,
             G'Access,
             R (Number ("nan")),
@@ -1327,15 +1313,7 @@ is
             and then To_String (E.Fault.Name) = "direction",
             "direction first");
          Events.Solve_Event
-           (Tableau ("bs23"),
-            F'Access,
-            G'Access,
-            0.0,
-            1.0,
-            Y,
-            O,
-            W (1 .. 6),
-            E);
+           (T, F'Access, G'Access, 0.0, 1.0, Y, O, W (1 .. 6), E);
          Assert
            (not E.Success and then To_String (E.Fault.Name) = "work",
             "event buffer required");
