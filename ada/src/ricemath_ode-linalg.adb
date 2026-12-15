@@ -56,8 +56,7 @@ is
       return (Success => True, Value => 0.0);
    end Check_Pivots;
    function Factors (A : Vec; N : Natural; P : Pivots) return Result;
-   function Factors (A : Vec; N : Natural; P : Pivots) return Result
-   is
+   function Factors (A : Vec; N : Natural; P : Pivots) return Result is
       E : constant Result := Shape (A, N);
    begin
       return (if E.Success then Check_Pivots (P, N) else E);
@@ -112,11 +111,7 @@ is
       end loop;
    end Lu_Factor;
    procedure Lu_Solve
-     (A : Vec;
-      N : Natural;
-      P : Pivots;
-      B : in out Vec;
-      E : out Result)
+     (A : Vec; N : Natural; P : Pivots; B : in out Vec; E : out Result)
    is
       function Pos (I, J : Natural) return Integer
       is (A'First + I * N + J);
@@ -155,10 +150,7 @@ is
       end loop;
    end Lu_Solve;
    procedure Band_Lu_Factor
-     (AB        : in out Vec;
-      N, KL, KU : Natural;
-      P         : in out Pivots;
-      E         : out Result)
+     (AB : in out Vec; N, KL, KU : Natural; P : in out Pivots; E : out Result)
    is
       W, D, Below, Offset : Natural;
       Big                 : Real;
@@ -278,11 +270,7 @@ is
       return (True, D);
    end Lu_Det;
    procedure Lu_Solve_Transpose
-     (A : Vec;
-      N : Natural;
-      P : Pivots;
-      B : in out Vec;
-      E : out Result)
+     (A : Vec; N : Natural; P : Pivots; B : in out Vec; E : out Result)
    is
       function Pos (I, J : Natural) return Integer
       is (A'First + I * N + J);
@@ -352,11 +340,8 @@ is
       return (True, Norm);
    end Matrix_Norm1;
    function Lu_Rcond1
-     (A     : Vec;
-      N     : Natural;
-      P     : Pivots;
-      ANorm : Real;
-      Work  : in out Vec) return Result
+     (A : Vec; N : Natural; P : Pivots; ANorm : Real; Work : in out Vec)
+      return Result
    is
       E        : Result := Factors (A, N, P);
       Prev, J  : Natural := N;

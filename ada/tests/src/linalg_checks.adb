@@ -105,7 +105,8 @@ package body Linalg_Checks is
          I    : constant Natural := Ada.Strings.Fixed.Index (Text, ";");
          J    : constant Natural := Ada.Strings.Fixed.Index (Text, ";", I + 1);
          N    : constant Natural :=
-           Natural'Value ((if Core then Text (1 .. I - 1) else S ("n")));
+           Natural'Value
+             ((if Core then Text (Text'First .. I - 1) else S ("n")));
          KL   : constant Natural :=
            (if Core then 0 else Natural'Value (S ("kl")));
          KU   : constant Natural :=
@@ -263,9 +264,7 @@ package body Linalg_Checks is
          Bad (E, "pivots");
          Lu_Solve (AA, 2, PP, BB (0 .. 0), E);
          Bad (E, "b");
-         E :=
-           Lu_Rcond1
-             (Vec'[2.0, 99.0], 1, Pivots'[0, Natural'Last], 2.0, W);
+         E := Lu_Rcond1 (Vec'[2.0, 99.0], 1, Pivots'[0, Natural'Last], 2.0, W);
          Assert
            (E.Success and then E.Value = 1.0 and then W (2) = 99.0,
             "condition trailing");
