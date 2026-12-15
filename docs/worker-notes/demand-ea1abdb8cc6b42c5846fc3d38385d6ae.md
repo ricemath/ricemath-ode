@@ -14,3 +14,4 @@ The full gate is still running through the project checks. No additional code ch
 Ada build and formatting passed; gnatcheck was skipped because it is unavailable. The gate reached the Float and Long_Float AUnit checks.
 - 2026-12-15T06:03:36Z launcher: no commit for 60 s; 610 s elapsed. Files changed so far: ada/src/ricemath_ode-control.ads, ada/src/ricemath_ode-event.adb, ada/src/ricemath_ode-event.ads, ada/src/ricemath_ode-fixed.adb, ada/src/ricemath_ode-fixed.ads, ada/src/ricemath_ode-solve.adb, ada/src/ricemath_ode-solve.ads, ada/tests/src/fixture_checks.adb, docs/worker-notes/demand-ea1abdb8cc6b42c5846fc3d38385d6ae.md.
 Ada checks completed and the gate continued to the other language bindings. The requested overall line reduction is not complete.
+The Ada suite passed; the full gate is building and checking the Python bindings. Waiting for its final status.
