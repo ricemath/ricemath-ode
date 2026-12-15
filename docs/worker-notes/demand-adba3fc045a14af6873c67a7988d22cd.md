@@ -12,3 +12,4 @@ All ARM64 checks passed: clippy in both modes, five std tests, and four no-defau
 Go lint, race tests, and benchmark checks passed. Cross-platform binding builds are running; no source correction is needed.
 Go cross-builds passed. Ada checks completed with existing GNATcheck and AUnit skips. WebAssembly built and Node fixture replay is running.
 WebAssembly replay passed all 2493 fixture rows with equal bits. Python binding lint passed and its native build is running; the gate has reported no failure.
+The Python native extension built and all 16 extension tests passed. The broader package suite is running; I will wait for the full gate result.
