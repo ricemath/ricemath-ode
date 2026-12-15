@@ -5,10 +5,14 @@ with Interfaces;
 
 package body Fixture_Reader is
    use type Ada.Containers.Count_Type;
+   use type Interfaces.Unsigned_64;
 
    function Bits is new Ada.Unchecked_Conversion
      (Long_Float, Interfaces.Unsigned_64);
+   function From_Bits is new Ada.Unchecked_Conversion
+     (Interfaces.Unsigned_64, Long_Float);
 
+   function Split (Line : String) return Field_Vectors.Vector;
    function Split (Line : String) return Field_Vectors.Vector is
       Result : Field_Vectors.Vector;
       First  : Positive := Line'First;
@@ -70,14 +74,13 @@ package body Fixture_Reader is
    end Column;
 
    function Number (Field : String) return Long_Float is
-      Zero : constant Long_Float := 0.0;
    begin
       if Field = "-" or else Field = "nan" then
-         return Zero / Zero;
+         return From_Bits (16#7FF8_0000_0000_0000#);
       elsif Field = "inf" then
-         return Long_Float'Last * 2.0;
+         return From_Bits (16#7FF0_0000_0000_0000#);
       elsif Field = "-inf" then
-         return -(Long_Float'Last * 2.0);
+         return From_Bits (16#FFF0_0000_0000_0000#);
       elsif Field'Length = 0 then
          raise Bad_Row with "empty number field";
       end if;
