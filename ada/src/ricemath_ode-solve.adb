@@ -81,6 +81,88 @@ is
    begin
       Solve_With (Tab, F, T0, T1, Y, Options, Work, Observe'Access, Output);
    end Solve;
+   procedure Advance
+     (Tab          : Steps.Tableau;
+      F            :
+        not null access procedure (T : Real; Y : Vector; DY : out Vector);
+      Observe      :
+        not null access function
+          (T0, T1 : Real; Y0, Y1, F0, F1 : Vector) return Boolean;
+      T0, T1, Expo : Real;
+      T, H         : in out Real;
+      S            : in out Stats;
+      Rejected     : in out Boolean;
+      Y, K, Z, E   : in out Vector;
+      Options      : Types.Options;
+      Output       : out Result);
+   procedure Advance
+     (Tab          : Steps.Tableau;
+      F            :
+        not null access procedure (T : Real; Y : Vector; DY : out Vector);
+      Observe      :
+        not null access function
+          (T0, T1 : Real; Y0, Y1, F0, F1 : Vector) return Boolean;
+      T0, T1, Expo : Real;
+      T, H         : in out Real;
+      S            : in out Stats;
+      Rejected     : in out Boolean;
+      Y, K, Z, E   : in out Vector;
+      Options      : Types.Options;
+      Output       : out Result)
+   is
+      N       : constant Natural := Y'Length;
+      K0      : Vector renames K (K'First .. K'First + N - 1);
+      Last    : constant Boolean := H >= abs (T1 - T);
+      TN      : constant Real :=
+        (if Last then T1 elsif T1 > T0 then T + H else T - H);
+      HS      : constant Real := TN - T;
+      B       : Steps.Result;
+      EN, Fac : Real;
+      Stop    : Boolean;
+   begin
+      Steps.Step (Tab, F, T, HS, Y, K, Z, E, B);
+      if not B.Success then
+         Output := (False, B.Fault);
+         return;
+      end if;
+      S.Evaluations :=
+        S.Evaluations
+        + Natural'Min (Tab.Count - 1, Natural'Last - S.Evaluations);
+      S.Steps := S.Steps + 1;
+      EN := Control.Error_Norm (E, Y, Z, Options.ATol, Options.RTol);
+      Output := (True, (others => 0));
+      if EN <= 1.0 and then (for all V of Z => Finite (V)) then
+         S.Accepted := S.Accepted + 1;
+         if Tab.FSAL then
+            E := K (K'Last - N + 1 .. K'Last);
+         else
+            F (TN, Z, E);
+            S.Evaluations :=
+              S.Evaluations + Natural'Min (1, Natural'Last - S.Evaluations);
+         end if;
+         Stop := Observe (T, TN, Y, Z, K0, E);
+         Y := Z;
+         K0 := E;
+         T := TN;
+         if Stop or Last then
+            Output := (True, S);
+            return;
+         end if;
+         Fac := Real'Min (10.0, Factor (EN, Expo));
+         if Rejected then
+            Fac := Real'Min (Fac, 1.0);
+         end if;
+         H := abs HS * Fac;
+         if not Options.Unbounded_Max_Step then
+            H := Real'Min (H, Options.Max_Step);
+         end if;
+         Rejected := False;
+      else
+         S.Rejected := S.Rejected + 1;
+         H := abs HS * Factor (EN, Expo);
+         Rejected := True;
+      end if;
+   end Advance;
    procedure Solve_With
      (Tab     : Steps.Tableau;
       F       :
@@ -102,79 +184,45 @@ is
       H        : Real := Options.First_Step;
       S        : Stats;
       Rejected : Boolean := False;
-      procedure Run;
-      procedure Run is
-         K               : Vector renames
+      Start    : Control.Result;
+   begin
+      Output := Validate (Tab, T0, T1, Y, Options, Work);
+      if not Output.Success or else T0 = T1 then
+         return;
+      end if;
+      declare
+         K  : Vector renames
            Work (Work'First .. Work'First + Tab.Count * N - 1);
-         Z               : Vector renames Work (K'Last + 1 .. K'Last + N);
-         E               : Vector renames Work (Z'Last + 1 .. Z'Last + N);
-         K0              : Vector renames K (K'First .. K'First + N - 1);
-         Start           : Control.Result;
-         B               : Steps.Result;
-         TN, HS, EN, Fac : Real;
-         Last, Stop      : Boolean;
-         procedure Initialize;
-         procedure Accept_Step;
-         procedure Initialize is
-         begin
-            F (T, Y, K0);
-            S.Evaluations := 1;
-            if (for some V of K0 => not Finite (V)) then
-               Output := (False, (Non_Finite_Value, T));
-               return;
-            end if;
-            if H = 0.0 then
-               Control.Initial_Step
-                 (F,
-                  T0,
-                  T1,
-                  Y,
-                  K0,
-                  Interfaces.Unsigned_32 (Q),
-                  Options,
-                  Work (Z'First .. E'Last),
-                  Start);
-               if not Start.Success then
-                  Output := (False, Start.Fault);
-                  return;
-               end if;
-               H := Start.Value;
-               S.Evaluations := S.Evaluations + 1;
-            end if;
-            if not Options.Unbounded_Max_Step then
-               H := Real'Min (H, Options.Max_Step);
-            end if;
-         end Initialize;
-         procedure Accept_Step is
-         begin
-            S.Accepted := S.Accepted + 1;
-            if Tab.FSAL then
-               E := K (K'Last - N + 1 .. K'Last);
-            else
-               F (TN, Z, E);
-               S.Evaluations := S.Evaluations + 1;
-            end if;
-            Stop := Observe (T, TN, Y, Z, K0, E);
-            Y := Z;
-            K0 := E;
-            T := TN;
-            if Stop or Last then
-               return;
-            end if;
-            Fac := Real'Min (10.0, Factor (EN, Expo));
-            if Rejected then
-               Fac := Real'Min (Fac, 1.0);
-            end if;
-            H := abs HS * Fac;
-            if not Options.Unbounded_Max_Step then
-               H := Real'Min (H, Options.Max_Step);
-            end if;
-            Rejected := False;
-         end Accept_Step;
+         Z  : Vector renames Work (K'Last + 1 .. K'Last + N);
+         E  : Vector renames Work (Z'Last + 1 .. Z'Last + N);
+         K0 : Vector renames K (K'First .. K'First + N - 1);
       begin
-         Initialize;
-         if not Output.Success then
+         F (T, Y, K0);
+         S.Evaluations := 1;
+         if (for some V of K0 => not Finite (V)) then
+            Output := (False, (Non_Finite_Value, T));
             return;
+         end if;
+         if H = 0.0 then
+            Control.Initial_Step
+              (F,
+               T0,
+               T1,
+               Y,
+               K0,
+               Interfaces.Unsigned_32 (Q),
+               Options,
+               Work (Z'First .. E'Last),
+               Start);
+            if not Start.Success then
+               Output := (False, Start.Fault);
+               return;
+            end if;
+            H := Start.Value;
+            S.Evaluations := S.Evaluations + 1;
+         end if;
+         if not Options.Unbounded_Max_Step then
+            H := Real'Min (H, Options.Max_Step);
          end if;
          loop
             if S.Steps >= Options.Max_Steps then
@@ -185,35 +233,27 @@ is
                Output := (False, (Step_Size_Too_Small, T, H));
                return;
             end if;
-            Last := H >= abs (T1 - T);
-            TN := (if Last then T1 elsif T1 > T0 then T + H else T - H);
-            HS := TN - T;
-            Steps.Step (Tab, F, T, HS, Y, K, Z, E, B);
-            if not B.Success then
-               Output := (False, B.Fault);
+            Advance
+              (Tab,
+               F,
+               Observe,
+               T0,
+               T1,
+               Expo,
+               T,
+               H,
+               S,
+               Rejected,
+               Y,
+               K,
+               Z,
+               E,
+               Options,
+               Output);
+            if not Output.Success or else Output.Value.Steps > 0 then
                return;
             end if;
-            S.Evaluations := S.Evaluations + Tab.Count - 1;
-            S.Steps := S.Steps + 1;
-            EN := Control.Error_Norm (E, Y, Z, Options.ATol, Options.RTol);
-            if EN <= 1.0 and then (for all V of Z => Finite (V)) then
-               Accept_Step;
-               if Stop or Last then
-                  Output := (True, S);
-                  return;
-               end if;
-            else
-               S.Rejected := S.Rejected + 1;
-               H := abs HS * Factor (EN, Expo);
-               Rejected := True;
-            end if;
          end loop;
-      end Run;
-   begin
-      Output := Validate (Tab, T0, T1, Y, Options, Work);
-      if not Output.Success or else T0 = T1 then
-         return;
-      end if;
-      Run;
+      end;
    end Solve_With;
 end Ricemath_Ode.Solve;
