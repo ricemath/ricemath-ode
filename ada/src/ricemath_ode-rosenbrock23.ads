@@ -15,6 +15,7 @@ is
    --  n*n+12*n scalar entries, saturating on overflow; no errors.
    function Rosenbrock23_Fd_Work_Len (N : Natural) return Natural;
    --  W=I-h*J/(2+sqrt(2)); order two, order-three error estimate.
+   --  y_new=y+h*k2; err=(h/6)*(k1-2*k2+k3), with W stage solves.
    --  T,H have time units; Out_Y holds n states then n state errors.
    --  Jac writes row-major df/dy (1/time) and df/dt (state/time**2).
    --  Invalid_Input checks t,h,y,out,work,pivots; zero W pivot is singular.

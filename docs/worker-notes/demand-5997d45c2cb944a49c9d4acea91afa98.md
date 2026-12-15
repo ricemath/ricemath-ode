@@ -21,3 +21,4 @@ The compact test Jacobian needed explicit aggregate bounds; supplied them and re
 Python gate tests passed (220 passed, one skipped); wheel packaging completed. Rechecking the final test helper after the line-budget edit, then waiting for the remaining bindings and final gate status.
 Final Ada AUnit and format checks pass after the test-only edit. Perl's 756 checks and standalone package tests passed; MATLAB lint and MEX checks are now running. Changes remain below 400 added lines, including these notes.
 MATLAB lint completed and Octave package tests are running. Ada implementation and tests are final: workspace sizing and the shared order-two/order-three step only; the continuation scope is unchanged.
+Added the state and error-estimate equations to the public step comment; format check still passes. The existing Octave gate tests remain in progress, with no new code or fixture changes.
