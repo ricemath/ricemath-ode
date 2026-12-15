@@ -270,10 +270,13 @@ package body Linalg_Checks is
             "condition trailing");
          B := [1.0, 0.0, 2.0];
          Band_Lu_Solve (Vec'[1.0, 0.0], 2, 0, 0, Pivots'[0, 1], B, E);
-         Assert (not E.Success and then E.Fault.Column = 1 and then B = [1.0, 0.0, 2.0], "band singular unchanged");
+         Assert
+           (not E.Success
+            and then E.Fault.Column = 1
+            and then B = [1.0, 0.0, 2.0],
+            "band singular unchanged");
          Band_Lu_Solve (AA, 2, 0, 0, Pivots'[0, 2], B (0 .. 0), E);
          Bad (E, "pivots");
-         B := [1.0, 0.0, 2.0];
          Assert
            (Band_Len (0, 2, 1) = 0
             and then Band_Len (2, Natural'Last, 0) = Natural'Last,
