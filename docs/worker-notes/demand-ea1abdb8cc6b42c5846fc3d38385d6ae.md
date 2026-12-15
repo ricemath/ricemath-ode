@@ -13,12 +13,9 @@ The full project gate is running. The focused executable reports eight successfu
 Removed redundant forward declarations and simplified local error constructors; no fixture or shared solver changes. The full gate remains in progress.
 Final review keeps six changed files and the implementation within the 800-line row limit. Gate checks have passed provenance, fixtures, specs, formatting and Rust linting so far.
 - 2026-12-15T05:13:17Z launcher: no commit for 60 s; 587 s elapsed. Files changed so far: ada/src/ricemath_ode-event.adb, ada/src/ricemath_ode-event.ads, ada/src/ricemath_ode-fixed.adb, ada/src/ricemath_ode-fixed.ads, ada/tests/src/fixture_checks.adb, docs/worker-notes/demand-ea1abdb8cc6b42c5846fc3d38385d6ae.md.
-The project gate is still running; waiting for its next checks without changing source files.
-The project gate is still running; waiting for its next checks without changing source files.
-The project gate is still running; waiting for its next checks without changing source files.
-The project gate is still running; waiting for its next checks without changing source files.
-The project gate is still running; waiting for its next checks without changing source files.
 Rust tests passed. Shared the event callback and row adapter to keep Driver_Row short; the no_std gate build is running.
 The no_std and C checks passed; Go lint passed and race tests are running. Compact private tableau construction preserves the Rust coefficients and controls row size.
 Go race tests passed. The private tableau constructor now reads only the strict lower triangle, which avoids repeated zeros and preserves each coefficient.
 - 2026-12-15T05:22:02Z launcher: no commit for 60 s; 1111 s elapsed. Files changed so far: ada/src/ricemath_ode-event.adb, ada/src/ricemath_ode-event.ads, ada/src/ricemath_ode-fixed.adb, ada/src/ricemath_ode-fixed.ads, ada/tests/src/fixture_checks.adb, docs/worker-notes/demand-ea1abdb8cc6b42c5846fc3d38385d6ae.md.
+Checked the running gate at 5 one-minute intervals during Rust builds, with no source changes in those intervals.
+Ada style checks required restoring local procedure declarations. GNAT crashed on nested iterated aggregates; restored explicit matrices and will verify the freshly built executable.
