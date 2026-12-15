@@ -1,0 +1,3 @@
+I will inspect the retained Ada implementation and reproduce the gate failure.
+I will preserve the task criteria and reduce the Ada change to the file and line budgets.
+I will run focused checks, then the declared project gate, and record the result.
