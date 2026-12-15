@@ -226,6 +226,17 @@ is
    begin
       Solve (AB, N, P, B, E, KL, KU);
    end Band_Lu_Solve;
+   function Determinant
+     (A : Vec; N : Natural; P : Pivots; Stride, Offset : Natural;
+      E : Result) return Result
+   is
+      D : Real := 1.0;
+   begin
+      if not E.Success then
+         return E;
+      end if;
+      for I in 0 .. N - 1 loop
+         D := D * A (A'First + I * Stride + Offset);
          if P (P'First + I) /= I then
             D := -D;
          end if;
