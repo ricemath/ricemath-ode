@@ -182,7 +182,7 @@ def check_simd_policy(root: pathlib.Path) -> list[str]:
         source = path.read_text(encoding="utf-8")
         if path == lib:
             source = compact(source).replace(compact(exception), "", 1)
-        if re.search(r"expect\s*\(\s*unsafe_code", source):
+        if re.search(r"expect\s*\([^)]*\bunsafe_code\b", source):
             faults.append(f"{path.relative_to(root)}: extra unsafe_code exception")
     return faults
 
