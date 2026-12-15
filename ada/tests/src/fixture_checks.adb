@@ -1272,9 +1272,10 @@ is
          W        : Vec (1 .. 8);
          B        : Solvers.Result;
          Previous : Real := 0.0;
+         type Counts is array (Positive range <>) of Interfaces.Unsigned_32;
       begin
          P := decay;
-         for N of Interfaces.Unsigned_32'([20, 40]) loop
+         for N of Counts'([20, 40]) loop
             Y := [1 => 1.0];
             Calls := 0;
             Fixed.Solve_Fixed (Fixed.RK4, F'Access, 0.0, 1.0, N, Y, W, B);
