@@ -14,8 +14,8 @@ package body Linalg_Checks is
       type Vec is array (Integer range <>) of Real;
       package L is new Ricemath_Ode.Linalg (Real, Types, Vec);
       use L;
-      Unit    : constant Long_Float := Long_Float (Real'Model_Epsilon);
-      Suffix  : constant String :=
+      Unit            : constant Long_Float := Long_Float (Real'Model_Epsilon);
+      Suffix          : constant String :=
         (if Real'Digits = Float'Digits then "_f32" else "");
       function Input_Name (E : Result) return String
       is (if not E.Success and then E.Fault.Kind = Ricemath_Ode.Invalid_Input
@@ -36,143 +36,113 @@ package body Linalg_Checks is
          end loop;
          return V (0 .. N - 1);
       end Parse;
-      --  Given oracle rows, when replayed, then row bounds hold.
-      procedure Conditions;
-      procedure Conditions is
-         T     : constant Table :=
-           Read ("tests/data/lu_rcond" & Suffix & ".tsv");
-         Count : Natural := 0;
-      begin
-         for Row of T.Rows loop
-            declare
-               function S (Key : String) return String
-               is (Row.Element (Column (T, Key)));
-               function V (Key : String) return Long_Float
-               is (Number (S (Key)));
-               N    : constant Natural := Natural'Value (S ("n"));
-               A    : Vec := Parse (S ("A"));
-               P    : Pivots (0 .. N - 1) := [others => 0];
-               W    : Vec (0 .. 2 * N - 1);
-               E    : Result;
-               Norm : Result;
-            begin
-               if S ("x") = "-" then
-                  if S ("case") = "pivots" then
-                     P := [others => N];
-                  end if;
-                  E :=
-                    Lu_Rcond1
-                      (A,
-                       N,
-                       P,
-                       Real (V ("anorm")),
-                       W (0 .. (if S ("case") = "work" then -1 else W'Last)));
-                  Assert (Input_Name (E) = S ("o"), "condition error");
-               else
-                  Norm := Matrix_Norm1 (A, N);
-                  Assert
-                    (Norm.Success
-                     and then Within
-                                (Long_Float (Norm.Value),
-                                 V ("anorm"),
-                                 Unit,
-                                 V ("anorm"),
-                                 8.0),
-                     "matrix norm");
-                  Lu_Factor (A, N, P, E);
-                  Assert (E.Success, "condition factor");
-                  E := Lu_Rcond1 (A, N, P, Norm.Value, W);
-                  Assert
-                    (E.Success
-                     and then Within
-                                (Long_Float (E.Value),
-                                 V ("o"),
-                                 Unit,
-                                 V ("scale"),
-                                 V ("k")),
-                     "condition bound");
-                  Count := Count + 1;
-               end if;
-            end;
-         end loop;
-         Assert (Count = 30, "condition row count");
-      end Conditions;
-      Current : Field_Vectors.Vector;
-      T       : Table;
-      Core    : Boolean;
+      Current         : Field_Vectors.Vector;
+      T               : Table;
+      Core, Condition : Boolean;
       function S (Key : String) return String
       is (Current.Element (Column (T, Key)));
       function V (Key : String) return Long_Float
       is (Number (S (Key)));
+      --  Given oracle rows, when replayed, then bounds and error fields hold.
       procedure Row_Check;
       procedure Row_Check is
-         Text : constant String := (if Core then S ("extra") else "0;0;0");
-         I    : constant Natural := Ada.Strings.Fixed.Index (Text, ";");
-         J    : constant Natural := Ada.Strings.Fixed.Index (Text, ";", I + 1);
-         N    : constant Natural :=
+         Text    : constant String := (if Core then S ("extra") else "0;0;0");
+         I       : constant Natural := Ada.Strings.Fixed.Index (Text, ";");
+         J       : constant Natural :=
+           Ada.Strings.Fixed.Index (Text, ";", I + 1);
+         N       : constant Natural :=
            Natural'Value
              ((if Core then Text (Text'First .. I - 1) else S ("n")));
-         KL   : constant Natural :=
-           (if Core then 0 else Natural'Value (S ("kl")));
-         KU   : constant Natural :=
-           (if Core then 0 else Natural'Value (S ("ku")));
-         A    : Vec :=
+         KL      : constant Natural :=
+           (if Core or Condition then 0 else Natural'Value (S ("kl")));
+         KU      : constant Natural :=
+           (if Core or Condition then 0 else Natural'Value (S ("ku")));
+         A       : Vec :=
            Parse ((if Core then Text (I + 1 .. J - 1) else S ("A")));
-         B    : Vec :=
-           Parse ((if Core then Text (J + 1 .. Text'Last) else S ("b")));
-         P    : Pivots (0 .. N - 1) := [others => 0];
-         Fn   : constant String := S ("function");
-         Want : constant String := S ((if Core then "error" else "o"));
-         Idx  : constant Natural :=
-           Natural'Value (S ((if Core then "index" else "i")));
-         AB   : Vec (0 .. Band_Len (N, KL, KU) - 1) :=
+         B       : Vec :=
+           Parse
+             ((if Core
+               then Text (J + 1 .. Text'Last)
+               elsif Condition
+               then "0"
+               else S ("b")));
+         P       : Pivots (0 .. N - 1) := [others => 0];
+         Fn      : constant String :=
+           (if Condition then "lu_rcond1" else S ("function"));
+         Want    : constant String :=
+           (if Core
+            then S ("error")
+            elsif Condition and then S ("x") = "-"
+            then "InvalidInput:" & S ("o")
+            else S ("o"));
+         Idx     : constant Natural :=
+           (if Condition
+            then 0
+            else Natural'Value (S ((if Core then "index" else "i"))));
+         AB      : Vec (0 .. Band_Len (N, KL, KU) - 1) :=
            [others => Real (Number ("nan"))];
-         E    : Result;
-         Got  : Real := 0.0;
-         procedure Compute;
-         procedure Compute is
-         begin
-            if Fn = "band_lu_solve" or else Fn = "band_lu_det" then
-               for R in 0 .. N - 1 loop
-                  for C in
-                    Integer'Max (0, R - KL) .. Integer'Min (N - 1, R + KU)
-                  loop
-                     AB (C * (2 * KL + KU + 1) + KL + KU + R - C) :=
-                       A (R * N + C);
-                  end loop;
-               end loop;
-               Band_Lu_Factor (AB, N, KL, KU, P, E);
-               if E.Success then
-                  if Fn = "band_lu_det" then
-                     E := Band_Lu_Det (AB, N, KL, KU, P);
-                     Got := E.Value;
-                  else
-                     Band_Lu_Solve (AB, N, KL, KU, P, B, E);
-                     Got := B (Idx);
-                  end if;
-               end if;
-            else
-               E := (Success => True, Value => 0.0);
-               if Want /= "SingularMatrix" or else Fn /= "lu_solve_transpose"
-               then
-                  Lu_Factor (A, N, P, E);
-               end if;
-               if E.Success then
-                  if Fn = "lu_det" then
-                     E := Lu_Det (A, N, P);
-                     Got := E.Value;
-                  elsif Fn = "lu_solve_transpose" then
-                     Lu_Solve_Transpose (A, N, P, B, E);
-                     Got := B (Idx);
-                  else
-                     Lu_Solve (A, N, P, B, E);
-                     Got := B (Idx);
-                  end if;
-               end if;
-            end if;
-         end Compute;
+         W       : Vec (0 .. 2 * N - 1);
+         E, Norm : Result;
+         Got     : Real := 0.0;
       begin
-         Compute;
+         if Condition then
+            Norm := Matrix_Norm1 (A, N);
+            if S ("x") /= "-" then
+               Assert
+                 (Norm.Success
+                  and then Within
+                             (Long_Float (Norm.Value),
+                              V ("anorm"),
+                              Unit,
+                              V ("anorm"),
+                              8.0),
+                  "norm bound");
+            end if;
+         end if;
+         if Fn in "band_lu_solve" | "band_lu_det" then
+            for R in 0 .. N - 1 loop
+               for C in Integer'Max (0, R - KL) .. Integer'Min (N - 1, R + KU)
+               loop
+                  AB (C * (2 * KL + KU + 1) + KL + KU + R - C) :=
+                    A (R * N + C);
+               end loop;
+            end loop;
+            Band_Lu_Factor (AB, N, KL, KU, P, E);
+         elsif Want = "SingularMatrix" and then Fn = "lu_solve_transpose" then
+            E := (True, 0.0);
+         elsif Condition and then S ("x") = "-" then
+            P := [others => (if S ("case") = "pivots" then N else 0)];
+            E := (True, 0.0);
+         else
+            Lu_Factor (A, N, P, E);
+         end if;
+         if E.Success then
+            if Fn = "band_lu_det" then
+               E := Band_Lu_Det (AB, N, KL, KU, P);
+            elsif Fn = "lu_det" then
+               E := Lu_Det (A, N, P);
+            elsif Condition then
+               E :=
+                 Lu_Rcond1
+                   (A,
+                    N,
+                    P,
+                    Real (V ("anorm")),
+                    W (0 .. (if S ("case") = "work" then -1 else W'Last)));
+            elsif Fn = "band_lu_solve" then
+               Band_Lu_Solve (AB, N, KL, KU, P, B, E);
+            elsif Fn = "lu_solve_transpose" then
+               Lu_Solve_Transpose (A, N, P, B, E);
+            else
+               Lu_Solve (A, N, P, B, E);
+            end if;
+            if E.Success then
+               Got :=
+                 (if Condition or Fn in "lu_det" | "band_lu_det"
+                  then E.Value
+                  else B (Idx));
+            end if;
+         end if;
          if Want = "SingularMatrix" then
             Assert
               (not E.Success
@@ -181,12 +151,17 @@ package body Linalg_Checks is
             if not Core then
                Assert (E.Fault.Column = Idx, "singular column");
             end if;
-         elsif Want = "InvalidInput:a" then
-            Assert (Input_Name (E) = "a", "short fixture");
+         elsif Ada.Strings.Fixed.Index (Want, "InvalidInput:") = 1 then
+            Assert (Input_Name (E) = Want (14 .. Want'Last), "input fixture");
          else
-            Assert (E.Success, "fixture success " & Fn);
             Assert
-              (Within (Long_Float (Got), V ("o"), Unit, V ("scale"), V ("k")),
+              (E.Success
+               and then Within
+                          (Long_Float (Got),
+                           V ("o"),
+                           Unit,
+                           V ("scale"),
+                           V ("k")),
                "fixture bound " & Fn);
          end if;
       end Row_Check;
@@ -196,6 +171,7 @@ package body Linalg_Checks is
       begin
          T := Read (Path);
          Core := Ada.Strings.Fixed.Index (Path, "cases") /= 0;
+         Condition := Ada.Strings.Fixed.Index (Path, "rcond") /= 0;
          for Row of T.Rows loop
             Current := Row;
             if not Core or else S ("function") = "lu_solve" then
@@ -274,7 +250,7 @@ package body Linalg_Checks is
       end Edges;
    begin
       Edges;
-      Conditions;
+      Replay ("tests/data/lu_rcond" & Suffix & ".tsv", 34);
       Replay ("tests/fixtures/cases" & Suffix & ".tsv", 17);
       Replay ("tests/data/band_lu" & Suffix & ".tsv", 414);
       Replay ("tests/data/lu_extras" & Suffix & ".tsv", 84);
