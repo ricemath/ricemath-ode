@@ -10,3 +10,4 @@ The first focused replay passed all eight AUnit groups. Added explicit RK4 conve
 Expanded tests compiled far enough to find an invalid Ada array qualification; corrected the count-array type and rebuilt. Compact tableau aggregates retain the published coefficients.
 Kept the public tableau constants and factored common zero-error metadata into a private constructor to meet the row size limit.
 The full project gate is running. The focused executable reports eight successful AUnit groups with no assertion failures.
+Removed redundant forward declarations and simplified local error constructors; no fixture or shared solver changes. The full gate remains in progress.

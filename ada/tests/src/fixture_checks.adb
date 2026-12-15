@@ -575,14 +575,8 @@ is
          end if;
       end Check_Result;
       --  Given event rows, when g changes sign, then Hermite locates its zero.
-      function G (T : Real; Y : Vec) return Real;
       function G (T : Real; Y : Vec) return Real
       is (if P in decay | logistic then Y (Y'First) - 0.5 else Y (Y'First));
-      procedure Event_Row
-        (T      : Steps.Tableau;
-         Y      : in out Vec;
-         Got    : out Real;
-         Result : out Solvers.Result);
       procedure Event_Row
         (T      : Steps.Tableau;
          Y      : in out Vec;
@@ -1111,7 +1105,6 @@ is
          Assert (N = 56, "all integral records");
       end Integral_Rows;
       --  Given extra rows, when both types run, then O/X and errors hold.
-      procedure Extra_Row (Item : Field_Vectors.Vector; Kind : String);
       procedure Extra_Row (Item : Field_Vectors.Vector; Kind : String) is
          function S (I : Positive) return String
          is (Item.Element (I));
@@ -1131,14 +1124,12 @@ is
            (if Kind = "fixed_richardson" and then S (10) = "error"
             then S (6)
             else "-");
-         function Directed_G (T : Real; Y : Vec) return Real;
          function Directed_G (T : Real; Y : Vec) return Real
          is (if P = kepler
              then Y (Y'First + 1)
              elsif P = decay
              then Y (Y'First) - 0.5
              else Y (Y'First));
-         procedure Run_Event;
          procedure Run_Event is
          begin
             O.RTol := V (9);
@@ -1178,7 +1169,6 @@ is
             Assert (Calls = EV.Value.Counters.Evaluations, "event calls");
             Assert (abs (X - Want) <= 100.0 * Bound, "directed X");
          end Run_Event;
-         procedure Run_Fixed;
          procedure Run_Fixed is
          begin
             Count := Interfaces.Unsigned_32'Value (S (4));
@@ -1245,9 +1235,7 @@ is
          end if;
          Assert (abs (Got - Want) <= Bound, Kind & " route O");
       end Extra_Row;
-      procedure Extra_Rows;
       procedure Extra_Rows is
-         procedure Replay (Name : String; Want : Natural);
          procedure Replay (Name : String; Want : Natural) is
             T : constant Table :=
               Read ("tests/data/" & Name & Suffix & ".tsv");
@@ -1266,7 +1254,6 @@ is
          Replay ("fixed_tableaus", 96);
       end Extra_Rows;
       --  Given decay, when steps double, then RK4 has fourth-order error.
-      procedure Fixed_Properties;
       procedure Fixed_Properties is
          Y        : Vec (1 .. 1);
          W        : Vec (1 .. 8);
@@ -1303,7 +1290,6 @@ is
             "saturated work");
       end Fixed_Properties;
       --  Given a starting zero, when solving, then it is ignored.
-      procedure Event_Properties;
       procedure Event_Properties is
          Y : Vec := [1 => 0.5];
          W : Vec (1 .. 7);

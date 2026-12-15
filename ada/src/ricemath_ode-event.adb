@@ -7,16 +7,12 @@ is
    package H is new Ricemath_Ode.Hermite (Real, Vector);
    function Finite (X : Real) return Boolean
    is (X >= -Real'Last and then X <= Real'Last);
-   function Invalid (Name, Reason : String) return Solvers.Result;
-   function Invalid (Name, Reason : String) return Solvers.Result is
-      use Ada.Strings.Unbounded;
-   begin
-      return
-        (False,
-         (Invalid_Input,
-          To_Unbounded_String (Name),
-          To_Unbounded_String (Reason)));
-   end Invalid;
+   use Ada.Strings.Unbounded;
+   function Invalid (Name, Reason : String) return Solvers.Result
+   is ((False,
+        (Invalid_Input,
+         To_Unbounded_String (Name),
+         To_Unbounded_String (Reason))));
    function Validate
      (Stages : Positive;
       T0, T1 : Real;

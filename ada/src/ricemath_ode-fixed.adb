@@ -6,16 +6,12 @@ is
    use type Interfaces.Unsigned_32;
    function Finite (X : Real) return Boolean
    is (X >= -Real'Last and then X <= Real'Last);
-   function Invalid (Name, Reason : String) return Solvers.Result;
-   function Invalid (Name, Reason : String) return Solvers.Result is
-      use Ada.Strings.Unbounded;
-   begin
-      return
-        (False,
-         (Invalid_Input,
-          To_Unbounded_String (Name),
-          To_Unbounded_String (Reason)));
-   end Invalid;
+   use Ada.Strings.Unbounded;
+   function Invalid (Name, Reason : String) return Solvers.Result
+   is ((False,
+        (Invalid_Input,
+         To_Unbounded_String (Name),
+         To_Unbounded_String (Reason))));
    function Inputs
      (T0, T1 : Real; Count : Interfaces.Unsigned_32; Y : Vector)
       return Solvers.Result
