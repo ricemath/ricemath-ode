@@ -724,8 +724,8 @@ is
          Assert
            (Result.Success
             and then Result.Value.Accepted = Seen
-            and Last >= 1.0
-            and Last < 2.0,
+            and then Last >= 1.0
+            and then Last < 2.0,
             "observer stop");
          Solvers.Solve (T, Bad'Access, 0.0, 1.0, Y, O, W, Result);
          Assert
@@ -748,7 +748,7 @@ is
          Assert
            (Solvers.Work_Len (Natural'Last, 2) = Natural'Last, "saturation");
       end Solve_Properties;
-      --  Given repeated times in either direction, then sampling preserves ends.
+      --  Given repeated times, when sampled, then endpoints are preserved.
       procedure Dense_Properties;
       procedure Dense_Properties is
          T              : constant Steps.Tableau := Tableau ("bs23");
@@ -781,7 +781,7 @@ is
             Solvers.Solve (T, F'Access, 0.0, Sign, Z, O, W, Direct);
             Assert
               (Result.Success
-               and Direct.Success
+               and then Direct.Success
                and then Result.Value = Direct.Value,
                "dense stats");
             Assert
@@ -801,7 +801,7 @@ is
          Assert
            (Result.Success
             and then Result.Value.Steps = 0
-            and Out_Y (1) = Y (1),
+            and then Out_Y (1) = Y (1),
             "only start");
          for End_Time of Vec'[0.0, R (0.5), 2.0, -1.0] loop
             Y := [0.0];
@@ -812,9 +812,9 @@ is
             Solvers.Solve (T, Cubic'Access, 0.0, End_Time, Z, O, W, Direct);
             Assert
               (Result.Success
-               and Direct.Success
+               and then Direct.Success
                and then Result.Value = Direct.Value
-               and Y = Z,
+               and then Y = Z,
                "integral stats");
             Assert
               (abs (Out_Y (1) - End_Time**4 / 4.0)
