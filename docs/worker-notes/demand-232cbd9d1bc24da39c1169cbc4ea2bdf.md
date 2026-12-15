@@ -11,3 +11,4 @@ WebAssembly checks and Python native-module lint/build/tests pass. The full gate
 The Python ctypes suite passed (220 passed, one skipped). The gate continues through wheel packaging and downstream binding/application checks, with the Ada changes already validated.
 The wheel installed and replayed successfully. Perl lint and the initial Perl tests also pass; the remaining gate sections are still running.
 Perl completed successfully (674 repository tests and standalone smoke checks). MATLAB source and gateway lint checks passed; the full gate continues toward its final sections.
+Octave package tests are still running. They emitted help-cache/exit warnings, but the gate has not stopped; waiting for the process result before drawing a conclusion.
