@@ -33,3 +33,4 @@ The full gate remains in binding integration checks; waiting for the final Wine 
 MATLAB and Octave checks completed; the retry is running Excel and XLL validation.
 The retry reached XLL static checks and the Wine harness with caller-owned runtime storage.
 The runtime-directory override did not change Wine behavior; the retry failed at the same read-only /run/user/1000 path. Checking the declared harness environment before final reporting.
+Stopped with the Ada refactor validated by build, formatting, and all eight AUnit tests. Both full gate runs failed only at Wine runtime setup; the overall 400-line budget remains unmet.
