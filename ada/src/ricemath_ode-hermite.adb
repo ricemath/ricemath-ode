@@ -4,16 +4,13 @@ is
    procedure Evaluate
      (T0, T1 : Real; Y0, Y1, F0, F1 : Vector; T : Real; Output : in out Vector)
    is
-      H  : constant Real := T1 - T0;
-      TH : constant Real := (T - T0) / H;
-      I  : Natural := 0;
+      H       : constant Real := T1 - T0;
+      TH      : constant Real := (T - T0) / H;
+      Lengths : constant array (1 .. 5) of Natural :=
+        [Output'Length, Y0'Length, Y1'Length, F0'Length, F1'Length];
+      N       : constant Natural := Lengths'Reduce (Natural'Min, Natural'Last);
    begin
-      for O of Output loop
-         exit when
-           I >= Y0'Length
-           or I >= Y1'Length
-           or I >= F0'Length
-           or I >= F1'Length;
+      for I in 0 .. N - 1 loop
          declare
             A     : constant Real := Y0 (Y0'First + I);
             B     : constant Real := Y1 (Y1'First + I);
@@ -22,9 +19,9 @@ is
             Inner : constant Real :=
               (1.0 - 2.0 * TH) * (B - A) + (TH - 1.0) * H * FA + TH * H * FB;
          begin
-            O := (1.0 - TH) * A + TH * B + TH * (TH - 1.0) * Inner;
+            Output (Output'First + I) :=
+              (1.0 - TH) * A + TH * B + TH * (TH - 1.0) * Inner;
          end;
-         I := I + 1;
       end loop;
    end Evaluate;
 end Ricemath_Ode.Hermite;

@@ -23,9 +23,6 @@ is
       N     : constant Natural :=
         Natural'Min (Err'Length, Natural'Min (Y0'Length, Y1'Length));
    begin
-      if Err'Length = 0 then
-         return 0.0;
-      end if;
       for I in 0 .. N - 1 loop
          declare
             SC : constant Real :=
@@ -35,7 +32,8 @@ is
             Total := Total + R * R;
          end;
       end loop;
-      return Sqrt (Total / Real (Err'Length));
+      return
+        (if Err'Length = 0 then 0.0 else Sqrt (Total / Real (Err'Length)));
    end Error_Norm;
 
    function Validate_Options (O : Types.Options) return Result
