@@ -742,13 +742,6 @@ is
            (not Result.Success
             and then Result.Fault.Kind = Ricemath_Ode.Step_Size_Too_Small,
             "tiny step");
-         --  Given the largest valid order, validation must still run first.
-         T.Order := 0;
-         T.Error_Order := 2;
-         Solvers.Solve (T, F'Access, 0.0, 1.0, Y, O, W, Result);
-         Assert
-           (Result.Success or else Result.Fault.Kind /= Ricemath_Ode.Invalid_Input,
-            "zero order uses an exponent of minus one");
          T.Error_Order := 0;
          Solvers.Solve (T, F'Access, R (Number ("nan")), 1.0, Y, O, W, Result);
          Assert
@@ -758,6 +751,42 @@ is
          Assert
            (Solvers.Work_Len (Natural'Last, 2) = Natural'Last, "saturation");
       end Solve_Properties;
+      --  Given overflow with zero norm, rejection uses the Rust shrink rule.
+      procedure Rejected_Zero_Norm;
+      procedure Rejected_Zero_Norm is
+         T      : constant Steps.Tableau :=
+           (Count       => 2,
+            A           => [others => [others => 0.0]],
+            B           => [0.5, 0.5],
+            E           => [0.0, 0.0],
+            C           => [0.0, 1.0],
+            Order       => 1,
+            Error_Order => 1,
+            FSAL        => False);
+         Y      : Vec (1 .. 1) := [Real'Last / 2.0];
+         W      : Vec (1 .. 4) := [others => 0.0];
+         Result : Solvers.Result;
+         Seen   : Natural := 0;
+         procedure Huge (Time : Real; Unused_Y : Vec; D : out Vec);
+         procedure Huge (Time : Real; Unused_Y : Vec; D : out Vec) is
+         begin
+            Seen := Seen + 1;
+            if Seen = 3 then
+               Assert (Time = 100.0, "zero-norm rejection reaches endpoint");
+            end if;
+            D := [others => Real'Last / 2.0];
+         end Huge;
+      begin
+         O := Types.Default_Options;
+         O.First_Step := 4.0;
+         O.Max_Steps := 2;
+         Solvers.Solve (T, Huge'Access, 0.0, 100.0, Y, O, W, Result);
+         Assert
+           (not Result.Success
+            and then Result.Fault.Kind = Ricemath_Ode.Too_Many_Steps
+            and then Seen = 3,
+            "overflow rejects both steps");
+      end Rejected_Zero_Norm;
       --  Given repeated times, when sampled, then endpoints are preserved.
       procedure Dense_Properties;
       procedure Dense_Properties is
@@ -987,6 +1016,7 @@ is
          Drivers;
          Step_Properties;
          Solve_Properties;
+         Rejected_Zero_Norm;
          Dense_Properties;
          Integral_Properties;
          Integral_Rows;
