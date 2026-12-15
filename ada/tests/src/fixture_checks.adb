@@ -1444,7 +1444,12 @@ is
            (not E.Success
             and then E.Fault.Kind = Ricemath_Ode.Singular_Matrix
             and then E.Fault.Column = 0,
-            "singular W");
+            "singular W digits="
+            & Integer'Image (Real'Digits)
+            & " success="
+            & Boolean'Image (E.Success)
+            & " W="
+            & Real'Image (W (0)));
          for K in 0 .. 5 loop
             Calls := 0;
             Rosen.Rosenbrock23_Step
