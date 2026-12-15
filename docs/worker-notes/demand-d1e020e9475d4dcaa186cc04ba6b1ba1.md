@@ -15,3 +15,4 @@ The full gate repeated AUnit successfully: 9 of 9 tests pass, including Linalg f
 Python native binding lint and release build passed; 16 native error tests passed. Full gate now runs the Python package suite. Continue to the final configured checks.
 Python package tests completed with 220 passed and 1 skipped. Full gate is building and testing its local wheel, then continues with the remaining language bindings. No additional changes made.
 Local wheel validation passed all 4 tests, including fixture replay. Perl syntax, documentation, lint, and formatting checks pass; Perl test execution is running. Continue waiting for the full gate.
+Perl passed 756 repository tests and its standalone package smoke tests. MATLAB generated-file, style, lint, and metric checks pass; MEX/Octave tests are running. No new implementation issue found.
