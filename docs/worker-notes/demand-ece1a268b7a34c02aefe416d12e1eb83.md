@@ -1,2 +1,3 @@
 Plan: script-convert README input tables to lists, split long pub fn sigs, fix tests reading README.
 - 2026-12-15T13:46:36Z launcher: no commit for 60 s; 121 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-ece1a268b7a34c02aefe416d12e1eb83.md, tests/readme_for_users.rs.
+Converted tables and long sigs via script; updated tests/readme_for_users.rs; gate running.
