@@ -10,6 +10,7 @@ with Ricemath_Ode;
 
 procedure Test_Runner is
    use Ada.Strings.Unbounded;
+   use AUnit.Assertions;
    use type AUnit.Status;
 
    package Float_Types is new Ricemath_Ode.Generic_Types (Float);
@@ -35,20 +36,18 @@ procedure Test_Runner is
       Singular   : constant Error :=
         (Ricemath_Ode.Singular_Matrix, Column => 3);
    begin
-      AUnit.Assertions.Assert
+      Assert
         (Message (Invalid) = "invalid input rtol: must be finite", "invalid");
-      AUnit.Assertions.Assert
+      Assert
         (Message (Small)
          = "step size 0.00000000000000000001 too small at t = 0.5",
          "small");
-      AUnit.Assertions.Assert
-        (Message (Many) = "too many steps, stopped at t = 2", "many");
-      AUnit.Assertions.Assert
+      Assert (Message (Many) = "too many steps, stopped at t = 2", "many");
+      Assert
         (Message (Non_Finite) = "non-finite value of f at t = 0.1",
          "non finite");
-      AUnit.Assertions.Assert
-        (Message (Singular) = "singular matrix at column 3", "singular");
-      AUnit.Assertions.Assert (Number_Image (-0.0) = "-0", "negative zero");
+      Assert (Message (Singular) = "singular matrix at column 3", "singular");
+      Assert (Number_Image (-0.0) = "-0", "negative zero");
    end Check_Texts;
    generic
       type Real is digits <>;
@@ -58,15 +57,13 @@ procedure Test_Runner is
       use Types;
       Defaults : constant Options := Default_Options;
    begin
-      AUnit.Assertions.Assert
+      Assert
         (To_String (To_Unbounded_String (Ricemath_Ode.Version)) = "0.1.1",
          "Version equals Cargo.toml");
-      AUnit.Assertions.Assert (Defaults.Max_Steps = 100_000, "max steps");
-      AUnit.Assertions.Assert
-        (Defaults.RTol = Real (Long_Float'Value ("0.001")), "rtol");
-      AUnit.Assertions.Assert
-        (Defaults.ATol = Real (Long_Float'Value ("0.000001")), "atol");
-      AUnit.Assertions.Assert (Defaults.Unbounded_Max_Step, "max step");
+      Assert (Defaults.Max_Steps = 100_000, "max steps");
+      Assert (Defaults.RTol = Real (Long_Float'Value ("0.001")), "rtol");
+      Assert (Defaults.ATol = Real (Long_Float'Value ("0.000001")), "atol");
+      Assert (Defaults.Unbounded_Max_Step, "max step");
    end Check_Constants;
    procedure Float_Texts is new Check_Texts (Float, Float_Types);
    procedure Long_Texts is new Check_Texts (Long_Float, Long_Types);

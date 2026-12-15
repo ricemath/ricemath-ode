@@ -29,11 +29,7 @@ is
          Buf : String (1 .. 64);
       begin
          for Digits_Count in 1 .. Real'Digits + 3 loop
-            Real_IO.Put
-              (To   => Buf,
-               Item => V,
-               Aft  => Integer'Max (1, Digits_Count - 1),
-               Exp  => 2);
+            Real_IO.Put (Buf, V, Integer'Max (1, Digits_Count - 1), 2);
             declare
                Text : constant String :=
                  Ada.Strings.Fixed.Trim (Buf, Ada.Strings.Both);
@@ -77,33 +73,24 @@ is
             return Positive_Image (V);
          end if;
       end Number_Image;
-      function Message (E : Error) return String is
-      begin
-         case E.Kind is
+      function Message (E : Error) return String
+      is (case E.Kind is
             when Invalid_Input       =>
-               return
-                 "invalid input "
-                 & To_String (E.Name)
-                 & ": "
-                 & To_String (E.Reason);
-
+              "invalid input "
+              & To_String (E.Name)
+              & ": "
+              & To_String (E.Reason),
             when Step_Size_Too_Small =>
-               return
-                 "step size "
-                 & Number_Image (E.H)
-                 & " too small at t = "
-                 & Number_Image (E.T);
-
+              "step size "
+              & Number_Image (E.H)
+              & " too small at t = "
+              & Number_Image (E.T),
             when Too_Many_Steps      =>
-               return "too many steps, stopped at t = " & Number_Image (E.T);
-
+              "too many steps, stopped at t = " & Number_Image (E.T),
             when Non_Finite_Value    =>
-               return "non-finite value of f at t = " & Number_Image (E.T);
-
+              "non-finite value of f at t = " & Number_Image (E.T),
             when Singular_Matrix     =>
-               return "singular matrix at column " & Int_Image (E.Column);
-         end case;
-      end Message;
+              "singular matrix at column " & Int_Image (E.Column));
       function Default_Options return Options
       is (Options'(others => <>));
    end Generic_Types;
