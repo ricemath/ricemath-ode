@@ -16,6 +16,7 @@ package body Linalg_Checks is
       use L;
       Suffix : constant String :=
         (if Real'Digits = Float'Digits then "_f32" else "");
+      function Parse (Text : String) return Vec;
       function Parse (Text : String) return Vec is
          V     : Vec (0 .. Text'Length) := [others => 0.0];
          First : Integer := Text'First;
@@ -30,6 +31,7 @@ package body Linalg_Checks is
          end loop;
          return V (0 .. N - 1);
       end Parse;
+      procedure Replay (Path : String; Expected : Natural);
       procedure Replay (Path : String; Expected : Natural) is
          T     : constant Table := Read (Path);
          Count : Natural := 0;
