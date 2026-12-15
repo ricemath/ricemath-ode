@@ -6,10 +6,8 @@ with Interfaces;
 with Ricemath_Ode.Control;
 with Ricemath_Ode.Hermite;
 
---  Tests use float arithmetic.
-
 package body Control_Checks
-  with SPARK_Mode => Off
+  with SPARK_Mode => Off  --  Tests use float arithmetic.
 is
    use AUnit.Assertions;
    use Fixture_Reader;

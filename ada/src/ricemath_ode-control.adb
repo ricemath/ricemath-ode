@@ -1,9 +1,7 @@
 with Ada.Strings.Unbounded;
 
---  Float arithmetic follows the Rust operations.
-
 package body Ricemath_Ode.Control
-  with SPARK_Mode => Off
+  with SPARK_Mode => Off  --  Float arithmetic follows the Rust operations.
 is
    use Ada.Strings.Unbounded;
    use type Interfaces.Unsigned_32;

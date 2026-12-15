@@ -1,7 +1,5 @@
---  Float arithmetic follows the Rust operations.
-
 package body Ricemath_Ode.Hermite
-  with SPARK_Mode => Off
+  with SPARK_Mode => Off  --  Float arithmetic follows the Rust operations.
 is
    procedure Evaluate
      (T0, T1 : Real; Y0, Y1, F0, F1 : Vector; T : Real; Output : in out Vector)
