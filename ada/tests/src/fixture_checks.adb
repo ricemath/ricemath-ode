@@ -586,6 +586,11 @@ is
         (T      : Steps.Tableau;
          Y      : in out Vec;
          Got    : out Real;
+         Result : out Solvers.Result);
+      procedure Event_Fixed_Row
+        (T      : Steps.Tableau;
+         Y      : in out Vec;
+         Got    : out Real;
          Result : out Solvers.Result)
       is
          W     : Vec (1 .. Fixed.Richardson_Work_Len (T.Count, Y'Length));
@@ -1175,9 +1180,11 @@ is
          Assert (N = 56, "all integral records");
       end Integral_Rows;
       --  Given extra rows, when both types run, then O/X and errors hold.
+      procedure Extra_Row (Item : Field_Vectors.Vector; Kind : String);
       procedure Extra_Row (Item : Field_Vectors.Vector; Kind : String) is
          function S (I : Positive) return String
          is (Item.Element (I));
+         procedure Set (Key, Value : String);
          procedure Set (Key, Value : String) is
          begin
             Row.Replace_Element (Column (Tab, Key), Value);
