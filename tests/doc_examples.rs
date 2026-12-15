@@ -517,7 +517,16 @@ fn readme_quick_start_ok(out: &mut String) {
     let mut y = [1.0];
     let mut work = [0.0; work_len(7, 1)];
     let options = Options::default();
-    let stats = solve(&DOPRI5, f, 0.0, 1.0, &mut y, &options, &mut work).unwrap();
+    let stats = solve(
+        &DOPRI5,
+        f,
+        0.0,
+        1.0,
+        &mut y,
+        &options,
+        &mut work,
+    )
+    .unwrap();
     println!("y(1) = {:.5}", y[0]);
     println!("accepted steps: {}", stats.accepted);
 }
@@ -536,7 +545,9 @@ fn readme_quick_start_error(out: &mut String) {
     let options = Options::default();
     match solve(&DOPRI5, f, 0.0, 1.0, &mut y, &options, &mut work) {
         Ok(_) => println!("solved"),
-        Err(Error::InvalidInput { name, reason }) => println!("bad input {name}: {reason}"),
+        Err(Error::InvalidInput { name, reason }) => {
+            println!("bad input {name}: {reason}")
+        }
         Err(other) => println!("other error: {other}"),
     }
 }
