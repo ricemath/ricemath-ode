@@ -641,6 +641,188 @@ is
            (N = (if Real'Digits = Float'Digits then 1137 else 1184),
             "all driver rows");
       end Drivers;
+      --  Given invalid buffers, when stepping, then the first input is named.
+      procedure Step_Properties;
+      procedure Step_Properties is
+         T                  : constant Steps.Tableau := Tableau ("bs23");
+         K                  : Vec (1 .. 5) := [-1.0, 0.0, 0.0, 0.0, 17.0];
+         Z, E               : Vec (1 .. 2) := [0.0, 17.0];
+         B                  : Steps.Result;
+         A, EA, B_Error, EB : Real;
+         One                : constant Vec := [1 => 1.0];
+      begin
+         P := decay;
+         for I in 0 .. 5 loop
+            Steps.Step
+              (T,
+               F'Access,
+               (if I = 0 then R (Number ("nan")) else 0.0),
+               (if I = 1 then R (Number ("inf")) else R (0.02)),
+               One (1 .. Boolean'Pos (I /= 2)),
+               K (1 .. (if I = 3 then 3 else 5)),
+               Z (1 .. Boolean'Pos (I /= 4)),
+               E (1 .. Boolean'Pos (I /= 5)),
+               B);
+            Assert (not B.Success, "invalid step");
+            Assert
+              (To_String (B.Fault.Name)
+               = (case I is
+                    when 0      => "t",
+                    when 1      => "h",
+                    when 2      => "y",
+                    when 3      => "k",
+                    when 4      => "y_new",
+                    when others => "err"),
+               "step order");
+         end loop;
+         Steps.Step (T, F'Access, 0.0, R (0.02), [1.0], K, Z, E, B);
+         A := abs (Z (1) - M.Exp (-R (0.02)));
+         EA := abs E (1);
+         Steps.Step (T, F'Access, 0.0, R (0.01), [1.0], K, Z, E, B);
+         B_Error := abs (Z (1) - M.Exp (-R (0.01)));
+         EB := abs E (1);
+         Assert (Z (2) = 17.0 and E (2) = 17.0 and K (5) = 17.0, "tails");
+         if Real'Digits > Float'Digits then
+            Assert (A / B_Error > 14.0 and A / B_Error < 18.0, "order 4");
+         end if;
+         Assert (EA / EB > 7.0 and EA / EB < 9.0, "estimate order 3");
+      end Step_Properties;
+      --  Given accepted steps, when observed, then they are adjacent and stop.
+      procedure Solve_Properties;
+      procedure Solve_Properties is
+         T      : Steps.Tableau := Tableau ("bs23");
+         Y      : Vec (1 .. 1) := [1.0];
+         W      : Vec (1 .. 6) := [others => 0.0];
+         Result : Solvers.Result;
+         Last   : Real := 0.0;
+         Seen   : Natural := 0;
+         function Observe (T0, T1 : Real; Y0, Y1, F0, F1 : Vec) return Boolean;
+         function Observe (T0, T1 : Real; Y0, Y1, F0, F1 : Vec) return Boolean
+         is
+         begin
+            Assert
+              (T0 = Last
+               and T1 - T0 <= R (0.25) * (1.0 + 4.0 * Real'Model_Epsilon),
+               "adjacent and max step");
+            Assert (Y0'Length = Y1'Length and F0'Length = F1'Length, "shape");
+            Last := T1;
+            Seen := Seen + 1;
+            return T1 >= 1.0;
+         end Observe;
+         procedure Bad (T : Real; Y : Vec; D : out Vec);
+         procedure Bad (T : Real; Y : Vec; D : out Vec) is
+         begin
+            D := [others => R (Number ("nan"))];
+         end Bad;
+      begin
+         P := decay;
+         O := Types.Default_Options;
+         O.Unbounded_Max_Step := False;
+         O.Max_Step := R (0.25);
+         Solvers.Solve_With
+           (T, F'Access, 0.0, 10.0, Y, O, W, Observe'Access, Result);
+         Assert
+           (Result.Success
+            and then Result.Value.Accepted = Seen
+            and Last >= 1.0
+            and Last < 2.0,
+            "observer stop");
+         Solvers.Solve (T, Bad'Access, 0.0, 1.0, Y, O, W, Result);
+         Assert
+           (not Result.Success
+            and then Result.Fault.Kind = Ricemath_Ode.Non_Finite_Value,
+            "nonfinite RHS");
+         O.First_Step := Real'Model_Small;
+         O.Max_Step := Real'Model_Small;
+         Solvers.Solve (T, F'Access, 1.0, 2.0, Y, O, W, Result);
+         Assert
+           (not Result.Success
+            and then Result.Fault.Kind = Ricemath_Ode.Step_Size_Too_Small,
+            "tiny step");
+         T.Error_Order := 0;
+         Solvers.Solve (T, F'Access, R (Number ("nan")), 1.0, Y, O, W, Result);
+         Assert
+           (not Result.Success
+            and then To_String (Result.Fault.Name) = "tableau",
+            "tableau first");
+         Assert
+           (Solvers.Work_Len (Natural'Last, 2) = Natural'Last, "saturation");
+      end Solve_Properties;
+      --  Given repeated times in either direction, then sampling preserves ends.
+      procedure Dense_Properties;
+      procedure Dense_Properties is
+         T              : constant Steps.Tableau := Tableau ("bs23");
+         Y, Z           : Vec (1 .. 1);
+         W              : Vec (1 .. 6) := [others => 0.0];
+         Out_Y          : Vec (1 .. 6);
+         Result, Direct : Solvers.Result;
+         procedure Cubic (T : Real; Y : Vec; D : out Vec);
+         procedure Cubic (T : Real; Y : Vec; D : out Vec) is
+         begin
+            D := [others => 3.0 * T * T];
+         end Cubic;
+      begin
+         P := decay;
+         O := Types.Default_Options;
+         for Sign of Vec'[-1.0, 1.0] loop
+            Y := [1.0];
+            Z := Y;
+            Out_Y := [others => 17.0];
+            Dense.Solve_Dense
+              (T,
+               F'Access,
+               0.0,
+               Y,
+               [0.0, 0.0, Sign / 2.0, Sign, Sign],
+               Out_Y,
+               O,
+               W,
+               Result);
+            Solvers.Solve (T, F'Access, 0.0, Sign, Z, O, W, Direct);
+            Assert
+              (Result.Success
+               and Direct.Success
+               and then Result.Value = Direct.Value,
+               "dense stats");
+            Assert
+              (Y = Z
+               and Out_Y (1) = 1.0
+               and Out_Y (2) = 1.0
+               and Out_Y (4) = Z (1)
+               and Out_Y (5) = Z (1)
+               and Out_Y (6) = 17.0,
+               "dense ends and tail");
+            Assert
+              (abs (Out_Y (3) - M.Exp (-Sign / 2.0)) < R (0.01), "interior");
+         end loop;
+         Y := [-0.0];
+         Dense.Solve_Dense
+           (T, F'Access, 1.0, Y, [1.0, 1.0], Out_Y, O, W (1 .. 0), Result);
+         Assert
+           (Result.Success
+            and then Result.Value.Steps = 0
+            and Out_Y (1) = Y (1),
+            "only start");
+         for End_Time of Vec'[0.0, R (0.5), 2.0, -1.0] loop
+            Y := [0.0];
+            Z := Y;
+            Out_Y := [others => 17.0];
+            Dense.Solve_Integral
+              (T, Cubic'Access, 0.0, End_Time, Y, Out_Y, O, W, Result);
+            Solvers.Solve (T, Cubic'Access, 0.0, End_Time, Z, O, W, Direct);
+            Assert
+              (Result.Success
+               and Direct.Success
+               and then Result.Value = Direct.Value
+               and Y = Z,
+               "integral stats");
+            Assert
+              (abs (Out_Y (1) - End_Time**4 / 4.0)
+               <= 16.0 * Real'Model_Epsilon * Real'Max (1.0, End_Time**4)
+               and Out_Y (2) = 17.0,
+               "cubic integral and tail");
+         end loop;
+      end Dense_Properties;
       procedure Replay is
          E     : constant Vec := [1 .. 0 => 0.0];
          One   : constant Vec := [1 => 1.0];
@@ -651,6 +833,9 @@ is
          N     : Natural := 0;
       begin
          Drivers;
+         Step_Properties;
+         Solve_Properties;
+         Dense_Properties;
          for Item of Tab.Rows loop
             Row := Item;
             if S ("function") in "error_norm" | "initial_step" | "hermite" then
