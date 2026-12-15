@@ -191,7 +191,7 @@ is
          kepler,
          stiff_linear,
          cubic,
-         prothero_robinson);
+         pr);
       P        : Problem := decay;
       Calls    : Natural := 0;
       O        : Types.Options;
@@ -1481,7 +1481,10 @@ is
          for Item of Tab.Rows loop
             Row := Item;
             if S ("function") = "rosenbrock23_step" then
-               P := Problem'Value (S ("problem"));
+               P :=
+                 (if S ("problem") = "prothero_robinson"
+                  then pr
+                  else Problem'Value (S ("problem")));
                Rosen_Row;
                N := N + 1;
             end if;
