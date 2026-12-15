@@ -6,3 +6,4 @@ The merged changes already include NEON kernels, dispatch, tests, and mandatory 
 The first standalone cross-test used the host linker and failed; I reran it with the linker and emulator variables declared by the gate. The full gate is also running.
 All five ARM64 SIMD batch tests passed under QEMU in 10.83 seconds. Gate prerequisite regression tests also passed; no source correction has been needed yet.
 The full gate passed formatting, lint policy, and C, JavaScript, Python, and shell checks. Rust workspace tests are now building; the merged implementation remains unchanged.
+Rust workspace tests and host no-default-feature tests passed. The gate is proceeding to SIMD lint and cross-tests.
