@@ -375,6 +375,10 @@ Hover over the cell to read the message `input: reason`. A negative stage count 
 
 The add-in returns the same bits as the Rust core. The test `excel/tests/replay.test.ts` compares each reference row with the Rust result. The test `excel/tests/docs.test.ts` runs the example of this page and compares its output.
 
+The batch functions are in the Rust library only.
+
+Not in this language: error_norm_batch, hermite_batch, batch_kernel
+
 ## Release notes
 
 Newest first. See the full [CHANGELOG.md](https://github.com/ricemath/ricemath-ode/blob/main/CHANGELOG.md).

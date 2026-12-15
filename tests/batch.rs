@@ -3,8 +3,7 @@ mod common;
 
 use common::{Case, Outcome};
 use ricemath_ode::{
-    Accepted, BatchError, Error, Float, batch_kernel, error_norm, error_norm_batch, hermite,
-    hermite_batch,
+    Accepted, BatchError, Float, batch_kernel, error_norm, error_norm_batch, hermite, hermite_batch,
 };
 
 trait Lane: Float {
@@ -21,7 +20,7 @@ impl Lane for f32 {
     }
 }
 
-fn norms<T: Lane>(c: &Case) -> Result<Outcome<T>, Error<T>> {
+fn norms<T: Lane>(c: &Case) -> Outcome<T> {
     let v = c.list::<T>();
     let o = c.options::<T>();
     let expected = error_norm(&v[0..2], &v[2..4], &v[4..6], o.atol, o.rtol);
@@ -31,13 +30,13 @@ fn norms<T: Lane>(c: &Case) -> Result<Outcome<T>, Error<T>> {
         error_norm_batch(&e, &a, &b, &vec![o.atol; n], &vec![o.rtol; n], &mut out).unwrap();
         assert!(out.iter().all(|x| x.bits() == expected.bits()));
     }
-    Ok(Outcome {
+    Outcome {
         values: vec![expected],
         steps: None,
-    })
+    }
 }
 
-fn cubics<T: Lane>(c: &Case) -> Result<Outcome<T>, Error<T>> {
+fn cubics<T: Lane>(c: &Case) -> Outcome<T> {
     let v = c.list::<T>();
     let s = Accepted {
         t0: c.t0(),
@@ -52,23 +51,35 @@ fn cubics<T: Lane>(c: &Case) -> Result<Outcome<T>, Error<T>> {
     for n in [0, 1, 63, 64, 65, 200] {
         let steps: Vec<_> = (0..n).map(|_| Accepted { ..s }).collect();
         let mut values = vec![[T::ZERO]; n];
-        let mut out: Vec<_> = values.iter_mut().map(|a| a.as_mut_slice()).collect();
+        let mut out: Vec<_> = values.iter_mut().map(<[_; 1]>::as_mut_slice).collect();
         hermite_batch(&steps, &vec![v[4]; n], &mut out).unwrap();
         assert!(values.iter().all(|x| x[0].bits() == expected[0].bits()));
     }
-    Ok(Outcome {
+    Outcome {
         values: expected.to_vec(),
         steps: None,
-    })
+    }
 }
 
 #[test]
 fn fixture_lanes_both_precisions() {
     assert_eq!(batch_kernel(), "scalar");
-    assert_eq!(common::replay::<f64, _>("error_norm", "-", norms).rows, 23);
-    assert_eq!(common::replay::<f32, _>("error_norm", "-", norms).rows, 23);
-    assert_eq!(common::replay::<f64, _>("hermite", "-", cubics).rows, 30);
-    assert_eq!(common::replay::<f32, _>("hermite", "-", cubics).rows, 30);
+    assert_eq!(
+        common::replay::<f64, _>("error_norm", "-", |c| Ok(norms(c))).rows,
+        23
+    );
+    assert_eq!(
+        common::replay::<f32, _>("error_norm", "-", |c| Ok(norms(c))).rows,
+        23
+    );
+    assert_eq!(
+        common::replay::<f64, _>("hermite", "-", |c| Ok(cubics(c))).rows,
+        30
+    );
+    assert_eq!(
+        common::replay::<f32, _>("hermite", "-", |c| Ok(cubics(c))).rows,
+        30
+    );
 }
 
 fn special<T: Lane>() {
@@ -94,7 +105,7 @@ fn special<T: Lane>() {
             })
             .collect();
         let mut values = [[T::TWO; 3]; 65];
-        let mut out: Vec<_> = values.iter_mut().map(|a| a.as_mut_slice()).collect();
+        let mut out: Vec<_> = values.iter_mut().map(<[_; 3]>::as_mut_slice).collect();
         hermite_batch(&steps, &t, &mut out).unwrap();
         for ((step, time), got) in steps.iter().zip(t).zip(values) {
             let mut expected = [T::TWO; 3];
@@ -103,7 +114,7 @@ fn special<T: Lane>() {
         }
         let mut err = [[T::ONE, -T::ZERO]; 65];
         err[63][0] = bad;
-        let e: Vec<_> = err.iter().map(|a| a.as_slice()).collect();
+        let e: Vec<_> = err.iter().map(<[_; 2]>::as_slice).collect();
         let state = [T::ONE, T::TWO];
         let states = [&state[..]; 65];
         let mut atol = [T::ONE; 65];
@@ -168,7 +179,7 @@ fn all_length_errors_write_nothing() {
     for field in ["t", "out"] {
         for n in [0, 2] {
             let mut values = vec![[7.0]; if field == "out" { n } else { 1 }];
-            let mut out: Vec<_> = values.iter_mut().map(|a| a.as_mut_slice()).collect();
+            let mut out: Vec<_> = values.iter_mut().map(<[f64; 1]>::as_mut_slice).collect();
             let times = vec![0.5; if field == "t" { n } else { 1 }];
             assert_eq!(
                 hermite_batch(&[s], &times, &mut out),
@@ -178,7 +189,7 @@ fn all_length_errors_write_nothing() {
                     found: n
                 })
             );
-            assert!(values.iter().all(|a| a[0] == 7.0));
+            assert!(values.iter().all(|a| a[0].to_bits() == 7.0_f64.to_bits()));
         }
     }
 }

@@ -1,0 +1,27 @@
+# Batch wrapper of the scalar contract; no new reference values.
+name: hermite_batch
+module: batch
+status: implemented
+row: ODE-SIMD-1-BATCH-API-SCALAR-KERNELS
+items: [hermite_batch]
+signatures: |
+  pub fn hermite_batch<T: Float>(steps: &[Accepted<'_, T>], t: &[T], out: &mut [&mut [T]]) -> Result<(), BatchError>
+summary: "independent hermite calls with scalar bits; BatchError names an outer length mismatch"
+fixture: cases.tsv hermite
+formula: "each lane calls hermite with the original operation order; batch_kernel returns scalar"
+range_note: "all outer lengths equal the first input length; check before any write; inner slices and numerical inputs retain the scalar contract; groups of at most 64 lanes, no allocation"
+citations:
+  - source: "scalar contract in spec/hermite.yaml; no new method source"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "scalar mpmath rows replayed through the batch wrapper, both precisions"
+    test: tests/batch.rs
+  - route: X
+    what: "existing independent float64 values for the scalar function"
+    test: tests/batch.rs
+  - route: P
+    what: "fixture_lanes_both_precisions, isolated_special_lanes, all_length_errors_write_nothing; exact bits, atomic lengths, counts 0 1 63 64 65 200"
+    test: tests/batch.rs
+types: [f32, f64]

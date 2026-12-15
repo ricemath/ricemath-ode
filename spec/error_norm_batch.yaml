@@ -1,0 +1,28 @@
+# Batch wrapper of the scalar contract; no new reference values.
+name: error_norm_batch
+module: batch
+status: implemented
+row: ODE-SIMD-1-BATCH-API-SCALAR-KERNELS
+items: [error_norm_batch, batch_kernel]
+signatures: |
+  pub fn error_norm_batch<T: Float>(err: &[&[T]], y0: &[&[T]], y1: &[&[T]], atol: &[T], rtol: &[T], out: &mut [T]) -> Result<(), BatchError>
+  pub const fn batch_kernel() -> &'static str
+summary: "independent error_norm calls with scalar bits; BatchError names an outer length mismatch"
+fixture: cases.tsv error_norm
+formula: "each lane calls error_norm with the original operation order; batch_kernel returns scalar"
+range_note: "all outer lengths equal the first input length; check before any write; inner slices and numerical inputs retain the scalar contract; groups of at most 64 lanes, no allocation"
+citations:
+  - source: "scalar contract in spec/control.yaml; no new method source"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "scalar mpmath rows replayed through the batch wrapper, both precisions"
+    test: tests/batch.rs
+  - route: X
+    what: "existing independent float64 values for the scalar function"
+    test: tests/batch.rs
+  - route: P
+    what: "fixture_lanes_both_precisions, isolated_special_lanes, all_length_errors_write_nothing; exact bits, atomic lengths, counts 0 1 63 64 65 200"
+    test: tests/batch.rs
+types: [f32, f64]
