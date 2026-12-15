@@ -17,3 +17,4 @@ The direct full gate has passed prerequisite tests, Rust checks, C checks, and G
 The full gate passed the Ada section and WebAssembly fixture checks. Python extension tests pass; package tests are running.
 Python package tests and wheel replay pass. I shortened error-message expressions and test assertion boilerplate to leave budget room for these required notes.
 - 2026-12-15T00:21:55Z launcher: no commit for 60 s; 789 s elapsed. Files changed so far: README.md, ada/ricemath_ode.gpr, ada/src/ricemath_ode.adb, ada/src/ricemath_ode.ads, ada/tests/ricemath_ode_tests.gpr, ada/tests/src/test_runner.adb, docs/go.md, docs/worker-notes/demand-232cbd9d1bc24da39c1169cbc4ea2bdf.md, go/CHANGELOG.md, go/CONTRIBUTING.md, go/INSTALL.md, go/README.md.
+Final focused Ada checks pass after the last reduction. Ada and its gate block total 384 lines; Perl tests pass and MATLAB/Octave checks are running.
