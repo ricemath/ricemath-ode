@@ -1,5 +1,6 @@
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
+
 package body Ricemath_Ode
   with SPARK_Mode => On
 is
@@ -80,19 +81,30 @@ is
       begin
          case E.Kind is
             when Invalid_Input       =>
-               return "invalid input " & To_String (E.Name) & ": "
+               return
+                 "invalid input "
+                 & To_String (E.Name)
+                 & ": "
                  & To_String (E.Reason);
+
             when Step_Size_Too_Small =>
-               return "step size " & Number_Image (E.H)
-                 & " too small at t = " & Number_Image (E.T);
+               return
+                 "step size "
+                 & Number_Image (E.H)
+                 & " too small at t = "
+                 & Number_Image (E.T);
+
             when Too_Many_Steps      =>
                return "too many steps, stopped at t = " & Number_Image (E.T);
+
             when Non_Finite_Value    =>
                return "non-finite value of f at t = " & Number_Image (E.T);
+
             when Singular_Matrix     =>
                return "singular matrix at column " & Int_Image (E.Column);
          end case;
       end Message;
-      function Default_Options return Options is (Options'(others => <>));
+      function Default_Options return Options
+      is (Options'(others => <>));
    end Generic_Types;
 end Ricemath_Ode;

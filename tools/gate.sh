@@ -332,7 +332,7 @@ function run({ missing = [], failure = "", artifact = false } = {}) {
     mkdirSync(bin);
     mkdirSync(join(root, "ada"));
     if (artifact) writeFileSync(join(root, "ada", "unexpected.o"), "");
-    symlinkSync("/usr/bin/find", join(bin, "find"));
+    for (const name of ["find", "cat"]) symlinkSync(`/usr/bin/${name}`, join(bin, name));
     for (const tool of tools) {
       if (!missing.includes(tool)) {
         writeFileSync(join(bin, tool), `#!/bin/bash\necho "RUN: ${tool} $*"\n[ "${tool}" != "$FAILURE" ]\n`, { mode: 0o755 });
@@ -351,48 +351,25 @@ function run({ missing = [], failure = "", artifact = false } = {}) {
   }
 }
 
-test("Given no Ada tools, when checks run, then all five steps skip", () => {
-  const result = run({ missing: tools });
-  assert.ifError(result.error);
-  assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.deepEqual(result.stdout.match(new RegExp(skipped + ".+", "g")), [
-    skipped + "gprbuild", skipped + "gnatformat", skipped + "gnatcheck",
-    skipped + "gnatprove", skipped + "AUnit",
-  ]);
-});
-
-test("Given all tools, when checks run, then build, lint, proof and tests run", () => {
-  const result = run();
-  assert.ifError(result.error);
-  assert.equal(result.status, 0, result.stdout + result.stderr);
-  for (const tool of [...tools.filter((tool) => tool !== "gprls"), "AUnit"]) assert.ok(result.stdout.includes(`RUN: ${tool}`));
-  assert.doesNotMatch(result.stdout, new RegExp(skipped));
-});
-
-for (const tool of ["gprbuild", "gnatformat", "gnatcheck", "gnatprove", "AUnit"]) {
-  test(`Given failing ${tool}, when checks run, then the gate fails`, () => {
-    const result = run({ failure: tool });
+for (const [label, options, skips, fails] of [
+  ["no tools", { missing: tools }, tools.slice(0, 4).concat("AUnit"), false],
+  ["all tools", {}, [], false],
+  ["no gprbuild", { missing: ["gprbuild"] }, ["gprbuild", "AUnit"], false],
+  ["artifact", { artifact: true }, [], true],
+  ...[...tools.slice(0, 4), "AUnit"].map((failure) => [failure, { failure }, [], true]),
+]) {
+  test(`Given ${label}, when Ada checks run, then skips and status agree`, () => {
+    const result = run(options);
     assert.ifError(result.error);
-    assert.ok(result.stdout.includes(`RUN: ${tool}`), result.stdout);
-    assert.notEqual(result.status, 0, result.stdout + result.stderr);
+    assert.equal(result.status !== 0, fails, result.stdout + result.stderr);
+    if (options.artifact) assert.match(result.stderr, /the Ada build left a file under ada/);
+    else if (fails) assert.ok(result.stdout.includes(`RUN: ${options.failure}`));
+    else {
+      assert.deepEqual(result.stdout.match(new RegExp(skipped + ".+", "g")) ?? [], skips.map((name) => skipped + name));
+      for (const tool of [...tools.slice(0, 4), "AUnit"].filter((name) => !skips.includes(name))) assert.ok(result.stdout.includes(`RUN: ${tool}`));
+    }
   });
 }
-
-test("Given no gprbuild, when checks run, then build and AUnit skip", () => {
-  const result = run({ missing: ["gprbuild"] });
-  assert.ifError(result.error);
-  assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.deepEqual(result.stdout.match(new RegExp(skipped + ".+", "g")), [
-    skipped + "gprbuild", skipped + "AUnit",
-  ]);
-});
-
-test("Given a build artifact under ada, when checks run, then the gate fails", () => {
-  const result = run({ artifact: true });
-  assert.ifError(result.error);
-  assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /the Ada build left a file under ada/);
-});
 ADA_TESTS
 (
 # BEGIN ADA CHECKS
