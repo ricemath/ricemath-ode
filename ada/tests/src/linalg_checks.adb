@@ -256,6 +256,8 @@ package body Linalg_Checks is
          Assert
            (E.Success and then E.Value = 1.0 and then W (2) = 99.0,
             "condition trailing");
+         E := Matrix_Norm1 (Vec'[Real (Number ("nan"))], 1);
+         Assert (E.Success and then E.Value /= E.Value, "NaN norm");
          B := [1.0, 0.0, 2.0];
          Band_Lu_Solve (Vec'[1.0, 0.0], 2, 0, 0, Pivots'[0, 1], B, E);
          Assert
