@@ -6,3 +6,4 @@ Shared validation compiled except for a redundant context clause, now removed. E
 The common replay now covers standard, directional, Richardson, and tableau rows. I retained row counts, callback counters, error names, and oracle bounds.
 The shared replay needs its existing option and initial-state setup for the additional schemas; these mappings are now preserved. I am checking the build before more reductions.
 Found a replay regression: the Richardson overflow sentinel was also applied to ordinary zero-step rows. Restricted it to Richardson rows; rerunning the suite with a timeout.
+Option checks now reuse Control.Validate_Options, and Event uses the solver work validator with extra output space. The new generic formal declarations also reuse boxed math functions.
