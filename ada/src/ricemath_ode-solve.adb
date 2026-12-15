@@ -111,33 +111,66 @@ is
          B               : Steps.Result;
          TN, HS, EN, Fac : Real;
          Last, Stop      : Boolean;
-      begin
-         F (T, Y, K0);
-         S.Evaluations := 1;
-         if (for some V of K0 => not Finite (V)) then
-            Output := (False, (Non_Finite_Value, T));
-            return;
-         end if;
-         if H = 0.0 then
-            Control.Initial_Step
-              (F,
-               T0,
-               T1,
-               Y,
-               K0,
-               Interfaces.Unsigned_32 (Q),
-               Options,
-               Work (Z'First .. E'Last),
-               Start);
-            if not Start.Success then
-               Output := (False, Start.Fault);
+         procedure Initialize;
+         procedure Accept_Step;
+         procedure Initialize is
+         begin
+            F (T, Y, K0);
+            S.Evaluations := 1;
+            if (for some V of K0 => not Finite (V)) then
+               Output := (False, (Non_Finite_Value, T));
                return;
             end if;
-            H := Start.Value;
-            S.Evaluations := S.Evaluations + 1;
-         end if;
-         if not Options.Unbounded_Max_Step then
-            H := Real'Min (H, Options.Max_Step);
+            if H = 0.0 then
+               Control.Initial_Step
+                 (F,
+                  T0,
+                  T1,
+                  Y,
+                  K0,
+                  Interfaces.Unsigned_32 (Q),
+                  Options,
+                  Work (Z'First .. E'Last),
+                  Start);
+               if not Start.Success then
+                  Output := (False, Start.Fault);
+                  return;
+               end if;
+               H := Start.Value;
+               S.Evaluations := S.Evaluations + 1;
+            end if;
+            if not Options.Unbounded_Max_Step then
+               H := Real'Min (H, Options.Max_Step);
+            end if;
+         end Initialize;
+         procedure Accept_Step is
+         begin
+            S.Accepted := S.Accepted + 1;
+            if Tab.FSAL then
+               E := K (K'Last - N + 1 .. K'Last);
+            else
+               F (TN, Z, E);
+               S.Evaluations := S.Evaluations + 1;
+            end if;
+            Stop := Observe (T, TN, Y, Z, K0, E);
+            Y := Z;
+            K0 := E;
+            T := TN;
+
+            Fac := Real'Min (10.0, Factor (EN, Expo));
+            if Rejected then
+               Fac := Real'Min (Fac, 1.0);
+            end if;
+            H := abs HS * Fac;
+            if not Options.Unbounded_Max_Step then
+               H := Real'Min (H, Options.Max_Step);
+            end if;
+            Rejected := False;
+         end Accept_Step;
+      begin
+         Initialize;
+         if not Output.Success then
+            return;
          end if;
          loop
             if S.Steps >= Options.Max_Steps then
@@ -160,30 +193,11 @@ is
             S.Steps := S.Steps + 1;
             EN := Control.Error_Norm (E, Y, Z, Options.ATol, Options.RTol);
             if EN <= 1.0 and then (for all V of Z => Finite (V)) then
-               S.Accepted := S.Accepted + 1;
-               if Tab.FSAL then
-                  E := K (K'Last - N + 1 .. K'Last);
-               else
-                  F (TN, Z, E);
-                  S.Evaluations := S.Evaluations + 1;
-               end if;
-               Stop := Observe (T, TN, Y, Z, K0, E);
-               Y := Z;
-               K0 := E;
-               T := TN;
+               Accept_Step;
                if Stop or Last then
                   Output := (True, S);
                   return;
                end if;
-               Fac := Real'Min (10.0, Factor (EN, Expo));
-               if Rejected then
-                  Fac := Real'Min (Fac, 1.0);
-               end if;
-               H := abs HS * Fac;
-               if not Options.Unbounded_Max_Step then
-                  H := Real'Min (H, Options.Max_Step);
-               end if;
-               Rejected := False;
             else
                S.Rejected := S.Rejected + 1;
                H := abs HS * Factor (EN, Expo);

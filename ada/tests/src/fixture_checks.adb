@@ -197,20 +197,21 @@ is
             when others       => [1 => 1.0]);
       procedure F (T : Real; Y : Vec; D : out Vec);
       procedure F (T : Real; Y : Vec; D : out Vec) is
+         A  : constant Vec (1 .. Y'Length) := Y;
          R2 : constant Real :=
-           (if P = kepler then Y (1) * Y (1) + Y (2) * Y (2) else 1.0);
+           (if P = kepler then A (1) * A (1) + A (2) * A (2) else 1.0);
          R3 : constant Real := R2 * M.Sqrt (R2);
       begin
          D :=
            (case P is
-              when decay        => Vec'[-Y (1)],
-              when oscillator   => [Y (2), -Y (1)],
-              when logistic     => [Y (1) * (1.0 - Y (1))],
-              when gaussian     => [-(2.0 * T) * Y (1)],
-              when kepler       => [Y (3), Y (4), -Y (1) / R3, -Y (2) / R3],
+              when decay        => Vec'[-A (1)],
+              when oscillator   => [A (2), -A (1)],
+              when logistic     => [A (1) * (1.0 - A (1))],
+              when gaussian     => [-(2.0 * T) * A (1)],
+              when kepler       => [A (3), A (4), -A (1) / R3, -A (2) / R3],
               when stiff_linear =>
-                [-501.0 * Y (1) + 500.0 * Y (2),
-                 500.0 * Y (1) - 501.0 * Y (2)]);
+                [-501.0 * A (1) + 500.0 * A (2),
+                 500.0 * A (1) - 501.0 * A (2)]);
       end F;
       function Tableau (Name : String) return Steps.Tableau;
       function Tableau (Name : String) return Steps.Tableau is
