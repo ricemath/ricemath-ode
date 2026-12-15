@@ -20,3 +20,4 @@ The Ada suite passed; the full gate is building and checking the Python bindings
 Python checks completed and the gate reached MATLAB lint and MEX checks. No source changes since the successful Ada checks.
 The gate reached XLL cross-build and static checks. The outstanding item is the 400-line task budget; fixture and property coverage is preserved.
 The gate stopped at Wine because /run/user/1000 is read-only. Retrying the declared gate with XDG_RUNTIME_DIR in caller-owned build storage.
+The gate retry is running with a writable Wine runtime directory. The source patch is unchanged.
