@@ -13,6 +13,7 @@ is
    end Work_Len;
    function Finite (X : Real) return Boolean
    is (X >= -Real'Last and then X <= Real'Last);
+   function Invalid (Name, Reason : String) return Result;
    function Invalid (Name, Reason : String) return Result is
       use Ada.Strings.Unbounded;
    begin
