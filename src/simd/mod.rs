@@ -5,16 +5,22 @@ use crate::Float;
 
 pub(crate) fn available() -> bool {
     #[cfg(all(feature = "std", target_arch = "x86_64"))]
-    { return std::env::var_os("RICEMATH_ODE_FORCE_SCALAR").is_none()
-        && std::is_x86_feature_detected!("avx2"); }
+    {
+        return std::env::var_os("RICEMATH_ODE_FORCE_SCALAR").is_none()
+            && std::is_x86_feature_detected!("avx2");
+    }
     #[cfg(not(all(feature = "std", target_arch = "x86_64")))]
-    { false }
+    {
+        false
+    }
 }
 
 #[derive(Clone, Copy)]
 pub(crate) struct V<T: Float>(pub(crate) [T; 8]);
 impl<T: Float> V<T> {
-    pub(crate) fn fill(value: T) -> Self { Self([value; 8]) }
+    pub(crate) fn fill(value: T) -> Self {
+        Self([value; 8])
+    }
     pub(crate) fn gather(mut f: impl FnMut(usize) -> T) -> Self {
         Self(core::array::from_fn(&mut f))
     }
@@ -25,7 +31,9 @@ macro_rules! operation {
             type Output = Self;
             fn $method(self, rhs: Self) -> Self {
                 #[cfg(target_arch = "x86_64")]
-                if available() { return Self(x86_64::apply(self.0, rhs.0, $op)); }
+                if available() {
+                    return Self(x86_64::apply(self.0, rhs.0, $op));
+                }
                 Self::gather(|i| {
                     let a = self.0.get(i).copied().unwrap_or(T::ZERO);
                     let b = rhs.0.get(i).copied().unwrap_or(T::ZERO);

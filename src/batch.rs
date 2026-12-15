@@ -48,7 +48,9 @@ fn lengths(expected: usize, arguments: &[(&'static str, usize)]) -> Result<(), B
 #[must_use]
 pub fn batch_kernel() -> &'static str {
     #[cfg(feature = "simd")]
-    if crate::simd::available() { return "avx2"; }
+    if crate::simd::available() {
+        return "avx2";
+    }
     "scalar"
 }
 /// Evaluate error norms with the bits of [`crate::error_norm`].

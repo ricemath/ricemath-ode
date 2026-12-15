@@ -1,9 +1,8 @@
 //! AVX2 arithmetic with separate multiply and add instructions.
 use crate::Float;
 use core::arch::x86_64::{
-    _mm256_add_pd, _mm256_add_ps, _mm256_div_pd, _mm256_div_ps,
-    _mm256_loadu_pd, _mm256_loadu_ps, _mm256_mul_pd, _mm256_mul_ps,
-    _mm256_storeu_pd, _mm256_storeu_ps, _mm256_sub_pd, _mm256_sub_ps,
+    _mm256_add_pd, _mm256_add_ps, _mm256_div_pd, _mm256_div_ps, _mm256_loadu_pd, _mm256_loadu_ps,
+    _mm256_mul_pd, _mm256_mul_ps, _mm256_storeu_pd, _mm256_storeu_ps, _mm256_sub_pd, _mm256_sub_ps,
 };
 
 macro_rules! arithmetic {
@@ -23,15 +22,35 @@ macro_rules! arithmetic {
             };
             let mut out = [0.0; $n];
             // SAFETY: out has one full vector of writable elements.
-            unsafe { $store(out.as_mut_ptr(), value); }
+            unsafe {
+                $store(out.as_mut_ptr(), value);
+            }
             out
         }
     };
 }
-arithmetic!(wide, f64, 4, _mm256_loadu_pd, _mm256_storeu_pd,
-    _mm256_add_pd, _mm256_sub_pd, _mm256_mul_pd, _mm256_div_pd);
-arithmetic!(narrow, f32, 8, _mm256_loadu_ps, _mm256_storeu_ps,
-    _mm256_add_ps, _mm256_sub_ps, _mm256_mul_ps, _mm256_div_ps);
+arithmetic!(
+    wide,
+    f64,
+    4,
+    _mm256_loadu_pd,
+    _mm256_storeu_pd,
+    _mm256_add_pd,
+    _mm256_sub_pd,
+    _mm256_mul_pd,
+    _mm256_div_pd
+);
+arithmetic!(
+    narrow,
+    f32,
+    8,
+    _mm256_loadu_ps,
+    _mm256_storeu_ps,
+    _mm256_add_ps,
+    _mm256_sub_ps,
+    _mm256_mul_ps,
+    _mm256_div_ps
+);
 
 pub(super) fn apply<T: Float>(a: [T; 8], b: [T; 8], op: u8) -> [T; 8] {
     // Callers check AVX2 before entering this module. Conversion is exact for
