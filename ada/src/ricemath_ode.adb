@@ -1,27 +1,18 @@
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
-
 package body Ricemath_Ode
   with SPARK_Mode => On
 is
-
    package body Generic_Types
      with SPARK_Mode => Off
    is
-
       package Real_IO is new Ada.Text_IO.Float_IO (Real);
-
       function Plain (D : String; E : Integer) return String;
       function Positive_Image (V : Real) return String;
-
       function Int_Image (N : Integer) return String
       is (Ada.Strings.Fixed.Trim (Integer'Image (N), Ada.Strings.Left));
-
       function Zeros (N : Natural) return String
       is (Ada.Strings.Fixed."*" (N, '0'));
-
-      --  Writes the plain decimal text of digits D and decimal exponent E.
-      --  The value is D(1).D(2 ..) * 10 ** E, and D has no trailing zero.
       function Plain (D : String; E : Integer) return String is
       begin
          if E < 0 then
@@ -33,8 +24,6 @@ is
               D (D'First .. D'First + E) & "." & D (D'First + E + 1 .. D'Last);
          end if;
       end Plain;
-
-      --  Gives the shortest digits that read back as the same value.
       function Positive_Image (V : Real) return String is
          Buf : String (1 .. 64);
       begin
@@ -71,7 +60,6 @@ is
          end loop;
          return "";
       end Positive_Image;
-
       function Number_Image (V : Real) return String is
       begin
          if V /= V then
@@ -88,43 +76,23 @@ is
             return Positive_Image (V);
          end if;
       end Number_Image;
-
       function Message (E : Error) return String is
       begin
          case E.Kind is
             when Invalid_Input       =>
-               return
-                 "invalid input "
-                 & To_String (E.Name)
-                 & ": "
+               return "invalid input " & To_String (E.Name) & ": "
                  & To_String (E.Reason);
-
             when Step_Size_Too_Small =>
-               return
-                 "step size "
-                 & Number_Image (E.H)
-                 & " too small at t = "
-                 & Number_Image (E.T);
-
+               return "step size " & Number_Image (E.H)
+                 & " too small at t = " & Number_Image (E.T);
             when Too_Many_Steps      =>
                return "too many steps, stopped at t = " & Number_Image (E.T);
-
             when Non_Finite_Value    =>
                return "non-finite value of f at t = " & Number_Image (E.T);
-
             when Singular_Matrix     =>
                return "singular matrix at column " & Int_Image (E.Column);
          end case;
       end Message;
-
-      function Default_Options return Options
-      is (RTol               => Real (Default_RTol_C64),
-          ATol               => Real (Default_ATol_C64),
-          First_Step         => 0.0,
-          Max_Step           => Real'Last,
-          Unbounded_Max_Step => True,
-          Max_Steps          => Default_Max_Steps);
-
+      function Default_Options return Options is (Options'(others => <>));
    end Generic_Types;
-
 end Ricemath_Ode;

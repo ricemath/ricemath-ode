@@ -6,25 +6,17 @@ with AUnit.Run;
 with AUnit.Test_Cases;
 with AUnit.Test_Suites;
 with Ricemath_Ode;
-
---  The routines are local, so they use 'Unrestricted_Access.
 procedure Test_Runner is
-
    use Ada.Strings.Unbounded;
    use type AUnit.Status;
    use AUnit.Test_Cases.Registration;
-
    package Float_Types is new Ricemath_Ode.Generic_Types (Float);
    package Long_Types is new Ricemath_Ode.Generic_Types (Long_Float);
-
    type Test_Kind is (Single, Double);
    type Float_Case (Kind : Test_Kind) is
      new AUnit.Test_Cases.Test_Case with null record;
-
    overriding procedure Register_Tests (T : in out Float_Case);
    overriding function Name (T : Float_Case) return AUnit.Message_String;
-
-   --  The version of Cargo.toml is 0.1.1.
    procedure Check_Version (Unused : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Check_Version (Unused : in out AUnit.Test_Cases.Test_Case'Class)
    is
@@ -33,13 +25,10 @@ procedure Test_Runner is
         (To_String (To_Unbounded_String (Ricemath_Ode.Version)) = "0.1.1",
          "Version is not the Cargo.toml one");
    end Check_Version;
-
-   --  The expected texts are the Display texts of src/error.rs.
    generic
       type Real is digits <>;
       with package Types is new Ricemath_Ode.Generic_Types (Real);
    procedure Check_Texts (Unused : in out AUnit.Test_Cases.Test_Case'Class);
-
    procedure Check_Texts (Unused : in out AUnit.Test_Cases.Test_Case'Class) is
       use Types;
       Invalid : constant Error :=
@@ -68,14 +57,11 @@ procedure Test_Runner is
         (Message (Singular) = "singular matrix at column 3", "singular");
       AUnit.Assertions.Assert (Number_Image (-0.0) = "-0", "negative zero");
    end Check_Texts;
-
-   --  The constants are the Rust defaults of Options and the step limit.
    generic
       type Real is digits <>;
       with package Types is new Ricemath_Ode.Generic_Types (Real);
    procedure Check_Constants
      (Unused : in out AUnit.Test_Cases.Test_Case'Class);
-
    procedure Check_Constants
      (Unused : in out AUnit.Test_Cases.Test_Case'Class)
    is
@@ -90,12 +76,10 @@ procedure Test_Runner is
         (Defaults.ATol = Real (Long_Float'Value ("0.000001")), "atol");
       AUnit.Assertions.Assert (Defaults.Unbounded_Max_Step, "max step");
    end Check_Constants;
-
    procedure Float_Texts is new Check_Texts (Float, Float_Types);
    procedure Long_Texts is new Check_Texts (Long_Float, Long_Types);
    procedure Float_Constants is new Check_Constants (Float, Float_Types);
    procedure Long_Constants is new Check_Constants (Long_Float, Long_Types);
-
    overriding procedure Register_Tests (T : in out Float_Case) is
    begin
       if T.Kind = Single then
@@ -111,15 +95,12 @@ procedure Test_Runner is
            (T, Long_Constants'Unrestricted_Access, "Long_Float constants");
       end if;
    end Register_Tests;
-
    overriding function Name (T : Float_Case) return AUnit.Message_String is
    begin
       return AUnit.Format (if T.Kind = Single then "Float" else "Long_Float");
    end Name;
-
    One : aliased Float_Case (Single);
    Two : aliased Float_Case (Double);
-
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
@@ -129,7 +110,6 @@ procedure Test_Runner is
       AUnit.Test_Suites.Add_Test (Result, Two'Unchecked_Access);
       return Result;
    end Suite;
-
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
    Reporter : AUnit.Reporter.Text.Text_Reporter;
 begin

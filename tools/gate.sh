@@ -418,8 +418,13 @@ if command -v gnatprove >/dev/null 2>&1; then
   gnatprove -P ada/ricemath_ode.gpr --level=2 --mode=silver --warnings=error -q
 else ada_skip gnatprove; fi
 step "Ada: AUnit tests for Float and Long_Float"
-if command -v gprbuild >/dev/null 2>&1 && gprls -P ada/tests/ricemath_ode_tests.gpr >/dev/null 2>&1; then
-  gprbuild -j2 -P ada/tests/ricemath_ode_tests.gpr -p -q
+if command -v gprbuild >/dev/null 2>&1 && gprls -Paunit >/dev/null 2>&1; then
+  cat > "$RICEMATH_ODE_ADA_OBJ/tests.gpr" <<'ADA_PROJECT'
+with "aunit";
+project Tests extends "../../ada/ricemath_ode.gpr" is
+end Tests;
+ADA_PROJECT
+  RICEMATH_ODE_ADA_TESTS=true gprbuild -j2 -P "$RICEMATH_ODE_ADA_OBJ/tests.gpr" -p -q
   "$RICEMATH_ODE_ADA_OBJ/bin/test_runner"
 else ada_skip AUnit; fi
 step "Ada: the build left no file under ada/"
