@@ -56,9 +56,10 @@ is
        then
          Invalid ("work", "is shorter than the length that the function needs")
        else (True, (others => 0)));
+   --  A zero norm gives an infinite shrink factor. Growth caps it at ten.
    function Factor (EN, Expo : Real) return Real
    is (if EN = 0.0
-       then 10.0
+       then 1.0 / EN
        elsif not Finite (EN)
        then Real (Long_Float'(0.2))
        else
