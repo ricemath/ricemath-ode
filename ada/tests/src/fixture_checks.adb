@@ -1367,6 +1367,8 @@ is
            [others => 0.0];
          PV : Rosen.Pivots (-1 .. Y'Length - 2) := [others => 0];
          E  : Rosen.Result;
+         T0 : constant Real := V ("t0");
+         H  : constant Real := V ("t1") - T0;
          I  : constant Integer :=
            Z'First
            + Integer'Value (S ("index"))
@@ -1374,15 +1376,7 @@ is
       begin
          Calls := 0;
          Rosen.Rosenbrock23_Step
-           (F'Access,
-            Rosen_Jac'Access,
-            V ("t0"),
-            V ("t1") - V ("t0"),
-            Y,
-            Z,
-            W,
-            PV,
-            E);
+           (F'Access, Rosen_Jac'Access, T0, H, Y, Z, W, PV, E);
          Assert (E.Success and then Calls = 3, "step and RHS reuse");
          Assert
            (Within
@@ -1415,6 +1409,10 @@ is
          PV  : Rosen.Pivots (0 .. 0);
          E   : Rosen.Result;
          One : constant Vec := [1.0];
+         H   : constant Real :=
+           (if Real'Digits = Float'Digits
+            then Real'Adjacent (0.25 / (1.0 / (2.0 + M.Sqrt (2.0))), Real'Last)
+            else 1.0);
          procedure Singular (Unused_T : Real; Unused_Y : Vec; J, JT : out Vec);
          procedure Singular (Unused_T : Real; Unused_Y : Vec; J, JT : out Vec)
          is
@@ -1427,18 +1425,7 @@ is
          end Singular;
       begin
          Rosen.Rosenbrock23_Step
-           (F'Access,
-            Singular'Access,
-            0.0,
-            (if Real'Digits = Float'Digits
-             then
-               Real'Adjacent (0.25 / (1.0 / (2.0 + M.Sqrt (2.0))), Real'Last)
-             else 1.0),
-            Vec'[1.0],
-            Z,
-            W,
-            PV,
-            E);
+           (F'Access, Singular'Access, 0.0, H, One, Z, W, PV, E);
          Assert
            (not E.Success
             and then E.Fault.Kind = Ricemath_Ode.Singular_Matrix
