@@ -99,7 +99,7 @@ pub fn error_norm_batch<T: Float>(
     Ok(())
 }
 
-/// Evaluate independent Hermite forms with the same bits as [`crate::hermite`].
+/// Evaluate independent Hermite forms with the same bits as [`crate::hermite()`].
 ///
 /// # Usage
 /// `t` and `out` have `steps.len()` lanes. Each lane is one complete scalar call.
@@ -119,7 +119,7 @@ pub fn error_norm_batch<T: Float>(
 /// # Ok::<(), ricemath_ode::BatchError>(())
 /// ```
 /// # See also
-/// [`crate::hermite`], [`error_norm_batch`], [`batch_kernel`].
+/// [`crate::hermite()`], [`error_norm_batch`], [`batch_kernel`].
 pub fn hermite_batch<T: Float>(
     steps: &[Accepted<'_, T>],
     t: &[T],
