@@ -88,3 +88,4 @@ ok( -e $changes, 'Changes exists' );
 like( read_text($changes), qr/\Q$version\E/msx, 'Changes mentions the version' );
 
 done_testing();
+1;
