@@ -14,3 +14,4 @@ Full gate passed Go cross builds and Ada regression checks. The real Ada build a
 The full gate repeated AUnit successfully: 9 of 9 tests pass, including Linalg fixtures and properties. Ada source artifact check and WebAssembly fixture replay also pass. Python binding compilation is running.
 Python native binding lint and release build passed; 16 native error tests passed. Full gate now runs the Python package suite. Continue to the final configured checks.
 Python package tests completed with 220 passed and 1 skipped. Full gate is building and testing its local wheel, then continues with the remaining language bindings. No additional changes made.
+Local wheel validation passed all 4 tests, including fixture replay. Perl syntax, documentation, lint, and formatting checks pass; Perl test execution is running. Continue waiting for the full gate.
