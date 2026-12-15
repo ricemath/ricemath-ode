@@ -8,3 +8,4 @@ The shared replay needs its existing option and initial-state setup for the addi
 Found a replay regression: the Richardson overflow sentinel was also applied to ordinary zero-step rows. Restricted it to Richardson rows; rerunning the suite with a timeout.
 Option checks now reuse Control.Validate_Options, and Event uses the solver work validator with extra output space. The new generic formal declarations also reuse boxed math functions.
 AUnit passed after the shared-validator changes. The full gate is running; the final replay simplification uses an in-memory normalized row and shorter decoded solver inputs.
+The full gate reached Ada but rejected container aggregate syntax in the normalized test row. Replaced it with the existing vector Append API; no fixture or production arithmetic changed.

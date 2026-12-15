@@ -1185,29 +1185,34 @@ is
          K         : constant String := (if Event_Row then S (13) else S (7));
       begin
          --  Normalize only in memory; the common checker proves O/X/P.
-         Row :=
-           [Kind,
-            S (2),
-            S (3),
-            (if Event_Row
-             then S (5)
-             elsif Kind = "fixed_richardson"
-             then S (10)
-             else "y"),
-            (if Event_Row then S (7) else "0"),
-            (if Event_Row then S (8) else "1"),
-            (if Event_Row then S (9) else "-"),
-            (if Event_Row then S (10) else "-"),
-            S (4),
-            (if Event_Row then S (11) else S (5)),
-            (if Bad = "-" then "-" else "InvalidInput:" & Bad),
-            Want,
-            "-",
-            (if Event_Row then "tol" else "eps"),
-            Long_Float'Image (Scale),
-            K,
-            (if Event_Row then "-" else S (9)),
-            "-"];
+         Row.Clear;
+         for I in 1 .. 18 loop
+            Row.Append
+              (case I is
+                 when 1      => Kind,
+                 when 2      => S (2),
+                 when 3      => S (3),
+                 when 4      =>
+                   (if Event_Row
+                    then S (5)
+                    elsif Kind = "fixed_richardson"
+                    then S (10)
+                    else "y"),
+                 when 5      => (if Event_Row then S (7) else "0"),
+                 when 6      => (if Event_Row then S (8) else "1"),
+                 when 7      => (if Event_Row then S (9) else "-"),
+                 when 8      => (if Event_Row then S (10) else "-"),
+                 when 9      => S (4),
+                 when 10     => (if Event_Row then S (11) else S (5)),
+                 when 11     =>
+                   (if Bad = "-" then "-" else "InvalidInput:" & Bad),
+                 when 12     => Want,
+                 when 14     => (if Event_Row then "tol" else "eps"),
+                 when 15     => Long_Float'Image (Scale),
+                 when 16     => K,
+                 when 17     => (if Event_Row then "-" else S (9)),
+                 when others => "-");
+         end loop;
          if Event_Row and then Bad = "-" then
             Assert
               (abs (Number (S (15)) - Number (Want))
