@@ -97,7 +97,6 @@ fn function_sections_have_every_part() {
             "- **In plain words:**",
             "- **Call:**",
             "- **Inputs:**",
-            "| Name | Type | Unit | Meaning | Limits |",
             "- **Result:**",
             "- **Errors:**",
             "- **Example:**",
@@ -105,6 +104,19 @@ fn function_sections_have_every_part() {
         ] {
             assert!(body.contains(label), "{name} has no {label}");
         }
+        assert!(
+            !body.contains("| Name | Type | Unit | Meaning | Limits |"),
+            "{name} has a table"
+        );
+        let inputs = body.split("- **Inputs:**").nth(1).unwrap_or_default();
+        assert!(
+            inputs.trim_start().starts_with("- `"),
+            "{name} has no input list"
+        );
+        assert!(
+            inputs.contains("): "),
+            "{name} input list has no unit or meaning"
+        );
         count += 1;
     }
     assert!(count >= 30, "only {count} function sections");
