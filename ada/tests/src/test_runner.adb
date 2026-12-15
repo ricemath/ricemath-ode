@@ -7,6 +7,7 @@ with AUnit.Test_Caller;
 with AUnit.Test_Fixtures;
 with AUnit.Test_Suites;
 with Ricemath_Ode;
+with Fixture_Checks;
 
 procedure Test_Runner is
    use Ada.Strings.Unbounded;
@@ -17,6 +18,18 @@ procedure Test_Runner is
    package Long_Types is new Ricemath_Ode.Generic_Types (Long_Float);
    type Fixture is new AUnit.Test_Fixtures.Test_Fixture with null record;
    package Caller is new AUnit.Test_Caller (Fixture);
+   procedure Check_Tables (Unused : in out Fixture) is
+   begin
+      Fixture_Checks.Tables;
+   end Check_Tables;
+   procedure Check_Bits (Unused : in out Fixture) is
+   begin
+      Fixture_Checks.Bits;
+   end Check_Bits;
+   procedure Check_Edges (Unused : in out Fixture) is
+   begin
+      Fixture_Checks.Edges;
+   end Check_Edges;
    generic
       type Real is digits <>;
       with package Types is new Ricemath_Ode.Generic_Types (Real);
@@ -74,6 +87,12 @@ procedure Test_Runner is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
+      Result.Add_Test
+        (Caller.Create ("Fixture tables", Check_Tables'Unrestricted_Access));
+      Result.Add_Test
+        (Caller.Create ("Rust libm bits", Check_Bits'Unrestricted_Access));
+      Result.Add_Test
+        (Caller.Create ("Reader edges", Check_Edges'Unrestricted_Access));
       Result.Add_Test
         (Caller.Create ("Float texts", Float_Texts'Unrestricted_Access));
       Result.Add_Test
