@@ -853,6 +853,49 @@ is
             "only start");
          O := Types.Default_Options;
       end Dense_Properties;
+      --  Given invalid dense inputs, the first invalid argument is reported.
+      procedure Dense_Input_Properties;
+      procedure Dense_Input_Properties is
+         T      : constant Steps.Tableau := Tableau ("bs23");
+         Y      : Vec (1 .. 1) := [1.0];
+         W      : Vec (1 .. 0);
+         Z      : Vec (1 .. 2) := [others => 0.0];
+         Result : Solvers.Result;
+         procedure Check (Times : Vec; Name : String);
+         procedure Check (Times : Vec; Name : String) is
+         begin
+            Dense.Solve_Dense (T, F'Access, 0.0, Y, Times, Z, O, W, Result);
+            Assert
+              (not Result.Success
+               and then Result.Fault.Kind = Ricemath_Ode.Invalid_Input
+               and then To_String (Result.Fault.Name) = Name,
+               "dense input " & Name);
+         end Check;
+      begin
+         O := Types.Default_Options;
+         Check ([1 .. 0 => 0.0], "t_out");
+         Check ([R (0.5), R (0.25)], "t_out");
+         Check ([-R (0.5), -R (0.25)], "t_out");
+         Check ([R (0.5), 0.0], "t_out");
+         Check ([1 => R (Number ("nan"))], "t_out");
+         Check ([1 => R (Number ("inf"))], "t_out");
+         Check ([1 => 1.0], "work");
+         Y := [R (Number ("nan"))];
+         Check ([1 .. 0 => 0.0], "y");
+         Dense.Solve_Dense
+           (T,
+            F'Access,
+            R (Number ("nan")),
+            Y,
+            [1 .. 0 => 0.0],
+            Z,
+            O,
+            W,
+            Result);
+         Assert
+           (not Result.Success and then To_String (Result.Fault.Name) = "t0",
+            "dense t0 first");
+      end Dense_Input_Properties;
       procedure Integral_Properties;
       procedure Integral_Properties is
          T              : constant Steps.Tableau := Tableau ("bs23");
@@ -1018,6 +1061,7 @@ is
          Solve_Properties;
          Rejected_Zero_Norm;
          Dense_Properties;
+         Dense_Input_Properties;
          Integral_Properties;
          Integral_Rows;
          for Item of Tab.Rows loop
