@@ -75,14 +75,14 @@ is
               + Err (Err'First + I));
       end loop;
    end Estimate;
-   --  Internal step accepts a cached starting derivative for the driver.
+   --  Endpoint derivative stays in work for use by the adaptive driver.
    procedure Advance
      (F           :
         not null access procedure (T : Real; Y : Vec; DY : out Vec);
       Jac         :
         not null access procedure (T : Real; Y : Vec; J, JT : out Vec);
       T, H        : Real;
-      Y, F0       : Vec;
+      Y           : Vec;
       Out_Y, Work : in out Vec;
       P           : in out Pivots;
       E           : out Result);
@@ -92,7 +92,7 @@ is
       Jac         :
         not null access procedure (T : Real; Y : Vec; J, JT : out Vec);
       T, H        : Real;
-      Y, F0       : Vec;
+      Y           : Vec;
       Out_Y, Work : in out Vec;
       P           : in out Pivots;
       E           : out Result)
@@ -110,11 +110,7 @@ is
       HD    : constant Real := H * (1.0 / (2.0 + Math.Sqrt (2.0)));
       HH    : constant Real := H * Real (Long_Float'(0.5));
    begin
-      if F0'Length = 0 then
-         F (T, Y, Start);
-      else
-         Start := F0;
-      end if;
+      F (T, Y, Start);
       Jac (T, Y, W, JT);
       for I in 0 .. N - 1 loop
          for J in 0 .. N - 1 loop
@@ -164,7 +160,7 @@ is
    begin
       E := Inputs (T, H, Y, Out_Y, Work, P);
       if E.Success then
-         Advance (F, Jac, T, H, Y, Vec'[1 .. 0 => 0.0], Out_Y, Work, P, E);
+         Advance (F, Jac, T, H, Y, Out_Y, Work, P, E);
       end if;
    end Rosenbrock23_Step;
 end Ricemath_Ode.Rosenbrock23;

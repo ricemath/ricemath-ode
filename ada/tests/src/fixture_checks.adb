@@ -205,13 +205,13 @@ is
       is (R (Number (S (Key))));
       function Start return Vec
       is (case P is
-            when oscillator                => [1 => 1.0, 2 => 0.0],
-            when logistic                  => [1 => R (0.1)],
-            when cubic | prothero_robinson => [1 => 0.0],
-            when kepler                    =>
+            when oscillator   => [1 => 1.0, 2 => 0.0],
+            when logistic     => [1 => R (0.1)],
+            when cubic | pr   => [1 => 0.0],
+            when kepler       =>
               [1 => 0.5, 2 => 0.0, 3 => 0.0, 4 => M.Sqrt (3.0)],
-            when stiff_linear              => [1 => 2.0, 2 => 0.0],
-            when others                    => [1 => 1.0]);
+            when stiff_linear => [1 => 2.0, 2 => 0.0],
+            when others       => [1 => 1.0]);
       procedure F (T : Real; Y : Vec; D : out Vec);
       procedure F (T : Real; Y : Vec; D : out Vec) is
          A  : constant Vec (1 .. Y'Length) := Y;
@@ -222,16 +222,15 @@ is
          Calls := Calls + 1;
          D :=
            (case P is
-              when prothero_robinson =>
+              when pr           =>
                 [-10000.0 * (A (1) - M.Sin (T)) + M.Cos (T)],
-              when decay             => Vec'[-A (1)],
-              when cubic             => [3.0 * T * T],
-              when oscillator        => [A (2), -A (1)],
-              when logistic          => [A (1) * (1.0 - A (1))],
-              when gaussian          => [-(2.0 * T) * A (1)],
-              when kepler            =>
-                [A (3), A (4), -A (1) / R3, -A (2) / R3],
-              when stiff_linear      =>
+              when decay        => Vec'[-A (1)],
+              when cubic        => [3.0 * T * T],
+              when oscillator   => [A (2), -A (1)],
+              when logistic     => [A (1) * (1.0 - A (1))],
+              when gaussian     => [-(2.0 * T) * A (1)],
+              when kepler       => [A (3), A (4), -A (1) / R3, -A (2) / R3],
+              when stiff_linear =>
                 [-501.0 * A (1) + 500.0 * A (2),
                  500.0 * A (1) - 501.0 * A (2)]);
       end F;
@@ -1336,27 +1335,27 @@ is
          J := [others => 0.0];
          JT := [others => 0.0];
          case P is
-            when decay             =>
+            when decay        =>
                J := [-1.0];
 
-            when oscillator        =>
+            when oscillator   =>
                J := [0.0, 1.0, -1.0, 0.0];
 
-            when logistic          =>
+            when logistic     =>
                J := [1.0 - 2.0 * Y (Y'First)];
 
-            when gaussian          =>
+            when gaussian     =>
                J := [-(2.0 * T)];
                JT := [-2.0 * Y (Y'First)];
 
-            when stiff_linear      =>
+            when stiff_linear =>
                J := [-501.0, 500.0, 500.0, -501.0];
 
-            when prothero_robinson =>
+            when pr           =>
                J := [-10000.0];
                JT := [10000.0 * M.Cos (T) - M.Sin (T)];
 
-            when others            =>
+            when others       =>
                Assert (False, "unexpected Jacobian");
          end case;
       end Rosen_Jac;
