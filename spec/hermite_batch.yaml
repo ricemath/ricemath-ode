@@ -7,7 +7,7 @@ signatures: |
   pub fn hermite_batch<T: Float>(steps: &[Accepted<'_, T>], t: &[T], out: &mut [&mut [T]]) -> Result<(), BatchError>
 summary: "independent hermite calls with scalar bits; BatchError names an outer length mismatch"
 fixture: cases.tsv hermite
-formula: "each lane calls hermite with the original operation order; batch_kernel returns scalar"
+formula: "each lane calls hermite with the original operation order; batch_kernel returns avx2 with std, simd and AVX2, otherwise scalar"
 range_note: "all outer lengths equal the first input length; check before any write; inner slices and numerical inputs retain the scalar contract; groups of at most 64 lanes, no allocation"
 citations:
   - source: "scalar contract in spec/hermite.yaml; no source text read"

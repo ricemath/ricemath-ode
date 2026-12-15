@@ -159,16 +159,23 @@ def check_r1(root: pathlib.Path) -> list[str]:
             faults.append(f"{rel}: needs [lints] with workspace = true and nothing else")
         if re.search(r"^\[lints\.", t, re.MULTILINE):
             faults.append(f"{rel}: has an own [lints.*] table")
+    return faults + check_simd_policy(root)
+
+
+def check_simd_policy(root: pathlib.Path) -> list[str]:
+    """Require the conditional unsafe ban and its one SIMD exception."""
+    faults = []
     lib = root / "src" / "lib.rs"
-    policy = '#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]\n' \
-             '#![cfg_attr(feature = "simd", deny(unsafe_code))]'
+    policy = ('#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]\n'
+              '#![cfg_attr(feature = "simd", deny(unsafe_code))]')
     exception = ('#[cfg(feature = "simd")]\n'
                  '#[cfg_attr(any(target_arch = "x86_64", target_arch = "aarch64"), '
                  'expect(unsafe_code, reason = "SIMD kernels: std::arch intrinsics, '
                  'scalar kernels are the reference"))]\nmod simd;')
     text = lib.read_text(encoding="utf-8")
     # Whitespace from rustfmt does not change the required attributes.
-    compact = lambda t: re.sub(r"\s+", "", t)
+    def compact(t: str) -> str:
+        return re.sub(r"\s+", "", t)
     if policy not in text or compact(exception) not in compact(text):
         faults.append("src/lib.rs: incorrect SIMD unsafe policy")
     for path in files(root / "src", (".rs",)):
@@ -286,10 +293,11 @@ def self_test(root: pathlib.Path) -> list[str]:
     faults = []
     plants = [
         ("src/float.rs", lambda t: t + '\n#[expect(unsafe_code, reason = "x")]\nfn x() {}'),
-        ("src/lib.rs", lambda t: t.replace('#[cfg(feature = "simd")]', '')),
-        ("src/lib.rs", lambda t: t.replace('#![cfg_attr(feature = "simd", deny(unsafe_code))]', '')),
+        ("src/lib.rs", lambda t: t.replace('#[cfg(feature = "simd")]', "")),
         ("src/lib.rs", lambda t: t.replace(
-            '#![cfg_attr(feature = "simd", deny(unsafe_code))]', '#![deny(unsafe_code)]')),
+            '#![cfg_attr(feature = "simd", deny(unsafe_code))]', "")),
+        ("src/lib.rs", lambda t: t.replace(
+            '#![cfg_attr(feature = "simd", deny(unsafe_code))]', "#![deny(unsafe_code)]")),
         ("Cargo.toml", lambda t: t.replace('pedantic = { level = "deny", priority = -1 }',
                                            'pedantic = { level = "warn", priority = -1 }')),
         ("src/lib.rs", lambda t: t + '\n#[expect(clippy::unwrap_used, reason = "x")]\nfn y() {}\n'),

@@ -6,8 +6,8 @@ use crate::Float;
 pub(crate) fn available() -> bool {
     #[cfg(all(feature = "std", target_arch = "x86_64"))]
     {
-        return std::env::var_os("RICEMATH_ODE_FORCE_SCALAR").is_none()
-            && std::is_x86_feature_detected!("avx2");
+        std::env::var_os("RICEMATH_ODE_FORCE_SCALAR").is_none()
+            && std::is_x86_feature_detected!("avx2")
     }
     #[cfg(not(all(feature = "std", target_arch = "x86_64")))]
     {
