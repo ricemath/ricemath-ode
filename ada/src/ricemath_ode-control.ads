@@ -18,6 +18,8 @@ is
             Fault : Types.Error;
       end case;
    end record;
+   --  Check dimensionless tolerances and positive step limits in order.
+   function Validate_Options (O : Types.Options) return Result;
    --  Dimensionless sqrt(sum((err/(atol+rtol*max(abs(y0),abs(y1))))**2)/n).
    --  ATol has state units. Empty err gives zero; bad scales give NaN/inf.
    --  No errors. Sqrt and Power use the matching elementary functions.

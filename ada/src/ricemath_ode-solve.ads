@@ -1,3 +1,4 @@
+with Interfaces;
 with Ricemath_Ode.Control;
 with Ricemath_Ode.Step;
 
@@ -24,6 +25,20 @@ is
             Fault : Types.Error;
       end case;
    end record;
+   --  Check finite times, Count>0, then nonempty finite state, in this order.
+   function Inputs
+     (T0, T1 : Real; Y : Vector; Count : Interfaces.Unsigned_32 := 1)
+      return Result;
+   --  Shared adaptive checks, with Extra scalar work entries for output.
+   function Validate
+     (Tab           : Steps.Tableau;
+      T0, T1        : Real;
+      Y             : Vector;
+      O             : Types.Options;
+      Work          : Vector;
+      Extra         : Natural := 0;
+      Check_Tableau : Boolean := True) return Result;
+   function Invalid (Name, Reason : String) return Result;
    --  (stages+2)*n scalar entries, saturated at Natural'Last. No errors.
    function Work_Len (Stages, N : Natural) return Natural;
    --  Integrate y'=f(t,y), time T0..T1, state Y, RMS error <=1.
