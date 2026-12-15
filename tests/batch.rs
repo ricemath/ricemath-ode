@@ -106,6 +106,56 @@ fn special<T: Lane>() {
     let mut out = [T::ONE];
     error_norm_batch(&[&[]], &[&[]], &[&[]], &[T::ZERO], &[T::ZERO], &mut out).unwrap();
     assert_eq!(out[0].bits(), T::ZERO.bits());
+    // Distinct, ragged lanes exercise gathers, component sums, and scalar tails.
+    let data: [[T; 4]; 17] = core::array::from_fn(|i| {
+        core::array::from_fn(|j| {
+            if j == 0 {
+                -T::ZERO
+            } else if j == 1 {
+                T::MIN_POSITIVE * T::EPSILON
+            } else {
+                T::from_u32(u32::try_from(i + j).unwrap()) / T::from_f64(-3.0)
+            }
+        })
+    });
+    let states: Vec<_> = data.iter().enumerate().map(|(i, v)| &v[..i % 5]).collect();
+    let errors: Vec<_> = data.iter().map(<[_; 4]>::as_slice).collect();
+    let mut norms = [T::ZERO; 17];
+    error_norm_batch(
+        &errors,
+        &states,
+        &errors,
+        &[T::ONE; 17],
+        &[T::TWO; 17],
+        &mut norms,
+    )
+    .unwrap();
+    for i in 0..17 {
+        assert_eq!(
+            norms[i].bits(),
+            error_norm(errors[i], states[i], errors[i], T::ONE, T::TWO).bits()
+        );
+    }
+    let steps: Vec<_> = data
+        .iter()
+        .enumerate()
+        .map(|(i, v)| Accepted {
+            t0: T::ZERO,
+            t1: T::from_u32(u32::try_from(i + 1).unwrap()),
+            y0: v,
+            y1: &v[..i % 5],
+            f0: &v[..(i + 2) % 5],
+            f1: v,
+        })
+        .collect();
+    let mut values = [[T::TWO; 5]; 17];
+    let mut outputs: Vec<_> = values.iter_mut().map(<[_; 5]>::as_mut_slice).collect();
+    hermite_batch(&steps, &[T::HALF; 17], &mut outputs).unwrap();
+    for (s, got) in steps.iter().zip(values) {
+        let mut expected = [T::TWO; 5];
+        hermite(s, T::HALF, &mut expected);
+        assert_eq!(got.map(Lane::bits), expected.map(Lane::bits));
+    }
 }
 #[test]
 fn isolated_special_lanes() {
