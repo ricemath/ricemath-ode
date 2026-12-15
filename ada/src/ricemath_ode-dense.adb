@@ -40,15 +40,14 @@ is
       N        : constant Natural := Y'Length;
       Pending  : Integer := T_Out'First;
       Previous : Real := T0;
+      Offset   : Integer := Y_Out'First;
       function Observe (T0, T1 : Real; Y0, Y1, F0, F1 : Vector) return Boolean;
       function Observe (T0, T1 : Real; Y0, Y1, F0, F1 : Vector) return Boolean
       is
-         J : Integer;
       begin
          while Pending <= T_Out'Last
            and then (T_Out (Pending) - T1) * (T1 - T0) <= 0.0
          loop
-            J := Y_Out'First + (Pending - T_Out'First) * N;
             H.Evaluate
               (T0,
                T1,
@@ -57,8 +56,9 @@ is
                F0,
                F1,
                T_Out (Pending),
-               Y_Out (J .. J + N - 1));
+               Y_Out (Offset .. Offset + N - 1));
             Pending := Pending + 1;
+            Offset := Offset + N;
          end loop;
          return False;
       end Observe;
@@ -88,12 +88,9 @@ is
          return;
       end if;
       while Pending <= T_Out'Last and then T_Out (Pending) = T0 loop
-         Y_Out
-           (Y_Out'First
-            + (Pending - T_Out'First) * N
-            .. Y_Out'First + (Pending - T_Out'First + 1) * N - 1) :=
-           Y;
+         Y_Out (Offset .. Offset + N - 1) := Y;
          Pending := Pending + 1;
+         Offset := Offset + N;
       end loop;
       if T_Out (T_Out'Last) = T0 then
          return;
