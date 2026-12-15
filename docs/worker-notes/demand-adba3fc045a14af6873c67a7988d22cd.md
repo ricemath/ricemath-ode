@@ -7,3 +7,4 @@ The first standalone cross-test used the host linker and failed; I reran it with
 All five ARM64 SIMD batch tests passed under QEMU in 10.83 seconds. Gate prerequisite regression tests also passed; no source correction has been needed yet.
 The full gate passed formatting, lint policy, and C, JavaScript, Python, and shell checks. Rust workspace tests are now building; the merged implementation remains unchanged.
 Rust workspace tests and host no-default-feature tests passed. The gate is proceeding to SIMD lint and cross-tests.
+ARM64 clippy passed with and without std. All five QEMU SIMD tests with std passed in 12.72 seconds; the no-default-feature cross-tests are running.
