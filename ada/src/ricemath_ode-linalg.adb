@@ -13,7 +13,7 @@ is
        then
          Invalid (Name, "is shorter than the length that the function needs")
        else (Success => True, Value => 0.0));
-   function Shape (A : Vector; N : Natural) return Result
+   function Shape (A : Vec; N : Natural) return Result
    is (if N = 0
        then Invalid ("n", "must be positive")
        elsif N > Natural'Last / N
@@ -25,14 +25,14 @@ is
    is (if B /= 0 and then A > Natural'Last / B then Natural'Last else A * B);
    function Band_Len (N, KL, KU : Natural) return Natural
    is (Sat_Mul (Sat_Add (Sat_Add (Sat_Mul (KL, 2), KU), 1), N));
-   function Band_Shape (AB : Vector; N, KL, KU : Natural) return Result
+   function Band_Shape (AB : Vec; N, KL, KU : Natural) return Result
    is (if N = 0
        then Invalid ("n", "must be positive")
        else Length_Check ("ab", AB'Length, Band_Len (N, KL, KU)));
    function Check_Pivots
-     (P : Pivot_Vector; N : Natural; KL : Integer := -1) return Result;
+     (P : Pivots; N : Natural; KL : Integer := -1) return Result;
    function Check_Pivots
-     (P : Pivot_Vector; N : Natural; KL : Integer := -1) return Result
+     (P : Pivots; N : Natural; KL : Integer := -1) return Result
    is
       E : constant Result := Length_Check ("pivots", P'Length, N);
    begin
@@ -55,22 +55,22 @@ is
       end loop;
       return (Success => True, Value => 0.0);
    end Check_Pivots;
-   function Factors (A : Vector; N : Natural; P : Pivot_Vector) return Result;
-   function Factors (A : Vector; N : Natural; P : Pivot_Vector) return Result
+   function Factors (A : Vec; N : Natural; P : Pivots) return Result;
+   function Factors (A : Vec; N : Natural; P : Pivots) return Result
    is
       E : constant Result := Shape (A, N);
    begin
       return (if E.Success then Check_Pivots (P, N) else E);
    end Factors;
-   procedure Swap (A : in out Vector; I, J : Integer);
-   procedure Swap (A : in out Vector; I, J : Integer) is
+   procedure Swap (A : in out Vec; I, J : Integer);
+   procedure Swap (A : in out Vec; I, J : Integer) is
       X : constant Real := A (I);
    begin
       A (I) := A (J);
       A (J) := X;
    end Swap;
    procedure Lu_Factor
-     (A : in out Vector; N : Natural; P : in out Pivot_Vector; E : out Result)
+     (A : in out Vec; N : Natural; P : in out Pivots; E : out Result)
    is
       function Pos (I, J : Natural) return Integer
       is (A'First + I * N + J);
@@ -112,10 +112,10 @@ is
       end loop;
    end Lu_Factor;
    procedure Lu_Solve
-     (A : Vector;
+     (A : Vec;
       N : Natural;
-      P : Pivot_Vector;
-      B : in out Vector;
+      P : Pivots;
+      B : in out Vec;
       E : out Result)
    is
       function Pos (I, J : Natural) return Integer
@@ -155,9 +155,9 @@ is
       end loop;
    end Lu_Solve;
    procedure Band_Lu_Factor
-     (AB        : in out Vector;
+     (AB        : in out Vec;
       N, KL, KU : Natural;
-      P         : in out Pivot_Vector;
+      P         : in out Pivots;
       E         : out Result)
    is
       W, D, Below, Offset : Natural;
@@ -211,19 +211,19 @@ is
       end loop;
    end Band_Lu_Factor;
    function Band_Factors
-     (AB : Vector; N, KL, KU : Natural; P : Pivot_Vector) return Result;
+     (AB : Vec; N, KL, KU : Natural; P : Pivots) return Result;
    function Band_Factors
-     (AB : Vector; N, KL, KU : Natural; P : Pivot_Vector) return Result
+     (AB : Vec; N, KL, KU : Natural; P : Pivots) return Result
    is
       E : constant Result := Band_Shape (AB, N, KL, KU);
    begin
       return (if E.Success then Check_Pivots (P, N, KL) else E);
    end Band_Factors;
    procedure Band_Lu_Solve
-     (AB        : Vector;
+     (AB        : Vec;
       N, KL, KU : Natural;
-      P         : Pivot_Vector;
-      B         : in out Vector;
+      P         : Pivots;
+      B         : in out Vec;
       E         : out Result)
    is
       W, D : Natural;
@@ -262,7 +262,7 @@ is
          B (B'First + I) := S / AB (Pos (I, D));
       end loop;
    end Band_Lu_Solve;
-   function Lu_Det (A : Vector; N : Natural; P : Pivot_Vector) return Result is
+   function Lu_Det (A : Vec; N : Natural; P : Pivots) return Result is
       E : constant Result := Factors (A, N, P);
       D : Real := 1.0;
    begin
@@ -278,10 +278,10 @@ is
       return (True, D);
    end Lu_Det;
    procedure Lu_Solve_Transpose
-     (A : Vector;
+     (A : Vec;
       N : Natural;
-      P : Pivot_Vector;
-      B : in out Vector;
+      P : Pivots;
+      B : in out Vec;
       E : out Result)
    is
       function Pos (I, J : Natural) return Integer
@@ -317,7 +317,7 @@ is
       end loop;
    end Lu_Solve_Transpose;
    function Band_Lu_Det
-     (AB : Vector; N, KL, KU : Natural; P : Pivot_Vector) return Result
+     (AB : Vec; N, KL, KU : Natural; P : Pivots) return Result
    is
       E : constant Result := Band_Factors (AB, N, KL, KU, P);
       D : Real := 1.0;
@@ -333,7 +333,7 @@ is
       end loop;
       return (True, D);
    end Band_Lu_Det;
-   function Matrix_Norm1 (A : Vector; N : Natural) return Result is
+   function Matrix_Norm1 (A : Vec; N : Natural) return Result is
       E       : constant Result := Shape (A, N);
       Norm, S : Real := 0.0;
    begin
@@ -352,11 +352,11 @@ is
       return (True, Norm);
    end Matrix_Norm1;
    function Lu_Rcond1
-     (A     : Vector;
+     (A     : Vec;
       N     : Natural;
-      P     : Pivot_Vector;
+      P     : Pivots;
       ANorm : Real;
-      Work  : in out Vector) return Result
+      Work  : in out Vec) return Result
    is
       E        : Result := Factors (A, N, P);
       Prev, J  : Natural := N;
@@ -376,8 +376,8 @@ is
          return (True, 0.0);
       end if;
       declare
-         Y : Vector renames Work (Work'First .. Work'First + (N - 1));
-         Z : Vector renames Work (Work'First + N .. Work'First + (2 * N - 1));
+         Y : Vec renames Work (Work'First .. Work'First + (N - 1));
+         Z : Vec renames Work (Work'First + N .. Work'First + (2 * N - 1));
       begin
          for Round in 0 .. 4 loop
             Y := [others => (if Prev = N then 1.0 / Real (N) else 0.0)];

@@ -44,7 +44,7 @@ package body Linalg_Checks is
                is (Row.Element (Column (T, Key)));
                N    : constant Natural := Natural'Value (S ("n"));
                A    : Vec := Parse (S ("A"));
-               P    : Pivot_Vector (0 .. N - 1) := [others => 0];
+               P    : Pivots (0 .. N - 1) := [others => 0];
                W    : Vec (0 .. 2 * N - 1);
                E    : Result;
                Norm : Result;
@@ -114,7 +114,7 @@ package body Linalg_Checks is
            Parse ((if Core then Text (I + 1 .. J - 1) else S ("A")));
          B    : Vec :=
            Parse ((if Core then Text (J + 1 .. Text'Last) else S ("b")));
-         P    : Pivot_Vector (0 .. N - 1) := [others => 0];
+         P    : Pivots (0 .. N - 1) := [others => 0];
          Fn   : constant String := S ("function");
          Want : constant String := S ((if Core then "error" else "o"));
          Idx  : constant Natural :=
@@ -211,11 +211,11 @@ package body Linalg_Checks is
       procedure Edges;
       procedure Edges is
          A  : Vec (0 .. 8) := [2.0, 1.0, 1.0, 4.0, -6.0, 0.0, -2.0, 7.0, 2.0];
-         P  : Pivot_Vector (5 .. 7);
+         P  : Pivots (5 .. 7);
          E  : Result;
          B  : Vec (0 .. 2) := [5.0, -2.0, 9.0];
          AA : Vec (0 .. 4) := [2.0, 1.0, 4.0, 3.0, 99.0];
-         PP : Pivot_Vector (0 .. 2) := [0, 0, Natural'Last];
+         PP : Pivots (0 .. 2) := [0, 0, Natural'Last];
          BB : Vec (0 .. 2) := [3.0, 7.0, 99.0];
          W  : Vec (0 .. 2) := [others => 99.0];
          procedure Bad (R : Result; Name : String);
@@ -246,12 +246,12 @@ package body Linalg_Checks is
          end loop;
          Assert
            (AA (4) = 99.0 and then PP (2) = Natural'Last, "trailing factors");
-         for N of Pivot_Vector'[0, 2, Natural'Last] loop
-            E := Lu_Det (Vec'[1.0], N, Pivot_Vector'[0]);
+         for N of Pivots'[0, 2, Natural'Last] loop
+            E := Lu_Det (Vec'[1.0], N, Pivots'[0]);
             Bad (E, (if N = 0 then "n" else "a"));
          end loop;
          for K in 0 .. 2 loop
-            Lu_Solve (Vec'[0.0, 0.0, 0.0, 0.0], 2, Pivot_Vector'[0, 1], BB, E);
+            Lu_Solve (Vec'[0.0, 0.0, 0.0, 0.0], 2, Pivots'[0, 1], BB, E);
             Assert
               (not E.Success and then E.Fault.Column = 0, "zero diagonal");
             Lu_Solve (AA, 2, PP (0 .. K - 1), BB, E);
@@ -259,13 +259,13 @@ package body Linalg_Checks is
                Bad (E, "pivots");
             end if;
          end loop;
-         Lu_Solve (AA, 2, Pivot_Vector'[0, 2], BB, E);
+         Lu_Solve (AA, 2, Pivots'[0, 2], BB, E);
          Bad (E, "pivots");
          Lu_Solve (AA, 2, PP, BB (0 .. 0), E);
          Bad (E, "b");
          E :=
            Lu_Rcond1
-             (Vec'[2.0, 99.0], 1, Pivot_Vector'[0, Natural'Last], 2.0, W);
+             (Vec'[2.0, 99.0], 1, Pivots'[0, Natural'Last], 2.0, W);
          Assert
            (E.Success and then E.Value = 1.0 and then W (2) = 99.0,
             "condition trailing");
