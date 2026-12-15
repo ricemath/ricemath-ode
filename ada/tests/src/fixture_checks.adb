@@ -180,6 +180,7 @@ is
       type Problem is
         (decay, oscillator, logistic, gaussian, kepler, stiff_linear, cubic);
       P      : Problem := decay;
+      Calls  : Natural := 0;
       O      : Types.Options;
       Q      : Interfaces.Unsigned_32 := 2;
       B      : C.Result;
@@ -205,6 +206,7 @@ is
            (if P = kepler then A (1) * A (1) + A (2) * A (2) else 1.0);
          R3 : constant Real := R2 * M.Sqrt (R2);
       begin
+         Calls := Calls + 1;
          D :=
            (case P is
               when decay        => Vec'[-A (1)],
@@ -533,6 +535,12 @@ is
          procedure Check_Result is
          begin
             if Result.Success then
+               Assert
+                 (Calls
+                  = (if S ("function") = "step"
+                     then T.Count
+                     else Result.Value.Evaluations),
+                  "RHS count");
                Assert (S ("error") = "-", "expected error");
                Assert
                  (Result.Value.Steps
@@ -574,11 +582,14 @@ is
                  (S ("error")
                   = (if Result.Fault.Kind = Ricemath_Ode.Invalid_Input
                      then "InvalidInput:" & To_String (Result.Fault.Name)
-                     else "TooManySteps"),
+                     elsif Result.Fault.Kind = Ricemath_Ode.Too_Many_Steps
+                     then "TooManySteps"
+                     else "unexpected error kind"),
                   "error kind and field");
             end if;
          end Check_Result;
       begin
+         Calls := 0;
          O := Types.Default_Options;
          if S ("rtol") /= "-" then
             O.RTol := V ("rtol");
