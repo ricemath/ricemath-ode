@@ -36,7 +36,7 @@ fn lengths(expected: usize, arguments: &[(&'static str, usize)]) -> Result<(), B
 }
 /// The batch implementation in use.
 /// # Usage
-/// Each lane calls the scalar function.
+/// Each lane keeps the scalar operation order.
 /// # Examples
 /// ```
 /// assert!(["scalar", "avx2"].contains(&ricemath_ode::batch_kernel()));
