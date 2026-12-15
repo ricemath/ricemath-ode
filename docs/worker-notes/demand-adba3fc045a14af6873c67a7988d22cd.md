@@ -9,3 +9,4 @@ The full gate passed formatting, lint policy, and C, JavaScript, Python, and she
 Rust workspace tests and host no-default-feature tests passed. The gate is proceeding to SIMD lint and cross-tests.
 ARM64 clippy passed with and without std. All five QEMU SIMD tests with std passed in 12.72 seconds; the no-default-feature cross-tests are running.
 All ARM64 checks passed: clippy in both modes, five std tests, and four no-default-feature tests. Documentation, microcontroller, and C checks passed; binding checks continue.
+Go lint, race tests, and benchmark checks passed. Cross-platform binding builds are running; no source correction is needed.
