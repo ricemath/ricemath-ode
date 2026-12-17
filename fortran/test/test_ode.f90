@@ -98,9 +98,13 @@ contains
     real(c_double) :: y(1), o, scale, k, u, t0, t1
     type(ode_options) :: opts
     type(ode_stats) :: stats
-    logical :: expect_error
+    logical :: expect_error, found
     call get_environment_variable('RICEMATH_ODE_FIXTURES', path, status=ios)
-    if (ios /= 0) path = '../tests/fixtures/cases.tsv'
+    if (ios /= 0) then
+      path = '../tests/fixtures/cases.tsv'
+      inquire (file=trim(path), exist=found)
+      if (.not. found) path = 'tests/fixtures/cases.tsv'
+    end if
     open (newunit=unit, file=trim(path), status='old', action='read', iostat=ios)
     call check(ios == 0, 'the fixture file opens')
     if (ios /= 0) return
