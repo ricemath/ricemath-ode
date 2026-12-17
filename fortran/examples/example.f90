@@ -10,6 +10,8 @@ contains
     integer(c_size_t), value :: n
     type(c_ptr), value :: ctx
     dy(1) = -y(1)
+    if (n > 1_c_size_t) dy(1) = dy(1) + 0.0_c_double * t
+    if (c_associated(ctx)) dy(1) = dy(1) + 0.0_c_double
   end subroutine decay
 end module example_decay_rhs
 
