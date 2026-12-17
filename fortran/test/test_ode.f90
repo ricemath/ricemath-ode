@@ -89,7 +89,21 @@ contains
     character(len=*), intent(in) :: text
     real(c_double) :: x
     integer :: ios
-    read (text, *, iostat=ios) x
+    character(len=64) :: word
+    word = adjustl(text)
+    if (word == 'nan' .or. word == 'NaN') then
+      x = ieee_value(1.0_c_double, ieee_quiet_nan)
+      return
+    end if
+    if (word == 'inf' .or. word == '+inf' .or. word == 'Infinity') then
+      x = ieee_value(1.0_c_double, ieee_positive_inf)
+      return
+    end if
+    if (word == '-inf' .or. word == '-Infinity') then
+      x = ieee_value(1.0_c_double, ieee_negative_inf)
+      return
+    end if
+    read (word, *, iostat=ios) x
     if (ios /= 0) x = -huge(1.0_c_double)
   end function number
 
@@ -128,7 +142,8 @@ contains
         call check(ode_default_options(opts) == ODE_OK, 'default options')
         if (trim(f(7)) /= '-') opts%rtol = number(f(7))
         if (trim(f(8)) /= '-') opts%atol = number(f(8))
-        opts%max_steps = int(nint(number(f(9))), c_int32_t)
+        ! A dash means the default max_steps. nint of that text is not a step limit.
+        if (trim(f(9)) /= '-') opts%max_steps = int(nint(number(f(9))), c_int32_t)
         status = ode_solve(method, decay, c_null_ptr, t0, t1, y, opts, stats)
       else
         steps = nint(number(f(9)))
@@ -142,8 +157,11 @@ contains
         scale = number(f(15))
         k = number(f(16))
         u = merge(epsilon(1.0_c_double), 1.0_c_double, trim(f(14)) == 'eps')
-        call check(status == ODE_OK, 'a row without an error gives status 0')
-        call check(abs(y(1) - o) <= k * u * scale, 'the result agrees with the fixture: '//trim(f(1))//' '//trim(f(2)))
+        write (line, '(a,i0)') 'a row without an error gives status 0, status=', status
+        call check(status == ODE_OK, trim(line))
+        write (line, '(a,es24.16,a,es24.16)') 'the result agrees with the fixture: '//trim(f(1))//' '//trim(f(2))// &
+          ' y=', y(1), ' o=', o
+        call check(abs(y(1) - o) <= k * u * scale, trim(line))
         replayed = replayed + 1
       end if
     end do
