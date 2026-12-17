@@ -1,4 +1,4 @@
-module decay_rhs
+module example_decay_rhs
   use, intrinsic :: iso_c_binding
   implicit none
 contains
@@ -11,12 +11,12 @@ contains
     type(c_ptr), value :: ctx
     dy(1) = -y(1)
   end subroutine decay
-end module decay_rhs
+end module example_decay_rhs
 
 program example
   use, intrinsic :: iso_c_binding
   use, intrinsic :: ieee_arithmetic
-  use decay_rhs
+  use example_decay_rhs
   use ricemath_ode
   implicit none
   type(ode_options) :: opts
