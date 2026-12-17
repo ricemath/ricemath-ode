@@ -82,8 +82,9 @@ names_by_number <- c(
 run <- function(name, args, single) {
   r <- rounder(single)
   take <- function(k = 1) {
+    force(k) # k can itself take a number first
     v <- args[seq_len(k)]
-    args <<- args[-seq_len(k)]
+    args <<- args[seq_len(max(length(args) - k, 0)) + k]
     v
   }
   options <- function() {
@@ -99,7 +100,10 @@ run <- function(name, args, single) {
     atol <- take()
     rtol <- take()
     n <- take()
-    return(ode_error_norm(take(n), take(n), take(n), atol, rtol, single))
+    err <- take(n)
+    y0 <- take(n)
+    y1 <- take(n)
+    return(ode_error_norm(err, y0, y1, atol, rtol, single))
   }
   if (name == "hermite") {
     t <- take()
