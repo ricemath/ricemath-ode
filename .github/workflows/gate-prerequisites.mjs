@@ -48,6 +48,8 @@ const tools = [
   "x86_64-w64-mingw32-gcc",
   "eslint",
   "prettier",
+  "R",
+  "Rscript",
 ];
 const targets = [
   "aarch64-unknown-linux-gnu",
@@ -69,6 +71,8 @@ case "\${0##*/}" in
     fi ;;
   perl)
     if [ "$STUB_FAILURE" = "$1" ]; then exit 9; fi ;;
+  Rscript)
+    if [ "$STUB_FAILURE" = testthat ]; then exit 9; fi ;;
   python3)
     if [ "$1" = -c ] && [ "$STUB_FAILURE" = pytest ]; then exit 9; fi ;;
 esac
