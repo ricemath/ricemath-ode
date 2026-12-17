@@ -33,7 +33,7 @@ program example
     print '(2a)', 'error: ', ode_error_name(status)
     stop 1
   end if
-  print '(a,f12.9)', 'y(1) = ', y(1)
+  print '(a,f10.6)', 'y(1) = ', y(1)
 
   y(1) = 1.0_c_double
   status = ode_solve(ODE_METHOD_DOPRI5, decay, c_null_ptr, 0.0_c_double, &
