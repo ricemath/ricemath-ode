@@ -10,7 +10,7 @@ Test2::V0->import;
 # The live calls need FFI::Platypus and the built C library; without them the file skips with the reason.
 my $live = eval { require FFI::Platypus; Math::RiceMath::Ode::FFI::library_path(); 1 };
 plan( skip_all => 'needs FFI::Platypus and the built C library (set RICEMATH_ODE_LIB)' ) if !$live;
-sub decay      { my ( $t,    $y )    = @_; return [ -$y->[0] ] }
+sub decay       { my ( $t,    $y )    = @_; return [ -$y->[0] ] }
 sub invoke_perl { my ( $name, @args ) = @_; return Math::RiceMath::Ode->can($name)->(@args) }
 sub zeros       { my ($n) = @_; return [ (0) x $n ] }
 
