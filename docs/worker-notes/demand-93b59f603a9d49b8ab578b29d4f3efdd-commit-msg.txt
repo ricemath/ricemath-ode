@@ -1,7 +1,0 @@
-ODE-PERL-TARBALL-TESTS-PASS-WITHOUT-LIBRARY: perltidy-clean Perl tests
-
-The gate failed at "Perl: perltidy -st shows no change" because
-perl/t/02-part2.t and perl/t/03-part3.t differed from perltidy output.
-Reformat those lines to the perltidy profile. No test logic changed.
-
-Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
