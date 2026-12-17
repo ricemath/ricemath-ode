@@ -12,8 +12,8 @@ BASE = "https://github.com/ricemath/ricemath-ode/blob/main/"
 UC = "docs/pages/under-construction.md#"
 _ITEMS = (
     "Rust=README.md|Go=go/README.md|Python=python/README.md|"
-    "JavaScript and TypeScript=wasm/js/README.md|C=docs/c-api.md|R (under construction)=#r|"
-    "Perl=docs/perl.md|Java (under construction)=#java|Ada (under construction)=#ada|"
+    "JavaScript and TypeScript=wasm/js/README.md|C=docs/c-api.md|R=r/README.md|"
+    "Perl=docs/perl.md|Java (under construction)=#java|Ada=docs/ada.md|"
     "Kotlin (under construction)=#kotlin|Fortran (under construction)=#fortran|"
     "MATLAB and Octave=docs/matlab.md|C# and .NET (under construction)=#csharp|"
     "Excel=docs/excel.md|PHP (under construction)=#php|Swift (under construction)=#swift|"
@@ -137,9 +137,8 @@ def run(root: Path) -> list[str]:
     ftext = (root / "docs/pages/functions.md").read_text()
     errs = [f"docs/pages/functions.md: {e}" for e in check_functions(ftext, funcs)]
     ref = plain_map(ftext, funcs)
-    pages = [
-        root / p for p in ("README.md", "python/README.md", "wasm/js/README.md", "go/README.md")
-    ]
+    names = ("README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md")
+    pages = [root / p for p in names]
     pages += sorted((root / "docs").glob("*.md")) + sorted((root / "docs/pages").glob("*.md"))
     for p in pages:
         if p.is_file():

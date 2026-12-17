@@ -157,18 +157,19 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		"rosenbrock23_work_len": Rosenbrock23WorkLen, "fd_jacobian": FdJacobian[float64], "rosenbrock23_step": Rosenbrock23Step[float64],
 		"rosenbrock23": Rosenbrock23[float64], "rosenbrock23_fd_work_len": Rosenbrock23FdWorkLen, "rosenbrock23_fd": Rosenbrock23Fd[float64],
 	}
+	rustOnly := map[string]bool{"batch_kernel": true, "error_norm_batch": true, "hermite_batch": true}
 	found := map[string]bool{}
 	pattern := regexp.MustCompile(`(?m)^pub (?:const )?fn ([a-z0-9_]+)`)
 	for _, rel := range []string{
-		"src/control.rs", "src/dense.rs", "src/event.rs", "src/fixed.rs",
+		"src/batch.rs", "src/control.rs", "src/dense.rs", "src/event.rs", "src/fixed.rs",
 		"src/hermite.rs", "src/linalg.rs", "src/step.rs", "src/solve.rs", "src/rosenbrock23.rs",
 	} {
 		data := repoFile(t, rel)
 		text := strings.SplitN(string(data), "#[cfg(test)]", 2)[0]
 		for _, match := range pattern.FindAllStringSubmatch(text, -1) {
 			found[match[1]] = true
-			part3Check(t, ports[match[1]] != nil, match[1])
+			part3Check(t, ports[match[1]] != nil || rustOnly[match[1]], match[1])
 		}
 	}
-	part3Check(t, len(found) == 30 && len(found) == len(ports), len(found), len(ports))
+	part3Check(t, len(found) == 33 && len(found) == len(ports)+len(rustOnly), len(found), len(ports))
 }

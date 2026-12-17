@@ -4,6 +4,9 @@ This file lists what is new in each release of `ricemath-ode`, newest first.
 
 ## Unreleased
 
+- Rust: optional `simd` selects AVX2 batch arithmetic at run time. ARM64 uses NEON with or without std. Other targets use scalar calls without std. A thread-local test hook forces scalar dispatch.
+- Rust: `error_norm_batch` and `hermite_batch` preserve scalar bits for each lane. `BatchError` reports outer length errors before writes. `batch_kernel` returns `scalar` by default.
+
 Changes after the last release. You can use them today when you build from a checkout of the repository.
 
 - C library `capi/`: static, shared and no_std static library with a header file `capi/include/ricemath_ode.h`. It gives every solver in `f64` and `f32` with C callbacks, and it gives error details. It is in no package registry. See `docs/c-api.md`.

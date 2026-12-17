@@ -16,6 +16,8 @@ import test from "node:test";
 
 const gate = new URL("../../tools/gate.sh", import.meta.url);
 const tools = [
+  "qemu-aarch64",
+  "aarch64-linux-gnu-gcc",
   "c++",
   "cargo",
   "cc",
@@ -46,8 +48,11 @@ const tools = [
   "x86_64-w64-mingw32-gcc",
   "eslint",
   "prettier",
+  "R",
+  "Rscript",
 ];
 const targets = [
+  "aarch64-unknown-linux-gnu",
   "thumbv7em-none-eabihf",
   "wasm32-unknown-unknown",
   "x86_64-pc-windows-gnu",
@@ -66,6 +71,8 @@ case "\${0##*/}" in
     fi ;;
   perl)
     if [ "$STUB_FAILURE" = "$1" ]; then exit 9; fi ;;
+  Rscript)
+    if [ "$STUB_FAILURE" = testthat ]; then exit 9; fi ;;
   python3)
     if [ "$1" = -c ] && [ "$STUB_FAILURE" = pytest ]; then exit 9; fi ;;
 esac
@@ -149,6 +156,7 @@ for (const [failure, message] of [
   ["-MFFI::Platypus", "required Perl module FFI::Platypus is missing"],
   ["-MTest2::V0", "required Perl module Test2::V0 is missing"],
   ["pytest", "required Python module pytest is missing"],
+  ["testthat", "required R package testthat is missing"],
   ["fmt", "required Rust component rustfmt is not installed"],
   ["clippy", "required Rust component clippy is not installed"],
 ]) {
@@ -434,8 +442,21 @@ test("crates.io package: failing cargo fails", () => {
   );
 });
 
-// Given the release workflow, when read, then it publishes only from a tag with the organization token.
-test("release workflow publishes a tag with the organization token only", () => {
+// Check of the release workflow text; it throws when the token form is wrong.
+function checkReleaseToken(text) {
+  assert.doesNotMatch(text, /id-token/);
+  assert.doesNotMatch(text, /crates-io-auth-action/);
+  assert.equal(text.match(/secrets\./g).length, 1);
+  const [, publish] = text.split(/^  publish-crate:$/m);
+  assert.ok(publish, "job publish-crate is missing");
+  assert.match(
+    publish,
+    /- if: steps\.exists\.outputs\.found == 'false'\n        run: cargo publish --locked\n        env:\n          CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}\n?$/,
+  );
+}
+
+// Given the release workflow, when read, then it publishes only from a tag with the organisation token.
+test("release workflow publishes a tag with the organisation token only", () => {
   const text = readFileSync(new URL("release.yml", import.meta.url), "utf8");
   assert.match(text, /^name: release$/m);
   assert.match(
@@ -444,12 +465,10 @@ test("release workflow publishes a tag with the organization token only", () => 
   );
   assert.equal(text.match(/^on:/gm).length, 1);
   assert.doesNotMatch(text, /pull_request|workflow_dispatch|schedule/);
-  assert.deepEqual(text.match(/secrets\.\w+/g), ["secrets.CARGO_REGISTRY_TOKEN"]);
-  assert.doesNotMatch(text, /# This file has never run/);
+  assert.match(text, /^# Publishes to crates\.io when a v\* tag is pushed\./);
+  checkReleaseToken(text);
   const [check, publish] = text.split(/^  publish-crate:$/m);
   assert.ok(publish, "job publish-crate is missing");
-  assert.doesNotMatch(text, /id-token/);
-  assert.doesNotMatch(check, /secrets\./);
   assert.match(check, /^  check:\n    runs-on: ubuntu-24\.04$/m);
   assert.match(check, /test "\$\{GITHUB_REF_NAME\}" = "v\$\{v\}"/);
   assert.match(check, /cargo publish --dry-run --locked/);
@@ -463,18 +482,27 @@ test("release workflow publishes a tag with the organization token only", () => 
   assert.match(publish, /^    environment: crates-io$/m);
   assert.match(
     publish,
-    /^    permissions:\n      contents: read$/m,
+    /^    permissions:\n      contents: read\n    steps:/m,
   );
   assert.match(publish, /^      - id: exists$/m);
   assert.match(publish, /https:\/\/index\.crates\.io\/ri\/ce\/ricemath-ode/);
-  assert.doesNotMatch(text, /crates-io-auth-action/);
-  assert.match(
-    publish,
-    /if: steps\.exists\.outputs\.found == 'false'\n        run: cargo publish --locked\n        env:\n          CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}/,
-  );
   for (const line of text.match(/^\s*-?\s*uses: .*$/gm)) {
     assert.match(line, /@[0-9a-f]{40} # v\d/, line);
   }
+});
+
+// Given a copy with the token at job level or in a second step, when checked, then it fails.
+test("release workflow check rejects the token at job level or in a second step", () => {
+  const text = readFileSync(new URL("release.yml", import.meta.url), "utf8");
+  assert.doesNotThrow(() => checkReleaseToken(text));
+  const tokenLine = "          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}\n";
+  const jobLevel = text.replace(
+    "    environment: crates-io\n",
+    "    environment: crates-io\n    env:\n" + tokenLine,
+  );
+  assert.throws(() => checkReleaseToken(jobLevel));
+  const secondStep = text + "      - run: echo\n        env:\n" + tokenLine;
+  assert.throws(() => checkReleaseToken(secondStep));
 });
 
 // Given setup, when it runs, then every gate dependency and lockfile is provisioned.

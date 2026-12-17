@@ -25,7 +25,7 @@ func runGoProgram(t *testing.T, source string) string {
 	mod := "module pagecheck\n\ngo 1.24\n\nrequire ricemath.com/ode v0.0.0\n\n" +
 		"replace ricemath.com/ode => " + root + "\n"
 	for name, text := range map[string]string{"go.mod": mod, "main.go": source} {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o600); err != nil {
+		if err = os.WriteFile(filepath.Join(dir, name), []byte(text), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}

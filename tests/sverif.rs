@@ -2861,6 +2861,13 @@ fn every_public_function<T: Float>() -> usize {
     hermite(&st, T::ZERO, &mut o);
     assert_eq!(o[0].to_f64(), 1.0);
     called += 3;
+    assert_eq!(ricemath_ode::batch_kernel(), "scalar");
+    ricemath_ode::error_norm_batch(&[&[T::ZERO]], &[&y0], &[&y1], &[T::ONE], &[T::ZERO], &mut o)
+        .unwrap();
+    assert_eq!(o[0].to_f64(), 0.0);
+    ricemath_ode::hermite_batch(&[st], &[T::ZERO], &mut [&mut o]).unwrap();
+    assert_eq!(o[0].to_f64(), 1.0);
+    called += 3;
     let mut a = [val::<T>(4.0), T::ONE, val::<T>(2.0), val::<T>(3.0)];
     let norm = matrix_norm1(&a, 2).unwrap();
     let mut p = [0usize; 2];
@@ -2889,8 +2896,8 @@ fn every_public_function<T: Float>() -> usize {
 
 #[test]
 fn f4_d1_15_every_public_function_runs_in_both_precisions() {
-    assert_eq!(every_public_function::<f64>(), 31);
-    assert_eq!(every_public_function::<f32>(), 31);
+    assert_eq!(every_public_function::<f64>(), 34);
+    assert_eq!(every_public_function::<f32>(), 34);
 }
 
 fn infinite_inputs<T: Float>() {

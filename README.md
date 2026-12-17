@@ -1,6 +1,6 @@
 # ricemath-ode
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-ode/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-ode/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-ode/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-ode/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-ode/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-ode/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-ode/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-ode/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#vb)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-ode/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-ode/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-ode/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-ode/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-ode/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-ode/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-ode/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#java) | [Ada](https://github.com/ricemath/ricemath-ode/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-ode/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-ode/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#vb)
 
 Many things change with time. A hot cup of tea cools down. A ball falls and bounces. A drug spreads in the body. A rule says how fast the thing changes at each moment. This library finds the whole path from that rule. It is a set of tools for a program that must predict such a path. Engineers, scientists and students use it. For example, you know that a tea cup loses heat faster when it is hotter. You give the library that rule and the first temperature. The library tells you the temperature of the tea after ten minutes. The library works on small devices too, because it does not use extra memory by itself.
 
@@ -48,6 +48,19 @@ Other languages: use the Languages line at the top of this page.
 - Perl: install with `cpanm Math::RiceMath::Ode`. See [docs/perl.md](https://github.com/ricemath/ricemath-ode/blob/main/docs/perl.md).
 - C, MATLAB and Octave, Excel: they are in this repository and in no package registry. Build them from a checkout, for example the C library with `cargo build --release -p ricemath-ode-capi`. See [C](https://github.com/ricemath/ricemath-ode/blob/main/docs/c-api.md), MATLAB and Octave documentation, and Excel documentation.
 
+## SIMD batch kernels
+
+The cargo feature `simd` is off by default. To turn it on:
+
+```toml
+ricemath-ode = { version = "0.1", features = ["simd"] }
+```
+
+It gives vector kernels for `error_norm_batch` and `hermite_batch` on x86-64 (AVX2) and ARM64 (NEON).
+Results do not change: each batch result has the same bits as the scalar function for that element.
+The feature adds `unsafe` code in one module. Without it, the crate forbids `unsafe` code.
+Speed depends on the processor. See [docs/benchmarks.md](docs/benchmarks.md) for measured times.
+
 ## Quick start
 
 This program solves exponential decay, `y' = -y`, from `y(0) = 1` to `t = 1` with Dormand-Prince 5(4).
@@ -60,7 +73,16 @@ let f = |_: f64, y: &[f64], dy: &mut [f64]| dy[0] = -y[0];
 let mut y = [1.0];
 let mut work = [0.0; work_len(7, 1)];
 let options = Options::default();
-let stats = solve(&DOPRI5, f, 0.0, 1.0, &mut y, &options, &mut work).unwrap();
+let stats = solve(
+    &DOPRI5,
+    f,
+    0.0,
+    1.0,
+    &mut y,
+    &options,
+    &mut work,
+)
+.unwrap();
 println!("y(1) = {:.5}", y[0]);
 println!("accepted steps: {}", stats.accepted);
 ```
@@ -80,7 +102,9 @@ let mut work = [0.0; work_len(7, 1)];
 let options = Options::default();
 match solve(&DOPRI5, f, 0.0, 1.0, &mut y, &options, &mut work) {
     Ok(_) => println!("solved"),
-    Err(Error::InvalidInput { name, reason }) => println!("bad input {name}: {reason}"),
+    Err(Error::InvalidInput { name, reason }) => {
+        println!("bad input {name}: {reason}");
+    }
     Err(other) => println!("other error: {other}"),
 }
 ```
@@ -1643,13 +1667,21 @@ The [guide index and "Which function do I need?" map](https://github.com/ricemat
 
 A fallible function returns `Error<T>`. The enum is non-exhaustive, so add a fallback arm when you match it:
 
-| Error | Cause | What to correct |
-|---|---|---|
-| `InvalidInput { name, reason }` | A checked input fails: nonfinite times or state, empty state, short buffers, invalid options or dimensions. The first failed check names its argument. | Fix the input that `name` gives. The rustdoc of each function lists the exact checks. |
-| `StepSizeTooSmall { t, h }` | An adaptive driver cannot continue at its time resolution: `h <= 16 * EPSILON * abs(t)`. | Check that `f` is smooth. Loosen the tolerances, or use a stiff method. |
-| `TooManySteps { t }` | An adaptive driver reaches `max_steps` attempted steps before it finishes. | Raise `max_steps`, loosen the tolerances, or use a stiff method. |
-| `NonFiniteValue { t }` | An adaptive driver receives a nonfinite initial derivative. Later nonfinite trial steps are rejected and reduced. | Check `f` and the start state. |
-| `SingularMatrix { column }` | `lu_factor`, `rosenbrock23_step` or `rosenbrock23` meets a zero pivot. `lu_solve` needs factors from a successful `lu_factor` call. | Check the matrix or the Jacobian. A column with only zeros has no solution. |
+- `InvalidInput { name, reason }`
+  - Cause: A checked input fails: nonfinite times or state, empty state, short buffers, invalid options or dimensions. The first failed check names its argument.
+  - What to correct: Fix the input that `name` gives. The rustdoc of each function lists the exact checks.
+- `StepSizeTooSmall { t, h }`
+  - Cause: An adaptive driver cannot continue at its time resolution: `h <= 16 * EPSILON * abs(t)`.
+  - What to correct: Check that `f` is smooth. Loosen the tolerances, or use a stiff method.
+- `TooManySteps { t }`
+  - Cause: An adaptive driver reaches `max_steps` attempted steps before it finishes.
+  - What to correct: Raise `max_steps`, loosen the tolerances, or use a stiff method.
+- `NonFiniteValue { t }`
+  - Cause: An adaptive driver receives a nonfinite initial derivative. Later nonfinite trial steps are rejected and reduced.
+  - What to correct: Check `f` and the start state.
+- `SingularMatrix { column }`
+  - Cause: `lu_factor`, `rosenbrock23_step` or `rosenbrock23` meets a zero pivot. `lu_solve` needs factors from a successful `lu_factor` call.
+  - What to correct: Check the matrix or the Jacobian. A column with only zeros has no solution.
 
 Rules for the inputs:
 
@@ -1694,6 +1726,19 @@ A normalized value is not an absolute error and it is not a global accuracy guar
 - mpmath, numpy and scipy supply reference values only. See [NOTICE](https://github.com/ricemath/ricemath-ode/blob/main/NOTICE).
 
 [PROVENANCE.md](https://github.com/ricemath/ricemath-ode/blob/main/PROVENANCE.md) has the details and the citation table with its "Read" column.
+
+### `error_norm_batch`
+
+**In plain words:** Computes one error norm for each lane with the same result as a separate scalar call. All outer slices, including the output, must have the error slice's length. Inner vectors and numerical inputs follow `error_norm`. Empty batches succeed. Outputs have scalar bits.
+
+### `hermite_batch`
+
+**In plain words:** Samples one accepted step per lane with the same result as a separate scalar call. The times and output slices must have the accepted steps slice's length. Inner vectors and numerical inputs follow `hermite`. Empty batches succeed. Outputs have scalar bits; unwritten components stay unchanged.
+
+### `batch_kernel`
+
+**In plain words:** Tells you which implementation runs the batch calls. Returns `scalar` and cannot fail. Both batch functions use groups of at most 64 lanes without allocation. A wrong outer length returns `BatchError` with the argument name, expected length and found length before any output changes.
+
 
 ## Release notes
 
