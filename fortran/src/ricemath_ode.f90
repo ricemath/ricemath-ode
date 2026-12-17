@@ -1,0 +1,321 @@
+!> Fortran binding of the ricemath-ode C library (capi/include/ricemath_ode.h).
+module ricemath_ode
+  use, intrinsic :: iso_c_binding
+  implicit none
+  private
+
+  integer, parameter, public :: ODE_OK = 0
+  integer, parameter, public :: ODE_INVALID_INPUT = 1
+  integer, parameter, public :: ODE_STEP_SIZE_TOO_SMALL = 2
+  integer, parameter, public :: ODE_TOO_MANY_STEPS = 3
+  integer, parameter, public :: ODE_NON_FINITE_VALUE = 4
+  integer, parameter, public :: ODE_SINGULAR_MATRIX = 5
+  integer, parameter, public :: ODE_NULL_POINTER = 6
+  integer, parameter, public :: ODE_PANIC = 7
+  integer, parameter, public :: ODE_UNKNOWN_ERROR = 8
+
+  integer, parameter, public :: ODE_METHOD_BS23 = 0
+  integer, parameter, public :: ODE_METHOD_DOPRI5 = 1
+  integer, parameter, public :: ODE_METHOD_RKF45 = 2
+  integer, parameter, public :: ODE_METHOD_CASH_KARP = 3
+  integer, parameter, public :: ODE_METHOD_RK4 = 4
+  integer, parameter, public :: ODE_METHOD_EULER = 5
+  integer, parameter, public :: ODE_METHOD_MIDPOINT = 6
+  integer, parameter, public :: ODE_METHOD_HEUN = 7
+  integer, parameter, public :: ODE_METHOD_RALSTON = 8
+  integer, parameter, public :: ODE_METHOD_SSPRK3 = 9
+  integer, parameter, public :: ODE_METHOD_RK38 = 10
+
+  !> The options of an adaptive solver (rm_ode_options).
+  type, bind(c), public :: ode_options
+    real(c_double) :: rtol = 0.0_c_double
+    real(c_double) :: atol = 0.0_c_double
+    real(c_double) :: first_step = 0.0_c_double
+    real(c_double) :: max_step = 0.0_c_double
+    integer(c_int32_t) :: max_steps = 0
+  end type ode_options
+
+  !> The counts of a run (rm_ode_stats).
+  type, bind(c), public :: ode_stats
+    integer(c_int32_t) :: steps = 0
+    integer(c_int32_t) :: accepted = 0
+    integer(c_int32_t) :: rejected = 0
+    integer(c_int32_t) :: evaluations = 0
+    integer(c_int32_t) :: jacobians = 0
+  end type ode_stats
+
+  !> The rule of change: dy = f(t, y). Write a procedure with this interface and bind(c).
+  abstract interface
+    subroutine ode_rhs(t, y, dy, n, ctx) bind(c)
+      import :: c_double, c_size_t, c_ptr
+      real(c_double), value :: t
+      real(c_double), intent(in) :: y(*)
+      real(c_double), intent(out) :: dy(*)
+      integer(c_size_t), value :: n
+      type(c_ptr), value :: ctx
+    end subroutine ode_rhs
+  end interface
+  public :: ode_rhs
+
+  interface
+    function c_default_options(out, detail) bind(c, name="rm_ode_default_options")
+      import :: c_int32_t, c_ptr, ode_options
+      type(ode_options), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_default_options
+    end function c_default_options
+    function c_validate_options(options, detail) bind(c, name="rm_ode_validate_options")
+      import :: c_int32_t, c_ptr, ode_options
+      type(ode_options), intent(in) :: options
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_validate_options
+    end function c_validate_options
+    function c_method_stages(method, out, detail) bind(c, name="rm_ode_method_stages")
+      import :: c_int32_t, c_ptr, c_size_t
+      integer(c_int32_t), value :: method
+      integer(c_size_t), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_method_stages
+    end function c_method_stages
+    function c_work_len(stages, n, out, detail) bind(c, name="rm_ode_work_len")
+      import :: c_int32_t, c_ptr, c_size_t
+      integer(c_size_t), value :: stages, n
+      integer(c_size_t), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_work_len
+    end function c_work_len
+    function c_solve(method, f, ctx, t0, t1, y, n, options, work, work_len, out, detail) &
+        bind(c, name="rm_ode_solve")
+      import :: c_int32_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_stats
+      integer(c_int32_t), value :: method
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_double), value :: t0, t1
+      real(c_double), intent(inout) :: y(*)
+      integer(c_size_t), value :: n
+      type(ode_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(ode_stats), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_solve
+    end function c_solve
+    function c_solve_fixed(method, f, ctx, t0, t1, steps, y, n, work, work_len, out, detail) &
+        bind(c, name="rm_ode_solve_fixed")
+      import :: c_int32_t, c_ptr, c_size_t, c_double, c_funptr, ode_stats
+      integer(c_int32_t), value :: method
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_double), value :: t0, t1
+      integer(c_int32_t), value :: steps
+      real(c_double), intent(inout) :: y(*)
+      integer(c_size_t), value :: n
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(ode_stats), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_solve_fixed
+    end function c_solve_fixed
+    function c_lu_factor(a, a_len, n, pivots, pivots_len, detail) bind(c, name="rm_ode_lu_factor")
+      import :: c_int32_t, c_ptr, c_size_t, c_double
+      real(c_double), intent(inout) :: a(*)
+      integer(c_size_t), value :: a_len, n
+      integer(c_size_t), intent(inout) :: pivots(*)
+      integer(c_size_t), value :: pivots_len
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_lu_factor
+    end function c_lu_factor
+    function c_lu_solve(a, a_len, n, pivots, pivots_len, b, b_len, detail) &
+        bind(c, name="rm_ode_lu_solve")
+      import :: c_int32_t, c_ptr, c_size_t, c_double
+      real(c_double), intent(in) :: a(*)
+      integer(c_size_t), value :: a_len, n
+      integer(c_size_t), intent(in) :: pivots(*)
+      integer(c_size_t), value :: pivots_len
+      real(c_double), intent(inout) :: b(*)
+      integer(c_size_t), value :: b_len
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_lu_solve
+    end function c_lu_solve
+    function c_lu_det(a, a_len, n, pivots, pivots_len, out, detail) bind(c, name="rm_ode_lu_det")
+      import :: c_int32_t, c_ptr, c_size_t, c_double
+      real(c_double), intent(in) :: a(*)
+      integer(c_size_t), value :: a_len, n
+      integer(c_size_t), intent(in) :: pivots(*)
+      integer(c_size_t), value :: pivots_len
+      real(c_double), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_lu_det
+    end function c_lu_det
+    function c_error_norm(err, y0, y1, n, atol, rtol, out, detail) &
+        bind(c, name="rm_ode_error_norm")
+      import :: c_int32_t, c_ptr, c_size_t, c_double
+      real(c_double), intent(in) :: err(*), y0(*), y1(*)
+      integer(c_size_t), value :: n
+      real(c_double), value :: atol, rtol
+      real(c_double), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_error_norm
+    end function c_error_norm
+    function c_error_kind_name(code) bind(c, name="rm_ode_error_kind_name")
+      import :: c_int32_t, c_ptr
+      integer(c_int32_t), value :: code
+      type(c_ptr) :: c_error_kind_name
+    end function c_error_kind_name
+    function c_version() bind(c, name="rm_ode_version")
+      import :: c_ptr
+      type(c_ptr) :: c_version
+    end function c_version
+  end interface
+
+  public :: ode_default_options, ode_validate_options, ode_work_len, ode_solve, &
+            ode_solve_fixed, ode_lu_factor, ode_lu_solve, ode_lu_det, ode_error_norm, &
+            ode_error_name, ode_version
+
+contains
+
+  !> Give the default options. Returns a status (ODE_OK is 0).
+  function ode_default_options(options) result(status)
+    type(ode_options), intent(out) :: options
+    integer :: status
+    status = int(c_default_options(options, c_null_ptr))
+  end function ode_default_options
+
+  !> Check the options. Returns a status.
+  function ode_validate_options(options) result(status)
+    type(ode_options), intent(in) :: options
+    integer :: status
+    status = int(c_validate_options(options, c_null_ptr))
+  end function ode_validate_options
+
+  !> The length of the work array that solve needs for a method and n states.
+  function ode_work_len(method, n, length) result(status)
+    integer, intent(in) :: method, n
+    integer, intent(out) :: length
+    integer :: status
+    integer(c_size_t) :: stages, out
+    length = 0
+    status = int(c_method_stages(int(method, c_int32_t), stages, c_null_ptr))
+    if (status /= 0) return
+    status = int(c_work_len(stages, int(max(n, 0), c_size_t), out, c_null_ptr))
+    if (status == 0) length = int(out)
+  end function ode_work_len
+
+  !> Solve y' = f(t, y) from t0 to t1 with step control. y holds the start and gets the end.
+  function ode_solve(method, f, ctx, t0, t1, y, options, stats) result(status)
+    integer, intent(in) :: method
+    procedure(ode_rhs) :: f
+    type(c_ptr), intent(in) :: ctx
+    real(c_double), intent(in) :: t0, t1
+    real(c_double), intent(inout) :: y(:)
+    type(ode_options), intent(in) :: options
+    type(ode_stats), intent(out) :: stats
+    integer :: status
+    real(c_double), allocatable :: work(:)
+    integer :: wl
+    status = ode_work_len(method, size(y), wl)
+    if (status /= 0) return
+    allocate (work(max(wl, 1)))
+    status = int(c_solve(int(method, c_int32_t), c_funloc(f), ctx, t0, t1, y, &
+                         int(size(y), c_size_t), options, work, int(wl, c_size_t), stats, c_null_ptr))
+  end function ode_solve
+
+  !> Solve y' = f(t, y) from t0 to t1 with a number of equal steps.
+  function ode_solve_fixed(method, f, ctx, t0, t1, steps, y, stats) result(status)
+    integer, intent(in) :: method, steps
+    procedure(ode_rhs) :: f
+    type(c_ptr), intent(in) :: ctx
+    real(c_double), intent(in) :: t0, t1
+    real(c_double), intent(inout) :: y(:)
+    type(ode_stats), intent(out) :: stats
+    integer :: status
+    real(c_double), allocatable :: work(:)
+    integer :: wl
+    status = ode_work_len(method, size(y), wl)
+    if (status /= 0) return
+    allocate (work(max(wl, 1)))
+    status = int(c_solve_fixed(int(method, c_int32_t), c_funloc(f), ctx, t0, t1, &
+                               int(steps, c_int32_t), y, int(size(y), c_size_t), work, &
+                               int(wl, c_size_t), stats, c_null_ptr))
+  end function ode_solve_fixed
+
+  !> Factor an n by n matrix a (row by row in a vector of n*n numbers) in place.
+  function ode_lu_factor(a, n, pivots) result(status)
+    real(c_double), intent(inout) :: a(:)
+    integer, intent(in) :: n
+    integer(c_size_t), intent(inout) :: pivots(:)
+    integer :: status
+    status = int(c_lu_factor(a, int(size(a), c_size_t), int(max(n, 0), c_size_t), pivots, &
+                             int(size(pivots), c_size_t), c_null_ptr))
+  end function ode_lu_factor
+
+  !> Solve a x = b with a factored matrix. b holds the right side and gets x.
+  function ode_lu_solve(a, n, pivots, b) result(status)
+    real(c_double), intent(in) :: a(:)
+    integer, intent(in) :: n
+    integer(c_size_t), intent(in) :: pivots(:)
+    real(c_double), intent(inout) :: b(:)
+    integer :: status
+    status = int(c_lu_solve(a, int(size(a), c_size_t), int(max(n, 0), c_size_t), pivots, &
+                            int(size(pivots), c_size_t), b, int(size(b), c_size_t), c_null_ptr))
+  end function ode_lu_solve
+
+  !> The determinant of a factored matrix.
+  function ode_lu_det(a, n, pivots, det) result(status)
+    real(c_double), intent(in) :: a(:)
+    integer, intent(in) :: n
+    integer(c_size_t), intent(in) :: pivots(:)
+    real(c_double), intent(out) :: det
+    integer :: status
+    status = int(c_lu_det(a, int(size(a), c_size_t), int(max(n, 0), c_size_t), pivots, &
+                          int(size(pivots), c_size_t), det, c_null_ptr))
+  end function ode_lu_det
+
+  !> The scaled error norm of a step.
+  function ode_error_norm(err, y0, y1, atol, rtol, norm) result(status)
+    real(c_double), intent(in) :: err(:), y0(:), y1(:), atol, rtol
+    real(c_double), intent(out) :: norm
+    integer :: status
+    if (size(y0) /= size(err) .or. size(y1) /= size(err)) then
+      norm = 0.0_c_double
+      status = ODE_INVALID_INPUT
+      return
+    end if
+    status = int(c_error_norm(err, y0, y1, int(size(err), c_size_t), atol, rtol, norm, c_null_ptr))
+  end function ode_error_norm
+
+  !> The name of the kind of an error code, for example "InvalidInput".
+  function ode_error_name(code) result(name)
+    integer, intent(in) :: code
+    character(len=:), allocatable :: name
+    name = c_text(c_error_kind_name(int(code, c_int32_t)))
+  end function ode_error_name
+
+  !> The version of the C library.
+  function ode_version() result(text)
+    character(len=:), allocatable :: text
+    text = c_text(c_version())
+  end function ode_version
+
+  function c_text(p) result(text)
+    type(c_ptr), intent(in) :: p
+    character(len=:), allocatable :: text
+    character(kind=c_char), pointer :: chars(:)
+    integer :: i, k
+    if (.not. c_associated(p)) then
+      text = ""
+      return
+    end if
+    call c_f_pointer(p, chars, [4096])
+    k = 0
+    do i = 1, 4096
+      if (chars(i) == c_null_char) exit
+      k = i
+    end do
+    allocate (character(len=k) :: text)
+    do i = 1, k
+      text(i:i) = chars(i)
+    end do
+  end function c_text
+
+end module ricemath_ode
