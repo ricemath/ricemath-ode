@@ -157,11 +157,8 @@ contains
         scale = number(f(15))
         k = number(f(16))
         u = merge(epsilon(1.0_c_double), 1.0_c_double, trim(f(14)) == 'eps')
-        write (line, '(a,i0)') 'a row without an error gives status 0, status=', status
-        call check(status == ODE_OK, trim(line))
-        write (line, '(a,es24.16,a,es24.16)') 'the result agrees with the fixture: '//trim(f(1))//' '//trim(f(2))// &
-          ' y=', y(1), ' o=', o
-        call check(abs(y(1) - o) <= k * u * scale, trim(line))
+        call check(status == ODE_OK, 'a row without an error gives status 0')
+        call check(abs(y(1) - o) <= k * u * scale, 'the result agrees with the fixture: '//trim(f(1))//' '//trim(f(2)))
         replayed = replayed + 1
       end if
     end do
