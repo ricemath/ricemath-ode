@@ -156,6 +156,7 @@ for (const [failure, message] of [
   ["-MFFI::Platypus", "required Perl module FFI::Platypus is missing"],
   ["-MTest2::V0", "required Perl module Test2::V0 is missing"],
   ["pytest", "required Python module pytest is missing"],
+  ["testthat", "required R package testthat is missing"],
   ["fmt", "required Rust component rustfmt is not installed"],
   ["clippy", "required Rust component clippy is not installed"],
 ]) {
