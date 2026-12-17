@@ -48,6 +48,8 @@ const tools = [
   "x86_64-w64-mingw32-gcc",
   "eslint",
   "prettier",
+  "R",
+  "Rscript",
 ];
 const targets = [
   "aarch64-unknown-linux-gnu",
@@ -69,6 +71,8 @@ case "\${0##*/}" in
     fi ;;
   perl)
     if [ "$STUB_FAILURE" = "$1" ]; then exit 9; fi ;;
+  Rscript)
+    if [ "$STUB_FAILURE" = testthat ]; then exit 9; fi ;;
   python3)
     if [ "$1" = -c ] && [ "$STUB_FAILURE" = pytest ]; then exit 9; fi ;;
 esac
@@ -152,6 +156,7 @@ for (const [failure, message] of [
   ["-MFFI::Platypus", "required Perl module FFI::Platypus is missing"],
   ["-MTest2::V0", "required Perl module Test2::V0 is missing"],
   ["pytest", "required Python module pytest is missing"],
+  ["testthat", "required R package testthat is missing"],
   ["fmt", "required Rust component rustfmt is not installed"],
   ["clippy", "required Rust component clippy is not installed"],
 ]) {

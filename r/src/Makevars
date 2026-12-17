@@ -1,0 +1,2 @@
+PKG_CPPFLAGS = -I"$${RICEMATH_ODE_INCLUDE:-../../capi/include}"
+PKG_LIBS = "$${RICEMATH_ODE_LIB_DIR:-../../target/release}/libricemath_ode_capi.a" -ldl -lpthread -lm

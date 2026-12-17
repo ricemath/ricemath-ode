@@ -1,0 +1,2 @@
+useDynLib(ricemathode, .registration = TRUE)
+exportPattern("^ode_")

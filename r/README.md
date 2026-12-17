@@ -1,0 +1,279 @@
+# ricemath-ode for R
+
+**Languages:** [Rust](https://github.com/ricemath/ricemath-ode/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-ode/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-ode/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-ode/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-ode/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-ode/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-ode/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#java) | [Ada](https://github.com/ricemath/ricemath-ode/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-ode/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-ode/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/under-construction.md#vb)
+
+This library solves differential equations. You give it a rule that says how fast your values change, and the values at the start. It gives you the values at a later time. The [source folder](https://github.com/ricemath/ricemath-ode/tree/main/r) holds the package.
+
+## Install
+
+You need R, a C compiler and Rust (`cargo`). The package is not on CRAN. Get the source and build it from the top folder of the source:
+
+```sh
+git clone https://github.com/ricemath/ricemath-ode
+cd ricemath-ode
+cargo build --release -p ricemath-ode-capi
+R CMD INSTALL --preclean r
+```
+
+## Example
+
+```r
+library(ricemathode)
+
+oscillator <- function(t, y) c(y[2], -y[1])
+options <- ode_options(rtol = 1e-8, atol = 1e-10)
+result <- ode_solve(oscillator, 0, 10, c(1, 0), options = options)
+cat(sprintf("%.15g", result$y), "\n")
+print(result$stats[c("accepted", "rejected", "evaluations")])
+```
+
+Output:
+
+```text
+-0.839071517801335 0.544021105799963 
+   accepted    rejected evaluations 
+        126           9         812 
+```
+
+## Read an error
+
+A call that fails stops with an R error of the class `ricemath_ode_error`. The R session goes on. The error holds `status` (the kind of error as a number), `kind` (its name), `field` (the name of the wrong input, or empty) and `reason`.
+
+```r
+result <- tryCatch(
+  ode_solve(oscillator, 0, 10, c(1, 0), method = "rk4"),
+  ricemath_ode_error = function(e) cat(e$status, e$kind, e$field, "\n")
+)
+```
+
+Output:
+
+```text
+1 invalid_input tableau 
+```
+
+The kinds are: 1 invalid input, 2 step size too small, 3 too many steps, 4 non-finite value, 5 singular matrix, 6 null pointer, 7 caught panic, 8 unknown error. If your own function stops with an error, you get your own error.
+
+## Common inputs
+
+- `f`: your function `f(t, y)`. It returns the rate of change of each value of `y`.
+- `t0`, `t1`: start time and end time, in your unit of time.
+- `y`: the start values, a numeric vector, in your own units.
+- `method`: a name: `"dopri5"`, `"bs23"`, `"rkf45"`, `"cash_karp"`, `"rk4"`, `"euler"`, `"midpoint"`, `"heun"`, `"ralston"`, `"ssprk3"` or `"rk38"`.
+- `options`: made with `ode_options()`: `rtol` (no unit), `atol` (unit of `y`), `first_step` and `max_step` (unit of time) and `max_steps` (a count).
+- `single`: `TRUE` computes in single precision.
+
+Most solvers return a list with `y` and `stats` (counts of steps and of calls).
+
+## Solve a problem with an adaptive step
+
+### solve
+
+**In plain words:** Gives you the state of your system at a later time, when you know the rule of change and the start state. Use it as your first choice. It picks the step size by itself and keeps the error small.
+
+Call: `ode_solve(f, t0, t1, y, method, options)`. Result: `y` at `t1`, and `stats`.
+
+### solve_with
+
+**In plain words:** Does the same work as `solve`, and also shows you each accepted step while it runs. Use it when you want to record the path, or to stop early.
+
+Call: `ode_solve_with(f, t0, t1, y, observe)`. `observe(step)` gets a list with `t0`, `t1`, `y0`, `y1`, `f0` and `f1`. Return `TRUE` to stop. Result: `y` and `stats`.
+
+### work_len
+
+**In plain words:** Tells you how big the work space must be for `solve` and `solve_fixed`.
+
+Call: `ode_work_len(stages, n)`. Both inputs are counts. Result: a count of numbers. R makes the work space for you.
+
+### step
+
+**In plain words:** Makes one single step of a Runge-Kutta method. Use it when you write your own loop. It does not decide if the step is good.
+
+Call: `ode_step(f, t, h, y, method)`, where `h` is the step size in your unit of time. Result: the new state `y` and the error estimate `err`.
+
+### error_norm
+
+**In plain words:** Tells you how big the error of a step is, compared with what you accept. A value of 1 or less means the step is good.
+
+Call: `ode_error_norm(err, y0, y1, atol, rtol)`. `err`, `y0`, `y1` and `atol` are in the unit of the state. Result: one number with no unit.
+
+### initial_step
+
+**In plain words:** Suggests the size of the first step. Use it when you write your own solver. The function `solve` already calls it for you.
+
+Call: `ode_initial_step(f, t0, t1, y, q)`, where `q` is the order of the step size rule. Result: a step size in your unit of time.
+
+## Sample the path and measure it
+
+### solve_dense
+
+**In plain words:** Gives you the state at the times that you choose, for example every second. Use it when you want a table of values, not only the last one.
+
+Call: `ode_solve_dense(f, t0, y, t_out)`. `t_out` holds times. Result: `y_out`, one row for each time, and `y` and `stats`.
+
+### hermite
+
+**In plain words:** Gives you the state at a time inside a step that the solver accepted. Use it in the `observe` function of `solve_with`.
+
+Call: `ode_hermite(step, t)`, where `t` is a time inside the step. Result: the state at `t`.
+
+### solve_integral
+
+**In plain words:** Gives you the state at `t1` and also the area under the curve of each value, from `t0` to `t1`. Use it for a total, for example the total amount that flowed.
+
+Call: `ode_solve_integral(f, t0, t1, y)`. Result: `y`, `stats` and `integral` (unit of the state times unit of time).
+
+## Stop at an event
+
+### solve_event
+
+**In plain words:** Follows the system until your value `g` changes sign, for example until a ball hits the floor. It tells you when this happens and where the system is then.
+
+Call: `ode_solve_event(f, g, t0, t1, y)`. `g(t, y)` returns one number. Result: `y`, `stats` and `event` with `found` and the time `t`.
+
+### solve_event_dir
+
+**In plain words:** Does the same as `solve_event`, but it stops only for a crossing in the direction that you choose. Use it to catch only a ball that falls, not a ball that rises.
+
+Call: `ode_solve_event_dir(f, g, t0, t1, y, direction)`. `direction` is 1 (rising), -1 (falling) or 0 (both). Result: as for `ode_solve_event`.
+
+## Fixed steps
+
+### solve_fixed
+
+**In plain words:** Follows the system with a number of equal steps that you choose. Use it when you need the same work and the same answer on every run.
+
+Call: `ode_solve_fixed(f, t0, t1, y, steps, method)`. `steps` is a count. Result: `y` and `stats`.
+
+### solve_fixed_richardson
+
+**In plain words:** Follows the system with fixed steps, and also tells you how large the error is. Use it when the step count is fixed and you still want an error estimate.
+
+Call: `ode_solve_fixed_richardson(f, t0, t1, y, steps, method)`. Result: `y`, `stats` and `err` (unit of the state).
+
+### richardson_work_len
+
+**In plain words:** Tells you how big the work space must be for `solve_fixed_richardson`.
+
+Call: `ode_richardson_work_len(stages, n)`. Result: a count of numbers.
+
+## Stiff problems
+
+For these, `jac(t, y)` returns `list(J, dfdt)`: the matrix of rates of `f` with respect to `y`, and the rate of `f` with respect to time.
+
+### rosenbrock23
+
+**In plain words:** Follows a stiff system, one with very fast and very slow changes together. Use it when `solve` needs tiny steps or fails. You must give the Jacobian.
+
+Call: `ode_rosenbrock23(f, jac, t0, t1, y)`. Result: `y` and `stats`.
+
+### rosenbrock23_fd
+
+**In plain words:** Does the same as `rosenbrock23`, but you do not give the Jacobian. The library estimates it. Use it when the Jacobian is hard to write.
+
+Call: `ode_rosenbrock23_fd(f, t0, t1, y)`. Result: `y` and `stats`.
+
+### rosenbrock23_step
+
+**In plain words:** Makes one step of the stiff method. Use it when you write your own loop for a stiff problem.
+
+Call: `ode_rosenbrock23_step(f, jac, t, h, y)`. Result: the new state `y` and the error estimate `err`.
+
+### rosenbrock23_work_len
+
+**In plain words:** Tells you how big the work space must be for `rosenbrock23` and `rosenbrock23_step`.
+
+Call: `ode_rosenbrock23_work_len(n)`. Result: a count of numbers.
+
+### rosenbrock23_fd_work_len
+
+**In plain words:** Tells you how big the work space must be for `rosenbrock23_fd`.
+
+Call: `ode_rosenbrock23_fd_work_len(n)`. Result: a count of numbers.
+
+### fd_jacobian
+
+**In plain words:** Estimates the Jacobian of your function by small changes of each value. Use it when you cannot write the Jacobian by hand.
+
+Call: `ode_fd_jacobian(f, t, y)`. Result: the matrix `dfdy` and the vector `dfdt`.
+
+## Linear equations
+
+A square matrix is a normal R matrix. Numbers in `pivots` start at 1.
+
+### lu_factor
+
+**In plain words:** Splits a square table of numbers in two parts, so that you can solve linear equations with it fast. Use it before `lu_solve`.
+
+Call: `ode_lu_factor(a)`. Result: the factors `a` and the `pivots`.
+
+### lu_solve
+
+**In plain words:** Finds the unknown values `x` of the equations `A x = b`. Use it after `lu_factor`.
+
+Call: `ode_lu_solve(a, pivots, b)` with the factors. Result: `x`.
+
+### lu_solve_transpose
+
+**In plain words:** Finds the unknown values `x` of the equations with the matrix turned on its diagonal (`A^T x = b`). Use it with the factors of `lu_factor`.
+
+Call: `ode_lu_solve_transpose(a, pivots, b)`. Result: `x`.
+
+### lu_det
+
+**In plain words:** Gives the determinant of a matrix, a number that is 0 only when the matrix has no solution for all right-hand sides. Use it after `lu_factor`.
+
+Call: `ode_lu_det(a, pivots)`. Result: one number.
+
+### matrix_norm1
+
+**In plain words:** Gives the size of a matrix as the largest sum of the absolute values of one column. Use it before `lu_rcond1`.
+
+Call: `ode_matrix_norm1(a)` with the original matrix. Result: one number.
+
+### lu_rcond1
+
+**In plain words:** Tells you how safe it is to solve with a matrix. A value near 0 means that small errors in the data can give large errors in the answer.
+
+Call: `ode_lu_rcond1(a, pivots, anorm)` with the factors and the result of `ode_matrix_norm1`. Result: a number from 0 to 1.
+
+## Band matrices
+
+A band matrix is a plain vector in the band storage of the C library. `kl` and `ku` are the counts of diagonals below and above the main one.
+
+### band_len
+
+**In plain words:** Tells you how much storage a band matrix needs. A band matrix has numbers only near the main diagonal.
+
+Call: `ode_band_len(n, kl, ku)`. Result: a count of numbers.
+
+### band_lu_factor
+
+**In plain words:** Splits a band matrix in two parts, so that you can solve equations with it fast and with little storage.
+
+Call: `ode_band_lu_factor(ab, n, kl, ku)`. Result: the factors `ab` and the `pivots`.
+
+### band_lu_solve
+
+**In plain words:** Finds the unknown values `x` of `A x = b` for a band matrix. Use it after `band_lu_factor`.
+
+Call: `ode_band_lu_solve(ab, n, kl, ku, pivots, b)`. Result: `x`.
+
+### band_lu_det
+
+**In plain words:** Gives the determinant of a band matrix. Use it after `band_lu_factor`.
+
+Call: `ode_band_lu_det(ab, n, kl, ku, pivots)`. Result: one number.
+
+Not in this language: error_norm_batch, hermite_batch, batch_kernel
+
+## Release notes
+
+- 0.1.1: first version of the R package.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-ode/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-ode/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
