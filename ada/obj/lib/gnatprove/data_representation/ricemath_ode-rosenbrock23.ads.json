@@ -1,0 +1,205 @@
+[
+{
+  "name": "Ricemath_Ode.Rosenbrock23.Types.Error",
+  "location": "ricemath_ode.ads:28:12 [ricemath_ode-rosenbrock23.ads:5:4]",
+  "record": [
+    {
+      "name": "Kind",
+      "discriminant": 1,
+      "Position": "??",
+      "First_Bit": 0,
+      "Size": "??"
+    }
+  ],
+  "variant" : [
+    {
+      "present": "??",
+      "record": [
+        {
+          "name": "Name",
+          "Position": "??",
+          "First_Bit": 0,
+          "Size": "??"
+        },
+        {
+          "name": "Reason",
+          "Position": "??",
+          "First_Bit": 0,
+          "Size": "??"
+        }
+      ]
+    },
+    {
+      "present": "??",
+      "record": [
+        {
+          "name": "T",
+          "Position": "??",
+          "First_Bit": 0,
+          "Size": "??"
+        }
+      ],
+      "variant" : [
+        {
+          "present": "??",
+          "record": [
+            {
+              "name": "H",
+              "Position": "??",
+              "First_Bit": 0,
+              "Size": "??"
+            }
+          ]
+        },
+        {
+          "present": "??",
+          "record": [
+          ]
+        }
+      ]
+    },
+    {
+      "present": "??",
+      "record": [
+        {
+          "name": "Column",
+          "Position": "??",
+          "First_Bit": 0,
+          "Size": "??"
+        }
+      ]
+    }
+  ]
+}
+,
+{
+  "name": "Ricemath_Ode.Rosenbrock23.Types.Options",
+  "location": "ricemath_ode.ads:50:12 [ricemath_ode-rosenbrock23.ads:5:4]",
+  "record": [
+    {
+      "name": "Rtol",
+      "Position": "??",
+      "First_Bit": 0,
+      "Size": "??"
+    },
+    {
+      "name": "Atol",
+      "Position": "??",
+      "First_Bit": 0,
+      "Size": "??"
+    },
+    {
+      "name": "First_Step",
+      "Position": "??",
+      "First_Bit": 0,
+      "Size": "??"
+    },
+    {
+      "name": "Max_Step",
+      "Position": "??",
+      "First_Bit": 0,
+      "Size": "??"
+    },
+    {
+      "name": "Unbounded_Max_Step",
+      "Position": "??",
+      "First_Bit": 0,
+      "Size": "??"
+    },
+    {
+      "name": "Max_Steps",
+      "Position": "??",
+      "First_Bit": 0,
+      "Size": "??"
+    }
+  ]
+}
+,
+{
+  "name": "Ricemath_Ode.Rosenbrock23.Linear.Pivots",
+  "location": "ricemath_ode-linalg.ads:8:9 [ricemath_ode-rosenbrock23.ads:10:4]",
+  "Component_Size": "??"
+}
+,
+{
+  "name": "Ricemath_Ode.Rosenbrock23.Linear.Result",
+  "location": "ricemath_ode-linalg.ads:9:9 [ricemath_ode-rosenbrock23.ads:10:4]",
+  "record": [
+    {
+      "name": "Success",
+      "discriminant": 1,
+      "Position": "??",
+      "First_Bit": 0,
+      "Size": "??"
+    }
+  ],
+  "variant" : [
+    {
+      "present": "??",
+      "record": [
+        {
+          "name": "Value",
+          "Position": "??",
+          "First_Bit": 0,
+          "Size": "??"
+        }
+      ]
+    },
+    {
+      "present": "??",
+      "record": [
+        {
+          "name": "Fault",
+          "Position": "??",
+          "First_Bit": 0,
+          "Size": "??"
+        }
+      ]
+    }
+  ]
+}
+,
+{
+  "name": "Ricemath_Ode.Rosenbrock23.Pivots",
+  "location": "ricemath_ode-rosenbrock23.ads:11:12",
+  "Component_Size": "??"
+}
+,
+{
+  "name": "Ricemath_Ode.Rosenbrock23.Result",
+  "location": "ricemath_ode-rosenbrock23.ads:12:12",
+  "record": [
+    {
+      "name": "Success",
+      "discriminant": 1,
+      "Position": "??",
+      "First_Bit": 0,
+      "Size": "??"
+    }
+  ],
+  "variant" : [
+    {
+      "present": "??",
+      "record": [
+        {
+          "name": "Value",
+          "Position": "??",
+          "First_Bit": 0,
+          "Size": "??"
+        }
+      ]
+    },
+    {
+      "present": "??",
+      "record": [
+        {
+          "name": "Fault",
+          "Position": "??",
+          "First_Bit": 0,
+          "Size": "??"
+        }
+      ]
+    }
+  ]
+}
+]

@@ -1,0 +1,136 @@
+V "GNAT Lib v16"
+A -x
+A ada
+A -gnatA
+A -gnat2022
+A -gnatwa
+A -gnatwe
+A -gnata
+A -gnatVa
+A -gnatVF
+A -ffp-contract=off
+A -O1
+A -gnaty
+A -gnatc
+A -gnatis
+P GP
+
+RN
+RV NO_ACCESS_SUBPROGRAMS
+RV NO_FLOATING_POINT
+RV NO_DYNAMIC_SIZED_OBJECTS
+RV NO_IMPLEMENTATION_ASPECT_SPECIFICATIONS
+RV NO_IMPLEMENTATION_PRAGMAS
+RV NO_ELABORATION_CODE
+
+U ricemath_ode.step%b	ricemath_ode-step.adb	124d0086 OO PK GE
+W ada%s			ada.ads			ada.ali
+W ada.strings%s		a-string.ads		a-string.ali
+Z ada.strings.text_buffers%s  a-sttebu.adb	a-sttebu.ali
+W ada.strings.unbounded%s  a-strunb.adb		a-strunb.ali
+W ricemath_ode%s	ricemath_ode.adb	ricemath_ode.ali
+
+U ricemath_ode.step%s	ricemath_ode-step.ads	6260540c BN OO PK GE
+W ricemath_ode%s	ricemath_ode.adb	ricemath_ode.ali
+
+D ada.ads		20261202175043 76789da1 ada%s
+D a-charac.ads		20261202175043 2d3ec45b ada.characters%s
+D a-chlat1.ads		20261202175043 e0d72e76 ada.characters.latin_1%s
+D a-finali.ads		20261202175043 099c16e4 ada.finalization%s
+D a-string.ads		20261202175043 90ac6797 ada.strings%s
+D a-strmap.ads		20261202175043 f7e6ca10 ada.strings.maps%s
+D a-strsea.ads		20261202175043 18c3c634 ada.strings.search%s
+D a-sttebu.ads		20261202175043 f1ad67a2 ada.strings.text_buffers%s
+D a-strunb.ads		20261202175043 8d6ccba7 ada.strings.unbounded%s
+D a-stuten.ads		20261202175043 c6ced0ae ada.strings.utf_encoding%s
+D a-unccon.ads		20261202175043 0e9b276f ada.unchecked_conversion%s
+D interfac.ads		20261202175043 9111f9c1 interfaces%s
+D ricemath_ode.ads	20261217172853 e489a64b ricemath_ode%s
+D ricemath_ode-step.ads	20261217172853 86e9f247 ricemath_ode.step%s
+D ricemath_ode-step.adb	20261217172853 19c83966 ricemath_ode.step%b
+D system.ads		20261202175044 e2b7c99d system%s
+D s-atocou.ads		20261202175043 dc18efc3 system.atomic_counters%s
+D s-finroo.ads		20261202175043 0a7c3ed4 system.finalization_root%s
+D s-unstyp.ads		20261202175044 fa2a7f59 system.unsigned_types%s
+G a Z
+X 1 ada.ads
+18K9*Ada 22e8 15|1r6 8r11
+X 5 a-string.ads
+16K13*Strings 35e16 15|1r10 8r15
+X 9 a-strunb.ads
+91K21*Unbounded 1641e26 15|1w18 8r23
+122V13*To_Unbounded_String{105R9} 15|13s11 14s11
+X 13 ricemath_ode.ads
+3K9*Ricemath_Ode 60e17 14|3r30 5r9 36r5 15|3r14 88r5
+8n7*Invalid_Input{7E9} 15|12r11
+26k12*Generic_Types 59e21 14|3r43
+X 14 ricemath_ode-step.ads
+2F9 Real 3r58 4r47 31r40 32r23 15|19r40 20r23 26r28 27r17 27r41 38r20 73r23
+3K17 Types[13|26] 22r21
+4A9 Vector(2F9)<integer> 31r50 31r67 33r23 34r30 15|19r50 19r67 21r23 22r30
+. 29r65 31r65 60r19 61r19
+5k22*Step 13|3k9 14|2z9 3z17 4z9 36l18 36e22 15|3b27 88l18 88t22
+8A9*Coefficients(long_float)<integer> 12r28 15|29r20 31r20 62r19
+9A9*Matrix(long_float)<integer><integer> 11r28
+10R9*Tableau 10d18 15e14 29r23 15|17r23
+10i18 Count{positive} 11r41 11r53 12r47 15|52r28 62r42 64r31 77r33 81r33
+11a7 A{9A9} 15|66r34
+12a7 B{8A9} 15|77r26
+12a10 E{8A9} 15|81r26
+12a13 C{8A9} 15|73r33
+13i7 Order{natural}
+13i14 Error_Order{natural}
+14b7 FSAL{boolean}
+16R9*Result 16d17 24e14 35r27 15|6r52 7r52 23r27
+16b17 Success{boolean} 17r12
+22r13 Fault{13|28R12[3]}
+28U14*Step 29>7 30^7 32>7 32>10 33>7 34=7 34=10 34=17 35<7 15|16b14 87l8
+. 87t12
+29r7 Tab{10R9} 15|17b7 52r24 62r38 64r27 66r30 73r29 77r22 77r29 81r22 81r29
+30p7 F 15|18b7 72r16
+31*36 T{2F9}
+31*46 Y{4A9}
+31*58 DY{4A9}
+32*7 T{2F9} 15|20b7 46r22 73r19
+32*10 H{2F9} 15|20b10 48r25 70r56 73r46 79r53 83r21
+33*7 Y{4A9} 15|21b7 25r35 70r38 70r41 79r35 79r38
+34*7 K{4A9} 15|22b7 38r45 38r48 52r13 75m19 75r19 75r22 75r41
+34*10 Y_New{4A9} 15|22b10 54r13 60m34 60r34 60r41 60r56 68r33 70m19 70r22
+. 70r60 70r63 74r19 77r40 79m16 79r19 79r57 79r60
+34*17 Err{4A9} 15|22b17 56r13 61m34 61r34 61r39 61r52 81r40 82r22 83m16
+35r7 Output{16R9} 15|23b7 45m7 47m10 49m10 51m10 53m10 55m10 57m10
+24F12 Real{2F9} 35r20[3] 38r26[3] 49r34[3] 51r31[3] 51r39[3] 52r31[3] 52r39[3]
+. 53r31[3] 54r31[3] 54r39[3]
+28R12 Error 22r27[3] 47e17[3] 48r29[3]
+28e19 Kind{13|7E9} 29r15[3] 36r21[3]
+50R12 Options 57e17[3] 58r39[3]
+X 15 ricemath_ode-step.adb
+6V13 Invalid{14|16R9} 6>22 6>28 7b13 15l8 15t15 47s20 49s20 51s20 53s20 55s20
+. 57s20
+6a22 Name{string} 7b22 13r32
+6a28 Reason{string} 7b28 14r32
+19*36 T{14|2F9}
+19*46 Y{14|4A9}
+19*58 DY{14|4A9}
+25i7 N{natural} 35r27 38r62 50r13 52r36 54r28 56r26 60r70 61r64 69r30 75r36
+. 75r61 78r27
+26V16 Finite{boolean} 26b16 26>24 46s14 48s17
+26*24 X{14|2F9} 27r11 27r36
+28U17 Combine 29>10 29>34 29=51 30b17 41l11 41t18 68s16 77s13 81s13
+29a10 Weights{14|8A9} 31b10 38r26
+29i34 Count{natural} 31b34 34r24
+29*51 Dest{14|4A9} 31b51 33m10 36m16 36r22 37r18 37r24
+34i14 J{integer} 38r35 38r58
+35i17 M{integer} 36r35 37r37 38r66
+42a7 Short{string} 53r34 55r38 57r36
+60a13 Z{14|4A9}
+61a13 E{14|4A9}
+62a13 Row{14|8A9} 65r25 66m19 68r25
+64i17 I{integer} 66r37 68r30 73r36 75r32 75r52
+65i20 J{integer} 66r24 66r44
+69i20 M{integer} 70r32 70r51 70r73
+78i17 M{integer} 79r29 79r48 79r70
+82*17 V{14|2F9} 83m16 83r25
+
+QQ SPARKVERSION FSF 16.2.0
+GG EK_END_MARKER

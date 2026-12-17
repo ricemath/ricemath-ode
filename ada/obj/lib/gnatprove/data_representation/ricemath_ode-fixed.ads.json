@@ -1,0 +1,51 @@
+[
+{
+  "name": "Ricemath_Ode.Fixed.Solvers.Vector",
+  "location": "ricemath_ode-solve.ads:18:12 [ricemath_ode-fixed.ads:6:4]",
+  "Component_Size": "??"
+}
+,
+{
+  "name": "Ricemath_Ode.Fixed.Solvers.Result",
+  "location": "ricemath_ode-solve.ads:19:9 [ricemath_ode-fixed.ads:6:4]",
+  "record": [
+    {
+      "name": "Success",
+      "discriminant": 1,
+      "Position": "??",
+      "First_Bit": 0,
+      "Size": "??"
+    }
+  ],
+  "variant" : [
+    {
+      "present": "??",
+      "record": [
+        {
+          "name": "Value",
+          "Position": "??",
+          "First_Bit": 0,
+          "Size": "??"
+        }
+      ]
+    },
+    {
+      "present": "??",
+      "record": [
+        {
+          "name": "Fault",
+          "Position": "??",
+          "First_Bit": 0,
+          "Size": "??"
+        }
+      ]
+    }
+  ]
+}
+,
+{
+  "name": "Ricemath_Ode.Fixed.Vector",
+  "location": "ricemath_ode-fixed.ads:12:12",
+  "Component_Size": "??"
+}
+]

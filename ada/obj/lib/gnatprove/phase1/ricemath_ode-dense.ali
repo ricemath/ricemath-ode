@@ -1,0 +1,230 @@
+V "GNAT Lib v16"
+A -x
+A ada
+A -gnatA
+A -gnat2022
+A -gnatwa
+A -gnatwe
+A -gnata
+A -gnatVa
+A -gnatVF
+A -ffp-contract=off
+A -O1
+A -gnaty
+A -gnatc
+A -gnatis
+P GP
+
+RN
+RV NO_ACCESS_SUBPROGRAMS
+RV NO_FLOATING_POINT
+RV NO_STANDARD_STORAGE_POOLS
+RV NO_DYNAMIC_SIZED_OBJECTS
+RV NO_IMPLEMENTATION_ASPECT_SPECIFICATIONS
+RV NO_IMPLEMENTATION_PRAGMAS
+RV NO_ELABORATION_CODE
+
+U ricemath_ode.dense%b	ricemath_ode-dense.adb	36d1464f OO PK GE
+W ada%s			ada.ads			ada.ali
+W ada.strings%s		a-string.ads		a-string.ali
+Z ada.strings.text_buffers%s  a-sttebu.adb	a-sttebu.ali
+W ada.strings.unbounded%s  a-strunb.adb		a-strunb.ali
+W ricemath_ode%s	ricemath_ode.adb	ricemath_ode.ali
+W ricemath_ode.hermite%s  ricemath_ode-hermite.adb  ricemath_ode-hermite.ali
+
+U ricemath_ode.dense%s	ricemath_ode-dense.ads	8f914ccf BN OO PK GE
+Z interfaces%s		interfac.ads		interfac.ali
+W ricemath_ode%s	ricemath_ode.adb	ricemath_ode.ali
+W ricemath_ode.control%s  ricemath_ode-control.adb  ricemath_ode-control.ali
+W ricemath_ode.solve%s	ricemath_ode-solve.adb	ricemath_ode-solve.ali
+W ricemath_ode.step%s	ricemath_ode-step.adb	ricemath_ode-step.ali
+
+D ada.ads		20261202175043 76789da1 ada%s
+D a-charac.ads		20261202175043 2d3ec45b ada.characters%s
+D a-chlat1.ads		20261202175043 e0d72e76 ada.characters.latin_1%s
+D a-finali.ads		20261202175043 099c16e4 ada.finalization%s
+D a-string.ads		20261202175043 90ac6797 ada.strings%s
+D a-strmap.ads		20261202175043 f7e6ca10 ada.strings.maps%s
+D a-strsea.ads		20261202175043 18c3c634 ada.strings.search%s
+D a-sttebu.ads		20261202175043 f1ad67a2 ada.strings.text_buffers%s
+D a-strunb.ads		20261202175043 8d6ccba7 ada.strings.unbounded%s
+D a-stuten.ads		20261202175043 c6ced0ae ada.strings.utf_encoding%s
+D a-unccon.ads		20261202175043 0e9b276f ada.unchecked_conversion%s
+D interfac.ads		20261202175043 9111f9c1 interfaces%s
+D ricemath_ode.ads	20261217172853 e489a64b ricemath_ode%s
+D ricemath_ode-control.ads  20261217172853 628680ee ricemath_ode.control%s
+D ricemath_ode-dense.ads  20261217172853 75d4e2da ricemath_ode.dense%s
+D ricemath_ode-dense.adb  20261217172853 b63aab0f ricemath_ode.dense%b
+D ricemath_ode-hermite.ads  20261217172853 7853c43d ricemath_ode.hermite%s
+D ricemath_ode-hermite.adb  20261217172853 7020af9d ricemath_ode.hermite%b
+D ricemath_ode-solve.ads  20261217172853 faa37af7 ricemath_ode.solve%s
+D ricemath_ode-step.ads	20261217172853 86e9f247 ricemath_ode.step%s
+D system.ads		20261202175044 e2b7c99d system%s
+D s-atocou.ads		20261202175043 dc18efc3 system.atomic_counters%s
+D s-finroo.ads		20261202175043 0a7c3ed4 system.finalization_root%s
+D s-unstyp.ads		20261202175044 fa2a7f59 system.unsigned_types%s
+G a Z
+X 1 ada.ads
+18K9*Ada 22e8 16|1r6 12r11
+X 5 a-string.ads
+16K13*Strings 35e16 16|1r10 12r15
+X 9 a-strunb.ads
+91K21*Unbounded 1641e26 16|1w18 12r23
+122V13*To_Unbounded_String{105R9} 16|17s11 18s11
+X 13 ricemath_ode.ads
+3K9*Ricemath_Ode 60e17 15|1r6 2r6 3r6 7r30 9r6 14r30 16r6 17r9 46r5 16|2r6
+. 4r14 7r21 161r5
+8n7*Invalid_Input{7E9} 16|16r11
+26k12*Generic_Types 59e21 15|7r43
+X 14 ricemath_ode-control.ads
+4F9 Real 15|10r9 10r9
+5K17 Types 15|11r9 11r9
+8k22*Control 39e25 15|1w19 9r19
+X 15 ricemath_ode-dense.ads
+6F9 Real 7r58 10r18 14r49 16r26 27r40 28r17 40r40 41r21 16|7r43 8r25 9r14
+. 9r38 20r25 31r40 32r17 42r18 44r34 45r34 111r40 112r21 118r34 119r34 121r23
+7K17 Types[13|26] 11r18 14r55 16r32 32r17 43r21 16|36r17 114r21
+8K17 Control[14|8] 14r62 16r39 20r22 39e25
+14K17 Steps[20|5] 16r48 25r17 38r21 16|29r17 109r21
+15K17 Solvers[19|15] 34r21 45r25 16|10r52 11r52 20r50 38r21 97r7 116r25 158r7
+17k22*Dense 13|3k9 15|6z9 7z17 8z17 14z17 15z17 46l18 46e23 16|4b27 161l18
+. 161t23
+20A12*Vector{14|11A9[8]}<integer> 27r50 27r67 29r24 30r17 31r24 33r24 40r50
+. 40r67 42r28 44r28 16|7r49 20r35 31r50 31r67 33r24 34r17 35r24 37r24 44r57
+. 45r57 111r50 111r67 113r28 115r28 118r57 119r57
+24U14*Solve_Dense 25>7 26^7 28>7 29=7 30>7 31=7 32>7 33=7 34<7 16|28b14 107l8
+. 107t19
+25r7 Tab{20|10R9[14]} 16|29b7 98r10
+26p7 F 16|30b7 99r10
+27*36 T{6F9}
+27a46 Y{20A12}
+27a58 DY{20A12}
+28*7 T0{6F9} 16|32b7 42r26 66r24 75r43 76r43 89r62 94r31 100r10
+29a7 Y{20A12} 16|33b7 40r38 66r28 90r46 102m10
+30a7 T_Out{20A12} 16|34b7 41r29 48r27 49r22 58r16 69r13 73r16 75r21 75r28
+. 76r21 76r28 83r29 89r24 89r44 94r10 94r17 101r10 101r17
+31a7 Y_Out{20A12} 16|35b7 43r29 59m16 59r16 83r10 90m10
+32r7 Options{13|50R12[7]} 16|36b7 103r10
+33a7 Work{20A12} 16|37b7 104m10
+34r7 Output{19|19R9[15]} 16|38b7 66m7 67r14 70m10 78m13 84m10 106m10
+37U14*Solve_Integral 38>7 39^7 41>7 41>11 42=7 42=10 43>7 44=7 45<7 16|108b14
+. 160l8 160t22
+38r7 Tab{20|10R9[14]} 16|109b7 159r10
+39p7 F 16|110b7 159r15
+40*36 T{6F9}
+40a46 Y{20A12}
+40a58 DY{20A12}
+41*7 T0{6F9} 16|112b7 134r22 142r24 155r10 159r18
+41*11 T1{6F9} 16|112b11 138r22 155r15 159r22
+42a7 Y{20A12} 16|113b7 123r24 142r28 146r28 153r52 159m26
+42a10 Integral{20A12} 16|113b10 124m13 124r23 125r15 125r25 146r10 153m7
+. 153r17 153r35
+43r7 Options{13|50R12[7]} 16|114b7 159r29
+44a7 Work{20A12} 16|115b7 159m38
+45r7 Output{19|19R9[15]} 16|116b7 135m10 139m10 142m7 143r14 147m10 159m60
+24F12 Real{6F9} 35r20[7] 38r26[7] 49r34[7] 51r31[7] 51r39[7] 52r31[7] 52r39[7]
+. 53r31[7] 54r31[7] 54r39[7]
+28R12 Error 47e17[7] 48r29[7] 18r27[7] 22r27[7] 25r27[7]
+28e19 Kind{13|7E9} 29r15[7] 36r21[7]
+50R12 Options 32r23[7] 43r27[7] 57e17[7] 58r39[7] 22r41[7] 36r23[7] 37r29[7]
+. 52r23[7] 65r23[7] 16|36r23[15|7] 114r27[15|7]
+4F9 Real{6F9} 5r58[8] 6r28[8] 6r41[8] 7r32[8] 7r45[8] 11r47[8] 15r21[8] 26r60[8]
+. 26r73[8] 32r40[8] 33r17[8] 5r58[16] 6r28[16] 6r41[16] 7r32[16] 7r45[16]
+5K17 Types=11:18 18r21[8] 22r35[8] 36r17[8]
+11A9 Vector(6F9)<integer> 14r70[8] 20r30[8] 26r39[8] 32r50[8] 32r67[8] 34r17[8]
+. 37r24[8] 14r70[8] 18r30[8]
+12R9 Result 20e14[8] 22r57[8] 38r21[8]
+12b17 Success{boolean} 13r12[8]
+2F9 Real{6F9} 3r58[14] 31r40[14] 32r23[14] 3r58[16]
+3K17 Types=14:55 22r21[14]
+4A9 Vector{14|11A9[8]}<integer> 31r50[14] 31r67[14] 33r23[14] 34r30[14]
+8A9 Coefficients(long_float)<integer> 12r28[14]
+9A9 Matrix(long_float)<integer><integer> 11r28[14]
+10R9 Tableau 25r23[14] 38r27[14] 15e14[14] 29r23[14] 34r29[14] 47r23[14]
+. 60r23[14] 16|29r23[15|14] 109r27[15|14]
+10i18 Count{positive} 11r41[14] 11r53[14] 12r47[14]
+16R9 Result 24e14[14] 35r27[14]
+16b17 Success{boolean} 17r12[14]
+6F9 Real{6F9} 7r58[15] 10r18[15] 14r49[15] 30r16[15] 35r23[15] 49r40[15]
+. 50r17[15] 62r40[15] 63r17[15] 69r21[15]
+7K17 Types=16:32 11r18[15] 14r55[15] 25r21[15] 37r23[15] 52r17[15] 65r17[15]
+8K17 Control=16:39 14r62[15] 18r22[15]
+14K17 Steps=16:48 34r23[15] 47r17[15] 60r17[15]
+18A12 Vector{14|11A9[8]}<integer> 30r26[15] 36r23[15] 38r23[15] 49r50[15]
+. 49r67[15] 51r24[15] 53r24[15] 62r50[15] 62r67[15] 64r24[15] 66r24[15] 69r44[15]
+19R9 Result 34r29[15] 45r33[15] 27e14[15] 31r14[15] 40r47[15] 41r52[15] 54r21[15]
+. 70r21[15] 16|10r60[15|15] 11r60[15|15] 20r58[15|15] 38r29[15|15] 116r33[15|15]
+19b17 Success{boolean} 20r12[15] 16|67r21[15|15] 143r21[15|15]
+59U14 Solve_With 16|97s15[15|15] 158s15[15|15]
+X 16 ricemath_ode-dense.adb
+7K12 H[17|4] 51r13
+8V13 Finite{boolean} 8b13 8>21 21s15 25s38 74s17 134s14 138s14
+8*21 X{15|6F9} 9r8 9r33
+10V13 Invalid{19|19R9[15|15]} 10>22 10>28 11b13 19l8 19t15 22s13 24s13 26s13
+. 70s20 78s23 85s12 135s20 139s20 148s12
+10a22 Name{string} 11b22 17r32
+10a28 Reason{string} 11b28 18r32
+20V13 State{19|19R9[15|15]} 20b13 20>20 20>31 66s17 142s17
+20*20 T0{15|6F9} 21r23
+20a31 Y{15|20A12} 23r14 25r29
+25*24 V{15|6F9} 25r46
+31*36 T{15|6F9}
+31a46 Y{15|20A12}
+31a58 DY{15|20A12}
+40i7 N{natural} 59r42 61r32 83r25 90r36 92r29
+41i7 Pending{integer} 48r16 49r29 58r23 60m13 60r24 89r13 89r51 91m10 91r21
+42*7 Previous{15|6F9} 75r59 76r59 81m10
+43i7 Offset{integer} 59r23 59r33 61m13 61r23 90r17 90r27 92m10 92r20
+44V16 Observe{boolean} 44>25 44>29 44>40 44>44 44>48 44>52 45b16 64l11 64t18
+. 105r10
+44*25 T0{15|6F9} 45b25 49r52 52r16
+44*29 T1{15|6F9} 45b29 49r40 49r47 53r16
+44a40 Y0{15|20A12} 45b40 54r16
+44a44 Y1{15|20A12} 45b44 55r16
+44a48 F0{15|20A12} 45b48 56r16
+44a52 F1{15|20A12} 45b52 57r16
+73*11 T{15|6F9} 74r25 75r55 76r55 81r22
+111*36 T{15|6F9}
+111a46 Y{15|20A12}
+111a58 DY{15|20A12}
+118V16 Observe{boolean} 118>25 118>29 118>40 118>44 118>48 118>52 119b16
+. 132l11 132t18 159r44
+118*25 T0{15|6F9} 119b25 121r36
+118*29 T1{15|6F9} 119b29 121r31
+118a40 Y0{15|20A12} 119b40 128r21 128r25
+118a44 Y1{15|20A12} 119b44 128r41 128r45
+118a48 F0{15|20A12} 119b48 129r38 129r42
+118a52 F1{15|20A12} 119b52 129r58 129r62
+121*10 H{15|6F9} 127r20 129r21 129r25
+123i14 I{integer} 124r40 125r42 128r36 128r56 129r53 129r73
+2F9 Real{15|6F9} 12r24[7] 14r24[7] 5r16[7] 5r51[7] 7r26[7] 8r26[7] 15r30[7]
+. 16r30[7] 17r30[7] 18r30[7] 19r30[7]
+3A9 Vector{15|20A12}<integer> 13r24[7] 15r31[7] 5r39[7] 5r73[7]
+11U14 Evaluate 51s15[7]
+12*7 T0{15|6F9} 7r39[7] 8r39[7]
+12*11 T1{15|6F9} 7r34[7]
+13a7 Y0{14|11A9[15|8]} 10r25[7] 15r38[7] 15r42[7]
+13a11 Y1{14|11A9[15|8]} 10r36[7] 16r38[7] 16r42[7]
+13a15 F0{14|11A9[15|8]} 10r47[7] 17r38[7] 17r42[7]
+13a19 F1{14|11A9[15|8]} 10r58[7] 18r38[7] 18r42[7]
+14*7 T{15|6F9} 8r35[7]
+15a7 Output{14|11A9[15|8]} 10r10[7] 22m13[7] 22r21[7]
+7*7 H{15|6F9} 8r45[7] 20r57[7] 20r71[7]
+8*7 TH{15|6F9} 20r28[7] 20r45[7] 20r66[7] 23r22[7] 23r32[7] 23r41[7] 23r47[7]
+9a7 Lengths(natural) 11r37[7]
+11i7 N{natural} 13r21[7]
+13i11 I{integer} 15r53[7] 16r53[7] 17r53[7] 18r53[7] 22r36[7]
+15*13 A{15|6F9} 20r39[7] 23r28[7]
+16*13 B{15|6F9} 20r35[7] 23r37[7]
+17*13 FA{15|6F9} 20r61[7]
+18*13 FB{15|6F9} 20r75[7]
+19*13 Inner{15|6F9} 23r59[7]
+X 17 ricemath_ode-hermite.ads
+4k22*Hermite 16|2w19 7r34 17|16e25
+X 19 ricemath_ode-solve.ads
+15k22*Solve 15|3w19 16r19 19|71e23
+X 20 ricemath_ode-step.ads
+5k22*Step 15|2w19 14r43 20|36e22
+
+QQ SPARKVERSION FSF 16.2.0
+GG EK_END_MARKER

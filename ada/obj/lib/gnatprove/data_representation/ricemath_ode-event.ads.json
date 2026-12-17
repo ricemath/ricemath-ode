@@ -1,0 +1,133 @@
+[
+{
+  "name": "Ricemath_Ode.Event.Solvers.Vector",
+  "location": "ricemath_ode-solve.ads:18:12 [ricemath_ode-event.ads:5:4]",
+  "Component_Size": "??"
+}
+,
+{
+  "name": "Ricemath_Ode.Event.Solvers.Result",
+  "location": "ricemath_ode-solve.ads:19:9 [ricemath_ode-event.ads:5:4]",
+  "record": [
+    {
+      "name": "Success",
+      "discriminant": 1,
+      "Position": "??",
+      "First_Bit": 0,
+      "Size": "??"
+    }
+  ],
+  "variant" : [
+    {
+      "present": "??",
+      "record": [
+        {
+          "name": "Value",
+          "Position": "??",
+          "First_Bit": 0,
+          "Size": "??"
+        }
+      ]
+    },
+    {
+      "present": "??",
+      "record": [
+        {
+          "name": "Fault",
+          "Position": "??",
+          "First_Bit": 0,
+          "Size": "??"
+        }
+      ]
+    }
+  ]
+}
+,
+{
+  "name": "Ricemath_Ode.Event.Vector",
+  "location": "ricemath_ode-event.ads:11:12",
+  "Component_Size": "??"
+}
+,
+{
+  "name": "Ricemath_Ode.Event.Event_Options",
+  "location": "ricemath_ode-event.ads:12:9",
+  "record": [
+    {
+      "name": "Solve",
+      "Position": "??",
+      "First_Bit": 0,
+      "Size": "??"
+    },
+    {
+      "name": "Direction",
+      "Position": "??",
+      "First_Bit": 0,
+      "Size": "??"
+    }
+  ]
+}
+,
+{
+  "name": "Ricemath_Ode.Event.Event",
+  "location": "ricemath_ode-event.ads:23:9",
+  "record": [
+    {
+      "name": "Found",
+      "Position": "??",
+      "First_Bit": 0,
+      "Size": "??"
+    },
+    {
+      "name": "T",
+      "Position": "??",
+      "First_Bit": 0,
+      "Size": "??"
+    },
+    {
+      "name": "Counters",
+      "Position": "??",
+      "First_Bit": 0,
+      "Size": "??"
+    }
+  ]
+}
+,
+{
+  "name": "Ricemath_Ode.Event.Result",
+  "location": "ricemath_ode-event.ads:28:9",
+  "record": [
+    {
+      "name": "Success",
+      "discriminant": 1,
+      "Position": "??",
+      "First_Bit": 0,
+      "Size": "??"
+    }
+  ],
+  "variant" : [
+    {
+      "present": "??",
+      "record": [
+        {
+          "name": "Value",
+          "Position": "??",
+          "First_Bit": 0,
+          "Size": "??"
+        }
+      ]
+    },
+    {
+      "present": "??",
+      "record": [
+        {
+          "name": "Fault",
+          "Position": "??",
+          "First_Bit": 0,
+          "Size": "??"
+        }
+      ]
+    }
+  ]
+}
+]
