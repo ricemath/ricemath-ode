@@ -133,7 +133,7 @@ Call: `status = ode_lu_det(a, n, pivots, det)`. Result: `det`, one number.
 
 `ode_default_options` gives the default options. `ode_validate_options` checks them. `ode_version` gives the version of the C library as text.
 
-Not in this language: solve_fixed_richardson, solve_integral, solve_with, step, band_len, band_lu_det, band_lu_factor, band_lu_solve, batch_kernel, error_norm_batch, fd_jacobian, hermite, hermite_batch, initial_step, lu_rcond1, lu_solve_transpose, matrix_norm1, richardson_work_len, rosenbrock23, rosenbrock23_fd, rosenbrock23_fd_work_len, rosenbrock23_step, rosenbrock23_work_len, solve_dense, solve_event, solve_event_dir.
+Not in this language: solve_fixed_richardson, solve_integral, solve_with, step, band_len, band_lu_det, band_lu_factor, band_lu_solve, batch_kernel, error_norm_batch, fd_jacobian, hermite, hermite_batch, initial_step, lu_rcond1, lu_solve_transpose, matrix_norm1, richardson_work_len, rosenbrock23, rosenbrock23_fd, rosenbrock23_fd_work_len, rosenbrock23_step, rosenbrock23_work_len, solve_dense, solve_event, solve_event_dir
 
 ## Release notes
 
