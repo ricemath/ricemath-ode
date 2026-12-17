@@ -128,6 +128,7 @@ contains
         call check(ode_default_options(opts) == ODE_OK, 'default options')
         if (trim(f(7)) /= '-') opts%rtol = number(f(7))
         if (trim(f(8)) /= '-') opts%atol = number(f(8))
+        opts%max_steps = int(nint(number(f(9))), c_int32_t)
         status = ode_solve(method, decay, c_null_ptr, t0, t1, y, opts, stats)
       else
         steps = nint(number(f(9)))
@@ -175,7 +176,7 @@ contains
                == ODE_OK, 'error_norm status')
     call check(abs(norm - 1.0_c_double) < 1e-12_c_double, 'error_norm of a simple case is 1')
     call check(len(ode_version()) > 0, 'the version is not empty')
-    call check(ode_error_name(ODE_INVALID_INPUT) == 'InvalidInput', 'the error kind name')
+    call check(ode_error_name(ODE_INVALID_INPUT) == 'invalid_input', 'the error kind name')
   end subroutine check_misc
 
   subroutine check_rejects()
