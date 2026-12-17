@@ -8,7 +8,10 @@ const DOCS: &str = "/// # Usage\n/// Call it.\n/// # Examples\n/// ```\n/// call
 
 /// True when `python3` runs. The tests of the repository tools skip with a reason when it does not.
 fn python_available() -> bool {
-    let found = Command::new("python3").arg("--version").output().is_ok_and(|o| o.status.success());
+    let found = Command::new("python3")
+        .arg("--version")
+        .output()
+        .is_ok_and(|o| o.status.success());
     if !found {
         eprintln!("skipped: python3 is not available, so the repository lint tool cannot run");
     }

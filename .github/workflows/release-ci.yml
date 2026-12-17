@@ -1,0 +1,16 @@
+name: release-ci
+# Tests the library on real Linux, macOS and Windows machines (Intel and ARM) through the shared workflow.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  platform-tests:
+    name: platform tests
+    uses: ricemath/ricemath-beams/.github/workflows/platform-tests.yml@6cf2475ec82d46cb8d273a26d73ce2a2e5d3d3cb # v1
+    with:
+      crate-name: ricemath-ode
+      c-library-package: ricemath-ode-capi
+      wasm-package: ricemath-ode-wasm
