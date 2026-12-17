@@ -6,6 +6,15 @@ use std::{fs, path::PathBuf, process::Command};
 
 const DOCS: &str = "/// # Usage\n/// Call it.\n/// # Examples\n/// ```\n/// call();\n/// ```\n/// # See also\n/// Related items.\n";
 
+/// True when `python3` runs. The tests of the repository tools skip with a reason when it does not.
+fn python_available() -> bool {
+    let found = Command::new("python3").arg("--version").output().is_ok_and(|o| o.status.success());
+    if !found {
+        eprintln!("skipped: python3 is not available, so the repository lint tool cannot run");
+    }
+    found
+}
+
 fn check(source: &str) -> std::process::Output {
     let root = std::env::temp_dir().join(format!("ode-fn-docs-{}", std::process::id()));
     fs::create_dir_all(root.join("src/nested")).unwrap();
@@ -27,6 +36,9 @@ fn check(source: &str) -> std::process::Output {
 
 #[test]
 fn required_sections_and_rust_syntax() {
+    if !python_available() {
+        return;
+    }
     // Given missing sections, when checked, then every missing heading and location is reported.
     let output = check("pub fn missing() {}\n");
     assert_eq!(output.status.code(), Some(1));
