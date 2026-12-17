@@ -1,5 +1,5 @@
 name = "ricemath_ode"
-version = "0.1.2"
+version = "0.1.1"
 description = "Ordinary differential equation solvers with checked inputs and errors as values"
 licenses = "MIT OR Apache-2.0"
 project-files = ["ricemath_ode.gpr"]

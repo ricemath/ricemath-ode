@@ -3,7 +3,7 @@ with Ada.Strings.Unbounded;
 package Ricemath_Ode
   with SPARK_Mode => On
 is
-   Version           : constant String := "0.1.2";
+   Version           : constant String := "0.1.1";
    type Error_Kind is
      (Invalid_Input,
       Step_Size_Too_Small,
@@ -53,7 +53,7 @@ is
          First_Step         : Real := 0.0;
          Max_Step           : Real := Real'Last;
          Unbounded_Max_Step : Boolean := True;
-         Max_Steps          : Positive := Default_Max_Steps;
+         Max_Steps          : Natural := Default_Max_Steps;
       end record;
       function Default_Options return Options;
    end Generic_Types;
