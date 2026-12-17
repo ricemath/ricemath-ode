@@ -11,9 +11,9 @@ LIBS="-L$PWD/target/release -l:libricemath_ode_capi.a -ldl -lpthread -lm"
 FLAGS="-Wall -Wextra -Werror -std=f2018"
 mkdir -p target/fortran
 cd fortran
-fpm build --build-dir ../target/fortran/build --flag "$FLAGS" --link-flag "$LIBS"
-fpm test --build-dir ../target/fortran/build --flag "$FLAGS" --link-flag "$LIBS"
-fpm run --example example --build-dir ../target/fortran/build --flag "$FLAGS" --link-flag "$LIBS" \
+fpm build --flag "$FLAGS" --link-flag "$LIBS"
+fpm test --flag "$FLAGS" --link-flag "$LIBS"
+fpm run --example example --flag "$FLAGS" --link-flag "$LIBS" \
   > ../target/fortran/example.actual
 cd ..
 awk '/^```text$/ { block = 1; next } block && /^```$/ { exit } block { print }' fortran/README.md \
