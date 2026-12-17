@@ -23,6 +23,7 @@ for tool in qemu-aarch64 aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck 
   python3 ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc eslint prettier R Rscript fpm; do
   require_tool "$tool"
 done
+command -v gfortran >/dev/null 2>&1 || command -v x86_64-conda-linux-gnu-gfortran >/dev/null 2>&1 || fail "required tool gfortran is not installed"
 Rscript -e 'library(testthat)' >/dev/null 2>&1 || fail "required R package testthat is missing"
 for target in aarch64-unknown-linux-gnu thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu; do
   require_target "$target"
@@ -270,6 +271,9 @@ target/capi/smoke
 
 step "R: build and install the package (r/), testthat: fixture replay and error tests"
 bash tools/r_check.sh
+
+step "Fortran: fpm build and test (fortran/), fixture replay, error tests, example"
+bash tools/fortran_check.sh
 
 step "C library: no_std static library for thumbv7em-none-eabihf"
 cargo rustc --offline --locked $J --release -p ricemath-ode-capi --lib --crate-type staticlib --no-default-features --target thumbv7em-none-eabihf -- -D warnings
