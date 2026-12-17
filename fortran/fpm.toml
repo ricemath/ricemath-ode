@@ -1,0 +1,22 @@
+name = "ricemath_ode"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+author = "Kevin J. Rice"
+maintainer = "Kevin J. Rice"
+description = "Ordinary differential equation solvers and dense linear equations for Fortran, through the C library of ricemath-ode."
+
+[build]
+auto-executables = false
+auto-tests = false
+auto-examples = false
+link = ["ricemath_ode_capi", "m"]
+
+[[test]]
+name = "test_ode"
+source-dir = "test"
+main = "test_ode.f90"
+
+[[example]]
+name = "example"
+source-dir = "examples"
+main = "example.f90"
