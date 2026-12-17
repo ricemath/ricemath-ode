@@ -50,6 +50,7 @@ const tools = [
   "prettier",
   "R",
   "Rscript",
+  "fpm",
 ];
 const targets = [
   "aarch64-unknown-linux-gnu",
@@ -96,6 +97,7 @@ function runGate({
       if (tool !== missing)
         writeFileSync(join(bin, tool), stub, { mode: 0o755 });
     }
+    writeFileSync(join(bin, "gfortran"), stub, { mode: 0o755 });
     for (const name of packages) {
       if (name !== missing)
         mkdirSync(join(prefix, "node_modules", name), { recursive: true });
