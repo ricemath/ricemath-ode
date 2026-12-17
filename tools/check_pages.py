@@ -14,7 +14,7 @@ _ITEMS = (
     "Rust=README.md|Go=go/README.md|Python=python/README.md|"
     "JavaScript and TypeScript=wasm/js/README.md|C=docs/c-api.md|R=r/README.md|"
     "Perl=docs/perl.md|Java (under construction)=#java|Ada=docs/ada.md|"
-    "Kotlin (under construction)=#kotlin|Fortran=fortran/README.md|"
+    "Kotlin (under construction)=#kotlin|Fortran=fortran/README.md|COBOL=cobol/README.md|"
     "MATLAB and Octave=docs/matlab.md|C# and .NET (under construction)=#csharp|"
     "Excel=docs/excel.md|PHP (under construction)=#php|Swift (under construction)=#swift|"
     "Visual Basic (under construction)=#vb"
@@ -139,7 +139,7 @@ def run(root: Path) -> list[str]:
     ref = plain_map(ftext, funcs)
     names = (
         "README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md",
-        "fortran/README.md",
+        "fortran/README.md", "cobol/README.md",
     )
     pages = [root / p for p in names]
     pages += sorted((root / "docs").glob("*.md")) + sorted((root / "docs/pages").glob("*.md"))
