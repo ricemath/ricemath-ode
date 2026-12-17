@@ -1,2 +1,0 @@
-- Plan: make perl/ tarball tests skip cleanly without C lib/results files; Makefile.PL gets NAME and VERSION_FROM; gate keeps tests running.
-- Files: AGENTS.md, perl/, Makefile.PL, tools/gate.sh.
