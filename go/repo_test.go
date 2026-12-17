@@ -106,7 +106,7 @@ func TestGateFixtureCopies(t *testing.T) {
 	}
 	for _, different := range []bool{false, true} {
 		if different {
-			if err := os.WriteFile(filepath.Join(dir, "go/testdata/fixtures/MANIFEST"), append(data, '\n'), 0o600); err != nil {
+			if err := os.WriteFile(filepath.Join(dir, "go", "testdata", "fixtures", "MANIFEST"), append(data, '\n'), 0o600); err != nil {
 				t.Fatal(err)
 			}
 		}
