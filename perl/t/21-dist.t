@@ -54,7 +54,7 @@ for my $command ( [ $^X, 'Makefile.PL' ], [ $make, 'distcheck' ], [ $make, 'dist
 }
 
 # Given make dist, when the tarball is read, then it contains the example and both checks.
-my @archives = glob 'Math-RiceMath-Ode-v0.1.1.tar.gz';
+my @archives = glob 'Math-RiceMath-Ode-v0.1.2.tar.gz';
 is( scalar @archives, 1, 'one distribution tarball was built' );
 if (@archives) {
     my $tar = Archive::Tar->new( $archives[0], 1 );

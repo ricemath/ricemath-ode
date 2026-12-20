@@ -540,8 +540,8 @@ PERL_TMP_A=$(mktemp -d)
 PERL_TMP_B=$(mktemp -d)
 cp -R perl/. "$PERL_TMP_A/"
 (cd "$PERL_TMP_A" && perl Makefile.PL && make distcheck && make dist)
-tar -xzf "$PERL_TMP_A/Math-RiceMath-Ode-v0.1.1.tar.gz" -C "$PERL_TMP_B"
-(cd "$PERL_TMP_B/Math-RiceMath-Ode-v0.1.1" && perl Makefile.PL && RICEMATH_ODE_LIB="$PERL_REPO/target/release/libricemath_ode_capi.so" make test)
+tar -xzf "$PERL_TMP_A/Math-RiceMath-Ode-v0.1.2.tar.gz" -C "$PERL_TMP_B"
+(cd "$PERL_TMP_B/Math-RiceMath-Ode-v0.1.2" && perl Makefile.PL && RICEMATH_ODE_LIB="$PERL_REPO/target/release/libricemath_ode_capi.so" make test)
 
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check

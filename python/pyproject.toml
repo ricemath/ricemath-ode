@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "pyrmathode"
-version = "0.1.1"
+version = "0.1.2"
 description = "Find how values change with time and solve systems of linear equations in Python."
 readme = "README.md"
 license = "MIT OR Apache-2.0"

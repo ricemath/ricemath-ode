@@ -29,7 +29,7 @@ Or add this line to the `[dependencies]` section of your Cargo.toml:
 ricemath-ode = "0.1"
 ```
 
-- Versions: the newest release on crates.io is 0.1.1. The crate needs Rust 1.85 or newer (edition 2024).
+- Versions: the newest release on crates.io is 0.1.2. The crate needs Rust 1.85 or newer (edition 2024).
 - Platforms: the crate is pure Rust. It works on every target that Rust supports, with or without an operating system.
 - `no_std`: use `ricemath-ode = { version = "0.1", default-features = false }`. The crate then needs only `core` and `libm`.
 - The results are the same on every platform, because all transcendental functions go through `libm`.
@@ -1741,7 +1741,7 @@ A normalized value is not an absolute error and it is not a global accuracy guar
 
 Newest first. [CHANGELOG.md](https://github.com/ricemath/ricemath-ode/blob/main/CHANGELOG.md) has the full list.
 
-- **Unreleased:** a plain-language page for every function, [docs/pages/functions.md](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/functions.md). You can use it today.
+- **0.1.2 (2026-12-14):** a plain-language page for every function, [docs/pages/functions.md](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/functions.md). You can use it today.
 - **0.1.1 (2026-12-08):** the version number of the crate is now 0.1.1, the same number as the Python and JavaScript packages.
 - **0.1.0 (2026-12-08):** first release of `ricemath-ode` on crates.io.
   - Solvers for `f32` and `f64` that use no extra memory by themselves. You give the work space. The crate works with `no_std`, uses `libm` as its only dependency, and has no unsafe code.
