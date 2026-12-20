@@ -1,6 +1,6 @@
 {
   "name": "@ricemath/ode",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "ODE solvers of ricemath-ode as a WebAssembly module with a dependency-free JavaScript wrapper",
   "keywords": ["ode", "runge-kutta", "dormand-prince", "integration", "no-std", "webassembly", "wasm"],
   "homepage": "https://github.com/ricemath/ricemath-ode/blob/HEAD/docs/wasm.md",

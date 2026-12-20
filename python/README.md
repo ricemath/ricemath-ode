@@ -868,6 +868,9 @@ Not in this language: error_norm_batch, hermite_batch, batch_kernel (the batch f
 
 Newest first. Only what a Python user sees.
 
+- **0.1.2 for Python (2026-12-14):**
+  - New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
+  - No change to the functions or their results.
 - **0.1.1 for Python (2026-12-11):** first release of `pyrmathode` on PyPI. It gives the same results as the Rust crate, bit for bit, and it is safe to use from several threads.
 
 Read the full [CHANGELOG.md](https://github.com/ricemath/ricemath-ode/blob/main/CHANGELOG.md).

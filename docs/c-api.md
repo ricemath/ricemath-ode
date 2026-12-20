@@ -1555,7 +1555,7 @@ int main(void)
 Output:
 
 ```text
-0.1.1
+0.1.2
 ```
 
 - **Method:** It returns the static version string.

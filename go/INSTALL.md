@@ -14,7 +14,7 @@ go get ricemath.com/ode@latest
 Or fix the version:
 
 ```sh
-go get ricemath.com/ode@v0.1.1
+go get ricemath.com/ode@v0.1.2
 ```
 
 Import the package as `ode`:

@@ -35,7 +35,7 @@ console.log(m.version, m.f64.workLen(7, 2));
 Output:
 
 ```text
-0.1.1 18
+0.1.2 18
 ```
 
 ## Quick start
@@ -167,7 +167,7 @@ console.log(m.version, m.f64.workLen(7, 2));
 Output:
 
 ```text
-0.1.1 18
+0.1.2 18
 ```
 
 - **Method:** It compiles the bytes when needed and creates a WebAssembly instance.

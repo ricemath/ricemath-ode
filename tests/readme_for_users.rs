@@ -75,6 +75,7 @@ fn languages_and_plain_description_before_install() {
 #[test]
 fn release_notes_and_footer() {
     let notes = section(README, "## Release notes");
+    assert!(notes.contains("**0.1.2 (2026-12-14):**"), "{notes}");
     assert!(notes.contains("(2026-12-08)"), "{notes}");
     assert!(notes.contains("CHANGELOG.md"));
     assert!(README.contains("[justanyone.com](https://justanyone.com)"));

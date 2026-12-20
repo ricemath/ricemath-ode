@@ -1183,7 +1183,7 @@ These notes are for people who maintain the binding.
 
 ### Status
 
-`perl/` is the `Math::RiceMath::Ode` distribution, version 0.1.1.
+`perl/` is the `Math::RiceMath::Ode` distribution, version 0.1.2.
 It needs Perl 5.20 or later and FFI::Platypus 2.00 or later; tests also need
 Test2::V0. The CPAN workflow tests tagged releases and publishes them. The gate
 does not upload to CPAN.

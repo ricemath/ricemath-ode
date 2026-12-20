@@ -1330,7 +1330,7 @@ Not in this language: error_norm_batch, hermite_batch, batch_kernel (the batch f
 
 Newest first. The full list for Go is in [CHANGELOG.md](CHANGELOG.md). The list for the Rust crate is in the [CHANGELOG.md of the repository](https://github.com/ricemath/ricemath-ode/blob/main/CHANGELOG.md).
 
-- **0.1.1.** The first Go release. It has the same functions as the Rust crate. Each release is the git tag `go/v0.1.1`, in the form `go/vX.Y.Z`. The version is the version of the Rust crate. A version 0 makes no promise that the API stays the same. The list of changes is in [CHANGELOG.md](CHANGELOG.md). An optional package `go/cgo` calls the Rust code through the C library.
+- **0.1.2.** The first Go release. It has the same functions as the Rust crate. Each release is the git tag `go/v0.1.2`, in the form `go/vX.Y.Z`. The version is the version of the Rust crate. A version 0 makes no promise that the API stays the same. The list of changes is in [CHANGELOG.md](CHANGELOG.md). An optional package `go/cgo` calls the Rust code through the C library.
 - Other languages: the Rust crate `ricemath-ode` has the releases 0.1.0 and 0.1.1 (both 2026-12-08). The Python package and the JavaScript package have the release 0.1.1 (2026-12-11). They add nothing for the users of this page.
 
 ## Help

@@ -1,5 +1,8 @@
 Revision history for Math-RiceMath-Ode
 
+v0.1.2
+    - The version follows the Rust crate 0.1.2. No change to the functions.
+
 v0.1.1
     - Use a strict version string.
     - Find the native library on Linux, macOS and Windows.
