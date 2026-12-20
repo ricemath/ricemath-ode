@@ -100,7 +100,7 @@ dependencies = [
 
 [[package]]
 name = "pyrmathode-native-pyo3"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "pyo3",
  "ricemath-ode",
@@ -118,14 +118,14 @@ dependencies = [
 
 [[package]]
 name = "ricemath-ode"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "libm",
 ]
 
 [[package]]
 name = "ricemath-ode-capi"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "ricemath-ode",
 ]
