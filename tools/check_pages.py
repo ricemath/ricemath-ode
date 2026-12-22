@@ -138,7 +138,8 @@ def run(root: Path) -> list[str]:
     errs = [f"docs/pages/functions.md: {e}" for e in check_functions(ftext, funcs)]
     ref = plain_map(ftext, funcs)
     names = (
-        "README.md", "java/README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md",
+        "README.md", "java/README.md", "python/README.md", "wasm/js/README.md",
+        "go/README.md", "r/README.md",
         "fortran/README.md", "cobol/README.md",
     )
     pages = [root / p for p in names]

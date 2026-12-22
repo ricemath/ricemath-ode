@@ -14,7 +14,8 @@ public final class OdeException extends RuntimeException {
         /** Singular matrix. */ SINGULAR_MATRIX,
         /** Null pointer. */ NULL_POINTER,
         /** Caught panic. */ PANIC,
-        /** Unknown variant. */ UNKNOWN_ERROR
+        /** Unknown variant. */ UNKNOWN_ERROR,
+        /** Successful status for errorKind. */ OK
     }
     OdeException(Ode.ErrorDetail detail) {
         super(kindOf(detail.code()) + ": " + detail);
@@ -22,6 +23,7 @@ public final class OdeException extends RuntimeException {
     }
     static Kind kindOf(int code) {
         int k = code & 255;
+        if (k == 0) return Kind.OK;
         return k >= 1 && k <= Kind.values().length ? Kind.values()[k - 1] : Kind.UNKNOWN_ERROR;
     }
     /** Returns the C error category.
