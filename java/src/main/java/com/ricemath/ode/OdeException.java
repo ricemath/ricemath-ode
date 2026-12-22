@@ -19,7 +19,7 @@ public final class OdeException extends RuntimeException {
         super(kindOf(detail.code()) + ": " + detail);
         this.detail = detail;
     }
-    private static Kind kindOf(int code) {
+    static Kind kindOf(int code) {
         int k = code & 255;
         return k >= 1 && k <= Kind.values().length ? Kind.values()[k - 1] : Kind.UNKNOWN_ERROR;
     }

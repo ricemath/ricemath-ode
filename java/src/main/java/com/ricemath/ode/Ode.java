@@ -106,7 +106,7 @@ public final class Ode {
      * @param field the field value
      * @param reason the reason value
      */
-    public record ErrorDetail(int code, int set, long expected, long found, long index, double expectedValue, double foundValue, String field, String reason) {}
+    public record ErrorDetail(int code, int set, long expected, long found, long index, double expectedValue, double foundValue, String field, String reason) implements java.io.Serializable {}
     /** Callback for rm_ode_rhs. Arrays are Java copies; write every output entry.
      */
     @FunctionalInterface
@@ -387,7 +387,7 @@ public final class Ode {
             Native.requireLength(yNew.length, n);
             Native.requireLength(err.length, n);
             var detail = c.allocate(Native.S_rm_ode_error_detail);
-            int status = (int)Native.invoke("rm_ode_step", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.D, Native.D, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P, Native.P}, method, c.callback(f), java.lang.foreign.MemorySegment.NULL, t, h, c.buffer(y), Native.sizeArg(n), c.buffer(k), Native.sizeArg(k.length), c.buffer(yNew), c.buffer(err), detail);
+            int status = (int)Native.invoke("rm_ode_step", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.D, Native.D, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P, Native.P}, method, c.callbackRhs(f), java.lang.foreign.MemorySegment.NULL, t, h, c.buffer(y), Native.sizeArg(n), c.buffer(k), Native.sizeArg(k.length), c.buffer(yNew), c.buffer(err), detail);
             c.check(status, detail);
         }
     }
@@ -409,7 +409,7 @@ public final class Ode {
             Native.requireLength(f0.length, n);
             var out = c.allocate(Native.D);
             var detail = c.allocate(Native.S_rm_ode_error_detail);
-            int status = (int)Native.invoke("rm_ode_initial_step", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.D, Native.D, Native.P, Native.P, Native.Z, Native.I, Native.P, Native.P, Native.Z, Native.P, Native.P}, c.callback(f), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), c.buffer(f0), Native.sizeArg(n), q, Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
+            int status = (int)Native.invoke("rm_ode_initial_step", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.D, Native.D, Native.P, Native.P, Native.Z, Native.I, Native.P, Native.P, Native.Z, Native.P, Native.P}, c.callbackRhs(f), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), c.buffer(f0), Native.sizeArg(n), q, Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
             c.check(status, detail);
             return out.get(Native.D, 0);
         }
@@ -430,7 +430,7 @@ public final class Ode {
             Native.requireLength(y.length, n);
             var out = c.allocate(Native.S_rm_ode_stats);
             var detail = c.allocate(Native.S_rm_ode_error_detail);
-            int status = (int)Native.invoke("rm_ode_solve", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.D, Native.D, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.P}, method, c.callback(f), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
+            int status = (int)Native.invoke("rm_ode_solve", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.D, Native.D, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.P}, method, c.callbackRhs(f), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
             c.check(status, detail);
             return Native.readStats(out);
         }
@@ -452,7 +452,7 @@ public final class Ode {
             Native.requireLength(y.length, n);
             var out = c.allocate(Native.S_rm_ode_stats);
             var detail = c.allocate(Native.S_rm_ode_error_detail);
-            int status = (int)Native.invoke("rm_ode_solve_with", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.P, Native.D, Native.D, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.P}, method, c.callback(f), c.callback(observe), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
+            int status = (int)Native.invoke("rm_ode_solve_with", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.P, Native.D, Native.D, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.P}, method, c.callbackRhs(f), c.callbackObserver(observe), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
             c.check(status, detail);
             return Native.readStats(out);
         }
@@ -473,7 +473,7 @@ public final class Ode {
             Native.requireLength(y.length, n);
             var out = c.allocate(Native.S_rm_ode_stats);
             var detail = c.allocate(Native.S_rm_ode_error_detail);
-            int status = (int)Native.invoke("rm_ode_solve_fixed", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.D, Native.D, Native.I, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, method, c.callback(f), java.lang.foreign.MemorySegment.NULL, t0, t1, steps, c.buffer(y), Native.sizeArg(n), c.buffer(work), Native.sizeArg(work.length), out, detail);
+            int status = (int)Native.invoke("rm_ode_solve_fixed", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.D, Native.D, Native.I, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, method, c.callbackRhs(f), java.lang.foreign.MemorySegment.NULL, t0, t1, steps, c.buffer(y), Native.sizeArg(n), c.buffer(work), Native.sizeArg(work.length), out, detail);
             c.check(status, detail);
             return Native.readStats(out);
         }
@@ -520,7 +520,7 @@ public final class Ode {
             Native.requireLength(yNew.length, n);
             Native.requireLength(err.length, n);
             var detail = c.allocate(Native.S_rm_ode_error_detail);
-            int status = (int)Native.invoke("rm_ode_step_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P, Native.P}, method, c.callback(f), java.lang.foreign.MemorySegment.NULL, t, h, c.buffer(y), Native.sizeArg(n), c.buffer(k), Native.sizeArg(k.length), c.buffer(yNew), c.buffer(err), detail);
+            int status = (int)Native.invoke("rm_ode_step_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P, Native.P}, method, c.callbackRhsFloat(f), java.lang.foreign.MemorySegment.NULL, t, h, c.buffer(y), Native.sizeArg(n), c.buffer(k), Native.sizeArg(k.length), c.buffer(yNew), c.buffer(err), detail);
             c.check(status, detail);
         }
     }
@@ -542,7 +542,7 @@ public final class Ode {
             Native.requireLength(f0.length, n);
             var out = c.allocate(Native.F);
             var detail = c.allocate(Native.S_rm_ode_error_detail);
-            int status = (int)Native.invoke("rm_ode_initial_step_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.F, Native.F, Native.P, Native.P, Native.Z, Native.I, Native.P, Native.P, Native.Z, Native.P, Native.P}, c.callback(f), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), c.buffer(f0), Native.sizeArg(n), q, Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
+            int status = (int)Native.invoke("rm_ode_initial_step_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.F, Native.F, Native.P, Native.P, Native.Z, Native.I, Native.P, Native.P, Native.Z, Native.P, Native.P}, c.callbackRhsFloat(f), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), c.buffer(f0), Native.sizeArg(n), q, Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
             c.check(status, detail);
             return out.get(Native.F, 0);
         }
@@ -563,7 +563,7 @@ public final class Ode {
             Native.requireLength(y.length, n);
             var out = c.allocate(Native.S_rm_ode_stats);
             var detail = c.allocate(Native.S_rm_ode_error_detail);
-            int status = (int)Native.invoke("rm_ode_solve_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.P}, method, c.callback(f), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
+            int status = (int)Native.invoke("rm_ode_solve_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.P}, method, c.callbackRhsFloat(f), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
             c.check(status, detail);
             return Native.readStats(out);
         }
@@ -585,7 +585,7 @@ public final class Ode {
             Native.requireLength(y.length, n);
             var out = c.allocate(Native.S_rm_ode_stats);
             var detail = c.allocate(Native.S_rm_ode_error_detail);
-            int status = (int)Native.invoke("rm_ode_solve_with_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.P, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.P}, method, c.callback(f), c.callback(observe), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
+            int status = (int)Native.invoke("rm_ode_solve_with_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.P, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.P}, method, c.callbackRhsFloat(f), c.callbackObserverFloat(observe), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
             c.check(status, detail);
             return Native.readStats(out);
         }
@@ -606,7 +606,7 @@ public final class Ode {
             Native.requireLength(y.length, n);
             var out = c.allocate(Native.S_rm_ode_stats);
             var detail = c.allocate(Native.S_rm_ode_error_detail);
-            int status = (int)Native.invoke("rm_ode_solve_fixed_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.F, Native.F, Native.I, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, method, c.callback(f), java.lang.foreign.MemorySegment.NULL, t0, t1, steps, c.buffer(y), Native.sizeArg(n), c.buffer(work), Native.sizeArg(work.length), out, detail);
+            int status = (int)Native.invoke("rm_ode_solve_fixed_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.F, Native.F, Native.I, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, method, c.callbackRhsFloat(f), java.lang.foreign.MemorySegment.NULL, t0, t1, steps, c.buffer(y), Native.sizeArg(n), c.buffer(work), Native.sizeArg(work.length), out, detail);
             c.check(status, detail);
             return Native.readStats(out);
         }
@@ -628,7 +628,7 @@ public final class Ode {
             Native.requireLength(y.length, n);
             var out = c.allocate(Native.S_rm_ode_stats);
             var detail = c.allocate(Native.S_rm_ode_error_detail);
-            int status = (int)Native.invoke("rm_ode_solve_dense", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.D, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.P}, method, c.callback(f), java.lang.foreign.MemorySegment.NULL, t0, c.buffer(y), Native.sizeArg(n), c.buffer(tOut), Native.sizeArg(tOut.length), c.buffer(yOut), Native.sizeArg(yOut.length), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
+            int status = (int)Native.invoke("rm_ode_solve_dense", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.D, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.P}, method, c.callbackRhs(f), java.lang.foreign.MemorySegment.NULL, t0, c.buffer(y), Native.sizeArg(n), c.buffer(tOut), Native.sizeArg(tOut.length), c.buffer(yOut), Native.sizeArg(yOut.length), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
             c.check(status, detail);
             return Native.readStats(out);
         }
@@ -650,7 +650,7 @@ public final class Ode {
             Native.requireLength(y.length, n);
             var out = c.allocate(Native.S_rm_ode_event);
             var detail = c.allocate(Native.S_rm_ode_error_detail);
-            int status = (int)Native.invoke("rm_ode_solve_event", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.P, Native.D, Native.D, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.P}, method, c.callback(f), c.callback(g), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
+            int status = (int)Native.invoke("rm_ode_solve_event", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.P, Native.D, Native.D, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.P}, method, c.callbackRhs(f), c.callbackEventFn(g), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
             c.check(status, detail);
             return Native.readEvent(out);
         }
@@ -670,7 +670,7 @@ public final class Ode {
         try (var c = new Native.Call()) {
             Native.requireLength(y.length, n);
             var detail = c.allocate(Native.S_rm_ode_error_detail);
-            int status = (int)Native.invoke("rm_ode_rosenbrock23_step", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.D, Native.D, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P}, c.callback(f), c.callback(jac), java.lang.foreign.MemorySegment.NULL, t, h, c.buffer(y), Native.sizeArg(n), c.buffer(out), Native.sizeArg(out.length), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), detail);
+            int status = (int)Native.invoke("rm_ode_rosenbrock23_step", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.D, Native.D, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P}, c.callbackRhs(f), c.callbackJac(jac), java.lang.foreign.MemorySegment.NULL, t, h, c.buffer(y), Native.sizeArg(n), c.buffer(out), Native.sizeArg(out.length), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), detail);
             c.check(status, detail);
         }
     }
@@ -691,7 +691,7 @@ public final class Ode {
             Native.requireLength(y.length, n);
             var out = c.allocate(Native.S_rm_ode_stats);
             var detail = c.allocate(Native.S_rm_ode_error_detail);
-            int status = (int)Native.invoke("rm_ode_rosenbrock23", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.D, Native.D, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callback(f), c.callback(jac), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            int status = (int)Native.invoke("rm_ode_rosenbrock23", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.D, Native.D, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackRhs(f), c.callbackJac(jac), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
             c.check(status, detail);
             return Native.readStats(out);
         }
@@ -713,7 +713,7 @@ public final class Ode {
             Native.requireLength(y.length, n);
             var out = c.allocate(Native.S_rm_ode_stats);
             var detail = c.allocate(Native.S_rm_ode_error_detail);
-            int status = (int)Native.invoke("rm_ode_solve_dense_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.F, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.P}, method, c.callback(f), java.lang.foreign.MemorySegment.NULL, t0, c.buffer(y), Native.sizeArg(n), c.buffer(tOut), Native.sizeArg(tOut.length), c.buffer(yOut), Native.sizeArg(yOut.length), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
+            int status = (int)Native.invoke("rm_ode_solve_dense_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.F, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.P}, method, c.callbackRhsFloat(f), java.lang.foreign.MemorySegment.NULL, t0, c.buffer(y), Native.sizeArg(n), c.buffer(tOut), Native.sizeArg(tOut.length), c.buffer(yOut), Native.sizeArg(yOut.length), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
             c.check(status, detail);
             return Native.readStats(out);
         }
@@ -735,7 +735,7 @@ public final class Ode {
             Native.requireLength(y.length, n);
             var out = c.allocate(Native.S_rm_ode_event_f32);
             var detail = c.allocate(Native.S_rm_ode_error_detail);
-            int status = (int)Native.invoke("rm_ode_solve_event_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.P, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.P}, method, c.callback(f), c.callback(g), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
+            int status = (int)Native.invoke("rm_ode_solve_event_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.P, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.P}, method, c.callbackRhsFloat(f), c.callbackEventFnFloat(g), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
             c.check(status, detail);
             return Native.readEventFloat(out);
         }
@@ -755,7 +755,7 @@ public final class Ode {
         try (var c = new Native.Call()) {
             Native.requireLength(y.length, n);
             var detail = c.allocate(Native.S_rm_ode_error_detail);
-            int status = (int)Native.invoke("rm_ode_rosenbrock23_step_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P}, c.callback(f), c.callback(jac), java.lang.foreign.MemorySegment.NULL, t, h, c.buffer(y), Native.sizeArg(n), c.buffer(out), Native.sizeArg(out.length), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), detail);
+            int status = (int)Native.invoke("rm_ode_rosenbrock23_step_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P}, c.callbackRhsFloat(f), c.callbackJacFloat(jac), java.lang.foreign.MemorySegment.NULL, t, h, c.buffer(y), Native.sizeArg(n), c.buffer(out), Native.sizeArg(out.length), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), detail);
             c.check(status, detail);
         }
     }
@@ -776,7 +776,7 @@ public final class Ode {
             Native.requireLength(y.length, n);
             var out = c.allocate(Native.S_rm_ode_stats);
             var detail = c.allocate(Native.S_rm_ode_error_detail);
-            int status = (int)Native.invoke("rm_ode_rosenbrock23_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callback(f), c.callback(jac), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            int status = (int)Native.invoke("rm_ode_rosenbrock23_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackRhsFloat(f), c.callbackJacFloat(jac), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
             c.check(status, detail);
             return Native.readStats(out);
         }
@@ -798,7 +798,7 @@ public final class Ode {
             Native.requireLength(y.length, n);
             var out = c.allocate(Native.S_rm_ode_stats);
             var detail = c.allocate(Native.S_rm_ode_error_detail);
-            int status = (int)Native.invoke("rm_ode_solve_integral", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.D, Native.D, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.P}, method, c.callback(f), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), c.buffer(integral), Native.sizeArg(integral.length), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
+            int status = (int)Native.invoke("rm_ode_solve_integral", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.D, Native.D, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.P}, method, c.callbackRhs(f), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), c.buffer(integral), Native.sizeArg(integral.length), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
             c.check(status, detail);
             return Native.readStats(out);
         }
@@ -821,7 +821,7 @@ public final class Ode {
             Native.requireLength(y.length, n);
             var out = c.allocate(Native.S_rm_ode_event);
             var detail = c.allocate(Native.S_rm_ode_error_detail);
-            int status = (int)Native.invoke("rm_ode_solve_event_dir", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.P, Native.D, Native.D, Native.P, Native.Z, Native.P, Native.I, Native.P, Native.Z, Native.P, Native.P}, method, c.callback(f), c.callback(g), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), direction, c.buffer(work), Native.sizeArg(work.length), out, detail);
+            int status = (int)Native.invoke("rm_ode_solve_event_dir", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.P, Native.D, Native.D, Native.P, Native.Z, Native.P, Native.I, Native.P, Native.Z, Native.P, Native.P}, method, c.callbackRhs(f), c.callbackEventFn(g), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), direction, c.buffer(work), Native.sizeArg(work.length), out, detail);
             c.check(status, detail);
             return Native.readEvent(out);
         }
@@ -843,7 +843,7 @@ public final class Ode {
             Native.requireLength(y.length, n);
             var out = c.allocate(Native.S_rm_ode_stats);
             var detail = c.allocate(Native.S_rm_ode_error_detail);
-            int status = (int)Native.invoke("rm_ode_solve_fixed_richardson", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.D, Native.D, Native.I, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, method, c.callback(f), java.lang.foreign.MemorySegment.NULL, t0, t1, steps, c.buffer(y), Native.sizeArg(n), c.buffer(err), Native.sizeArg(err.length), c.buffer(work), Native.sizeArg(work.length), out, detail);
+            int status = (int)Native.invoke("rm_ode_solve_fixed_richardson", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.D, Native.D, Native.I, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, method, c.callbackRhs(f), java.lang.foreign.MemorySegment.NULL, t0, t1, steps, c.buffer(y), Native.sizeArg(n), c.buffer(err), Native.sizeArg(err.length), c.buffer(work), Native.sizeArg(work.length), out, detail);
             c.check(status, detail);
             return Native.readStats(out);
         }
@@ -865,7 +865,7 @@ public final class Ode {
             Native.requireLength(y.length, n);
             var out = c.allocate(Native.S_rm_ode_stats);
             var detail = c.allocate(Native.S_rm_ode_error_detail);
-            int status = (int)Native.invoke("rm_ode_solve_integral_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.P}, method, c.callback(f), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), c.buffer(integral), Native.sizeArg(integral.length), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
+            int status = (int)Native.invoke("rm_ode_solve_integral_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.P}, method, c.callbackRhsFloat(f), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), c.buffer(integral), Native.sizeArg(integral.length), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
             c.check(status, detail);
             return Native.readStats(out);
         }
@@ -888,7 +888,7 @@ public final class Ode {
             Native.requireLength(y.length, n);
             var out = c.allocate(Native.S_rm_ode_event_f32);
             var detail = c.allocate(Native.S_rm_ode_error_detail);
-            int status = (int)Native.invoke("rm_ode_solve_event_dir_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.P, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.I, Native.P, Native.Z, Native.P, Native.P}, method, c.callback(f), c.callback(g), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), direction, c.buffer(work), Native.sizeArg(work.length), out, detail);
+            int status = (int)Native.invoke("rm_ode_solve_event_dir_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.P, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.I, Native.P, Native.Z, Native.P, Native.P}, method, c.callbackRhsFloat(f), c.callbackEventFnFloat(g), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), direction, c.buffer(work), Native.sizeArg(work.length), out, detail);
             c.check(status, detail);
             return Native.readEventFloat(out);
         }
@@ -910,7 +910,7 @@ public final class Ode {
             Native.requireLength(y.length, n);
             var out = c.allocate(Native.S_rm_ode_stats);
             var detail = c.allocate(Native.S_rm_ode_error_detail);
-            int status = (int)Native.invoke("rm_ode_solve_fixed_richardson_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.F, Native.F, Native.I, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, method, c.callback(f), java.lang.foreign.MemorySegment.NULL, t0, t1, steps, c.buffer(y), Native.sizeArg(n), c.buffer(err), Native.sizeArg(err.length), c.buffer(work), Native.sizeArg(work.length), out, detail);
+            int status = (int)Native.invoke("rm_ode_solve_fixed_richardson_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I, Native.P, Native.P, Native.F, Native.F, Native.I, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, method, c.callbackRhsFloat(f), java.lang.foreign.MemorySegment.NULL, t0, t1, steps, c.buffer(y), Native.sizeArg(n), c.buffer(err), Native.sizeArg(err.length), c.buffer(work), Native.sizeArg(work.length), out, detail);
             c.check(status, detail);
             return Native.readStats(out);
         }
@@ -932,16 +932,18 @@ public final class Ode {
     /** Calls rm_ode_error_kind. See the user page for units and array dimensions.
      * @param code the code input or output
      */
-    public static void errorKind(int code) {
+    public static OdeException.Kind errorKind(int code) {
         try (var c = new Native.Call()) {
             int status = (int)Native.invoke("rm_ode_error_kind", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I}, code);
-            return status;
+            return OdeException.kindOf(status);
         }
     }
     /** Calls rm_ode_error_kind_name. See the user page for units and array dimensions.
      * @param code the code input or output
      * @return the C result as a Java value
      */
+    // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
+    @SuppressWarnings("restricted")
     public static String errorKindName(int code) {
         try (var c = new Native.Call()) {
             return ((java.lang.foreign.MemorySegment)Native.invoke("rm_ode_error_kind_name", Native.P, new java.lang.foreign.MemoryLayout[]{Native.I}, code)).reinterpret(1024).getString(0);
@@ -950,6 +952,8 @@ public final class Ode {
     /** Calls rm_ode_version. See the user page for units and array dimensions.
      * @return the C result as a Java value
      */
+    // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
+    @SuppressWarnings("restricted")
     public static String version() {
         try (var c = new Native.Call()) {
             return ((java.lang.foreign.MemorySegment)Native.invoke("rm_ode_version", Native.P, new java.lang.foreign.MemoryLayout[]{})).reinterpret(1024).getString(0);
@@ -1102,7 +1106,7 @@ public final class Ode {
         try (var c = new Native.Call()) {
             Native.requireLength(y.length, n);
             var detail = c.allocate(Native.S_rm_ode_error_detail);
-            int status = (int)Native.invoke("rm_ode_fd_jacobian", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.D, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P}, c.callback(f), java.lang.foreign.MemorySegment.NULL, t, c.buffer(y), Native.sizeArg(n), c.buffer(f0), Native.sizeArg(f0.length), c.buffer(jy), Native.sizeArg(jy.length), c.buffer(jt), Native.sizeArg(jt.length), c.buffer(work), Native.sizeArg(work.length), detail);
+            int status = (int)Native.invoke("rm_ode_fd_jacobian", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.D, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P}, c.callbackRhs(f), java.lang.foreign.MemorySegment.NULL, t, c.buffer(y), Native.sizeArg(n), c.buffer(f0), Native.sizeArg(f0.length), c.buffer(jy), Native.sizeArg(jy.length), c.buffer(jt), Native.sizeArg(jt.length), c.buffer(work), Native.sizeArg(work.length), detail);
             c.check(status, detail);
         }
     }
@@ -1122,7 +1126,7 @@ public final class Ode {
             Native.requireLength(y.length, n);
             var out = c.allocate(Native.S_rm_ode_stats);
             var detail = c.allocate(Native.S_rm_ode_error_detail);
-            int status = (int)Native.invoke("rm_ode_rosenbrock23_fd", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.D, Native.D, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callback(f), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            int status = (int)Native.invoke("rm_ode_rosenbrock23_fd", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.D, Native.D, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackRhs(f), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
             c.check(status, detail);
             return Native.readStats(out);
         }
@@ -1274,7 +1278,7 @@ public final class Ode {
         try (var c = new Native.Call()) {
             Native.requireLength(y.length, n);
             var detail = c.allocate(Native.S_rm_ode_error_detail);
-            int status = (int)Native.invoke("rm_ode_fd_jacobian_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.F, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P}, c.callback(f), java.lang.foreign.MemorySegment.NULL, t, c.buffer(y), Native.sizeArg(n), c.buffer(f0), Native.sizeArg(f0.length), c.buffer(jy), Native.sizeArg(jy.length), c.buffer(jt), Native.sizeArg(jt.length), c.buffer(work), Native.sizeArg(work.length), detail);
+            int status = (int)Native.invoke("rm_ode_fd_jacobian_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.F, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P}, c.callbackRhsFloat(f), java.lang.foreign.MemorySegment.NULL, t, c.buffer(y), Native.sizeArg(n), c.buffer(f0), Native.sizeArg(f0.length), c.buffer(jy), Native.sizeArg(jy.length), c.buffer(jt), Native.sizeArg(jt.length), c.buffer(work), Native.sizeArg(work.length), detail);
             c.check(status, detail);
         }
     }
@@ -1294,7 +1298,7 @@ public final class Ode {
             Native.requireLength(y.length, n);
             var out = c.allocate(Native.S_rm_ode_stats);
             var detail = c.allocate(Native.S_rm_ode_error_detail);
-            int status = (int)Native.invoke("rm_ode_rosenbrock23_fd_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callback(f), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            int status = (int)Native.invoke("rm_ode_rosenbrock23_fd_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackRhsFloat(f), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
             c.check(status, detail);
             return Native.readStats(out);
         }

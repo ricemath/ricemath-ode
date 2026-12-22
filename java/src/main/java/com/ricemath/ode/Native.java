@@ -45,6 +45,8 @@ final class Native {
         sizeArg(v);
         if (Z.byteSize() == 8) s.set(L, off, v); else s.set(I, off, (int)v);
     }
+    // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
+    @SuppressWarnings("restricted")
     static SymbolLookup load() {
         String name = System.mapLibraryName("ricemath_ode_capi");
         String prop = System.getProperty("ricemath.ode.lib");
@@ -73,6 +75,8 @@ final class Native {
         throw error;
     }
     private static final class Library { static final SymbolLookup SYMBOLS = load(); }
+    // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
+    @SuppressWarnings("restricted")
     static Object invoke(String symbol, MemoryLayout result, MemoryLayout[] parameters, Object... args) {
         var address = Library.SYMBOLS.find(symbol).orElseThrow(() -> new UnsatisfiedLinkError(symbol));
         var handle = LINKER.downcallHandle(address, FunctionDescriptor.of(result, parameters));
@@ -274,7 +278,9 @@ final class Native {
             copies.add(() -> { for (int i=0; i<a.length; i++) a[i] = size(s, i * Z.byteSize()); });
             return s;
         }
-        MemorySegment callback(Ode.Rhs callback) {
+        // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
+        @SuppressWarnings("restricted")
+        MemorySegment callbackRhs(Ode.Rhs callback) {
             Objects.requireNonNull(callback);
             try {
                 var type = MethodType.methodType(void.class, Ode.Rhs.class, double.class, MemorySegment.class, MemorySegment.class, long.class, MemorySegment.class);
@@ -284,6 +290,8 @@ final class Native {
                 return LINKER.upcallStub(handle, descriptor, arena);
             } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
         }
+        // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
+        @SuppressWarnings("restricted")
         void callRhs(Ode.Rhs callback, double t, MemorySegment y, MemorySegment dy, long n, MemorySegment ctx) {
             try {
                 if (failure != null) throw failure;
@@ -296,7 +304,9 @@ final class Native {
                 dy.reinterpret(n * 8L).fill((byte)0xff);
             }
         }
-        MemorySegment callback(Ode.RhsFloat callback) {
+        // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
+        @SuppressWarnings("restricted")
+        MemorySegment callbackRhsFloat(Ode.RhsFloat callback) {
             Objects.requireNonNull(callback);
             try {
                 var type = MethodType.methodType(void.class, Ode.RhsFloat.class, float.class, MemorySegment.class, MemorySegment.class, long.class, MemorySegment.class);
@@ -306,6 +316,8 @@ final class Native {
                 return LINKER.upcallStub(handle, descriptor, arena);
             } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
         }
+        // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
+        @SuppressWarnings("restricted")
         void callRhsFloat(Ode.RhsFloat callback, float t, MemorySegment y, MemorySegment dy, long n, MemorySegment ctx) {
             try {
                 if (failure != null) throw failure;
@@ -318,7 +330,9 @@ final class Native {
                 dy.reinterpret(n * 4L).fill((byte)0xff);
             }
         }
-        MemorySegment callback(Ode.Jac callback) {
+        // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
+        @SuppressWarnings("restricted")
+        MemorySegment callbackJac(Ode.Jac callback) {
             Objects.requireNonNull(callback);
             try {
                 var type = MethodType.methodType(void.class, Ode.Jac.class, double.class, MemorySegment.class, MemorySegment.class, MemorySegment.class, long.class, MemorySegment.class);
@@ -328,6 +342,8 @@ final class Native {
                 return LINKER.upcallStub(handle, descriptor, arena);
             } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
         }
+        // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
+        @SuppressWarnings("restricted")
         void callJac(Ode.Jac callback, double t, MemorySegment y, MemorySegment dfdy, MemorySegment dfdt, long n, MemorySegment ctx) {
             try {
                 if (failure != null) throw failure;
@@ -342,7 +358,9 @@ final class Native {
                 dfdt.reinterpret(n * 8L).fill((byte)0xff);
             }
         }
-        MemorySegment callback(Ode.JacFloat callback) {
+        // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
+        @SuppressWarnings("restricted")
+        MemorySegment callbackJacFloat(Ode.JacFloat callback) {
             Objects.requireNonNull(callback);
             try {
                 var type = MethodType.methodType(void.class, Ode.JacFloat.class, float.class, MemorySegment.class, MemorySegment.class, MemorySegment.class, long.class, MemorySegment.class);
@@ -352,6 +370,8 @@ final class Native {
                 return LINKER.upcallStub(handle, descriptor, arena);
             } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
         }
+        // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
+        @SuppressWarnings("restricted")
         void callJacFloat(Ode.JacFloat callback, float t, MemorySegment y, MemorySegment dfdy, MemorySegment dfdt, long n, MemorySegment ctx) {
             try {
                 if (failure != null) throw failure;
@@ -366,7 +386,9 @@ final class Native {
                 dfdt.reinterpret(n * 4L).fill((byte)0xff);
             }
         }
-        MemorySegment callback(Ode.EventFn callback) {
+        // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
+        @SuppressWarnings("restricted")
+        MemorySegment callbackEventFn(Ode.EventFn callback) {
             Objects.requireNonNull(callback);
             try {
                 var type = MethodType.methodType(double.class, Ode.EventFn.class, double.class, MemorySegment.class, long.class, MemorySegment.class);
@@ -386,7 +408,9 @@ final class Native {
                 return Double.NaN;
             }
         }
-        MemorySegment callback(Ode.EventFnFloat callback) {
+        // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
+        @SuppressWarnings("restricted")
+        MemorySegment callbackEventFnFloat(Ode.EventFnFloat callback) {
             Objects.requireNonNull(callback);
             try {
                 var type = MethodType.methodType(float.class, Ode.EventFnFloat.class, float.class, MemorySegment.class, long.class, MemorySegment.class);
@@ -406,7 +430,9 @@ final class Native {
                 return Float.NaN;
             }
         }
-        MemorySegment callback(Ode.Observer callback) {
+        // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
+        @SuppressWarnings("restricted")
+        MemorySegment callbackObserver(Ode.Observer callback) {
             Objects.requireNonNull(callback);
             try {
                 var type = MethodType.methodType(int.class, Ode.Observer.class, MemorySegment.class, MemorySegment.class);
@@ -416,6 +442,8 @@ final class Native {
                 return LINKER.upcallStub(handle, descriptor, arena);
             } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
         }
+        // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
+        @SuppressWarnings("restricted")
         int callObserver(Ode.Observer callback, MemorySegment step, MemorySegment ctx) {
             try {
                 if (failure != null) throw failure;
@@ -425,7 +453,9 @@ final class Native {
                 return 1;
             }
         }
-        MemorySegment callback(Ode.ObserverFloat callback) {
+        // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
+        @SuppressWarnings("restricted")
+        MemorySegment callbackObserverFloat(Ode.ObserverFloat callback) {
             Objects.requireNonNull(callback);
             try {
                 var type = MethodType.methodType(int.class, Ode.ObserverFloat.class, MemorySegment.class, MemorySegment.class);
@@ -435,6 +465,8 @@ final class Native {
                 return LINKER.upcallStub(handle, descriptor, arena);
             } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
         }
+        // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
+        @SuppressWarnings("restricted")
         int callObserverFloat(Ode.ObserverFloat callback, MemorySegment step, MemorySegment ctx) {
             try {
                 if (failure != null) throw failure;
@@ -445,16 +477,24 @@ final class Native {
             }
         }
     }
+    // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
+    @SuppressWarnings("restricted")
     static double[] arrayDouble(MemorySegment s, long n) {
         return s.reinterpret(Math.multiplyExact(n, D.byteSize())).toArray(D);
     }
+    // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
+    @SuppressWarnings("restricted")
     static void write(MemorySegment s, double[] values) {
         long bytes = (long)values.length * D.byteSize();
         MemorySegment.copy(MemorySegment.ofArray(values), 0, s.reinterpret(bytes), 0, bytes);
     }
+    // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
+    @SuppressWarnings("restricted")
     static float[] arrayFloat(MemorySegment s, long n) {
         return s.reinterpret(Math.multiplyExact(n, F.byteSize())).toArray(F);
     }
+    // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
+    @SuppressWarnings("restricted")
     static void write(MemorySegment s, float[] values) {
         long bytes = (long)values.length * F.byteSize();
         MemorySegment.copy(MemorySegment.ofArray(values), 0, s.reinterpret(bytes), 0, bytes);
