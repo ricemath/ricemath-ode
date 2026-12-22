@@ -931,12 +931,11 @@ public final class Ode {
     }
     /** Calls rm_ode_error_kind. See the user page for units and array dimensions.
      * @param code the code input or output
+     * @return the C error kind
      */
     public static OdeException.Kind errorKind(int code) {
-        try (var c = new Native.Call()) {
             int status = (int)Native.invoke("rm_ode_error_kind", Native.I, new java.lang.foreign.MemoryLayout[]{Native.I}, code);
             return OdeException.kindOf(status);
-        }
     }
     /** Calls rm_ode_error_kind_name. See the user page for units and array dimensions.
      * @param code the code input or output
@@ -945,9 +944,7 @@ public final class Ode {
     // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
     @SuppressWarnings("restricted")
     public static String errorKindName(int code) {
-        try (var c = new Native.Call()) {
             return ((java.lang.foreign.MemorySegment)Native.invoke("rm_ode_error_kind_name", Native.P, new java.lang.foreign.MemoryLayout[]{Native.I}, code)).reinterpret(1024).getString(0);
-        }
     }
     /** Calls rm_ode_version. See the user page for units and array dimensions.
      * @return the C result as a Java value
@@ -955,9 +952,7 @@ public final class Ode {
     // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
     @SuppressWarnings("restricted")
     public static String version() {
-        try (var c = new Native.Call()) {
             return ((java.lang.foreign.MemorySegment)Native.invoke("rm_ode_version", Native.P, new java.lang.foreign.MemoryLayout[]{})).reinterpret(1024).getString(0);
-        }
     }
     /** Calls rm_ode_band_len. See the user page for units and array dimensions.
      * @param n the n input or output
