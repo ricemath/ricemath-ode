@@ -1,0 +1,214 @@
+name: Maven jar
+
+# A `v*` tag builds, tests and publishes. A manual start builds and tests only.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  LIB_CAPI_PACKAGE: ricemath-ode-capi
+  LIB_CAPI_FILE: ricemath_ode_capi
+  CARGO_BUILD_JOBS: '2'
+  # LF line ends on every runner: git reads these before the checkout step.
+  GIT_CONFIG_COUNT: '2'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+  CARGO_TERM_COLOR: never
+
+concurrency:
+  group: maven-${{ github.ref }}
+
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            platform: linux-x86_64
+            file: libricemath_ode_capi.so
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+            platform: linux-aarch64
+            file: libricemath_ode_capi.so
+          - target: x86_64-apple-darwin
+            os: macos-15-intel
+            platform: macos-x86_64
+            file: libricemath_ode_capi.dylib
+          - target: aarch64-apple-darwin
+            os: macos-15
+            platform: macos-aarch64
+            file: libricemath_ode_capi.dylib
+          - target: x86_64-pc-windows-msvc
+            os: windows-2025
+            platform: windows-x86_64
+            file: ricemath_ode_capi.dll
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: 1.100.1
+          targets: ${{ matrix.target }}
+      - name: Fetch locked dependencies before the offline build
+        run: cargo fetch --locked --target "$TARGET"
+      - name: Build the C library
+        run: cargo build --offline --locked --release --target "$TARGET" -p "$LIB_CAPI_PACKAGE"
+      - name: Stage the library under its platform name
+        run: |
+          mkdir -p "stage/${{ matrix.platform }}"
+          cp "target/$TARGET/release/${{ matrix.file }}" "stage/${{ matrix.platform }}/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-${{ matrix.platform }}
+          path: stage/${{ matrix.platform }}/*
+          if-no-files-found: error
+
+  jar:
+    needs: native
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: native-*
+          path: natives
+      - name: Put the five libraries under native/ in the jar sources
+        run: |
+          for dir in natives/native-*; do
+            platform="${dir#natives/native-}"
+            mkdir -p "java/src/main/resources/native/$platform"
+            cp "$dir"/* "java/src/main/resources/native/$platform/"
+          done
+          test "$(find java/src/main/resources/native -type f | wc -l)" -eq 5
+      - name: Check the version of the pom against Cargo.toml
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          pom=$(sed -n 's|^  <version>\(.*\)</version>$|\1|p' java/pom.xml | head -n 1)
+          test "$version" = "$pom"
+      - name: Build the jar
+        run: |
+          export JAVA_HOME="$JAVA_HOME_25_X64"
+          "$JAVA_HOME/bin/java" -version
+          mvn -B -f java/pom.xml -Djava.home="$JAVA_HOME" package
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: maven-jar
+          path: java/target/ricemath-ode-*.jar
+          if-no-files-found: error
+
+  replay:
+    needs: jar
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+          - os: macos-15
+            target: aarch64-apple-darwin
+          - os: windows-2025
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: 1.100.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: maven-jar
+          path: jar
+      - name: Run the Java replay from the jar with no library property and no library path
+        run: |
+          # The runners hold JDK 25; the bytecode is release 22.
+          java_home=$(env | sed -n 's/^JAVA_HOME_25_[A-Za-z0-9]*=//p' | head -n 1)
+          test -n "$java_home"
+          unset RICEMATH_ODE_LIB
+          cargo run --locked --quiet -p ricemath-ode-wasm --example fixture_results > fixture_results.tsv
+          jar_file=$(ls jar/ricemath-ode-*.jar | grep -v -e sources -e javadoc | head -n 1)
+          mkdir -p tests-classes
+          "$java_home/bin/javac" --release 22 -cp "$jar_file" -d tests-classes java/src/test/java/com/ricemath/ode/*.java
+          sep=":"
+          if [[ "$RUNNER_OS" == Windows ]]; then sep=";"; fi
+          "$java_home/bin/java" --enable-native-access=ALL-UNNAMED -cp "$jar_file${sep}tests-classes" com.ricemath.ode.BindingTest
+          "$java_home/bin/java" --enable-native-access=ALL-UNNAMED -cp "$jar_file${sep}tests-classes" com.ricemath.ode.ReplayTest fixture_results.tsv
+
+  publish:
+    needs: [jar, replay]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    environment: maven-central
+    defaults:
+      run:
+        shell: bash
+    env:
+      MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+      MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+      GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+      MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+    steps:
+      - name: Stop with a clear message when a secret is not set
+        run: |
+          missing=""
+          for name in MAVEN_CENTRAL_USERNAME MAVEN_CENTRAL_PASSWORD GPG_PRIVATE_KEY MAVEN_GPG_PASSPHRASE; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Maven Central publishing needs these secrets in the maven-central environment:$missing"
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check the tag and look for the version on Maven Central
+        id: version
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          pom=$(sed -n 's|^  <version>\(.*\)</version>$|\1|p' java/pom.xml | head -n 1)
+          test "${GITHUB_REF_NAME#v}" = "$version"
+          test "$pom" = "$version"
+          status=$(curl -s -o /dev/null -w '%{http_code}' "https://repo1.maven.org/maven2/com/ricemath/ricemath-ode/$version/ricemath-ode-$version.pom")
+          if [ "$status" = 200 ]; then
+            echo "Version $version is already on Maven Central. Nothing to publish."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.version.outputs.exists != 'true'
+        with:
+          pattern: native-*
+          path: natives
+      - name: Sign and publish
+        if: steps.version.outputs.exists != 'true'
+        run: |
+          for dir in natives/native-*; do
+            platform="${dir#natives/native-}"
+            mkdir -p "java/src/main/resources/native/$platform"
+            cp "$dir"/* "java/src/main/resources/native/$platform/"
+          done
+          test "$(find java/src/main/resources/native -type f | wc -l)" -eq 5
+          printf '%s\n' "$GPG_PRIVATE_KEY" | gpg --batch --import
+          export JAVA_HOME="$JAVA_HOME_25_X64"
+          mvn -B -f java/pom.xml -s java/settings.xml -P release -Djava.home="$JAVA_HOME" deploy
