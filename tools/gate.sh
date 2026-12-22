@@ -598,6 +598,19 @@ if [ -f excel/tools/addin.mjs ]; then
   node excel/tools/addin.mjs build target/excel/dist
 else echo "SKIPPED: excel/tools/addin.mjs is not present"; fi
 
+step "Java: release 22, strict lint, replay, callbacks, four threads, and user example"
+for tool in javac java javadoc; do require_tool "$tool"; done
+cargo build --offline --locked $J --release -p ricemath-ode-capi
+mkdir -p target/java/classes target/java/javadoc
+javac --release 22 -parameters -Xlint:all -Werror -d target/java/classes java/src/main/java/com/ricemath/ode/*.java java/src/test/java/com/ricemath/ode/*.java
+javadoc --release 22 -quiet -Xdoclint:all -Werror -d target/java/javadoc java/src/main/java/com/ricemath/ode/*.java
+cargo run --offline --locked $J --quiet -p ricemath-ode-wasm --example fixture_results > target/java/fixture_results.tsv
+java --enable-native-access=ALL-UNNAMED -Dricemath.ode.lib="$PWD/target/release/libricemath_ode_capi.so" -cp target/java/classes com.ricemath.ode.BindingTest
+java --enable-native-access=ALL-UNNAMED -Dricemath.ode.lib="$PWD/target/release/libricemath_ode_capi.so" -cp target/java/classes com.ricemath.ode.ReplayTest target/java/fixture_results.tsv
+java --enable-native-access=ALL-UNNAMED -Dricemath.ode.lib="$PWD/target/release/libricemath_ode_capi.so" -cp target/java/classes com.ricemath.ode.BehaviorTest
+java --enable-native-access=ALL-UNNAMED -Dricemath.ode.lib="$PWD/target/release/libricemath_ode_capi.so" -cp target/java/classes com.ricemath.ode.PageTest
+java --enable-native-access=ALL-UNNAMED -Dricemath.ode.lib="$PWD/target/release/libricemath_ode_capi.so" -cp target/java/classes com.ricemath.ode.LoaderTest
+
 XLL_CC=x86_64-w64-mingw32-gcc
 XLL_TARGET=x86_64-pc-windows-gnu
 XLL_FLAGS="-std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer -Icapi/include -Iexcel-xll/src"

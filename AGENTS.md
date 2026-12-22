@@ -104,6 +104,13 @@
 
 12. The Ada crate `ada/` (Alire crate `ricemath_ode`, Ada 2022, generic over `Real`) is written by Ada rows; an Ada row edits only `ada/` (the document row also `docs/ada.md` and `README.md`), never edits the Ada steps of `tools/gate.sh`, keeps them green, returns errors as values and never as exceptions, uses `SPARK_Mode => Off` with a one-line reason for float units, and writes a lint exception only as `pragma Annotate (GNATcheck, Exempt_On, "<rule>", "<reason>")` with a matching `Exempt_Off`.
 
+13. Java rows edit only `java/`, `tools/gate.sh`, this file-set rule, and user pages
+    plus `tools/check_pages.py` for navigation. The Java binding uses the Java 22
+    Foreign Function and Memory API with no JNI or third-party package. Java rows
+    may add at most 30 files. Run plain Java main tests, strict javac lint and
+    javadoc doclint in the gate. Explain a restricted-FFM lint suppression on the
+    smallest ABI boundary method; no general lint suppression.
+
 ## 7. Where things are
 
 | Path | Content |
