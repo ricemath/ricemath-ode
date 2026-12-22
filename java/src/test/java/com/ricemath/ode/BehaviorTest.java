@@ -13,8 +13,8 @@ public final class BehaviorTest {
     private static final Ode.RhsFloat DECAY_FLOAT = (t,y,d)->d[0]=-y[0];
     private static double decay() {
         double[] y={1};var work=new double[(int)Ode.workLen(Ode.methodStages(Ode.DOPRI5),1)];
-        var stats=Ode.solve(Ode.DOPRI5,DECAY,0.,1.,y,1,Ode.defaultOptions(),work);
-        BindingTest.check(Math.abs(y[0]-Math.exp(-1))<1e-4,"decay");
+        var stats=Ode.solve(Ode.DOPRI5,DECAY,0.,1.,y,1,new Ode.Options(1e-9,1e-12,0,Double.POSITIVE_INFINITY,100000),work);
+        BindingTest.check(Math.abs(y[0]-Math.exp(-1))<1e-8,"decay");
         BindingTest.check(stats.steps()==stats.accepted()+stats.rejected(),"stats");return y[0];
     }
     private static void rejects(Runnable call,RuntimeException sentinel) {

@@ -24,7 +24,7 @@ public final class OdeException extends RuntimeException {
     static Kind kindOf(int code) {
         int k = code & 255;
         if (k == 0) return Kind.OK;
-        return k >= 1 && k <= Kind.values().length ? Kind.values()[k - 1] : Kind.UNKNOWN_ERROR;
+        return k >= 1 && k <= 8 ? Kind.values()[k - 1] : Kind.UNKNOWN_ERROR;
     }
     /** Returns the C error category.
      * @return the error category

@@ -111,12 +111,12 @@ on a return type or on a C symbol alone.
 
 **Inputs:**
 
-- `tableau`: the method table, for example `DOPRI5`. It must have an error estimate.
+- `method`: the method ID, for example `Ode.DOPRI5`. It must have an error estimate.
 - `f`: your function. It writes the rate of change of the state into its last argument.
 - `t0`, `t1`: start time and end time, in your unit of time. Both finite. `t1` may be less than `t0`.
 - `y`: the state. It holds the start state when you call, and the end state when the function returns. At least one value, all finite.
 - `options`: the tolerances. `rtol` and `atol` finite and at least 0, and not both 0. `first_step` finite and at least 0. `max_step` above 0. `max_steps` at least 1.
-- `work`: work space. At least `work_len(S, y.len())` values, where `S` is the number of stages of the tableau.
+- `work`: work space. At least `Ode.workLen(S, y.length)` values, where `S` is the number of stages of the tableau.
 
 **Result:** The statistics of the run (`Stats`: accepted steps, rejected steps, calls of `f`). The state `y` holds the value at `t1`.
 
@@ -130,12 +130,12 @@ on a return type or on a C symbol alone.
 
 **Inputs:**
 
-- `tableau`: the method table, for example `DOPRI5`. It must have an error estimate.
+- `method`: the method ID, for example `Ode.DOPRI5`. It must have an error estimate.
 - `f`: your function. It writes the rate of change of the state into its last argument.
 - `t0`, `t1`: start time and end time, in your unit of time. Both finite. `t1` may be less than `t0`.
 - `y`: the state. It holds the start state when you call, and the end state when the function returns. At least one value, all finite.
 - `options`: the tolerances. `rtol` and `atol` finite and at least 0, and not both 0. `first_step` finite and at least 0. `max_step` above 0. `max_steps` at least 1.
-- `work`: work space. At least `work_len(S, y.len())` values, where `S` is the number of stages of the tableau.
+- `work`: work space. At least `Ode.workLen(S, y.length)` values, where `S` is the number of stages of the tableau.
 - `observe`: your function. It gets each accepted step. When it returns true, the run stops.
 
 **Result:** The statistics of the run. `y` holds the state at the end of the last accepted step.
@@ -165,7 +165,7 @@ on a return type or on a C symbol alone.
 
 **Inputs:**
 
-- `tableau`: the method table.
+- `method`: the method ID.
 - `f`: your function for the rate of change.
 - `t`: the time at the start of the step. Finite.
 - `h`: the step size, in your unit of time. Finite. A negative value steps back in time.
@@ -261,7 +261,7 @@ on a return type or on a C symbol alone.
 - `tableau`, `f`, `options`, `work`: as for `solve`.
 - `t0`, `t1`: start time and end time. Finite.
 - `y`: the state. At least one value, all finite.
-- `integral`: room for the areas. At least `y.len()` values. The function sets them to 0 first.
+- `integral`: room for the areas. At least `y.length` values. The function sets them to 0 first.
 
 **Result:** The statistics of the run. `y` holds the state at `t1`. `integral` holds the areas.
 
@@ -312,12 +312,12 @@ on a return type or on a C symbol alone.
 
 **Inputs:**
 
-- `tableau`: the method table. The error estimate is not used.
+- `method`: the method ID. The error estimate is not used.
 - `f`: your function for the rate of change.
 - `t0`, `t1`: start time and end time. Finite.
 - `steps`: the number of steps. At least 1.
 - `y`: the state. At least one value, all finite.
-- `work`: work space of at least `work_len(S, y.len())` values.
+- `work`: work space of at least `Ode.workLen(S, y.length)` values.
 
 **Result:** The statistics of the run. `y` holds the state at `t1`.
 
@@ -331,12 +331,12 @@ on a return type or on a C symbol alone.
 
 **Inputs:**
 
-- `tableau`: the method table. The error estimate is not used.
+- `method`: the method ID. The error estimate is not used.
 - `f`: your function for the rate of change.
 - `t0`, `t1`: start time and end time. Finite.
 - `steps`: the number of steps. At least 1.
 - `y`: the state. At least one value, all finite.
-- `err`: room for the error estimate. At least `y.len()` values.
+- `err`: room for the error estimate. At least `y.length` values.
 - `work`: work space of at least `richardson_work_len(S, y.len())` values.
 
 **Result:** The statistics of the run. `y` holds the improved state. `err` holds the estimate of the error.
@@ -634,6 +634,8 @@ As for `lu_solve`.
 
 
 Not in this language: error_norm_batch, hermite_batch, batch_kernel
+
+These SIMD helpers have no entry in the C library.
 
 ### defaultOptions
 
