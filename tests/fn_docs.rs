@@ -6,6 +6,15 @@ use std::{fs, path::PathBuf, process::Command};
 
 const DOCS: &str = "/// # Usage\n/// Call it.\n/// # Examples\n/// ```\n/// call();\n/// ```\n/// # See also\n/// Related items.\n";
 
+/// Returns true and prints a SKIP reason when the program python3 cannot start.
+fn python3_missing() -> bool {
+    let missing = Command::new("python3").arg("-V").output().is_err();
+    if missing {
+        println!("SKIP: python3 cannot start");
+    }
+    missing
+}
+
 fn check(source: &str) -> std::process::Output {
     let root = std::env::temp_dir().join(format!("ode-fn-docs-{}", std::process::id()));
     fs::create_dir_all(root.join("src/nested")).unwrap();
@@ -27,6 +36,9 @@ fn check(source: &str) -> std::process::Output {
 
 #[test]
 fn required_sections_and_rust_syntax() {
+    if python3_missing() {
+        return;
+    }
     // Given missing sections, when checked, then every missing heading and location is reported.
     let output = check("pub fn missing() {}\n");
     assert_eq!(output.status.code(), Some(1));
