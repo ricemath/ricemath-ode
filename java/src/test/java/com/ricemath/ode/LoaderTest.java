@@ -48,9 +48,20 @@ public final class LoaderTest {
                     Files.copy(file,out);out.closeEntry();
                 }
             }
-            out.putNextEntry(new JarEntry("com/ricemath/ode/native/"+lib.getFileName()));Files.copy(lib,out);out.closeEntry();
+            String platform=Native.platform(System.getProperty("os.name"),System.getProperty("os.arch"));
+            out.putNextEntry(new JarEntry("native/"));out.closeEntry();
+            out.putNextEntry(new JarEntry("native/"+platform+"/"));out.closeEntry();
+            out.putNextEntry(new JarEntry("native/"+platform+"/"+lib.getFileName()));Files.copy(lib,out);out.closeEntry();
         }
         run(null,null,bad,jar.toString(),true);
+        for(String[] unknown:new String[][]{{"FreeBSD","amd64"},{"Linux","riscv64"}}){
+            try{Native.loadFromJar(unknown[0],unknown[1]);BindingTest.check(false,"unknown platform accepted");}
+            catch(UnsatisfiedLinkError e){
+                String platform=Native.platform(unknown[0],unknown[1]);
+                BindingTest.check(e.getMessage().contains(platform!=null?platform:unknown[0]+"-"+unknown[1])&&e.getMessage().contains("ricemath.ode.lib"),"platform diagnostic: "+e.getMessage());
+            }
+        }
+        BindingTest.check("macos-aarch64".equals(Native.platform("Mac OS X","aarch64"))&&"windows-x86_64".equals(Native.platform("Windows 11","amd64")),"platform names");
         System.out.println("Java loader: property, environment, jar, system path, fallback, and failure diagnostic passed");
     }
 }

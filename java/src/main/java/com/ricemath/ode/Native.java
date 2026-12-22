@@ -57,22 +57,59 @@ final class Native {
             try { return SymbolLookup.libraryLookup(Path.of(candidate), Arena.global()); }
             catch (IllegalArgumentException | UnsatisfiedLinkError e) { failures.add(e); }
         }
-        try (InputStream stream = Native.class.getResourceAsStream("/com/ricemath/ode/native/" + name)) {
-            if (stream != null) {
-                Path path = Files.createTempFile("ricemath-ode-", "-" + name);
-                path.toFile().deleteOnExit();
-                Files.copy(stream, path, StandardCopyOption.REPLACE_EXISTING);
-                return SymbolLookup.libraryLookup(path, Arena.global());
-            }
-        } catch (IOException | IllegalArgumentException | UnsatisfiedLinkError e) { failures.add(e); }
+        try {
+            SymbolLookup jar = loadFromJar(System.getProperty("os.name", ""), System.getProperty("os.arch", ""));
+            if (jar != null) return jar;
+        } catch (UnsatisfiedLinkError e) { failures.add(e); }
         try {
             System.loadLibrary("ricemath_ode_capi");
             return SymbolLookup.loaderLookup();
         } catch (UnsatisfiedLinkError e) { failures.add(e); }
         var error = new UnsatisfiedLinkError("Set -Dricemath.ode.lib=/path/" + name
-            + " or RICEMATH_ODE_LIB; expected " + name);
+            + " or RICEMATH_ODE_LIB; expected " + name + " for platform "
+            + System.getProperty("os.name", "") + "-" + System.getProperty("os.arch", ""));
         failures.forEach(error::addSuppressed);
         throw error;
+    }
+    /** Platform folder name such as linux-x86_64, or null for an unknown operating system or architecture. */
+    static String platform(String osName, String osArch) {
+        String os = osName.toLowerCase(Locale.ROOT), arch = osArch.toLowerCase(Locale.ROOT);
+        String o = os.startsWith("linux") ? "linux" : os.startsWith("mac") || os.startsWith("darwin") ? "macos"
+            : os.startsWith("windows") ? "windows" : null;
+        String a = arch.equals("amd64") || arch.equals("x86_64") ? "x86_64"
+            : arch.equals("aarch64") || arch.equals("arm64") ? "aarch64" : null;
+        return o == null || a == null ? null : o + "-" + a;
+    }
+    /** Library file name for a platform folder. */
+    static String fileName(String platform) {
+        String file = "ricemath_ode_capi";
+        if (platform.startsWith("windows")) return file + ".dll";
+        return "lib" + file + (platform.startsWith("macos") ? ".dylib" : ".so");
+    }
+    /** Loads native/&lt;os&gt;-&lt;arch&gt;/&lt;file&gt; from the jar; null when the jar holds no native folder at all. */
+    // FFM boundary: the extracted library lives in a private folder that is removed at exit.
+    @SuppressWarnings("restricted")
+    static SymbolLookup loadFromJar(String osName, String osArch) {
+        String platform = platform(osName, osArch);
+        String shown = platform != null ? platform : osName + "-" + osArch;
+        String resource = platform == null ? null : "/native/" + platform + "/" + fileName(platform);
+        try (InputStream stream = resource == null ? null : Native.class.getResourceAsStream(resource)) {
+            if (stream == null) {
+                if (Native.class.getResource("/native/") == null && platform != null) return null;
+                throw new UnsatisfiedLinkError("This jar holds no RiceMath library for platform " + shown
+                    + ". Set -Dricemath.ode.lib=/path/to/the/library or RICEMATH_ODE_LIB");
+            }
+            Path dir = Files.createTempDirectory("ricemath-ode-");
+            Path path = dir.resolve(fileName(platform));
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                try { Files.deleteIfExists(path); Files.deleteIfExists(dir); } catch (IOException ignored) { /* best effort */ }
+            }));
+            Files.copy(stream, path);
+            return SymbolLookup.libraryLookup(path, Arena.global());
+        } catch (IOException | IllegalArgumentException e) {
+            throw new UnsatisfiedLinkError("Cannot load the RiceMath library for platform " + shown
+                + " from the jar (" + e + "). Set -Dricemath.ode.lib=/path/to/the/library");
+        }
     }
     private static final class Library { static final SymbolLookup SYMBOLS = load(); }
     // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
