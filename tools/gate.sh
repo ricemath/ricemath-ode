@@ -18,7 +18,7 @@ require_target() {
   fail "required Rust target $1 is not installed (rustup target add $1)"
 }
 
-for tool in java javac javadoc jar qemu-aarch64 aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint \
+for tool in qemu-aarch64 aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint \
   mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove \
   python3 ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc eslint prettier R Rscript fpm; do
   require_tool "$tool"
@@ -599,6 +599,7 @@ if [ -f excel/tools/addin.mjs ]; then
 else echo "SKIPPED: excel/tools/addin.mjs is not present"; fi
 
 step "Java: release 22, strict lint, replay, callbacks, four threads, and user example"
+for tool in javac java javadoc; do require_tool "$tool"; done
 cargo build --offline --locked $J --release -p ricemath-ode-capi
 mkdir -p target/java/classes target/java/javadoc
 javac --release 22 -parameters -Xlint:all -Werror -d target/java/classes java/src/main/java/com/ricemath/ode/*.java java/src/test/java/com/ricemath/ode/*.java

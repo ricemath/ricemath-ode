@@ -56,7 +56,7 @@ public final class BehaviorTest {
         try{Ode.luFactor(new double[]{0},1,new long[1]);throw new AssertionError("singular accepted");}
         catch(OdeException e){BindingTest.check(e.kind()==OdeException.Kind.SINGULAR_MATRIX&&(e.detail().set()&4)!=0&&e.detail().index()==0,"singular detail");}
         try{Ode.luSolve(new double[4],2,new long[2],new double[1]);throw new AssertionError("short accepted");}
-        catch(OdeException e){BindingTest.check(e.kind()==OdeException.Kind.INVALID_INPUT&&(e.detail().set()&3)==3&&e.detail().expected()==2&&e.detail().found()==1,"length detail");}
+        catch(OdeException e){BindingTest.check(e.kind()==OdeException.Kind.INVALID_INPUT&&(e.detail().set()&3)==3&&e.detail().expected()==2&&e.detail().found()==1,"length detail: "+e);}
         try{Ode.errorNorm(new double[0],new double[1],new double[1],1,1.,1.);throw new AssertionError("unsafe length accepted");}
         catch(IllegalArgumentException expected){BindingTest.check(expected.getMessage().contains("Array length"),"length guard");}
         Ode.validateOptions(Ode.defaultOptions());BindingTest.check(!Ode.version().isEmpty(),"recovery");
