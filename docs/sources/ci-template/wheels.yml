@@ -1,0 +1,154 @@
+# Builds the pyrmathroots wheels and publishes them on a py-v* tag (PyPI trusted publishing).
+# The publish job needs no token and no secret: PyPI trusts this workflow, environment pypi.
+# Library-specific names: only the env block below (the publish job keeps its fixed text).
+name: wheels
+
+on:
+  push:
+    tags: ["py-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  LIB_CAPI_PACKAGE: ricemath-roots-capi
+  LIB_WASM_PACKAGE: ricemath-roots-wasm
+  LIB_PYTHON_PACKAGE: pyrmathroots
+  LIB_REPLAY_EXAMPLE: catalog_results
+  # LF line ends on every runner: git reads these before the checkout step.
+  GIT_CONFIG_COUNT: "2"
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: "false"
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+
+jobs:
+  wheels:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x86_64, os: ubuntu-24.04, image: "quay.io/pypa/manylinux2014_x86_64", pre: "" }
+          - { name: linux-aarch64, os: ubuntu-24.04-arm, image: "quay.io/pypa/manylinux2014_aarch64", pre: "" }
+          - { name: linux-i686, os: ubuntu-24.04, image: "quay.io/pypa/manylinux2014_i686", pre: "linux32" }
+          - { name: musllinux-x86_64, os: ubuntu-24.04, image: "quay.io/pypa/musllinux_1_2_x86_64", pre: "", rustflags: "-C target-feature=-crt-static" }
+          - { name: musllinux-aarch64, os: ubuntu-24.04-arm, image: "quay.io/pypa/musllinux_1_2_aarch64", pre: "", rustflags: "-C target-feature=-crt-static" }
+          - { name: macos-x86_64, os: macos-15-intel, arch: x64, deployment: "10.12" }
+          - { name: macos-arm64, os: macos-15, arch: arm64, deployment: "11.0" }
+          - { name: windows-x64, os: windows-2025, arch: x64 }
+          - { name: windows-arm64, os: windows-11-arm, arch: arm64 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Linux: build and test inside the manylinux or musllinux image, so the wheel tag is true.
+      - name: Build and test the wheel in the image
+        if: matrix.image != ''
+        shell: bash
+        env:
+          IMAGE: ${{ matrix.image }}
+          PRE: ${{ matrix.pre }}
+          IMAGE_RUSTFLAGS: ${{ matrix.rustflags }}
+        run: |
+          script="$RUNNER_TEMP/wheel-in-image.sh"
+          cat > "$script" <<'SH'
+          set -euxo pipefail
+          py=/opt/python/cp312-cp312/bin
+          curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+          . "$HOME/.cargo/env"
+          export RUSTUP_TOOLCHAIN=stable
+          export RUSTFLAGS="$IMAGE_RUSTFLAGS"
+          "$py/python" -m pip install "maturin>=1.7,<2" pytest
+          cd python
+          "$py/python" -m maturin build --release --locked --out ../wheelhouse
+          cd ..
+          "$py/python" -m pip install --no-deps --no-index --find-links wheelhouse "$LIB_PYTHON_PACKAGE"
+          cargo build --locked --release -p "$LIB_CAPI_PACKAGE" --features catalog --target-dir target/catalog
+          cargo run --locked --quiet -p "$LIB_WASM_PACKAGE" --features catalog --example "$LIB_REPLAY_EXAMPLE" > catalog_results.tsv
+          lib=$(find target/catalog/release -maxdepth 1 -name 'lib*.so' | head -n 1)
+          mkdir -p wheel-run && cd wheel-run
+          "$py/python" /w/python/tests/wheel_replay.py /w ../catalog_results.tsv "../$lib"
+          SH
+          docker run --rm -v "$PWD:/w" -v "$script:/wheel-in-image.sh:ro" -w /w \
+            -e IMAGE_RUSTFLAGS -e LIB_CAPI_PACKAGE -e LIB_WASM_PACKAGE -e LIB_PYTHON_PACKAGE -e LIB_REPLAY_EXAMPLE \
+            "$IMAGE" $PRE bash /wheel-in-image.sh
+      # macOS and Windows: build on the runner with the maturin module, no maturin-action.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: matrix.image == ''
+        with:
+          python-version: "3.12"
+          architecture: ${{ matrix.arch }}
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        if: matrix.image == ''
+        with:
+          toolchain: stable
+      - name: Build the wheel
+        if: matrix.image == ''
+        shell: bash
+        env:
+          MACOSX_DEPLOYMENT_TARGET: ${{ matrix.deployment }}
+          RUSTUP_TOOLCHAIN: stable
+        run: |
+          python -m pip install "maturin>=1.7,<2" pytest
+          cd python
+          python -m maturin build --release --locked --out ../wheelhouse
+      - name: Test the wheel with the fixture replay
+        if: matrix.image == ''
+        shell: bash
+        env:
+          MACOSX_DEPLOYMENT_TARGET: ${{ matrix.deployment }}
+          RUSTUP_TOOLCHAIN: stable
+        run: |
+          python -m pip install --no-deps --no-index --find-links wheelhouse "$LIB_PYTHON_PACKAGE"
+          cargo build --locked --release -p "$LIB_CAPI_PACKAGE" --features catalog --target-dir target/catalog
+          cargo run --locked --quiet -p "$LIB_WASM_PACKAGE" --features catalog --example "$LIB_REPLAY_EXAMPLE" > catalog_results.tsv
+          lib=$(find target/catalog/release -maxdepth 1 \( -name 'lib*.so' -o -name 'lib*.dylib' -o -name '*.dll' \) | head -n 1)
+          mkdir -p wheel-run && cd wheel-run
+          python "$GITHUB_WORKSPACE/python/tests/wheel_replay.py" "$GITHUB_WORKSPACE" ../catalog_results.tsv "../$lib"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wheels-${{ matrix.name }}
+          path: wheelhouse/*.whl
+
+  publish:
+    name: publish to PyPI
+    needs: wheels
+    if: startsWith(github.ref, 'refs/tags/py-v')
+    runs-on: ubuntu-24.04
+    environment:
+      name: pypi
+      url: https://pypi.org/p/pyrmathroots
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: wheels-*
+          merge-multiple: true
+          path: dist
+      - name: Check the version against the tag
+        shell: bash
+        run: |
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("python/pyproject.toml", "rb"))["project"]["version"])')
+          tag="${GITHUB_REF_NAME#py-v}"
+          if [ "$version" != "$tag" ]; then
+            echo "ERROR: python/pyproject.toml version $version does not match tag py-v$tag" >&2
+            exit 1
+          fi
+      - name: Check the file names
+        shell: bash
+        run: |
+          count=0
+          for f in dist/*; do
+            case "$(basename "$f")" in
+              pyrmathroots-*) count=$((count + 1)) ;;
+              *) echo "ERROR: unexpected file in dist: $f" >&2; exit 1 ;;
+            esac
+          done
+          [ "$count" -gt 0 ] || { echo "ERROR: no wheels in dist" >&2; exit 1; }
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist
