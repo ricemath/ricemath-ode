@@ -6,6 +6,33 @@ Follow a system that changes with time. Supply its rate of change and its start 
 The library follows the state with adaptive or fixed steps. It also finds events,
 integrates the state, solves stiff equations, and solves small linear systems.
 
+## Dependency
+
+The jar from Maven Central holds the C library for each platform. No C library needs
+an install. Use JDK 22 or later and start Java with `--enable-native-access=ALL-UNNAMED`.
+
+Maven:
+
+```xml
+<dependency>
+  <groupId>com.ricemath</groupId>
+  <artifactId>ricemath-ode</artifactId>
+  <version>0.1.2</version>
+</dependency>
+```
+
+Gradle (Kotlin or Groovy):
+
+```kotlin
+implementation("com.ricemath:ricemath-ode:0.1.2")
+```
+
+Platforms in the jar: `linux-x86_64`, `linux-aarch64`, `macos-x86_64`, `macos-aarch64`
+and `windows-x86_64`. The loader writes the file for the running platform to a private
+temporary folder, loads it and removes it when the process ends. On any other platform
+the error names the platform and the property `ricemath.ode.lib`; set that property (or
+`RICEMATH_ODE_LIB`) to the path of your own build of the C library.
+
 ## Install and run
 
 Use JDK 22 or later and the RiceMath C shared library for your operating system.
