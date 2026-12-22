@@ -251,6 +251,10 @@ final class Native {
         final List<Runnable> copies = new ArrayList<>();
         Throwable failure;
         MemorySegment allocate(MemoryLayout layout) { return arena.allocate(layout); }
+        Object invoke(String symbol, MemoryLayout result, MemoryLayout[] parameters, Object... args) {
+            if (!arena.scope().isAlive()) throw new IllegalStateException("Call arena is closed");
+            return Native.invoke(symbol, result, parameters, args);
+        }
         void check(int status, MemorySegment detail) {
             if (failure != null) rethrow(failure);
             if (status != 0) throw new OdeException(readErrorDetail(detail));
