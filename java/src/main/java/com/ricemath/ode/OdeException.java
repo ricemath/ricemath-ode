@@ -3,6 +3,7 @@ package com.ricemath.ode;
 /** Unchecked C library failure with all caller-owned error details. */
 public final class OdeException extends RuntimeException {
     private static final long serialVersionUID = 1L;
+    /** Structured detail retained for this failure. */
     private final Ode.ErrorDetail detail;
     /** The error categories defined by the C ABI. */
     public enum Kind {
