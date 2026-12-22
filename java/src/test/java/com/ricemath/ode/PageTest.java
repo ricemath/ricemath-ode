@@ -30,12 +30,12 @@ public final class PageTest {
         String cp=Path.of("target/java/classes").toAbsolutePath().toString();
         String lib=System.getProperty("ricemath.ode.lib");
         process(List.of("javac","--release","22","-Xlint:all","-Werror","-cp",cp,"Example.java"),path);
-        String result=process(List.of("java","--enable-native-access=ALL-UNNAMED","-Dricemath.ode.lib="+lib,"-cp",cp+java.io.File.pathSeparator+path,"Example"),path);
+        String result=process(List.of("java","-XX:-UsePerfData","--enable-native-access=ALL-UNNAMED","-Dricemath.ode.lib="+lib,"-cp",cp+java.io.File.pathSeparator+path,"Example"),path);
         BindingTest.check(result.strip().equals("y(1) = 0.368"),"example output "+result);
         BindingTest.check(blocks.find(),"error example");source=blocks.group(1);
         Files.writeString(path.resolve("ErrorExample.java"),"import com.ricemath.ode.Ode; public final class ErrorExample { private ErrorExample() {} public static void main(String[] args) {"+source+"}}");
         process(List.of("javac","--release","22","-Xlint:all","-Werror","-cp",cp,"ErrorExample.java"),path);
-        result=process(List.of("java","--enable-native-access=ALL-UNNAMED","-Dricemath.ode.lib="+lib,"-cp",cp+java.io.File.pathSeparator+path,"ErrorExample"),path);
+        result=process(List.of("java","-XX:-UsePerfData","--enable-native-access=ALL-UNNAMED","-Dricemath.ode.lib="+lib,"-cp",cp+java.io.File.pathSeparator+path,"ErrorExample"),path);
         BindingTest.check(result.strip().equals("INVALID_INPUT rtol"),"error output "+result);
         BindingTest.check(text.contains("## Release notes")&&text.contains("<!-- user-page -->"),"page structure");
         System.out.println("Java user page: both examples compile and print the documented output");

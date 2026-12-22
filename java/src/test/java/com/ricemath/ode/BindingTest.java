@@ -8,6 +8,7 @@ import java.util.regex.Pattern;
 /** Executable checks for header coverage and the Java binding. */
 public final class BindingTest {
     private BindingTest() {}
+    private static final java.util.Set<String> ListOfDistinctNames = java.util.Set.of("defaultOptions", "bandLen", "rosenbrock23WorkLen", "rosenbrock23FdWorkLen");
     /** Runs the checks from the repository root.
      * @param args unused
      * @throws Exception if a check fails
@@ -23,7 +24,13 @@ public final class BindingTest {
             var base = symbol.substring(7).replace("_f32", "");
             var name = Pattern.compile("_([a-z])").matcher(base)
                 .replaceAll(m -> m.group(1).toUpperCase(java.util.Locale.ROOT));
-            check(methods.contains(name) || page.contains("`" + symbol + "`:"), symbol);
+            String actualName = symbol.endsWith("_f32") && ListOfDistinctNames.contains(name) ? name + "Float" : name;
+            check(methods.contains(actualName) || page.contains("`" + symbol + "`:"), symbol);
+            check(page.contains("`" + symbol + "`"), "page missing " + symbol);
+            if (symbol.endsWith("_f32") && !actualName.endsWith("Float")) {
+                check(Arrays.stream(Ode.class.getDeclaredMethods()).filter(m -> m.getName().equals(actualName))
+                    .anyMatch(m -> Arrays.stream(m.getParameterTypes()).anyMatch(t -> t == float.class || t == float[].class || t.getSimpleName().endsWith("Float"))), "missing float overload " + symbol);
+            }
             count++;
         }
         check(count > 60, "header parsed");
