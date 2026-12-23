@@ -8,6 +8,8 @@ use crate::linalg::{lu_factor, lu_solve};
 use crate::options::Options;
 use crate::outcome::Stats;
 
+/// Tells you how many values the `work` slice of `rosenbrock23` and `rosenbrock23_step` must hold.
+///
 /// Work length `n * n + 9 * n`, saturating on overflow; no input restrictions or errors.
 ///
 /// # Usage
@@ -22,6 +24,13 @@ use crate::outcome::Stats;
 /// assert_eq!(rosenbrock23_work_len(2), 22);
 /// ```
 ///
+/// # How it fits
+///
+/// Call it before [`rosenbrock23`](crate::rosenbrock23()) or
+/// [`rosenbrock23_step`](crate::rosenbrock23_step()).
+/// [`rosenbrock23_fd_work_len`](crate::rosenbrock23_fd_work_len()) gives the size for the version
+/// without a Jacobian.
+///
 /// # See also
 /// [`rosenbrock23`], [`rosenbrock23_step`].
 #[must_use]
@@ -29,6 +38,9 @@ pub const fn rosenbrock23_work_len(n: usize) -> usize {
     n.saturating_mul(n).saturating_add(n.saturating_mul(9))
 }
 
+/// Estimates the Jacobian of your function by small changes of each value. Use it when you cannot
+/// write the Jacobian by hand.
+///
 /// Forward-difference Jacobian: `jy` (`df/dy`, row-major `n * n`) and `jt` (`df/dt`) at `(t, y)`, with `n + 1`
 /// calls of `f`.
 ///
@@ -54,6 +66,13 @@ pub const fn rosenbrock23_work_len(n: usize) -> usize {
 /// fd_jacobian(&mut f, 0.0, &[2.0], &[6.0], &mut jy, &mut jt, &mut [0.0; 2]).unwrap();
 /// assert!((jy[0] - 3.0).abs() < 1e-6 && jt[0].abs() < 1e-6);
 /// ```
+///
+/// # How it fits
+///
+/// [`rosenbrock23_fd`](crate::rosenbrock23_fd()) calls it in each attempt. You may use it to make
+/// the `jac` input of [`rosenbrock23_step`](crate::rosenbrock23_step()) or
+/// [`rosenbrock23`](crate::rosenbrock23()). The method is a forward [finite
+/// difference](https://en.wikipedia.org/wiki/Finite_difference).
 ///
 /// # See also
 /// [`rosenbrock23_step`], [`rosenbrock23`].
@@ -178,6 +197,8 @@ fn advance<
     Ok(())
 }
 
+/// Makes one step of the stiff method. Use it when you write your own loop for a stiff problem.
+///
 /// Takes one order-2 step with `W = I - h J / (2 + sqrt(2))` and an order-3 error estimate.
 ///
 /// `jac` writes row-major `df/dy` and `df/dt`. `out` holds the new state then the error,
@@ -204,6 +225,13 @@ fn advance<
 ///     0.0, 0.01, &[1.0_f64], &mut out, &mut [0.0; 10], &mut [0]).unwrap();
 /// assert!((out[0] - libm::exp(-0.01)).abs() < 1e-7);
 /// ```
+///
+/// # How it fits
+///
+/// [`rosenbrock23`](crate::rosenbrock23()) is the adaptive loop built on it. Size `work` with
+/// [`rosenbrock23_work_len`](crate::rosenbrock23_work_len()). [`step`](crate::step()) is the same
+/// idea for an ordinary table. The method is a [Rosenbrock
+/// method](https://en.wikipedia.org/wiki/Rosenbrock_methods).
 ///
 /// # See also
 ///
@@ -257,6 +285,9 @@ fn factor<T: Float>(en: T, accepted: bool, rejected_last: bool) -> T {
     if rejected_last { fac.min(T::ONE) } else { fac }
 }
 
+/// Follows a stiff system, one with very fast and very slow changes together. You give the
+/// Jacobian.
+///
 /// Integrates with Rosenbrock 2(3), accepting RMS scaled error at most one.
 ///
 /// Uses the step formula of [`rosenbrock23_step`] and the step size rule of
@@ -287,6 +318,14 @@ fn factor<T: Float>(en: T, accepted: bool, rejected_last: bool) -> T {
 ///     0.0, 1.0, &mut y, &Options::default(), &mut [0.0; 10], &mut [0]).unwrap();
 /// assert!((y[0] - libm::exp(-1.0)).abs() < 0.01);
 /// ```
+///
+/// # How it fits
+///
+/// Use [`rosenbrock23_fd`](crate::rosenbrock23_fd()) when you cannot write the Jacobian. Use
+/// [`solve`](crate::solve()) first for problems that are not stiff, because it is cheaper per step.
+/// [`rosenbrock23_step`](crate::rosenbrock23_step()) makes one step.
+/// [`lu_factor`](crate::lu_factor()) and [`lu_solve`](crate::lu_solve()) do the linear algebra
+/// inside. The method is a [Rosenbrock method](https://en.wikipedia.org/wiki/Rosenbrock_methods).
 ///
 /// # See also
 ///
@@ -403,6 +442,8 @@ fn drive<
     }
 }
 
+/// Tells you how many values the `work` slice of `rosenbrock23_fd` must hold.
+///
 /// Work length `rosenbrock23_work_len(n) + 3 n`, saturating on overflow; no errors.
 ///
 /// # Usage
@@ -417,6 +458,12 @@ fn drive<
 /// assert_eq!(rosenbrock23_fd_work_len(2), 28);
 /// ```
 ///
+/// # How it fits
+///
+/// Call it before [`rosenbrock23_fd`](crate::rosenbrock23_fd()).
+/// [`rosenbrock23_work_len`](crate::rosenbrock23_work_len()) gives the size when you supply the
+/// Jacobian.
+///
 /// # See also
 /// [`rosenbrock23_fd`], [`rosenbrock23_work_len`].
 #[must_use]
@@ -424,6 +471,9 @@ pub const fn rosenbrock23_fd_work_len(n: usize) -> usize {
     rosenbrock23_work_len(n).saturating_add(n.saturating_mul(3))
 }
 
+/// Follows a stiff system like `rosenbrock23`, but estimates the Jacobian itself. You give only
+/// `f`.
+///
 /// Integrates with Rosenbrock 2(3) and a finite-difference Jacobian, so it needs only `f`.
 ///
 /// Steps, step size rule and errors are those of [`rosenbrock23`]. Each attempt builds the
@@ -449,6 +499,14 @@ pub const fn rosenbrock23_fd_work_len(n: usize) -> usize {
 ///     &mut [0.0; 13], &mut [0]).unwrap();
 /// assert!((y[0] - libm::exp(-1.0)).abs() < 0.01);
 /// ```
+///
+/// # How it fits
+///
+/// It is [`rosenbrock23`](crate::rosenbrock23()) without the Jacobian function. Size `work` with
+/// [`rosenbrock23_fd_work_len`](crate::rosenbrock23_fd_work_len()). Write `jac` and use
+/// [`rosenbrock23`](crate::rosenbrock23()) when you want a more exact Jacobian and fewer calls of
+/// `f`. The method is a [Rosenbrock method](https://en.wikipedia.org/wiki/Rosenbrock_methods) with
+/// a [finite difference](https://en.wikipedia.org/wiki/Finite_difference) Jacobian.
 ///
 /// # See also
 ///

@@ -16,6 +16,9 @@ fn combine<T: Float>(w: &[f64], k: &[T], n: usize, out: &mut [T]) {
     }
 }
 
+/// Makes one Runge-Kutta step of size `h` from the state `y` at time `t`, and also gives an
+/// estimate of the error of that step.
+///
 /// One step of size `h` (negative: a step back in time) from `(t, y)` with the tableau.
 ///
 /// On entry the first `n = y.len()` values of `k` hold `f(t, y)`. The step computes the
@@ -56,6 +59,14 @@ fn combine<T: Float>(w: &[f64], k: &[T], n: usize, out: &mut [T]) {
 /// step(&BS23, &mut f, 0.0, 0.1, &[1.0], &mut k, &mut y_new, &mut err).unwrap();
 /// assert!((y_new[0] - (-0.1_f64).exp()).abs() < 1e-5);
 /// ```
+///
+/// # How it fits
+///
+/// [`solve`](crate::solve()) and [`solve_fixed`](crate::solve_fixed()) call it in a loop. Use
+/// [`error_norm`](crate::error_norm()) to judge its `err` result. For a
+/// [stiff](https://en.wikipedia.org/wiki/Stiff_equation) problem use
+/// [`rosenbrock23_step`](crate::rosenbrock23_step()) instead. The method is the explicit
+/// [Runge–Kutta method](https://en.wikipedia.org/wiki/Runge%E2%80%93Kutta_methods) of the tableau.
 ///
 /// # See also
 ///

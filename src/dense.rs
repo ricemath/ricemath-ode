@@ -36,6 +36,8 @@ use crate::outcome::{Accepted, Stats};
 use crate::solve::solve_with;
 use crate::tableau::Tableau;
 
+/// Gives you the state at times that you choose, for example every second, and not only at the end.
+///
 /// Samples an adaptive solve using the cubic Hermite form of each accepted step.
 ///
 /// `y` starts at `t0` and ends at the last output time. `t_out` must be nonempty,
@@ -75,6 +77,14 @@ use crate::tableau::Tableau;
 /// assert_eq!(out[0].to_bits(), 1.0_f64.to_bits());
 /// assert_eq!(out[2].to_bits(), y[0].to_bits());
 /// ```
+///
+/// # How it fits
+///
+/// It is built on [`solve_with`](crate::solve_with()) and [`hermite`](crate::hermite()). Use
+/// [`solve`](crate::solve()) when you need only the last state. Use
+/// [`solve_event`](crate::solve_event()) to stop at an event and
+/// [`solve_integral`](crate::solve_integral()) for the area under the curve. It fills the output
+/// times with [Hermite interpolation](https://en.wikipedia.org/wiki/Hermite_interpolation).
 ///
 /// # See also
 ///
@@ -137,6 +147,9 @@ pub fn solve_dense<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
     )
 }
 
+/// Gives the state at `t1` and also the area under the curve of each value, from `t0` to `t1`. Use
+/// it for a total, such as the total amount that flowed.
+///
 /// Integrates the accepted-step cubic Hermite solution without extra RHS calls.
 /// # Usage
 /// Leading `y.len()` entries of `integral` are reset; extra entries are untouched.
@@ -162,6 +175,11 @@ pub fn solve_dense<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
 /// ```
 ///
 /// See also `tests/solve_integral.rs` for cubic, backward and zero-interval cases.
+/// # How it fits
+/// It makes the same steps as [`solve_dense`](crate::solve_dense()). Use [`solve`](crate::solve())
+/// when you need only the state. [`solve_with`](crate::solve_with()) shows the steps that it adds
+/// up. The method is [numerical integration](https://en.wikipedia.org/wiki/Numerical_integration)
+/// of a cubic on each step.
 /// # See also
 /// [`solve_dense`] and [`solve_with`].
 pub fn solve_integral<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(

@@ -34,6 +34,8 @@ fn lengths(expected: usize, arguments: &[(&'static str, usize)]) -> Result<(), B
     }
     Ok(())
 }
+/// Tells you which implementation runs the batch calls.
+///
 /// The batch implementation in use.
 /// # Usage
 /// Each lane keeps the scalar operation order.
@@ -43,6 +45,9 @@ fn lengths(expected: usize, arguments: &[(&'static str, usize)]) -> Result<(), B
 /// ```
 /// # Errors
 /// Cannot fail.
+/// # How it fits
+/// It describes the implementation of [`error_norm_batch`](crate::error_norm_batch()) and
+/// [`hermite_batch`](crate::hermite_batch()).
 /// # See also
 /// [`error_norm_batch`], [`hermite_batch`].
 #[must_use]
@@ -57,6 +62,9 @@ pub fn batch_kernel() -> &'static str {
     }
     "scalar"
 }
+/// Computes the error norm of many steps at once. Each lane gives the same result as a call of
+/// `error_norm`.
+///
 /// Evaluate error norms with the bits of [`crate::error_norm`].
 /// # Usage
 /// Outer lengths equal `err.len()`. Each lane retains the scalar rules for empty
@@ -68,6 +76,10 @@ pub fn batch_kernel() -> &'static str {
 /// ricemath_ode::error_norm_batch(&[&[2.0]], &[&[1.0]], &[&[1.0]], &[1.0], &[0.0], &mut [0.0_f64])?;
 /// # Ok::<(), ricemath_ode::BatchError>(())
 /// ```
+/// # How it fits
+/// It repeats [`error_norm`](crate::error_norm()) for many steps.
+/// [`batch_kernel`](crate::batch_kernel()) tells you which implementation runs.
+/// [`hermite_batch`](crate::hermite_batch()) is the same idea for [`hermite`](crate::hermite()).
 /// # See also
 /// [`crate::error_norm`], [`batch_kernel`].
 pub fn error_norm_batch<T: Float>(
@@ -99,6 +111,9 @@ pub fn error_norm_batch<T: Float>(
     });
     Ok(())
 }
+/// Reads the state inside many accepted steps at once. Each lane gives the same result as a call of
+/// `hermite`.
+///
 /// Evaluate Hermite forms with the bits of [`crate::hermite()`].
 /// # Usage
 /// Outer lengths equal `steps.len()`. Scalar truncation leaves unwritten components
@@ -112,6 +127,10 @@ pub fn error_norm_batch<T: Float>(
 /// hermite_batch(&[s], &[0.5], &mut [&mut [0.0_f64]])?;
 /// # Ok::<(), ricemath_ode::BatchError>(())
 /// ```
+/// # How it fits
+/// It repeats [`hermite`](crate::hermite()) for many steps. [`batch_kernel`](crate::batch_kernel())
+/// tells you which implementation runs. [`error_norm_batch`](crate::error_norm_batch()) is the same
+/// idea for [`error_norm`](crate::error_norm()).
 /// # See also
 /// [`crate::hermite()`], [`batch_kernel`].
 pub fn hermite_batch<T: Float>(

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 350" width="640" height="350" font-family="sans-serif" font-size="14" role="img">
+<title>Adaptive steps follow a falling curve</title>
+<desc>A falling curve y of t. The solver takes small steps where the curve bends fast and large steps where it is nearly flat. Each step starts with a short tangent line. Illustration, not to scale.</desc>
+<line x1="60" y1="270" x2="620" y2="270" stroke="currentColor" stroke-width="1.5"/>
+<line x1="60" y1="270" x2="60" y2="30" stroke="currentColor" stroke-width="1.5"/>
+<polyline points="60.0,42.3 65.5,54.0 71.0,65.1 76.5,75.5 82.0,85.4 87.5,94.8 93.0,103.7 98.5,112.1 104.0,120.1 109.5,127.6 115.0,134.7 120.5,141.5 126.0,147.9 131.5,153.9 137.0,159.6 142.5,165.0 148.0,170.2 153.5,175.0 159.0,179.6 164.5,184.0 170.0,188.1 175.5,192.0 181.0,195.6 186.5,199.1 192.0,202.4 197.5,205.6 203.0,208.5 208.5,211.3 214.0,214.0 219.5,216.5 225.0,218.8 230.5,221.1 236.0,223.2 241.5,225.2 247.0,227.1 252.5,228.9 258.0,230.6 263.5,232.2 269.0,233.8 274.5,235.2 280.0,236.6 285.5,237.9 291.0,239.1 296.5,240.3 302.0,241.4 307.5,242.4 313.0,243.4 318.5,244.3 324.0,245.2 329.5,246.0 335.0,246.8 340.5,247.6 346.0,248.3 351.5,249.0 357.0,249.6 362.5,250.2 368.0,250.8 373.5,251.3 379.0,251.8 384.5,252.3 390.0,252.7 395.5,253.2 401.0,253.6 406.5,254.0 412.0,254.3 417.5,254.7 423.0,255.0 428.5,255.3 434.0,255.6 439.5,255.9 445.0,256.2 450.5,256.4 456.0,256.6 461.5,256.9 467.0,257.1 472.5,257.3 478.0,257.5 483.5,257.6 489.0,257.8 494.5,258.0 500.0,258.1 505.5,258.3 511.0,258.4 516.5,258.5 522.0,258.6 527.5,258.8 533.0,258.9 538.5,259.0 544.0,259.1 549.5,259.2 555.0,259.3 560.5,259.3 566.0,259.4 571.5,259.5 577.0,259.6 582.5,259.6 588.0,259.7 593.5,259.7 599.0,259.8 604.5,259.9 610.0,259.9" fill="none" stroke="#3b82c4" stroke-width="3"/>
+<circle cx="60.0" cy="42.3" r="5" fill="#e0872b" stroke="currentColor" stroke-width="1"/>
+<line x1="60.0" y1="42.3" x2="80.0" y2="85.9" stroke="#e0872b" stroke-width="3.5"/>
+<line x1="62.0" y1="292" x2="91.0" y2="292" stroke="currentColor" stroke-width="1.5"/>
+<circle cx="93.0" cy="103.7" r="5" fill="#e0872b" stroke="currentColor" stroke-width="1"/>
+<line x1="93.0" y1="103.7" x2="118.8" y2="144.2" stroke="#e0872b" stroke-width="3.5"/>
+<line x1="95.0" y1="292" x2="135.0" y2="292" stroke="currentColor" stroke-width="1.5"/>
+<circle cx="137.0" cy="159.6" r="5" fill="#e0872b" stroke="currentColor" stroke-width="1"/>
+<line x1="137.0" y1="159.6" x2="170.7" y2="193.8" stroke="#e0872b" stroke-width="3.5"/>
+<line x1="139.0" y1="292" x2="190.0" y2="292" stroke="currentColor" stroke-width="1.5"/>
+<circle cx="192.0" cy="202.4" r="5" fill="#e0872b" stroke="currentColor" stroke-width="1"/>
+<line x1="192.0" y1="202.4" x2="233.5" y2="226.6" stroke="#e0872b" stroke-width="3.5"/>
+<line x1="194.0" y1="292" x2="267.0" y2="292" stroke="currentColor" stroke-width="1.5"/>
+<circle cx="269.0" cy="233.8" r="5" fill="#e0872b" stroke="currentColor" stroke-width="1"/>
+<line x1="269.0" y1="233.8" x2="315.3" y2="246.3" stroke="#e0872b" stroke-width="3.5"/>
+<line x1="271.0" y1="292" x2="366.0" y2="292" stroke="currentColor" stroke-width="1.5"/>
+<circle cx="368.0" cy="250.8" r="5" fill="#e0872b" stroke="currentColor" stroke-width="1"/>
+<line x1="368.0" y1="250.8" x2="415.8" y2="255.6" stroke="#e0872b" stroke-width="3.5"/>
+<line x1="370.0" y1="292" x2="487.0" y2="292" stroke="currentColor" stroke-width="1.5"/>
+<circle cx="489.0" cy="257.8" r="5" fill="#e0872b" stroke="currentColor" stroke-width="1"/>
+<line x1="489.0" y1="257.8" x2="537.0" y2="259.2" stroke="#e0872b" stroke-width="3.5"/>
+<line x1="491.0" y1="292" x2="608.0" y2="292" stroke="currentColor" stroke-width="1.5"/>
+<circle cx="610.0" cy="259.9" r="5" fill="#e0872b" stroke="currentColor" stroke-width="1"/>
+<text x="54" y="320" fill="currentColor">t0</text><text x="604" y="320" fill="currentColor">t1</text>
+<text x="560" y="286" fill="currentColor">time t</text>
+<text x="68" y="26" fill="currentColor">state y</text>
+<text x="170" y="70" fill="currentColor">small steps: the curve changes fast</text>
+<text x="357" y="201" fill="currentColor">large steps: the curve is flat</text>
+<text x="60" y="342" fill="currentColor">Dots: accepted steps. Short lines: the slope f(t, y) at each dot.</text>
+</svg>

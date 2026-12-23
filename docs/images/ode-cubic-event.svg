@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" width="640" height="340" font-family="sans-serif" font-size="14" role="img">
+<title>One accepted step: the cubic curve and an event</title>
+<desc>Inside one accepted step the library draws a cubic curve through the two end values and their slopes. The event function g changes sign on this curve. The library bisects the step to find the time where g is zero. Illustration, not to scale.</desc>
+<line x1="50" y1="170" x2="610" y2="170" stroke="currentColor" stroke-width="1.5"/>
+<text x="50" y="192" fill="currentColor">g = 0</text>
+<polyline points="80.0,74.0 85.0,74.4 90.0,74.9 95.0,75.4 100.0,76.0 105.0,76.6 110.0,77.3 115.0,78.0 120.0,78.8 125.0,79.6 130.0,80.5 135.0,81.4 140.0,82.3 145.0,83.3 150.0,84.4 155.0,85.5 160.0,86.6 165.0,87.8 170.0,89.0 175.0,90.2 180.0,91.5 185.0,92.8 190.0,94.2 195.0,95.6 200.0,97.0 205.0,98.4 210.0,99.9 215.0,101.5 220.0,103.0 225.0,104.6 230.0,106.2 235.0,107.8 240.0,109.4 245.0,111.1 250.0,112.8 255.0,114.5 260.0,116.3 265.0,118.1 270.0,119.8 275.0,121.6 280.0,123.5 285.0,125.3 290.0,127.1 295.0,129.0 300.0,130.9 305.0,132.8 310.0,134.7 315.0,136.6 320.0,138.5 325.0,140.5 330.0,142.4 335.0,144.3 340.0,146.3 345.0,148.3 350.0,150.2 355.0,152.2 360.0,154.1 365.0,156.1 370.0,158.1 375.0,160.0 380.0,162.0 385.0,164.0 390.0,165.9 395.0,167.9 400.0,169.8 405.0,171.8 410.0,173.7 415.0,175.6 420.0,177.5 425.0,179.4 430.0,181.3 435.0,183.2 440.0,185.1 445.0,186.9 450.0,188.7 455.0,190.5 460.0,192.3 465.0,194.1 470.0,195.9 475.0,197.6 480.0,199.3 485.0,201.0 490.0,202.7 495.0,204.3 500.0,206.0 505.0,207.6 510.0,209.1 515.0,210.7 520.0,212.2 525.0,213.6 530.0,215.1 535.0,216.5 540.0,217.9 545.0,219.2 550.0,220.5 555.0,221.8 560.0,223.0 565.0,224.2 570.0,225.4 575.0,226.5 580.0,227.6" fill="none" stroke="#3b82c4" stroke-width="3"/>
+<line x1="45.1" y1="71.3" x2="114.9" y2="76.7" stroke="#e0872b" stroke-width="2.5"/>
+<circle cx="80.0" cy="74.0" r="6" fill="#e0872b" stroke="currentColor"/>
+<line x1="545.8" y1="220.4" x2="614.2" y2="234.8" stroke="#e0872b" stroke-width="2.5"/>
+<circle cx="580.0" cy="227.6" r="6" fill="#e0872b" stroke="currentColor"/>
+<text x="60" y="50" fill="currentColor">start of step: y0 and slope f0</text>
+<text x="610" y="267" fill="currentColor" text-anchor="end">end of step: y1 and slope f1</text>
+<line x1="400.4" y1="80" x2="400.4" y2="260" stroke="#2f9e6e" stroke-width="2" stroke-dasharray="6 4"/>
+<circle cx="400.4" cy="170" r="6" fill="#2f9e6e" stroke="currentColor"/>
+<text x="410.4" y="100" fill="currentColor">event time: g = 0</text>
+<text x="50" y="306" fill="currentColor">The blue curve is the cubic Hermite form of this step.</text>
+<text x="50" y="328" fill="currentColor">Bisection halves the step until it brackets the sign change of g. Illustration, not to scale.</text>
+</svg>

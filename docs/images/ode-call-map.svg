@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 490" width="700" height="490" font-family="sans-serif" font-size="14" role="img">
+<title>Map of the main calls of the ODE library</title>
+<desc>You give a rule f, a method table, options and a work space. You pick a solver: solve, solve_with, solve_dense, solve_integral, solve_event or solve_fixed for ordinary problems, or rosenbrock23 for stiff problems. Stiff solvers use fd_jacobian and the LU functions. The result is the state at the end time.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+<rect x="20" y="20" width="660" height="64" rx="8" fill="#e0872b" fill-opacity="0.18" stroke="#e0872b" stroke-width="2"/>
+<text x="350" y="42" text-anchor="middle" fill="currentColor" font-weight="bold">What you give</text>
+<text x="350" y="62" text-anchor="middle" fill="currentColor" font-size="13">f(t, y), start state, times, options, a method table (DOPRI5, BS23, RK4 ...), work space</text>
+<line x1="350" y1="84" x2="350" y2="110" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/>
+<rect x="20" y="112" width="320" height="92" rx="8" fill="#3b82c4" fill-opacity="0.18" stroke="#3b82c4" stroke-width="2"/>
+<text x="180" y="134" text-anchor="middle" fill="currentColor" font-weight="bold">Ordinary problems</text>
+<text x="180" y="154" text-anchor="middle" fill="currentColor" font-size="13">solve, solve_with, solve_dense,</text>
+<text x="180" y="188" text-anchor="middle" fill="currentColor" font-size="13">solve_integral, solve_event, solve_fixed</text>
+<rect x="360" y="112" width="320" height="92" rx="8" fill="#7c5cc4" fill-opacity="0.18" stroke="#7c5cc4" stroke-width="2"/>
+<text x="520" y="134" text-anchor="middle" fill="currentColor" font-weight="bold">Stiff problems</text>
+<text x="520" y="154" text-anchor="middle" fill="currentColor" font-size="13">rosenbrock23, rosenbrock23_fd</text>
+<line x1="180" y1="204" x2="180" y2="240" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/>
+<line x1="520" y1="204" x2="520" y2="240" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/>
+<rect x="20" y="242" width="320" height="70" rx="8" fill="#3b82c4" fill-opacity="0.18" stroke="#3b82c4" stroke-width="2"/>
+<text x="180" y="264" text-anchor="middle" fill="currentColor" font-weight="bold">Steps inside</text>
+<text x="180" y="284" text-anchor="middle" fill="currentColor" font-size="13">step, error_norm, initial_step</text>
+<text x="180" y="300" text-anchor="middle" fill="currentColor" font-size="13">hermite (between steps)</text>
+<rect x="360" y="242" width="320" height="70" rx="8" fill="#7c5cc4" fill-opacity="0.18" stroke="#7c5cc4" stroke-width="2"/>
+<text x="520" y="264" text-anchor="middle" fill="currentColor" font-weight="bold">Linear algebra inside</text>
+<text x="520" y="284" text-anchor="middle" fill="currentColor" font-size="13">lu_factor, lu_solve, fd_jacobian</text>
+<line x1="180" y1="312" x2="180" y2="350" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/>
+<line x1="520" y1="312" x2="520" y2="350" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/>
+<rect x="20" y="352" width="660" height="64" rx="8" fill="#2f9e6e" fill-opacity="0.18" stroke="#2f9e6e" stroke-width="2"/>
+<text x="350" y="374" text-anchor="middle" fill="currentColor" font-weight="bold">What you get</text>
+<text x="350" y="394" text-anchor="middle" fill="currentColor" font-size="13">the state at the end time, the step counts (Stats), and for events the event time</text>
+<text x="20" y="444" fill="currentColor" font-size="13">Size the work space first with work_len, richardson_work_len or</text>
+<text x="20" y="464" fill="currentColor" font-size="13">rosenbrock23_work_len. This is an illustration of the usual order of calls.</text>
+</svg>

@@ -154,6 +154,9 @@ pub const RK38: Tableau<4> = Tableau {
     fsal: false,
 };
 
+/// Follows the system with a number of equal steps that you choose. Use it when you need the same
+/// work and the same answer on every run.
+///
 /// Integrates `y' = f(t, y)` from `t0` to `t1` with exactly `steps` fixed steps.
 ///
 /// `y` holds the initial state on entry and the final state on return. Each step uses
@@ -192,6 +195,15 @@ pub const RK38: Tableau<4> = Tableau {
 /// assert!((y[0] - libm::exp(-1.0)).abs() < 1e-7);
 /// assert_eq!(stats.steps, 20);
 /// ```
+///
+/// # How it fits
+///
+/// [`solve`](crate::solve()) chooses the step size from a tolerance instead.
+/// [`step`](crate::step()) makes one such step.
+/// [`solve_fixed_richardson`](crate::solve_fixed_richardson()) adds an error estimate to this
+/// function. Size `work` with [`work_len`](crate::work_len()). The method is an explicit
+/// [Runge–Kutta method](https://en.wikipedia.org/wiki/Runge%E2%80%93Kutta_methods) with a fixed
+/// step.
 ///
 /// # See also
 ///
@@ -235,6 +247,8 @@ pub fn solve_fixed<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
     })
 }
 
+/// Tells you how many values the `work` slice of `solve_fixed_richardson` must hold.
+///
 /// The work length of [`solve_fixed_richardson`]: `work_len(stages, n) + 2 n`, saturating.
 ///
 /// # Usage
@@ -248,6 +262,11 @@ pub fn solve_fixed<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
 /// assert_eq!(richardson_work_len(4, 1), 8);
 /// ```
 ///
+/// # How it fits
+///
+/// Call it before [`solve_fixed_richardson`](crate::solve_fixed_richardson()).
+/// [`work_len`](crate::work_len()) gives the size for the other solvers.
+///
 /// # See also
 ///
 /// - [`solve_fixed_richardson`]: the function that needs this length
@@ -256,6 +275,9 @@ pub const fn richardson_work_len(stages: usize, n: usize) -> usize {
     work_len(stages, n).saturating_add(n.saturating_mul(2))
 }
 
+/// Follows the system with fixed steps like `solve_fixed`, and also tells you how large the error
+/// is.
+///
 /// Integrates with `steps` and with `2 * steps` fixed steps and extrapolates (step doubling).
 ///
 /// With `p = tableau.order`, `d = 2^p - 1`, `y1` the result of `steps` steps and `y2` the
@@ -285,6 +307,13 @@ pub const fn richardson_work_len(stages: usize, n: usize) -> usize {
 ///     &mut work).unwrap();
 /// assert!((y[0] - libm::exp(-1.0)).abs() < 1e-8);
 /// ```
+///
+/// # How it fits
+///
+/// Size `work` with [`richardson_work_len`](crate::richardson_work_len()). Use
+/// [`solve_fixed`](crate::solve_fixed()) when you do not need the error estimate.
+/// [`solve`](crate::solve()) gives error control by tolerance instead. The method is [Richardson
+/// extrapolation](https://en.wikipedia.org/wiki/Richardson_extrapolation) (step doubling).
 ///
 /// # See also
 ///
