@@ -38,7 +38,7 @@ def parse() -> list[tuple[str, str, list[tuple[str, str]]]]:
     """Return (return type, name, params) for each prototype."""
     out = []
     for line in HEADER.read_text().splitlines():
-        m = re.match(r"^(int32_t|const char \*) (rm_ode_\w+)\((.*)\);$", line)
+        m = re.match(r"^(int32_t |const char \*)(rm_ode_\w+)\((.*)\);$", line)
         if not m:
             continue
         params = []
@@ -56,7 +56,7 @@ def elem(ctype: str) -> str:
     return {"double": "double", "float": "float", "size_t": "nuint"}.get(base, base)
 
 
-def native_type(t: str, name: str) -> str:
+def native_type(t: str, name: str, has_len: bool = False) -> str:
     """C# declaration type of a parameter in Native."""
     if name == "ctx":
         return "nint"
@@ -77,7 +77,7 @@ def native_type(t: str, name: str) -> str:
         return "in NativeAcceptedF32" if f32 else "in NativeAccepted"
     if "*" in t:
         e = elem(t)
-        if name == "out":
+        if name == "out" and not has_len:
             return f"out {e}"
         return ("ReadOnlySpan<" if t.startswith("const") else "Span<") + e + ">"
     return {"int32_t": "int", "uint32_t": "uint", "size_t": "nuint"}.get(t, t)
@@ -97,11 +97,12 @@ def gen_native(protos: list) -> str:
         "{",
     ]
     for ret, name, params in protos:
-        args = ", ".join(f"{native_type(t, n)} {camel(n)}" for t, n in params)
+        has_len = any(n == "out_len" for _, n in params)
+        args = ", ".join(f"{native_type(t, n, has_len)} {camel(n)}" for t, n in params)
         r = "nint" if ret.startswith("const") else "int"
         lines.append(f'    [LibraryImport(Lib, EntryPoint = "{name}")]')
         lines.append("    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]")
-        lines.append(f"    internal static partial {r} {pascal(name[3:])}({args});")
+        lines.append(f"    internal static partial {r} {pascal(name[len("rm_ode_"):])}({args});")
         lines.append("")
     lines.append("}")
     return "\n".join(lines) + "\n"
@@ -187,7 +188,7 @@ def gen_one(name: str, params: list[tuple[str, str]]) -> list[str]:
             full.append("out var detail")
         else:
             full.append(next(it))
-    invocation = f"Native.{pascal(name[3:])}({', '.join(full)})"
+    invocation = f"Native.{pascal(name[len("rm_ode_"):])}({', '.join(full)})"
     L = [f"    /// <summary>Calls {name}.</summary>"]
     L.append(f"    public static {ret_type} {base}({', '.join(pub)})")
     L.append("    {")

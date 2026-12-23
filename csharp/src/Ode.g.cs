@@ -9,7 +9,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_default_options.</summary>
     public static Options DefaultOptions()
     {
-        var status = Native.OdeDefaultOptions(out var result, out var detail);
+        var status = Native.DefaultOptions(out var result, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -21,7 +21,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_default_options_f32.</summary>
     public static OptionsF32 DefaultOptionsF32()
     {
-        var status = Native.OdeDefaultOptionsF32(out var result, out var detail);
+        var status = Native.DefaultOptionsF32(out var result, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -33,7 +33,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_validate_options.</summary>
     public static void ValidateOptions(Options options)
     {
-        var status = Native.OdeValidateOptions(in options, out var detail);
+        var status = Native.ValidateOptions(in options, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -43,7 +43,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_validate_options_f32.</summary>
     public static void ValidateOptions(OptionsF32 options)
     {
-        var status = Native.OdeValidateOptionsF32(in options, out var detail);
+        var status = Native.ValidateOptionsF32(in options, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -53,7 +53,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_method_stages.</summary>
     public static long MethodStages(Method method)
     {
-        var status = Native.OdeMethodStages((int)method, out var result, out var detail);
+        var status = Native.MethodStages((int)method, out var result, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -65,7 +65,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_work_len.</summary>
     public static long WorkLen(int stages, int n)
     {
-        var status = Native.OdeWorkLen(Check.Size(stages, "stages"), Check.Size(n, "n"), out var result, out var detail);
+        var status = Native.WorkLen(Check.Size(stages, "stages"), Check.Size(n, "n"), out var result, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -77,7 +77,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_rosenbrock23_work_len.</summary>
     public static long Rosenbrock23WorkLen(int n)
     {
-        var status = Native.OdeRosenbrock23WorkLen(Check.Size(n, "n"), out var result, out var detail);
+        var status = Native.Rosenbrock23WorkLen(Check.Size(n, "n"), out var result, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -91,7 +91,7 @@ public static unsafe partial class Ode
     {
         Check.AtLeast(y0.Length, err.Length, "y0");
         Check.AtLeast(y1.Length, err.Length, "y1");
-        var status = Native.OdeErrorNorm(err, y0, y1, (nuint)err.Length, atol, rtol, out var result, out var detail);
+        var status = Native.ErrorNorm(err, y0, y1, (nuint)err.Length, atol, rtol, out var result, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -105,7 +105,7 @@ public static unsafe partial class Ode
     {
         Check.AtLeast(y0.Length, err.Length, "y0");
         Check.AtLeast(y1.Length, err.Length, "y1");
-        var status = Native.OdeErrorNormF32(err, y0, y1, (nuint)err.Length, atol, rtol, out var result, out var detail);
+        var status = Native.ErrorNormF32(err, y0, y1, (nuint)err.Length, atol, rtol, out var result, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -122,7 +122,7 @@ public static unsafe partial class Ode
         fixed (double* py0 = step.Y0, py1 = step.Y1, pf0 = step.F0, pf1 = step.F1)
         {
             var nativeStep = new NativeAccepted(step.T0, step.T1, py0, py1, pf0, pf1, (nuint)step.Y0.Length);
-            var status = Native.OdeHermite(in nativeStep, t, output, (nuint)output.Length, out var detail);
+            var status = Native.Hermite(in nativeStep, t, output, (nuint)output.Length, out var detail);
             if (status != 0)
             {
                 throw OdeException.Create(status, detail);
@@ -138,7 +138,7 @@ public static unsafe partial class Ode
         fixed (float* py0 = step.Y0, py1 = step.Y1, pf0 = step.F0, pf1 = step.F1)
         {
             var nativeStep = new NativeAcceptedF32(step.T0, step.T1, py0, py1, pf0, pf1, (nuint)step.Y0.Length);
-            var status = Native.OdeHermiteF32(in nativeStep, t, output, (nuint)output.Length, out var detail);
+            var status = Native.HermiteF32(in nativeStep, t, output, (nuint)output.Length, out var detail);
             if (status != 0)
             {
                 throw OdeException.Create(status, detail);
@@ -149,7 +149,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_lu_factor.</summary>
     public static void LuFactor(Span<double> a, int n, Span<nuint> pivots)
     {
-        var status = Native.OdeLuFactor(a, (nuint)a.Length, Check.Size(n, "n"), pivots, (nuint)pivots.Length, out var detail);
+        var status = Native.LuFactor(a, (nuint)a.Length, Check.Size(n, "n"), pivots, (nuint)pivots.Length, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -159,7 +159,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_lu_solve.</summary>
     public static void LuSolve(ReadOnlySpan<double> a, int n, ReadOnlySpan<nuint> pivots, Span<double> b)
     {
-        var status = Native.OdeLuSolve(a, (nuint)a.Length, Check.Size(n, "n"), pivots, (nuint)pivots.Length, b, (nuint)b.Length, out var detail);
+        var status = Native.LuSolve(a, (nuint)a.Length, Check.Size(n, "n"), pivots, (nuint)pivots.Length, b, (nuint)b.Length, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -174,7 +174,7 @@ public static unsafe partial class Ode
         state.OnRhs = f;
         try
         {
-            var status = Native.OdeStep((int)method, &Trampolines.Rhs64, GCHandle.ToIntPtr(handle), t, h, y, (nuint)y.Length, k, (nuint)k.Length, yNew, err, out var detail);
+            var status = Native.Step((int)method, &Trampolines.Rhs64, GCHandle.ToIntPtr(handle), t, h, y, (nuint)y.Length, k, (nuint)k.Length, yNew, err, out var detail);
             state.Rethrow();
             if (status != 0)
             {
@@ -196,7 +196,7 @@ public static unsafe partial class Ode
         state.OnRhs = f;
         try
         {
-            var status = Native.OdeInitialStep(&Trampolines.Rhs64, GCHandle.ToIntPtr(handle), t0, t1, y, f0, (nuint)y.Length, q, in options, work, (nuint)work.Length, out var result, out var detail);
+            var status = Native.InitialStep(&Trampolines.Rhs64, GCHandle.ToIntPtr(handle), t0, t1, y, f0, (nuint)y.Length, q, in options, work, (nuint)work.Length, out var result, out var detail);
             state.Rethrow();
             if (status != 0)
             {
@@ -219,7 +219,7 @@ public static unsafe partial class Ode
         state.OnRhs = f;
         try
         {
-            var status = Native.OdeSolve((int)method, &Trampolines.Rhs64, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, out var result, out var detail);
+            var status = Native.Solve((int)method, &Trampolines.Rhs64, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, out var result, out var detail);
             state.Rethrow();
             if (status != 0)
             {
@@ -243,7 +243,7 @@ public static unsafe partial class Ode
         state.OnObserver = observe;
         try
         {
-            var status = Native.OdeSolveWith((int)method, &Trampolines.Rhs64, &Trampolines.Observer64, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, out var result, out var detail);
+            var status = Native.SolveWith((int)method, &Trampolines.Rhs64, &Trampolines.Observer64, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, out var result, out var detail);
             state.Rethrow();
             if (status != 0)
             {
@@ -266,7 +266,7 @@ public static unsafe partial class Ode
         state.OnRhs = f;
         try
         {
-            var status = Native.OdeSolveFixed((int)method, &Trampolines.Rhs64, GCHandle.ToIntPtr(handle), t0, t1, steps, y, (nuint)y.Length, work, (nuint)work.Length, out var result, out var detail);
+            var status = Native.SolveFixed((int)method, &Trampolines.Rhs64, GCHandle.ToIntPtr(handle), t0, t1, steps, y, (nuint)y.Length, work, (nuint)work.Length, out var result, out var detail);
             state.Rethrow();
             if (status != 0)
             {
@@ -284,7 +284,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_lu_factor_f32.</summary>
     public static void LuFactor(Span<float> a, int n, Span<nuint> pivots)
     {
-        var status = Native.OdeLuFactorF32(a, (nuint)a.Length, Check.Size(n, "n"), pivots, (nuint)pivots.Length, out var detail);
+        var status = Native.LuFactorF32(a, (nuint)a.Length, Check.Size(n, "n"), pivots, (nuint)pivots.Length, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -294,7 +294,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_lu_solve_f32.</summary>
     public static void LuSolve(ReadOnlySpan<float> a, int n, ReadOnlySpan<nuint> pivots, Span<float> b)
     {
-        var status = Native.OdeLuSolveF32(a, (nuint)a.Length, Check.Size(n, "n"), pivots, (nuint)pivots.Length, b, (nuint)b.Length, out var detail);
+        var status = Native.LuSolveF32(a, (nuint)a.Length, Check.Size(n, "n"), pivots, (nuint)pivots.Length, b, (nuint)b.Length, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -309,7 +309,7 @@ public static unsafe partial class Ode
         state.OnRhs = f;
         try
         {
-            var status = Native.OdeStepF32((int)method, &Trampolines.Rhs32, GCHandle.ToIntPtr(handle), t, h, y, (nuint)y.Length, k, (nuint)k.Length, yNew, err, out var detail);
+            var status = Native.StepF32((int)method, &Trampolines.Rhs32, GCHandle.ToIntPtr(handle), t, h, y, (nuint)y.Length, k, (nuint)k.Length, yNew, err, out var detail);
             state.Rethrow();
             if (status != 0)
             {
@@ -331,7 +331,7 @@ public static unsafe partial class Ode
         state.OnRhs = f;
         try
         {
-            var status = Native.OdeInitialStepF32(&Trampolines.Rhs32, GCHandle.ToIntPtr(handle), t0, t1, y, f0, (nuint)y.Length, q, in options, work, (nuint)work.Length, out var result, out var detail);
+            var status = Native.InitialStepF32(&Trampolines.Rhs32, GCHandle.ToIntPtr(handle), t0, t1, y, f0, (nuint)y.Length, q, in options, work, (nuint)work.Length, out var result, out var detail);
             state.Rethrow();
             if (status != 0)
             {
@@ -354,7 +354,7 @@ public static unsafe partial class Ode
         state.OnRhs = f;
         try
         {
-            var status = Native.OdeSolveF32((int)method, &Trampolines.Rhs32, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, out var result, out var detail);
+            var status = Native.SolveF32((int)method, &Trampolines.Rhs32, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, out var result, out var detail);
             state.Rethrow();
             if (status != 0)
             {
@@ -378,7 +378,7 @@ public static unsafe partial class Ode
         state.OnObserver = observe;
         try
         {
-            var status = Native.OdeSolveWithF32((int)method, &Trampolines.Rhs32, &Trampolines.Observer32, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, out var result, out var detail);
+            var status = Native.SolveWithF32((int)method, &Trampolines.Rhs32, &Trampolines.Observer32, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, out var result, out var detail);
             state.Rethrow();
             if (status != 0)
             {
@@ -401,7 +401,7 @@ public static unsafe partial class Ode
         state.OnRhs = f;
         try
         {
-            var status = Native.OdeSolveFixedF32((int)method, &Trampolines.Rhs32, GCHandle.ToIntPtr(handle), t0, t1, steps, y, (nuint)y.Length, work, (nuint)work.Length, out var result, out var detail);
+            var status = Native.SolveFixedF32((int)method, &Trampolines.Rhs32, GCHandle.ToIntPtr(handle), t0, t1, steps, y, (nuint)y.Length, work, (nuint)work.Length, out var result, out var detail);
             state.Rethrow();
             if (status != 0)
             {
@@ -424,7 +424,7 @@ public static unsafe partial class Ode
         state.OnRhs = f;
         try
         {
-            var status = Native.OdeSolveDense((int)method, &Trampolines.Rhs64, GCHandle.ToIntPtr(handle), t0, y, (nuint)y.Length, tOut, (nuint)tOut.Length, yOut, (nuint)yOut.Length, in options, work, (nuint)work.Length, out var result, out var detail);
+            var status = Native.SolveDense((int)method, &Trampolines.Rhs64, GCHandle.ToIntPtr(handle), t0, y, (nuint)y.Length, tOut, (nuint)tOut.Length, yOut, (nuint)yOut.Length, in options, work, (nuint)work.Length, out var result, out var detail);
             state.Rethrow();
             if (status != 0)
             {
@@ -448,7 +448,7 @@ public static unsafe partial class Ode
         state.OnEvent = g;
         try
         {
-            var status = Native.OdeSolveEvent((int)method, &Trampolines.Rhs64, &Trampolines.Event64, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, out var native, out var detail);
+            var status = Native.SolveEvent((int)method, &Trampolines.Rhs64, &Trampolines.Event64, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, out var native, out var detail);
             state.Rethrow();
             if (status != 0)
             {
@@ -472,7 +472,7 @@ public static unsafe partial class Ode
         state.OnJac = jac;
         try
         {
-            var status = Native.OdeRosenbrock23Step(&Trampolines.Rhs64, &Trampolines.Jac64, GCHandle.ToIntPtr(handle), t, h, y, (nuint)y.Length, output, (nuint)output.Length, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var detail);
+            var status = Native.Rosenbrock23Step(&Trampolines.Rhs64, &Trampolines.Jac64, GCHandle.ToIntPtr(handle), t, h, y, (nuint)y.Length, output, (nuint)output.Length, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var detail);
             state.Rethrow();
             if (status != 0)
             {
@@ -494,7 +494,7 @@ public static unsafe partial class Ode
         state.OnJac = jac;
         try
         {
-            var status = Native.OdeRosenbrock23(&Trampolines.Rhs64, &Trampolines.Jac64, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            var status = Native.Rosenbrock23(&Trampolines.Rhs64, &Trampolines.Jac64, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
             state.Rethrow();
             if (status != 0)
             {
@@ -517,7 +517,7 @@ public static unsafe partial class Ode
         state.OnRhs = f;
         try
         {
-            var status = Native.OdeSolveDenseF32((int)method, &Trampolines.Rhs32, GCHandle.ToIntPtr(handle), t0, y, (nuint)y.Length, tOut, (nuint)tOut.Length, yOut, (nuint)yOut.Length, in options, work, (nuint)work.Length, out var result, out var detail);
+            var status = Native.SolveDenseF32((int)method, &Trampolines.Rhs32, GCHandle.ToIntPtr(handle), t0, y, (nuint)y.Length, tOut, (nuint)tOut.Length, yOut, (nuint)yOut.Length, in options, work, (nuint)work.Length, out var result, out var detail);
             state.Rethrow();
             if (status != 0)
             {
@@ -541,7 +541,7 @@ public static unsafe partial class Ode
         state.OnEvent = g;
         try
         {
-            var status = Native.OdeSolveEventF32((int)method, &Trampolines.Rhs32, &Trampolines.Event32, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, out var native, out var detail);
+            var status = Native.SolveEventF32((int)method, &Trampolines.Rhs32, &Trampolines.Event32, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, out var native, out var detail);
             state.Rethrow();
             if (status != 0)
             {
@@ -565,7 +565,7 @@ public static unsafe partial class Ode
         state.OnJac = jac;
         try
         {
-            var status = Native.OdeRosenbrock23StepF32(&Trampolines.Rhs32, &Trampolines.Jac32, GCHandle.ToIntPtr(handle), t, h, y, (nuint)y.Length, output, (nuint)output.Length, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var detail);
+            var status = Native.Rosenbrock23StepF32(&Trampolines.Rhs32, &Trampolines.Jac32, GCHandle.ToIntPtr(handle), t, h, y, (nuint)y.Length, output, (nuint)output.Length, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var detail);
             state.Rethrow();
             if (status != 0)
             {
@@ -587,7 +587,7 @@ public static unsafe partial class Ode
         state.OnJac = jac;
         try
         {
-            var status = Native.OdeRosenbrock23F32(&Trampolines.Rhs32, &Trampolines.Jac32, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            var status = Native.Rosenbrock23F32(&Trampolines.Rhs32, &Trampolines.Jac32, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
             state.Rethrow();
             if (status != 0)
             {
@@ -610,7 +610,7 @@ public static unsafe partial class Ode
         state.OnRhs = f;
         try
         {
-            var status = Native.OdeSolveIntegral((int)method, &Trampolines.Rhs64, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, integral, (nuint)integral.Length, in options, work, (nuint)work.Length, out var result, out var detail);
+            var status = Native.SolveIntegral((int)method, &Trampolines.Rhs64, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, integral, (nuint)integral.Length, in options, work, (nuint)work.Length, out var result, out var detail);
             state.Rethrow();
             if (status != 0)
             {
@@ -634,7 +634,7 @@ public static unsafe partial class Ode
         state.OnEvent = g;
         try
         {
-            var status = Native.OdeSolveEventDir((int)method, &Trampolines.Rhs64, &Trampolines.Event64, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, direction, work, (nuint)work.Length, out var native, out var detail);
+            var status = Native.SolveEventDir((int)method, &Trampolines.Rhs64, &Trampolines.Event64, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, direction, work, (nuint)work.Length, out var native, out var detail);
             state.Rethrow();
             if (status != 0)
             {
@@ -657,7 +657,7 @@ public static unsafe partial class Ode
         state.OnRhs = f;
         try
         {
-            var status = Native.OdeSolveFixedRichardson((int)method, &Trampolines.Rhs64, GCHandle.ToIntPtr(handle), t0, t1, steps, y, (nuint)y.Length, err, (nuint)err.Length, work, (nuint)work.Length, out var result, out var detail);
+            var status = Native.SolveFixedRichardson((int)method, &Trampolines.Rhs64, GCHandle.ToIntPtr(handle), t0, t1, steps, y, (nuint)y.Length, err, (nuint)err.Length, work, (nuint)work.Length, out var result, out var detail);
             state.Rethrow();
             if (status != 0)
             {
@@ -680,7 +680,7 @@ public static unsafe partial class Ode
         state.OnRhs = f;
         try
         {
-            var status = Native.OdeSolveIntegralF32((int)method, &Trampolines.Rhs32, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, integral, (nuint)integral.Length, in options, work, (nuint)work.Length, out var result, out var detail);
+            var status = Native.SolveIntegralF32((int)method, &Trampolines.Rhs32, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, integral, (nuint)integral.Length, in options, work, (nuint)work.Length, out var result, out var detail);
             state.Rethrow();
             if (status != 0)
             {
@@ -704,7 +704,7 @@ public static unsafe partial class Ode
         state.OnEvent = g;
         try
         {
-            var status = Native.OdeSolveEventDirF32((int)method, &Trampolines.Rhs32, &Trampolines.Event32, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, direction, work, (nuint)work.Length, out var native, out var detail);
+            var status = Native.SolveEventDirF32((int)method, &Trampolines.Rhs32, &Trampolines.Event32, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, direction, work, (nuint)work.Length, out var native, out var detail);
             state.Rethrow();
             if (status != 0)
             {
@@ -727,7 +727,7 @@ public static unsafe partial class Ode
         state.OnRhs = f;
         try
         {
-            var status = Native.OdeSolveFixedRichardsonF32((int)method, &Trampolines.Rhs32, GCHandle.ToIntPtr(handle), t0, t1, steps, y, (nuint)y.Length, err, (nuint)err.Length, work, (nuint)work.Length, out var result, out var detail);
+            var status = Native.SolveFixedRichardsonF32((int)method, &Trampolines.Rhs32, GCHandle.ToIntPtr(handle), t0, t1, steps, y, (nuint)y.Length, err, (nuint)err.Length, work, (nuint)work.Length, out var result, out var detail);
             state.Rethrow();
             if (status != 0)
             {
@@ -745,7 +745,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_richardson_work_len.</summary>
     public static long RichardsonWorkLen(int stages, int n)
     {
-        var status = Native.OdeRichardsonWorkLen(Check.Size(stages, "stages"), Check.Size(n, "n"), out var result, out var detail);
+        var status = Native.RichardsonWorkLen(Check.Size(stages, "stages"), Check.Size(n, "n"), out var result, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -757,7 +757,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_band_len.</summary>
     public static long BandLen(int n, int kl, int ku)
     {
-        var status = Native.OdeBandLen(Check.Size(n, "n"), Check.Size(kl, "kl"), Check.Size(ku, "ku"), out var result, out var detail);
+        var status = Native.BandLen(Check.Size(n, "n"), Check.Size(kl, "kl"), Check.Size(ku, "ku"), out var result, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -769,7 +769,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_rosenbrock23_fd_work_len.</summary>
     public static long Rosenbrock23FdWorkLen(int n)
     {
-        var status = Native.OdeRosenbrock23FdWorkLen(Check.Size(n, "n"), out var result, out var detail);
+        var status = Native.Rosenbrock23FdWorkLen(Check.Size(n, "n"), out var result, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -781,7 +781,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_band_lu_factor.</summary>
     public static void BandLuFactor(Span<double> ab, int n, int kl, int ku, Span<nuint> pivots)
     {
-        var status = Native.OdeBandLuFactor(ab, (nuint)ab.Length, Check.Size(n, "n"), Check.Size(kl, "kl"), Check.Size(ku, "ku"), pivots, (nuint)pivots.Length, out var detail);
+        var status = Native.BandLuFactor(ab, (nuint)ab.Length, Check.Size(n, "n"), Check.Size(kl, "kl"), Check.Size(ku, "ku"), pivots, (nuint)pivots.Length, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -791,7 +791,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_band_lu_solve.</summary>
     public static void BandLuSolve(ReadOnlySpan<double> ab, int n, int kl, int ku, ReadOnlySpan<nuint> pivots, Span<double> b)
     {
-        var status = Native.OdeBandLuSolve(ab, (nuint)ab.Length, Check.Size(n, "n"), Check.Size(kl, "kl"), Check.Size(ku, "ku"), pivots, (nuint)pivots.Length, b, (nuint)b.Length, out var detail);
+        var status = Native.BandLuSolve(ab, (nuint)ab.Length, Check.Size(n, "n"), Check.Size(kl, "kl"), Check.Size(ku, "ku"), pivots, (nuint)pivots.Length, b, (nuint)b.Length, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -801,7 +801,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_lu_det.</summary>
     public static double LuDet(ReadOnlySpan<double> a, int n, ReadOnlySpan<nuint> pivots)
     {
-        var status = Native.OdeLuDet(a, (nuint)a.Length, Check.Size(n, "n"), pivots, (nuint)pivots.Length, out var result, out var detail);
+        var status = Native.LuDet(a, (nuint)a.Length, Check.Size(n, "n"), pivots, (nuint)pivots.Length, out var result, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -813,7 +813,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_lu_solve_transpose.</summary>
     public static void LuSolveTranspose(ReadOnlySpan<double> a, int n, ReadOnlySpan<nuint> pivots, Span<double> b)
     {
-        var status = Native.OdeLuSolveTranspose(a, (nuint)a.Length, Check.Size(n, "n"), pivots, (nuint)pivots.Length, b, (nuint)b.Length, out var detail);
+        var status = Native.LuSolveTranspose(a, (nuint)a.Length, Check.Size(n, "n"), pivots, (nuint)pivots.Length, b, (nuint)b.Length, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -823,7 +823,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_band_lu_det.</summary>
     public static double BandLuDet(ReadOnlySpan<double> ab, int n, int kl, int ku, ReadOnlySpan<nuint> pivots)
     {
-        var status = Native.OdeBandLuDet(ab, (nuint)ab.Length, Check.Size(n, "n"), Check.Size(kl, "kl"), Check.Size(ku, "ku"), pivots, (nuint)pivots.Length, out var result, out var detail);
+        var status = Native.BandLuDet(ab, (nuint)ab.Length, Check.Size(n, "n"), Check.Size(kl, "kl"), Check.Size(ku, "ku"), pivots, (nuint)pivots.Length, out var result, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -835,7 +835,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_matrix_norm1.</summary>
     public static double MatrixNorm1(ReadOnlySpan<double> a, int n)
     {
-        var status = Native.OdeMatrixNorm1(a, (nuint)a.Length, Check.Size(n, "n"), out var result, out var detail);
+        var status = Native.MatrixNorm1(a, (nuint)a.Length, Check.Size(n, "n"), out var result, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -847,7 +847,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_lu_rcond1.</summary>
     public static double LuRcond1(ReadOnlySpan<double> a, int n, ReadOnlySpan<nuint> pivots, double anorm, Span<double> work)
     {
-        var status = Native.OdeLuRcond1(a, (nuint)a.Length, Check.Size(n, "n"), pivots, (nuint)pivots.Length, anorm, work, (nuint)work.Length, out var result, out var detail);
+        var status = Native.LuRcond1(a, (nuint)a.Length, Check.Size(n, "n"), pivots, (nuint)pivots.Length, anorm, work, (nuint)work.Length, out var result, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -864,7 +864,7 @@ public static unsafe partial class Ode
         state.OnRhs = f;
         try
         {
-            var status = Native.OdeFdJacobian(&Trampolines.Rhs64, GCHandle.ToIntPtr(handle), t, y, (nuint)y.Length, f0, (nuint)f0.Length, jy, (nuint)jy.Length, jt, (nuint)jt.Length, work, (nuint)work.Length, out var detail);
+            var status = Native.FdJacobian(&Trampolines.Rhs64, GCHandle.ToIntPtr(handle), t, y, (nuint)y.Length, f0, (nuint)f0.Length, jy, (nuint)jy.Length, jt, (nuint)jt.Length, work, (nuint)work.Length, out var detail);
             state.Rethrow();
             if (status != 0)
             {
@@ -885,7 +885,7 @@ public static unsafe partial class Ode
         state.OnRhs = f;
         try
         {
-            var status = Native.OdeRosenbrock23Fd(&Trampolines.Rhs64, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            var status = Native.Rosenbrock23Fd(&Trampolines.Rhs64, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
             state.Rethrow();
             if (status != 0)
             {
@@ -903,7 +903,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_band_len_f32.</summary>
     public static long BandLenF32(int n, int kl, int ku)
     {
-        var status = Native.OdeBandLenF32(Check.Size(n, "n"), Check.Size(kl, "kl"), Check.Size(ku, "ku"), out var result, out var detail);
+        var status = Native.BandLenF32(Check.Size(n, "n"), Check.Size(kl, "kl"), Check.Size(ku, "ku"), out var result, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -915,7 +915,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_rosenbrock23_fd_work_len_f32.</summary>
     public static long Rosenbrock23FdWorkLenF32(int n)
     {
-        var status = Native.OdeRosenbrock23FdWorkLenF32(Check.Size(n, "n"), out var result, out var detail);
+        var status = Native.Rosenbrock23FdWorkLenF32(Check.Size(n, "n"), out var result, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -927,7 +927,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_band_lu_factor_f32.</summary>
     public static void BandLuFactor(Span<float> ab, int n, int kl, int ku, Span<nuint> pivots)
     {
-        var status = Native.OdeBandLuFactorF32(ab, (nuint)ab.Length, Check.Size(n, "n"), Check.Size(kl, "kl"), Check.Size(ku, "ku"), pivots, (nuint)pivots.Length, out var detail);
+        var status = Native.BandLuFactorF32(ab, (nuint)ab.Length, Check.Size(n, "n"), Check.Size(kl, "kl"), Check.Size(ku, "ku"), pivots, (nuint)pivots.Length, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -937,7 +937,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_band_lu_solve_f32.</summary>
     public static void BandLuSolve(ReadOnlySpan<float> ab, int n, int kl, int ku, ReadOnlySpan<nuint> pivots, Span<float> b)
     {
-        var status = Native.OdeBandLuSolveF32(ab, (nuint)ab.Length, Check.Size(n, "n"), Check.Size(kl, "kl"), Check.Size(ku, "ku"), pivots, (nuint)pivots.Length, b, (nuint)b.Length, out var detail);
+        var status = Native.BandLuSolveF32(ab, (nuint)ab.Length, Check.Size(n, "n"), Check.Size(kl, "kl"), Check.Size(ku, "ku"), pivots, (nuint)pivots.Length, b, (nuint)b.Length, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -947,7 +947,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_lu_det_f32.</summary>
     public static float LuDet(ReadOnlySpan<float> a, int n, ReadOnlySpan<nuint> pivots)
     {
-        var status = Native.OdeLuDetF32(a, (nuint)a.Length, Check.Size(n, "n"), pivots, (nuint)pivots.Length, out var result, out var detail);
+        var status = Native.LuDetF32(a, (nuint)a.Length, Check.Size(n, "n"), pivots, (nuint)pivots.Length, out var result, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -959,7 +959,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_lu_solve_transpose_f32.</summary>
     public static void LuSolveTranspose(ReadOnlySpan<float> a, int n, ReadOnlySpan<nuint> pivots, Span<float> b)
     {
-        var status = Native.OdeLuSolveTransposeF32(a, (nuint)a.Length, Check.Size(n, "n"), pivots, (nuint)pivots.Length, b, (nuint)b.Length, out var detail);
+        var status = Native.LuSolveTransposeF32(a, (nuint)a.Length, Check.Size(n, "n"), pivots, (nuint)pivots.Length, b, (nuint)b.Length, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -969,7 +969,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_band_lu_det_f32.</summary>
     public static float BandLuDet(ReadOnlySpan<float> ab, int n, int kl, int ku, ReadOnlySpan<nuint> pivots)
     {
-        var status = Native.OdeBandLuDetF32(ab, (nuint)ab.Length, Check.Size(n, "n"), Check.Size(kl, "kl"), Check.Size(ku, "ku"), pivots, (nuint)pivots.Length, out var result, out var detail);
+        var status = Native.BandLuDetF32(ab, (nuint)ab.Length, Check.Size(n, "n"), Check.Size(kl, "kl"), Check.Size(ku, "ku"), pivots, (nuint)pivots.Length, out var result, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -981,7 +981,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_matrix_norm1_f32.</summary>
     public static float MatrixNorm1(ReadOnlySpan<float> a, int n)
     {
-        var status = Native.OdeMatrixNorm1F32(a, (nuint)a.Length, Check.Size(n, "n"), out var result, out var detail);
+        var status = Native.MatrixNorm1F32(a, (nuint)a.Length, Check.Size(n, "n"), out var result, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -993,7 +993,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_lu_rcond1_f32.</summary>
     public static float LuRcond1(ReadOnlySpan<float> a, int n, ReadOnlySpan<nuint> pivots, float anorm, Span<float> work)
     {
-        var status = Native.OdeLuRcond1F32(a, (nuint)a.Length, Check.Size(n, "n"), pivots, (nuint)pivots.Length, anorm, work, (nuint)work.Length, out var result, out var detail);
+        var status = Native.LuRcond1F32(a, (nuint)a.Length, Check.Size(n, "n"), pivots, (nuint)pivots.Length, anorm, work, (nuint)work.Length, out var result, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
@@ -1010,7 +1010,7 @@ public static unsafe partial class Ode
         state.OnRhs = f;
         try
         {
-            var status = Native.OdeFdJacobianF32(&Trampolines.Rhs32, GCHandle.ToIntPtr(handle), t, y, (nuint)y.Length, f0, (nuint)f0.Length, jy, (nuint)jy.Length, jt, (nuint)jt.Length, work, (nuint)work.Length, out var detail);
+            var status = Native.FdJacobianF32(&Trampolines.Rhs32, GCHandle.ToIntPtr(handle), t, y, (nuint)y.Length, f0, (nuint)f0.Length, jy, (nuint)jy.Length, jt, (nuint)jt.Length, work, (nuint)work.Length, out var detail);
             state.Rethrow();
             if (status != 0)
             {
@@ -1031,7 +1031,7 @@ public static unsafe partial class Ode
         state.OnRhs = f;
         try
         {
-            var status = Native.OdeRosenbrock23FdF32(&Trampolines.Rhs32, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            var status = Native.Rosenbrock23FdF32(&Trampolines.Rhs32, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
             state.Rethrow();
             if (status != 0)
             {
@@ -1049,7 +1049,7 @@ public static unsafe partial class Ode
     /// <summary>Calls rm_ode_rosenbrock23_work_len_f32.</summary>
     public static long Rosenbrock23WorkLenF32(int n)
     {
-        var status = Native.OdeRosenbrock23WorkLenF32(Check.Size(n, "n"), out var result, out var detail);
+        var status = Native.Rosenbrock23WorkLenF32(Check.Size(n, "n"), out var result, out var detail);
         if (status != 0)
         {
             throw OdeException.Create(status, detail);
