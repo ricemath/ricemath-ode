@@ -654,4 +654,17 @@ WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtm
 echo "XLL: wine harness $((SECONDS - XLL_START)) seconds"
 
 
+step "C#: build with no package source, format check, replay, errors, callbacks, four threads"
+require_tool dotnet
+cargo build --offline --locked $J --release -p ricemath-ode-capi
+mkdir -p target/csharp/empty-feed
+for proj in csharp/src/RiceMath.Ode.csproj csharp/tests/RiceMath.Ode.Tests.csproj; do
+  dotnet restore "$proj" --source target/csharp/empty-feed
+  dotnet build "$proj" --no-restore -warnaserror
+  dotnet format "$proj" --verify-no-changes --no-restore
+done
+cargo run --offline --locked $J --quiet -p ricemath-ode-wasm --example fixture_results > target/csharp/fixture_results.tsv
+RICEMATH_ODE_LIB="$PWD/target/release/libricemath_ode_capi.so" dotnet target/csharp/bin/RiceMath.Ode.Tests/debug/RiceMath.Ode.Tests.dll target/csharp/fixture_results.tsv capi/include/ricemath_ode.h csharp/README.md
+if git ls-files csharp | grep -E '(^|/)(obj|bin)/'; then fail "files of an obj or bin folder are tracked"; fi
+
 printf '\nGATE GREEN\n'
