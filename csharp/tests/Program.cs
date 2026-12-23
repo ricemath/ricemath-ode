@@ -140,7 +140,7 @@ internal static class Program
         }
         catch (OdeException e)
         {
-            Check(e.Kind == OdeErrorKind.InvalidInput && e.Expected is not null, "short work: " + e.Message);
+            Check(e.Kind == OdeErrorKind.InvalidInput && e.Field == "work", "short work: " + e.Message);
         }
 
         try
