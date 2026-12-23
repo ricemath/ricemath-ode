@@ -47,7 +47,7 @@ internal static class Program
     internal static string Example()
     {
         var y = new[] { 1.0 };
-        var stats = Ode.Solve(Method.Dopri5, (t, yy, dy) => dy[0] = -yy[0], 0.0, 1.0, y, Ode.DefaultOptions(), new double[16]);
+        var stats = Ode.Solve(Method.Dopri5, (t, yy, dy) => dy[0] = -yy[0], 0.0, 1.0, y, new Options(1e-8, 1e-10, 0.0, double.PositiveInfinity, 100000), new double[16]);
         return string.Create(CultureInfo.InvariantCulture, $"y(1) = {y[0]:F6}, exact {Math.Exp(-1):F6}, accepted steps {stats.Accepted}");
     }
 
@@ -202,7 +202,7 @@ internal static class Program
         }
 
         var yf = new[] { 1.0f };
-        Ode.Solve(Method.Dopri5, (float t, ReadOnlySpan<float> yy, Span<float> dy) => dy[0] = -yy[0], 0f, 1f, yf, Ode.DefaultOptionsF32(), new float[16]);
+        Ode.Solve(Method.Dopri5, (float t, ReadOnlySpan<float> yy, Span<float> dy) => dy[0] = -yy[0], 0f, 1f, yf, new OptionsF32(1e-5f, 1e-7f, 0f, float.PositiveInfinity, 100000), new float[16]);
         Check(Math.Abs(yf[0] - (float)Math.Exp(-1)) < 1e-4f, "float solve");
     }
 

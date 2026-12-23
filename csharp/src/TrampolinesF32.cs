@@ -37,6 +37,8 @@ internal static unsafe partial class Trampolines
         var state = Of32(ctx);
         var m = new Span<float>(dfdy, checked((int)(n * n)));
         var v = new Span<float>(dfdt, (int)n);
+        m.Clear();
+        v.Clear();
         if (state.Error is null)
         {
             try
