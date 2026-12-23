@@ -15,6 +15,8 @@ const FAC_MIN: f64 = 0.2;
 /// The largest factor of a new step size.
 const FAC_MAX: f64 = 10.0;
 
+/// Tells you how many values the `work` slice of `solve` and `solve_fixed` must hold.
+///
 /// The length of the work slice of [`solve`] and [`solve_with`]: `(stages + 2) * n`.
 ///
 /// # Usage
@@ -26,6 +28,14 @@ const FAC_MAX: f64 = 10.0;
 /// use ricemath_ode::{BS23, work_len};
 /// assert_eq!(work_len(BS23.stages(), 2), 12);
 /// ```
+///
+/// # How it fits
+///
+/// Call it before [`solve`](crate::solve()), [`solve_with`](crate::solve_with()) and
+/// [`solve_fixed`](crate::solve_fixed()). Other functions have their own size rules:
+/// [`richardson_work_len`](crate::richardson_work_len()),
+/// [`rosenbrock23_work_len`](crate::rosenbrock23_work_len()) and
+/// [`rosenbrock23_fd_work_len`](crate::rosenbrock23_fd_work_len()).
 ///
 /// # See also
 /// [`solve`], [`solve_with`], [`Tableau::stages`].
@@ -88,6 +98,9 @@ fn start_step<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
     Ok((h, stats))
 }
 
+/// Finds the state of your system at time `t1`, when you know the rule of change `f` and the state
+/// at `t0`. The solver chooses the step size for you.
+///
 /// Integrates `y' = f(t, y)` from `t0` to `t1` with an embedded pair and an adaptive step size.
 ///
 /// `y` holds `y(t0)` on entry and `y(t1)` on return. `f(t, y, dy)` writes `f(t, y)` into
@@ -122,6 +135,17 @@ fn start_step<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
 /// assert_eq!(stats.steps, stats.accepted + stats.rejected);
 /// ```
 ///
+/// # How it fits
+///
+/// Call [`work_len`](crate::work_len()) first to size `work`. Use
+/// [`solve_with`](crate::solve_with()) to see each step, [`solve_dense`](crate::solve_dense()) for
+/// values at chosen times, [`solve_event`](crate::solve_event()) to stop at an event and
+/// [`solve_fixed`](crate::solve_fixed()) for a fixed number of steps. For a
+/// [stiff](https://en.wikipedia.org/wiki/Stiff_equation) problem use
+/// [`rosenbrock23`](crate::rosenbrock23()). The method is an embedded [Runge–Kutta
+/// method](https://en.wikipedia.org/wiki/Runge%E2%80%93Kutta_methods) with [adaptive step
+/// size](https://en.wikipedia.org/wiki/Adaptive_step_size).
+///
 /// # See also
 ///
 /// - [`solve_with`]: the same with an observer
@@ -150,6 +174,9 @@ pub fn solve<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
     )
 }
 
+/// Follows the system like `solve` and shows each accepted step to a function of yours. That
+/// function can stop the run early.
+///
 /// Integrates `y' = f(t, y)` from `t0` to `t1` and gives each accepted step to `observe`.
 ///
 /// The method (design point D8 of `PLAN.md`): `f0 = f(t0, y0)`; the first step is
@@ -191,6 +218,15 @@ pub fn solve<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
 /// assert_eq!(seen, stats.accepted);
 /// assert!((y[0] - libm::exp(-1.0)).abs() < 1e-2);
 /// ```
+///
+/// # How it fits
+///
+/// [`solve`](crate::solve()) is this function with an observer that never stops the run. Use
+/// [`hermite`](crate::hermite()) inside `observe` to read values between the two ends of a step.
+/// [`solve_dense`](crate::solve_dense()), [`solve_integral`](crate::solve_integral()) and
+/// [`solve_event`](crate::solve_event()) are built on this function. The method is an embedded
+/// [Runge–Kutta method](https://en.wikipedia.org/wiki/Runge%E2%80%93Kutta_methods) with [adaptive
+/// step size](https://en.wikipedia.org/wiki/Adaptive_step_size).
 ///
 /// # See also
 ///

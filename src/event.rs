@@ -158,6 +158,9 @@ where
     Some(left)
 }
 
+/// Follows the system until a value `g` that you choose changes sign, for example until a ball hits
+/// the floor. It tells you the time of that event and the state then.
+///
 /// Integrates `y' = f(t, y)` from `t0` to `t1` and stops at the first sign change of `g`.
 ///
 /// `y` holds `y(t0)` on entry. On return it holds the state at the event, or `y(t1)` when
@@ -219,6 +222,15 @@ where
 /// assert!((y[0] - 0.5).abs() < 1e-6);
 /// ```
 ///
+/// # How it fits
+///
+/// Use [`solve_event_dir`](crate::solve_event_dir()) to catch only a rising or only a falling
+/// crossing. Use [`solve`](crate::solve()) when there is no stop condition and
+/// [`solve_dense`](crate::solve_dense()) for output at set times. The work space needs `n` more
+/// values than for [`solve`](crate::solve()). The method is
+/// [bisection](https://en.wikipedia.org/wiki/Bisection_method) on the [cubic Hermite
+/// curve](https://en.wikipedia.org/wiki/Cubic_Hermite_spline).
+///
 /// # See also
 ///
 /// - [`solve`](crate::solve()): no stop condition
@@ -243,6 +255,9 @@ where
     solve_event_dir(tableau, f, g, t0, t1, y, &EventOptions::new(options), work)
 }
 
+/// Does the same as `solve_event`, but it stops only for a crossing in the direction that you
+/// choose.
+///
 /// Integrates until the first crossing in the requested direction.
 ///
 /// [`EventOptions::direction`] `1` requires `ga < 0 <= gb`, `-1` requires `ga > 0 >= gb`,
@@ -275,6 +290,15 @@ where
 ///     &EventOptions::new(&Options::default()).with_direction(-1), &mut work).unwrap();
 /// assert!(result.found);
 /// ```
+///
+/// # How it fits
+///
+/// It is [`solve_event`](crate::solve_event()) with a filter. Build `event_options` with
+/// `EventOptions::new` and `EventOptions::with_direction`. [`solve_with`](crate::solve_with())
+/// gives the observer form. The method is
+/// [bisection](https://en.wikipedia.org/wiki/Bisection_method) on the [cubic Hermite
+/// curve](https://en.wikipedia.org/wiki/Cubic_Hermite_spline), for a [sign
+/// change](https://en.wikipedia.org/wiki/Zero_crossing) in one direction.
 ///
 /// # See also
 ///

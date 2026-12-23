@@ -19,6 +19,9 @@ fn rms_scaled<T: Float>(v: &[T], s: &[T], atol: T, rtol: T) -> T {
     (total / from_len(v.len())).sqrt()
 }
 
+/// Turns the error estimate of one step into a single number. A value of 1 or less means that the
+/// step meets your tolerance.
+///
 /// The error norm of a step: `sqrt(sum_i (err_i / sc_i)^2 / n)` with
 /// `sc_i = atol + rtol * max(|y0_i|, |y1_i|)`, summed in the order of `i`.
 ///
@@ -44,6 +47,13 @@ fn rms_scaled<T: Float>(v: &[T], s: &[T], atol: T, rtol: T) -> T {
 /// assert!((e - 1e-6 / 1.001e-3).abs() < 1e-18);
 /// ```
 ///
+/// # How it fits
+///
+/// [`solve_with`](crate::solve_with()) calls it after each step.
+/// [`initial_step`](crate::initial_step()) scales its values in the same way. The tolerances come
+/// from `Options`. Use [`error_norm_batch`](crate::error_norm_batch()) for many steps at once. It
+/// is the [root mean square](https://en.wikipedia.org/wiki/Root_mean_square) of the scaled error.
+///
 /// # See also
 ///
 /// - [`initial_step`]: the first step size from the same scale
@@ -63,6 +73,9 @@ pub fn error_norm<T: Float>(err: &[T], y0: &[T], y1: &[T], atol: T, rtol: T) -> 
     (total / from_len(err.len())).sqrt()
 }
 
+/// Suggests a good size for the first step of a run. The function [`solve`](crate::solve()) already
+/// calls it for you.
+///
 /// The size of the first step (positive; the direction is the sign of `t1 - t0`).
 ///
 /// The rule (the usual start step rule of embedded Runge-Kutta codes), with
@@ -104,6 +117,13 @@ pub fn error_norm<T: Float>(err: &[T], y0: &[T], y1: &[T], atol: T, rtol: T) -> 
 ///     .unwrap();
 /// assert!(h > 0.0 && h <= 5.0);
 /// ```
+///
+/// # How it fits
+///
+/// [`solve`](crate::solve()) and [`solve_with`](crate::solve_with()) call it when `first_step` is
+/// 0. Use it with [`step`](crate::step()) and [`error_norm`](crate::error_norm()) when you write
+/// your own loop. The rule starts an [adaptive step
+/// size](https://en.wikipedia.org/wiki/Adaptive_step_size) run.
 ///
 /// # See also
 ///

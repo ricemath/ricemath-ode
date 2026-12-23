@@ -53,6 +53,9 @@ fn matrix_len<T: Float>(a: &[T], n: usize) -> Result<usize, Error<T>> {
     Ok(size)
 }
 
+/// Splits a square table of numbers (a matrix) in two triangular parts, so that you can solve
+/// linear equations with it fast. Use it before `lu_solve`.
+///
 /// Factors a row-major `n` by `n` matrix in place using Doolittle elimination.
 ///
 /// Each column selects the first row with the largest absolute pivot, swaps whole rows,
@@ -90,6 +93,16 @@ fn matrix_len<T: Float>(a: &[T], n: usize) -> Result<usize, Error<T>> {
 /// lu_factor(&mut a, 2, &mut pivots).unwrap();
 /// assert_eq!(pivots, [1, 1]);
 /// ```
+///
+/// # How it fits
+///
+/// Call [`lu_solve`](crate::lu_solve()) or [`lu_solve_transpose`](crate::lu_solve_transpose())
+/// next. [`lu_det`](crate::lu_det()) and [`lu_rcond1`](crate::lu_rcond1()) also read the factors.
+/// [`band_lu_factor`](crate::band_lu_factor()) does the same for a [band
+/// matrix](https://en.wikipedia.org/wiki/Band_matrix). [`rosenbrock23`](crate::rosenbrock23())
+/// factors a matrix in each step. The method is [LU
+/// factorisation](https://en.wikipedia.org/wiki/LU_decomposition) by [Gaussian
+/// elimination](https://en.wikipedia.org/wiki/Gaussian_elimination) with partial pivoting.
 ///
 /// # See also
 ///
@@ -138,6 +151,8 @@ pub fn lu_factor<T: Float>(a: &mut [T], n: usize, pivots: &mut [usize]) -> Resul
     Ok(())
 }
 
+/// Finds the unknown values `x` of the equations `A x = b`. Use it after `lu_factor`.
+///
 /// Solves `A x = b` using the factors and swaps produced by [`lu_factor`].
 ///
 /// Applies the swaps in increasing column order, then performs forward substitution
@@ -170,6 +185,14 @@ pub fn lu_factor<T: Float>(a: &mut [T], n: usize, pivots: &mut [usize]) -> Resul
 /// lu_solve(&a, 2, &pivots, &mut b).unwrap();
 /// assert!(b.iter().all(|x| (*x - 1.0).abs() < 1e-14));
 /// ```
+///
+/// # How it fits
+///
+/// Call [`lu_factor`](crate::lu_factor()) first.
+/// [`lu_solve_transpose`](crate::lu_solve_transpose()) solves with `A^T` instead.
+/// [`band_lu_solve`](crate::band_lu_solve()) is the version for a [band
+/// matrix](https://en.wikipedia.org/wiki/Band_matrix). The method is forward and back substitution
+/// after [LU factorisation](https://en.wikipedia.org/wiki/LU_decomposition).
 ///
 /// # See also
 ///
@@ -226,6 +249,9 @@ pub fn lu_solve<T: Float>(
     Ok(())
 }
 
+/// Tells you how much storage a band matrix needs. A band matrix has numbers only near the main
+/// diagonal.
+///
 /// Band storage length `(2 kl + ku + 1) n` (`kl` sub-, `ku` superdiagonals), saturating.
 ///
 /// # Usage
@@ -239,6 +265,12 @@ pub fn lu_solve<T: Float>(
 /// use ricemath_ode::linalg::band_len;
 /// assert_eq!(band_len(2, 1, 1), 8);
 /// ```
+///
+/// # How it fits
+///
+/// Size the `ab` slice of [`band_lu_factor`](crate::band_lu_factor()) and
+/// [`band_lu_solve`](crate::band_lu_solve()) with it. [`lu_factor`](crate::lu_factor()) is the
+/// version for a full matrix.
 ///
 /// # See also
 ///
@@ -268,6 +300,9 @@ fn band_shape<T: Float>(
     Ok((size, size / n))
 }
 
+/// Splits a band matrix in two parts, so that you can solve equations with it fast and with little
+/// storage.
+///
 /// Factors a banded `n` by `n` matrix in place with partial pivoting.
 ///
 /// LAPACK band layout: with `w = 2 kl + ku + 1`, `A[i][j]` is at
@@ -296,6 +331,14 @@ fn band_shape<T: Float>(
 /// band_lu_factor(&mut ab, 2, 1, 1, &mut pivots).unwrap();
 /// assert_eq!(pivots, [1, 1]);
 /// ```
+///
+/// # How it fits
+///
+/// Size `ab` with [`band_len`](crate::band_len()). Call [`band_lu_solve`](crate::band_lu_solve())
+/// or [`band_lu_det`](crate::band_lu_det()) next. [`lu_factor`](crate::lu_factor()) is the version
+/// for a full matrix. The method is [Gaussian
+/// elimination](https://en.wikipedia.org/wiki/Gaussian_elimination) with row swaps, inside the
+/// [band matrix](https://en.wikipedia.org/wiki/Band_matrix).
 ///
 /// # See also
 ///
@@ -352,6 +395,8 @@ pub fn band_lu_factor<T: Float>(
     Ok(())
 }
 
+/// Finds the unknown values `x` of `A x = b` for a band matrix. Use it after `band_lu_factor`.
+///
 /// Solves `A x = b` using the factors and swaps produced by [`band_lu_factor`].
 ///
 /// The first `n` entries of `b` become `x`; use the sizes and factors of a successful call.
@@ -380,6 +425,12 @@ pub fn band_lu_factor<T: Float>(
 /// band_lu_solve(&ab, 2, 1, 1, &pivots, &mut b).unwrap();
 /// assert!(b.iter().all(|x| (*x - 1.0).abs() < 1e-14));
 /// ```
+///
+/// # How it fits
+///
+/// Call [`band_lu_factor`](crate::band_lu_factor()) first. [`lu_solve`](crate::lu_solve()) is the
+/// version for a full matrix, with a different storage layout. The method is forward and back
+/// substitution on a [band matrix](https://en.wikipedia.org/wiki/Band_matrix).
 ///
 /// # See also
 ///
@@ -447,6 +498,9 @@ fn check_factors<T: Float>(a: &[T], n: usize, pivots: &[usize]) -> Result<usize,
     }
     Ok(size)
 }
+/// Gives the determinant of a matrix, a number that is 0 only when the matrix cannot be inverted.
+/// Use it after `lu_factor`.
+///
 /// Returns the determinant from [`lu_factor`], multiplying U's diagonal and swap signs.
 /// # Usage
 /// Pass factors and swaps from a successful factorization; overflow follows scalar arithmetic.
@@ -456,6 +510,12 @@ fn check_factors<T: Float>(a: &[T], n: usize, pivots: &[usize]) -> Result<usize,
 /// ```
 /// assert_eq!(ricemath_ode::linalg::lu_det(&[2.0_f64], 1, &[0]).unwrap(), 2.0);
 /// ```
+/// # How it fits
+/// Call [`lu_factor`](crate::lu_factor()) first. [`band_lu_det`](crate::band_lu_det()) is the
+/// version for a [band matrix](https://en.wikipedia.org/wiki/Band_matrix).
+/// [`lu_rcond1`](crate::lu_rcond1()) tells you if the matrix is close to singular. The
+/// [determinant](https://en.wikipedia.org/wiki/Determinant) comes from [LU
+/// factorisation](https://en.wikipedia.org/wiki/LU_decomposition).
 /// # See also
 /// [`band_lu_det`], [`lu_solve_transpose`].
 pub fn lu_det<T: Float>(a: &[T], n: usize, pivots: &[usize]) -> Result<T, Error<T>> {
@@ -468,6 +528,9 @@ pub fn lu_det<T: Float>(a: &[T], n: usize, pivots: &[usize]) -> Result<T, Error<
     }
     Ok(det)
 }
+/// Finds the unknown values `x` of the equations `A^T x = b`, where `A^T` is the matrix turned on
+/// its diagonal. Use it with the factors of `lu_factor`.
+///
 /// Solves `A^T x = b` from [`lu_factor`]: U transpose, L transpose, then reversed swaps.
 /// # Usage
 /// Pass factors and swaps from a successful factorization; only the first `n` entries of `b` change.
@@ -480,6 +543,10 @@ pub fn lu_det<T: Float>(a: &[T], n: usize, pivots: &[usize]) -> Result<T, Error<
 /// ricemath_ode::linalg::lu_solve_transpose(&[2.0], 1, &[0], &mut b).unwrap();
 /// assert_eq!(b, [2.0]);
 /// ```
+/// # How it fits
+/// It uses the same factors as [`lu_solve`](crate::lu_solve()). [`lu_rcond1`](crate::lu_rcond1())
+/// needs such solves inside it. The method is back and forward substitution after [LU
+/// factorisation](https://en.wikipedia.org/wiki/LU_decomposition).
 /// # See also
 /// [`lu_solve`], [`lu_det`].
 pub fn lu_solve_transpose<T: Float>(
@@ -518,6 +585,8 @@ pub fn lu_solve_transpose<T: Float>(
     }
     Ok(())
 }
+/// Gives the determinant of a band matrix. Use it after `band_lu_factor`.
+///
 /// Returns the determinant from [`band_lu_factor`] using U's diagonal and the swap signs.
 /// # Usage
 /// Pass factors from a successful band factorization with the same bandwidths; trailing entries are ignored.
@@ -527,6 +596,10 @@ pub fn lu_solve_transpose<T: Float>(
 /// ```
 /// assert_eq!(ricemath_ode::linalg::band_lu_det(&[2.0_f64], 1, 0, 0, &[0]).unwrap(), 2.0);
 /// ```
+/// # How it fits
+/// Call [`band_lu_factor`](crate::band_lu_factor()) first. [`lu_det`](crate::lu_det()) is the
+/// version for a full matrix. The [determinant](https://en.wikipedia.org/wiki/Determinant) comes
+/// from the factors of a [band matrix](https://en.wikipedia.org/wiki/Band_matrix).
 /// # See also
 /// [`lu_det`], [`band_lu_solve`].
 pub fn band_lu_det<T: Float>(
@@ -551,6 +624,9 @@ pub fn band_lu_det<T: Float>(
     Ok(det)
 }
 
+/// Gives the size of a matrix as the largest sum of the absolute values in one column. Use it
+/// before `lu_rcond1`.
+///
 /// Returns the largest absolute column sum, summing each column in row order.
 /// # Usage
 /// Pass the original row-major matrix before factorization; trailing entries are ignored.
@@ -560,6 +636,10 @@ pub fn band_lu_det<T: Float>(
 /// ```
 /// assert_eq!(ricemath_ode::linalg::matrix_norm1(&[1.0_f64, -2.0, 3.0, 4.0], 2).unwrap(), 6.0);
 /// ```
+/// # How it fits
+/// Call it on the matrix before [`lu_factor`](crate::lu_factor()). Then pass the result to
+/// [`lu_rcond1`](crate::lu_rcond1()). The result is the [matrix
+/// 1-norm](https://en.wikipedia.org/wiki/Matrix_norm).
 /// # See also
 /// [`lu_rcond1`], [`lu_factor`].
 pub fn matrix_norm1<T: Float>(a: &[T], n: usize) -> Result<T, Error<T>> {
@@ -577,6 +657,9 @@ pub fn matrix_norm1<T: Float>(a: &[T], n: usize) -> Result<T, Error<T>> {
     Ok(norm)
 }
 
+/// Tells you how safe it is to solve with a matrix. A value near 0 means that small errors in the
+/// data can give large errors in the answer.
+///
 /// Estimates the reciprocal 1-norm condition number using five Hager rounds at most.
 /// # Usage
 /// Pass successful LU factors and the original matrix's [`matrix_norm1`] as `anorm`.
@@ -590,6 +673,11 @@ pub fn matrix_norm1<T: Float>(a: &[T], n: usize) -> Result<T, Error<T>> {
 /// let r = ricemath_ode::linalg::lu_rcond1(&[2.0_f64], 1, &[0], 2.0, &mut [0.0; 2]);
 /// assert_eq!(r.unwrap(), 1.0);
 /// ```
+/// # How it fits
+/// Compute `anorm` with [`matrix_norm1`](crate::matrix_norm1()) before
+/// [`lu_factor`](crate::lu_factor()). Then pass the factors and `anorm` here. Use
+/// [`lu_det`](crate::lu_det()) for the determinant. It measures the [condition
+/// number](https://en.wikipedia.org/wiki/Condition_number).
 /// # See also
 /// [`lu_solve`], [`lu_solve_transpose`].
 pub fn lu_rcond1<T: Float>(

@@ -3,6 +3,9 @@
 use crate::float::Float;
 use crate::outcome::Accepted;
 
+/// Gives the state at a time inside one accepted step, by a cubic curve through both ends of that
+/// step.
+///
 /// The cubic Hermite value at `t` of an accepted step: the cubic that matches `y0`, `f0` at
 /// `t0` and `y1`, `f1` at `t1`.
 ///
@@ -37,6 +40,14 @@ use crate::outcome::Accepted;
 /// hermite(&step, 0.5, &mut out);
 /// assert!((out[0] - 0.125_f64).abs() < 1e-15);
 /// ```
+///
+/// # How it fits
+///
+/// [`solve_with`](crate::solve_with()) gives you the accepted steps.
+/// [`solve_dense`](crate::solve_dense()), [`solve_integral`](crate::solve_integral()) and
+/// [`solve_event`](crate::solve_event()) use this function inside.
+/// [`hermite_batch`](crate::hermite_batch()) does the same for many steps at once. The method is
+/// [Hermite interpolation](https://en.wikipedia.org/wiki/Hermite_interpolation) with a cubic.
 ///
 /// # See also
 ///

@@ -4,29 +4,99 @@
 
 ## In plain words
 
-Many things change with time. A hot cup of tea cools down. A ball falls and bounces. A drug spreads in the body. A rule says how fast the thing changes at each moment. This library finds the whole path from that rule. It is a set of tools for a program that must predict such a path. Engineers, scientists and students use it. For example, you know that a tea cup loses heat faster when it is hotter. You give the library that rule and the first temperature. The library tells you the temperature of the tea after ten minutes. The library works on small devices too, because it does not use extra memory by itself.
+This library follows something that changes with time, when you know only the rule for how fast it changes. You give the rule and the start value, and the library gives you the value at a later time.
+
+**What you can do with it:**
+
+- Find the <abbr title="the list of values that you follow through time, for example the position and the speed of a ball">state</abbr> of a system at a later time, with the step size chosen for you: [`solve`](#solve).
+- Watch every accepted step, or stop a run early: [`solve_with`](#solve_with).
+- Get a table of values at times that you choose, or read a value inside a step: [`solve_dense`](#solve_dense), [`hermite`](#hermite).
+- Add up a total over time, such as the total amount that flowed: [`solve_integral`](#solve_integral).
+- Stop when a value crosses zero, for example when a ball hits the floor: [`solve_event`](#solve_event), [`solve_event_dir`](#solve_event_dir).
+- Run a fixed number of equal steps, with or without an error estimate: [`solve_fixed`](#solve_fixed), [`solve_fixed_richardson`](#solve_fixed_richardson).
+- Solve a [stiff](https://en.wikipedia.org/wiki/Stiff_equation) problem, one with very fast and very slow changes together: [`rosenbrock23`](#rosenbrock23), [`rosenbrock23_fd`](#rosenbrock23_fd).
+- Solve linear equations and find a [determinant](https://en.wikipedia.org/wiki/Determinant), for a full matrix or for a [band matrix](https://en.wikipedia.org/wiki/Band_matrix): [`lu_factor`](#lu_factor), [`lu_solve`](#lu_solve), [`band_lu_factor`](#band_lu_factor).
+
+**Who uses it:**
+
+- Mechanical engineers, to follow a mass on a spring or to find when a falling ball reaches the floor.
+- Pharmacologists, to follow how the amount of a drug in the body changes with time.
+- Chemists and chemical engineers, to follow reactions where some parts are fast and some are slow. These are [stiff](https://en.wikipedia.org/wiki/Stiff_equation) problems.
+- Electrical engineers, to simulate circuits that have fast and slow parts.
+- Programmers of small devices. The library uses no heap memory and works in <abbr title="a Rust mode for small devices that have no operating system">no_std</abbr> mode.
+
+**Main topics:**
+
+- [Ordinary differential equation](https://en.wikipedia.org/wiki/Ordinary_differential_equation): a rule that gives the rate of change of a value from the time and the value itself.
+- [Initial value problem](https://en.wikipedia.org/wiki/Initial_value_problem): the rule plus the start value. Every solver here solves this problem.
+- [Runge–Kutta methods](https://en.wikipedia.org/wiki/Runge%E2%80%93Kutta_methods): the family of step methods. The ready [tableau](https://en.wikipedia.org/wiki/Butcher_tableau)s include [Dormand–Prince](https://en.wikipedia.org/wiki/Dormand%E2%80%93Prince_method) (`DOPRI5`), [Runge–Kutta–Fehlberg](https://en.wikipedia.org/wiki/Runge%E2%80%93Kutta%E2%80%93Fehlberg_method) (`RKF45`), [Bogacki–Shampine](https://en.wikipedia.org/wiki/Bogacki%E2%80%93Shampine_method) (`BS23`) and [Cash–Karp](https://en.wikipedia.org/wiki/Cash%E2%80%93Karp_method) (`CASH_KARP`). `RK4` and others are for fixed steps.
+- [Adaptive step size](https://en.wikipedia.org/wiki/Adaptive_step_size): the solver makes steps that are small where the answer changes fast and large where it is smooth, to keep the error inside your <abbr title="the size of error that you accept in the answer">tolerance</abbr>.
+- [Cubic Hermite spline](https://en.wikipedia.org/wiki/Cubic_Hermite_spline): a cubic curve that gives values between the steps.
+- [Root-finding algorithm](https://en.wikipedia.org/wiki/Root-finding_algorithm): finding the <abbr title="a moment when a value that you choose changes sign, for example the height of a ball when it reaches the floor">event</abbr> time with [bisection](https://en.wikipedia.org/wiki/Bisection_method).
+- [Stiff equation](https://en.wikipedia.org/wiki/Stiff_equation) and [Rosenbrock methods](https://en.wikipedia.org/wiki/Rosenbrock_methods): the way to solve problems that make ordinary methods take tiny steps.
+- [LU decomposition](https://en.wikipedia.org/wiki/LU_decomposition) and [band matrices](https://en.wikipedia.org/wiki/Band_matrix): the linear algebra that the stiff solver needs. You can also use it alone.
+- [Richardson extrapolation](https://en.wikipedia.org/wiki/Richardson_extrapolation): a way to estimate the error of a fixed-step run by comparing two runs.
+- [Condition number](https://en.wikipedia.org/wiki/Condition_number): a number that tells how much errors in the data grow in the answer.
+
+**A small example.** The rule `y' = -y` with `y(0) = 1` has the exact answer `y(t) = e^(-t)`. This code asks for `y(1)` with `BS23`. The doc test checks that the result is within `1e-8` of `e^(-1)`, which is 0.3679:
+
+```rust
+use ricemath_ode::{BS23, Options, solve, work_len};
+let mut y = [1.0_f64];                       // the start value y(0) = 1
+let mut work = [0.0; work_len(4, 1)];        // room for the solver's own use
+let mut options = Options::default();
+options.rtol = 1e-8;
+options.atol = 1e-10;
+let f = |_t: f64, y: &[f64], dy: &mut [f64]| dy[0] = -y[0];   // the rule y' = -y
+solve(&BS23, f, 0.0, 1.0, &mut y, &options, &mut work).unwrap();
+assert!((y[0] - (-1.0_f64).exp()).abs() < 1e-8);
+```
+
+With the same rule, the event function `g = y - 0.5` and the call `solve_event` over 0 to 2, the library finds the event at a time within `1e-6` of `ln 2 = 0.6931`. The state there is within `1e-6` of 0.5.
+
+![The solver makes small steps where the curve changes fast and large steps where it is flat. Each dot is an accepted step with its slope.](../images/ode-adaptive-steps.svg)
 
 ## Words to know
 
-- **Differential equation:** a rule that tells how fast a value changes at each moment.
+- **[Differential equation](https://en.wikipedia.org/wiki/Ordinary_differential_equation):** a rule that tells how fast a value changes at each moment.
+- **[Initial value problem](https://en.wikipedia.org/wiki/Initial_value_problem):** a differential equation together with the value at the start time.
 - **State:** the list of values that you follow, for example the position and the speed of a ball.
 - **Right-hand side:** the function `f` that you write. It gives the rate of change of the state at time `t`.
 - **Solver:** a function that follows the state from a start time to an end time.
 - **Step:** one small move forward in time. A solver makes many steps.
 - **Step size:** the length of one step in time. Small steps give a better answer but take more work.
 - **Tolerance:** the error that you accept. `rtol` is the relative part. `atol` is the absolute part, in the unit of the state.
-- **Adaptive:** the solver changes the step size by itself to keep the error inside the tolerance.
-- **Tableau:** a table of numbers that defines one Runge-Kutta method. The library has ready tables, for example `DOPRI5`, `RKF45`, `BS23` and `RK4`.
-- **Runge-Kutta method:** a common way to make steps. It calls `f` a few times for each step.
-- **Embedded pair:** a Runge-Kutta method that also gives an estimate of the error of each step.
-- **Dense output:** values of the state at times between the steps.
-- **Event:** a moment when a value `g` that you choose changes sign, for example when a ball touches the floor.
-- **Stiff problem:** a problem with some very fast changes and some slow ones. An ordinary solver needs tiny steps for it. A stiff solver does not.
-- **Jacobian:** the table of rates of change of `f` with respect to each value of the state. A stiff solver uses it.
-- **LU factorisation:** a way to split a table of numbers (a matrix) in two parts. Then you can solve linear equations fast.
-- **Pivot:** the number that the LU method picks in each column. Row swaps are stored in a list of pivots.
+- **[Adaptive step size](https://en.wikipedia.org/wiki/Adaptive_step_size):** the solver changes the step size by itself to keep the error inside the tolerance. Such a solver is called adaptive.
+- **[Tableau](https://en.wikipedia.org/wiki/Butcher_tableau):** a table of numbers that defines one Runge-Kutta method. The library has ready tables, for example `DOPRI5`, `RKF45`, `BS23` and `RK4`.
+- **[Runge–Kutta methods](https://en.wikipedia.org/wiki/Runge%E2%80%93Kutta_methods):** a common way to make steps. It calls `f` a few times for each step. Each call is a stage.
+- **[Order](https://en.wikipedia.org/wiki/Order_of_accuracy):** a method of order `p` has an error that shrinks like `h^p` when the step size `h` shrinks. A higher order gives a better answer for the same step.
+- **Embedded pair:** a Runge-Kutta method that also gives an estimate of the error of each step. It computes two answers of different order and compares them.
+- **Dense output:** values of the state at times between the steps. This library gets them from a [cubic Hermite curve](https://en.wikipedia.org/wiki/Cubic_Hermite_spline).
+- **[Event](https://en.wikipedia.org/wiki/Zero_crossing):** a moment when a value `g` that you choose changes sign, for example when a ball touches the floor.
+- **[Stiff equation](https://en.wikipedia.org/wiki/Stiff_equation):** a problem with some very fast changes and some slow ones. An ordinary solver needs tiny steps for it. A stiff solver does not.
+- **[Jacobian](https://en.wikipedia.org/wiki/Jacobian_matrix_and_determinant):** the table of rates of change of `f` with respect to each value of the state. A stiff solver uses it.
+- **[Finite difference](https://en.wikipedia.org/wiki/Finite_difference):** an estimate of a rate of change from the change of a function over a small distance.
+- **[LU decomposition](https://en.wikipedia.org/wiki/LU_decomposition):** a way to split a table of numbers (a matrix) in two triangular parts. Then you can solve linear equations fast.
+- **[Pivot](https://en.wikipedia.org/wiki/Pivot_element):** the number that the LU method picks in each column. Row swaps are stored in a list of pivots.
+- **[Determinant](https://en.wikipedia.org/wiki/Determinant):** a number that tells if a matrix can be inverted. It is 0 only when it cannot.
+- **[Condition number](https://en.wikipedia.org/wiki/Condition_number):** a number that tells how much errors in the data of a linear system grow in the answer. The reciprocal is near 0 for a matrix that is almost singular.
+- **[band matrices](https://en.wikipedia.org/wiki/Band_matrix):** a matrix with numbers only near the main diagonal. It needs much less storage.
+- **[Richardson extrapolation](https://en.wikipedia.org/wiki/Richardson_extrapolation):** a way to improve a result and to estimate its error by combining runs with two step sizes.
 - **Work space:** an array that you give to a function for its own use. The library never asks the system for memory.
-- **Row-major:** a matrix stored row after row in one array.
+- **[Row-major](https://en.wikipedia.org/wiki/Row-_and_column-major_order):** a matrix stored row after row in one array.
+
+## How the parts fit together
+
+![A map of the calls: what you give, the ordinary and the stiff solvers, the steps and the linear algebra inside, and what you get.](../images/ode-call-map.svg)
+
+- **Set up.** Write the rule `f`. Pick a method table, for example `DOPRI5` (order 5), `BS23` (order 3) or `RK4` (fixed steps). Set the tolerances in `Options`. Size the work space with [`work_len`](#work_len).
+- **Ordinary problem, adaptive step.** Call [`solve`](#solve) for the last state. Call [`solve_with`](#solve_with) to see each step, [`solve_dense`](#solve_dense) for values at chosen times, [`solve_integral`](#solve_integral) for areas, and [`solve_event`](#solve_event) or [`solve_event_dir`](#solve_event_dir) to stop at an event.
+- **Inside an adaptive run.** [`initial_step`](#initial_step) picks the first step. [`step`](#step) makes each step. [`error_norm`](#error_norm) decides if the step is good. [`hermite`](#hermite) gives values between the steps. You call these yourself only in a custom loop.
+- **Fixed steps.** [`solve_fixed`](#solve_fixed) uses a number of steps that you choose. [`solve_fixed_richardson`](#solve_fixed_richardson) adds an error estimate. Size its work space with [`richardson_work_len`](#richardson_work_len).
+- **Stiff problem.** Use [`rosenbrock23`](#rosenbrock23) when you can write the Jacobian, or [`rosenbrock23_fd`](#rosenbrock23_fd) when you cannot. [`rosenbrock23_step`](#rosenbrock23_step) makes one step. [`fd_jacobian`](#fd_jacobian), [`lu_factor`](#lu_factor) and [`lu_solve`](#lu_solve) work inside. Size the work space with [`rosenbrock23_work_len`](#rosenbrock23_work_len) or [`rosenbrock23_fd_work_len`](#rosenbrock23_fd_work_len).
+- **Linear equations on their own.** [`lu_factor`](#lu_factor) comes first. Then call [`lu_solve`](#lu_solve), [`lu_solve_transpose`](#lu_solve_transpose) or [`lu_det`](#lu_det). To check the matrix, call [`matrix_norm1`](#matrix_norm1) before the factoring and [`lu_rcond1`](#lu_rcond1) after it. For a band matrix, size the storage with [`band_len`](#band_len) and use [`band_lu_factor`](#band_lu_factor), [`band_lu_solve`](#band_lu_solve) and [`band_lu_det`](#band_lu_det).
+- **Many at once.** [`error_norm_batch`](#error_norm_batch) and [`hermite_batch`](#hermite_batch) repeat [`error_norm`](#error_norm) and [`hermite`](#hermite) for many lanes. [`batch_kernel`](#batch_kernel) names the implementation.
+- **Which one first?** Try [`solve`](#solve). If it needs tiny steps or fails, the problem is probably stiff: use [`rosenbrock23`](#rosenbrock23).
 
 ## Set up and run
 
@@ -53,6 +123,10 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 
 **Method:** It makes adaptive Runge-Kutta steps with an embedded pair and checks the error of each step against the tolerance.
 
+**More detail:** The answer is close to the true one, but not exact: its error stays within a small multiple of `atol + rtol * |y|`. In each step the method computes two answers of different order. The gap between them estimates the error of the step, and [`error_norm`](#error_norm) turns that gap into one number. The step is accepted when that number is at most 1, and a bad step is tried again with a smaller one. The method is an embedded [Runge–Kutta method](https://en.wikipedia.org/wiki/Runge%E2%80%93Kutta_methods) with [adaptive step size](https://en.wikipedia.org/wiki/Adaptive_step_size). Use `f64` for tolerances below about `1e-5`.
+
+**How it fits:** Call [`work_len`](#work_len) first to size `work`. Use [`solve_with`](#solve_with) to see each step, [`solve_dense`](#solve_dense) for values at chosen times, [`solve_event`](#solve_event) to stop at an event and [`solve_fixed`](#solve_fixed) for a fixed number of steps. For a [stiff](https://en.wikipedia.org/wiki/Stiff_equation) problem use [`rosenbrock23`](#rosenbrock23).
+
 ### solve_with
 
 **In plain words:** Does the same work as `solve`, and also shows you each accepted step while it runs. Use it when you want to record the path, or to stop early.
@@ -73,6 +147,10 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 
 **Method:** It makes the same steps as `solve` and calls `observe` after each accepted step.
 
+**More detail:** `observe` gets one `Accepted` value for each accepted step. It holds the times `t0` and `t1`, the states `y0` and `y1`, and the rates of change `f0` and `f1` at both ends. When `observe` returns true, the run stops and `y` holds the state at the end of that step. The step rule is the one of [`solve`](#solve): the error norm must be at most 1 and the new state must be finite. Copy what you need inside `observe`, because the slices are not valid after it returns. The method is an embedded [Runge–Kutta method](https://en.wikipedia.org/wiki/Runge%E2%80%93Kutta_methods).
+
+**How it fits:** [`solve`](#solve) is this function with an observer that never stops the run. Use [`hermite`](#hermite) inside `observe` to read values between the two ends of a step. [`solve_dense`](#solve_dense), [`solve_integral`](#solve_integral) and [`solve_event`](#solve_event) are built on this function.
+
 ### work_len
 
 **In plain words:** Tells you how big the work space must be for `solve` and `solve_fixed`.
@@ -87,6 +165,10 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 **It fails when:** It does not fail. Very large inputs can overflow the whole number.
 
 **Method:** It multiplies the number of stages by the size of the state and adds the room for the other arrays.
+
+**More detail:** A solver keeps its stages and two more arrays, each as long as the state. So the length is `(stages + 2) * n`. For `BS23` (4 stages) and a state of 2 values it is 12. When the product does not fit in a whole number, the function gives the largest whole number instead of wrapping around.
+
+**How it fits:** Call it before [`solve`](#solve), [`solve_with`](#solve_with) and [`solve_fixed`](#solve_fixed). Other functions have their own size rules: [`richardson_work_len`](#richardson_work_len), [`rosenbrock23_work_len`](#rosenbrock23_work_len) and [`rosenbrock23_fd_work_len`](#rosenbrock23_fd_work_len).
 
 ### step
 
@@ -109,6 +191,10 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 
 **Method:** It computes each stage of the tableau, then adds the weighted stages to the state.
 
+**More detail:** A [Runge–Kutta method](https://en.wikipedia.org/wiki/Runge%E2%80%93Kutta_methods) step computes several slopes of `y`, called stages, at points inside the step. The first stage is `f(t, y)`, which you must put in `k` before the call. The new state is `y + h * (b_1 k_1 + b_2 k_2 + ...)`, where the weights `b_j` come from the [tableau](https://en.wikipedia.org/wiki/Butcher_tableau). The error estimate uses a second set of weights `e_j` in the same way. It is zero for a table without an error estimate, such as `RK4`. The function calls `f` `S - 1` times and never accepts or rejects the step.
+
+**How it fits:** [`solve`](#solve) and [`solve_fixed`](#solve_fixed) call it in a loop. Use [`error_norm`](#error_norm) to judge its `err` result. For a [stiff](https://en.wikipedia.org/wiki/Stiff_equation) problem use [`rosenbrock23_step`](#rosenbrock23_step) instead.
+
 ### error_norm
 
 **In plain words:** Tells you how big the error of a step is, compared with what you accept. A value of 1 or less means the step is good.
@@ -126,6 +212,10 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 **It fails when:** It does not return an error. The result is not a number when a tolerance makes the scale zero.
 
 **Method:** It divides each error by `atol + rtol * max(|y0|, |y1|)` and takes the root mean square.
+
+**More detail:** The result is `sqrt(sum_i (err_i / sc_i)^2 / n)` with the scale `sc_i = atol + rtol * max(|y0_i|, |y1_i|)`. That is the [root mean square](https://en.wikipedia.org/wiki/Root_mean_square) of the errors, each divided by the error that you accept for that value. `atol` has the unit of the state. `rtol` has no unit. An empty `err` gives 0. A ratio above about `1e154` (for `f64`) gives infinity, and a solver rejects that step.
+
+**How it fits:** [`solve_with`](#solve_with) calls it after each step. [`initial_step`](#initial_step) scales its values in the same way. The tolerances come from `Options`. Use [`error_norm_batch`](#error_norm_batch) for many steps at once.
 
 ### initial_step
 
@@ -147,6 +237,10 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 
 **Method:** It uses the usual start step rule: it tries a small test step and scales the size from the size of `y0` and of the rates of change.
 
+**More detail:** A first step that is too large wastes a rejected step, and one that is too small wastes work. The rule looks at the size of the state and of its rate of change, and it uses a small test step scaled by the tolerances. The size is always positive, and the direction of the step is the sign of `t1 - t0`. The function calls `f` once. It is the usual start rule for embedded [Runge–Kutta methods](https://en.wikipedia.org/wiki/Runge%E2%80%93Kutta_methods).
+
+**How it fits:** [`solve`](#solve) and [`solve_with`](#solve_with) call it when `first_step` is 0. Use it with [`step`](#step) and [`error_norm`](#error_norm) when you write your own loop.
+
 ## Sample the path and measure it
 
 ### solve_dense
@@ -167,6 +261,10 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 
 **Method:** It runs the adaptive solver and fills each output time with a cubic curve over the step that holds it.
 
+**More detail:** The solver chooses its own steps by the error rule, not by your times. This function then fills each output time from the [cubic Hermite curve](https://en.wikipedia.org/wiki/Cubic_Hermite_spline) of the step that holds that time. That curve has local error of order `h^4`, one order below a fifth-order pair. So the values between steps are less exact than the values at the ends of steps. An output time equal to `t0` gets the start state exactly. A time may repeat, but the times must not turn back.
+
+**How it fits:** It is built on [`solve_with`](#solve_with) and [`hermite`](#hermite). Use [`solve`](#solve) when you need only the last state. Use [`solve_event`](#solve_event) to stop at an event and [`solve_integral`](#solve_integral) for the area under the curve.
+
 ### hermite
 
 **In plain words:** Gives you the state at a time inside a step that the solver accepted. Use it in the `observe` function of `solve_with`.
@@ -182,6 +280,10 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 **It fails when:** It does not return an error. A time outside the step gives a guess that gets worse far from the step. A step of zero length gives values that are not numbers.
 
 **Method:** It fits a cubic curve through the states and the rates of change at both ends of the step.
+
+**More detail:** The cubic matches the state and the rate of change at both ends of the step. With `h = t1 - t0` and `th = (t - t0) / h`, `th = 0` gives `y0` and `th = 1` gives `y1`, exactly. The local error is of order `h^4`. For `y = t^3` on `[0, 1]` (`y0 = 0`, `y1 = 1`, `f0 = 0`, `f1 = 3`) the cubic is exact, and at `t = 0.5` it gives 0.125. A time outside the step extrapolates, and the error grows fast.
+
+**How it fits:** [`solve_with`](#solve_with) gives you the accepted steps. [`solve_dense`](#solve_dense), [`solve_integral`](#solve_integral) and [`solve_event`](#solve_event) use this function inside. [`hermite_batch`](#hermite_batch) does the same for many steps at once.
 
 ### solve_integral
 
@@ -200,7 +302,13 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 
 **Method:** It adds the area of the cubic curve of each accepted step.
 
+**More detail:** The area comes from the same run as the state, with no extra calls of `f`. For each accepted step the function adds `h*(y0+y1)/2 + h*h*(f0-f1)/12`. This is the exact area under the [cubic Hermite curve](https://en.wikipedia.org/wiki/Cubic_Hermite_spline) of the step. For `y' = 3 t^2` and `y(0) = 0` the state is `y = t^3`, and its area over 0 to 2 is `t^4 / 4 = 4`. The doc test checks this to `1e-4`. When `t0` equals `t1`, the areas are 0 and `f` is not called.
+
+**How it fits:** It makes the same steps as [`solve_dense`](#solve_dense). Use [`solve`](#solve) when you need only the state. [`solve_with`](#solve_with) shows the steps that it adds up.
+
 ## Stop at an event
+
+![One accepted step with its cubic curve. The event function g changes sign inside the step, and the library halves the step until it finds the time where g is zero.](../images/ode-cubic-event.svg)
 
 ### solve_event
 
@@ -220,6 +328,10 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 
 **Method:** It runs the adaptive solver, then finds the sign change inside the step with a bisection of the cubic curve.
 
+**More detail:** The event function `g(t, y)` is a number that you design, such as the height of the ball. The solver checks `g` at both ends of each accepted step. When the sign differs, it cuts the step in half again and again, on the [cubic Hermite curve](https://en.wikipedia.org/wiki/Cubic_Hermite_spline), at most 200 times. The event time is the left end of the last small piece, so its accuracy is that of the cubic. A zero of `g` at `t0` is not an event. A `g` that only touches zero without a sign change is not found.
+
+**How it fits:** Use [`solve_event_dir`](#solve_event_dir) to catch only a rising or only a falling crossing. Use [`solve`](#solve) when there is no stop condition and [`solve_dense`](#solve_dense) for output at set times. The work space needs `n` more values than for [`solve`](#solve).
+
 ### solve_event_dir
 
 **In plain words:** Does the same as `solve_event`, but it stops only for a crossing in the direction that you choose. Use it to catch only a ball that falls, not a ball that rises.
@@ -238,6 +350,10 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 **It fails when:** The direction is not 1, -1 or 0 (`InvalidInput`, name `direction`). The other failures are those of `solve_event`.
 
 **Method:** It does the work of `solve_event`, and it accepts a sign change only in the direction that you ask for.
+
+**More detail:** Direction 1 accepts only a rising crossing: `g` goes from below 0 to 0 or more. Direction -1 accepts only a falling crossing: `g` goes from above 0 to 0 or less. Direction 0 gives the result of [`solve_event`](#solve_event). The direction follows the order of integration. In a backward run, a rising crossing is one that rises while the time falls. Any other direction value fails before any other check.
+
+**How it fits:** It is [`solve_event`](#solve_event) with a filter. Build `event_options` with `EventOptions::new` and `EventOptions::with_direction`. [`solve_with`](#solve_with) gives the observer form.
 
 ## Fixed steps
 
@@ -260,6 +376,10 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 
 **Method:** It takes `steps` steps of the size `(t1 - t0) / steps` with the table that you give.
 
+**More detail:** Every step has the size `h = (t1 - t0) / steps`. In each step the state moves by `h` times a weighted sum of the stages of the table. There is no error control: double `steps` and compare to check the result. The count of calls of `f` is exactly `steps * S`. Pick the table that you want, for example `RK4`, `EULER` ([Euler method](https://en.wikipedia.org/wiki/Euler_method)), `MIDPOINT` ([midpoint method](https://en.wikipedia.org/wiki/Midpoint_method)) or `HEUN` ([Heun's method](https://en.wikipedia.org/wiki/Heun%27s_method)).
+
+**How it fits:** [`solve`](#solve) chooses the step size from a tolerance instead. [`step`](#step) makes one such step. [`solve_fixed_richardson`](#solve_fixed_richardson) adds an error estimate to this function. Size `work` with [`work_len`](#work_len).
+
 ### solve_fixed_richardson
 
 **In plain words:** Follows the system with fixed steps, and also tells you how large the error is. Use it when the step count is fixed and you still want an error estimate.
@@ -280,6 +400,10 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 
 **Method:** It runs with `steps` and with `2 * steps` steps and uses the difference of the two results to estimate and remove the error.
 
+**More detail:** The function runs `steps` steps and then `2 * steps` steps. With `p` the order of the table and `d = 2^p - 1`, the error estimate is `err = (y2 - y1) / d`. The improved state is `y = y2 + err`, which has one order more. `err` estimates the error of `y2`. The cost is three times the calls of `f` of [`solve_fixed`](#solve_fixed) with `steps` steps. With `f32` the estimate cannot fall below the `f32` rounding level.
+
+**How it fits:** Size `work` with [`richardson_work_len`](#richardson_work_len). Use [`solve_fixed`](#solve_fixed) when you do not need the error estimate. [`solve`](#solve) gives error control by tolerance instead.
+
 ### richardson_work_len
 
 **In plain words:** Tells you how big the work space must be for `solve_fixed_richardson`.
@@ -294,6 +418,10 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 **It fails when:** It does not fail. Very large inputs can overflow the whole number.
 
 **Method:** It adds the work space of one run to the room for the extra results.
+
+**More detail:** The length is `work_len(stages, n) + 2 n`. The extra `2 n` values hold copies of the start state and of the result of the first run. When the result does not fit in a whole number, it saturates at the largest whole number.
+
+**How it fits:** Call it before [`solve_fixed_richardson`](#solve_fixed_richardson). [`work_len`](#work_len) gives the size for the other solvers.
 
 ## Stiff problems
 
@@ -317,6 +445,10 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 
 **Method:** It makes adaptive steps of the Rosenbrock 2(3) method and solves a linear system with LU factorisation in each step.
 
+**More detail:** On a [stiff](https://en.wikipedia.org/wiki/Stiff_equation) problem an ordinary solver must take tiny steps to stay stable, even when the answer is smooth. A [Rosenbrock method](https://en.wikipedia.org/wiki/Rosenbrock_methods) solves a linear system in each step, with the [Jacobian](https://en.wikipedia.org/wiki/Jacobian_matrix_and_determinant), and so takes much larger steps. This one is of order 2 with an order 3 error estimate. Each attempt factors one matrix with [LU factorisation](https://en.wikipedia.org/wiki/LU_decomposition). The step size rule is that of [`solve`](#solve) with order 2, so a tight `rtol` costs many steps. The run fails when the step falls below `16 * EPSILON * |t|`.
+
+**How it fits:** Use [`rosenbrock23_fd`](#rosenbrock23_fd) when you cannot write the Jacobian. Use [`solve`](#solve) first for problems that are not stiff, because it is cheaper per step. [`rosenbrock23_step`](#rosenbrock23_step) makes one step. [`lu_factor`](#lu_factor) and [`lu_solve`](#lu_solve) do the linear algebra inside.
+
 ### rosenbrock23_fd
 
 **In plain words:** Does the same as `rosenbrock23`, but you do not give the Jacobian. The library estimates it. Use it when the Jacobian is hard to write.
@@ -335,6 +467,10 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 **It fails when:** As for `rosenbrock23`.
 
 **Method:** It builds the Jacobian with small changes of each value (`fd_jacobian`) and then runs the same method as `rosenbrock23`.
+
+**More detail:** In each attempt the library builds the [Jacobian](https://en.wikipedia.org/wiki/Jacobian_matrix_and_determinant) with [`fd_jacobian`](#fd_jacobian), from `n + 1` calls of `f`. These calls count in `Stats.evaluations`. The [finite difference](https://en.wikipedia.org/wiki/Finite_difference) has a relative error near `sqrt(EPSILON)`. The steps, the step size rule and the errors are those of [`rosenbrock23`](#rosenbrock23).
+
+**How it fits:** It is [`rosenbrock23`](#rosenbrock23) without the Jacobian function. Size `work` with [`rosenbrock23_fd_work_len`](#rosenbrock23_fd_work_len). Write `jac` and use [`rosenbrock23`](#rosenbrock23) when you want a more exact Jacobian and fewer calls of `f`.
 
 ### rosenbrock23_step
 
@@ -356,6 +492,10 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 
 **Method:** It solves one linear system with the matrix `I - h J / (2 + sqrt(2))` and combines the results into a second order answer and an error estimate.
 
+**More detail:** The step solves one linear system with the matrix `W = I - h J / (2 + sqrt(2))`, where `J` is the [Jacobian](https://en.wikipedia.org/wiki/Jacobian_matrix_and_determinant). The result is a new state of order 2 and an error estimate of order 3. `out` holds the new state first and then the error, each `n` values long. A Jacobian with the wrong layout or sign gives a poor result and no error.
+
+**How it fits:** [`rosenbrock23`](#rosenbrock23) is the adaptive loop built on it. Size `work` with [`rosenbrock23_work_len`](#rosenbrock23_work_len). [`step`](#step) is the same idea for an ordinary table.
+
 ### rosenbrock23_work_len
 
 **In plain words:** Tells you how big the work space must be for `rosenbrock23` and `rosenbrock23_step`.
@@ -370,6 +510,10 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 
 **Method:** It gives a fixed number of arrays of size `n` and one matrix of size `n * n`.
 
+**More detail:** The length is `n * n + 9 * n`: `n * n` values for the matrix and `9 * n` values for the other arrays. When the result does not fit in a whole number, it saturates at the largest whole number.
+
+**How it fits:** Call it before [`rosenbrock23`](#rosenbrock23) or [`rosenbrock23_step`](#rosenbrock23_step). [`rosenbrock23_fd_work_len`](#rosenbrock23_fd_work_len) gives the size for the version without a Jacobian.
+
 ### rosenbrock23_fd_work_len
 
 **In plain words:** Tells you how big the work space must be for `rosenbrock23_fd`.
@@ -383,6 +527,10 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 **It fails when:** It does not fail. A very large `n` can overflow the whole number.
 
 **Method:** It adds the room for the finite difference Jacobian to the work space of `rosenbrock23`.
+
+**More detail:** The length is `rosenbrock23_work_len(n) + 3 n`. The extra `3 n` values are room for the [finite difference](https://en.wikipedia.org/wiki/Finite_difference) Jacobian. When the result does not fit in a whole number, it saturates at the largest whole number.
+
+**How it fits:** Call it before [`rosenbrock23_fd`](#rosenbrock23_fd). [`rosenbrock23_work_len`](#rosenbrock23_work_len) gives the size when you supply the Jacobian.
 
 ### fd_jacobian
 
@@ -404,6 +552,10 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 
 **Method:** It makes one small change in each value and in time and divides the change of `f` by the size of the change.
 
+**More detail:** The [Jacobian](https://en.wikipedia.org/wiki/Jacobian_matrix_and_determinant) is the table of how each part of `f` changes when you change one value of the state. Column `j` uses the small change `h_j = sqrt(eps) * max(|y_j|, 1)` and the quotient `(f_i(t, y + h_j e_j) - f0_i) / h_j`. The time column `jt` uses `sqrt(eps) * max(|t|, 1)` in the same way. In all it makes `n + 1` calls of `f`. This is a forward [finite difference](https://en.wikipedia.org/wiki/Finite_difference), so it is not exact.
+
+**How it fits:** [`rosenbrock23_fd`](#rosenbrock23_fd) calls it in each attempt. You may use it to make the `jac` input of [`rosenbrock23_step`](#rosenbrock23_step) or [`rosenbrock23`](#rosenbrock23).
+
 ## Linear equations
 
 ### lu_factor
@@ -413,7 +565,7 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 **Inputs:**
 
 - `a`: the matrix. It holds the two parts when the function returns, row by row, `n * n` values.
-- `n`: the size of the matrix. It holds the two parts when the function returns. At least 1.
+- `n`: the size of the matrix. At least 1.
 - `pivots`: room for `n` whole numbers.
 
 **Result:** `Ok`. The matrix `a` and the `pivots` hold the factors.
@@ -421,6 +573,10 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 **It fails when:** `n` is 0, or `a` or `pivots` is too short (`InvalidInput`). A column has no usable number (`SingularMatrix`, with the column).
 
 **Method:** It does Doolittle elimination in place and swaps rows to take the largest number of each column.
+
+**More detail:** After the row swaps, `A` equals `L * U`, where `L` is lower [triangular](https://en.wikipedia.org/wiki/Triangular_matrix) with ones on its diagonal and `U` is upper [triangular](https://en.wikipedia.org/wiki/Triangular_matrix). The function stores both in the place of `A`. In each column it picks the first row with the largest absolute value as the pivot and swaps that row up, and `pivots` records the swaps. Factor once, then solve for as many right-hand sides as you like. For a matrix with rows of very different size, `f32` can lose accuracy, so use `f64` then.
+
+**How it fits:** Call [`lu_solve`](#lu_solve) or [`lu_solve_transpose`](#lu_solve_transpose) next. [`lu_det`](#lu_det) and [`lu_rcond1`](#lu_rcond1) also read the factors. [`band_lu_factor`](#band_lu_factor) does the same for a [band matrix](https://en.wikipedia.org/wiki/Band_matrix). [`rosenbrock23`](#rosenbrock23) factors a matrix in each step.
 
 ### lu_solve
 
@@ -439,6 +595,10 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 
 **Method:** It applies the row swaps, then solves forward and then backward.
 
+**More detail:** First the function applies the row swaps to `b`. Then it solves forward through `L` and backward through `U`. This costs far less than a new factorisation. You can call it again with a new `b`, as long as `a` and `pivots` stay as [`lu_factor`](#lu_factor) left them. The answer replaces the first `n` values of `b`.
+
+**How it fits:** Call [`lu_factor`](#lu_factor) first. [`lu_solve_transpose`](#lu_solve_transpose) solves with `A^T` instead. [`band_lu_solve`](#band_lu_solve) is the version for a [band matrix](https://en.wikipedia.org/wiki/Band_matrix).
+
 ### lu_solve_transpose
 
 **In plain words:** Finds the unknown values `x` of the equations with the matrix turned on its diagonal (`A^T x = b`). Use it with the factors of `lu_factor`.
@@ -452,6 +612,10 @@ As for `lu_solve`.
 **It fails when:** As for `lu_solve`.
 
 **Method:** It solves with the two parts in the reverse order and then undoes the row swaps.
+
+**More detail:** The [transpose](https://en.wikipedia.org/wiki/Transpose) of `A` swaps rows and columns. You do not need a new factorisation. The function solves with the transpose of `U`, then with the transpose of `L`, and then undoes the row swaps in reverse order. The answer replaces the first `n` values of `b`.
+
+**How it fits:** It uses the same factors as [`lu_solve`](#lu_solve). [`lu_rcond1`](#lu_rcond1) needs such solves inside it.
 
 ### lu_det
 
@@ -469,6 +633,10 @@ As for `lu_solve`.
 
 **Method:** It multiplies the diagonal numbers and changes the sign for each row swap.
 
+**More detail:** The [determinant](https://en.wikipedia.org/wiki/Determinant) is the product of the diagonal of `U`. Each row swap changes its sign. The function reads the factors, so the cost is only `n` multiplications. Overflow follows the normal rules of the number type.
+
+**How it fits:** Call [`lu_factor`](#lu_factor) first. [`band_lu_det`](#band_lu_det) is the version for a [band matrix](https://en.wikipedia.org/wiki/Band_matrix). [`lu_rcond1`](#lu_rcond1) tells you if the matrix is close to singular.
+
 ### matrix_norm1
 
 **In plain words:** Gives the size of a matrix as the largest sum of the absolute values of one column. Use it before `lu_rcond1`.
@@ -484,6 +652,10 @@ As for `lu_solve`.
 
 **Method:** It adds the absolute values in each column and takes the largest sum.
 
+**More detail:** This is the [matrix 1-norm](https://en.wikipedia.org/wiki/Matrix_norm). You compute it for the original matrix, before `lu_factor` replaces it with the factors. Each column is summed in row order. The value is the `anorm` input of [`lu_rcond1`](#lu_rcond1).
+
+**How it fits:** Call it on the matrix before [`lu_factor`](#lu_factor). Then pass the result to [`lu_rcond1`](#lu_rcond1).
+
 ### lu_rcond1
 
 **In plain words:** Tells you how safe it is to solve with a matrix. A value near 0 means that small errors in the data can give large errors in the answer.
@@ -494,13 +666,17 @@ As for `lu_solve`.
 - `n`: the size of the factors from `lu_factor`. At least 1.
 - `pivots`: the pivots from `lu_factor`.
 - `anorm`: the result of `matrix_norm1` for the original matrix. Finite and at least 0.
-- `work`: work space. Read the rustdoc for the size.
+- `work`: work space of at least `2 * n` values.
 
 **Result:** An estimate of one divided by the condition number, between 0 and 1.
 
 **It fails when:** An input is not valid (`InvalidInput`), including `anorm` that is not finite or is negative. A diagonal number is 0 (`SingularMatrix`).
 
 **Method:** It estimates the size of the inverse with at most five rounds of the Hager method.
+
+**More detail:** The result estimates `1 / (norm(A) * norm(inverse of A))` in the 1-norm. This is the reciprocal of the [condition number](https://en.wikipedia.org/wiki/Condition_number). A value near 1 is safe. A value near 0 means that the matrix is almost singular. The size of the inverse is estimated with at most five rounds of the <abbr title="A method that estimates the 1-norm of an inverse matrix by solving a few linear systems">Hager method</abbr>, so the matrix is never inverted. The reciprocal is an upper estimate.
+
+**How it fits:** Compute `anorm` with [`matrix_norm1`](#matrix_norm1) before [`lu_factor`](#lu_factor). Then pass the factors and `anorm` here. Use [`lu_det`](#lu_det) for the determinant.
 
 ## Band matrices
 
@@ -520,6 +696,10 @@ As for `lu_solve`.
 
 **Method:** It multiplies `n` by the width `2 * kl + ku + 1` of the band storage.
 
+**More detail:** A [band matrix](https://en.wikipedia.org/wiki/Band_matrix) with `kl` diagonals below and `ku` above the main diagonal needs `(2 * kl + ku + 1) * n` values. The extra `kl` rows per column leave room for the fill that row swaps create. The layout is the LAPACK band layout. When the product does not fit in a whole number, it saturates, and then no slice can hold the matrix.
+
+**How it fits:** Size the `ab` slice of [`band_lu_factor`](#band_lu_factor) and [`band_lu_solve`](#band_lu_solve) with it. [`lu_factor`](#lu_factor) is the version for a full matrix.
+
 ### band_lu_factor
 
 **In plain words:** Splits a band matrix in two parts, so that you can solve equations with it fast and with little storage.
@@ -536,6 +716,10 @@ As for `lu_solve`.
 **It fails when:** `n` is 0 or a storage is too short (`InvalidInput`). A pivot is 0 (`SingularMatrix`, with the column).
 
 **Method:** It does Gaussian elimination with row swaps, inside the band.
+
+**More detail:** It works like [`lu_factor`](#lu_factor), but it keeps only the entries inside the band. With `w = 2 * kl + ku + 1`, the entry `A[i][j]` is at `ab[(kl + ku + i - j) + j * w]`. The first `kl` entries of each column are room for fill, and the function ignores their input. `pivots[j]` is the first row with the largest absolute value in column `j`.
+
+**How it fits:** Size `ab` with [`band_len`](#band_len). Call [`band_lu_solve`](#band_lu_solve) or [`band_lu_det`](#band_lu_det) next. [`lu_factor`](#lu_factor) is the version for a full matrix.
 
 ### band_lu_solve
 
@@ -555,6 +739,10 @@ As for `lu_solve`.
 
 **Method:** It applies the row swaps and solves forward and then backward inside the band.
 
+**More detail:** It applies the row swaps, then solves forward and backward inside the band. Use the same `n`, `kl` and `ku` as for the factorisation, and leave `ab` and `pivots` unchanged. You can call it again with a new `b`. The answer replaces the first `n` values of `b`. On an error `b` does not change.
+
+**How it fits:** Call [`band_lu_factor`](#band_lu_factor) first. [`lu_solve`](#lu_solve) is the version for a full matrix, with a different storage layout.
+
 ### band_lu_det
 
 **In plain words:** Gives the determinant of a band matrix. Use it after `band_lu_factor`.
@@ -572,6 +760,10 @@ As for `lu_solve`.
 
 **Method:** It multiplies the diagonal numbers and changes the sign for each row swap.
 
+**More detail:** The [determinant](https://en.wikipedia.org/wiki/Determinant) is the product of the diagonal of `U`. Each row swap changes its sign. Use the same `n`, `kl` and `ku` as for the factorisation. Entries after the band storage are ignored.
+
+**How it fits:** Call [`band_lu_factor`](#band_lu_factor) first. [`lu_det`](#lu_det) is the version for a full matrix.
+
 
 ## Release notes
 
@@ -581,13 +773,25 @@ See [CHANGELOG.md](https://github.com/ricemath/ricemath-ode/blob/main/CHANGELOG.
 
 **In plain words:** Computes one error norm for each lane with the same result as a separate scalar call. All outer slices, including the output, must have the error slice's length. Inner vectors and numerical inputs follow `error_norm`. Empty batches succeed. Outputs have scalar bits.
 
+**More detail:** Each lane gets the same result, bit for bit, as a call of [`error_norm`](#error_norm). The function works in groups of at most 64 lanes and allocates nothing. A wrong outer length gives a `BatchError` before any output changes. No lane gives an error of its own.
+
+**How it fits:** It repeats [`error_norm`](#error_norm) for many steps. [`batch_kernel`](#batch_kernel) tells you which implementation runs. [`hermite_batch`](#hermite_batch) is the same idea for [`hermite`](#hermite).
+
 ### `hermite_batch`
 
 **In plain words:** Samples one accepted step per lane with the same result as a separate scalar call. The times and output slices must have the accepted steps slice's length. Inner vectors and numerical inputs follow `hermite`. Empty batches succeed. Outputs have scalar bits; unwritten components stay unchanged.
 
+**More detail:** Each lane gets the same result, bit for bit, as a call of [`hermite`](#hermite). The function works in groups of at most 64 lanes and allocates nothing. It checks the lengths of `t` and then `out` before any write. A step with equal times can give NaN or infinity in its lane, as in the scalar call.
+
+**How it fits:** It repeats [`hermite`](#hermite) for many steps. [`batch_kernel`](#batch_kernel) tells you which implementation runs. [`error_norm_batch`](#error_norm_batch) is the same idea for [`error_norm`](#error_norm).
+
 ### `batch_kernel`
 
 **In plain words:** Tells you which implementation runs the batch calls. Returns `scalar` and cannot fail. Both batch functions use groups of at most 64 lanes without allocation. A wrong outer length returns `BatchError` with the argument name, expected length and found length before any output changes.
+
+**More detail:** It returns the text `scalar` in this version. Both batch functions use groups of at most 64 lanes. A wrong outer length returns `BatchError` with the argument name, the expected length and the found length.
+
+**How it fits:** It describes the implementation of [`error_norm_batch`](#error_norm_batch) and [`hermite_batch`](#hermite_batch).
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
