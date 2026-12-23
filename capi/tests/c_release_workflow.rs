@@ -105,7 +105,10 @@ fn nuget_workflow_passes_checks() {
                 "unpinned action: {line}"
             );
             assert!(!spec.starts_with("ricemath/"), "other repository: {line}");
-            assert!(!spec.contains(".github/workflows/"), "reusable workflow: {line}");
+            assert!(
+                !spec.contains(".github/workflows/"),
+                "reusable workflow: {line}"
+            );
         }
     }
     assert!(uses_lines > 0);
@@ -115,7 +118,13 @@ fn nuget_workflow_passes_checks() {
         .find(|l| l.trim_start().starts_with("if:"))
         .expect("publish job has no if");
     assert!(cond.contains("github.event_name == 'push'") && cond.contains("refs/tags/v"));
-    for rid in ["linux-x64", "linux-arm64", "osx-x64", "osx-arm64", "win-x64"] {
+    for rid in [
+        "linux-x64",
+        "linux-arm64",
+        "osx-x64",
+        "osx-arm64",
+        "win-x64",
+    ] {
         assert!(text.contains(rid), "missing {rid}");
     }
 }
