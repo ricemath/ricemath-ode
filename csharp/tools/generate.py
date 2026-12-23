@@ -19,7 +19,7 @@ CB = {
     "rm_ode_observer": ("Observer", "NativeAccepted*, nint, int", "Observer64"),
     "rm_ode_observer_f32": ("ObserverF32", "NativeAcceptedF32*, nint, int", "Observer32"),
 }
-STATE = {"Rhs": "Rhs", "Jac": "Jac", "EventFn": "Event", "Observer": "Observer"}
+STATE = {"Rhs": "OnRhs", "Jac": "OnJac", "EventFn": "OnEvent", "Observer": "OnObserver"}
 
 
 def camel(s: str) -> str:
@@ -214,7 +214,7 @@ def gen_one(name: str, params: list[tuple[str, str]]) -> list[str]:
         L.append(ind + "    state.Rethrow();")
         L.append(ind + "    if (status != 0)")
         L.append(ind + "    {")
-        L.append(ind + "        throw OdeException.Create(status, in detail);")
+        L.append(ind + "        throw OdeException.Create(status, detail);")
         L.append(ind + "    }")
         if ret_expr:
             L.append("")
@@ -228,7 +228,7 @@ def gen_one(name: str, params: list[tuple[str, str]]) -> list[str]:
         L.append(ind + f"var status = {invocation};")
         L.append(ind + "if (status != 0)")
         L.append(ind + "{")
-        L.append(ind + "    throw OdeException.Create(status, in detail);")
+        L.append(ind + "    throw OdeException.Create(status, detail);")
         L.append(ind + "}")
         if ret_expr:
             L.append("")
