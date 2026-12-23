@@ -684,11 +684,12 @@ checks = {
     "version equal to Cargo.toml": f"<version>{want}</version>",
     "licence": '<license type="expression">MIT OR Apache-2.0</license>',
     "readme": "<readme>README.md</readme>",
-    "project url": "<projectUrl>https://ricemath.com</projectUrl>",
 }
 for label, text in checks.items():
     if text not in nuspec:
         sys.exit(f"gate: ERROR: package metadata lacks {label}")
+if not re.search(r"<projectUrl>https://ricemath\.com/?</projectUrl>", nuspec):
+    sys.exit("gate: ERROR: package metadata lacks project url")
 if not re.search(r'<repository [^>]*url="https://github.com/[^"]+"', nuspec):
     sys.exit("gate: ERROR: package metadata lacks the repository url")
 if "<dependency " in nuspec:
