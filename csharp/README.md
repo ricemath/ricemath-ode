@@ -8,8 +8,20 @@ integrates the state, solves stiff equations, and solves small linear systems.
 
 ## Install
 
-The assembly `RiceMath.Ode` targets `net10.0` and uses no other package. It calls the C library
-`ricemath_ode_capi` with source-generated P/Invoke. Build the assembly and add it to your project:
+Add the package. It holds the C library, so there is nothing else to install:
+
+```sh
+dotnet add package RiceMath.Ode
+```
+
+The package id is `RiceMath.Ode`. It targets `net10.0` and has no package dependency. It calls
+the C library `ricemath_ode_capi` with source-generated P/Invoke. The package carries the library
+in `runtimes/<rid>/native/` for these platforms: `linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64`
+and `win-x64`. The platform `win-arm64` is not built (`.github/workflows/c-release.yml` has no
+target for it), so the package has no library for it. On `win-arm64` set `RICEMATH_ODE_LIB` to a
+library that you build.
+
+To use the source instead, build the assembly and add it to your project:
 
 ```sh
 dotnet build csharp/src/RiceMath.Ode.csproj -c Release
