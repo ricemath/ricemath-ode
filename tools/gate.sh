@@ -665,6 +665,43 @@ for proj in csharp/src/RiceMath.Ode.csproj csharp/tests/RiceMath.Ode.Tests.cspro
 done
 cargo run --offline --locked $J --quiet -p ricemath-ode-wasm --example fixture_results > target/csharp/fixture_results.tsv
 RICEMATH_ODE_LIB="$PWD/target/release/libricemath_ode_capi.so" dotnet target/csharp/bin/RiceMath.Ode.Tests/debug/RiceMath.Ode.Tests.dll target/csharp/fixture_results.tsv capi/include/ricemath_ode.h csharp/README.md
+step "C#: pack the package for this platform, check its metadata, replay against it with no library variable"
+version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+rm -rf target/csharp/native target/csharp/pkg target/csharp/pkgcache
+mkdir -p target/csharp/native/linux-x64/native target/csharp/pkg
+cp target/release/libricemath_ode_capi.so target/csharp/native/linux-x64/native/
+dotnet pack csharp/src/RiceMath.Ode.csproj -c Release -p:RiceMathNative="$PWD/target/csharp/native" -o target/csharp/pkg --source target/csharp/empty-feed
+python3 -I - "target/csharp/pkg/RiceMath.Ode.$version.nupkg" "$version" <<'PY'
+import re
+import sys
+import zipfile
+
+names = zipfile.ZipFile(sys.argv[1])
+nuspec = names.read("RiceMath.Ode.nuspec").decode()
+want = sys.argv[2]
+checks = {
+    "id": "<id>RiceMath.Ode</id>",
+    "version equal to Cargo.toml": f"<version>{want}</version>",
+    "licence": '<license type="expression">MIT OR Apache-2.0</license>',
+    "readme": "<readme>README.md</readme>",
+}
+for label, text in checks.items():
+    if text not in nuspec:
+        sys.exit(f"gate: ERROR: package metadata lacks {label}")
+if not re.search(r"<projectUrl>https://ricemath\.com/?</projectUrl>", nuspec):
+    sys.exit("gate: ERROR: package metadata lacks project url")
+if not re.search(r'<repository [^>]*url="https://github.com/[^"]+"', nuspec):
+    sys.exit("gate: ERROR: package metadata lacks the repository url")
+if "<dependency " in nuspec:
+    sys.exit("gate: ERROR: the package has a dependency")
+listing = names.namelist()
+for need in ("README.md", "runtimes/linux-x64/native/libricemath_ode_capi.so", "lib/net10.0/RiceMath.Ode.dll", "lib/net10.0/RiceMath.Ode.xml"):
+    if need not in listing:
+        sys.exit(f"gate: ERROR: the package lacks {need}")
+PY
+dotnet restore csharp/tests/RiceMath.Ode.Tests.csproj -p:RiceMathPackageVersion="$version" --source target/csharp/pkg --packages target/csharp/pkgcache
+dotnet build csharp/tests/RiceMath.Ode.Tests.csproj -c Release --no-restore -warnaserror -p:RiceMathPackageVersion="$version"
+env -u RICEMATH_ODE_LIB dotnet target/csharp/bin/RiceMath.Ode.Tests/release/RiceMath.Ode.Tests.dll target/csharp/fixture_results.tsv capi/include/ricemath_ode.h csharp/README.md
 if git ls-files csharp | grep -E '(^|/)(obj|bin)/'; then fail "files of an obj or bin folder are tracked"; fi
 
 printf '\nGATE GREEN\n'

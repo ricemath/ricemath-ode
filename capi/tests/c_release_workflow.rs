@@ -78,3 +78,53 @@ fn guide_has_prebuilt_section() {
     assert!(doc.contains("ricemath-ode-capi-<version>-<target>"));
     assert!(doc.contains("sha256sum -c SHA256SUMS.txt"));
 }
+
+/// Given nuget.yml, when it is read, then only a `v*` tag publishes, each action has a full
+/// commit id, and no `uses:` line names a workflow of another repository.
+#[test]
+fn nuget_workflow_passes_checks() {
+    let text = read(".github/workflows/nuget.yml");
+    for want in [
+        "tags: ['v*']",
+        "workflow_dispatch:",
+        "environment: nuget",
+        "NUGET_API_KEY",
+        "--skip-duplicate",
+    ] {
+        assert!(text.contains(want), "missing {want}");
+    }
+    let mut uses_lines = 0;
+    for line in text.lines() {
+        let trimmed = line.trim_start().trim_start_matches("- ").trim_start();
+        if let Some(rest) = trimmed.strip_prefix("uses:") {
+            uses_lines += 1;
+            let spec = rest.split_whitespace().next().unwrap_or("");
+            let sha = spec.rsplit('@').next().unwrap_or("");
+            assert!(
+                spec.contains('@') && sha.len() == 40 && sha.chars().all(|c| c.is_ascii_hexdigit()),
+                "unpinned action: {line}"
+            );
+            assert!(!spec.starts_with("ricemath/"), "other repository: {line}");
+            assert!(
+                !spec.contains(".github/workflows/"),
+                "reusable workflow: {line}"
+            );
+        }
+    }
+    assert!(uses_lines > 0);
+    let publish = text.split("\n  publish:\n").nth(1).expect("no publish job");
+    let cond = publish
+        .lines()
+        .find(|l| l.trim_start().starts_with("if:"))
+        .expect("publish job has no if");
+    assert!(cond.contains("github.event_name == 'push'") && cond.contains("refs/tags/v"));
+    for rid in [
+        "linux-x64",
+        "linux-arm64",
+        "osx-x64",
+        "osx-arm64",
+        "win-x64",
+    ] {
+        assert!(text.contains(rid), "missing {rid}");
+    }
+}
