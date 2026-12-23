@@ -232,11 +232,19 @@ internal static class Program
     private static void Loader()
     {
         var path = Environment.ProcessPath!;
-        var info = new ProcessStartInfo(path, new[] { Path.Combine(AppContext.BaseDirectory, "RiceMath.Ode.Tests.dll"), "--loader-child" }) { RedirectStandardOutput = true };
+        var packaged = Directory.Exists(Path.Combine(AppContext.BaseDirectory, "runtimes"));
+        var info = new ProcessStartInfo(path, new[] { Path.Combine(AppContext.BaseDirectory, "RiceMath.Ode.Tests.dll"), packaged ? "--example" : "--loader-child" }) { RedirectStandardOutput = true };
         info.Environment["RICEMATH_ODE_LIB"] = "/nonexistent/none.so";
         using var p = Process.Start(info)!;
         var output = p.StandardOutput.ReadToEnd();
         p.WaitForExit();
+        if (packaged)
+        {
+            Check(Environment.GetEnvironmentVariable("RICEMATH_ODE_LIB") is null, "package run: no library variable is set");
+            Check(p.ExitCode == 0 && output.Contains("y(1) = ", StringComparison.Ordinal), "package library loads when the variable names a missing file: " + output);
+            return;
+        }
+
         Check(p.ExitCode == 0 && output.Contains("RICEMATH_ODE_LIB", StringComparison.Ordinal) && output.Contains("ricemath_ode_capi", StringComparison.Ordinal), "loader message names the variable and the file: " + output);
     }
 

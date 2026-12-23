@@ -8,7 +8,11 @@
     <RootNamespace>RiceMathTests</RootNamespace>
     <AssemblyName>RiceMath.Ode.Tests</AssemblyName>
   </PropertyGroup>
-  <ItemGroup>
+  <ItemGroup Condition="'$(RiceMathPackageVersion)' == ''">
     <ProjectReference Include="../src/RiceMath.Ode.csproj" />
+  </ItemGroup>
+  <!-- Package mode: the replay runs against the packed package, not the project. -->
+  <ItemGroup Condition="'$(RiceMathPackageVersion)' != ''">
+    <PackageReference Include="RiceMath.Ode" Version="$(RiceMathPackageVersion)" />
   </ItemGroup>
 </Project>
