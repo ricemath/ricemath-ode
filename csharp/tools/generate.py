@@ -264,6 +264,10 @@ def main() -> None:
     protos = parse()
     (ROOT / "csharp/src/Native.g.cs").write_text(gen_native(protos))
     (ROOT / "csharp/src/Ode.g.cs").write_text(gen_ode(protos))
+    template = (ROOT / "csharp/tools/Replay.cs.in").read_text()
+    for s, t, x in (("64", "double", ""), ("32", "float", "F32")):
+        text = template.replace("@S@", s).replace("@T@", t).replace("@X@", x)
+        (ROOT / f"csharp/tests/Replay{s}.cs").write_text(text)
     print(len(protos), "functions")
 
 
