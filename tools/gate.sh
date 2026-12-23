@@ -611,6 +611,23 @@ java --enable-native-access=ALL-UNNAMED -Dricemath.ode.lib="$PWD/target/release/
 java --enable-native-access=ALL-UNNAMED -Dricemath.ode.lib="$PWD/target/release/libricemath_ode_capi.so" -cp target/java/classes com.ricemath.ode.PageTest
 java --enable-native-access=ALL-UNNAMED -Dricemath.ode.lib="$PWD/target/release/libricemath_ode_capi.so" -cp target/java/classes com.ricemath.ode.LoaderTest
 
+step "Java: jar with the native library, replay from the jar, pom and maven.yml checks"
+require_tool jar
+python3 -I java/tools/check_maven.py
+case "$(uname -s)" in Linux) JAVA_OS=linux ;; Darwin) JAVA_OS=macos ;; *) JAVA_OS=windows ;; esac
+case "$(uname -m)" in x86_64|amd64) JAVA_ARCH=x86_64 ;; *) JAVA_ARCH=aarch64 ;; esac
+JAVA_LIB=libricemath_ode_capi.so
+[ "$JAVA_OS" = macos ] && JAVA_LIB=libricemath_ode_capi.dylib
+[ "$JAVA_OS" = windows ] && JAVA_LIB=ricemath_ode_capi.dll
+mkdir -p "target/java/jar-classes" "target/java/jar-stage/native/$JAVA_OS-$JAVA_ARCH" target/java/jar-tests
+javac --release 22 -parameters -Xlint:all -Werror -d target/java/jar-classes java/src/main/java/com/ricemath/ode/*.java
+cp "target/release/$JAVA_LIB" "target/java/jar-stage/native/$JAVA_OS-$JAVA_ARCH/$JAVA_LIB"
+jar --create --file target/java/ricemath-ode.jar -C target/java/jar-classes . -C target/java/jar-stage native
+javac --release 22 -Xlint:all -Werror -cp target/java/ricemath-ode.jar -d target/java/jar-tests java/src/test/java/com/ricemath/ode/*.java
+# No library property, no environment variable and no library path: the loader must use the jar.
+env -u RICEMATH_ODE_LIB java --enable-native-access=ALL-UNNAMED -cp target/java/ricemath-ode.jar:target/java/jar-tests com.ricemath.ode.BindingTest
+env -u RICEMATH_ODE_LIB java --enable-native-access=ALL-UNNAMED -cp target/java/ricemath-ode.jar:target/java/jar-tests com.ricemath.ode.ReplayTest target/java/fixture_results.tsv
+
 XLL_CC=x86_64-w64-mingw32-gcc
 XLL_TARGET=x86_64-pc-windows-gnu
 XLL_FLAGS="-std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer -Icapi/include -Iexcel-xll/src"
