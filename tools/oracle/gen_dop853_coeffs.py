@@ -50,35 +50,45 @@ def main() -> None:
     o.append(
         "//! `docs/sources/dop853_coefficients.py` (see `PROVENANCE.md`). Do not edit by hand."
     )
-    o.append("//! The numbers are from scipy v1.16.0 (BSD 3-clause licence, see `NOTICE`).")
-    o.append("")
-    o.append("/// The nodes `c` of the 16 stages (12 steps, 1 end stage, 3 dense stages).")
-    o.append("pub(crate) const C: [f64; 16] = [")
+    o.extend((
+        "//! The numbers are from scipy v1.16.0 (BSD 3-clause licence, see `NOTICE`).",
+        "",
+        "/// The nodes `c` of the 16 stages (12 steps, 1 end stage, 3 dense stages).",
+        "pub(crate) const C: [f64; 16] = [",
+    ))
     o.extend("    " + x + "," for x in c)
-    o.append("];")
-    o.append("")
-    o.append("/// The matrix `A` of the 16 stages; zero where the source has no entry.")
-    o.append("pub(crate) const A: [[f64; 16]; 16] = [")
+    o.extend((
+        "];",
+        "",
+        "/// The matrix `A` of the 16 stages; zero where the source has no entry.",
+        "pub(crate) const A: [[f64; 16]; 16] = [",
+    ))
     for i in range(16):
         o.append("    [")
         o.extend("        " + a.get((i, j), "0.0") + "," for j in range(16))
         o.append("    ],")
-    o.append("];")
-    o.append("")
-    o.append("/// Error weights of order 5 (13 stages).")
-    o.append("pub(crate) const E5: [f64; 13] = [")
+    o.extend((
+        "];",
+        "",
+        "/// Error weights of order 5 (13 stages).",
+        "pub(crate) const E5: [f64; 13] = [",
+    ))
     o.extend("    " + e5.get(j, "0.0") + "," for j in range(13))
-    o.append("];")
-    o.append("")
-    o.append("/// Error weights of order 3 (13 stages): `B` minus the offsets of the source.")
-    o.append("pub(crate) const E3: [f64; 13] = [")
+    o.extend((
+        "];",
+        "",
+        "/// Error weights of order 3 (13 stages): `B` minus the offsets of the source.",
+        "pub(crate) const E3: [f64; 13] = [",
+    ))
     for j in range(13):
         b = float(a.get((12, j), "0.0"))
         o.append("    " + lit(str(b - float(e3_sub.get(j, "0.0")))) + ",")
-    o.append("];")
-    o.append("")
-    o.append("/// Dense output weights `D`, 4 rows by 16 stages.")
-    o.append("pub(crate) const D: [[f64; 16]; 4] = [")
+    o.extend((
+        "];",
+        "",
+        "/// Dense output weights `D`, 4 rows by 16 stages.",
+        "pub(crate) const D: [[f64; 16]; 4] = [",
+    ))
     for i in range(4):
         o.append("    [")
         o.extend("        " + d.get((i, j), "0.0") + "," for j in range(16))
