@@ -1282,6 +1282,7 @@ fn d5_12_every_data_and_fixture_file_has_a_c_replay() {
         "tests/data/dop853.tsv",
         "tests/data/fixed_tableaus.tsv",
         "tests/data/fixed_tableaus_f32.tsv",
+        "tests/data/radau5.tsv",
     ];
     let mut gap = Vec::new();
     for (dir, key) in [

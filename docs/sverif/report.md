@@ -109,7 +109,7 @@ Recheck 3 (2026-12-07). Tests: `tests/sverif.rs` (`f4_criterion_rows_are_yes_aga
 Command: `nice -n 10 <oracle python> -I tools/sverif/fresh_points.py --regen-audit target/sverif-regen`
 (mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1, `--date 2026-12-01`, 53 s). It copies tools/oracle into the
 scratch folder and runs all ten generators there; the committed files stay untouched. Hash: 64-bit FNV-1a of
-the regenerated file. Result: 18 of 22 files are byte-equal. Not equal: the `x` column (numpy cond) of
+the regenerated file. Result: 19 of 23 files are byte-equal. Not equal: the `x` column (numpy cond) of
 three ill-conditioned Hilbert rows of lu_rcond (relative difference up to 2e-10) and one f32 row, and the
 `o` column of 15 rows of each rosenbrock23_fd file (difference about 1e-15, far below the row bound
 k (atol + rtol scale)). Both come from floating-point library results of the platform, not from a typed value.
@@ -135,6 +135,7 @@ Finding (F4): the generators of lu_rcond and rosenbrock23_fd are not bit-reprodu
 | tests/data/lu_extras_f32.tsv | 26029 | f2e0bcc1dbcabc7b | yes |
 | tests/data/lu_rcond.tsv | 5116 | c769e665a69cf454 | no |
 | tests/data/lu_rcond_f32.tsv | 5362 | 4263cfe05f8b2f0a | no |
+| tests/data/radau5.tsv | 2390 | df3a3d3e7d0cb7bf | yes |
 | tests/data/rosenbrock23_fd.tsv | 5948 | 94be20a2507dcb9c | no |
 | tests/data/rosenbrock23_fd_f32.tsv | 7065 | 58e0d7cba155f35e | no |
 | tests/data/solve_integral.tsv | 7484 | 64131111191aef57 | yes |
@@ -189,6 +190,7 @@ route-P error check; for these the input rows come only through the shared repla
 | tests/linalg.rs | 8 |
 | tests/lu_extras.rs | 2 |
 | tests/lu_rcond.rs | 3 |
+| tests/radau5.rs | 1 |
 | tests/rkf45.rs | 0 |
 | tests/rosenbrock23.rs | 0 |
 | tests/rosenbrock23_fd.rs | 4 |
@@ -225,6 +227,13 @@ functions below have no fixture replay. Each has a measured test file that calls
 | lu_rcond1 | tests/lu_rcond.rs |
 | lu_solve_transpose | tests/lu_extras.rs |
 | matrix_norm1 | tests/lu_rcond.rs |
+| radau5 | tests/radau5.rs |
+| radau5_fd | tests/radau5.rs |
+| radau5_interp | tests/radau5.rs |
+| radau5_mass | tests/radau5.rs |
+| radau5_mass_fd | tests/radau5.rs |
+| radau5_observe | tests/radau5.rs |
+| radau5_tableau | tests/radau5.rs |
 | rosenbrock23_fd | tests/rosenbrock23_fd.rs |
 | solve_event_dir | tests/event_dir.rs |
 | solve_fixed_richardson | tests/fixed_richardson.rs |
