@@ -144,6 +144,8 @@ static void error_details(void)
     for (i = 0; i < sizeof(detail); i++) { CHECK("detail zero", bytes[i] == 0); }
 }
 
+/* f32 exports run by DOP_SUITE(_f32): rm_ode_dop853_step_f32, rm_ode_dop853_error_norm_f32, rm_ode_dop853_dense_prepare_f32,
+   rm_ode_dop853_dense_eval_f32, rm_ode_dop853_solve_f32, rm_ode_dop853_solve_dense_f32, rm_ode_dop853_solve_event_f32 */
 /* Exports run by DOP_SUITE: rm_ode_dop853_step, rm_ode_dop853_error_norm, rm_ode_dop853_dense_prepare,
    rm_ode_dop853_dense_eval, rm_ode_dop853_solve, rm_ode_dop853_solve_dense, rm_ode_dop853_solve_event
    and the same names with the suffix _f32. */
