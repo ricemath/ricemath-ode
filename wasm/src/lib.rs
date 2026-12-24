@@ -4,7 +4,9 @@
 use core::cell::RefCell;
 use core::ffi::CStr;
 use core::slice::from_ref;
+use ricemath_ode::bdf as bd;
 use ricemath_ode::dop853 as dp;
+use ricemath_ode::radau5 as ra;
 use ricemath_ode::event::EventOptions;
 use ricemath_ode::fixed::{EULER, HEUN, MIDPOINT, RALSTON, RK38, SSPRK3};
 use ricemath_ode::linalg as la;
@@ -18,13 +20,15 @@ const LIMIT: usize = 16_777_216;
 type Res = Result<(), Fault>;
 /// The names of the functions; the index is the function number.
 #[rustfmt::skip]
-pub const FUNCTION_NAMES: [&CStr; 38] = [
+pub const FUNCTION_NAMES: [&CStr; 53] = [
     c"error_norm", c"initial_step", c"hermite", c"step", c"work_len", c"solve", c"solve_with", c"solve_dense", c"solve_integral",
     c"solve_event", c"solve_event_dir", c"solve_fixed", c"richardson_work_len", c"solve_fixed_richardson", c"lu_factor", c"lu_solve",
     c"band_len", c"band_lu_factor", c"band_lu_solve", c"lu_det", c"lu_solve_transpose", c"band_lu_det", c"matrix_norm1", c"lu_rcond1",
     c"rosenbrock23_work_len", c"fd_jacobian", c"rosenbrock23_step", c"rosenbrock23", c"rosenbrock23_fd_work_len", c"rosenbrock23_fd",
     c"dop853_work_len", c"dop853_step", c"dop853_error_norm", c"dop853_dense_prepare", c"dop853_dense_eval", c"dop853_solve",
     c"dop853_solve_dense", c"dop853_solve_event",
+    c"radau5_work_len", c"radau5_fd_work_len", c"bdf_work_len", c"bdf_fd_work_len", c"bdf_band_work_len", c"radau5_tableau",
+    c"radau5_interp", c"bdf_interp", c"radau5", c"radau5_fd", c"radau5_mass", c"radau5_mass_fd", c"bdf", c"bdf_fd", c"bdf_band",
 ];
 
 /// Why a call failed.
@@ -332,6 +336,11 @@ fn dispatch<T: Float>(function: u32, a: &mut Args<'_>, out: &mut Vec<f64>) -> Re
         30 => lens(a, out, |n, _| dp::dop853_work_len(n), 1), 31 => dop853_step_call::<T>(a, out), 32 => dop853_norm_call::<T>(a, out),
         33 => dop853_prepare_call::<T>(a, out), 34 => dop853_eval_call::<T>(a, out), 35 => dop853_solve_call::<T>(a, out),
         36 => dop853_dense_call::<T>(a, out), 37 => dop853_event_call::<T>(a, out),
+        38 => lens(a, out, |n, _| ra::radau5_work_len(n), 1), 39 => lens(a, out, |n, _| ra::radau5_fd_work_len(n), 1),
+        40 => lens(a, out, |n, _| bd::bdf_work_len(n), 1), 41 => lens(a, out, |n, _| bd::bdf_fd_work_len(n), 1),
+        42 => bdf_band_len_call(a, out), 43 => radau5_tableau_call::<T>(out), 44 => radau5_interp_call::<T>(a, out),
+        45 => bdf_interp_call::<T>(a, out), 46..=49 => radau5_call::<T>(function, a, out),
+        50..=52 => bdf_call::<T>(function, a, out),
         _ => Err(Fault::BadCall("unknown function")),
     }
 }
@@ -519,6 +528,82 @@ fn event_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>, directed: bool) ->
     emit(out, &y);
     out.extend([f64::from(u8::from(found.found)), found.t.to_f64()]);
     emit_stats(out, &found.stats);
+    Ok(())
+}
+fn bdf_band_len_call(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
+    let (n, kl, ku) = (a.count()?, a.count()?, a.count()?);
+    out.push(float_of(bd::bdf_band_work_len(n, kl, ku)));
+    Ok(())
+}
+fn radau5_tableau_call<T: Float>(out: &mut Vec<f64>) -> Res {
+    let (c, m) = ra::radau5_tableau::<T>();
+    emit(out, &c);
+    m.iter().for_each(|row| emit(out, row));
+    Ok(())
+}
+fn radau5_interp_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
+    let (theta, n) = (a.float::<T>()?, a.count()?);
+    let (y0, z) = (a.floats::<T>(n)?, a.floats::<T>(n.saturating_mul(3))?);
+    let mut o = zeros::<T>(n)?;
+    ra::radau5_interp(theta, &y0, &z, &mut o)?;
+    emit(out, &o);
+    Ok(())
+}
+fn bdf_interp_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
+    let (s, order, n) = (a.float::<T>()?, a.count()?, a.count()?);
+    let d = a.floats::<T>(n.saturating_mul(order.saturating_add(1)))?;
+    let mut o = zeros::<T>(n)?;
+    bd::bdf_interp(s, order, &d, &mut o)?;
+    emit(out, &o);
+    Ok(())
+}
+/// A Jacobian callback with one output, the `n * n` matrix by rows.
+fn jacobian1<T: Float>(slot: u32) -> impl FnMut(T, &[T], &mut [T]) {
+    move |t, y, j| {
+        invoke(slot, t, &[from_ref(&t), y], &mut [j]);
+    }
+}
+/// Functions 46 to 49: `radau5` (`f j`), `radau5_fd` (`f`), `radau5_mass` (`f j`, mass) and `radau5_mass_fd` (`f`, mass).
+fn radau5_call<T: Float>(function: u32, a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
+    let (analytic, massive) = (function == 46 || function == 48, function >= 48);
+    let f = a.small()?;
+    let j = if analytic { a.small()? } else { 0 };
+    let (t0, t1, o, n) = (a.float::<T>()?, a.float::<T>()?, a.options::<T>()?, a.count()?);
+    let mass = if massive { a.floats::<T>(n.saturating_mul(n))? } else { Vec::new() };
+    let mut y = a.floats::<T>(n)?;
+    let (mut work, mut pivots) = (zeros::<T>(ra::radau5_fd_work_len(n))?, index_zeros(n)?);
+    let span = (t0, t1);
+    let stats = match function {
+        46 => ra::radau5(rhs(f), jacobian1(j), t0, t1, &mut y, &o, &mut work, &mut pivots),
+        47 => ra::radau5_fd(rhs(f), t0, t1, &mut y, &o, &mut work, &mut pivots),
+        48 => ra::radau5_mass(rhs(f), jacobian1(j), &mass, span, &mut y, &o, &mut work, &mut pivots),
+        _ => ra::radau5_mass_fd(rhs(f), &mass, span, &mut y, &o, &mut work, &mut pivots),
+    }?;
+    emit(out, &y);
+    emit_stats(out, &stats);
+    Ok(())
+}
+/// Functions 50 to 52: `bdf` (`f j`), `bdf_fd` (`f`) and `bdf_band` (`f j`, `kl`, `ku`).
+fn bdf_call<T: Float>(function: u32, a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
+    let f = a.small()?;
+    let j = if function == 51 { 0 } else { a.small()? };
+    let (t0, t1, o) = (a.float::<T>()?, a.float::<T>()?, a.options::<T>()?);
+    let band = if function == 52 { (a.count()?, a.count()?) } else { (0, 0) };
+    let n = a.count()?;
+    let mut y = a.floats::<T>(n)?;
+    let len = match function {
+        52 => bd::bdf_band_work_len(n, band.0, band.1),
+        51 => bd::bdf_fd_work_len(n),
+        _ => bd::bdf_work_len(n),
+    };
+    let (mut work, mut pivots) = (zeros::<T>(len)?, index_zeros(n)?);
+    let stats = match function {
+        50 => bd::bdf(rhs(f), jacobian1(j), t0, t1, &mut y, &o, &mut work, &mut pivots),
+        51 => bd::bdf_fd(rhs(f), t0, t1, &mut y, &o, &mut work, &mut pivots),
+        _ => bd::bdf_band(rhs(f), jacobian1(j), band, (t0, t1), &mut y, &o, &mut work, &mut pivots),
+    }?;
+    emit(out, &y);
+    emit_stats(out, &stats);
     Ok(())
 }
 fn dop853_step_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
@@ -1079,7 +1164,7 @@ mod tests {
     }
     #[test]
     fn a_wrong_call_gives_100_and_an_empty_result() {
-        for function in 0..=38 {
+        for function in 0..=53 {
             assert_eq!(status(function, &[]).0, RM_ODE_WASM_BAD_CALL, "function {function}");
         }
         let (code, _, len) = status(4, &[1.0, 2.0, 3.0]);
@@ -1092,10 +1177,10 @@ mod tests {
     }
     #[test]
     fn the_name_table_has_the_function_count() {
-        assert_eq!(FUNCTION_NAMES.len(), 38);
-        assert_eq!(rm_ode_wasm_function_count(), 38);
+        assert_eq!(FUNCTION_NAMES.len(), 53);
+        assert_eq!(rm_ode_wasm_function_count(), 53);
         assert!(FUNCTION_NAMES.iter().enumerate().all(|(i, a)| FUNCTION_NAMES.iter().skip(i + 1).all(|b| a != b)));
-        assert_eq!(rm_ode_wasm_function_name(38), 0);
+        assert_eq!(rm_ode_wasm_function_name(53), 0);
         assert_eq!(rm_ode_wasm_args(16_777_217), 0);
     }
 }
