@@ -38,7 +38,7 @@ is
       elsif D'Length < Product (N, Order + 1) then
          E := Invalid ("d", "is shorter than the length that is needed");
       else
-         Out_Y := (others => 0.0);
+         Out_Y := [others => 0.0];
          for J in 0 .. Order loop
             if J > 0 then
                W := W * (S + Real (J - 1)) / Real (J);
