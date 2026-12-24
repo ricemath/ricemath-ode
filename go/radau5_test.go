@@ -50,6 +50,7 @@ func radauRobertson(_ float64, y, d []float64) {
 	r1, r2, r3 := 0.04*y[0], 1e4*y[1]*y[2], 3e7*y[1]*y[1]
 	d[0], d[1], d[2] = -r1+r2, r1-r2-r3, r3
 }
+
 func radauRobertsonJ(_ float64, y, j []float64) {
 	copy(j, []float64{-0.04, 1e4 * y[2], 1e4 * y[1], 0.04, -1e4*y[2] - 6e7*y[1], -1e4 * y[1], 0, 6e7 * y[1], 0})
 }
