@@ -19,7 +19,10 @@ from __future__ import annotations
 import importlib
 import sys
 from pathlib import Path
-from types import ModuleType
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from types import ModuleType
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 OUT = ROOT / "tests" / "data" / "radau5.tsv"
@@ -73,12 +76,10 @@ def expm_rows(mp: ModuleType, rows: list) -> None:
     lmat = mp.matrix([[-1000, 1], [1, -2]])
     for t in ("0.01", "0.1", "1", "3"):
         y = mp.expm(lmat * mp.mpf(t)) * mp.matrix([1, 1])
-        for i in range(2):
-            rows.append(("stiff_linear", t, i, y[i]))
+        rows.extend(("stiff_linear", t, i, y[i]) for i in range(2))
     lmat = mp.matrix([[-1, 1], [1, -3]])
     y = mp.expm(lmat) * mp.matrix([1, 0])
-    for i in range(2):
-        rows.append(("order_linear", "1", i, y[i]))
+    rows.extend(("order_linear", "1", i, y[i]) for i in range(2))
 
 
 def index1_rows(mp: ModuleType, rows: list) -> None:
@@ -125,8 +126,7 @@ def scipy_rows(rows: list) -> None:
     s = ivp.solve_ivp(
         rob, (0, 40), [1, 0, 0], method="Radau", jac=rob_jac, rtol=1e-12, atol=1e-14, t_eval=[40.0]
     )
-    for i in range(3):
-        rows.append(("robertson_x", "40", i, s.y[i][0]))
+    rows.extend(("robertson_x", "40", i, s.y[i][0]) for i in range(3))
     mu = 1000.0
 
     def vdp(_t: float, y: list) -> list:
@@ -138,8 +138,7 @@ def scipy_rows(rows: list) -> None:
     s = ivp.solve_ivp(
         vdp, (0, 500), [2, 0], method="Radau", jac=vdp_jac, rtol=1e-12, atol=1e-12, t_eval=[500.0]
     )
-    for i in range(2):
-        rows.append(("vdp1000_x", "500", i, s.y[i][0]))
+    rows.extend(("vdp1000_x", "500", i, s.y[i][0]) for i in range(2))
 
 
 def write_data(mp: ModuleType) -> None:
@@ -149,8 +148,7 @@ def write_data(mp: ModuleType) -> None:
     rows = []
     for i in range(3):
         rows.append(("node", str(i), 0, c[i]))
-        for j in range(3):
-            rows.append(("matrix", str(i), j, a[i, j]))
+        rows.extend(("matrix", str(i), j, a[i, j]) for j in range(3))
     expm_rows(mp, rows)
     index1_rows(mp, rows)
     robertson_rows(mp, rows)
