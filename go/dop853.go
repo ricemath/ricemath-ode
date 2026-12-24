@@ -185,6 +185,17 @@ func dop853Start[T Float](f func(T, []T, []T), t0, t1 T, y, k0 []T, o *Options[T
 	return InitialStep(f, t0, t1, y, k0, dop853ExpoOrder, o, scratch)
 }
 
+// dop853Target returns the end time of the next step and whether it is the end of the run.
+func dop853Target[T Float](t, h, t1 T, forward bool) (T, bool) {
+	switch {
+	case h >= abs(t1-t):
+		return t1, true
+	case forward:
+		return t + h, false
+	}
+	return t - h, false
+}
+
 func dop853Drive[T Float](f func(T, []T, []T), t0, t1 T, y []T, o *Options[T], work []T, observe func(*dop853View[T], *Stats) (bool, error)) (Stats, error) {
 	n := len(y)
 	if e := firstError(checkFinite("t0", t0), checkFinite("t1", t1), checkState(y), o.Validate(), checkLen("work", work, Dop853WorkLen(n))); e != nil {
@@ -210,14 +221,7 @@ func dop853Drive[T Float](f func(T, []T, []T), t0, t1 T, y []T, o *Options[T], w
 		if h <= T(T(16*epsilon[T]())*abs(t)) {
 			return stats, &StepSizeTooSmallError[T]{T: t, H: h}
 		}
-		last := h >= abs(t1-t)
-		tNew := t - h
-		if forward {
-			tNew = t + h
-		}
-		if last {
-			tNew = t1
-		}
+		tNew, last := dop853Target(t, h, t1, forward)
 		hs := tNew - t
 		if e := Dop853Step(f, t, hs, y, k, yNew, err5, err3); e != nil {
 			return stats, e
