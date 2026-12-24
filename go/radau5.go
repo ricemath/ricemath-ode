@@ -287,6 +287,19 @@ func radauLen(name string, have, need int) error {
 	return nil
 }
 
+func radauFirstStep[T Float](f func(T, []T, []T), t0, t1 T, y []T, o *Options[T], ws *radauWs[T], stats *Stats) (T, error) {
+	h := o.FirstStep
+	if !above(h, 0) {
+		stats.Evaluations++
+		var e error
+		h, e = InitialStep(f, t0, t1, y, ws.f0, 3, o, ws.tmp)
+		if e != nil {
+			return 0, e
+		}
+	}
+	return fmin(h, o.MaxStep), nil
+}
+
 func radauDrive[T Float](f func(T, []T, []T), jac radauJac[T], obs func(T, T, []T, []T), mass []T, t0, t1 T, y []T, o *Options[T], work []T, pivots []int, jacCalls uint32) (Stats, error) {
 	n := len(y)
 	if e := radauValidate(mass, t0, t1, y, o, len(work), len(pivots)); e != nil {
@@ -303,16 +316,10 @@ func radauDrive[T Float](f func(T, []T, []T), jac radauJac[T], obs func(T, T, []
 	if !allFinite(ws.f0) {
 		return stats, &NonFiniteValueError[T]{T: t0}
 	}
-	h := o.FirstStep
-	if !(h > 0) {
-		stats.Evaluations++
-		var e error
-		h, e = InitialStep(f, t0, t1, y, ws.f0, 3, o, ws.tmp)
-		if e != nil {
-			return stats, e
-		}
+	h, e := radauFirstStep(f, t0, t1, y, o, ws, &stats)
+	if e != nil {
+		return stats, e
 	}
-	h = fmin(h, o.MaxStep)
 	t := t0
 	jacValid, rejectedLast, havePrev := false, false, false
 	var prevH T

@@ -348,7 +348,7 @@ func (v *bdfEnv[T]) attempt(w *bdfWs[T], st *bdfCtl[T], stats *Stats, t1 T) (boo
 		w.yn[i] = w.yp[i] + w.dc[i]
 	}
 	en := ErrorNorm(w.er, w.d[:n], w.yn, v.cx.atol, v.cx.rtol)
-	if !(en <= 1 && allFinite(w.yn)) {
+	if !atMost(en, 1) || !allFinite(w.yn) {
 		return false, v.rejected(w, st, stats, en)
 	}
 	stats.Accepted++
@@ -432,6 +432,19 @@ func (w *bdfWs[T]) selectOrder(cx *bdfCx[T], k int, en T) (int, T) {
 	return best, rate
 }
 
+func bdfFirstStep[T Float](f func(T, []T, []T), t0, t1 T, y []T, o *Options[T], w *bdfWs[T], stats *Stats) (T, error) {
+	h0 := o.FirstStep
+	if !above(h0, 0) {
+		stats.Evaluations++
+		var e error
+		h0, e = InitialStep(f, t0, t1, y, w.fv, 1, o, w.tmp)
+		if e != nil {
+			return 0, e
+		}
+	}
+	return fmin(h0, o.MaxStep), nil
+}
+
 func bdfDrive[T Float](f func(T, []T, []T), jac bdfJac[T], obs func(T, T, int, []T), shape bdfShape, t0, t1 T, y []T, o *Options[T], work []T, pivots []int, jacCalls uint32) (Stats, error) {
 	n := len(y)
 	jl := shape.length(n)
@@ -449,18 +462,12 @@ func bdfDrive[T Float](f func(T, []T, []T), jac bdfJac[T], obs func(T, T, int, [
 	if !allFinite(w.fv) {
 		return stats, &NonFiniteValueError[T]{T: t0}
 	}
-	h0 := o.FirstStep
-	if !(h0 > 0) {
-		stats.Evaluations++
-		var e error
-		h0, e = InitialStep(f, t0, t1, y, w.fv, 1, o, w.tmp)
-		if e != nil {
-			return stats, e
-		}
+	h0, e := bdfFirstStep(f, t0, t1, y, o, w, &stats)
+	if e != nil {
+		return stats, e
 	}
-	h0 = fmin(h0, o.MaxStep)
 	h := h0
-	if !(t1 > t0) {
+	if !above(t1, t0) {
 		h = -h0
 	}
 	clear(w.d)
@@ -487,6 +494,12 @@ func bdfDrive[T Float](f func(T, []T, []T), jac bdfJac[T], obs func(T, T, int, [
 	copy(y, w.d[:n])
 	return stats, nil
 }
+
+// atMost reports a <= b and is false when either value is NaN.
+func atMost[T Float](a, b T) bool { return a <= b }
+
+// above reports a > b and is false when either value is NaN.
+func above[T Float](a, b T) bool { return a > b }
 
 func addInt(a, b int) int { return a + min(b, maxInt-a) }
 

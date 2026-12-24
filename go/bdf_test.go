@@ -100,7 +100,7 @@ func TestBdfReplaysVanDerPol(t *testing.T) {
 	}
 }
 
-func bdfFixedError(t *testing.T, order, perUnit int) float64 {
+func bdfFixedError(t *testing.T, order int, perUnit uint32) float64 {
 	h := 1 / float64(perUnit)
 	var hist []float64
 	for i := 0; i <= order; i++ {
