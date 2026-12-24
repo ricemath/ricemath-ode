@@ -149,6 +149,20 @@ An ABI is the list of names, types and argument positions at the module boundary
 | [`dop853Solve`](#dop853solve) | Gives you the state of your system at a later time with DOP853. |
 | [`dop853SolveDense`](#dop853solvedense) | Gives you the state at the times that you choose, with DOP853. |
 | [`dop853SolveEvent`](#dop853solveevent) | Follows the system with DOP853 until your value `g` changes sign. |
+| [`radau5WorkLen`](#radau5worklen) | Tells you how big the work space must be for the Radau IIA functions. |
+| [`radau5FdWorkLen`](#radau5fdworklen) | Tells you how big the work space must be for `radau5Fd` and `radau5MassFd`. |
+| [`bdfWorkLen`](#bdfworklen) | Tells you how big the work space must be for the BDF functions. |
+| [`bdfFdWorkLen`](#bdffdworklen) | Tells you how big the work space must be for `bdfFd`. |
+| [`bdfBandWorkLen`](#bdfbandworklen) | Tells you how big the work space must be for `bdfBand`. |
+| [`radau5Interp`](#radau5interp) | Gives you the state at a position inside a Radau IIA step, from the stage increments of that step. |
+| [`bdfInterp`](#bdfinterp) | Gives you the state at a position inside a BDF step, from the differences of that step. |
+| [`radau5`](#radau5) | Gives you the state of your stiff system at a later time with Radau IIA of order 5. |
+| [`radau5Fd`](#radau5fd) | Does the same as `radau5`, but you do not give the Jacobian. |
+| [`radau5Mass`](#radau5mass) | Follows the system `M y' = f(t, y)` with a mass matrix M. |
+| [`radau5MassFd`](#radau5massfd) | Does the same as `radau5Mass`, but you do not give the Jacobian. |
+| [`bdf`](#bdf) | Gives you the state of your stiff system at a later time with BDF of variable order 1 to 5. |
+| [`bdfFd`](#bdffd) | Does the same as `bdf`, but you do not give the Jacobian. |
+| [`bdfBand`](#bdfband) | Does the same as `bdf` for a Jacobian with a band: `kl` diagonals below and `ku` above the main diagonal. |
 
 ### `load`
 
@@ -1669,6 +1683,526 @@ true 0.6931471805587087 0.5
 ```
 
 - **Method:** It runs the DOP853 steps, then finds the sign change inside the step with a bisection of the dense output.
+
+### `radau5WorkLen`
+
+- **In plain words:** Tells you how big the work space must be for the Radau IIA functions. Radau IIA is a method of order 5 for stiff problems.
+
+- **Call:** `m.f64.radau5WorkLen(n: number): number`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `number` | count | Number of values in the state. | At least 1. |
+
+- **Result:** `number`. The number of values of the work space: 6*n*n+16*n.
+- **Errors:** A wrong argument count or an argument that is not a number gives `bad_call` (status 100). A bad value gives the error of the core, for example `invalid_input`. The solvers can also fail with `too_many_steps` or `step_size_too_small`.
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+console.log(m.f64.radau5WorkLen(2));
+```
+
+Output:
+
+```text
+56
+```
+
+- **Method:** It returns 6 times `n` squared plus 16 times `n`: six matrices and sixteen vectors.
+
+### `radau5FdWorkLen`
+
+- **In plain words:** Tells you how big the work space must be for `radau5Fd` and `radau5MassFd`.
+
+- **Call:** `m.f64.radau5FdWorkLen(n: number): number`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `number` | count | Number of values in the state. | At least 1. |
+
+- **Result:** `number`. The number of values of the work space, with room for the Jacobian estimate.
+- **Errors:** A wrong argument count or an argument that is not a number gives `bad_call` (status 100). A bad value gives the error of the core, for example `invalid_input`. The solvers can also fail with `too_many_steps` or `step_size_too_small`.
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+console.log(m.f64.radau5FdWorkLen(2));
+```
+
+Output:
+
+```text
+62
+```
+
+- **Method:** It adds three vectors of size `n` to `radau5WorkLen`.
+
+### `bdfWorkLen`
+
+- **In plain words:** Tells you how big the work space must be for the BDF functions. BDF is a method of variable order for stiff problems.
+
+- **Call:** `m.f64.bdfWorkLen(n: number): number`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `number` | count | Number of values in the state. | At least 1. |
+
+- **Result:** `number`. The number of values of the work space: 2*n*n+23*n.
+- **Errors:** A wrong argument count or an argument that is not a number gives `bad_call` (status 100). A bad value gives the error of the core, for example `invalid_input`. The solvers can also fail with `too_many_steps` or `step_size_too_small`.
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+console.log(m.f64.bdfWorkLen(2));
+```
+
+Output:
+
+```text
+54
+```
+
+- **Method:** It returns 2 times `n` squared plus 23 times `n`.
+
+### `bdfFdWorkLen`
+
+- **In plain words:** Tells you how big the work space must be for `bdfFd`.
+
+- **Call:** `m.f64.bdfFdWorkLen(n: number): number`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `number` | count | Number of values in the state. | At least 1. |
+
+- **Result:** `number`. The number of values of the work space, with room for the Jacobian estimate.
+- **Errors:** A wrong argument count or an argument that is not a number gives `bad_call` (status 100). A bad value gives the error of the core, for example `invalid_input`. The solvers can also fail with `too_many_steps` or `step_size_too_small`.
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+console.log(m.f64.bdfFdWorkLen(2));
+```
+
+Output:
+
+```text
+60
+```
+
+- **Method:** It adds the room for the Jacobian estimate to `bdfWorkLen`.
+
+### `bdfBandWorkLen`
+
+- **In plain words:** Tells you how big the work space must be for `bdfBand`.
+
+- **Call:** `m.f64.bdfBandWorkLen(n: number, kl: number, ku: number): number`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `number` | count | Number of values in the state. | At least 1. |
+| `kl` | `number` | count | Number of diagonals below the main diagonal. | A whole number, at least 0. |
+| `ku` | `number` | count | Number of diagonals above the main diagonal. | A whole number, at least 0. |
+
+- **Result:** `number`. The number of values of the work space, with room for the band storage.
+- **Errors:** A wrong argument count or an argument that is not a number gives `bad_call` (status 100). A bad value gives the error of the core, for example `invalid_input`. The solvers can also fail with `too_many_steps` or `step_size_too_small`.
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+console.log(m.f64.bdfBandWorkLen(4, 1, 1));
+```
+
+Output:
+
+```text
+124
+```
+
+- **Method:** It adds the room for the band storage to the work space of `bdf`.
+
+### `radau5Interp`
+
+- **In plain words:** Gives you the state at a position inside a Radau IIA step, from the stage increments of that step.
+
+- **Call:** `m.f64.radau5Interp(theta: number, n: number, y0: InputVector, z: InputVector): Vector`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `theta` | `number` | none | Position in the step: 0 is the start, 1 is the end. | Finite. |
+| `n` | `number` | count | Number of values in the state. | At least 1. |
+| `y0` | `InputVector` | state | State at the start of the step. | At least 1 value. |
+| `z` | `InputVector` | state | The 3*n stage increments of the step, from the library. | At least 3 times as many values as y0. |
+
+- **Result:** `Vector` of `n` values in state units.
+- **Errors:** A wrong argument count or an argument that is not a number gives `bad_call` (status 100). A bad value gives the error of the core, for example `invalid_input`. The solvers can also fail with `too_many_steps` or `step_size_too_small`.
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+console.log(m.f64.radau5Interp(0, 1, [1], [0, 0, 0])[0]);
+```
+
+Output:
+
+```text
+1
+```
+
+- **Method:** It evaluates the collocation polynomial of degree 3 through the start state and the three stage values.
+
+### `bdfInterp`
+
+- **In plain words:** Gives you the state at a position inside a BDF step, from the differences of that step.
+
+- **Call:** `m.f64.bdfInterp(s: number, order: number, n: number, d: InputVector): Vector`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `s` | `number` | none | Position: 0 is the last accepted time. | Finite. |
+| `order` | `number` | count | Order of the method. | A whole number, 1 to 5. |
+| `n` | `number` | count | Number of values in the state. | At least 1. |
+| `d` | `InputVector` | state | The differences of the step, (order+1)*n values, from the library. | At least (order+1)*n values. |
+
+- **Result:** `Vector` of `n` values in state units.
+- **Errors:** A wrong argument count or an argument that is not a number gives `bad_call` (status 100). A bad value gives the error of the core, for example `invalid_input`. The solvers can also fail with `too_many_steps` or `step_size_too_small`.
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+console.log(m.f64.bdfInterp(0, 1, 1, [2, 0.5])[0]);
+```
+
+Output:
+
+```text
+2
+```
+
+- **Method:** It adds the backward differences with Newton weights. At `s = 0` it gives the last accepted state.
+
+### `radau5`
+
+- **In plain words:** Gives you the state of your stiff system at a later time with Radau IIA of order 5. You give the Jacobian.
+
+- **Call:** `m.f64.radau5(f: Callback, j: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y: InputVector): SolveResult`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callback` | - | Your function for the rate of change. Form `(t, io) => void`. `io[0]` is t, then n state values, then n output slots. | Must write all n outputs. |
+| `j` | `Callback` | - | Your function for the Jacobian. Same layout as `f`; the n*n output slots hold df/dy row by row. | Must write all n*n outputs. |
+| `t0` | `number` | time | Start time. | Finite. |
+| `t1` | `number` | time | End time. It may be less than the start time. | Finite. |
+| `rtol` | `number` | none | Relative tolerance. | Finite, at least 0. rtol and atol are not both 0. |
+| `atol` | `number` | state | Absolute tolerance, in the unit of the state. | Finite, at least 0. |
+| `firstStep` | `number` | time | Size of the first step. 0 lets the library choose. | Finite, at least 0. |
+| `maxStep` | `number` | time | Largest step size. | Above 0. Infinity means no limit. |
+| `maxSteps` | `number` | count | Largest number of steps. | A whole number, at least 1. |
+| `n` | `number` | count | Number of values in the state. | At least 1. |
+| `y` | `InputVector` | state | The state at the start. | At least 1 value, all finite. |
+
+- **Result:** `SolveResult`: `y` (Vector in state units at `t1`) and `stats` (counts: steps, accepted, rejected, evaluations and jacobians).
+- **Errors:** A wrong argument count or an argument that is not a number gives `bad_call` (status 100). A bad value gives the error of the core, for example `invalid_input`. The solvers can also fail with `too_many_steps` or `step_size_too_small`.
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+const decay = (t, io) => { io[2] = -io[1]; };
+const decayJ = (t, io) => { io[2] = -1; };
+const r = m.f64.radau5(decay, decayJ, 0, 2, 1e-10, 1e-12, 0, Infinity, 100000, 1, [1]);
+console.log(r.y[0], r.stats.steps);
+```
+
+Output:
+
+```text
+0.13533528323661886 183
+```
+
+- **Method:** It makes adaptive Newton steps with three stages and accepts a step when the error estimate of order 3 is at most 1.
+
+### `radau5Fd`
+
+- **In plain words:** Does the same as `radau5`, but you do not give the Jacobian.
+
+- **Call:** `m.f64.radau5Fd(f: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y: InputVector): SolveResult`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callback` | - | Your function for the rate of change. Form `(t, io) => void`. `io[0]` is t, then n state values, then n output slots. | Must write all n outputs. |
+| `t0` | `number` | time | Start time. | Finite. |
+| `t1` | `number` | time | End time. It may be less than the start time. | Finite. |
+| `rtol` | `number` | none | Relative tolerance. | Finite, at least 0. rtol and atol are not both 0. |
+| `atol` | `number` | state | Absolute tolerance, in the unit of the state. | Finite, at least 0. |
+| `firstStep` | `number` | time | Size of the first step. 0 lets the library choose. | Finite, at least 0. |
+| `maxStep` | `number` | time | Largest step size. | Above 0. Infinity means no limit. |
+| `maxSteps` | `number` | count | Largest number of steps. | A whole number, at least 1. |
+| `n` | `number` | count | Number of values in the state. | At least 1. |
+| `y` | `InputVector` | state | The state at the start. | At least 1 value, all finite. |
+
+- **Result:** `SolveResult`, as for `radau5`.
+- **Errors:** A wrong argument count or an argument that is not a number gives `bad_call` (status 100). A bad value gives the error of the core, for example `invalid_input`. The solvers can also fail with `too_many_steps` or `step_size_too_small`.
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+const decay = (t, io) => { io[2] = -io[1]; };
+const decayJ = (t, io) => { io[2] = -1; };
+const r = m.f64.radau5Fd(decay, 0, 2, 1e-10, 1e-12, 0, Infinity, 100000, 1, [1]);
+console.log(r.y[0], r.stats.steps);
+```
+
+Output:
+
+```text
+0.13533528323661886 183
+```
+
+- **Method:** It estimates the Jacobian with forward differences and then works as `radau5`.
+
+### `radau5Mass`
+
+- **In plain words:** Follows the system `M y' = f(t, y)` with a mass matrix M. A singular M gives equations of index 1.
+
+- **Call:** `m.f64.radau5Mass(f: Callback, j: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, mass: InputVector, y: InputVector): SolveResult`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callback` | - | Your function for the rate of change. Form `(t, io) => void`. `io[0]` is t, then n state values, then n output slots. | Must write all n outputs. |
+| `j` | `Callback` | - | Your function for the Jacobian. Same layout as `f`; the n*n output slots hold df/dy row by row. | Must write all n*n outputs. |
+| `t0` | `number` | time | Start time. | Finite. |
+| `t1` | `number` | time | End time. It may be less than the start time. | Finite. |
+| `rtol` | `number` | none | Relative tolerance. | Finite, at least 0. rtol and atol are not both 0. |
+| `atol` | `number` | state | Absolute tolerance, in the unit of the state. | Finite, at least 0. |
+| `firstStep` | `number` | time | Size of the first step. 0 lets the library choose. | Finite, at least 0. |
+| `maxStep` | `number` | time | Largest step size. | Above 0. Infinity means no limit. |
+| `maxSteps` | `number` | count | Largest number of steps. | A whole number, at least 1. |
+| `n` | `number` | count | Number of values in the state. | At least 1. |
+| `mass` | `InputVector` | none | The mass matrix M, n*n values row by row. | Finite values. May be singular (index 1). |
+| `y` | `InputVector` | state | The state at the start. | At least 1 value, all finite. |
+
+- **Result:** `SolveResult`, as for `radau5`.
+- **Errors:** A wrong argument count or an argument that is not a number gives `bad_call` (status 100). A bad value gives the error of the core, for example `invalid_input`. The solvers can also fail with `too_many_steps` or `step_size_too_small`.
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+const decay = (t, io) => { io[2] = -io[1]; };
+const decayJ = (t, io) => { io[2] = -1; };
+const r = m.f64.radau5Mass(decay, decayJ, 0, 2, 1e-10, 1e-12, 0, Infinity, 100000, 1, [1], [1]);
+console.log(r.y[0], r.stats.steps);
+```
+
+Output:
+
+```text
+0.13533528323661886 183
+```
+
+- **Method:** It works as `radau5` with the matrix `M` in the Newton matrix.
+
+### `radau5MassFd`
+
+- **In plain words:** Does the same as `radau5Mass`, but you do not give the Jacobian.
+
+- **Call:** `m.f64.radau5MassFd(f: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, mass: InputVector, y: InputVector): SolveResult`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callback` | - | Your function for the rate of change. Form `(t, io) => void`. `io[0]` is t, then n state values, then n output slots. | Must write all n outputs. |
+| `t0` | `number` | time | Start time. | Finite. |
+| `t1` | `number` | time | End time. It may be less than the start time. | Finite. |
+| `rtol` | `number` | none | Relative tolerance. | Finite, at least 0. rtol and atol are not both 0. |
+| `atol` | `number` | state | Absolute tolerance, in the unit of the state. | Finite, at least 0. |
+| `firstStep` | `number` | time | Size of the first step. 0 lets the library choose. | Finite, at least 0. |
+| `maxStep` | `number` | time | Largest step size. | Above 0. Infinity means no limit. |
+| `maxSteps` | `number` | count | Largest number of steps. | A whole number, at least 1. |
+| `n` | `number` | count | Number of values in the state. | At least 1. |
+| `mass` | `InputVector` | none | The mass matrix M, n*n values row by row. | Finite values. May be singular (index 1). |
+| `y` | `InputVector` | state | The state at the start. | At least 1 value, all finite. |
+
+- **Result:** `SolveResult`, as for `radau5`.
+- **Errors:** A wrong argument count or an argument that is not a number gives `bad_call` (status 100). A bad value gives the error of the core, for example `invalid_input`. The solvers can also fail with `too_many_steps` or `step_size_too_small`.
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+const decay = (t, io) => { io[2] = -io[1]; };
+const decayJ = (t, io) => { io[2] = -1; };
+const r = m.f64.radau5MassFd(decay, 0, 2, 1e-10, 1e-12, 0, Infinity, 100000, 1, [1], [1]);
+console.log(r.y[0], r.stats.steps);
+```
+
+Output:
+
+```text
+0.13533528323661886 183
+```
+
+- **Method:** It estimates the Jacobian with forward differences and then works as `radau5Mass`.
+
+### `bdf`
+
+- **In plain words:** Gives you the state of your stiff system at a later time with BDF of variable order 1 to 5. You give the Jacobian.
+
+- **Call:** `m.f64.bdf(f: Callback, j: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y: InputVector): SolveResult`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callback` | - | Your function for the rate of change. Form `(t, io) => void`. `io[0]` is t, then n state values, then n output slots. | Must write all n outputs. |
+| `j` | `Callback` | - | Your function for the Jacobian. Same layout as `f`; the n*n output slots hold df/dy row by row. | Must write all n*n outputs. |
+| `t0` | `number` | time | Start time. | Finite. |
+| `t1` | `number` | time | End time. It may be less than the start time. | Finite. |
+| `rtol` | `number` | none | Relative tolerance. | Finite, at least 0. rtol and atol are not both 0. |
+| `atol` | `number` | state | Absolute tolerance, in the unit of the state. | Finite, at least 0. |
+| `firstStep` | `number` | time | Size of the first step. 0 lets the library choose. | Finite, at least 0. |
+| `maxStep` | `number` | time | Largest step size. | Above 0. Infinity means no limit. |
+| `maxSteps` | `number` | count | Largest number of steps. | A whole number, at least 1. |
+| `n` | `number` | count | Number of values in the state. | At least 1. |
+| `y` | `InputVector` | state | The state at the start. | At least 1 value, all finite. |
+
+- **Result:** `SolveResult`: `y` (Vector in state units at `t1`) and `stats` (counts: steps, accepted, rejected, evaluations and jacobians).
+- **Errors:** A wrong argument count or an argument that is not a number gives `bad_call` (status 100). A bad value gives the error of the core, for example `invalid_input`. The solvers can also fail with `too_many_steps` or `step_size_too_small`.
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+const decay = (t, io) => { io[2] = -io[1]; };
+const decayJ = (t, io) => { io[2] = -1; };
+const r = m.f64.bdf(decay, decayJ, 0, 2, 1e-8, 1e-10, 0, Infinity, 100000, 1, [1]);
+console.log(r.y[0], r.stats.steps);
+```
+
+Output:
+
+```text
+0.13533529138742764 60
+```
+
+- **Method:** It changes the step size and the order from the error estimates and solves each step with Newton iterations.
+
+### `bdfFd`
+
+- **In plain words:** Does the same as `bdf`, but you do not give the Jacobian.
+
+- **Call:** `m.f64.bdfFd(f: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y: InputVector): SolveResult`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callback` | - | Your function for the rate of change. Form `(t, io) => void`. `io[0]` is t, then n state values, then n output slots. | Must write all n outputs. |
+| `t0` | `number` | time | Start time. | Finite. |
+| `t1` | `number` | time | End time. It may be less than the start time. | Finite. |
+| `rtol` | `number` | none | Relative tolerance. | Finite, at least 0. rtol and atol are not both 0. |
+| `atol` | `number` | state | Absolute tolerance, in the unit of the state. | Finite, at least 0. |
+| `firstStep` | `number` | time | Size of the first step. 0 lets the library choose. | Finite, at least 0. |
+| `maxStep` | `number` | time | Largest step size. | Above 0. Infinity means no limit. |
+| `maxSteps` | `number` | count | Largest number of steps. | A whole number, at least 1. |
+| `n` | `number` | count | Number of values in the state. | At least 1. |
+| `y` | `InputVector` | state | The state at the start. | At least 1 value, all finite. |
+
+- **Result:** `SolveResult`, as for `bdf`.
+- **Errors:** A wrong argument count or an argument that is not a number gives `bad_call` (status 100). A bad value gives the error of the core, for example `invalid_input`. The solvers can also fail with `too_many_steps` or `step_size_too_small`.
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+const decay = (t, io) => { io[2] = -io[1]; };
+const decayJ = (t, io) => { io[2] = -1; };
+const r = m.f64.bdfFd(decay, 0, 2, 1e-8, 1e-10, 0, Infinity, 100000, 1, [1]);
+console.log(r.y[0], r.stats.steps);
+```
+
+Output:
+
+```text
+0.13533529138742764 60
+```
+
+- **Method:** It estimates the Jacobian with forward differences and then works as `bdf`.
+
+### `bdfBand`
+
+- **In plain words:** Does the same as `bdf` for a Jacobian with a band: `kl` diagonals below and `ku` above the main diagonal.
+
+- **Call:** `m.f64.bdfBand(f: Callback, j: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, kl: number, ku: number, n: number, y: InputVector): SolveResult`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callback` | - | Your function for the rate of change. Form `(t, io) => void`. `io[0]` is t, then n state values, then n output slots. | Must write all n outputs. |
+| `j` | `Callback` | - | Your function for the Jacobian. Same layout as `f`; the n*n output slots hold df/dy row by row. | Must write all n*n outputs. |
+| `t0` | `number` | time | Start time. | Finite. |
+| `t1` | `number` | time | End time. It may be less than the start time. | Finite. |
+| `rtol` | `number` | none | Relative tolerance. | Finite, at least 0. rtol and atol are not both 0. |
+| `atol` | `number` | state | Absolute tolerance, in the unit of the state. | Finite, at least 0. |
+| `firstStep` | `number` | time | Size of the first step. 0 lets the library choose. | Finite, at least 0. |
+| `maxStep` | `number` | time | Largest step size. | Above 0. Infinity means no limit. |
+| `maxSteps` | `number` | count | Largest number of steps. | A whole number, at least 1. |
+| `kl` | `number` | count | Number of diagonals below the main diagonal. | A whole number, at least 0. |
+| `ku` | `number` | count | Number of diagonals above the main diagonal. | A whole number, at least 0. |
+| `n` | `number` | count | Number of values in the state. | At least 1. |
+| `y` | `InputVector` | state | The state at the start. | At least 1 value, all finite. |
+
+- **Result:** `SolveResult`, as for `bdf`.
+- **Errors:** A wrong argument count or an argument that is not a number gives `bad_call` (status 100). A bad value gives the error of the core, for example `invalid_input`. The solvers can also fail with `too_many_steps` or `step_size_too_small`.
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+const decay = (t, io) => { io[2] = -io[1]; };
+const decayJ = (t, io) => { io[2] = -1; };
+const r = m.f64.bdfBand(decay, decayJ, 0, 2, 1e-8, 1e-10, 0, Infinity, 100000, 0, 0, 1, [1]);
+console.log(r.y[0], r.stats.steps);
+```
+
+Output:
+
+```text
+0.13533529138742764 60
+```
+
+- **Method:** It works as `bdf` with a banded LU factorisation.
 
 ## Errors
 
