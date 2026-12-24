@@ -1,0 +1,35 @@
+# Backward differentiation formulas of variable order 1 to 5: stiff solvers, dense output.
+name: bdf
+module: bdf
+status: implemented
+row: ODE-BDF-RS
+items: [bdf_work_len, bdf_fd_work_len, bdf_band_work_len, bdf_interp, bdf, bdf_observe, bdf_fd, bdf_band, bdf_fixed]
+signatures: |
+  pub const fn bdf_work_len(n: usize) -> usize
+  pub const fn bdf_fd_work_len(n: usize) -> usize
+  pub const fn bdf_band_work_len(n: usize, kl: usize, ku: usize) -> usize
+  pub fn bdf_interp<T: Float>(s: T, order: usize, d: &[T], out: &mut [T]) -> Result<(), Error<T>>
+  pub fn bdf<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T])>(f: F, jac: J, t0: T, t1: T, y: &mut [T], options: &Options<T>, work: &mut [T], pivots: &mut [usize]) -> Result<Stats, Error<T>>
+  pub fn bdf_observe<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T]), O: FnMut(T, T, usize, &[T])>(f: F, jac: J, obs: &mut O, span: (T, T), y: &mut [T], options: &Options<T>, work: &mut [T], pivots: &mut [usize]) -> Result<Stats, Error<T>>
+  pub fn bdf_fd<T: Float, F: FnMut(T, &[T], &mut [T])>(f: F, t0: T, t1: T, y: &mut [T], options: &Options<T>, work: &mut [T], pivots: &mut [usize]) -> Result<Stats, Error<T>>
+  pub fn bdf_band<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T])>(f: F, jac: J, band: (usize, usize), span: (T, T), y: &mut [T], options: &Options<T>, work: &mut [T], pivots: &mut [usize]) -> Result<Stats, Error<T>>
+  pub fn bdf_fixed<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T])>(plan: (usize, u32), f: F, jac: J, time: (T, T), hist: &[T], y: &mut [T], work: &mut [T], pivots: &mut [usize]) -> Result<(), Error<T>>
+summary: "BDF of variable order 1 to 5 in backward-difference form for stiff problems y' = f(t, y): simplified Newton, Jacobian and LU reuse, error estimates of the orders k - 1, k and k + 1, dense output, dense, finite-difference and banded Jacobian"
+fixture: ../data/bdf_reference.tab bdf bdf
+formula: "sum_{j=1..k} (1/j) nabla^j y_{n+1} = h f(t_{n+1}, y_{n+1}) (from h D = -ln(1 - nabla)); gamma_k = sum 1/j; Newton matrix I - (h / gamma_k) J; error of order q = nabla^(q+1) y_{n+1} / ((q+1) gamma_q); step change by evaluating the interpolation polynomial of the differences at the new nodes; step factor 0.9 err^(-1/(q+1))"
+range_note: "t0, t1 finite; y non-empty and finite; work 2 n^2 + 23 n values (plus 3 n without a Jacobian; 2 band_len + 23 n for the band form); pivots n; kl, ku less than n; s finite, order 1 to 5"
+citations:
+  - source: "Backward differentiation formulas (method name only; every equation was derived from the definition of the backward difference and the interpolation polynomial)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 40 digits: the coefficients from the derivative of the interpolation polynomial (exact rationals), the matrix exponential of a linear system, the closed form of a semi-discrete heat equation with a tridiagonal Jacobian, and a Taylor series solution of the Robertson problem at t = 0.4"
+    test: tests/bdf.rs
+  - route: X
+    what: "scipy Radau at tight tolerance (float64, coarse): Robertson at t = 40 and Van der Pol with mu = 1000 at t = 500"
+    test: tests/bdf.rs
+  - route: P
+    what: "the measured order of fixed-order runs is 1 to 5; a change of order, a rejected step, a banded Jacobian, dense output; one invalid input for each limited argument gives the error with its name"
+    test: tests/bdf.rs
+types: [f32, f64]

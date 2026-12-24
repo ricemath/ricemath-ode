@@ -1071,6 +1071,172 @@ use ricemath_ode::radau5::radau5_fd_work_len;
 assert_eq!(radau5_fd_work_len(2), 62);
 ```
 
+## Stiff problems with BDF (order 1 to 5)
+
+These functions use backward differentiation formulas with variable step and variable order. They are new functions in the module `ricemath_ode::bdf`; the functions above are unchanged. Time and state are in the units of your problem.
+
+**Which stiff method?** Use `bdf` for large systems (many values in `y`) with a cheap Jacobian, or a banded one, and moderate accuracy (`rtol` of `1e-3` to `1e-6`): one real solve of order `n` per step, a small number of calls of `f`, and the LU factors are reused over many steps. Use [`radau5`](#radau5) for small or medium systems, strict tolerances, mass matrices, or stiff modes that oscillate: it has order 5 for each step, but each step costs a solve of order `n` and one of order `2 n`. Use [`rosenbrock23`](#rosenbrock23) when the Jacobian is cheap, `n` is small and low accuracy is enough: it has no Newton iteration. A costly Jacobian (many calls of `f`) favours `bdf` and `radau5`, which reuse it, over `rosenbrock23`, which renews it in each step.
+
+The method of order `k` is `sum_{j=1..k} (1/j) nabla^j y_{n+1} = h f(t_{n+1}, y_{n+1})` with the backward difference `nabla`. The order changes only after `k + 1` steps of equal size. No uncertainty versions (`_u`) exist: the crate has no `_u` function for any ODE solver, so no first-order rule exists to follow.
+
+### bdf
+
+**In plain words:** Gives you the state of a stiff system at a later time. You give the Jacobian.
+
+**Inputs:**
+
+- `f`: your function. It writes the rate of change of the state into its last argument.
+- `jac`: your Jacobian `df/dy`. It writes `n * n` values, row by row, into its last argument.
+- `t0`, `t1`: start time and end time. Both finite. `t1` may be less than `t0`.
+- `y`: the state. It holds the start state when you call, and the end state when the function returns. At least one value, all finite.
+- `options`: the tolerances, as for `solve`.
+- `work`: at least `bdf_work_len(y.len())` values. `pivots`: at least `y.len()` values.
+
+**Result:** The statistics of the run.
+
+**It fails when:** An input is not valid (`InvalidInput`, with the name of the first wrong input). `f` is not finite at the start (`NonFiniteValue`). The solver makes `max_steps` steps before the end (`TooManySteps`). The step size gets too small (`StepSizeTooSmall`).
+
+**Method:** A simplified Newton iteration with `I - (h / gamma_k) J`, where `gamma_k = 1 + 1/2 + ... + 1/k`. A failed Newton iteration renews an old Jacobian, or halves the step. The factors are reused while the step changes by less than 25 percent.
+
+**More detail:** The error of order `q` is `nabla^(q+1) y_{n+1} / ((q+1) gamma_q)`. It is computed for the orders `k - 1`, `k` and `k + 1`; the order with the largest step factor `0.9 err^(-1/(q+1))` is used, with the factor limited to 0.2 and 10.
+
+**How it fits:** Use [`bdf_fd`](#bdf_fd) without a Jacobian, [`bdf_band`](#bdf_band) for a banded Jacobian and [`bdf_observe`](#bdf_observe) for dense output.
+
+**Example:**
+
+```rust
+use ricemath_ode::{Options, bdf::bdf};
+let mut y = [1.0_f64];
+let mut work = [0.0; 25];
+let stats = bdf(|_, y, dy| dy[0] = -y[0], |_, _, j| j[0] = -1.0, 0.0, 1.0, &mut y,
+    &Options::default(), &mut work, &mut [0; 1]).unwrap();
+assert!((y[0] - libm::exp(-1.0)).abs() < 1e-2 && stats.accepted > 0);
+```
+
+### bdf_fd
+
+**In plain words:** The same as `bdf`, but without a Jacobian: the Jacobian is estimated by small changes of each value.
+
+**Inputs:** As for `bdf`, without `jac`. `work`: at least `bdf_fd_work_len(y.len())` values.
+
+**Result:** The statistics of the run.
+
+**It fails when:** As for `bdf`.
+
+**How it fits:** Write `jac` and use [`bdf`](#bdf) for fewer calls of `f`.
+
+**Example:**
+
+```rust
+use ricemath_ode::{Options, bdf::bdf_fd};
+let mut y = [1.0_f64];
+bdf_fd(|_, y, dy| dy[0] = -y[0], 0.0, 1.0, &mut y, &Options::default(),
+    &mut [0.0; 28], &mut [0; 1]).unwrap();
+assert!((y[0] - libm::exp(-1.0)).abs() < 1e-2);
+```
+
+### bdf_band
+
+**In plain words:** The same as `bdf` for a Jacobian that has only a few diagonals.
+
+**Inputs:** As for `bdf`, with `band = (kl, ku)` (the numbers of lower and upper diagonals, each less than `y.len()`) after `jac`, and `(t0, t1)` as one pair. `jac` writes the band layout of `band_lu_factor`: `df_i/dy_j` at `ab[(kl + ku + i - j) + j * (2 kl + ku + 1)]`. `work`: at least `bdf_band_work_len(y.len(), kl, ku)` values.
+
+**Result:** The statistics of the run.
+
+**It fails when:** As for `bdf`; `kl` or `ku` too large gives `InvalidInput` with that name.
+
+**How it fits:** The Newton matrix is factored with `band_lu_factor` and solved with `band_lu_solve`.
+
+**Example:**
+
+```rust
+use ricemath_ode::{Options, bdf::bdf_band};
+let mut y = [1.0_f64, 2.0];
+bdf_band(|_, y, dy| { dy[0] = -y[0]; dy[1] = -2.0 * y[1]; },
+    |_, _, ab| { ab[0] = -1.0; ab[1] = -2.0; }, (0, 0), (0.0, 1.0), &mut y,
+    &Options::default(), &mut [0.0; 50], &mut [0; 2]).unwrap();
+assert!((y[1] - 2.0 * libm::exp(-2.0)).abs() < 2e-2);
+```
+
+### bdf_observe
+
+**In plain words:** The same as `bdf`, and it tells you about each accepted step so that you can sample the path.
+
+**Inputs:** As for `bdf`, with `obs(t0, t1, order, d)` after `jac` and `(t0, t1)` as one pair. `d` holds `(order + 1) * n` backward differences at `t1`.
+
+**Result:** The statistics of the run.
+
+**It fails when:** As for `bdf`.
+
+**How it fits:** Pass `s = (t - t1) / (t1 - t0)`, `order` and `d` to [`bdf_interp`](#bdf_interp).
+
+**Example:**
+
+```rust
+use ricemath_ode::{Options, bdf::bdf_observe};
+let mut y = [1.0_f64];
+let mut steps = 0;
+bdf_observe(|_, y, dy| dy[0] = -y[0], |_, _, j| j[0] = -1.0, &mut |_, _, _, _| steps += 1,
+    (0.0, 1.0), &mut y, &Options::default(), &mut [0.0; 25], &mut [0; 1]).unwrap();
+assert!(steps > 0);
+```
+
+### bdf_interp
+
+**In plain words:** Gives you the state inside an accepted step.
+
+**Inputs:** `s`: finite, `(t - t1) / (t1 - t0)`, normally in -1 to 0. `order`: 1 to 5. `d`: the differences from the observer, at least `(order + 1) * out.len()` values. `out`: the state, at least one value.
+
+**Result:** `out` holds the state at that time. The error inside the step is of order `order + 1`.
+
+**It fails when:** `s` is not finite, `order` is not 1 to 5, `out` is empty or `d` is short (`InvalidInput`).
+
+**How it fits:** The observer of [`bdf_observe`](#bdf_observe) gives `order` and `d`.
+
+**Example:**
+
+```rust
+use ricemath_ode::bdf::bdf_interp;
+let mut out = [0.0];
+bdf_interp(0.0, 1, &[2.0, 0.5], &mut out).unwrap();
+assert_eq!(out[0], 2.0);
+```
+
+### bdf_fixed
+
+**In plain words:** Takes steps of one size with one order, to check the order of the method.
+
+**Inputs:** `plan = (order, steps)`, `f`, `jac`, `time = (t0, h)` (finite, `h` not 0), `hist` (the `order + 1` states at `t0, t0 + h, ...`, `n` values each), `y` (the result at `t0 + (order + steps) h`), `work` (at least `bdf_work_len(n)`) and `pivots` (at least `n`).
+
+**Result:** `y` holds the end state.
+
+**It fails when:** An input is not valid (`InvalidInput`: `t0`, `h`, `order`, `y`, `hist`, `work`, `pivots`), or the corrector does not converge (`TooManySteps`).
+
+**How it fits:** The global error falls as `h^order`; the tests use it to measure the order 1 to 5.
+
+**Example:**
+
+```rust
+use ricemath_ode::bdf::bdf_fixed;
+let mut y = [0.0_f64];
+let hist = [1.0, libm::exp(-0.1)];
+bdf_fixed((1, 9), |_, y, dy| dy[0] = -y[0], |_, _, j| j[0] = -1.0, (0.0, 0.1), &hist, &mut y,
+    &mut [0.0; 25], &mut [0; 1]).unwrap();
+assert!((y[0] - libm::exp(-1.0)).abs() < 1e-2);
+```
+
+### bdf_work_len, bdf_fd_work_len, bdf_band_work_len
+
+**In plain words:** Tell you how many values `work` must hold: `2 n^2 + 23 n` for `bdf`, `bdf_observe` and `bdf_fixed`; plus `3 n` for `bdf_fd`; `2 band_len(n, kl, ku) + 23 n` for `bdf_band`. They saturate on overflow and cannot fail.
+
+**Example:**
+
+```rust
+use ricemath_ode::bdf::{bdf_fd_work_len, bdf_work_len};
+assert_eq!(bdf_work_len(2), 54);
+assert_eq!(bdf_fd_work_len(2), 60);
+```
+
 ## Linear equations
 
 ### lu_factor

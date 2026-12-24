@@ -4,8 +4,9 @@ This file lists what is new in each release of `ricemath-ode`, newest first.
 
 ## Unreleased
 
-- Rust: new module `ricemath_ode::radau5` with Radau IIA of order 5 for stiff problems and `M y' = f` (index 1): `radau5`, `radau5_fd`, `radau5_mass`, `radau5_mass_fd`, `radau5_observe`, `radau5_interp`, `radau5_tableau`, `radau5_work_len`, `radau5_fd_work_len`. Existing functions are unchanged.
+- Rust: new module `ricemath_ode::bdf` with backward differentiation formulas of variable order 1 to 5 for stiff problems: `bdf`, `bdf_fd`, `bdf_band`, `bdf_observe`, `bdf_interp`, `bdf_fixed`, `bdf_work_len`, `bdf_fd_work_len`, `bdf_band_work_len`. No present function changed.
 
+- Rust: new module `ricemath_ode::radau5` with Radau IIA of order 5 for stiff problems and `M y' = f` (index 1): `radau5`, `radau5_fd`, `radau5_mass`, `radau5_mass_fd`, `radau5_observe`, `radau5_interp`, `radau5_tableau`, `radau5_work_len`, `radau5_fd_work_len`. Existing functions are unchanged.
 - JavaScript and WebAssembly: the eight DOP853 functions (`dop853Solve`, `dop853SolveDense`, `dop853SolveEvent`, `dop853Step`, `dop853ErrorNorm`, `dop853DensePrepare`, `dop853DenseEval`, `dop853WorkLen`). Excel: `DOP853_WORK_LEN`, `DOP853_ERROR_NORM` and `DOP853_DENSE_EVAL`.
 
 - Go: the eight DOP853 functions (`Dop853Solve`, `Dop853SolveDense`, `Dop853SolveEvent`, `Dop853Step`, `Dop853ErrorNorm`, `Dop853DensePrepare`, `Dop853DenseEval`, `Dop853WorkLen`) in pure Go, with the same results as Rust.

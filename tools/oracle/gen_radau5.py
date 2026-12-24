@@ -19,7 +19,7 @@ from __future__ import annotations
 import importlib
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 OUT = ROOT / "tests" / "data" / "radau5.tsv"
 
 
-def coefficients(mp: ModuleType) -> tuple[list, object]:
+def coefficients(mp: ModuleType) -> tuple[list, Any]:
     """Return (c, A) derived from the zeros of the Radau polynomial."""
     poly = [a - b for a, b in zip(_shifted_legendre(mp, 3), _shifted_legendre(mp, 2), strict=True)]
     zeros = sorted(mp.polyroots(poly[::-1], maxsteps=200, extraprec=200), key=mp.re)
@@ -86,23 +86,20 @@ def index1_rows(mp: ModuleType, rows: list) -> None:
     """y0' = -y0 + y1, 0 = y0 + 2 y1, y0(0) = 1: y0 = exp(-1.5 t), y1 = -y0 / 2."""
     for t in ("0.5", "2", "5"):
         v = mp.exp(-mp.mpf(3) / 2 * mp.mpf(t))
-        rows.append(("index1", t, 0, v))
-        rows.append(("index1", t, 1, -v / 2))
+        rows.extend((("index1", t, 0, v), ("index1", t, 1, -v / 2)))
 
 
 def robertson_rows(mp: ModuleType, rows: list) -> None:
     """Robertson at t = 0.4 by an mpmath Taylor series; at t = 40 and Van der Pol by scipy."""
-    mp.mp.dps = 25
-    k1, k2, k3 = mp.mpf("0.04"), mp.mpf(10) ** 4, 3 * mp.mpf(10) ** 7
+    with mp.workdps(25):
+        k1, k2, k3 = mp.mpf("0.04"), mp.mpf(10) ** 4, 3 * mp.mpf(10) ** 7
 
-    def rob(_t: float, y: list) -> list:
-        r1, r2, r3 = k1 * y[0], k2 * y[1] * y[2], k3 * y[1] ** 2
-        return [-r1 + r2, r1 - r2 - r3, r3]
+        def rob(_t: float, y: list) -> list:
+            r1, r2, r3 = k1 * y[0], k2 * y[1] * y[2], k3 * y[1] ** 2
+            return [-r1 + r2, r1 - r2 - r3, r3]
 
-    sol = mp.odefun(rob, 0, [1, 0, 0], tol=mp.mpf(10) ** -18)
-    for i, v in enumerate(sol(mp.mpf("0.4"))):
-        rows.append(("robertson", "0.4", i, v))
-    mp.mp.dps = 40
+        sol = mp.odefun(rob, 0, [1, 0, 0], tol=mp.mpf(10) ** -18)
+        rows.extend(("robertson", "0.4", i, v) for i, v in enumerate(sol(mp.mpf("0.4"))))
 
 
 def scipy_rows(rows: list) -> None:
@@ -143,7 +140,6 @@ def scipy_rows(rows: list) -> None:
 
 def write_data(mp: ModuleType) -> None:
     """Write the reference values."""
-    mp.mp.dps = 40
     c, a = coefficients(mp)
     rows = []
     for i in range(3):
@@ -166,7 +162,7 @@ def write_data(mp: ModuleType) -> None:
 
 if __name__ == "__main__":
     mpmath = importlib.import_module("mpmath")
-    mpmath.mp.dps = 40
-    check(mpmath)
-    if "--check" not in sys.argv:
-        write_data(mpmath)
+    with mpmath.workdps(40):
+        check(mpmath)
+        if "--check" not in sys.argv:
+            write_data(mpmath)

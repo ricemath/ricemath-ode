@@ -1,0 +1,142 @@
+"""Reference values for BDF of variable order (shares no code with the crate).
+
+Usage from the repository root:
+
+    python3 tools/oracle/gen_bdf.py           # checks, writes tests/data/bdf_reference.tab
+    python3 tools/oracle/gen_bdf.py --check   # checks the coefficients only
+
+Check: the coefficients of BDF of order k are derived from the interpolation polynomial. The
+polynomial through the points t = 0, -1, ..., -k (step 1) with the values y_0, y_1, ..., y_k is
+differentiated at t = 0: p'(0) = sum_j alpha_j y_j with alpha_j = L_j'(0) for the Lagrange basis
+L_j. The generator compares alpha_j with the form of the backward differences
+(sum_{i=1..k} nabla^i / i) in exact rational arithmetic, and writes gamma_k = sum 1/i.
+The data file holds the coefficients, the matrix exponential of a linear system on a grid
+(measured order), the closed form of a semi-discrete heat equation with a tridiagonal Jacobian,
+a Taylor series solution of Robertson at t = 0.4 (mpmath) and scipy Radau references at tight
+tolerance (route X: Robertson at t = 40, Van der Pol with mu = 1000 at t = 500).
+"""
+
+from __future__ import annotations
+
+import importlib
+import sys
+from fractions import Fraction
+from math import comb
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from types import ModuleType
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+OUT = ROOT / "tests" / "data" / "bdf_reference.tab"
+NPOINTS = 20
+
+
+def lagrange_derivatives(k: int) -> list[Fraction]:
+    """alpha_j = L_j'(0) for the nodes 0, -1, ..., -k (exact)."""
+    nodes = [Fraction(-j) for j in range(k + 1)]
+    alphas = []
+    for j in range(k + 1):
+        if j == 0:
+            alphas.append(
+                sum(
+                    (Fraction(1) / (nodes[0] - nodes[m]) for m in range(1, k + 1)),
+                    Fraction(0),
+                )
+            )
+            continue
+        num = Fraction(1)
+        for m in range(1, k + 1):
+            if m != j:
+                num *= nodes[0] - nodes[m]
+        den = Fraction(1)
+        for m in range(k + 1):
+            if m != j:
+                den *= nodes[j] - nodes[m]
+        alphas.append(num / den)
+    return alphas
+
+
+def difference_form(k: int) -> list[Fraction]:
+    """Return the coefficients of y_j in sum_{i=1..k} (1/i) nabla^i y_0."""
+    out = [Fraction(0)] * (k + 1)
+    for i in range(1, k + 1):
+        for j in range(i + 1):
+            out[j] += Fraction((-1) ** j * comb(i, j), i)
+    return out
+
+
+def check() -> None:
+    """Fail when the derived coefficients differ from the backward difference form."""
+    for k in range(1, 6):
+        a, b = lagrange_derivatives(k), difference_form(k)
+        if a != b:
+            msg = f"order {k}: {a} != {b}"
+            raise SystemExit(msg)
+        if a[0] != sum(Fraction(1, i) for i in range(1, k + 1)):
+            msg = f"order {k}: gamma"
+            raise SystemExit(msg)
+
+
+def coefficient_rows(rows: list) -> None:
+    """gamma_k and alpha_j for the orders 1 to 5."""
+    for k in range(1, 6):
+        for j, a in enumerate(lagrange_derivatives(k)):
+            rows.append(("alpha", str(k), j, a.numerator / a.denominator))
+
+
+def linear_rows(mp: ModuleType, rows: list) -> None:
+    """Write y' = A y, y(0) = (1, 2), on the grid t = i / 32 (matrix exponential)."""
+    a = mp.matrix([[-1, 1], [mp.mpf(1) / 2, -2]])
+    y0 = mp.matrix([1, 2])
+    for i in (0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 32):  # the history grids of the tests
+        t = mp.mpf(i) / 32
+        y = mp.expm(a * t) * y0
+        rows.extend((("linear", mp.nstr(t, 12), 0, y[0]), ("linear", mp.nstr(t, 12), 1, y[1])))
+
+
+def heat_rows(mp: ModuleType, rows: list) -> None:
+    """y_i' = (y_{i-1} - 2 y_i + y_{i+1}) / dx^2, y_i(0) = sin(pi x_i): closed form at t = 0.1."""
+    dx = mp.mpf(1) / (NPOINTS + 1)
+    lam = (2 - 2 * mp.cos(mp.pi * dx)) / dx**2
+    for i in range(NPOINTS):
+        x = (i + 1) * dx
+        rows.append(("heat", "0.1", i, mp.exp(-lam / 10) * mp.sin(mp.pi * x)))
+
+
+def _radau_rows(mp: ModuleType) -> list:
+    """Reuse the Robertson and scipy references of the Radau generator."""
+    radau = importlib.import_module("gen_radau5")
+    out: list = []
+    radau.robertson_rows(mp, out)
+    radau.scipy_rows(out)
+    return out
+
+
+def write_data(mp: ModuleType) -> None:
+    """Write the reference values."""
+    rows: list = []
+    coefficient_rows(rows)
+    linear_rows(mp, rows)
+    heat_rows(mp, rows)
+    rows.extend(r for r in _radau_rows(mp) if r[0] in {"robertson", "robertson_x", "vdp1000_x"})
+    lines = [
+        "# generator: tools/oracle/gen_bdf.py (mpmath "
+        + mp.__version__
+        + ", 40 digits)",
+        "function\tmethod\tproblem\tt\tindex\tvalue",
+    ]
+    for name, t, idx, v in rows:
+        text = mp.nstr(v, 35) if hasattr(v, "_mpf_") else repr(float(v))
+        lines.append("bdf\tbdf\t" + name + "\t" + t + "\t" + str(idx) + "\t" + text)
+    OUT.write_text("\n".join(lines) + "\n")
+    print("wrote", OUT.relative_to(ROOT), len(rows), "rows")
+
+
+if __name__ == "__main__":
+    mpmath = importlib.import_module("mpmath")
+    check()
+    if "--check" not in sys.argv:
+        with mpmath.workdps(40):
+            write_data(mpmath)
