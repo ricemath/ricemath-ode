@@ -51,6 +51,7 @@ const tools = [
   "R",
   "Rscript",
   "fpm",
+  "cobc",
 ];
 const targets = [
   "aarch64-unknown-linux-gnu",
