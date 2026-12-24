@@ -191,8 +191,7 @@ is
       end loop;
    end Lu_Solve_Transpose;
    function Lu_Rcond1
-     (A : Vec; N : Natural; P : Pivots; Anorm : Real; Work : Vec)
-      return Result
+     (A : Vec; N : Natural; P : Pivots; Anorm : Real; Work : Vec) return Result
    is
       E        : Result := Factors (A, N, P);
       Previous : Natural := N;
@@ -249,9 +248,7 @@ is
                   Largest := abs Z (I);
                end if;
             end loop;
-            if Round > 0
-              and then Previous < N
-              and then Largest <= Z (Previous)
+            if Round > 0 and then Previous < N and then Largest <= Z (Previous)
             then
                exit;
             end if;

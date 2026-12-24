@@ -35,10 +35,10 @@ is
    --  Work (2*n entries) is validated only. F cannot report errors.
    --  Invalid_Input: t,y,f0,jy,jt,work, in that order.
    procedure Fd_Jacobian
-     (F          : not null access procedure (T : Real; Y : Vec; DY : out Vec);
-      T          : Real;
-      Y, F0      : Vec;
-      JY, JT     : in out Vec;
-      Work       : Vec;
-      E          : out Result);
+     (F      : not null access procedure (T : Real; Y : Vec; DY : out Vec);
+      T      : Real;
+      Y, F0  : Vec;
+      JY, JT : in out Vec;
+      Work   : Vec;
+      E      : out Result);
 end Ricemath_Ode.Rosenbrock23;

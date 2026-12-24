@@ -163,12 +163,12 @@ is
       end if;
    end Rosenbrock23_Step;
    procedure Fd_Jacobian
-     (F          : not null access procedure (T : Real; Y : Vec; DY : out Vec);
-      T          : Real;
-      Y, F0      : Vec;
-      JY, JT     : in out Vec;
-      Work       : Vec;
-      E          : out Result)
+     (F      : not null access procedure (T : Real; Y : Vec; DY : out Vec);
+      T      : Real;
+      Y, F0  : Vec;
+      JY, JT : in out Vec;
+      Work   : Vec;
+      E      : out Result)
    is
       N    : constant Natural := Y'Length;
       Root : constant Real := Math.Sqrt (Real'Model_Epsilon);

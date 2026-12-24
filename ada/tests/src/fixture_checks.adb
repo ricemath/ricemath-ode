@@ -1491,8 +1491,7 @@ is
       --  entry meets its bound after n+1 calls of F, and f0 is validated.
       procedure Fd_Rows;
       procedure Fd_Rows is
-         Path  : constant String :=
-           "tests/data/fd_jacobian" & Suffix & ".tsv";
+         Path  : constant String := "tests/data/fd_jacobian" & Suffix & ".tsv";
          Fd    : constant Table := Read (Path);
          Count : Natural := 0;
          function Field
@@ -1530,8 +1529,7 @@ is
                   Rosen.Fd_Jacobian
                     (F'Access, T, Y, Vec'(1 .. 0 => 0.0), JY, JT, W, E);
                   Assert
-                    (not E.Success
-                     and then To_String (E.Fault.Name) = "f0",
+                    (not E.Success and then To_String (E.Fault.Name) = "f0",
                      "fd f0 error");
                else
                   P :=
@@ -1543,15 +1541,14 @@ is
                   Rosen.Fd_Jacobian (F'Access, T, Y, F0, JY, JT, W, E);
                   Assert (E.Success and then Calls = N + 1, "fd calls");
                   declare
-                     I    : constant Natural :=
+                     I     : constant Natural :=
                        Natural'Value (Field (Item, "i"));
-                     J    : constant Natural :=
+                     J     : constant Natural :=
                        Natural'Value (Field (Item, "j"));
-                     D    : constant Real :=
+                     D     : constant Real :=
                        (if J = N then JT (1 + I) else JY (1 + I * N + J));
-                     O    : constant Long_Float :=
-                       Number (Field (Item, "o"));
-                     Unit : constant Long_Float :=
+                     O     : constant Long_Float := Number (Field (Item, "o"));
+                     Unit  : constant Long_Float :=
                        Long_Float (M.Sqrt (Real'Model_Epsilon));
                      Scale : constant Long_Float :=
                        Long_Float'Max
