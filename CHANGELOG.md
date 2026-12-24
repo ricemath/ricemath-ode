@@ -6,6 +6,8 @@ This file lists what is new in each release of `ricemath-ode`, newest first.
 
 - Rust: new module `ricemath_ode::dop853` with the method DOP853 (order 8, combined error estimate of order 5 and 3, dense output of order 7): `dop853_step`, `dop853_error_norm`, `dop853_dense_prepare`, `dop853_dense_eval`, `dop853_solve`, `dop853_solve_dense`, `dop853_solve_event`, `dop853_work_len`. Existing functions are unchanged.
 
+- C library: new functions `rm_ode_dop853_work_len`, `rm_ode_dop853_step`, `rm_ode_dop853_error_norm`, `rm_ode_dop853_dense_prepare`, `rm_ode_dop853_dense_eval`, `rm_ode_dop853_solve`, `rm_ode_dop853_solve_dense` and `rm_ode_dop853_solve_event`, each with an `_f32` form except the work length.
+
 - Rust: optional `simd` selects AVX2 batch arithmetic at run time. ARM64 uses NEON with or without std. Other targets use scalar calls without std. A thread-local test hook forces scalar dispatch.
 - Rust: `error_norm_batch` and `hermite_batch` preserve scalar bits for each lane. `BatchError` reports outer length errors before writes. `batch_kernel` returns `scalar` by default.
 

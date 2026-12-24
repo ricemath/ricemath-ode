@@ -80,3 +80,8 @@ The code of the crate is written new; only the numbers are from the source.
 - **Route X (scipy values).** Not used; the references are closed-form mpmath solutions
   (`decay`, `oscillator`). The `kepler` and `logistic` problems have no DOP853 reference yet.
 - **The language folders and `capi/`.** Not changed, as the task says.
+
+## Languages that have the functions now
+
+- C (`capi/`, `docs/c-api.md`): all eight functions, `double` and `float` (the work length once).
+- Not yet: C#, Java, Python, Perl, MATLAB and Octave, R, Fortran. COBOL and the Excel XLL have no folder.
