@@ -83,4 +83,4 @@ is used where the argument count would pass 8 (clippy limit).
 - C#: all functions, `double` and `float` (`csharp/src/Ode.g.cs`).
 - Java: not yet. The page `java/README.md` names each function and says it is not offered.
 - Python: not yet. The C names are listed as an open gap in `python/tests/test_inventory.py`.
-- Perl, MATLAB and Octave, R, Fortran: not yet. COBOL and the Excel XLL have no code folder for these.
+- Perl (`docs/perl.md`), MATLAB and Octave (`docs/matlab.md`), R (`r/README.md`), Fortran (`fortran/README.md`): not yet. Each page names the functions. COBOL and the Excel XLL have no code folder for these.

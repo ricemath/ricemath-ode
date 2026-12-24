@@ -145,3 +145,26 @@ Not in this language: solve_fixed_richardson, solve_integral, solve_with, step, 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-ode/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-ode/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+## Radau IIA and BDF functions (not in Fortran yet)
+
+Fortran does not offer the Radau IIA and BDF functions yet. The C library has them, for `double` and `float`. A Fortran call is planned for a later release.
+
+- `rm_ode_bdf` and its `_f32` form: not offered in Fortran yet.
+- `rm_ode_bdf_band` and its `_f32` form: not offered in Fortran yet.
+- `rm_ode_bdf_band_work_len` and its `_f32` form: not offered in Fortran yet.
+- `rm_ode_bdf_fd` and its `_f32` form: not offered in Fortran yet.
+- `rm_ode_bdf_fd_work_len` and its `_f32` form: not offered in Fortran yet.
+- `rm_ode_bdf_fixed` and its `_f32` form: not offered in Fortran yet.
+- `rm_ode_bdf_interp` and its `_f32` form: not offered in Fortran yet.
+- `rm_ode_bdf_observe` and its `_f32` form: not offered in Fortran yet.
+- `rm_ode_bdf_work_len` and its `_f32` form: not offered in Fortran yet.
+- `rm_ode_radau5` and its `_f32` form: not offered in Fortran yet.
+- `rm_ode_radau5_fd` and its `_f32` form: not offered in Fortran yet.
+- `rm_ode_radau5_fd_work_len` and its `_f32` form: not offered in Fortran yet.
+- `rm_ode_radau5_interp` and its `_f32` form: not offered in Fortran yet.
+- `rm_ode_radau5_mass` and its `_f32` form: not offered in Fortran yet.
+- `rm_ode_radau5_mass_fd` and its `_f32` form: not offered in Fortran yet.
+- `rm_ode_radau5_observe` and its `_f32` form: not offered in Fortran yet.
+- `rm_ode_radau5_tableau` and its `_f32` form: not offered in Fortran yet.
+- `rm_ode_radau5_work_len` and its `_f32` form: not offered in Fortran yet.

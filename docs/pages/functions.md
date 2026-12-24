@@ -826,6 +826,8 @@ assert_eq!(out[0], 2.0);
 
 ## Stiff problems with Radau IIA (order 5)
 
+**Other languages:** The C library has all `rm_ode_radau5*` functions in `double` and `float`, and C# has all of them (`Radau5` and the others, see the C# page). Java, Python, Perl, MATLAB and Octave, R and Fortran do not offer them yet; the Java page names each one. Call the C library from those languages until then.
+
 These functions use the method Radau IIA with 3 stages (order 5). They are new functions in the module `ricemath_ode::radau5`; the functions above are unchanged. Use them for stiff problems at strict tolerances. They also solve `M y' = f(t, y)` with a mass matrix `M`; a singular `M` gives equations of index 1. The Jacobian is dense (a banded form is not in this release). Time and state are in the units of your problem.
 
 ### radau5
@@ -1072,6 +1074,8 @@ assert_eq!(radau5_fd_work_len(2), 62);
 ```
 
 ## Stiff problems with BDF (order 1 to 5)
+
+**Other languages:** The C library has all `rm_ode_bdf*` functions in `double` and `float`, and C# has all of them (`Bdf` and the others, see the C# page). Java, Python, Perl, MATLAB and Octave, R and Fortran do not offer them yet; the Java page names each one. Call the C library from those languages until then.
 
 These functions use backward differentiation formulas with variable step and variable order. They are new functions in the module `ricemath_ode::bdf`; the functions above are unchanged. Time and state are in the units of your problem.
 
