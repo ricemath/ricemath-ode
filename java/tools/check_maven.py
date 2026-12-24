@@ -37,7 +37,8 @@ def _parse_xml(text: str) -> ET.Element:
     }
     for attr, handler in handlers.items():
         setattr(parser, attr, handler)
-    parser.Parse(text, isfinal=True)
+    final = True
+    parser.Parse(text, final)
     return builder.close()
 
 
