@@ -1037,26 +1037,23 @@ pub fn bdf_fixed<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [
         atol: T::ONE,
         rtol: T::ZERO,
     };
-    // Differences at the newest state: row j = nabla^j y_n from the history.
+    // Differences at the newest state: row j = nabla^j y_n, by repeated differencing of the history.
     ws.d.fill(T::ZERO);
-    for (i, row) in hist.chunks_exact(n).take(order + 1).enumerate() {
-        if let Some(dst) = ws.tmp.get_mut(i * n..(i + 1) * n) {
-            dst.copy_from_slice(row);
-        }
-    }
+    ws.tmp
+        .get_mut(..(order + 1) * n)
+        .map(|t| t.copy_from_slice(hist.get(..(order + 1) * n).unwrap_or(&[])));
     for j in 0..=order {
-        for p in 0..n {
-            let v = ws.tmp.get((order - j) * n + p).copied().unwrap_or(T::ZERO);
-            if let Some(dst) = ws.d.get_mut(j * n + p) {
-                *dst = v;
-            }
+        let (lo, hi) = (
+            ws.tmp.get((order - j) * n..),
+            ws.d.get_mut(j * n..(j + 1) * n),
+        );
+        if let (Some(lo), Some(hi)) = (lo, hi) {
+            hi.copy_from_slice(lo.get(..n).unwrap_or(&[]));
         }
-        // Turn the oldest points into differences: tmp[i] = tmp[i + 1] - tmp[i].
-        for i in 0..order {
-            for p in 0..n {
-                let a = ws.tmp.get(i * n + p).copied().unwrap_or(T::ZERO);
-                let b = ws.tmp.get((i + 1) * n + p).copied().unwrap_or(T::ZERO);
-                if let Some(dst) = ws.tmp.get_mut(i * n + p) {
+        for k in 0..order * n {
+            let (a, b) = (ws.tmp.get(k), ws.tmp.get(k + n));
+            if let (Some(&a), Some(&b)) = (a, b) {
+                if let Some(dst) = ws.tmp.get_mut(k) {
                     *dst = b - a;
                 }
             }

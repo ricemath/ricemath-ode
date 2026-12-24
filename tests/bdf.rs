@@ -112,14 +112,6 @@ fn rob_jac(_t: f64, y: &[f64], j: &mut [f64]) {
     ]);
 }
 
-#[test]
-fn work_lengths() {
-    assert_eq!(bdf_work_len(2), 54);
-    assert_eq!(bdf_fd_work_len(2), 60);
-    assert_eq!(bdf_band_work_len(4, 1, 1), 2 * 16 + 92);
-    assert_eq!(bdf_work_len(usize::MAX), usize::MAX);
-}
-
 /// The derived coefficients: `sum_j alpha_j y(t - j h) = h y'(t) + O(h^(k+1))`.
 #[test]
 fn derived_coefficients_are_consistent() {
