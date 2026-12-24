@@ -4,7 +4,6 @@ Run from the repository root: python3 -I csharp/tools/make_page.py
 """
 
 import re
-import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -43,7 +42,12 @@ def convert(line: str, names: list[str]) -> str:
             line = re.sub(rf"\b{n}\b", p, line)
     line = line.replace("`tableau`", "`method`").replace("`DOPRI5`", "`Method.Dopri5`")
     line = line.replace("y.len()", "y.Length").replace("`first_step`", "`FirstStep`")
-    for a, b in (("rtol", "Rtol"), ("atol", "Atol"), ("max_step", "MaxStep"), ("max_steps", "MaxSteps")):
+    for a, b in (
+        ("rtol", "Rtol"),
+        ("atol", "Atol"),
+        ("max_step", "MaxStep"),
+        ("max_steps", "MaxSteps"),
+    ):
         line = re.sub(rf"`{a}`", f"`{b}`", line)
     return line
 
@@ -52,9 +56,11 @@ EXAMPLE = """```csharp
 using RiceMath.Ode;
 
 double[] y = { 1.0 };
-var options = new Options(Rtol: 1e-8, Atol: 1e-10, FirstStep: 0.0, MaxStep: double.PositiveInfinity, MaxSteps: 100000);
+var options = new Options(Rtol: 1e-8, Atol: 1e-10, FirstStep: 0.0, \
+MaxStep: double.PositiveInfinity, MaxSteps: 100000);
 var work = new double[Ode.WorkLen(Ode.MethodStages(Method.Dopri5), y.Length)];
-var stats = Ode.Solve(Method.Dopri5, (t, state, rate) => rate[0] = -state[0], 0.0, 1.0, y, options, work);
+var stats = Ode.Solve(Method.Dopri5, (t, state, rate) => rate[0] = -state[0], 0.0, 1.0, y, \
+options, work);
 Console.WriteLine($"y(1) = {y[0]:F6}, exact {Math.Exp(-1):F6}, accepted steps {stats.Accepted}");
 ```"""
 ERROR = """```csharp
@@ -82,7 +88,8 @@ Module Example
     Sub Main()
         Dim y() As Double = {1.0}
         Dim options = Ode.DefaultOptions()
-        Dim stats = OdeSimple.Solve(Method.Dopri5, Sub(t, s, rate) rate(0) = -s(0), 0.0, 1.0, y, options)
+        Dim stats = OdeSimple.Solve(Method.Dopri5, Sub(t, s, rate) rate(0) = -s(0), 0.0, 1.0, y, \
+options)
         Console.WriteLine("y(1) = {0:F3}, accepted steps {1}", y(0), stats.Accepted)
     End Sub
 End Module
@@ -121,11 +128,17 @@ def signatures() -> list[str]:
 
 
 def main() -> None:
+    """Write csharp/README.md."""
     java = (ROOT / "java/README.md").read_text().splitlines()
     langs = java[2]
     footer = (ROOT / "java/README.md").read_text().rsplit("\n---\n", 1)[1]
     funcs = function_sections((ROOT / "docs/pages/functions.md").read_text())
-    names = [n for n, _ in funcs] + ["default_options", "validate_options", "method_stages", "version"]
+    names = [n for n, _ in funcs] + [
+        "default_options",
+        "validate_options",
+        "method_stages",
+        "version",
+    ]
     page = [
         "# RiceMath ODE for C# and .NET",
         "",
@@ -137,23 +150,23 @@ def main() -> None:
         "",
         "## Install",
         "",
-        "The assembly `RiceMath.Ode` targets `net10.0` and uses no other package. It calls the C "
-        "library",
-        "`ricemath_ode_capi` with source-generated P/Invoke. Build the assembly and add it to "
-        "your project:",
+        ("The assembly `RiceMath.Ode` targets `net10.0` and uses no other package. It calls the C "
+        "library"),
+        ("`ricemath_ode_capi` with source-generated P/Invoke. Build the assembly and add it to "
+        "your project:"),
         "",
         "```sh",
         "dotnet build csharp/src/RiceMath.Ode.csproj -c Release",
         "dotnet add reference csharp/src/RiceMath.Ode.csproj",
         "```",
         "",
-        "The loader looks for the C library in this order: the file named by the environment "
-        "variable",
-        "`RICEMATH_ODE_LIB`, the library of the package (under `runtimes/<rid>/native` or next to "
-        "the",
+        ("The loader looks for the C library in this order: the file named by the environment "
+        "variable"),
+        ("`RICEMATH_ODE_LIB`, the library of the package (under `runtimes/<rid>/native` or next to "
+        "the"),
         "assembly), then the system search path. The file is `libricemath_ode_capi.so` on Linux,",
-        "`libricemath_ode_capi.dylib` on macOS and `ricemath_ode_capi.dll` on Windows. When none "
-        "loads,",
+        ("`libricemath_ode_capi.dylib` on macOS and `ricemath_ode_capi.dll` on Windows. When none "
+        "loads,"),
         "a `DllNotFoundException` names `RICEMATH_ODE_LIB` and the file that it expected.",
         "",
         "## Example",
@@ -170,12 +183,12 @@ def main() -> None:
         "",
         "## Read an error",
         "",
-        "A call that the C library rejects throws `OdeException`. A status code never reaches you "
-        "as a",
-        "number. `Kind` is an `OdeErrorKind`. The other properties are `ArgumentIndex`, "
-        "`Expected`,",
-        "`Found`, `Index`, `ExpectedValue`, `FoundValue`, `Field` and `Reason`; a number that the "
-        "library",
+        ("A call that the C library rejects throws `OdeException`. A status code never reaches you "
+        "as a"),
+        ("number. `Kind` is an `OdeErrorKind`. The other properties are `ArgumentIndex`, "
+        "`Expected`,"),
+        ("`Found`, `Index`, `ExpectedValue`, `FoundValue`, `Field` and `Reason`; a number that the "
+        "library"),
         "does not give is `null`. The process goes on, and you can make the next call.",
         "",
         ERROR,
@@ -186,39 +199,39 @@ def main() -> None:
         "InvalidInput rtol",
         "```",
         "",
-        "A span that is too short for an implicit length throws `ArgumentException` before the C "
-        "call.",
+        ("A span that is too short for an implicit length throws `ArgumentException` before the C "
+        "call."),
         "",
         "## Values and callbacks",
         "",
-        "Use `double` or `float`: each function that has a 32-bit form has an overload with "
-        "`float` spans",
-        "(`OptionsF32`, `EventF32`, `AcceptedF32`, `RhsF32`, `JacF32`, `EventFnF32`, "
-        "`ObserverF32`).",
-        "`DefaultOptionsF32`, `BandLenF32`, `Rosenbrock23WorkLenF32` and "
-        "`Rosenbrock23FdWorkLenF32` have",
+        ("Use `double` or `float`: each function that has a 32-bit form has an overload with "
+        "`float` spans"),
+        ("(`OptionsF32`, `EventF32`, `AcceptedF32`, `RhsF32`, `JacF32`, `EventFnF32`, "
+        "`ObserverF32`)."),
+        ("`DefaultOptionsF32`, `BandLenF32`, `Rosenbrock23WorkLenF32` and "
+        "`Rosenbrock23FdWorkLenF32` have"),
         "their own names because C# cannot overload on the return type alone.",
-        "A slice is a `Span<T>` (output) or a `ReadOnlySpan<T>` (input). Its length is the length "
-        "that the",
-        "C function gets. Matrices are row-major. `Options`, `Stats`, `Event` and `Accepted` are "
-        "record",
-        "structs. `Method` is an enum: `Bs23`, `Dopri5`, `Rkf45`, `CashKarp`, `Rk4`, `Euler`, "
-        "`Midpoint`,",
+        ("A slice is a `Span<T>` (output) or a `ReadOnlySpan<T>` (input). Its length is the length "
+        "that the"),
+        ("C function gets. Matrices are row-major. `Options`, `Stats`, `Event` and `Accepted` are "
+        "record"),
+        ("structs. `Method` is an enum: `Bs23`, `Dopri5`, `Rkf45`, `CashKarp`, `Rk4`, `Euler`, "
+        "`Midpoint`,"),
         "`Heun`, `Ralston`, `Ssprk3` and `Rk38`.",
         "",
-        "`Rhs` gets `(t, y, dy)` and must write all of `dy`. `Jac` gets `(t, y, dfdy, dfdt)`; "
-        "both arrays",
-        "are zero when it is called. `EventFn` gets `(t, y)` and returns a signed value. "
-        "`Observer` gets",
-        "an `Accepted` record and returns `true` to stop. An exception in a callback does not "
-        "cross the C",
+        ("`Rhs` gets `(t, y, dy)` and must write all of `dy`. `Jac` gets `(t, y, dfdy, dfdt)`; "
+        "both arrays"),
+        ("are zero when it is called. `EventFn` gets `(t, y)` and returns a signed value. "
+        "`Observer` gets"),
+        ("an `Accepted` record and returns `true` to stop. An exception in a callback does not "
+        "cross the C"),
         "call: it is kept, the solve stops, and the same exception is thrown again after the call.",
         "Independent calls can run on different threads.",
         "",
         "## F# and Visual Basic",
         "",
-        "Both call the same assembly. Visual Basic cannot use spans, so `OdeSimple.Solve` takes "
-        "arrays.",
+        ("Both call the same assembly. Visual Basic cannot use spans, so `OdeSimple.Solve` takes "
+        "arrays."),
         "",
         "F#:",
         "",
@@ -236,10 +249,10 @@ def main() -> None:
         "",
         "## Functions",
         "",
-        "Each C function has a static method of `Ode` in PascalCase. The C context pointer and "
-        "the error",
-        "detail are not parameters: closures carry the context and `OdeException` carries the "
-        "detail.",
+        ("Each C function has a static method of `Ode` in PascalCase. The C context pointer and "
+        "the error"),
+        ("detail are not parameters: closures carry the context and `OdeException` carries the "
+        "detail."),
         "",
     ]
     for n, body in funcs:
@@ -260,7 +273,7 @@ def main() -> None:
         "",
     ]
     page += [f"- `{k}`: {v}" for k, v in NOT_BOUND.items()]
-    page += ["", "## Exact signatures", ""] + signatures()
+    page += ["", "## Exact signatures", "", *signatures()]
     page += [
         "",
         "## Release notes",
@@ -268,14 +281,13 @@ def main() -> None:
         "Version 0.1.2: .NET binding of both precisions with source-generated P/Invoke, callbacks,",
         "structured errors, and independent concurrent calls.",
         "",
-        f"[C# source](https://github.com/ricemath/ricemath-ode/tree/main/csharp)",
+        "[C# source](https://github.com/ricemath/ricemath-ode/tree/main/csharp)",
         "",
         "---",
         footer.rstrip("\n"),
         "",
     ]
     (ROOT / "csharp/README.md").write_text("\n".join(page))
-    subprocess.run(["true"], check=True)
 
 
 if __name__ == "__main__":
