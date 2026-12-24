@@ -497,6 +497,8 @@ Each call below uses the package names of the example. The full parameter types 
 
 Not in this language: band_len band_lu_det band_lu_factor band_lu_solve batch_kernel dop853_dense_eval dop853_dense_prepare dop853_error_norm dop853_solve dop853_solve_dense dop853_solve_event dop853_step dop853_work_len error_norm_batch hermite_batch rosenbrock23 rosenbrock23_fd
 
+Reason: the Ada library has no Dormand-Prince 8(5,3) (DOP853) tableau and no banded matrix storage. So `dop853_*` and `band_*` have no Ada name or type that holds them under another name. `dop853_dense_prepare` and `dop853_dense_eval` need the DOP853 stages. They are open work, not a language limit.
+
 ## Example
 
 The program `ada/examples/example.adb` prints the text of `Example_Run.Text`. It solves y' = -y with RK4 in 10 steps. Then it repeats the call with a step count of zero to show an error. An AUnit test keeps the code and the output below equal to the files.
