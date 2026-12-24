@@ -667,6 +667,13 @@ Not in this language: batch_kernel, error_norm_batch, hermite_batch, solve_event
 
 - 0.1.1: first version of the COBOL copybooks.
 
+## Radau IIA and BDF functions (not in COBOL yet)
+
+COBOL does not offer the Radau IIA and BDF functions yet. They need a function pointer for the right-hand side and the Jacobian, and the COBOL copybooks have no callback type for them. The C library has them, for `double` and `float`.
+
+- `rm_ode_radau5`, `rm_ode_radau5_fd`, `rm_ode_radau5_mass`, `rm_ode_radau5_mass_fd`, `rm_ode_radau5_observe`, `rm_ode_radau5_interp`, `rm_ode_radau5_tableau`, `rm_ode_radau5_work_len` and `rm_ode_radau5_fd_work_len`, each with its `_f32` form: not offered in COBOL yet.
+- `rm_ode_bdf`, `rm_ode_bdf_band`, `rm_ode_bdf_fd`, `rm_ode_bdf_fixed`, `rm_ode_bdf_interp`, `rm_ode_bdf_observe`, `rm_ode_bdf_work_len`, `rm_ode_bdf_band_work_len` and `rm_ode_bdf_fd_work_len`, each with its `_f32` form: not offered in COBOL yet.
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 

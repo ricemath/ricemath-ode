@@ -158,3 +158,10 @@ ODE.MATRIX_NORM1: 6
 ODE.ROSENBROCK23_WORK_LEN: 22
 ODE.WORK_LEN: #NUM!
 ```
+
+## Radau IIA and BDF functions (not in the Excel XLL yet)
+
+The Excel XLL does not offer the Radau IIA and BDF functions yet. They need a function pointer for the right-hand side and the Jacobian, and a worksheet cell cannot pass a function pointer. The C library has them, for `double` and `float`.
+
+- `rm_ode_radau5`, `rm_ode_radau5_fd`, `rm_ode_radau5_mass`, `rm_ode_radau5_mass_fd`, `rm_ode_radau5_observe`, `rm_ode_radau5_interp`, `rm_ode_radau5_tableau`, `rm_ode_radau5_work_len` and `rm_ode_radau5_fd_work_len`, each with its `_f32` form: not offered in the Excel XLL yet.
+- `rm_ode_bdf`, `rm_ode_bdf_band`, `rm_ode_bdf_fd`, `rm_ode_bdf_fixed`, `rm_ode_bdf_interp`, `rm_ode_bdf_observe`, `rm_ode_bdf_work_len`, `rm_ode_bdf_band_work_len` and `rm_ode_bdf_fd_work_len`, each with its `_f32` form: not offered in the Excel XLL yet.
