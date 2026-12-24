@@ -4,6 +4,7 @@
 use core::cell::RefCell;
 use core::ffi::CStr;
 use core::slice::from_ref;
+use ricemath_ode::dop853 as dp;
 use ricemath_ode::event::EventOptions;
 use ricemath_ode::fixed::{EULER, HEUN, MIDPOINT, RALSTON, RK38, SSPRK3};
 use ricemath_ode::linalg as la;
@@ -17,11 +18,13 @@ const LIMIT: usize = 16_777_216;
 type Res = Result<(), Fault>;
 /// The names of the functions; the index is the function number.
 #[rustfmt::skip]
-pub const FUNCTION_NAMES: [&CStr; 30] = [
+pub const FUNCTION_NAMES: [&CStr; 38] = [
     c"error_norm", c"initial_step", c"hermite", c"step", c"work_len", c"solve", c"solve_with", c"solve_dense", c"solve_integral",
     c"solve_event", c"solve_event_dir", c"solve_fixed", c"richardson_work_len", c"solve_fixed_richardson", c"lu_factor", c"lu_solve",
     c"band_len", c"band_lu_factor", c"band_lu_solve", c"lu_det", c"lu_solve_transpose", c"band_lu_det", c"matrix_norm1", c"lu_rcond1",
     c"rosenbrock23_work_len", c"fd_jacobian", c"rosenbrock23_step", c"rosenbrock23", c"rosenbrock23_fd_work_len", c"rosenbrock23_fd",
+    c"dop853_work_len", c"dop853_step", c"dop853_error_norm", c"dop853_dense_prepare", c"dop853_dense_eval", c"dop853_solve",
+    c"dop853_solve_dense", c"dop853_solve_event",
 ];
 
 /// Why a call failed.
@@ -326,6 +329,9 @@ fn dispatch<T: Float>(function: u32, a: &mut Args<'_>, out: &mut Vec<f64>) -> Re
         20 => lu_solve_t::<T>(a, out), 24 => lens(a, out, |n, _| rb::rosenbrock23_work_len(n), 1),
         25 => fd_jacobian::<T>(a, out), 26 => rosenbrock_step::<T>(a, out), 27 => rosenbrock_call::<T>(a, out, true),
         28 => lens(a, out, |n, _| rb::rosenbrock23_fd_work_len(n), 1), 29 => rosenbrock_call::<T>(a, out, false),
+        30 => lens(a, out, |n, _| dp::dop853_work_len(n), 1), 31 => dop853_step_call::<T>(a, out), 32 => dop853_norm_call::<T>(a, out),
+        33 => dop853_prepare_call::<T>(a, out), 34 => dop853_eval_call::<T>(a, out), 35 => dop853_solve_call::<T>(a, out),
+        36 => dop853_dense_call::<T>(a, out), 37 => dop853_event_call::<T>(a, out),
         _ => Err(Fault::BadCall("unknown function")),
     }
 }
@@ -510,6 +516,72 @@ fn event_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>, directed: bool) ->
             &mut work,
         )
     })?;
+    emit(out, &y);
+    out.extend([f64::from(u8::from(found.found)), found.t.to_f64()]);
+    emit_stats(out, &found.stats);
+    Ok(())
+}
+fn dop853_step_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
+    let (slot, t, h, n) = (a.small()?, a.float::<T>()?, a.float::<T>()?, a.count()?);
+    let y = a.floats::<T>(n)?;
+    let mut k = a.rest::<T>()?;
+    let (mut y_new, mut err5, mut err3) = (zeros::<T>(n)?, zeros::<T>(n)?, zeros::<T>(n)?);
+    dp::dop853_step(&mut rhs(slot), t, h, &y, &mut k, &mut y_new, &mut err5, &mut err3)?;
+    emit(out, &y_new);
+    emit(out, &err5);
+    emit(out, &err3);
+    Ok(())
+}
+fn dop853_norm_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
+    let (atol, rtol, n) = (a.float::<T>()?, a.float::<T>()?, a.count()?);
+    let (e5, e3) = (a.floats::<T>(n)?, a.floats::<T>(n)?);
+    let (y0, y1) = (a.floats::<T>(n)?, a.floats::<T>(n)?);
+    out.push(dp::dop853_error_norm(&e5, &e3, &y0, &y1, atol, rtol).to_f64());
+    Ok(())
+}
+fn dop853_prepare_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
+    let (slot, t, h, n) = (a.small()?, a.float::<T>()?, a.float::<T>()?, a.count()?);
+    let (y, y_new) = (a.floats::<T>(n)?, a.floats::<T>(n)?);
+    let mut k = a.rest::<T>()?;
+    let mut rc = zeros::<T>(n.saturating_mul(7))?;
+    dp::dop853_dense_prepare(&mut rhs(slot), t, h, &y, &y_new, &mut k, &mut rc)?;
+    emit(out, &rc);
+    Ok(())
+}
+fn dop853_eval_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
+    let (t0, h, t, n) = (a.float::<T>()?, a.float::<T>()?, a.float::<T>()?, a.count()?);
+    let y0 = a.floats::<T>(n)?;
+    let rc = a.floats::<T>(n.saturating_mul(7))?;
+    let mut o = zeros::<T>(n)?;
+    dp::dop853_dense_eval(t0, h, &y0, &rc, t, &mut o);
+    emit(out, &o);
+    Ok(())
+}
+fn dop853_solve_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
+    let (slot, t0, t1, o, n) = (a.small()?, a.float::<T>()?, a.float::<T>()?, a.options::<T>()?, a.count()?);
+    let mut y = a.floats::<T>(n)?;
+    let mut work = zeros::<T>(dp::dop853_work_len(n))?;
+    let stats = dp::dop853_solve(rhs(slot), t0, t1, &mut y, &o, &mut work)?;
+    emit(out, &y);
+    emit_stats(out, &stats);
+    Ok(())
+}
+fn dop853_dense_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
+    let (slot, t0, o, n, k) = (a.small()?, a.float::<T>()?, a.options::<T>()?, a.count()?, a.count()?);
+    let (mut y, t_out) = (a.floats::<T>(n)?, a.floats::<T>(k)?);
+    let mut y_out = zeros::<T>(n.saturating_mul(k))?;
+    let mut work = zeros::<T>(dp::dop853_work_len(n))?;
+    let stats = dp::dop853_solve_dense(rhs(slot), t0, &mut y, &t_out, &mut y_out, &o, &mut work)?;
+    emit(out, &y_out);
+    emit(out, &y);
+    emit_stats(out, &stats);
+    Ok(())
+}
+fn dop853_event_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
+    let (slot, g, t0, t1, o, n) = (a.small()?, a.small()?, a.float::<T>()?, a.float::<T>()?, a.options::<T>()?, a.count()?);
+    let mut y = a.floats::<T>(n)?;
+    let mut work = zeros::<T>(dp::dop853_work_len(n.saturating_add(1)))?;
+    let found = dp::dop853_solve_event(rhs(slot), guard(g), t0, t1, &mut y, &o, &mut work)?;
     emit(out, &y);
     out.extend([f64::from(u8::from(found.found)), found.t.to_f64()]);
     emit_stats(out, &found.stats);
