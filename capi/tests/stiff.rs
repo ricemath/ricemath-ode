@@ -68,6 +68,9 @@ unsafe extern "C" fn count_bdf(
     unsafe { *c.cast::<u32>() += 1 };
 }
 
+fn idx(x: f64) -> usize {
+    format!("{x}").parse().unwrap_or(usize::MAX)
+}
 fn rows(data: &str, problem: &str) -> Vec<(f64, usize, f64)> {
     data.lines()
         .filter(|l| !l.starts_with('#'))
@@ -93,6 +96,7 @@ fn options(rtol: f64, atol: f64) -> RmOdeOptions<f64> {
     };
     // SAFETY: `o` is writable and aligned.
     assert_eq!(
+        // SAFETY: the pointers are live and the null detail is allowed.
         unsafe { rm_ode_default_options(&raw mut o, ptr::null_mut()) },
         0
     );
@@ -112,18 +116,20 @@ fn radau5_replays_reference_values() {
     let (mut c, mut a) = ([0.0; 3], [0.0; 9]);
     // SAFETY: both buffers have the documented 3 and 9 entries.
     assert_eq!(
+        // SAFETY: the pointers are live and the null detail is allowed.
         unsafe { rm_ode_radau5_tableau(c.as_mut_ptr(), a.as_mut_ptr(), ptr::null_mut()) },
         0
     );
     for (t, _, v) in rows(RADAU, "node") {
-        close(c[t as usize], v, 1e-14, 1e-15);
+        close(c[idx(t)], v, 1e-14, 1e-15);
     }
     for (t, j, v) in rows(RADAU, "matrix") {
-        close(a[3 * (t as usize) + j], v, 1e-13, 1e-14);
+        close(a[3 * idx(t) + j], v, 1e-13, 1e-14);
     }
     let mut len = 0usize;
     // SAFETY: `len` is writable.
     assert_eq!(
+        // SAFETY: the pointers are live and the null detail is allowed.
         unsafe { rm_ode_radau5_work_len(3, &raw mut len, ptr::null_mut()) },
         0
     );
@@ -148,9 +154,9 @@ fn run_radau(t1: f64, rtol: f64, atol: f64, observe: bool) -> ([f64; 3], u32) {
     let mut calls = 0u32;
     let o = options(rtol, atol);
     let ctx = (&raw mut calls).cast::<c_void>();
-    // SAFETY: all buffers are live with the stated lengths; callbacks follow the contract.
-    let code = unsafe {
-        if observe {
+    let code = if observe {
+        // SAFETY: all buffers are live with the stated lengths; callbacks follow the contract.
+        unsafe {
             rm_ode_radau5_observe(
                 Some(rob),
                 Some(rob_jac),
@@ -168,7 +174,10 @@ fn run_radau(t1: f64, rtol: f64, atol: f64, observe: bool) -> ([f64; 3], u32) {
                 &raw mut stats,
                 detail.as_mut_ptr(),
             )
-        } else {
+        }
+    } else {
+        // SAFETY: all buffers are live with the stated lengths; callbacks follow the contract.
+        unsafe {
             rm_ode_radau5(
                 Some(rob),
                 Some(rob_jac),
@@ -229,6 +238,7 @@ fn bdf_replays_reference_values() {
     let mut len = 0usize;
     // SAFETY: `len` is writable.
     assert_eq!(
+        // SAFETY: the pointers are live and the null detail is allowed.
         unsafe { rm_ode_bdf_work_len(3, &raw mut len, ptr::null_mut()) },
         0
     );
