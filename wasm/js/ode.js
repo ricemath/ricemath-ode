@@ -75,7 +75,7 @@ function unpack(values, kind, n) {
   if (kind === 'scalar') return values[0];
   if (kind === 'vector') return values;
   if (kind === 'step') return Object.freeze({ y_new: take(n), err: take(n) });
-  if (kind === 'step3') return Object.freeze({ y_new: take(n), err5: take(n), err3: take(n) });
+  if (kind === 'step3') return Object.freeze({ y_new: take(n), err5: take(n), err3: take(n), k: take(values.length - 3 * n) });
   if (kind === 'factor') return Object.freeze({ a: take(values.length - n), p: take(n) });
   if (kind === 'bandFactor') return Object.freeze({ ab: take(values.length - n), p: take(n) });
   if (kind === 'jacobian') return Object.freeze({ jy: take(values.length - n), jt: take(n) });

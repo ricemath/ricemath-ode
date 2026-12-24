@@ -530,6 +530,7 @@ fn dop853_step_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
     emit(out, &y_new);
     emit(out, &err5);
     emit(out, &err3);
+    emit(out, &k);
     Ok(())
 }
 fn dop853_norm_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {

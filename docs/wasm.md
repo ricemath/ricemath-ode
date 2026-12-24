@@ -94,7 +94,7 @@ The camelCase members use one table of member names, ABI names and argument name
 | rosenbrock23FdWorkLen | rosenbrock23_fd_work_len | number |
 | rosenbrock23Fd | rosenbrock23_fd | `{y, stats}` |
 | dop853WorkLen | dop853_work_len | number |
-| dop853Step | dop853_step | `{y_new, err5, err3}` |
+| dop853Step | dop853_step | `{y_new, err5, err3, k}` |
 | dop853ErrorNorm | dop853_error_norm | number |
 | dop853DensePrepare | dop853_dense_prepare | vector |
 | dop853DenseEval | dop853_dense_eval | vector |
