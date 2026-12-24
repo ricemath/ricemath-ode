@@ -128,12 +128,7 @@ pub fn radau5_tableau<T: Float>() -> ([T; 3], [[T; 3]; 3]) {
 ///
 /// # See also
 /// [`radau5_observe`].
-pub fn radau5_interp<T: Float>(
-    theta: T,
-    y0: &[T],
-    z: &[T],
-    out: &mut [T],
-) -> Result<(), Error<T>> {
+pub fn radau5_interp<T: Float>(theta: T, y0: &[T], z: &[T], out: &mut [T]) -> Result<(), Error<T>> {
     check_finite("theta", theta)?;
     check_state(y0)?;
     let n = y0.len();
@@ -226,10 +221,7 @@ fn apply_m<T: Float>(m: Option<&[T]>, n: usize, x: &[T], out: &mut [T]) {
         None => out.copy_from_slice(x),
         Some(m) => {
             for (row, o) in m.chunks_exact(n).zip(out.iter_mut()) {
-                *o = row
-                    .iter()
-                    .zip(x)
-                    .fold(T::ZERO, |acc, (a, b)| acc + *a * *b);
+                *o = row.iter().zip(x).fold(T::ZERO, |acc, (a, b)| acc + *a * *b);
             }
         }
     }
@@ -264,8 +256,16 @@ fn factor<T: Float>(ws: &mut Ws<'_, T>, cx: &Cx<'_, T>, h: T) -> Result<(), Erro
         let (bi, ii) = (usize::from(i >= n), i % n);
         for (j, v) in row.iter_mut().enumerate() {
             let (bj, jj) = (usize::from(j >= n), j % n);
-            let cij = cb.get(bi).and_then(|r| r.get(bj)).copied().unwrap_or(T::ZERO);
-            let jac = if bi == bj { at(ws.jm, n, ii, jj) } else { T::ZERO };
+            let cij = cb
+                .get(bi)
+                .and_then(|r| r.get(bj))
+                .copied()
+                .unwrap_or(T::ZERO);
+            let jac = if bi == bj {
+                at(ws.jm, n, ii, jj)
+            } else {
+                T::ZERO
+            };
             *v = cij / h * mass_at(cx.mass, n, ii, jj) - jac;
         }
     }
@@ -281,11 +281,10 @@ fn stage_f<T: Float, F: FnMut(T, &[T], &mut [T])>(
     y: &[T],
 ) {
     let (t, h) = time;
-    for ((zi, fi), ci) in ws
-        .z
-        .chunks_exact(cx.n)
-        .zip(ws.fs.chunks_exact_mut(cx.n))
-        .zip(cx.coef.c.iter())
+    for ((zi, fi), ci) in
+        ws.z.chunks_exact(cx.n)
+            .zip(ws.fs.chunks_exact_mut(cx.n))
+            .zip(cx.coef.c.iter())
     {
         for ((s, a), b) in ws.ys.iter_mut().zip(y).zip(zi) {
             *s = *a + *b;
@@ -303,7 +302,9 @@ fn residual<T: Float>(ws: &mut Ws<'_, T>, cx: &Cx<'_, T>, h: T) {
     for p in 0..n {
         let bz = apply3(&cx.coef.b, get3(ws.tmp, n, p));
         let fv = get3(ws.fs, n, p);
-        let r = [0, 1, 2].map(|k| fv.get(k).copied().unwrap_or(T::ZERO) - bz.get(k).copied().unwrap_or(T::ZERO) / h);
+        let r = [0, 1, 2].map(|k| {
+            fv.get(k).copied().unwrap_or(T::ZERO) - bz.get(k).copied().unwrap_or(T::ZERO) / h
+        });
         put3(ws.r, n, p, apply3(&cx.coef.ti, r));
     }
 }
@@ -530,7 +531,12 @@ where
         stats.evaluations = stats.evaluations.saturating_add(3 * (iters + 1));
         estimate(&mut f, &mut ws, &cx, (t, hs), y)?;
         let (z3, _) = ws.z.split_at(3 * n);
-        for ((o, a), b) in ws.y1.iter_mut().zip(y.iter()).zip(z3.chunks_exact(n).nth(2).unwrap_or(&[])) {
+        for ((o, a), b) in ws
+            .y1
+            .iter_mut()
+            .zip(y.iter())
+            .zip(z3.chunks_exact(n).nth(2).unwrap_or(&[]))
+        {
             *o = *a + *b;
         }
         let en = crate::control::error_norm(ws.e, y, ws.y1, options.atol, options.rtol);
@@ -602,12 +608,24 @@ pub fn radau5<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T])
     work: &mut [T],
     pivots: &mut [usize],
 ) -> Result<Stats, Error<T>> {
-    let cfg = Cfg { mass: None, options, jac_calls: 0 };
+    let cfg = Cfg {
+        mass: None,
+        options,
+        jac_calls: 0,
+    };
     let mut wrap = |_: &mut F, t: T, y: &[T], _: &[T], j: &mut [T]| {
         jac(t, y, j);
         Ok(())
     };
-    drive(f, &mut wrap, &mut silent::<T>, &cfg, (t0, t1), y, (work, pivots))
+    drive(
+        f,
+        &mut wrap,
+        &mut silent::<T>,
+        &cfg,
+        (t0, t1),
+        y,
+        (work, pivots),
+    )
 }
 
 /// Like [`radau5`], and calls `obs(t0, t1, y0, z)` for each accepted step.
@@ -651,7 +669,11 @@ pub fn radau5_observe<
     work: &mut [T],
     pivots: &mut [usize],
 ) -> Result<Stats, Error<T>> {
-    let cfg = Cfg { mass: None, options, jac_calls: 0 };
+    let cfg = Cfg {
+        mass: None,
+        options,
+        jac_calls: 0,
+    };
     let mut wrap = |_: &mut F, t: T, y: &[T], _: &[T], j: &mut [T]| {
         jac(t, y, j);
         Ok(())
@@ -697,12 +719,24 @@ pub fn radau5_mass<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut
     work: &mut [T],
     pivots: &mut [usize],
 ) -> Result<Stats, Error<T>> {
-    let cfg = Cfg { mass: Some(mass), options, jac_calls: 0 };
+    let cfg = Cfg {
+        mass: Some(mass),
+        options,
+        jac_calls: 0,
+    };
     let mut wrap = |_: &mut F, t: T, y: &[T], _: &[T], j: &mut [T]| {
         jac(t, y, j);
         Ok(())
     };
-    drive(f, &mut wrap, &mut silent::<T>, &cfg, span, y, (work, pivots))
+    drive(
+        f,
+        &mut wrap,
+        &mut silent::<T>,
+        &cfg,
+        span,
+        y,
+        (work, pivots),
+    )
 }
 
 fn fd_run<T: Float, F: FnMut(T, &[T], &mut [T])>(
@@ -717,12 +751,23 @@ fn fd_run<T: Float, F: FnMut(T, &[T], &mut [T])>(
     check_len("work", scratch.0, radau5_fd_work_len(n))?;
     let (fd, base) = scratch.0.split_at_mut(n.saturating_mul(3));
     let (jt, fdw) = fd.split_at_mut(n);
-    let mut jac = |f: &mut F, t: T, y: &[T], f0: &[T], j: &mut [T]| {
-        fd_jacobian(f, t, y, f0, j, jt, fdw)
-    };
+    let mut jac =
+        |f: &mut F, t: T, y: &[T], f0: &[T], j: &mut [T]| fd_jacobian(f, t, y, f0, j, jt, fdw);
     let jac_calls = u32::try_from(n).map_or(u32::MAX, |v| v.saturating_add(1));
-    let cfg = Cfg { mass, options, jac_calls };
-    drive(f, &mut jac, &mut silent::<T>, &cfg, span, y, (base, scratch.1))
+    let cfg = Cfg {
+        mass,
+        options,
+        jac_calls,
+    };
+    drive(
+        f,
+        &mut jac,
+        &mut silent::<T>,
+        &cfg,
+        span,
+        y,
+        (base, scratch.1),
+    )
 }
 
 /// Like [`radau5`] but estimates the Jacobian by forward differences ([`fd_jacobian`]).

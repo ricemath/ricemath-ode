@@ -46,8 +46,18 @@ pub(crate) fn apply3<T: Float>(m: &Mat3<T>, v: [T; 3]) -> [T; 3] {
     [row(&m[0]), row(&m[1]), row(&m[2])]
 }
 
+/// Entry `(i, j)`, zero outside.
+fn m<T: Float>(x: &Mat3<T>, i: usize, j: usize) -> T {
+    x.get(i).and_then(|r| r.get(j)).copied().unwrap_or(T::ZERO)
+}
+
+/// Entry `i` of a node vector, zero outside.
+fn v<T: Float>(x: &[T; 3], i: usize) -> T {
+    x.get(i).copied().unwrap_or(T::ZERO)
+}
+
 fn mul3<T: Float>(x: &Mat3<T>, y: &Mat3<T>) -> Mat3<T> {
-    let col = |k: usize| apply3(x, [y[0][k], y[1][k], y[2][k]]);
+    let col = |k: usize| apply3(x, [m(y, 0, k), m(y, 1, k), m(y, 2, k)]);
     let (c0, c1, c2) = (col(0), col(1), col(2));
     [
         [c0[0], c1[0], c2[0]],
@@ -101,10 +111,15 @@ fn real_root<T: Float>(p: T, q: T, r: T) -> T {
     x
 }
 
+/// Vector `i` of a list of three.
+fn vec3<T: Float>(w: &[[T; 3]; 3], i: usize) -> [T; 3] {
+    w.get(i).copied().unwrap_or([T::ZERO; 3])
+}
+
 /// The column with the largest cross product pair: `(a, b)` of the columns of `m`.
-fn pick_pair<T: Float>(v: [[T; 3]; 3]) -> (usize, usize) {
+fn pick_pair<T: Float>(w: [[T; 3]; 3]) -> (usize, usize) {
     let size = |a: usize, b: usize| {
-        let c = cross(v[a], v[b]);
+        let c = cross(vec3(&w, a), vec3(&w, b));
         dot(c, c)
     };
     let (s01, s02, s12) = (size(0, 1), size(0, 2), size(1, 2));
@@ -123,44 +138,37 @@ impl<T: Float> Coef<T> {
         let s6 = T::from_f64(6.0).sqrt();
         let (four, ten) = (T::from_f64(4.0), T::from_f64(10.0));
         let c = [(four - s6) / ten, (four + s6) / ten, T::ONE];
-        let mut a = [[T::ZERO; 3]; 3];
-        for (i, row) in a.iter_mut().enumerate() {
-            for (j, v) in row.iter_mut().enumerate() {
+        let third = T::ONE / T::from_f64(3.0);
+        let a = [0, 1, 2].map(|i| {
+            [0, 1, 2].map(|j| {
                 let (p, q) = others(&c, j);
-                let cj = c[j];
-                let den = (cj - p) * (cj - q);
-                let x = c[i];
-                let third = T::ONE / T::from_f64(3.0);
-                *v = (x * x * x * third - (p + q) * x * x * T::HALF + p * q * x) / den;
-            }
-        }
+                let cj = v(&c, j);
+                let x = v(&c, i);
+                (x * x * x * third - (p + q) * x * x * T::HALF + p * q * x) / ((cj - p) * (cj - q))
+            })
+        });
         let b = inv3(&a);
-        let tr = b[0][0] + b[1][1] + b[2][2];
-        let minor = |i: usize, j: usize| b[i][i] * b[j][j] - b[i][j] * b[j][i];
+        let tr = m(&b, 0, 0) + m(&b, 1, 1) + m(&b, 2, 2);
+        let minor = |i: usize, j: usize| m(&b, i, i) * m(&b, j, j) - m(&b, i, j) * m(&b, j, i);
         let gamma = real_root(tr, minor(0, 1) + minor(0, 2) + minor(1, 2), det3(&b));
-        let mut shifted = b;
-        for (i, row) in shifted.iter_mut().enumerate() {
-            row[i] = row[i] - gamma;
-        }
-        let cols = [
-            [shifted[0][0], shifted[1][0], shifted[2][0]],
-            [shifted[0][1], shifted[1][1], shifted[2][1]],
-            [shifted[0][2], shifted[1][2], shifted[2][2]],
-        ];
+        let shifted = [0, 1, 2]
+            .map(|i| [0, 1, 2].map(|j| m(&b, i, j) - if i == j { gamma } else { T::ZERO }));
+        let cols = [0, 1, 2].map(|j| [m(&shifted, 0, j), m(&shifted, 1, j), m(&shifted, 2, j)]);
         let (ka, kb) = pick_pair(cols);
         let (ra, rb) = pick_pair(shifted);
-        let u = cross(shifted[ra], shifted[rb]);
+        let u = cross(vec3(&shifted, ra), vec3(&shifted, rb));
+        let (wa, wb) = (vec3(&cols, ka), vec3(&cols, kb));
         let t = [
-            [u[0], cols[ka][0], cols[kb][0]],
-            [u[1], cols[ka][1], cols[kb][1]],
-            [u[2], cols[ka][2], cols[kb][2]],
+            [u[0], wa[0], wb[0]],
+            [u[1], wa[1], wb[1]],
+            [u[2], wa[2], wb[2]],
         ];
         let ti = inv3(&t);
         let d = mul3(&mul3(&ti, &b), &t);
-        let cb = [[d[1][1], d[1][2]], [d[2][1], d[2][2]]];
+        let cb = [[m(&d, 1, 1), m(&d, 1, 2)], [m(&d, 2, 1), m(&d, 2, 2)]];
         let l0 = [0, 1, 2].map(|i| {
             let (p, q) = others(&c, i);
-            p * q / ((c[i] - p) * (c[i] - q))
+            p * q / ((v(&c, i) - p) * (v(&c, i) - q))
         });
         Self {
             c,
@@ -178,7 +186,7 @@ impl<T: Float> Coef<T> {
     pub(crate) fn basis(&self, theta: T) -> [T; 3] {
         [0, 1, 2].map(|j| {
             let (p, q) = others(&self.c, j);
-            let cj = self.c[j];
+            let cj = v(&self.c, j);
             theta * (theta - p) * (theta - q) / (cj * (cj - p) * (cj - q))
         })
     }
