@@ -548,7 +548,8 @@ fn run(w: &mut impl Write) -> Result<(), String> {
             writeln!(w,"T\t{t:016x}\t{:016x}\t{:016x}",sin.to_bits(),cos.to_bits()).map_err(|e|e.to_string())?;
         } Ok::<(),String>(())
     })?;
-    let open = seen.iter().enumerate().filter(|(_, s)| !**s).map(|(i, _)| i.to_string()).collect::<Vec<_>>();
+    // dop853 has no C binding; wasm/tests/dop853.mjs replays tests/data/dop853.tsv for those names.
+    let open = seen.iter().enumerate().filter(|(i, s)| !**s && !FUNCTION_NAMES.get(*i).is_some_and(|n| n.to_bytes().starts_with(b"dop853_"))).map(|(i, _)| i.to_string()).collect::<Vec<_>>();
     writeln!(w, "UNCOVERED {}\nEND {count}", open.join(",")).map_err(|e| e.to_string())?;
     w.flush().map_err(|e| e.to_string())
 }
