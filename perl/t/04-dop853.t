@@ -15,6 +15,7 @@ plan( skip_all => 'needs FFI::Platypus and the built C library (set RICEMATH_ODE
 
 # The reference file is read in place (mpmath, 40 digits).
 my $path = File::Spec->catfile( $Bin, ( File::Spec->updir ) x 2, 'tests', 'data', 'dop853.tsv' );
+plan( skip_all => 'repository checkout required (reference file tests/data/dop853.tsv)' ) if !-e $path;
 open my $fh, '<', $path or croak "Cannot read $path: $!";
 my @lines = <$fh>;
 close $fh or croak "Cannot close $path: $!";
