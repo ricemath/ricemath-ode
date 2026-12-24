@@ -39,7 +39,12 @@ def lagrange_derivatives(k: int) -> list[Fraction]:
     alphas = []
     for j in range(k + 1):
         if j == 0:
-            alphas.append(sum((Fraction(1) / (nodes[0] - nodes[m]) for m in range(1, k + 1)), Fraction(0)))
+            alphas.append(
+                sum(
+                    (Fraction(1) / (nodes[0] - nodes[m]) for m in range(1, k + 1)),
+                    Fraction(0),
+                )
+            )
             continue
         num = Fraction(1)
         for m in range(1, k + 1):
@@ -54,7 +59,7 @@ def lagrange_derivatives(k: int) -> list[Fraction]:
 
 
 def difference_form(k: int) -> list[Fraction]:
-    """The coefficients of y_j in sum_{i=1..k} (1/i) nabla^i y_0."""
+    """Return the coefficients of y_j in sum_{i=1..k} (1/i) nabla^i y_0."""
     out = [Fraction(0)] * (k + 1)
     for i in range(1, k + 1):
         for j in range(i + 1):
@@ -82,7 +87,7 @@ def coefficient_rows(rows: list) -> None:
 
 
 def linear_rows(mp: ModuleType, rows: list) -> None:
-    """y' = A y, y(0) = (1, 2) on the grid t = i / 32, i = 0 .. 64 (matrix exponential)."""
+    """Write the linear system y' = A y, y(0) = (1, 2), on the grid t = i / 32, i = 0 .. 64 (matrix exponential)."""
     a = mp.matrix([[-1, 1], [mp.mpf(1) / 2, -2]])
     y0 = mp.matrix([1, 2])
     for i in range(65):
@@ -111,7 +116,9 @@ def index_rows(mp: ModuleType, rows: list) -> None:
         return [-r1 + r2, r1 - r2 - r3, r3]
 
     sol = mp.odefun(rob, 0, [1, 0, 0], tol=mp.mpf(10) ** -18)
-    rows.extend(("robertson", "0.4", i, v, None) for i, v in enumerate(sol(mp.mpf("0.4"))))
+    rows.extend(
+        ("robertson", "0.4", i, v, None) for i, v in enumerate(sol(mp.mpf("0.4")))
+    )
     mp.mp.dps = 40
 
 
@@ -134,7 +141,14 @@ def scipy_rows(rows: list) -> None:
         )
 
     s = ivp.solve_ivp(
-        rob, (0, 40), [1, 0, 0], method="Radau", jac=rob_jac, rtol=1e-12, atol=1e-14, t_eval=[40.0]
+        rob,
+        (0, 40),
+        [1, 0, 0],
+        method="Radau",
+        jac=rob_jac,
+        rtol=1e-12,
+        atol=1e-14,
+        t_eval=[40.0],
     )
     rows.extend(("robertson_x", "40", i, s.y[i][0], None) for i in range(3))
     mu = 1000.0
@@ -146,7 +160,14 @@ def scipy_rows(rows: list) -> None:
         return np.array([[0.0, 1.0], [-2 * mu * y[0] * y[1] - 1, mu * (1 - y[0] ** 2)]])
 
     s = ivp.solve_ivp(
-        vdp, (0, 500), [2, 0], method="Radau", jac=vdp_jac, rtol=1e-12, atol=1e-12, t_eval=[500.0]
+        vdp,
+        (0, 500),
+        [2, 0],
+        method="Radau",
+        jac=vdp_jac,
+        rtol=1e-12,
+        atol=1e-12,
+        t_eval=[500.0],
     )
     rows.extend(("vdp1000_x", "500", i, s.y[i][0], None) for i in range(2))
 
@@ -161,7 +182,9 @@ def write_data(mp: ModuleType) -> None:
     index_rows(mp, rows)
     scipy_rows(rows)
     lines = [
-        "# generator: tools/oracle/gen_bdf.py (mpmath " + mp.__version__ + ", 40 digits)",
+        "# generator: tools/oracle/gen_bdf.py (mpmath "
+        + mp.__version__
+        + ", 40 digits)",
         "function\tmethod\tproblem\tt\tindex\tvalue",
     ]
     for name, t, idx, v, _exact in rows:
