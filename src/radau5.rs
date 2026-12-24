@@ -20,7 +20,7 @@ use crate::rosenbrock23::fd_jacobian;
 /// Work length `6 n^2 + 16 n`, saturating on overflow; pivots need `3 n` values.
 ///
 /// # Usage
-/// Allocate this many values for [`radau5`] with state dimension `n`.
+/// Allocate this many values for [`radau5`] with st dimension `n`.
 ///
 /// # Errors
 /// None.
@@ -435,6 +435,75 @@ fn next_factor<T: Float>(en: T, rejected_last: bool) -> T {
     if rejected_last { fac.min(T::ONE) } else { fac }
 }
 
+/// The checks of the arguments, in order.
+fn validate<T: Float>(
+    cfg: &Cfg<'_, T>,
+    span: (T, T),
+    y: &[T],
+    lens: (usize, usize),
+) -> Result<(), Error<T>> {
+    check_finite("t0", span.0)?;
+    check_finite("t1", span.1)?;
+    check_state(y)?;
+    cfg.options.validate()?;
+    let n = y.len();
+    if let Some(m) = cfg.mass {
+        check_len("mass", m, n.saturating_mul(n))?;
+        if !m.iter().all(|v| v.is_finite()) {
+            return Err(Error::InvalidInput {
+                name: "mass",
+                reason: "must be finite",
+            });
+        }
+    }
+    if lens.0 < radau5_work_len(n) {
+        return Err(Error::InvalidInput {
+            name: "work",
+            reason: "too short",
+        });
+    }
+    if lens.1 < n.saturating_mul(3) {
+        return Err(Error::InvalidInput {
+            name: "pivots",
+            reason: "too short",
+        });
+    }
+    Ok(())
+}
+
+/// Fills `y1 = y + z_3` and returns the scaled error norm of the step.
+fn step_error<T: Float>(ws: &mut Ws<'_, T>, y: &[T], tol: (T, T)) -> T {
+    let n = y.len();
+    for ((o, a), b) in ws
+        .y1
+        .iter_mut()
+        .zip(y.iter())
+        .zip(ws.z.chunks_exact(n).nth(2).unwrap_or(&[]))
+    {
+        *o = *a + *b;
+    }
+    crate::control::error_norm(ws.e, y, ws.y1, tol.0, tol.1)
+}
+
+/// Takes the accepted step: new st, and `f` at its end as the next `f0`.
+fn commit<T: Float>(ws: &mut Ws<'_, T>, y: &mut [T]) {
+    y.copy_from_slice(ws.y1);
+    if let Some(f3) = ws.fs.chunks_exact(y.len()).nth(2) {
+        ws.f0.copy_from_slice(f3);
+    }
+}
+
+/// The end time of a step of size `h` from `t` towards `t1`.
+fn target<T: Float>(t: T, t1: T, h: T, last: bool) -> T {
+    if last {
+        t1
+    } else if t1 > t {
+        t + h
+    } else {
+        t - h
+    }
+}
+
 /// The adaptive loop shared by the public solvers.
 fn drive<T, F, J, O>(
     mut f: F,
@@ -443,7 +512,8 @@ fn drive<T, F, J, O>(
     cfg: &Cfg<'_, T>,
     span: (T, T),
     y: &mut [T],
-    scratch: (&mut [T], &mut [usize]),
+    work: &mut [T],
+    pivots: &mut [usize],
 ) -> Result<Stats, Error<T>>
 where
     T: Float,
@@ -454,12 +524,12 @@ where
     let (t0, t1) = span;
     let options = cfg.options;
     let n = y.len();
-    validate(cfg, span, y, (scratch.0.len(), scratch.1.len()))?;
+    validate(cfg, span, y, (work.len(), pivots.len()))?;
     let mut stats = Stats::default();
     if t1 == t0 {
         return Ok(stats);
     }
-    let mut ws = Ws::new(n, scratch.0, scratch.1);
+    let mut ws = Ws::new(n, work, pivots);
     let cx = Cx {
         coef: Coef::new(),
         mass: cfg.mass,
@@ -480,7 +550,7 @@ where
     }
     .min(options.max_step);
     let mut t = t0;
-    let mut state = (false, false, None::<T>); // (jacobian valid, rejected last, previous step)
+    let mut st = (false, false, None::<T>); // (jacobian valid, rejected last, previous step)
     loop {
         if stats.steps >= options.max_steps {
             return Err(Error::TooManySteps { t });
@@ -489,23 +559,17 @@ where
             return Err(Error::StepSizeTooSmall { t, h });
         }
         let last = h >= (t1 - t).abs();
-        let tn = if last {
-            t1
-        } else if t1 > t0 {
-            t + h
-        } else {
-            t - h
-        };
+        let tn = target(t, t1, h, last);
         let hs = tn - t;
         stats.steps += 1;
-        let fresh = !state.0;
+        let fresh = !st.0;
         if fresh {
             jac(&mut f, t, y, ws.f0, ws.jm)?;
             stats.jacobians += 1;
             stats.evaluations = stats.evaluations.saturating_add(cfg.jac_calls);
-            state.0 = true;
+            st.0 = true;
         }
-        let ratio = state.2.map(|hp| hs / hp);
+        let ratio = st.2.map(|hp| hs / hp);
         guess(&mut ws, &cx, ratio);
         let iters = if factor(&mut ws, &cx, hs).is_ok() {
             newton(&mut f, &mut ws, &cx, (t, hs), y)
@@ -515,40 +579,28 @@ where
         let Some(iters) = iters else {
             stats.rejected += 1;
             stats.evaluations = stats.evaluations.saturating_add(3);
-            state = (fresh, true, None);
+            st = (fresh, true, None);
             h = hs.abs() * T::HALF;
             continue;
         };
         stats.evaluations = stats.evaluations.saturating_add(3 * (iters + 1));
         estimate(&mut f, &mut ws, &cx, (t, hs), y)?;
-        let (z3, _) = ws.z.split_at(3 * n);
-        for ((o, a), b) in ws
-            .y1
-            .iter_mut()
-            .zip(y.iter())
-            .zip(z3.chunks_exact(n).nth(2).unwrap_or(&[]))
-        {
-            *o = *a + *b;
-        }
-        let en = crate::control::error_norm(ws.e, y, ws.y1, options.atol, options.rtol);
+        let en = step_error(&mut ws, y, (options.atol, options.rtol));
         let accepted = en <= T::ONE && ws.y1.iter().all(|v| v.is_finite());
         if accepted {
             stats.accepted += 1;
             obs(t, tn, y, ws.z);
-            y.copy_from_slice(ws.y1);
-            if let Some(f3) = ws.fs.chunks_exact(n).nth(2) {
-                ws.f0.copy_from_slice(f3);
-            }
+            commit(&mut ws, y);
             t = tn;
             if last {
                 return Ok(stats);
             }
-            h = (hs.abs() * next_factor(en, state.1)).min(options.max_step);
-            state = (iters <= 3, false, Some(hs));
+            h = (hs.abs() * next_factor(en, st.1)).min(options.max_step);
+            st = (iters <= 3, false, Some(hs));
         } else {
             stats.rejected += 1;
             h = hs.abs() * next_factor(en, true);
-            state = (true, true, None);
+            st = (true, true, None);
         }
     }
 }
@@ -561,7 +613,7 @@ fn silent<T>(_: T, _: T, _: &[T], _: &[T]) {}
 /// an order 3 embedded error estimate, and the step size factor `0.9 err^(-1/4)` limited to
 /// `[0.2, 8]`. `jac(t, y, j)` writes `df/dy` row-major (`n * n`). Newton failure halves the
 /// step; the Jacobian is reused while Newton needs at most 3 iterations. `y` becomes the last
-/// accepted state. Work needs [`radau5_work_len`] values, pivots `3 n`. Time and `y` are in
+/// accepted st. Work needs [`radau5_work_len`] values, pivots `3 n`. Time and `y` are in
 /// the units of the caller.
 ///
 /// # Usage
@@ -615,13 +667,14 @@ pub fn radau5<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T])
         &cfg,
         (t0, t1),
         y,
-        (work, pivots),
+        work,
+        pivots,
     )
 }
 
 /// Like [`radau5`], and calls `obs(t0, t1, y0, z)` for each accepted step.
 ///
-/// `y0` is the state at `t0` and `z` the `3 n` stage increments; pass them with
+/// `y0` is the st at `t0` and `z` the `3 n` stage increments; pass them with
 /// `theta = (t - t0) / (t1 - t0)` to [`radau5_interp`] for dense output.
 ///
 /// # Usage
@@ -669,7 +722,7 @@ pub fn radau5_observe<
         jac(t, y, j);
         Ok(())
     };
-    drive(f, &mut wrap, obs, &cfg, span, y, (work, pivots))
+    drive(f, &mut wrap, obs, &cfg, span, y, work, pivots)
 }
 
 /// Solves `M y' = f(t, y)` with a mass matrix `M` (row-major `n * n`, may be singular).
@@ -726,7 +779,8 @@ pub fn radau5_mass<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut
         &cfg,
         span,
         y,
-        (work, pivots),
+        work,
+        pivots,
     )
 }
 
@@ -736,11 +790,12 @@ fn fd_run<T: Float, F: FnMut(T, &[T], &mut [T])>(
     span: (T, T),
     y: &mut [T],
     options: &Options<T>,
-    scratch: (&mut [T], &mut [usize]),
+    work: &mut [T],
+    pivots: &mut [usize],
 ) -> Result<Stats, Error<T>> {
     let n = y.len();
-    check_len("work", scratch.0, radau5_fd_work_len(n))?;
-    let (fd, base) = scratch.0.split_at_mut(n.saturating_mul(3));
+    check_len("work", work, radau5_fd_work_len(n))?;
+    let (fd, base) = work.split_at_mut(n.saturating_mul(3));
     let (jt, fdw) = fd.split_at_mut(n);
     let mut jac =
         |f: &mut F, t: T, y: &[T], f0: &[T], j: &mut [T]| fd_jacobian(f, t, y, f0, j, jt, fdw);
@@ -757,7 +812,8 @@ fn fd_run<T: Float, F: FnMut(T, &[T], &mut [T])>(
         &cfg,
         span,
         y,
-        (base, scratch.1),
+        base,
+        pivots,
     )
 }
 
@@ -795,7 +851,7 @@ pub fn radau5_fd<T: Float, F: FnMut(T, &[T], &mut [T])>(
     work: &mut [T],
     pivots: &mut [usize],
 ) -> Result<Stats, Error<T>> {
-    fd_run(f, None, (t0, t1), y, options, (work, pivots))
+    fd_run(f, None, (t0, t1), y, options, work, pivots)
 }
 
 /// Like [`radau5_mass`] but estimates the Jacobian by forward differences.
@@ -830,5 +886,5 @@ pub fn radau5_mass_fd<T: Float, F: FnMut(T, &[T], &mut [T])>(
     work: &mut [T],
     pivots: &mut [usize],
 ) -> Result<Stats, Error<T>> {
-    fd_run(f, Some(mass), span, y, options, (work, pivots))
+    fd_run(f, Some(mass), span, y, options, work, pivots)
 }
