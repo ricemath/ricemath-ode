@@ -54,6 +54,12 @@ typedef void (*rm_ode_rhs)(double t, const double *y, double *dy, size_t n, void
 typedef void (*rm_ode_rhs_f32)(float t, const float *y, float *dy, size_t n, void *ctx);
 typedef void (*rm_ode_jac)(double t, const double *y, double *dfdy, double *dfdt, size_t n, void *ctx);
 typedef void (*rm_ode_jac_f32)(float t, const float *y, float *dfdy, float *dfdt, size_t n, void *ctx);
+typedef void (*rm_ode_jacobian)(double t, const double *y, double *dfdy, size_t n, void *ctx);
+typedef void (*rm_ode_jacobian_f32)(float t, const float *y, float *dfdy, size_t n, void *ctx);
+typedef void (*rm_ode_radau_observer)(double t0, double t1, const double *y0, const double *z, size_t n, void *ctx);
+typedef void (*rm_ode_radau_observer_f32)(float t0, float t1, const float *y0, const float *z, size_t n, void *ctx);
+typedef void (*rm_ode_bdf_observer)(double t0, double t1, size_t order, const double *d, size_t n, void *ctx);
+typedef void (*rm_ode_bdf_observer_f32)(float t0, float t1, size_t order, const float *d, size_t n, void *ctx);
 typedef double (*rm_ode_event_fn)(double t, const double *y, size_t n, void *ctx);
 typedef float (*rm_ode_event_fn_f32)(float t, const float *y, size_t n, void *ctx);
 typedef int32_t (*rm_ode_observer)(const rm_ode_accepted *step, void *ctx);

@@ -58,6 +58,20 @@ pub type RmOdeRhs<T> =
 pub type RmOdeJac<T> = Option<
     unsafe extern "C" fn(t: T, y: *const T, dfdy: *mut T, dfdt: *mut T, n: usize, ctx: *mut c_void),
 >;
+/// Jacobian callback of the stiff solvers: row-major `dfdy` has `n*n` entries (band layout for the band solver).
+/// Must not unwind or keep pointers. `ctx` passes unchanged and may be null.
+pub type RmOdeJacobian<T> =
+    Option<unsafe extern "C" fn(t: T, y: *const T, dfdy: *mut T, n: usize, ctx: *mut c_void)>;
+/// Radau IIA observer: called after each accepted step with `y0` (n entries) and the stage increments `z` (3*n entries).
+/// Must not unwind or keep pointers. `ctx` passes unchanged and may be null.
+pub type RmOdeRadauObserver<T> = Option<
+    unsafe extern "C" fn(t0: T, t1: T, y0: *const T, z: *const T, n: usize, ctx: *mut c_void),
+>;
+/// BDF observer: called after each accepted step with the order and `order + 1` rows of `n` backward differences `d`.
+/// Must not unwind or keep pointers. `ctx` passes unchanged and may be null.
+pub type RmOdeBdfObserver<T> = Option<
+    unsafe extern "C" fn(t0: T, t1: T, order: usize, d: *const T, n: usize, ctx: *mut c_void),
+>;
 /// Event callback: must not unwind or keep pointers. `ctx` passes unchanged and may be null.
 pub type RmOdeEventFn<T> =
     Option<unsafe extern "C" fn(t: T, y: *const T, n: usize, ctx: *mut c_void) -> T>;
@@ -392,6 +406,42 @@ fn jacobian<T>(jac: RmOdeJac<T>, ctx: *mut c_void) -> impl FnMut(T, &[T], &mut [
         }
     }
 }
+fn jacobian_n<T>(jac: RmOdeJacobian<T>, ctx: *mut c_void) -> impl FnMut(T, &[T], &mut [T]) {
+    move |t, y, dfdy| {
+        if let Some(jac) = jac {
+            // SAFETY: the checked callback receives live state and a writable Jacobian slice.
+            unsafe {
+                jac(t, y.as_ptr(), dfdy.as_mut_ptr(), y.len(), ctx);
+            }
+        }
+    }
+}
+fn radau_observer<T: Copy>(
+    observe: RmOdeRadauObserver<T>,
+    ctx: *mut c_void,
+) -> impl FnMut(T, T, &[T], &[T]) {
+    move |t0, t1, y0, z| {
+        if let Some(observe) = observe {
+            // SAFETY: the checked observer borrows the live slices only during this call.
+            unsafe {
+                observe(t0, t1, y0.as_ptr(), z.as_ptr(), y0.len(), ctx);
+            }
+        }
+    }
+}
+fn bdf_observer<T: Copy>(
+    observe: RmOdeBdfObserver<T>,
+    ctx: *mut c_void,
+) -> impl FnMut(T, T, usize, &[T]) {
+    move |t0, t1, order, d| {
+        if let Some(observe) = observe {
+            // SAFETY: the checked observer borrows the live differences only during this call.
+            unsafe {
+                observe(t0, t1, order, d.as_ptr(), d.len() / (order + 1), ctx);
+            }
+        }
+    }
+}
 fn observer<T: Copy>(
     observe: RmOdeObserver<T>,
     ctx: *mut c_void,
@@ -566,6 +616,82 @@ macro_rules! dop853_exports {
 dop853_exports!(f64, rm_ode_dop853_step, rm_ode_dop853_error_norm, rm_ode_dop853_dense_prepare, rm_ode_dop853_dense_eval, rm_ode_dop853_solve, rm_ode_dop853_solve_dense, rm_ode_dop853_solve_event);
 #[rustfmt::skip]
 dop853_exports!(f32, rm_ode_dop853_step_f32, rm_ode_dop853_error_norm_f32, rm_ode_dop853_dense_prepare_f32, rm_ode_dop853_dense_eval_f32, rm_ode_dop853_solve_f32, rm_ode_dop853_solve_dense_f32, rm_ode_dop853_solve_event_f32);
+#[rustfmt::skip]
+macro_rules! stiff_exports {
+    ($t:ty, $r_len:ident, $r_fdlen:ident, $r_tab:ident, $r_interp:ident, $r:ident, $r_obs:ident, $r_mass:ident, $r_fd:ident, $r_massfd:ident,
+     $b_len:ident, $b_fdlen:ident, $b_bandlen:ident, $b_interp:ident, $b:ident, $b_obs:ident, $b_fd:ident, $b_band:ident, $b_fixed:ident) => {
+        solver_export!("Writes the Radau IIA workspace length for n states (6*n*n+16*n, saturating).", $r_len, (n: usize, out: *mut usize), [out.is_null() => 1 => "out"], |fault|
+            output(out, || Ok::<_, Error<$t>>(ricemath_ode::radau5::radau5_work_len(n)).map_err(fault)));
+        solver_export!("Writes the Radau IIA workspace length with finite differences (3*n more than the plain length).", $r_fdlen, (n: usize, out: *mut usize), [out.is_null() => 1 => "out"], |fault|
+            output(out, || Ok::<_, Error<$t>>(ricemath_ode::radau5::radau5_fd_work_len(n)).map_err(fault)));
+        solver_export!("Writes the three Radau IIA nodes into c and the 3 by 3 matrix row-major into a (9 entries).", $r_tab, (c: *mut $t, a: *mut $t), [c.is_null() => 0 => "c", a.is_null() => 1 => "a"], |fault| {
+            let (nodes, matrix) = ricemath_ode::radau5::radau5_tableau::<$t>();
+            slice_mut(c, 3).copy_from_slice(&nodes);
+            for (i, row) in matrix.iter().enumerate() { slice_mut(a, 9)[3 * i..3 * i + 3].copy_from_slice(row); }
+            Ok::<(), Error<$t>>(()).map_err(fault)
+        });
+        solver_export!("Evaluates the collocation polynomial at theta (0 to 1 over the step): y0 holds `y0_len` entries, z the 3*n stage increments (`z_len`), out `out_len` entries.", $r_interp,
+            (theta: $t, y0: *const $t, y0_len: usize, z: *const $t, z_len: usize, out: *mut $t, out_len: usize),
+            [y0.is_null() => 1 => "y0", z.is_null() => 3 => "z", out.is_null() => 5 => "out"], |fault|
+            ricemath_ode::radau5::radau5_interp(theta, slice(y0, y0_len), slice(z, z_len), slice_mut(out, out_len)).map_err(fault));
+        solver_export!("Integrates a stiff system with Radau IIA of order 5 and writes counters; y is updated in place. work needs the radau5 work length, pivots 3*n. jac writes row-major df/dy. Both callbacks receive ctx.", $r,
+            (f: RmOdeRhs<$t>, jac: RmOdeJacobian<$t>, ctx: *mut c_void, t0: $t, t1: $t, y: *mut $t, n: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, pivots: *mut usize, pivots_len: usize, out: *mut RmOdeStats),
+            [f.is_none() => 0 => "f", jac.is_none() => 1 => "jac", y.is_null() => 5 => "y", options.is_null() => 7 => "options", work.is_null() => 8 => "work", pivots.is_null() => 10 => "pivots", out.is_null() => 12 => "out"], |fault|
+            output(out, || ricemath_ode::radau5::radau5(rhs(f, ctx), jacobian_n(jac, ctx), t0, t1, slice_mut(y, n), &options_of(&read(options)), slice_mut(work, work_len), slice_mut(pivots, pivots_len)).map(|stats| stats_to(&stats)).map_err(fault)));
+        solver_export!("Like Radau IIA solve, and calls observe(t0, t1, y0, z, n, ctx) after each accepted step; z holds the 3*n stage increments.", $r_obs,
+            (f: RmOdeRhs<$t>, jac: RmOdeJacobian<$t>, observe: RmOdeRadauObserver<$t>, ctx: *mut c_void, t0: $t, t1: $t, y: *mut $t, n: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, pivots: *mut usize, pivots_len: usize, out: *mut RmOdeStats),
+            [f.is_none() => 0 => "f", jac.is_none() => 1 => "jac", observe.is_none() => 2 => "observe", y.is_null() => 6 => "y", options.is_null() => 8 => "options", work.is_null() => 9 => "work", pivots.is_null() => 11 => "pivots", out.is_null() => 13 => "out"], |fault|
+            output(out, || ricemath_ode::radau5::radau5_observe(rhs(f, ctx), jacobian_n(jac, ctx), &mut radau_observer(observe, ctx), (t0, t1), slice_mut(y, n), &options_of(&read(options)), slice_mut(work, work_len), slice_mut(pivots, pivots_len)).map(|stats| stats_to(&stats)).map_err(fault)));
+        solver_export!("Solves M y' = f(t,y) with Radau IIA; mass is a row-major n by n matrix of `mass_len` entries (a singular mass gives index 1).", $r_mass,
+            (f: RmOdeRhs<$t>, jac: RmOdeJacobian<$t>, mass: *const $t, mass_len: usize, ctx: *mut c_void, t0: $t, t1: $t, y: *mut $t, n: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, pivots: *mut usize, pivots_len: usize, out: *mut RmOdeStats),
+            [f.is_none() => 0 => "f", jac.is_none() => 1 => "jac", mass.is_null() => 2 => "mass", y.is_null() => 7 => "y", options.is_null() => 9 => "options", work.is_null() => 10 => "work", pivots.is_null() => 12 => "pivots", out.is_null() => 14 => "out"], |fault|
+            output(out, || ricemath_ode::radau5::radau5_mass(rhs(f, ctx), jacobian_n(jac, ctx), slice(mass, mass_len), (t0, t1), slice_mut(y, n), &options_of(&read(options)), slice_mut(work, work_len), slice_mut(pivots, pivots_len)).map(|stats| stats_to(&stats)).map_err(fault)));
+        solver_export!("Like Radau IIA solve but estimates the Jacobian by finite differences. work needs the radau5 fd work length.", $r_fd,
+            (f: RmOdeRhs<$t>, ctx: *mut c_void, t0: $t, t1: $t, y: *mut $t, n: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, pivots: *mut usize, pivots_len: usize, out: *mut RmOdeStats),
+            [f.is_none() => 0 => "f", y.is_null() => 4 => "y", options.is_null() => 6 => "options", work.is_null() => 7 => "work", pivots.is_null() => 9 => "pivots", out.is_null() => 11 => "out"], |fault|
+            output(out, || ricemath_ode::radau5::radau5_fd(rhs(f, ctx), t0, t1, slice_mut(y, n), &options_of(&read(options)), slice_mut(work, work_len), slice_mut(pivots, pivots_len)).map(|stats| stats_to(&stats)).map_err(fault)));
+        solver_export!("Like Radau IIA mass solve but estimates the Jacobian by finite differences.", $r_massfd,
+            (f: RmOdeRhs<$t>, mass: *const $t, mass_len: usize, ctx: *mut c_void, t0: $t, t1: $t, y: *mut $t, n: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, pivots: *mut usize, pivots_len: usize, out: *mut RmOdeStats),
+            [f.is_none() => 0 => "f", mass.is_null() => 1 => "mass", y.is_null() => 6 => "y", options.is_null() => 8 => "options", work.is_null() => 9 => "work", pivots.is_null() => 11 => "pivots", out.is_null() => 13 => "out"], |fault|
+            output(out, || ricemath_ode::radau5::radau5_mass_fd(rhs(f, ctx), slice(mass, mass_len), (t0, t1), slice_mut(y, n), &options_of(&read(options)), slice_mut(work, work_len), slice_mut(pivots, pivots_len)).map(|stats| stats_to(&stats)).map_err(fault)));
+        solver_export!("Writes the BDF workspace length for n states (2*n*n+23*n, saturating).", $b_len, (n: usize, out: *mut usize), [out.is_null() => 1 => "out"], |fault|
+            output(out, || Ok::<_, Error<$t>>(ricemath_ode::bdf::bdf_work_len(n)).map_err(fault)));
+        solver_export!("Writes the BDF workspace length with finite differences (3*n more than the plain length).", $b_fdlen, (n: usize, out: *mut usize), [out.is_null() => 1 => "out"], |fault|
+            output(out, || Ok::<_, Error<$t>>(ricemath_ode::bdf::bdf_fd_work_len(n)).map_err(fault)));
+        solver_export!("Writes the BDF workspace length for a banded Jacobian with kl lower and ku upper diagonals.", $b_bandlen, (n: usize, kl: usize, ku: usize, out: *mut usize), [out.is_null() => 3 => "out"], |fault|
+            output(out, || Ok::<_, Error<$t>>(ricemath_ode::bdf::bdf_band_work_len(n, kl, ku)).map_err(fault)));
+        solver_export!("Evaluates the BDF dense output at s = (t - t1)/(t1 - t0) from `order`+1 rows of backward differences d (`d_len` entries); out has `out_len` entries.", $b_interp,
+            (s: $t, order: usize, d: *const $t, d_len: usize, out: *mut $t, out_len: usize),
+            [d.is_null() => 2 => "d", out.is_null() => 4 => "out"], |fault|
+            ricemath_ode::bdf::bdf_interp(s, order, slice(d, d_len), slice_mut(out, out_len)).map_err(fault));
+        solver_export!("Integrates a stiff system with BDF of variable order 1 to 5 and writes counters; y is updated in place. work needs the bdf work length, pivots n. jac writes row-major df/dy. Both callbacks receive ctx.", $b,
+            (f: RmOdeRhs<$t>, jac: RmOdeJacobian<$t>, ctx: *mut c_void, t0: $t, t1: $t, y: *mut $t, n: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, pivots: *mut usize, pivots_len: usize, out: *mut RmOdeStats),
+            [f.is_none() => 0 => "f", jac.is_none() => 1 => "jac", y.is_null() => 5 => "y", options.is_null() => 7 => "options", work.is_null() => 8 => "work", pivots.is_null() => 10 => "pivots", out.is_null() => 12 => "out"], |fault|
+            output(out, || ricemath_ode::bdf::bdf(rhs(f, ctx), jacobian_n(jac, ctx), t0, t1, slice_mut(y, n), &options_of(&read(options)), slice_mut(work, work_len), slice_mut(pivots, pivots_len)).map(|stats| stats_to(&stats)).map_err(fault)));
+        solver_export!("Like BDF solve, and calls observe(t0, t1, order, d, n, ctx) after each accepted step; d holds order+1 rows of n backward differences.", $b_obs,
+            (f: RmOdeRhs<$t>, jac: RmOdeJacobian<$t>, observe: RmOdeBdfObserver<$t>, ctx: *mut c_void, t0: $t, t1: $t, y: *mut $t, n: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, pivots: *mut usize, pivots_len: usize, out: *mut RmOdeStats),
+            [f.is_none() => 0 => "f", jac.is_none() => 1 => "jac", observe.is_none() => 2 => "observe", y.is_null() => 6 => "y", options.is_null() => 8 => "options", work.is_null() => 9 => "work", pivots.is_null() => 11 => "pivots", out.is_null() => 13 => "out"], |fault|
+            output(out, || ricemath_ode::bdf::bdf_observe(rhs(f, ctx), jacobian_n(jac, ctx), &mut bdf_observer(observe, ctx), (t0, t1), slice_mut(y, n), &options_of(&read(options)), slice_mut(work, work_len), slice_mut(pivots, pivots_len)).map(|stats| stats_to(&stats)).map_err(fault)));
+        solver_export!("Like BDF solve but estimates the Jacobian by finite differences. work needs the bdf fd work length.", $b_fd,
+            (f: RmOdeRhs<$t>, ctx: *mut c_void, t0: $t, t1: $t, y: *mut $t, n: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, pivots: *mut usize, pivots_len: usize, out: *mut RmOdeStats),
+            [f.is_none() => 0 => "f", y.is_null() => 4 => "y", options.is_null() => 6 => "options", work.is_null() => 7 => "work", pivots.is_null() => 9 => "pivots", out.is_null() => 11 => "out"], |fault|
+            output(out, || ricemath_ode::bdf::bdf_fd(rhs(f, ctx), t0, t1, slice_mut(y, n), &options_of(&read(options)), slice_mut(work, work_len), slice_mut(pivots, pivots_len)).map(|stats| stats_to(&stats)).map_err(fault)));
+        solver_export!("Like BDF solve with a banded Jacobian; jac writes the band layout of the band LU (entry i,j at (kl+ku+i-j)+j*(2*kl+ku+1)). work needs the bdf band work length.", $b_band,
+            (f: RmOdeRhs<$t>, jac: RmOdeJacobian<$t>, ctx: *mut c_void, kl: usize, ku: usize, t0: $t, t1: $t, y: *mut $t, n: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, pivots: *mut usize, pivots_len: usize, out: *mut RmOdeStats),
+            [f.is_none() => 0 => "f", jac.is_none() => 1 => "jac", y.is_null() => 7 => "y", options.is_null() => 9 => "options", work.is_null() => 10 => "work", pivots.is_null() => 12 => "pivots", out.is_null() => 14 => "out"], |fault|
+            output(out, || ricemath_ode::bdf::bdf_band(rhs(f, ctx), jacobian_n(jac, ctx), (kl, ku), (t0, t1), slice_mut(y, n), &options_of(&read(options)), slice_mut(work, work_len), slice_mut(pivots, pivots_len)).map(|stats| stats_to(&stats)).map_err(fault)));
+        solver_export!("Takes `steps` fixed BDF steps of order `order` (1 to 5) of size h from t0, starting from order+1 states hist (`hist_len` entries); y receives the result. work needs the bdf work length, pivots n.", $b_fixed,
+            (order: usize, steps: u32, f: RmOdeRhs<$t>, jac: RmOdeJacobian<$t>, ctx: *mut c_void, t0: $t, h: $t, hist: *const $t, hist_len: usize, y: *mut $t, n: usize, work: *mut $t, work_len: usize, pivots: *mut usize, pivots_len: usize),
+            [f.is_none() => 2 => "f", jac.is_none() => 3 => "jac", hist.is_null() => 7 => "hist", y.is_null() => 9 => "y", work.is_null() => 11 => "work", pivots.is_null() => 13 => "pivots"], |fault|
+            ricemath_ode::bdf::bdf_fixed((order, steps), rhs(f, ctx), jacobian_n(jac, ctx), (t0, h), slice(hist, hist_len), slice_mut(y, n), slice_mut(work, work_len), slice_mut(pivots, pivots_len)).map_err(fault));
+    };
+}
+#[rustfmt::skip]
+stiff_exports!(f64, rm_ode_radau5_work_len, rm_ode_radau5_fd_work_len, rm_ode_radau5_tableau, rm_ode_radau5_interp, rm_ode_radau5, rm_ode_radau5_observe, rm_ode_radau5_mass, rm_ode_radau5_fd, rm_ode_radau5_mass_fd,
+    rm_ode_bdf_work_len, rm_ode_bdf_fd_work_len, rm_ode_bdf_band_work_len, rm_ode_bdf_interp, rm_ode_bdf, rm_ode_bdf_observe, rm_ode_bdf_fd, rm_ode_bdf_band, rm_ode_bdf_fixed);
+#[rustfmt::skip]
+stiff_exports!(f32, rm_ode_radau5_work_len_f32, rm_ode_radau5_fd_work_len_f32, rm_ode_radau5_tableau_f32, rm_ode_radau5_interp_f32, rm_ode_radau5_f32, rm_ode_radau5_observe_f32, rm_ode_radau5_mass_f32, rm_ode_radau5_fd_f32, rm_ode_radau5_mass_fd_f32,
+    rm_ode_bdf_work_len_f32, rm_ode_bdf_fd_work_len_f32, rm_ode_bdf_band_work_len_f32, rm_ode_bdf_interp_f32, rm_ode_bdf_f32, rm_ode_bdf_observe_f32, rm_ode_bdf_fd_f32, rm_ode_bdf_band_f32, rm_ode_bdf_fixed_f32);
 /// Writes the saturating Richardson work length.
 /// # Safety
 /// out must be aligned, writable and disjoint from detail. detail may be null;
