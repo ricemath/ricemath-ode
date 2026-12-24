@@ -1,6 +1,7 @@
 package main;
 use strict;
 use warnings;
+use Carp qw(croak);
 use File::Spec;
 use FindBin qw($Bin);
 use Math::RiceMath::Ode qw(
@@ -14,9 +15,11 @@ plan( skip_all => 'needs FFI::Platypus and the built C library (set RICEMATH_ODE
 
 # The reference file is read in place (mpmath, 40 digits).
 my $path = File::Spec->catfile( $Bin, ( File::Spec->updir ) x 2, 'tests', 'data', 'dop853.tsv' );
-open my $fh, '<', $path or die "Cannot read $path: $!";
-my @rows = map { [ split /\t/msx ] } grep { !/\A(?:\#|function)/msx } map { chomp; $_ } <$fh>;
-close $fh or die "Cannot close $path: $!";
+open my $fh, '<', $path or croak "Cannot read $path: $!";
+my @lines = <$fh>;
+close $fh or croak "Cannot close $path: $!";
+chomp @lines;
+my @rows = map { [ split /\t/msx ] } grep { !/\A(?:\#|function)/msx } @lines;
 
 sub decay      { my ( $t, $y ) = @_; return [ -$y->[0] ] }
 sub oscillator { my ( $t, $y ) = @_; return [ $y->[1], -$y->[0] ] }
@@ -70,3 +73,4 @@ ok( dies( sub { dop853_solve( \&decay, 0, 1, [1], $tight, zeros(1) ) } ), 'short
 like( dies( sub { dop853_solve( sub { die "boom\n" }, 0, 1, [1], $tight, zeros(52) ) } ),
     qr/boom/, 'callback error reaches the caller' );
 done_testing();
+1;
