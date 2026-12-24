@@ -1,0 +1,29 @@
+# DOP853 drivers: adaptive solve, dense output at chosen times, and event location.
+name: dop853_solve
+module: dop853_solve
+status: implemented
+row: ODE-DOP853-RS
+items: [dop853_solve, dop853_solve_dense, dop853_solve_event]
+signatures: |
+  pub fn dop853_solve<T, F>(f: F, t0: T, t1: T, y: &mut [T], options: &Options<T>, work: &mut [T]) -> Result<Stats, Error<T>>
+  pub fn dop853_solve_dense<T, F>(f: F, t0: T, y: &mut [T], t_out: &[T], y_out: &mut [T], options: &Options<T>, work: &mut [T]) -> Result<Stats, Error<T>>
+  pub fn dop853_solve_event<T, F, G>(f: F, g: G, t0: T, t1: T, y: &mut [T], options: &Options<T>, work: &mut [T]) -> Result<Event<T>, Error<T>>
+summary: "adaptive DOP853 with the combined error norm, dense output at chosen times, and the first sign change of a function"
+fixture: ../data/dop853.tsv dop853 dop853
+formula: "step rule of solve with exponent -1/8 and the error norm of dop853_error_norm; dense output of order 7; bisection on the dense output for events"
+range_note: "work needs dop853_work_len(n) values (dop853_work_len(n + 1) for events); t_out finite and monotone from t0"
+citations:
+  - source: "scipy v1.16.0, scipy/integrate/_ivp/dop853_coefficients.py (BSD-3-Clause), numbers only, see PROVENANCE.md"
+    locator: "arrays A, B, C, D, E3, E5 (read as data)"
+    read: direct
+validation:
+  - route: O
+    what: "mpmath at 40 digits: solve and dense rows of the decay and oscillator problems within the documented tolerance"
+    test: tests/dop853.rs
+  - route: X
+    what: "none: closed-form mpmath solutions are the reference; scipy was not called"
+    test: tests/dop853.rs
+  - route: P
+    what: "backward run, f32 run, event at pi/2 of the cosine, step limit, and one invalid input for each limited argument"
+    test: tests/dop853.rs
+types: [f32, f64]
