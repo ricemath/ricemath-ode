@@ -3,7 +3,6 @@ package ode
 import (
 	"errors"
 	"math"
-	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -12,10 +11,7 @@ import (
 // radauRows reads the shared reference file in place and returns the rows of one problem as t, index, value.
 func radauRows(t *testing.T, problem string) [][3]float64 {
 	t.Helper()
-	raw, e := os.ReadFile("../tests/data/radau5.tsv")
-	if e != nil {
-		t.Fatal(e)
-	}
+	raw := repoFile(t, "tests/data/radau5.tsv")
 	var out [][3]float64
 	for _, l := range strings.Split(string(raw), "\n") {
 		p := strings.Split(l, "\t")
