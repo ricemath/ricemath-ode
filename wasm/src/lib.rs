@@ -526,7 +526,16 @@ fn dop853_step_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
     let y = a.floats::<T>(n)?;
     let mut k = a.rest::<T>()?;
     let (mut y_new, mut err5, mut err3) = (zeros::<T>(n)?, zeros::<T>(n)?, zeros::<T>(n)?);
-    dp::dop853_step(&mut rhs(slot), t, h, &y, &mut k, &mut y_new, &mut err5, &mut err3)?;
+    dp::dop853_step(
+        &mut rhs(slot),
+        t,
+        h,
+        &y,
+        &mut k,
+        &mut y_new,
+        &mut err5,
+        &mut err3,
+    )?;
     emit(out, &y_new);
     emit(out, &err5);
     emit(out, &err3);
@@ -550,7 +559,12 @@ fn dop853_prepare_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
     Ok(())
 }
 fn dop853_eval_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
-    let (t0, h, t, n) = (a.float::<T>()?, a.float::<T>()?, a.float::<T>()?, a.count()?);
+    let (t0, h, t, n) = (
+        a.float::<T>()?,
+        a.float::<T>()?,
+        a.float::<T>()?,
+        a.count()?,
+    );
     let y0 = a.floats::<T>(n)?;
     let rc = a.floats::<T>(n.saturating_mul(7))?;
     let mut o = zeros::<T>(n)?;
@@ -559,7 +573,13 @@ fn dop853_eval_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
     Ok(())
 }
 fn dop853_solve_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
-    let (slot, t0, t1, o, n) = (a.small()?, a.float::<T>()?, a.float::<T>()?, a.options::<T>()?, a.count()?);
+    let (slot, t0, t1, o, n) = (
+        a.small()?,
+        a.float::<T>()?,
+        a.float::<T>()?,
+        a.options::<T>()?,
+        a.count()?,
+    );
     let mut y = a.floats::<T>(n)?;
     let mut work = zeros::<T>(dp::dop853_work_len(n))?;
     let stats = dp::dop853_solve(rhs(slot), t0, t1, &mut y, &o, &mut work)?;
@@ -568,7 +588,13 @@ fn dop853_solve_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
     Ok(())
 }
 fn dop853_dense_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
-    let (slot, t0, o, n, k) = (a.small()?, a.float::<T>()?, a.options::<T>()?, a.count()?, a.count()?);
+    let (slot, t0, o, n, k) = (
+        a.small()?,
+        a.float::<T>()?,
+        a.options::<T>()?,
+        a.count()?,
+        a.count()?,
+    );
     let (mut y, t_out) = (a.floats::<T>(n)?, a.floats::<T>(k)?);
     let mut y_out = zeros::<T>(n.saturating_mul(k))?;
     let mut work = zeros::<T>(dp::dop853_work_len(n))?;
@@ -579,7 +605,14 @@ fn dop853_dense_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
     Ok(())
 }
 fn dop853_event_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
-    let (slot, g, t0, t1, o, n) = (a.small()?, a.small()?, a.float::<T>()?, a.float::<T>()?, a.options::<T>()?, a.count()?);
+    let (slot, g, t0, t1, o, n) = (
+        a.small()?,
+        a.small()?,
+        a.float::<T>()?,
+        a.float::<T>()?,
+        a.options::<T>()?,
+        a.count()?,
+    );
     let mut y = a.floats::<T>(n)?;
     let mut work = zeros::<T>(dp::dop853_work_len(n.saturating_add(1)))?;
     let found = dp::dop853_solve_event(rhs(slot), guard(g), t0, t1, &mut y, &o, &mut work)?;
