@@ -7,7 +7,7 @@ Usage from the repository root:
 
 The coefficients are read as decimal text from docs/sources/dop853_coefficients.py and held as
 exact fractions. The check: each row of A sums to c (to 1e-28), and the weights B satisfy the
-order conditions of all rooted trees up to order 8, in exact rational arithmetic (to 1e-27, the
+order conditions of all rooted trees up to order 8, in exact rational arithmetic (to 1e-28, the
 digits of the source allow no more). The data file holds mpmath values (40 digits) of the
 solutions of the decay and oscillator problems.
 """
@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 SRC = ROOT / "docs" / "sources" / "dop853_coefficients.py"
 OUT = ROOT / "tests" / "data" / "dop853.tsv"
 TOL_C = Fraction(1, 10**28)
-TOL_ORDER = Fraction(1, 10**27)
+TOL_ORDER = Fraction(1, 10**28)
 
 
 def read_coefficients() -> tuple[list, list]:
