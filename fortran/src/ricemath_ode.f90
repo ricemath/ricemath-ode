@@ -147,6 +147,73 @@ module ricemath_ode
       type(c_ptr), value :: detail
       integer(c_int32_t) :: c_lu_det
     end function c_lu_det
+    function c_matrix_norm1(a, a_len, n, out, detail) bind(c, name="rm_ode_matrix_norm1")
+      import :: c_int32_t, c_ptr, c_size_t, c_double
+      real(c_double), intent(in) :: a(*)
+      integer(c_size_t), value :: a_len, n
+      real(c_double), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_matrix_norm1
+    end function c_matrix_norm1
+    function c_lu_rcond1(a, a_len, n, pivots, pivots_len, anorm, work, work_len, out, detail) &
+        bind(c, name="rm_ode_lu_rcond1")
+      import :: c_int32_t, c_ptr, c_size_t, c_double
+      real(c_double), intent(in) :: a(*)
+      integer(c_size_t), value :: a_len, n
+      integer(c_size_t), intent(in) :: pivots(*)
+      integer(c_size_t), value :: pivots_len
+      real(c_double), value :: anorm
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      real(c_double), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_lu_rcond1
+    end function c_lu_rcond1
+    function c_lu_solve_transpose(a, a_len, n, pivots, pivots_len, b, b_len, detail) &
+        bind(c, name="rm_ode_lu_solve_transpose")
+      import :: c_int32_t, c_ptr, c_size_t, c_double
+      real(c_double), intent(in) :: a(*)
+      integer(c_size_t), value :: a_len, n
+      integer(c_size_t), intent(in) :: pivots(*)
+      integer(c_size_t), value :: pivots_len
+      real(c_double), intent(inout) :: b(*)
+      integer(c_size_t), value :: b_len
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_lu_solve_transpose
+    end function c_lu_solve_transpose
+    function c_band_lu_factor(ab, ab_len, n, kl, ku, pivots, pivots_len, detail) &
+        bind(c, name="rm_ode_band_lu_factor")
+      import :: c_int32_t, c_ptr, c_size_t, c_double
+      real(c_double), intent(inout) :: ab(*)
+      integer(c_size_t), value :: ab_len, n, kl, ku
+      integer(c_size_t), intent(inout) :: pivots(*)
+      integer(c_size_t), value :: pivots_len
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_band_lu_factor
+    end function c_band_lu_factor
+    function c_band_lu_solve(ab, ab_len, n, kl, ku, pivots, pivots_len, b, b_len, detail) &
+        bind(c, name="rm_ode_band_lu_solve")
+      import :: c_int32_t, c_ptr, c_size_t, c_double
+      real(c_double), intent(in) :: ab(*)
+      integer(c_size_t), value :: ab_len, n, kl, ku
+      integer(c_size_t), intent(in) :: pivots(*)
+      integer(c_size_t), value :: pivots_len
+      real(c_double), intent(inout) :: b(*)
+      integer(c_size_t), value :: b_len
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_band_lu_solve
+    end function c_band_lu_solve
+    function c_band_lu_det(ab, ab_len, n, kl, ku, pivots, pivots_len, out, detail) &
+        bind(c, name="rm_ode_band_lu_det")
+      import :: c_int32_t, c_ptr, c_size_t, c_double
+      real(c_double), intent(in) :: ab(*)
+      integer(c_size_t), value :: ab_len, n, kl, ku
+      integer(c_size_t), intent(in) :: pivots(*)
+      integer(c_size_t), value :: pivots_len
+      real(c_double), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_band_lu_det
+    end function c_band_lu_det
     function c_error_norm(err, y0, y1, n, atol, rtol, out, detail) &
         bind(c, name="rm_ode_error_norm")
       import :: c_int32_t, c_ptr, c_size_t, c_double
@@ -170,6 +237,8 @@ module ricemath_ode
 
   public :: ode_default_options, ode_validate_options, ode_work_len, ode_solve, &
             ode_solve_fixed, ode_lu_factor, ode_lu_solve, ode_lu_det, ode_error_norm, &
+            ode_matrix_norm1, ode_lu_rcond1, ode_lu_solve_transpose, ode_band_lu_factor, &
+            ode_band_lu_solve, ode_band_lu_det, &
             ode_error_name, ode_version
 
 contains
@@ -270,6 +339,80 @@ contains
     status = int(c_lu_det(a, int(size(a), c_size_t), int(max(n, 0), c_size_t), pivots, &
                           int(size(pivots), c_size_t), det, c_null_ptr))
   end function ode_lu_det
+
+  !> The 1-norm of a matrix (the largest column sum of absolute values). Use it before ode_lu_factor.
+  function ode_matrix_norm1(a, n, norm) result(status)
+    real(c_double), intent(in) :: a(:)
+    integer, intent(in) :: n
+    real(c_double), intent(out) :: norm
+    integer :: status
+    status = int(c_matrix_norm1(a, int(size(a), c_size_t), int(max(n, 0), c_size_t), norm, c_null_ptr))
+  end function ode_matrix_norm1
+
+  !> The reciprocal condition number (1-norm) of a factored matrix. anorm is the norm of the
+  !> original matrix. The result is in [0, 1]; a value near 0 means a matrix near singular.
+  function ode_lu_rcond1(a, n, pivots, anorm, rcond) result(status)
+    real(c_double), intent(in) :: a(:)
+    integer, intent(in) :: n
+    integer(c_size_t), intent(in) :: pivots(:)
+    real(c_double), intent(in) :: anorm
+    real(c_double), intent(out) :: rcond
+    integer :: status
+    real(c_double), allocatable :: work(:)
+    allocate (work(max(2 * n, 1)))
+    work = 0.0_c_double
+    status = int(c_lu_rcond1(a, int(size(a), c_size_t), int(max(n, 0), c_size_t), pivots, &
+                             int(size(pivots), c_size_t), anorm, work, int(2 * max(n, 0), c_size_t), &
+                             rcond, c_null_ptr))
+  end function ode_lu_rcond1
+
+  !> Solve the transpose of a, a' x = b, with a factored matrix. b holds the right side and gets x.
+  function ode_lu_solve_transpose(a, n, pivots, b) result(status)
+    real(c_double), intent(in) :: a(:)
+    integer, intent(in) :: n
+    integer(c_size_t), intent(in) :: pivots(:)
+    real(c_double), intent(inout) :: b(:)
+    integer :: status
+    status = int(c_lu_solve_transpose(a, int(size(a), c_size_t), int(max(n, 0), c_size_t), pivots, &
+                                      int(size(pivots), c_size_t), b, int(size(b), c_size_t), c_null_ptr))
+  end function ode_lu_solve_transpose
+
+  !> Factor a band matrix in place. ab has the LAPACK layout of the C library:
+  !> a(i,j) is at ab(kl + ku + i - j + (j - 1) * (2 kl + ku + 1) + 1) (i, j from 1), and the
+  !> length is n * (2 kl + ku + 1).
+  function ode_band_lu_factor(ab, n, kl, ku, pivots) result(status)
+    real(c_double), intent(inout) :: ab(:)
+    integer, intent(in) :: n, kl, ku
+    integer(c_size_t), intent(inout) :: pivots(:)
+    integer :: status
+    status = int(c_band_lu_factor(ab, int(size(ab), c_size_t), int(max(n, 0), c_size_t), &
+                                  int(max(kl, 0), c_size_t), int(max(ku, 0), c_size_t), pivots, &
+                                  int(size(pivots), c_size_t), c_null_ptr))
+  end function ode_band_lu_factor
+
+  !> Solve a x = b with a factored band matrix. b holds the right side and gets x.
+  function ode_band_lu_solve(ab, n, kl, ku, pivots, b) result(status)
+    real(c_double), intent(in) :: ab(:)
+    integer, intent(in) :: n, kl, ku
+    integer(c_size_t), intent(in) :: pivots(:)
+    real(c_double), intent(inout) :: b(:)
+    integer :: status
+    status = int(c_band_lu_solve(ab, int(size(ab), c_size_t), int(max(n, 0), c_size_t), &
+                                 int(max(kl, 0), c_size_t), int(max(ku, 0), c_size_t), pivots, &
+                                 int(size(pivots), c_size_t), b, int(size(b), c_size_t), c_null_ptr))
+  end function ode_band_lu_solve
+
+  !> The determinant of a factored band matrix.
+  function ode_band_lu_det(ab, n, kl, ku, pivots, det) result(status)
+    real(c_double), intent(in) :: ab(:)
+    integer, intent(in) :: n, kl, ku
+    integer(c_size_t), intent(in) :: pivots(:)
+    real(c_double), intent(out) :: det
+    integer :: status
+    status = int(c_band_lu_det(ab, int(size(ab), c_size_t), int(max(n, 0), c_size_t), &
+                               int(max(kl, 0), c_size_t), int(max(ku, 0), c_size_t), pivots, &
+                               int(size(pivots), c_size_t), det, c_null_ptr))
+  end function ode_band_lu_det
 
   !> The scaled error norm of a step.
   function ode_error_norm(err, y0, y1, atol, rtol, norm) result(status)
