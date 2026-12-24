@@ -6,3 +6,4 @@
 - 2026-12-24T13:58:52Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: docs/worker-notes/demand-39962ed32ba941caa1ead87f8bdfe635.md.
 - 2026-12-24T14:05:56Z launcher: no commit for 60 s; 605 s elapsed. Files changed so far: docs/worker-notes/demand-39962ed32ba941caa1ead87f8bdfe635.md, spec/radau5.yaml, src/lib.rs, src/radau5.rs, src/radau5_coef.rs, tests/data/radau5.tsv, tests/radau5.rs, tests/sverif.rs, tools/oracle/gen_radau5.py.
 - 2026-12-24T14:07:36Z radau5 module, tests (10 pass), spec, docs, oracle done; fixing gate lint steps, then final gate run.
+- 2026-12-24T14:08:58Z launcher: no commit for 60 s; 787 s elapsed. Files changed so far: CHANGELOG.md, PLAN.md, docs/expansion/radau-iia-rs.md, docs/pages/functions.md, docs/worker-notes/demand-39962ed32ba941caa1ead87f8bdfe635.md, spec/radau5.yaml, src/lib.rs, src/radau5.rs, src/radau5_coef.rs, tests/data/radau5.tsv, tests/radau5.rs, tests/sverif.rs.
