@@ -1,0 +1,35 @@
+# Radau IIA of order 5 with 3 stages: stiff solvers with a mass matrix, dense output.
+name: radau5
+module: radau5
+status: implemented
+row: ODE-RADAU-IIA-RS
+items: [radau5_work_len, radau5_fd_work_len, radau5_tableau, radau5_interp, radau5, radau5_observe, radau5_mass, radau5_fd, radau5_mass_fd]
+signatures: |
+  pub const fn radau5_work_len(n: usize) -> usize
+  pub const fn radau5_fd_work_len(n: usize) -> usize
+  pub fn radau5_tableau<T: Float>() -> ([T; 3], [[T; 3]; 3])
+  pub fn radau5_interp<T: Float>(theta: T, y0: &[T], z: &[T], out: &mut [T]) -> Result<(), Error<T>>
+  pub fn radau5<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T])>(f: F, jac: J, t0: T, t1: T, y: &mut [T], options: &Options<T>, work: &mut [T], pivots: &mut [usize]) -> Result<Stats, Error<T>>
+  pub fn radau5_observe<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T]), O: FnMut(T, T, &[T], &[T])>(f: F, jac: J, obs: &mut O, span: (T, T), y: &mut [T], options: &Options<T>, work: &mut [T], pivots: &mut [usize]) -> Result<Stats, Error<T>>
+  pub fn radau5_mass<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T])>(f: F, jac: J, mass: &[T], span: (T, T), y: &mut [T], options: &Options<T>, work: &mut [T], pivots: &mut [usize]) -> Result<Stats, Error<T>>
+  pub fn radau5_fd<T: Float, F: FnMut(T, &[T], &mut [T])>(f: F, t0: T, t1: T, y: &mut [T], options: &Options<T>, work: &mut [T], pivots: &mut [usize]) -> Result<Stats, Error<T>>
+  pub fn radau5_mass_fd<T: Float, F: FnMut(T, &[T], &mut [T])>(f: F, mass: &[T], span: (T, T), y: &mut [T], options: &Options<T>, work: &mut [T], pivots: &mut [usize]) -> Result<Stats, Error<T>>
+summary: "Radau IIA with 3 stages (order 5) for stiff problems M y' = f(t, y): simplified Newton, embedded error estimate of order 3, collocation dense output, Jacobian reuse, dense Jacobian by hand or by finite differences"
+fixture: ../data/radau5.tsv radau5 radau5
+formula: "nodes: zeros of the right Radau polynomial; A_ij = integral of the Lagrange basis L_j from 0 to c_i; B = A^-1 is split by a real similarity into one real block (eigenvalue gamma) and one 2 by 2 block; Newton solves (gamma/h M - J) and the 2n by 2n real form of the complex pair; error = (gamma/h M - J)^-1 (f0 - sum_i L_i(0) F_i); step factor 0.9 err^(-1/4)"
+range_note: "t0, t1 finite; y non-empty and finite; work 6 n^2 + 16 n values (plus 3 n without a Jacobian); pivots 3 n; mass n * n finite; theta finite"
+citations:
+  - source: "Radau IIA collocation method with 3 stages (method name only; every equation was derived from the definition of collocation)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 40 digits: nodes from the zeros of P3(2x-1) - P2(2x-1), the matrix from the collocation conditions, the matrix exponential of a stiff linear system, the closed form of an index 1 system, and a Taylor series solution of the Robertson problem at t = 0.4"
+    test: tests/radau5.rs
+  - route: X
+    what: "scipy Radau at tight tolerance (float64, coarse): Robertson at t = 40 and Van der Pol with mu = 1000 at t = 500"
+    test: tests/radau5.rs
+  - route: P
+    what: "the measured order of fixed steps is 5; dense output error; Newton failure with a wrong Jacobian gives rejected steps or TooManySteps; one invalid input for each limited argument gives the error with its name"
+    test: tests/radau5.rs
+types: [f32, f64]

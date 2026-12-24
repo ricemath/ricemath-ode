@@ -29,7 +29,7 @@ fn rows(problem: &str) -> Vec<(f64, usize, f64)> {
 
 /// The row number stored as the time column of the coefficient rows.
 fn row(t: f64) -> usize {
-    [0.0, 1.0, 2.0].iter().position(|v| *v == t).unwrap()
+    [0.0, 1.0, 2.0].iter().position(|v| (*v - t).abs() < 0.5).unwrap()
 }
 
 fn opts(rtol: f64, atol: f64) -> Options<f64> {
