@@ -83,7 +83,7 @@ def coefficient_rows(rows: list) -> None:
     """gamma_k and alpha_j for the orders 1 to 5."""
     for k in range(1, 6):
         for j, a in enumerate(lagrange_derivatives(k)):
-            rows.append(("alpha", str(k), j, a.numerator / a.denominator, a))
+            rows.append(("alpha", str(k), j, a.numerator / a.denominator))
 
 
 def linear_rows(mp: ModuleType, rows: list) -> None:
@@ -93,8 +93,7 @@ def linear_rows(mp: ModuleType, rows: list) -> None:
     for i in range(65):
         t = mp.mpf(i) / 32
         y = mp.expm(a * t) * y0
-        rows.append(("linear", mp.nstr(t, 12), 0, y[0], None))
-        rows.append(("linear", mp.nstr(t, 12), 1, y[1], None))
+        rows.extend((("linear", mp.nstr(t, 12), 0, y[0]), ("linear", mp.nstr(t, 12), 1, y[1])))
 
 
 def heat_rows(mp: ModuleType, rows: list) -> None:
@@ -103,91 +102,32 @@ def heat_rows(mp: ModuleType, rows: list) -> None:
     lam = (2 - 2 * mp.cos(mp.pi * dx)) / dx**2
     for i in range(NPOINTS):
         x = (i + 1) * dx
-        rows.append(("heat", "0.1", i, mp.exp(-lam / 10) * mp.sin(mp.pi * x), None))
+        rows.append(("heat", "0.1", i, mp.exp(-lam / 10) * mp.sin(mp.pi * x)))
 
 
-def index_rows(mp: ModuleType, rows: list) -> None:
-    """Robertson at t = 0.4 by an mpmath Taylor series."""
-    mp.mp.dps = 25
-    k1, k2, k3 = mp.mpf("0.04"), mp.mpf(10) ** 4, 3 * mp.mpf(10) ** 7
-
-    def rob(_t: float, y: list) -> list:
-        r1, r2, r3 = k1 * y[0], k2 * y[1] * y[2], k3 * y[1] ** 2
-        return [-r1 + r2, r1 - r2 - r3, r3]
-
-    sol = mp.odefun(rob, 0, [1, 0, 0], tol=mp.mpf(10) ** -18)
-    rows.extend(
-        ("robertson", "0.4", i, v, None) for i, v in enumerate(sol(mp.mpf("0.4")))
-    )
-    mp.mp.dps = 40
-
-
-def scipy_rows(rows: list) -> None:
-    """Route X: scipy Radau at tight tolerance (float64)."""
-    np = importlib.import_module("numpy")
-    ivp = importlib.import_module("scipy.integrate")
-
-    def rob(_t: float, y: list) -> list:
-        r1, r2, r3 = 0.04 * y[0], 1e4 * y[1] * y[2], 3e7 * y[1] ** 2
-        return [-r1 + r2, r1 - r2 - r3, r3]
-
-    def rob_jac(_t: float, y: list) -> object:
-        return np.array(
-            [
-                [-0.04, 1e4 * y[2], 1e4 * y[1]],
-                [0.04, -1e4 * y[2] - 6e7 * y[1], -1e4 * y[1]],
-                [0.0, 6e7 * y[1], 0.0],
-            ]
-        )
-
-    s = ivp.solve_ivp(
-        rob,
-        (0, 40),
-        [1, 0, 0],
-        method="Radau",
-        jac=rob_jac,
-        rtol=1e-12,
-        atol=1e-14,
-        t_eval=[40.0],
-    )
-    rows.extend(("robertson_x", "40", i, s.y[i][0], None) for i in range(3))
-    mu = 1000.0
-
-    def vdp(_t: float, y: list) -> list:
-        return [y[1], mu * (1 - y[0] ** 2) * y[1] - y[0]]
-
-    def vdp_jac(_t: float, y: list) -> object:
-        return np.array([[0.0, 1.0], [-2 * mu * y[0] * y[1] - 1, mu * (1 - y[0] ** 2)]])
-
-    s = ivp.solve_ivp(
-        vdp,
-        (0, 500),
-        [2, 0],
-        method="Radau",
-        jac=vdp_jac,
-        rtol=1e-12,
-        atol=1e-12,
-        t_eval=[500.0],
-    )
-    rows.extend(("vdp1000_x", "500", i, s.y[i][0], None) for i in range(2))
+def _radau_rows(mp: ModuleType) -> list:
+    """Reuse the Robertson and scipy references of the Radau generator."""
+    radau = importlib.import_module("gen_radau5")
+    out: list = []
+    radau.robertson_rows(mp, out)
+    radau.scipy_rows(out)
+    return out
 
 
 def write_data(mp: ModuleType) -> None:
     """Write the reference values."""
-    mp.mp.dps = 40
     rows: list = []
     coefficient_rows(rows)
     linear_rows(mp, rows)
     heat_rows(mp, rows)
-    index_rows(mp, rows)
-    scipy_rows(rows)
+    rows.extend(r for r in _radau_rows(mp) if r[0] in {"robertson", "robertson_x", "vdp1000_x"})
     lines = [
         "# generator: tools/oracle/gen_bdf.py (mpmath "
         + mp.__version__
         + ", 40 digits)",
         "function\tmethod\tproblem\tt\tindex\tvalue",
     ]
-    for name, t, idx, v, _exact in rows:
+    for name, t, idx, v in rows:
         text = mp.nstr(v, 35) if hasattr(v, "_mpf_") else repr(float(v))
         lines.append("bdf\tbdf\t" + name + "\t" + t + "\t" + str(idx) + "\t" + text)
     OUT.write_text("\n".join(lines) + "\n")
