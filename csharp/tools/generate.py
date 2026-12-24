@@ -14,12 +14,19 @@ CB = {
     "rm_ode_rhs_f32": ("RhsF32", "float, float*, float*, nuint, nint, void", "Rhs32"),
     "rm_ode_jac": ("Jac", "double, double*, double*, double*, nuint, nint, void", "Jac64"),
     "rm_ode_jac_f32": ("JacF32", "float, float*, float*, float*, nuint, nint, void", "Jac32"),
+    "rm_ode_jacobian": ("Jacobian", "double, double*, double*, nuint, nint, void", "Jacobian64"),
+    "rm_ode_jacobian_f32": ("JacobianF32", "float, float*, float*, nuint, nint, void", "Jacobian32"),
+    "rm_ode_radau_observer": ("RadauObserver", "double, double, double*, double*, nuint, nint, void", "RadauObserver64"),
+    "rm_ode_radau_observer_f32": ("RadauObserverF32", "float, float, float*, float*, nuint, nint, void", "RadauObserver32"),
+    "rm_ode_bdf_observer": ("BdfObserver", "double, double, nuint, double*, nuint, nint, void", "BdfObserver64"),
+    "rm_ode_bdf_observer_f32": ("BdfObserverF32", "float, float, nuint, float*, nuint, nint, void", "BdfObserver32"),
     "rm_ode_event_fn": ("EventFn", "double, double*, nuint, nint, double", "Event64"),
     "rm_ode_event_fn_f32": ("EventFnF32", "float, float*, nuint, nint, float", "Event32"),
     "rm_ode_observer": ("Observer", "NativeAccepted*, nint, int", "Observer64"),
     "rm_ode_observer_f32": ("ObserverF32", "NativeAcceptedF32*, nint, int", "Observer32"),
 }
-STATE = {"Rhs": "OnRhs", "Jac": "OnJac", "EventFn": "OnEvent", "Observer": "OnObserver"}
+STATE = {"Rhs": "OnRhs", "Jac": "OnJac", "EventFn": "OnEvent", "Observer": "OnObserver",
+         "Jacobian": "OnJacobian", "RadauObserver": "OnRadauObserver", "BdfObserver": "OnBdfObserver"}
 
 
 def camel(s: str) -> str:

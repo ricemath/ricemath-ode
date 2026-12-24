@@ -163,6 +163,210 @@ internal static unsafe partial class Native
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
     internal static partial int SolveFixedRichardsonF32(int method, delegate* unmanaged[Cdecl]<float, float*, float*, nuint, nint, void> f, nint ctx, float t0, float t1, uint steps, Span<float> y, nuint n, Span<float> err, nuint errLen, Span<float> work, nuint workLen, out Stats output, out Detail detail);
 
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dop853_work_len")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Dop853WorkLen(nuint n, out nuint output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dop853_step")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Dop853Step(delegate* unmanaged[Cdecl]<double, double*, double*, nuint, nint, void> f, nint ctx, double t, double h, ReadOnlySpan<double> y, nuint n, Span<double> k, nuint kLen, Span<double> yNew, Span<double> err5, Span<double> err3, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dop853_error_norm")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Dop853ErrorNorm(ReadOnlySpan<double> err5, ReadOnlySpan<double> err3, ReadOnlySpan<double> y0, ReadOnlySpan<double> y1, nuint n, double atol, double rtol, out double output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dop853_dense_prepare")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Dop853DensePrepare(delegate* unmanaged[Cdecl]<double, double*, double*, nuint, nint, void> f, nint ctx, double t, double h, ReadOnlySpan<double> y, nuint n, ReadOnlySpan<double> yNew, Span<double> k, nuint kLen, Span<double> rc, nuint rcLen, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dop853_dense_eval")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Dop853DenseEval(double t0, double h, ReadOnlySpan<double> y0, nuint n, ReadOnlySpan<double> rc, nuint rcLen, double t, Span<double> output, nuint outLen, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dop853_solve")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Dop853Solve(delegate* unmanaged[Cdecl]<double, double*, double*, nuint, nint, void> f, nint ctx, double t0, double t1, Span<double> y, nuint n, in Options options, Span<double> work, nuint workLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dop853_solve_dense")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Dop853SolveDense(delegate* unmanaged[Cdecl]<double, double*, double*, nuint, nint, void> f, nint ctx, double t0, Span<double> y, nuint n, ReadOnlySpan<double> tOut, nuint tOutLen, Span<double> yOut, nuint yOutLen, in Options options, Span<double> work, nuint workLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dop853_solve_event")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Dop853SolveEvent(delegate* unmanaged[Cdecl]<double, double*, double*, nuint, nint, void> f, delegate* unmanaged[Cdecl]<double, double*, nuint, nint, double> g, nint ctx, double t0, double t1, Span<double> y, nuint n, in Options options, Span<double> work, nuint workLen, out NativeEvent output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dop853_step_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Dop853StepF32(delegate* unmanaged[Cdecl]<float, float*, float*, nuint, nint, void> f, nint ctx, float t, float h, ReadOnlySpan<float> y, nuint n, Span<float> k, nuint kLen, Span<float> yNew, Span<float> err5, Span<float> err3, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dop853_error_norm_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Dop853ErrorNormF32(ReadOnlySpan<float> err5, ReadOnlySpan<float> err3, ReadOnlySpan<float> y0, ReadOnlySpan<float> y1, nuint n, float atol, float rtol, out float output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dop853_dense_prepare_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Dop853DensePrepareF32(delegate* unmanaged[Cdecl]<float, float*, float*, nuint, nint, void> f, nint ctx, float t, float h, ReadOnlySpan<float> y, nuint n, ReadOnlySpan<float> yNew, Span<float> k, nuint kLen, Span<float> rc, nuint rcLen, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dop853_dense_eval_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Dop853DenseEvalF32(float t0, float h, ReadOnlySpan<float> y0, nuint n, ReadOnlySpan<float> rc, nuint rcLen, float t, Span<float> output, nuint outLen, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dop853_solve_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Dop853SolveF32(delegate* unmanaged[Cdecl]<float, float*, float*, nuint, nint, void> f, nint ctx, float t0, float t1, Span<float> y, nuint n, in OptionsF32 options, Span<float> work, nuint workLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dop853_solve_dense_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Dop853SolveDenseF32(delegate* unmanaged[Cdecl]<float, float*, float*, nuint, nint, void> f, nint ctx, float t0, Span<float> y, nuint n, ReadOnlySpan<float> tOut, nuint tOutLen, Span<float> yOut, nuint yOutLen, in OptionsF32 options, Span<float> work, nuint workLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dop853_solve_event_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Dop853SolveEventF32(delegate* unmanaged[Cdecl]<float, float*, float*, nuint, nint, void> f, delegate* unmanaged[Cdecl]<float, float*, nuint, nint, float> g, nint ctx, float t0, float t1, Span<float> y, nuint n, in OptionsF32 options, Span<float> work, nuint workLen, out NativeEventF32 output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_radau5_work_len")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Radau5WorkLen(nuint n, out nuint output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_radau5_fd_work_len")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Radau5FdWorkLen(nuint n, out nuint output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_radau5_tableau")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Radau5Tableau(Span<double> c, Span<double> a, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_radau5_interp")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Radau5Interp(double theta, ReadOnlySpan<double> y0, nuint y0Len, ReadOnlySpan<double> z, nuint zLen, Span<double> output, nuint outLen, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_radau5")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Radau5(delegate* unmanaged[Cdecl]<double, double*, double*, nuint, nint, void> f, delegate* unmanaged[Cdecl]<double, double*, double*, nuint, nint, void> jac, nint ctx, double t0, double t1, Span<double> y, nuint n, in Options options, Span<double> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_radau5_observe")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Radau5Observe(delegate* unmanaged[Cdecl]<double, double*, double*, nuint, nint, void> f, delegate* unmanaged[Cdecl]<double, double*, double*, nuint, nint, void> jac, delegate* unmanaged[Cdecl]<double, double, double*, double*, nuint, nint, void> observe, nint ctx, double t0, double t1, Span<double> y, nuint n, in Options options, Span<double> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_radau5_mass")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Radau5Mass(delegate* unmanaged[Cdecl]<double, double*, double*, nuint, nint, void> f, delegate* unmanaged[Cdecl]<double, double*, double*, nuint, nint, void> jac, ReadOnlySpan<double> mass, nuint massLen, nint ctx, double t0, double t1, Span<double> y, nuint n, in Options options, Span<double> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_radau5_fd")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Radau5Fd(delegate* unmanaged[Cdecl]<double, double*, double*, nuint, nint, void> f, nint ctx, double t0, double t1, Span<double> y, nuint n, in Options options, Span<double> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_radau5_mass_fd")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Radau5MassFd(delegate* unmanaged[Cdecl]<double, double*, double*, nuint, nint, void> f, ReadOnlySpan<double> mass, nuint massLen, nint ctx, double t0, double t1, Span<double> y, nuint n, in Options options, Span<double> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_bdf_work_len")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int BdfWorkLen(nuint n, out nuint output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_bdf_fd_work_len")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int BdfFdWorkLen(nuint n, out nuint output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_bdf_band_work_len")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int BdfBandWorkLen(nuint n, nuint kl, nuint ku, out nuint output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_bdf_interp")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int BdfInterp(double s, nuint order, ReadOnlySpan<double> d, nuint dLen, Span<double> output, nuint outLen, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_bdf")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Bdf(delegate* unmanaged[Cdecl]<double, double*, double*, nuint, nint, void> f, delegate* unmanaged[Cdecl]<double, double*, double*, nuint, nint, void> jac, nint ctx, double t0, double t1, Span<double> y, nuint n, in Options options, Span<double> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_bdf_observe")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int BdfObserve(delegate* unmanaged[Cdecl]<double, double*, double*, nuint, nint, void> f, delegate* unmanaged[Cdecl]<double, double*, double*, nuint, nint, void> jac, delegate* unmanaged[Cdecl]<double, double, nuint, double*, nuint, nint, void> observe, nint ctx, double t0, double t1, Span<double> y, nuint n, in Options options, Span<double> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_bdf_fd")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int BdfFd(delegate* unmanaged[Cdecl]<double, double*, double*, nuint, nint, void> f, nint ctx, double t0, double t1, Span<double> y, nuint n, in Options options, Span<double> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_bdf_band")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int BdfBand(delegate* unmanaged[Cdecl]<double, double*, double*, nuint, nint, void> f, delegate* unmanaged[Cdecl]<double, double*, double*, nuint, nint, void> jac, nint ctx, nuint kl, nuint ku, double t0, double t1, Span<double> y, nuint n, in Options options, Span<double> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_bdf_fixed")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int BdfFixed(nuint order, uint steps, delegate* unmanaged[Cdecl]<double, double*, double*, nuint, nint, void> f, delegate* unmanaged[Cdecl]<double, double*, double*, nuint, nint, void> jac, nint ctx, double t0, double h, ReadOnlySpan<double> hist, nuint histLen, Span<double> y, nuint n, Span<double> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_radau5_work_len_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Radau5WorkLenF32(nuint n, out nuint output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_radau5_fd_work_len_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Radau5FdWorkLenF32(nuint n, out nuint output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_radau5_tableau_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Radau5TableauF32(Span<float> c, Span<float> a, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_radau5_interp_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Radau5InterpF32(float theta, ReadOnlySpan<float> y0, nuint y0Len, ReadOnlySpan<float> z, nuint zLen, Span<float> output, nuint outLen, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_radau5_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Radau5F32(delegate* unmanaged[Cdecl]<float, float*, float*, nuint, nint, void> f, delegate* unmanaged[Cdecl]<float, float*, float*, nuint, nint, void> jac, nint ctx, float t0, float t1, Span<float> y, nuint n, in OptionsF32 options, Span<float> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_radau5_observe_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Radau5ObserveF32(delegate* unmanaged[Cdecl]<float, float*, float*, nuint, nint, void> f, delegate* unmanaged[Cdecl]<float, float*, float*, nuint, nint, void> jac, delegate* unmanaged[Cdecl]<float, float, float*, float*, nuint, nint, void> observe, nint ctx, float t0, float t1, Span<float> y, nuint n, in OptionsF32 options, Span<float> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_radau5_mass_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Radau5MassF32(delegate* unmanaged[Cdecl]<float, float*, float*, nuint, nint, void> f, delegate* unmanaged[Cdecl]<float, float*, float*, nuint, nint, void> jac, ReadOnlySpan<float> mass, nuint massLen, nint ctx, float t0, float t1, Span<float> y, nuint n, in OptionsF32 options, Span<float> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_radau5_fd_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Radau5FdF32(delegate* unmanaged[Cdecl]<float, float*, float*, nuint, nint, void> f, nint ctx, float t0, float t1, Span<float> y, nuint n, in OptionsF32 options, Span<float> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_radau5_mass_fd_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Radau5MassFdF32(delegate* unmanaged[Cdecl]<float, float*, float*, nuint, nint, void> f, ReadOnlySpan<float> mass, nuint massLen, nint ctx, float t0, float t1, Span<float> y, nuint n, in OptionsF32 options, Span<float> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_bdf_work_len_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int BdfWorkLenF32(nuint n, out nuint output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_bdf_fd_work_len_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int BdfFdWorkLenF32(nuint n, out nuint output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_bdf_band_work_len_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int BdfBandWorkLenF32(nuint n, nuint kl, nuint ku, out nuint output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_bdf_interp_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int BdfInterpF32(float s, nuint order, ReadOnlySpan<float> d, nuint dLen, Span<float> output, nuint outLen, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_bdf_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int BdfF32(delegate* unmanaged[Cdecl]<float, float*, float*, nuint, nint, void> f, delegate* unmanaged[Cdecl]<float, float*, float*, nuint, nint, void> jac, nint ctx, float t0, float t1, Span<float> y, nuint n, in OptionsF32 options, Span<float> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_bdf_observe_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int BdfObserveF32(delegate* unmanaged[Cdecl]<float, float*, float*, nuint, nint, void> f, delegate* unmanaged[Cdecl]<float, float*, float*, nuint, nint, void> jac, delegate* unmanaged[Cdecl]<float, float, nuint, float*, nuint, nint, void> observe, nint ctx, float t0, float t1, Span<float> y, nuint n, in OptionsF32 options, Span<float> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_bdf_fd_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int BdfFdF32(delegate* unmanaged[Cdecl]<float, float*, float*, nuint, nint, void> f, nint ctx, float t0, float t1, Span<float> y, nuint n, in OptionsF32 options, Span<float> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_bdf_band_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int BdfBandF32(delegate* unmanaged[Cdecl]<float, float*, float*, nuint, nint, void> f, delegate* unmanaged[Cdecl]<float, float*, float*, nuint, nint, void> jac, nint ctx, nuint kl, nuint ku, float t0, float t1, Span<float> y, nuint n, in OptionsF32 options, Span<float> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_bdf_fixed_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int BdfFixedF32(nuint order, uint steps, delegate* unmanaged[Cdecl]<float, float*, float*, nuint, nint, void> f, delegate* unmanaged[Cdecl]<float, float*, float*, nuint, nint, void> jac, nint ctx, float t0, float h, ReadOnlySpan<float> hist, nuint histLen, Span<float> y, nuint n, Span<float> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Detail detail);
+
     [LibraryImport(Lib, EntryPoint = "rm_ode_richardson_work_len")]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
     internal static partial int RichardsonWorkLen(nuint stages, nuint n, out nuint output, out Detail detail);

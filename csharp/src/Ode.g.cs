@@ -742,6 +742,946 @@ public static unsafe partial class Ode
         }
     }
 
+    /// <summary>Calls rm_ode_dop853_work_len.</summary>
+    public static long Dop853WorkLen(int n)
+    {
+        var status = Native.Dop853WorkLen(Check.Size(n, "n"), out var result, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+
+        return (long)result;
+    }
+
+    /// <summary>Calls rm_ode_dop853_step.</summary>
+    public static void Dop853Step(Rhs f, double t, double h, ReadOnlySpan<double> y, Span<double> k, Span<double> yNew, Span<double> err5, Span<double> err3)
+    {
+        var state = new State64();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        try
+        {
+            var status = Native.Dop853Step(&Trampolines.Rhs64, GCHandle.ToIntPtr(handle), t, h, y, (nuint)y.Length, k, (nuint)k.Length, yNew, err5, err3, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dop853_error_norm.</summary>
+    public static double Dop853ErrorNorm(ReadOnlySpan<double> err5, ReadOnlySpan<double> err3, ReadOnlySpan<double> y0, ReadOnlySpan<double> y1, double atol, double rtol)
+    {
+        Check.AtLeast(err3.Length, err5.Length, "err3");
+        Check.AtLeast(y0.Length, err5.Length, "y0");
+        Check.AtLeast(y1.Length, err5.Length, "y1");
+        var status = Native.Dop853ErrorNorm(err5, err3, y0, y1, (nuint)err5.Length, atol, rtol, out var result, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+
+        return result;
+    }
+
+    /// <summary>Calls rm_ode_dop853_dense_prepare.</summary>
+    public static void Dop853DensePrepare(Rhs f, double t, double h, ReadOnlySpan<double> y, ReadOnlySpan<double> yNew, Span<double> k, Span<double> rc)
+    {
+        var state = new State64();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        try
+        {
+            var status = Native.Dop853DensePrepare(&Trampolines.Rhs64, GCHandle.ToIntPtr(handle), t, h, y, (nuint)y.Length, yNew, k, (nuint)k.Length, rc, (nuint)rc.Length, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dop853_dense_eval.</summary>
+    public static void Dop853DenseEval(double t0, double h, ReadOnlySpan<double> y0, ReadOnlySpan<double> rc, double t, Span<double> output)
+    {
+        var status = Native.Dop853DenseEval(t0, h, y0, (nuint)y0.Length, rc, (nuint)rc.Length, t, output, (nuint)output.Length, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+    }
+
+    /// <summary>Calls rm_ode_dop853_solve.</summary>
+    public static Stats Dop853Solve(Rhs f, double t0, double t1, Span<double> y, Options options, Span<double> work)
+    {
+        var state = new State64();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        try
+        {
+            var status = Native.Dop853Solve(&Trampolines.Rhs64, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dop853_solve_dense.</summary>
+    public static Stats Dop853SolveDense(Rhs f, double t0, Span<double> y, ReadOnlySpan<double> tOut, Span<double> yOut, Options options, Span<double> work)
+    {
+        var state = new State64();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        try
+        {
+            var status = Native.Dop853SolveDense(&Trampolines.Rhs64, GCHandle.ToIntPtr(handle), t0, y, (nuint)y.Length, tOut, (nuint)tOut.Length, yOut, (nuint)yOut.Length, in options, work, (nuint)work.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dop853_solve_event.</summary>
+    public static Event Dop853SolveEvent(Rhs f, EventFn g, double t0, double t1, Span<double> y, Options options, Span<double> work)
+    {
+        var state = new State64();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        state.OnEvent = g;
+        try
+        {
+            var status = Native.Dop853SolveEvent(&Trampolines.Rhs64, &Trampolines.Event64, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, out var native, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return new Event(native.T, native.Found != 0, native.Stats);
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dop853_step_f32.</summary>
+    public static void Dop853Step(RhsF32 f, float t, float h, ReadOnlySpan<float> y, Span<float> k, Span<float> yNew, Span<float> err5, Span<float> err3)
+    {
+        var state = new State32();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        try
+        {
+            var status = Native.Dop853StepF32(&Trampolines.Rhs32, GCHandle.ToIntPtr(handle), t, h, y, (nuint)y.Length, k, (nuint)k.Length, yNew, err5, err3, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dop853_error_norm_f32.</summary>
+    public static float Dop853ErrorNorm(ReadOnlySpan<float> err5, ReadOnlySpan<float> err3, ReadOnlySpan<float> y0, ReadOnlySpan<float> y1, float atol, float rtol)
+    {
+        Check.AtLeast(err3.Length, err5.Length, "err3");
+        Check.AtLeast(y0.Length, err5.Length, "y0");
+        Check.AtLeast(y1.Length, err5.Length, "y1");
+        var status = Native.Dop853ErrorNormF32(err5, err3, y0, y1, (nuint)err5.Length, atol, rtol, out var result, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+
+        return result;
+    }
+
+    /// <summary>Calls rm_ode_dop853_dense_prepare_f32.</summary>
+    public static void Dop853DensePrepare(RhsF32 f, float t, float h, ReadOnlySpan<float> y, ReadOnlySpan<float> yNew, Span<float> k, Span<float> rc)
+    {
+        var state = new State32();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        try
+        {
+            var status = Native.Dop853DensePrepareF32(&Trampolines.Rhs32, GCHandle.ToIntPtr(handle), t, h, y, (nuint)y.Length, yNew, k, (nuint)k.Length, rc, (nuint)rc.Length, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dop853_dense_eval_f32.</summary>
+    public static void Dop853DenseEval(float t0, float h, ReadOnlySpan<float> y0, ReadOnlySpan<float> rc, float t, Span<float> output)
+    {
+        var status = Native.Dop853DenseEvalF32(t0, h, y0, (nuint)y0.Length, rc, (nuint)rc.Length, t, output, (nuint)output.Length, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+    }
+
+    /// <summary>Calls rm_ode_dop853_solve_f32.</summary>
+    public static Stats Dop853Solve(RhsF32 f, float t0, float t1, Span<float> y, OptionsF32 options, Span<float> work)
+    {
+        var state = new State32();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        try
+        {
+            var status = Native.Dop853SolveF32(&Trampolines.Rhs32, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dop853_solve_dense_f32.</summary>
+    public static Stats Dop853SolveDense(RhsF32 f, float t0, Span<float> y, ReadOnlySpan<float> tOut, Span<float> yOut, OptionsF32 options, Span<float> work)
+    {
+        var state = new State32();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        try
+        {
+            var status = Native.Dop853SolveDenseF32(&Trampolines.Rhs32, GCHandle.ToIntPtr(handle), t0, y, (nuint)y.Length, tOut, (nuint)tOut.Length, yOut, (nuint)yOut.Length, in options, work, (nuint)work.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dop853_solve_event_f32.</summary>
+    public static EventF32 Dop853SolveEvent(RhsF32 f, EventFnF32 g, float t0, float t1, Span<float> y, OptionsF32 options, Span<float> work)
+    {
+        var state = new State32();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        state.OnEvent = g;
+        try
+        {
+            var status = Native.Dop853SolveEventF32(&Trampolines.Rhs32, &Trampolines.Event32, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, out var native, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return new EventF32(native.T, native.Found != 0, native.Stats);
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_radau5_work_len.</summary>
+    public static long Radau5WorkLen(int n)
+    {
+        var status = Native.Radau5WorkLen(Check.Size(n, "n"), out var result, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+
+        return (long)result;
+    }
+
+    /// <summary>Calls rm_ode_radau5_fd_work_len.</summary>
+    public static long Radau5FdWorkLen(int n)
+    {
+        var status = Native.Radau5FdWorkLen(Check.Size(n, "n"), out var result, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+
+        return (long)result;
+    }
+
+    /// <summary>Calls rm_ode_radau5_tableau.</summary>
+    public static void Radau5Tableau(Span<double> c, Span<double> a)
+    {
+        var status = Native.Radau5Tableau(c, a, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+    }
+
+    /// <summary>Calls rm_ode_radau5_interp.</summary>
+    public static void Radau5Interp(double theta, ReadOnlySpan<double> y0, ReadOnlySpan<double> z, Span<double> output)
+    {
+        var status = Native.Radau5Interp(theta, y0, (nuint)y0.Length, z, (nuint)z.Length, output, (nuint)output.Length, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+    }
+
+    /// <summary>Calls rm_ode_radau5.</summary>
+    public static Stats Radau5(Rhs f, Jacobian jac, double t0, double t1, Span<double> y, Options options, Span<double> work, Span<nuint> pivots)
+    {
+        var state = new State64();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        state.OnJacobian = jac;
+        try
+        {
+            var status = Native.Radau5(&Trampolines.Rhs64, &Trampolines.Jacobian64, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_radau5_observe.</summary>
+    public static Stats Radau5Observe(Rhs f, Jacobian jac, RadauObserver observe, double t0, double t1, Span<double> y, Options options, Span<double> work, Span<nuint> pivots)
+    {
+        var state = new State64();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        state.OnJacobian = jac;
+        state.OnRadauObserver = observe;
+        try
+        {
+            var status = Native.Radau5Observe(&Trampolines.Rhs64, &Trampolines.Jacobian64, &Trampolines.RadauObserver64, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_radau5_mass.</summary>
+    public static Stats Radau5Mass(Rhs f, Jacobian jac, ReadOnlySpan<double> mass, double t0, double t1, Span<double> y, Options options, Span<double> work, Span<nuint> pivots)
+    {
+        var state = new State64();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        state.OnJacobian = jac;
+        try
+        {
+            var status = Native.Radau5Mass(&Trampolines.Rhs64, &Trampolines.Jacobian64, mass, (nuint)mass.Length, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_radau5_fd.</summary>
+    public static Stats Radau5Fd(Rhs f, double t0, double t1, Span<double> y, Options options, Span<double> work, Span<nuint> pivots)
+    {
+        var state = new State64();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        try
+        {
+            var status = Native.Radau5Fd(&Trampolines.Rhs64, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_radau5_mass_fd.</summary>
+    public static Stats Radau5MassFd(Rhs f, ReadOnlySpan<double> mass, double t0, double t1, Span<double> y, Options options, Span<double> work, Span<nuint> pivots)
+    {
+        var state = new State64();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        try
+        {
+            var status = Native.Radau5MassFd(&Trampolines.Rhs64, mass, (nuint)mass.Length, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_bdf_work_len.</summary>
+    public static long BdfWorkLen(int n)
+    {
+        var status = Native.BdfWorkLen(Check.Size(n, "n"), out var result, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+
+        return (long)result;
+    }
+
+    /// <summary>Calls rm_ode_bdf_fd_work_len.</summary>
+    public static long BdfFdWorkLen(int n)
+    {
+        var status = Native.BdfFdWorkLen(Check.Size(n, "n"), out var result, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+
+        return (long)result;
+    }
+
+    /// <summary>Calls rm_ode_bdf_band_work_len.</summary>
+    public static long BdfBandWorkLen(int n, int kl, int ku)
+    {
+        var status = Native.BdfBandWorkLen(Check.Size(n, "n"), Check.Size(kl, "kl"), Check.Size(ku, "ku"), out var result, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+
+        return (long)result;
+    }
+
+    /// <summary>Calls rm_ode_bdf_interp.</summary>
+    public static void BdfInterp(double s, int order, ReadOnlySpan<double> d, Span<double> output)
+    {
+        var status = Native.BdfInterp(s, Check.Size(order, "order"), d, (nuint)d.Length, output, (nuint)output.Length, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+    }
+
+    /// <summary>Calls rm_ode_bdf.</summary>
+    public static Stats Bdf(Rhs f, Jacobian jac, double t0, double t1, Span<double> y, Options options, Span<double> work, Span<nuint> pivots)
+    {
+        var state = new State64();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        state.OnJacobian = jac;
+        try
+        {
+            var status = Native.Bdf(&Trampolines.Rhs64, &Trampolines.Jacobian64, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_bdf_observe.</summary>
+    public static Stats BdfObserve(Rhs f, Jacobian jac, BdfObserver observe, double t0, double t1, Span<double> y, Options options, Span<double> work, Span<nuint> pivots)
+    {
+        var state = new State64();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        state.OnJacobian = jac;
+        state.OnBdfObserver = observe;
+        try
+        {
+            var status = Native.BdfObserve(&Trampolines.Rhs64, &Trampolines.Jacobian64, &Trampolines.BdfObserver64, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_bdf_fd.</summary>
+    public static Stats BdfFd(Rhs f, double t0, double t1, Span<double> y, Options options, Span<double> work, Span<nuint> pivots)
+    {
+        var state = new State64();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        try
+        {
+            var status = Native.BdfFd(&Trampolines.Rhs64, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_bdf_band.</summary>
+    public static Stats BdfBand(Rhs f, Jacobian jac, int kl, int ku, double t0, double t1, Span<double> y, Options options, Span<double> work, Span<nuint> pivots)
+    {
+        var state = new State64();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        state.OnJacobian = jac;
+        try
+        {
+            var status = Native.BdfBand(&Trampolines.Rhs64, &Trampolines.Jacobian64, GCHandle.ToIntPtr(handle), Check.Size(kl, "kl"), Check.Size(ku, "ku"), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_bdf_fixed.</summary>
+    public static void BdfFixed(int order, uint steps, Rhs f, Jacobian jac, double t0, double h, ReadOnlySpan<double> hist, Span<double> y, Span<double> work, Span<nuint> pivots)
+    {
+        var state = new State64();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        state.OnJacobian = jac;
+        try
+        {
+            var status = Native.BdfFixed(Check.Size(order, "order"), steps, &Trampolines.Rhs64, &Trampolines.Jacobian64, GCHandle.ToIntPtr(handle), t0, h, hist, (nuint)hist.Length, y, (nuint)y.Length, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_radau5_work_len_f32.</summary>
+    public static long Radau5WorkLenF32(int n)
+    {
+        var status = Native.Radau5WorkLenF32(Check.Size(n, "n"), out var result, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+
+        return (long)result;
+    }
+
+    /// <summary>Calls rm_ode_radau5_fd_work_len_f32.</summary>
+    public static long Radau5FdWorkLenF32(int n)
+    {
+        var status = Native.Radau5FdWorkLenF32(Check.Size(n, "n"), out var result, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+
+        return (long)result;
+    }
+
+    /// <summary>Calls rm_ode_radau5_tableau_f32.</summary>
+    public static void Radau5Tableau(Span<float> c, Span<float> a)
+    {
+        var status = Native.Radau5TableauF32(c, a, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+    }
+
+    /// <summary>Calls rm_ode_radau5_interp_f32.</summary>
+    public static void Radau5Interp(float theta, ReadOnlySpan<float> y0, ReadOnlySpan<float> z, Span<float> output)
+    {
+        var status = Native.Radau5InterpF32(theta, y0, (nuint)y0.Length, z, (nuint)z.Length, output, (nuint)output.Length, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+    }
+
+    /// <summary>Calls rm_ode_radau5_f32.</summary>
+    public static Stats Radau5(RhsF32 f, JacobianF32 jac, float t0, float t1, Span<float> y, OptionsF32 options, Span<float> work, Span<nuint> pivots)
+    {
+        var state = new State32();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        state.OnJacobian = jac;
+        try
+        {
+            var status = Native.Radau5F32(&Trampolines.Rhs32, &Trampolines.Jacobian32, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_radau5_observe_f32.</summary>
+    public static Stats Radau5Observe(RhsF32 f, JacobianF32 jac, RadauObserverF32 observe, float t0, float t1, Span<float> y, OptionsF32 options, Span<float> work, Span<nuint> pivots)
+    {
+        var state = new State32();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        state.OnJacobian = jac;
+        state.OnRadauObserver = observe;
+        try
+        {
+            var status = Native.Radau5ObserveF32(&Trampolines.Rhs32, &Trampolines.Jacobian32, &Trampolines.RadauObserver32, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_radau5_mass_f32.</summary>
+    public static Stats Radau5Mass(RhsF32 f, JacobianF32 jac, ReadOnlySpan<float> mass, float t0, float t1, Span<float> y, OptionsF32 options, Span<float> work, Span<nuint> pivots)
+    {
+        var state = new State32();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        state.OnJacobian = jac;
+        try
+        {
+            var status = Native.Radau5MassF32(&Trampolines.Rhs32, &Trampolines.Jacobian32, mass, (nuint)mass.Length, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_radau5_fd_f32.</summary>
+    public static Stats Radau5Fd(RhsF32 f, float t0, float t1, Span<float> y, OptionsF32 options, Span<float> work, Span<nuint> pivots)
+    {
+        var state = new State32();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        try
+        {
+            var status = Native.Radau5FdF32(&Trampolines.Rhs32, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_radau5_mass_fd_f32.</summary>
+    public static Stats Radau5MassFd(RhsF32 f, ReadOnlySpan<float> mass, float t0, float t1, Span<float> y, OptionsF32 options, Span<float> work, Span<nuint> pivots)
+    {
+        var state = new State32();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        try
+        {
+            var status = Native.Radau5MassFdF32(&Trampolines.Rhs32, mass, (nuint)mass.Length, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_bdf_work_len_f32.</summary>
+    public static long BdfWorkLenF32(int n)
+    {
+        var status = Native.BdfWorkLenF32(Check.Size(n, "n"), out var result, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+
+        return (long)result;
+    }
+
+    /// <summary>Calls rm_ode_bdf_fd_work_len_f32.</summary>
+    public static long BdfFdWorkLenF32(int n)
+    {
+        var status = Native.BdfFdWorkLenF32(Check.Size(n, "n"), out var result, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+
+        return (long)result;
+    }
+
+    /// <summary>Calls rm_ode_bdf_band_work_len_f32.</summary>
+    public static long BdfBandWorkLenF32(int n, int kl, int ku)
+    {
+        var status = Native.BdfBandWorkLenF32(Check.Size(n, "n"), Check.Size(kl, "kl"), Check.Size(ku, "ku"), out var result, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+
+        return (long)result;
+    }
+
+    /// <summary>Calls rm_ode_bdf_interp_f32.</summary>
+    public static void BdfInterp(float s, int order, ReadOnlySpan<float> d, Span<float> output)
+    {
+        var status = Native.BdfInterpF32(s, Check.Size(order, "order"), d, (nuint)d.Length, output, (nuint)output.Length, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+    }
+
+    /// <summary>Calls rm_ode_bdf_f32.</summary>
+    public static Stats Bdf(RhsF32 f, JacobianF32 jac, float t0, float t1, Span<float> y, OptionsF32 options, Span<float> work, Span<nuint> pivots)
+    {
+        var state = new State32();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        state.OnJacobian = jac;
+        try
+        {
+            var status = Native.BdfF32(&Trampolines.Rhs32, &Trampolines.Jacobian32, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_bdf_observe_f32.</summary>
+    public static Stats BdfObserve(RhsF32 f, JacobianF32 jac, BdfObserverF32 observe, float t0, float t1, Span<float> y, OptionsF32 options, Span<float> work, Span<nuint> pivots)
+    {
+        var state = new State32();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        state.OnJacobian = jac;
+        state.OnBdfObserver = observe;
+        try
+        {
+            var status = Native.BdfObserveF32(&Trampolines.Rhs32, &Trampolines.Jacobian32, &Trampolines.BdfObserver32, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_bdf_fd_f32.</summary>
+    public static Stats BdfFd(RhsF32 f, float t0, float t1, Span<float> y, OptionsF32 options, Span<float> work, Span<nuint> pivots)
+    {
+        var state = new State32();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        try
+        {
+            var status = Native.BdfFdF32(&Trampolines.Rhs32, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_bdf_band_f32.</summary>
+    public static Stats BdfBand(RhsF32 f, JacobianF32 jac, int kl, int ku, float t0, float t1, Span<float> y, OptionsF32 options, Span<float> work, Span<nuint> pivots)
+    {
+        var state = new State32();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        state.OnJacobian = jac;
+        try
+        {
+            var status = Native.BdfBandF32(&Trampolines.Rhs32, &Trampolines.Jacobian32, GCHandle.ToIntPtr(handle), Check.Size(kl, "kl"), Check.Size(ku, "ku"), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_bdf_fixed_f32.</summary>
+    public static void BdfFixed(int order, uint steps, RhsF32 f, JacobianF32 jac, float t0, float h, ReadOnlySpan<float> hist, Span<float> y, Span<float> work, Span<nuint> pivots)
+    {
+        var state = new State32();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        state.OnJacobian = jac;
+        try
+        {
+            var status = Native.BdfFixedF32(Check.Size(order, "order"), steps, &Trampolines.Rhs32, &Trampolines.Jacobian32, GCHandle.ToIntPtr(handle), t0, h, hist, (nuint)hist.Length, y, (nuint)y.Length, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
     /// <summary>Calls rm_ode_richardson_work_len.</summary>
     public static long RichardsonWorkLen(int stages, int n)
     {
