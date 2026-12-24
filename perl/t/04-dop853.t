@@ -3,7 +3,7 @@ use strict;
 use warnings;
 use Carp qw(croak);
 use File::Spec;
-use FindBin qw($Bin);
+use FindBin             qw($Bin);
 use Math::RiceMath::Ode qw(
     dop853_work_len dop853_step dop853_error_norm dop853_dense_prepare dop853_dense_eval
     dop853_solve dop853_solve_dense dop853_solve_event);
@@ -37,7 +37,8 @@ for my $r (@rows) {
 }
 
 # Given a step, when the dense output is prepared, then its ends match the step.
-my ( $y, $k, $yn, $e5, $e3, $rc ) = ( [ 1, 0 ], zeros(26), zeros(2), zeros(2), zeros(2), zeros(14) );
+my ( $y, $k, $yn, $e5, $e3, $rc )
+    = ( [ 1, 0 ], zeros(26), zeros(2), zeros(2), zeros(2), zeros(14) );
 $k->[0] = 0;    # f(0, y) = (0, -1)
 $k->[1] = -1;
 dop853_step( \&oscillator, 0, 0.3, $y, $k, $yn, $e5, $e3 );
@@ -58,7 +59,7 @@ ok( abs( $norm - $q5 / sqrt( $q5 + 0.01 * $q3 ) ) < 1e-13, 'error norm' );
 is( dop853_error_norm( [0], [0], [1], [1], 1e-6, 1e-6 ), 0, 'zero error gives zero' );
 
 # Given dense times and an event, when solved, then the result matches the exact answer.
-my $yd  = [ 1, 0 ];
+my $yd   = [ 1,   0 ];
 my $tout = [ 0.5, 1, 2 ];
 my $yout = zeros(6);
 dop853_solve_dense( \&oscillator, 0, $yd, $tout, $yout, $tight, zeros(52) );
@@ -68,9 +69,17 @@ my $ev = dop853_solve_event( \&oscillator, sub { $_[1][0] }, 0, 3, $ye, $tight, 
 ok( $ev->{found} && abs( $ev->{t} - atan2( 1, 0 ) ) < 1e-9, 'event at pi/2' );
 
 # Given invalid input or a failing callback, when called, then an exception is thrown.
-ok( dies( sub { dop853_solve( \&decay, 0, 1, [1], { rtol => -1 }, zeros(52) ) } ), 'bad rtol dies' );
+ok( dies( sub { dop853_solve( \&decay, 0, 1, [1], { rtol => -1 }, zeros(52) ) } ),
+    'bad rtol dies' );
 ok( dies( sub { dop853_solve( \&decay, 0, 1, [1], $tight, zeros(1) ) } ), 'short work dies' );
-like( dies( sub { dop853_solve( sub { die "boom\n" }, 0, 1, [1], $tight, zeros(52) ) } ),
-    qr/boom/, 'callback error reaches the caller' );
+like(
+    dies(
+        sub {
+            dop853_solve( sub { die "boom\n" }, 0, 1, [1], $tight, zeros(52) );
+        }
+    ),
+    qr/boom/,
+    'callback error reaches the caller'
+);
 done_testing();
 1;
