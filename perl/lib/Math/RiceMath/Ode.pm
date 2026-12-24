@@ -399,7 +399,7 @@ Single-precision twin of L</dop853_dense_eval>.
 
 =head2 dop853_solve
 
-Integrates from C<$t0> to C<$t1> with Dormand-Prince 8(5,3) and adaptive steps. Call: C<dop853_solve( $f, $t0, $t1, $y, $options )>. The work array is made by the function. Result: the record of the final state and the step counts, as in L</solve>. A bad input (for example C<$t1> equal to C<$t0> with a bad tolerance) throws an exception object. Catch it with C<< eval >>.
+Integrates from C<$t0> to C<$t1> with Dormand-Prince 8(5,3) and adaptive steps. Call: C<dop853_solve( $f, $t0, $t1, $y, $options, $work )>. C<$y> changes in place and C<$work> has at least C<dop853_work_len(n)> values. Result: the status record, as in L</solve>. A bad input (for example C<$t1> equal to C<$t0> with a bad tolerance) throws an exception object. Catch it with C<< eval >>.
 
 =head2 dop853_solve_f32
 
@@ -407,7 +407,7 @@ Single-precision twin of L</dop853_solve>.
 
 =head2 dop853_solve_dense
 
-Integrates and returns the state at the times of C<$t_out>. Call: C<dop853_solve_dense( $f, $t0, $y, $t_out, $options )>. Result: the record with the array of states at the output times (state unit). See L</solve_dense>.
+Integrates and returns the state at the times of C<$t_out>. Call: C<dop853_solve_dense( $f, $t0, $y, $t_out, $y_out, $options, $work )>. Result: the record with the array of states at the output times (state unit). See L</solve_dense>.
 
 =head2 dop853_solve_dense_f32
 
@@ -415,7 +415,7 @@ Single-precision twin of L</dop853_solve_dense>.
 
 =head2 dop853_solve_event
 
-Integrates until the event function C<< g(t, y) >> crosses zero. Call: C<dop853_solve_event( $f, $g, $t0, $t1, $y, $options )>. Result: the record with the event time and state, as in L</solve_event>.
+Integrates until the event function C<< g(t, y) >> crosses zero. Call: C<dop853_solve_event( $f, $g, $t0, $t1, $y, $options, $work )>. Result: the record with the event time and state, as in L</solve_event>.
 
 =head2 dop853_solve_event_f32
 

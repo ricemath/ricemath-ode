@@ -1136,7 +1136,7 @@ det=4.0000
 New: the method DOP853 (order 8, error estimate of order 5 and 3, dense output of order 7). The Perl functions have the names of the C library without the prefix `rm_ode_`.
 Units: time in the unit of `t`, state in the unit of the state; `rtol` has no unit and `atol` has the unit of the state. A wrong input or a size that is too small gives the error `InvalidInput` (see Errors). An error in your callback stops the call and is returned as an error; it does not cross the C call.
 
-- `dop853_work_len`, `dop853_step`, `dop853_error_norm`, `dop853_dense_prepare`, `dop853_dense_eval`, `dop853_solve`, `dop853_solve_dense`, `dop853_solve_event`, each with the form `_f32` except `dop853_work_len`.
+- `dop853_work_len`, `dop853_step`, `dop853_error_norm`, `dop853_dense_prepare`, `dop853_dense_eval`, `dop853_solve`, `dop853_solve_dense`, `dop853_solve_event`, each with a single-precision twin: `dop853_work_len_f32`, `dop853_step_f32`, `dop853_error_norm_f32`, `dop853_dense_prepare_f32`, `dop853_dense_eval_f32`, `dop853_solve_f32`, `dop853_solve_dense_f32`, `dop853_solve_event_f32`.
 - Call: `dop853_solve( $f, $t0, $t1, $y, $options, $work )`; `$y` changes in place; `$work` has at least `dop853_work_len(n)` values. `dop853_step( $f, $t, $h, $y, $k, $y_new, $err5, $err3 )` needs `$k` with 26 values for n = 2 (`k[0..n)` is `f(t, y)`). `dop853_solve_event( $f, $g, ... )` gives the event record.
 
 Example (a decay `y' = -y`, `rtol` 1e-10, `atol` 1e-12, from 0 to 1):
