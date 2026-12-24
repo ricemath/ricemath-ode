@@ -15,3 +15,4 @@ Start: review failed on rustfmt-style diff of dop853 code (gate). Plan: run carg
 - 2026-12-24T15:12:29Z launcher: no commit for 60 s; 934 s elapsed. Files changed so far: docs/worker-notes/demand-3ca6996db32b45e3baf110bdef0cdad4.md, wasm/src/lib.rs, wasm/tests/check-types.mjs.
 - 2026-12-24T15:13:29Z launcher: no commit for 60 s; 995 s elapsed. Files changed so far: docs/worker-notes/demand-3ca6996db32b45e3baf110bdef0cdad4.md, wasm/src/lib.rs, wasm/tests/check-types.mjs.
 - 2026-12-24T15:14:30Z launcher: no commit for 60 s; 1055 s elapsed. Files changed so far: docs/worker-notes/demand-3ca6996db32b45e3baf110bdef0cdad4.md, wasm/src/lib.rs, wasm/tests/check-types.mjs.
+- 2026-12-24T15:16:30Z launcher: no commit for 60 s; 1176 s elapsed. Files changed so far: docs/worker-notes/demand-3ca6996db32b45e3baf110bdef0cdad4.md, wasm/examples/fixture_results.rs, wasm/src/lib.rs, wasm/tests/check-types.mjs, wasm/tests/replay.mjs.
