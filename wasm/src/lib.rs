@@ -1045,7 +1045,7 @@ mod tests {
     }
     #[test]
     fn a_wrong_call_gives_100_and_an_empty_result() {
-        for function in 0..=30 {
+        for function in 0..=38 {
             assert_eq!(status(function, &[]).0, RM_ODE_WASM_BAD_CALL, "function {function}");
         }
         let (code, _, len) = status(4, &[1.0, 2.0, 3.0]);
@@ -1058,10 +1058,10 @@ mod tests {
     }
     #[test]
     fn the_name_table_has_the_function_count() {
-        assert_eq!(FUNCTION_NAMES.len(), 30);
-        assert_eq!(rm_ode_wasm_function_count(), 30);
+        assert_eq!(FUNCTION_NAMES.len(), 38);
+        assert_eq!(rm_ode_wasm_function_count(), 38);
         assert!(FUNCTION_NAMES.iter().enumerate().all(|(i, a)| FUNCTION_NAMES.iter().skip(i + 1).all(|b| a != b)));
-        assert_eq!(rm_ode_wasm_function_name(30), 0);
+        assert_eq!(rm_ode_wasm_function_name(38), 0);
         assert_eq!(rm_ode_wasm_args(16_777_217), 0);
     }
 }
