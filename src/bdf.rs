@@ -758,6 +758,34 @@ fn y_view<T>(d: &[T], n: usize) -> &[T] {
     d.get(..n).unwrap_or(&[])
 }
 
+/// Runs the controller with a Jacobian from the caller.
+fn run_jac<
+    T: Float,
+    F: FnMut(T, &[T], &mut [T]),
+    J: FnMut(T, &[T], &mut [T]),
+    O: FnMut(T, T, usize, &[T]),
+>(
+    f: F,
+    mut jac: J,
+    obs: &mut O,
+    shape: Shape,
+    span: (T, T),
+    y: &mut [T],
+    options: &Options<T>,
+    mem: (&mut [T], &mut [usize]),
+) -> Result<Stats, Error<T>> {
+    let run = Run {
+        options,
+        shape,
+        jac_calls: 0,
+    };
+    let mut wrap = |_: &mut F, t: T, y: &[T], _: &[T], j: &mut [T]| {
+        jac(t, y, j);
+        Ok(())
+    };
+    drive(f, &mut wrap, obs, &run, span, mem, y)
+}
+
 /// Follows a stiff system with BDF of variable order 1 to 5. You give the Jacobian.
 ///
 /// Integrates `y' = f(t, y)` from `t0` to `t1` with variable step and order, a simplified Newton
@@ -809,24 +837,7 @@ pub fn bdf<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T])>(
     work: &mut [T],
     pivots: &mut [usize],
 ) -> Result<Stats, Error<T>> {
-    let run = Run {
-        options,
-        shape: Shape::Dense,
-        jac_calls: 0,
-    };
-    let mut wrap = |_: &mut F, t: T, y: &[T], _: &[T], j: &mut [T]| {
-        jac(t, y, j);
-        Ok(())
-    };
-    drive(
-        f,
-        &mut wrap,
-        &mut silent::<T>,
-        &run,
-        (t0, t1),
-        (work, pivots),
-        y,
-    )
+    bdf_observe(f, jac, &mut silent::<T>, (t0, t1), y, options, work, pivots)
 }
 
 /// Like [`bdf`], and calls `obs(t0, t1, order, d)` for each accepted step.
@@ -870,16 +881,7 @@ pub fn bdf_observe<
     work: &mut [T],
     pivots: &mut [usize],
 ) -> Result<Stats, Error<T>> {
-    let run = Run {
-        options,
-        shape: Shape::Dense,
-        jac_calls: 0,
-    };
-    let mut wrap = |_: &mut F, t: T, y: &[T], _: &[T], j: &mut [T]| {
-        jac(t, y, j);
-        Ok(())
-    };
-    drive(f, &mut wrap, obs, &run, span, (work, pivots), y)
+    run_jac(f, jac, obs, Shape::Dense, span, y, options, (work, pivots))
 }
 
 /// Like [`bdf`] but estimates the Jacobian by forward differences ([`fd_jacobian`]).
@@ -986,23 +988,16 @@ pub fn bdf_band<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T
     work: &mut [T],
     pivots: &mut [usize],
 ) -> Result<Stats, Error<T>> {
-    let run = Run {
-        options,
-        shape: Shape::Band(band.0, band.1),
-        jac_calls: 0,
-    };
-    let mut wrap = |_: &mut F, t: T, y: &[T], _: &[T], j: &mut [T]| {
-        jac(t, y, j);
-        Ok(())
-    };
-    drive(
+    let shape = Shape::Band(band.0, band.1);
+    run_jac(
         f,
-        &mut wrap,
+        jac,
         &mut silent::<T>,
-        &run,
+        shape,
         span,
-        (work, pivots),
         y,
+        options,
+        (work, pivots),
     )
 }
 
