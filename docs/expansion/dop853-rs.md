@@ -80,3 +80,8 @@ The code of the crate is written new; only the numbers are from the source.
 - **Route X (scipy values).** Not used; the references are closed-form mpmath solutions
   (`decay`, `oscillator`). The `kepler` and `logistic` problems have no DOP853 reference yet.
 - **The language folders and `capi/`.** Not changed, as the task says.
+
+## Languages that have the functions now
+
+- Go: all eight functions (`Dop853Solve` and the others), in pure Go, in `go/dop853.go`. Page: `docs/go.md`.
+- Ada, WebAssembly and Excel: not done yet.
