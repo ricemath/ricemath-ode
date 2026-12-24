@@ -453,7 +453,129 @@ Each call below uses the package names of the example. The full parameter types 
 
 **Example:** `Linear.Matrix_Norm1 (A, N);` with the argument names of `ada/src/ricemath_ode-linalg.ads`. The checked program below uses `Solve_Fixed`.
 
-Not in this language: band_len band_lu_det band_lu_factor band_lu_solve batch_kernel error_norm_batch fd_jacobian hermite_batch lu_rcond1 lu_solve_transpose rosenbrock23 rosenbrock23_fd
+### Radau5_Work_Len
+
+**In plain words:** Tells you how big the work space must be for the Radau IIA functions. Radau IIA is a method of order 5 for stiff problems.
+
+**Ada call:** `Rad.Radau5_Work_Len (N)`, in the package `Ricemath_Ode.Radau5`.
+
+**Inputs and units:**
+
+- `n`: the number of values in the state.
+
+**Result:** The number of values that the work space needs: `6*n*n+16*n`.
+
+**It fails when:** It does not fail. A very large `n` gives the largest whole number.
+
+**Example:** `Rad.Radau5_Work_Len (N);` with the argument names of `ada/src/ricemath_ode-radau5.ads`. The checked program below uses `Solve_Fixed` and `Bdf_Work_Len` and `Bdf_Interp`.
+
+### Radau5_Fd_Work_Len
+
+**In plain words:** Tells you how big the work space must be for the Radau IIA functions that estimate the Jacobian.
+
+**Ada call:** `Rad.Radau5_Fd_Work_Len (N)`, in the package `Ricemath_Ode.Radau5`.
+
+**Inputs and units:**
+
+- `n`: the number of values in the state.
+
+**Result:** The number of values that the work space needs: `6*n*n+19*n`.
+
+**It fails when:** It does not fail. A very large `n` gives the largest whole number.
+
+**Example:** `Rad.Radau5_Fd_Work_Len (N);` with the argument names of `ada/src/ricemath_ode-radau5.ads`. The checked program below uses `Solve_Fixed` and `Bdf_Work_Len` and `Bdf_Interp`.
+
+### Radau5_Interp
+
+**In plain words:** Gives you the state at a position inside a Radau IIA step, from the stage increments of that step.
+
+**Ada call:** `Rad.Radau5_Interp (Theta, Y0, Z, Out_Y, E)`, in the package `Ricemath_Ode.Radau5`.
+
+**Inputs and units:**
+
+- `Theta`: position in the step, no unit. 0 is the start and 1 is the end.
+- `Y0`: the state at the start of the step, state units.
+- `Z`: the `3*n` stage increments of the step, state units.
+- `Out_Y`: storage for `n` state values.
+
+**Result:** `Out_Y` holds the state at `Theta`, in state units.
+
+**It fails when:** `Theta` or a value of `Y0` is not finite, `Y0` is empty, or `Z` or `Out_Y` is too short (`Invalid_Input`).
+
+**Example:** `Rad.Radau5_Interp (Theta, Y0, Z, Out_Y, E);` with the argument names of `ada/src/ricemath_ode-radau5.ads`. The checked program below uses `Solve_Fixed` and `Bdf_Work_Len` and `Bdf_Interp`.
+
+### Bdf_Work_Len
+
+**In plain words:** Tells you how big the work space must be for the BDF functions. BDF is a method of variable order for stiff problems.
+
+**Ada call:** `Stiff.Bdf_Work_Len (N)`, in the package `Ricemath_Ode.Bdf`.
+
+**Inputs and units:**
+
+- `n`: the number of values in the state.
+
+**Result:** The number of values that the work space needs: `2*n*n+23*n`.
+
+**It fails when:** It does not fail. A very large `n` gives the largest whole number.
+
+**Example:** `Stiff.Bdf_Work_Len (N);` with the argument names of `ada/src/ricemath_ode-bdf.ads`. The checked program below uses `Solve_Fixed` and `Bdf_Work_Len` and `Bdf_Interp`.
+
+### Bdf_Fd_Work_Len
+
+**In plain words:** Tells you how big the work space must be for the BDF functions that estimate the Jacobian.
+
+**Ada call:** `Stiff.Bdf_Fd_Work_Len (N)`, in the package `Ricemath_Ode.Bdf`.
+
+**Inputs and units:**
+
+- `n`: the number of values in the state.
+
+**Result:** The number of values that the work space needs: `2*n*n+26*n`.
+
+**It fails when:** It does not fail. A very large `n` gives the largest whole number.
+
+**Example:** `Stiff.Bdf_Fd_Work_Len (N);` with the argument names of `ada/src/ricemath_ode-bdf.ads`. The checked program below uses `Solve_Fixed` and `Bdf_Work_Len` and `Bdf_Interp`.
+
+### Bdf_Band_Work_Len
+
+**In plain words:** Tells you how big the work space must be for the BDF function with a banded Jacobian.
+
+**Ada call:** `Stiff.Bdf_Band_Work_Len (N, Kl, Ku)`, in the package `Ricemath_Ode.Bdf`.
+
+**Inputs and units:**
+
+- `n`: the number of values in the state.
+- `Kl`: the number of diagonals below the main diagonal.
+- `Ku`: the number of diagonals above the main diagonal.
+
+**Result:** The number of values that the work space needs: `2*(2*kl+ku+1)*n+23*n`.
+
+**It fails when:** It does not fail. A very large `n` gives the largest whole number.
+
+**Example:** `Stiff.Bdf_Band_Work_Len (N, Kl, Ku);` with the argument names of `ada/src/ricemath_ode-bdf.ads`. The checked program below uses `Solve_Fixed` and `Bdf_Work_Len` and `Bdf_Interp`.
+
+### Bdf_Interp
+
+**In plain words:** Gives you the state at a position inside a BDF step, from the differences of that step.
+
+**Ada call:** `Stiff.Bdf_Interp (S, Order, D, Out_Y, E)`, in the package `Ricemath_Ode.Bdf`.
+
+**Inputs and units:**
+
+- `S`: position, no unit. 0 is the last accepted time and -1 is one step back.
+- `Order`: the order of the method, 1 to 5.
+- `D`: the `(Order+1)*n` differences, row by row, state units.
+- `Out_Y`: storage for `n` state values.
+
+**Result:** `Out_Y` holds the state at `S`, in state units.
+
+**It fails when:** `S` is not finite, `Order` is not 1 to 5, `Out_Y` is empty or `D` is too short (`Invalid_Input`).
+
+**Example:** `Stiff.Bdf_Interp (S, Order, D, Out_Y, E);` with the argument names of `ada/src/ricemath_ode-bdf.ads`. The checked program below uses `Solve_Fixed` and `Bdf_Work_Len` and `Bdf_Interp`.
+
+The solvers `radau5`, `radau5_fd`, `radau5_mass`, `radau5_mass_fd`, `radau5_observe`, `radau5_tableau`, `bdf`, `bdf_fd`, `bdf_band`, `bdf_observe` and `bdf_fixed` are not in the Ada package of this release: the Ada package has no adaptive solver for any stiff method (it has the step `Rosenbrock23_Step`), and a port of the stiff solvers needs the Ada solver base first.
+
+Not in this language: radau5 radau5_fd radau5_mass radau5_mass_fd radau5_observe radau5_tableau bdf bdf_fd bdf_band bdf_observe bdf_fixed band_len band_lu_det band_lu_factor band_lu_solve batch_kernel error_norm_batch fd_jacobian hermite_batch lu_rcond1 lu_solve_transpose rosenbrock23 rosenbrock23_fd
 
 ## Example
 

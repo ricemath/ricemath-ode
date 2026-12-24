@@ -97,7 +97,11 @@ is
          new String'("Lu_Det"), new String'("Matrix_Norm1"),
          new String'("Rosenbrock23_Work_Len"),
          new String'("Rosenbrock23_Fd_Work_Len"),
-         new String'("Rosenbrock23_Step")];
+         new String'("Rosenbrock23_Step"),
+         new String'("Radau5_Work_Len"), new String'("Radau5_Fd_Work_Len"),
+         new String'("Radau5_Interp"), new String'("Bdf_Work_Len"),
+         new String'("Bdf_Fd_Work_Len"), new String'("Bdf_Band_Work_Len"),
+         new String'("Bdf_Interp")];
    begin
       for Name of Names loop
          AUnit.Assertions.Assert
