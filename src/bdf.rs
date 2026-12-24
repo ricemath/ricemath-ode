@@ -1039,9 +1039,12 @@ pub fn bdf_fixed<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [
     };
     // Differences at the newest state: row j = nabla^j y_n, by repeated differencing of the history.
     ws.d.fill(T::ZERO);
-    ws.tmp
-        .get_mut(..(order + 1) * n)
-        .map(|t| t.copy_from_slice(hist.get(..(order + 1) * n).unwrap_or(&[])));
+    if let (Some(t), Some(h)) = (
+        ws.tmp.get_mut(..(order + 1) * n),
+        hist.get(..(order + 1) * n),
+    ) {
+        t.copy_from_slice(h);
+    }
     for j in 0..=order {
         let (lo, hi) = (
             ws.tmp.get((order - j) * n..),
