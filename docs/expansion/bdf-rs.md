@@ -74,3 +74,7 @@ steps of a fixed order from `order + 1` given states; the tests use it for the m
 - NDF (the Klopfenstein-Shampine variant) and a sparse solve: not in this task.
 - Error control of the Newton rate by iteration counts and a Gustafsson-type controller: the plain factor is used.
 - Other languages (`capi/`, Java, Python, ...): later tasks.
+
+## Languages that have the functions now
+
+- Rust and Go: all BDF functions. Ada, WebAssembly/JavaScript and Excel: not yet.

@@ -76,3 +76,7 @@ is used where the argument count would pass 8 (clippy limit).
   as in the specialised codes).
 - Newton step-size prediction from the iteration count and a Gustafsson step controller: not added; the
   plain factor above is used.
+
+## Languages that have the functions now
+
+- Rust and Go: all Radau IIA functions. Ada, WebAssembly/JavaScript and Excel: not yet.

@@ -828,6 +828,8 @@ assert_eq!(out[0], 2.0);
 
 These functions use the method Radau IIA with 3 stages (order 5). They are new functions in the module `ricemath_ode::radau5`; the functions above are unchanged. Use them for stiff problems at strict tolerances. They also solve `M y' = f(t, y)` with a mass matrix `M`; a singular `M` gives equations of index 1. The Jacobian is dense (a banded form is not in this release). Time and state are in the units of your problem.
 
+**Other languages:** Go has all nine functions (`Radau5`, `Radau5Fd`, `Radau5Mass`, `Radau5MassFd`, `Radau5Observe`, `Radau5Interp`, `Radau5Tableau`, `Radau5WorkLen`, `Radau5FdWorkLen`; see the Go page).
+
 ### radau5
 
 **In plain words:** Gives you the state of a stiff system at a later time with a method of order 5. You give the Jacobian.
@@ -1074,6 +1076,8 @@ assert_eq!(radau5_fd_work_len(2), 62);
 ## Stiff problems with BDF (order 1 to 5)
 
 These functions use backward differentiation formulas with variable step and variable order. They are new functions in the module `ricemath_ode::bdf`; the functions above are unchanged. Time and state are in the units of your problem.
+
+**Other languages:** Go has all eight functions (`Bdf`, `BdfFd`, `BdfBand`, `BdfObserve`, `BdfInterp`, `BdfFixed`, `BdfWorkLen`, `BdfFdWorkLen`, `BdfBandWorkLen`; see the Go page).
 
 **Which stiff method?** Use `bdf` for large systems (many values in `y`) with a cheap Jacobian, or a banded one, and moderate accuracy (`rtol` of `1e-3` to `1e-6`): one real solve of order `n` per step, a small number of calls of `f`, and the LU factors are reused over many steps. Use [`radau5`](#radau5) for small or medium systems, strict tolerances, mass matrices, or stiff modes that oscillate: it has order 5 for each step, but each step costs a solve of order `n` and one of order `2 n`. Use [`rosenbrock23`](#rosenbrock23) when the Jacobian is cheap, `n` is small and low accuracy is enough: it has no Newton iteration. A costly Jacobian (many calls of `f`) favours `bdf` and `radau5`, which reuse it, over `rosenbrock23`, which renews it in each step.
 
