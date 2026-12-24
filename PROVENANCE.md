@@ -48,3 +48,4 @@ The locator is `missing` for every paper and book, because no locator was read.
 | scipy and numpy (spec citations) | reference values; the locator records only the reference-value calls | none |
 
 `NOTICE` records mpmath, numpy and scipy as oracle and reference tools. Nobody read or copied upstream solver code.
+| https://raw.githubusercontent.com/scipy/scipy/v1.16.0/scipy/integrate/_ivp/dop853_coefficients.py | 2026-12-24 | 3ab62f5b41eee97eec3a1dfb154e7c80d9200bbeca56961c95ec2ffc04463001 | docs/sources/dop853_coefficients.py |
