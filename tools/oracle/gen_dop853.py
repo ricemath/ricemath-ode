@@ -2,7 +2,7 @@
 
 Usage from the repository root:
 
-    python3 tools/oracle/gen_dop853.py          # checks the coefficients, writes tests/data/dop853.tsv
+    python3 tools/oracle/gen_dop853.py          # checks, writes tests/data/dop853.tsv
     python3 tools/oracle/gen_dop853.py --check  # checks the coefficients only (standard library)
 
 The coefficients are read as decimal text from docs/sources/dop853_coefficients.py and held as
@@ -11,8 +11,10 @@ order conditions of all rooted trees up to order 8, in exact rational arithmetic
 digits of the source allow no more). The data file holds mpmath values (40 digits) of the
 solutions of the decay and oscillator problems.
 """
+
 from __future__ import annotations
 
+import importlib
 import re
 import sys
 from fractions import Fraction
@@ -23,6 +25,7 @@ SRC = ROOT / "docs" / "sources" / "dop853_coefficients.py"
 OUT = ROOT / "tests" / "data" / "dop853.tsv"
 TOL_C = Fraction(1, 10**28)
 TOL_ORDER = Fraction(1, 10**28)
+_TREE_MEMO: dict = {}
 
 
 def read_coefficients() -> tuple[list, list]:
@@ -36,8 +39,10 @@ def read_coefficients() -> tuple[list, list]:
     return c, a
 
 
-def trees(order: int, memo: dict = {}) -> list:
-    """All rooted trees with `order` nodes, as sorted tuples of child trees."""
+def trees(order: int, memo: dict | None = None) -> list:
+    """List all rooted trees with `order` nodes, as sorted tuples of child trees."""
+    if memo is None:
+        memo = _TREE_MEMO
     if order in memo:
         return memo[order]
     found = set()
@@ -48,7 +53,7 @@ def trees(order: int, memo: dict = {}) -> list:
             return
         for size in range(smallest, rest + 1):
             for sub in trees(size):
-                split(rest - size, size, chosen + (sub,))
+                split(rest - size, size, (*chosen, sub))
 
     split(order - 1, 1, ())
     memo[order] = sorted(found)
@@ -56,7 +61,7 @@ def trees(order: int, memo: dict = {}) -> list:
 
 
 def density(tree: tuple) -> int:
-    """The density gamma of a rooted tree."""
+    """Return the density gamma of a rooted tree."""
     total = 1
     size = 1
     for child in tree:
@@ -66,12 +71,12 @@ def density(tree: tuple) -> int:
 
 
 def tree_size(tree: tuple) -> int:
-    """The number of nodes of a rooted tree."""
+    """Return the number of nodes of a rooted tree."""
     return 1 + sum(tree_size(c) for c in tree)
 
 
 def weights(tree: tuple, a: list, stages: int) -> list:
-    """The elementary weight vector of a tree for the stages 0 .. stages-1."""
+    """Return the elementary weight vector of a tree for the stages 0 .. stages-1."""
     out = [Fraction(1)] * stages
     for child in tree:
         sub = weights(child, a, stages)
@@ -94,7 +99,8 @@ def check() -> None:
     for order in range(1, 9):
         for tree in trees(order):
             phi = weights(tree, a, 12)
-            resid = abs(sum(bi * pi for bi, pi in zip(b, phi)) - Fraction(1, density(tree)))
+            total = sum(bi * pi for bi, pi in zip(b, phi, strict=True))
+            resid = abs(total - Fraction(1, density(tree)))
             worst = max(worst, resid)
             count += 1
     assert worst <= TOL_ORDER, f"order conditions fail by {float(worst):.3e}"
@@ -103,7 +109,7 @@ def check() -> None:
 
 def write_data() -> None:
     """Write the mpmath reference values."""
-    import mpmath as mp
+    mp = importlib.import_module("mpmath")
 
     mp.mp.dps = 40
     rows = []
@@ -112,8 +118,10 @@ def write_data() -> None:
         rows.append(("decay", t, 0, mp.exp(-x)))
         rows.append(("oscillator", t, 0, mp.cos(x)))
         rows.append(("oscillator", t, 1, -mp.sin(x)))
-    lines = ["# generator: tools/oracle/gen_dop853.py (mpmath " + mp.__version__ + ", 40 digits)",
-             "function\tmethod\tproblem\tt\tindex\tvalue"]
+    lines = [
+        "# generator: tools/oracle/gen_dop853.py (mpmath " + mp.__version__ + ", 40 digits)",
+        "function\tmethod\tproblem\tt\tindex\tvalue",
+    ]
     for name, t, idx, v in rows:
         lines.append("dop853\tdop853\t" + name + "\t" + t + "\t" + str(idx) + "\t" + mp.nstr(v, 35))
     OUT.write_text("\n".join(lines) + "\n")
