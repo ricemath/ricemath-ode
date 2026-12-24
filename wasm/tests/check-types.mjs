@@ -31,8 +31,10 @@ const cOnly = { default_options: 'positional option arguments', validate_options
   method_stages: 'm codes in the d.ts doc', error_kind: 'OdeError.status', error_kind_name: 'OdeError.code',
   version: 'OdeModule.version' };
 // dop853 is in the C header and in wasm: both lists must agree on all eight names.
-same('C header functions (less C-only helpers) against functionNames',
-  [...new Set(cNames)].filter((n) => !(n in cOnly)), module.functionNames);
+// The Radau IIA and BDF functions are in wasm only; the C library has no binding for them yet.
+const wasmOnly = (n) => /^(radau5|bdf)/.test(n);
+same('C header functions (less C-only helpers) against functionNames (less wasm-only names)',
+  [...new Set(cNames)].filter((n) => !(n in cOnly)), module.functionNames.filter((n) => !wasmOnly(n)));
 const camel = (n) => n.replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase()).replace(/(\d)([a-z])/g, (_, d, c) => d + c.toUpperCase());
 for (const n of module.functionNames) {
   if (!members.includes(camel(n))) failures.push(`functionNames: ${n} has no ${camel(n)} declaration in ode.d.ts`);

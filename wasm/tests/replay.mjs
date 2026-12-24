@@ -44,7 +44,7 @@ const end = lines.find((l) => l.startsWith('END '));
 if (!end || Number(end.slice(4)) !== rows.length) fail(`END ${end ?? 'missing'} but ${rows.length} R lines`);
 const open = (lines.find((l) => l.startsWith('UNCOVERED ')) ?? 'UNCOVERED ').slice(10).split(',').filter((s) => s !== '');
 const seen = new Set(rows.map((r) => Number(r[2])));
-const missing = m.functionNames.map((_, i) => i).filter((i) => !seen.has(i) && !open.includes(String(i)) && !m.functionNames[i].startsWith('dop853_')); // dop853.mjs replays those
+const missing = m.functionNames.map((_, i) => i).filter((i) => !seen.has(i) && !open.includes(String(i)) && !/^(dop853_|radau5|bdf)/.test(m.functionNames[i])); // dop853.mjs and stiff.mjs replay those
 if (missing.length > 0) fail(`no line for function number ${missing.join(',')}`);
 const differences = [];
 for (const [, type, number, label, argText, resultText, status, field] of rows) {

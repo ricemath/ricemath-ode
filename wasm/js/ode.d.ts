@@ -69,6 +69,20 @@ export interface Functions {
   dop853Solve(f: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y: InputVector): SolveResult;
   dop853SolveDense(f: Callback, t0: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, count: number, y: InputVector, tOut: InputVector): DenseResult;
   dop853SolveEvent(f: Callback, g: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y: InputVector): EventResult;
+  radau5WorkLen(n: number): number;
+  radau5FdWorkLen(n: number): number;
+  bdfWorkLen(n: number): number;
+  bdfFdWorkLen(n: number): number;
+  bdfBandWorkLen(n: number, kl: number, ku: number): number;
+  radau5Interp(theta: number, n: number, y0: InputVector, z: InputVector): Vector;
+  bdfInterp(s: number, order: number, n: number, d: InputVector): Vector;
+  radau5(f: Callback, j: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y: InputVector): SolveResult;
+  radau5Fd(f: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y: InputVector): SolveResult;
+  radau5Mass(f: Callback, j: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, mass: InputVector, y: InputVector): SolveResult;
+  radau5MassFd(f: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, mass: InputVector, y: InputVector): SolveResult;
+  bdf(f: Callback, j: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y: InputVector): SolveResult;
+  bdfFd(f: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y: InputVector): SolveResult;
+  bdfBand(f: Callback, j: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, kl: number, ku: number, n: number, y: InputVector): SolveResult;
 }
 export interface OdeModule {
   readonly version: string;
