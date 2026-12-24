@@ -1495,7 +1495,8 @@ is
            "tests/data/fd_jacobian" & Suffix & ".tsv";
          Fd    : constant Table := Read (Path);
          Count : Natural := 0;
-         function Field (Item : Field_Vectors.Vector; Key : String) return String
+         function Field
+           (Item : Field_Vectors.Vector; Key : String) return String
          is (Item.Element (Column (Fd, Key)));
          function Parse (Text : String) return Vec;
          function Parse (Text : String) return Vec is
