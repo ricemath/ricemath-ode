@@ -1491,6 +1491,7 @@ is
                      = Natural'Last,
             "workspace sizes saturate");
       end Rosen_Rows;
+      procedure Stiff_Rows;
       procedure Stiff_Rows is
          O1 : Vec (1 .. 1) := [1 => 0.0];
          E1 : Rad.Result;
