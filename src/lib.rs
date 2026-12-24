@@ -110,10 +110,6 @@ pub use tableau::{BS23, Tableau};
 pub use cash_karp::CASH_KARP;
 pub use control::{error_norm, initial_step};
 pub use dense::{solve_dense, solve_integral};
-pub use dop853::{
-    dop853_dense_eval, dop853_dense_prepare, dop853_error_norm, dop853_solve, dop853_solve_dense,
-    dop853_solve_event, dop853_step, dop853_work_len,
-};
 pub use dopri5::DOPRI5;
 pub use event::{EventOptions, solve_event, solve_event_dir};
 pub use fixed::{

@@ -357,7 +357,7 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 
 ## Order 8 with DOP853
 
-These functions use the method DOP853: a Runge-Kutta method of order 8 with an error estimate that combines an order 5 and an order 3 method, and a dense output of order 7. They are new functions; the functions above are unchanged. Use them for smooth problems at strict tolerances (relative `1e-8` to `1e-13`).
+These functions use the method DOP853: a Runge-Kutta method of order 8 with an error estimate that combines an order 5 and an order 3 method, and a dense output of order 7. They are new functions in the module `ricemath_ode::dop853`; the functions above are unchanged. Use them for smooth problems at strict tolerances (relative `1e-8` to `1e-13`).
 
 ### dop853_solve
 
@@ -384,7 +384,8 @@ These functions use the method DOP853: a Runge-Kutta method of order 8 with an e
 **Example:**
 
 ```rust
-use ricemath_ode::{Options, dop853_solve, dop853_work_len};
+use ricemath_ode::Options;
+use ricemath_ode::dop853::{dop853_solve, dop853_work_len};
 let mut y = [1.0_f64];
 let mut work = [0.0; dop853_work_len(1)];
 let mut options = Options::default();
@@ -415,7 +416,7 @@ assert!((y[0] - (-1.0_f64).exp()).abs() < 1e-10);
 **Example:**
 
 ```rust
-use ricemath_ode::dop853_work_len;
+use ricemath_ode::dop853::dop853_work_len;
 assert_eq!(dop853_work_len(2), 52);
 ```
 
@@ -444,7 +445,8 @@ assert_eq!(dop853_work_len(2), 52);
 **Example:**
 
 ```rust
-use ricemath_ode::{Options, dop853_solve_dense, dop853_work_len};
+use ricemath_ode::Options;
+use ricemath_ode::dop853::{dop853_solve_dense, dop853_work_len};
 let mut y = [1.0_f64];
 let t_out = [0.5, 1.0];
 let mut y_out = [0.0; 2];
@@ -477,7 +479,8 @@ assert!((y_out[0] - (-0.5_f64).exp()).abs() < 1e-5);
 **Example:**
 
 ```rust
-use ricemath_ode::{Options, dop853_solve_event, dop853_work_len};
+use ricemath_ode::Options;
+use ricemath_ode::dop853::{dop853_solve_event, dop853_work_len};
 let mut y = [0.0_f64];
 let mut work = [0.0; dop853_work_len(2)];
 let ev = dop853_solve_event(
@@ -513,7 +516,7 @@ assert!(ev.found && (ev.t - 0.5).abs() < 1e-12);
 **Example:**
 
 ```rust
-use ricemath_ode::dop853_step;
+use ricemath_ode::dop853::dop853_step;
 let mut f = |_t: f64, y: &[f64], dy: &mut [f64]| dy[0] = -y[0];
 let mut k = [0.0; 13];
 k[0] = -1.0;
@@ -545,7 +548,7 @@ assert!((y_new[0] - (-0.1_f64).exp()).abs() < 1e-14);
 **Example:**
 
 ```rust
-use ricemath_ode::dop853_error_norm;
+use ricemath_ode::dop853::dop853_error_norm;
 let n = dop853_error_norm(&[1e-9], &[1e-9], &[1.0], &[1.0], 1e-6, 1e-6);
 assert!(n > 0.0 && n < 1.0);
 ```
@@ -574,7 +577,7 @@ assert!(n > 0.0 && n < 1.0);
 **Example:**
 
 ```rust
-use ricemath_ode::{dop853_dense_eval, dop853_dense_prepare, dop853_step};
+use ricemath_ode::dop853::{dop853_dense_eval, dop853_dense_prepare, dop853_step};
 let mut f = |_t: f64, y: &[f64], dy: &mut [f64]| dy[0] = -y[0];
 let mut k = [0.0; 16];
 k[0] = -1.0;
@@ -612,7 +615,7 @@ assert!((out[0] - (-0.1_f64).exp()).abs() < 1e-10);
 **Example:**
 
 ```rust
-use ricemath_ode::dop853_dense_eval;
+use ricemath_ode::dop853::dop853_dense_eval;
 let mut out = [0.0];
 dop853_dense_eval(0.0, 1.0, &[2.0], &[0.0; 7], 0.5, &mut out);
 assert_eq!(out[0], 2.0);
