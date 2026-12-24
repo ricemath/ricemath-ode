@@ -74,7 +74,7 @@ SKIP: {
         is( $got, $want, 'example output equals the page' );
         $count++;
     }
-    is( $count, 31, 'thirty function examples and one error program' );
+    is( $count, 32, 'thirty function examples, one DOP853 example and one error program' );
 }
 done_testing();
 1;
