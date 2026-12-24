@@ -138,6 +138,46 @@ int32_t rm_ode_dop853_dense_eval_f32(float t0, float h, const float *y0, size_t 
 int32_t rm_ode_dop853_solve_f32(rm_ode_rhs_f32 f, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail);
 int32_t rm_ode_dop853_solve_dense_f32(rm_ode_rhs_f32 f, void *ctx, float t0, float *y, size_t n, const float *t_out, size_t t_out_len, float *y_out, size_t y_out_len, const rm_ode_options_f32 *options, float *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail);
 int32_t rm_ode_dop853_solve_event_f32(rm_ode_rhs_f32 f, rm_ode_event_fn_f32 g, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, rm_ode_event_f32 *out, rm_ode_error_detail *detail);
+/* Radau IIA */
+int32_t rm_ode_radau5_work_len(size_t n, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_radau5_fd_work_len(size_t n, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_radau5_tableau(double *c, double *a, rm_ode_error_detail *detail);
+int32_t rm_ode_radau5_interp(double theta, const double *y0, size_t y0_len, const double *z, size_t z_len, double *out, size_t out_len, rm_ode_error_detail *detail);
+int32_t rm_ode_radau5(rm_ode_rhs f, rm_ode_jacobian jac, void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_radau5_observe(rm_ode_rhs f, rm_ode_jacobian jac, rm_ode_radau_observer observe, void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_radau5_mass(rm_ode_rhs f, rm_ode_jacobian jac, const double *mass, size_t mass_len, void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_radau5_fd(rm_ode_rhs f, void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_radau5_mass_fd(rm_ode_rhs f, const double *mass, size_t mass_len, void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+/* BDF */
+int32_t rm_ode_bdf_work_len(size_t n, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_bdf_fd_work_len(size_t n, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_bdf_band_work_len(size_t n, size_t kl, size_t ku, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_bdf_interp(double s, size_t order, const double *d, size_t d_len, double *out, size_t out_len, rm_ode_error_detail *detail);
+int32_t rm_ode_bdf(rm_ode_rhs f, rm_ode_jacobian jac, void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_bdf_observe(rm_ode_rhs f, rm_ode_jacobian jac, rm_ode_bdf_observer observe, void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_bdf_fd(rm_ode_rhs f, void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_bdf_band(rm_ode_rhs f, rm_ode_jacobian jac, void *ctx, size_t kl, size_t ku, double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_bdf_fixed(size_t order, uint32_t steps, rm_ode_rhs f, rm_ode_jacobian jac, void *ctx, double t0, double h, const double *hist, size_t hist_len, double *y, size_t n, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_error_detail *detail);
+/* Radau IIA */
+int32_t rm_ode_radau5_work_len_f32(size_t n, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_radau5_fd_work_len_f32(size_t n, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_radau5_tableau_f32(float *c, float *a, rm_ode_error_detail *detail);
+int32_t rm_ode_radau5_interp_f32(float theta, const float *y0, size_t y0_len, const float *z, size_t z_len, float *out, size_t out_len, rm_ode_error_detail *detail);
+int32_t rm_ode_radau5_f32(rm_ode_rhs_f32 f, rm_ode_jacobian_f32 jac, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_radau5_observe_f32(rm_ode_rhs_f32 f, rm_ode_jacobian_f32 jac, rm_ode_radau_observer_f32 observe, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_radau5_mass_f32(rm_ode_rhs_f32 f, rm_ode_jacobian_f32 jac, const float *mass, size_t mass_len, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_radau5_fd_f32(rm_ode_rhs_f32 f, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_radau5_mass_fd_f32(rm_ode_rhs_f32 f, const float *mass, size_t mass_len, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+/* BDF */
+int32_t rm_ode_bdf_work_len_f32(size_t n, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_bdf_fd_work_len_f32(size_t n, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_bdf_band_work_len_f32(size_t n, size_t kl, size_t ku, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_bdf_interp_f32(float s, size_t order, const float *d, size_t d_len, float *out, size_t out_len, rm_ode_error_detail *detail);
+int32_t rm_ode_bdf_f32(rm_ode_rhs_f32 f, rm_ode_jacobian_f32 jac, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_bdf_observe_f32(rm_ode_rhs_f32 f, rm_ode_jacobian_f32 jac, rm_ode_bdf_observer_f32 observe, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_bdf_fd_f32(rm_ode_rhs_f32 f, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_bdf_band_f32(rm_ode_rhs_f32 f, rm_ode_jacobian_f32 jac, void *ctx, size_t kl, size_t ku, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_bdf_fixed_f32(size_t order, uint32_t steps, rm_ode_rhs_f32 f, rm_ode_jacobian_f32 jac, void *ctx, float t0, float h, const float *hist, size_t hist_len, float *y, size_t n, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_error_detail *detail);
 /* fixed step */
 int32_t rm_ode_richardson_work_len(size_t stages, size_t n, size_t *out, rm_ode_error_detail *detail);
 /* fixed functions */

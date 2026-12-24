@@ -687,11 +687,9 @@ macro_rules! stiff_exports {
     };
 }
 #[rustfmt::skip]
-stiff_exports!(f64, rm_ode_radau5_work_len, rm_ode_radau5_fd_work_len, rm_ode_radau5_tableau, rm_ode_radau5_interp, rm_ode_radau5, rm_ode_radau5_observe, rm_ode_radau5_mass, rm_ode_radau5_fd, rm_ode_radau5_mass_fd,
-    rm_ode_bdf_work_len, rm_ode_bdf_fd_work_len, rm_ode_bdf_band_work_len, rm_ode_bdf_interp, rm_ode_bdf, rm_ode_bdf_observe, rm_ode_bdf_fd, rm_ode_bdf_band, rm_ode_bdf_fixed);
+stiff_exports!(f64, rm_ode_radau5_work_len, rm_ode_radau5_fd_work_len, rm_ode_radau5_tableau, rm_ode_radau5_interp, rm_ode_radau5, rm_ode_radau5_observe, rm_ode_radau5_mass, rm_ode_radau5_fd, rm_ode_radau5_mass_fd, rm_ode_bdf_work_len, rm_ode_bdf_fd_work_len, rm_ode_bdf_band_work_len, rm_ode_bdf_interp, rm_ode_bdf, rm_ode_bdf_observe, rm_ode_bdf_fd, rm_ode_bdf_band, rm_ode_bdf_fixed);
 #[rustfmt::skip]
-stiff_exports!(f32, rm_ode_radau5_work_len_f32, rm_ode_radau5_fd_work_len_f32, rm_ode_radau5_tableau_f32, rm_ode_radau5_interp_f32, rm_ode_radau5_f32, rm_ode_radau5_observe_f32, rm_ode_radau5_mass_f32, rm_ode_radau5_fd_f32, rm_ode_radau5_mass_fd_f32,
-    rm_ode_bdf_work_len_f32, rm_ode_bdf_fd_work_len_f32, rm_ode_bdf_band_work_len_f32, rm_ode_bdf_interp_f32, rm_ode_bdf_f32, rm_ode_bdf_observe_f32, rm_ode_bdf_fd_f32, rm_ode_bdf_band_f32, rm_ode_bdf_fixed_f32);
+stiff_exports!(f32, rm_ode_radau5_work_len_f32, rm_ode_radau5_fd_work_len_f32, rm_ode_radau5_tableau_f32, rm_ode_radau5_interp_f32, rm_ode_radau5_f32, rm_ode_radau5_observe_f32, rm_ode_radau5_mass_f32, rm_ode_radau5_fd_f32, rm_ode_radau5_mass_fd_f32, rm_ode_bdf_work_len_f32, rm_ode_bdf_fd_work_len_f32, rm_ode_bdf_band_work_len_f32, rm_ode_bdf_interp_f32, rm_ode_bdf_f32, rm_ode_bdf_observe_f32, rm_ode_bdf_fd_f32, rm_ode_bdf_band_f32, rm_ode_bdf_fixed_f32);
 /// Writes the saturating Richardson work length.
 /// # Safety
 /// out must be aligned, writable and disjoint from detail. detail may be null;
