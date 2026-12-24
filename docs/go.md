@@ -188,7 +188,7 @@ fmt.Printf("y(1) = %.10f, error: %v\n", y[0], err)
 ```
 
 <!-- expected output of ExampleDop853Solve -->
-```text
+```output
 y(1) = 0.3678794412, error: <nil>
 ```
 

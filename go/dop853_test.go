@@ -197,8 +197,9 @@ func TestDocsGoHoldsDop853Example(t *testing.T) {
 		t.Errorf("document missing Go block:\n%s", code)
 	}
 	_, want, _ := strings.Cut(rest, "// Output:\n\t// ")
+	want, _, _ = strings.Cut(want, "\n")
 	_, shown, ok := strings.Cut(doc, "<!-- expected output of ExampleDop853Solve -->\n")
-	if !ok || !strings.Contains(shown, "```text\n"+strings.TrimSpace(want)+"\n```") {
+	if !ok || !strings.Contains(shown, "```output\n"+want+"\n```") {
 		t.Errorf("document missing output %q", want)
 	}
 }
