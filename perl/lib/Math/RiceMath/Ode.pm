@@ -357,6 +357,70 @@ Single precision: call C<< error_norm_f32 >> with the same arguments. It rounds 
 
 Single-precision twin of L</error_norm>. It takes the same arguments. It rounds the inputs, the callback results and the outputs to single precision.
 
+=head2 dop853_work_len
+
+Returns the size of the work array of the Dormand-Prince 8(5,3) functions. Call: C<dop853_work_len( $n )>. Input C<< n >>: the number of state variables (at least 1). Result: the number of doubles that the work array needs. See L</work_len> for the general form.
+
+=head2 dop853_work_len_f32
+
+Single-precision twin of L</dop853_work_len>.
+
+=head2 dop853_step
+
+One Dormand-Prince 8(5,3) step. Call: C<dop853_step( $f, $t, $h, $y, $k )>. C<$f> is the callback C<< f(t, y) >> that returns an array reference of derivatives (unit: state per time). C<$t> is the time, C<$h> the step size (time unit), C<$y> the state and C<$k> an array reference of the stage values. Result: a record with C<y_new>, C<err5> and C<err3> (state unit). An error in the callback is thrown as an exception object after the C call returns; it does not cross the C call. See L</step>.
+
+=head2 dop853_step_f32
+
+Single-precision twin of L</dop853_step>.
+
+=head2 dop853_error_norm
+
+Scaled RMS error of a Dormand-Prince 8(5,3) step. Call: C<dop853_error_norm( $err5, $err3, $y0, $y1, $atol, $rtol )>. The inputs are array references (state unit) and the tolerances C<$atol> (state unit) and C<$rtol> (none), both at least 0. Result: one number; 1 or less means the step is accepted. See L</error_norm>.
+
+=head2 dop853_error_norm_f32
+
+Single-precision twin of L</dop853_error_norm>.
+
+=head2 dop853_dense_prepare
+
+Builds the coefficients of the dense output of one step. Call: C<dop853_dense_prepare( $f, $t, $h, $y, $y_new, $k )>. Result: an array reference of the coefficients C<rc>. The callback rules are those of L</dop853_step>.
+
+=head2 dop853_dense_prepare_f32
+
+Single-precision twin of L</dop853_dense_prepare>.
+
+=head2 dop853_dense_eval
+
+Evaluates the dense output inside one step. Call: C<dop853_dense_eval( $t0, $h, $y0, $rc, $t )>. C<$t> must lie in the step (time unit). Result: an array reference with the state at C<$t>.
+
+=head2 dop853_dense_eval_f32
+
+Single-precision twin of L</dop853_dense_eval>.
+
+=head2 dop853_solve
+
+Integrates from C<$t0> to C<$t1> with Dormand-Prince 8(5,3) and adaptive steps. Call: C<dop853_solve( $f, $t0, $t1, $y, $options )>. The work array is made by the function. Result: the record of the final state and the step counts, as in L</solve>. A bad input (for example C<$t1> equal to C<$t0> with a bad tolerance) throws an exception object. Catch it with C<< eval >>.
+
+=head2 dop853_solve_f32
+
+Single-precision twin of L</dop853_solve>.
+
+=head2 dop853_solve_dense
+
+Integrates and returns the state at the times of C<$t_out>. Call: C<dop853_solve_dense( $f, $t0, $y, $t_out, $options )>. Result: the record with the array of states at the output times (state unit). See L</solve_dense>.
+
+=head2 dop853_solve_dense_f32
+
+Single-precision twin of L</dop853_solve_dense>.
+
+=head2 dop853_solve_event
+
+Integrates until the event function C<< g(t, y) >> crosses zero. Call: C<dop853_solve_event( $f, $g, $t0, $t1, $y, $options )>. Result: the record with the event time and state, as in L</solve_event>.
+
+=head2 dop853_solve_event_f32
+
+Single-precision twin of L</dop853_solve_event>.
+
 =head2 initial_step
 
 In plain words: Suggests the size of the first step. Use it when you write your own solver. The function C<< solve >> already calls it for you.
