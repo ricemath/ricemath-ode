@@ -72,6 +72,14 @@ fn call_all() -> Vec<String> {
     both!(s, rm_ode_rosenbrock23, rm_ode_rosenbrock23_f32, |d| (None, None, null_mut(), 0.0, 1.0, null_mut(), 1, null(), null_mut(), 1, null_mut(), 1, null_mut(), d));
     both!(s, rm_ode_fd_jacobian, rm_ode_fd_jacobian_f32, |d| (None, null_mut(), 0.0, null(), 1, null(), 1, null_mut(), 1, null_mut(), 1, null_mut(), 1, d));
     both!(s, rm_ode_rosenbrock23_fd, rm_ode_rosenbrock23_fd_f32, |d| (None, null_mut(), 0.0, 1.0, null_mut(), 1, null(), null_mut(), 1, null_mut(), 1, null_mut(), d));
+    both!(s, rm_ode_dop853_work_len, |d| (1, null_mut(), d));
+    both!(s, rm_ode_dop853_step, rm_ode_dop853_step_f32, |d| (None, null_mut(), 0.0, 0.1, null(), 1, null_mut(), 1, null_mut(), null_mut(), null_mut(), d));
+    both!(s, rm_ode_dop853_error_norm, rm_ode_dop853_error_norm_f32, |d| (null(), null(), null(), null(), 1, 1.0, 1.0, null_mut(), d));
+    both!(s, rm_ode_dop853_dense_prepare, rm_ode_dop853_dense_prepare_f32, |d| (None, null_mut(), 0.0, 0.1, null(), 1, null(), null_mut(), 1, null_mut(), 1, d));
+    both!(s, rm_ode_dop853_dense_eval, rm_ode_dop853_dense_eval_f32, |d| (0.0, 0.1, null(), 1, null(), 1, 0.0, null_mut(), 1, d));
+    both!(s, rm_ode_dop853_solve, rm_ode_dop853_solve_f32, |d| (None, null_mut(), 0.0, 1.0, null_mut(), 1, null(), null_mut(), 1, null_mut(), d));
+    both!(s, rm_ode_dop853_solve_dense, rm_ode_dop853_solve_dense_f32, |d| (None, null_mut(), 0.0, null_mut(), 1, null(), 1, null_mut(), 1, null(), null_mut(), 1, null_mut(), d));
+    both!(s, rm_ode_dop853_solve_event, rm_ode_dop853_solve_event_f32, |d| (None, None, null_mut(), 0.0, 1.0, null_mut(), 1, null(), null_mut(), 1, null_mut(), d));
     s
 }
 
@@ -87,7 +95,7 @@ fn d5_5_every_c_function_returns_null_pointer_without_abort() {
         if args.contains('*') && !seen.contains(&format!("rm_ode_{name}")) { missing.push(name); }
     }
     assert!(missing.is_empty(), "no null-pointer check for: {missing:?}");
-    assert_eq!(seen.len(), 63, "null-pointer matrix size changed");
+    assert_eq!(seen.len(), 78, "null-pointer matrix size changed");
 }
 
 #[test]
