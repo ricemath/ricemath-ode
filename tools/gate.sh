@@ -608,6 +608,7 @@ cargo run --offline --locked $J --quiet -p ricemath-ode-wasm --example fixture_r
 java --enable-native-access=ALL-UNNAMED -Dricemath.ode.lib="$PWD/target/release/libricemath_ode_capi.so" -cp target/java/classes com.ricemath.ode.BindingTest
 java --enable-native-access=ALL-UNNAMED -Dricemath.ode.lib="$PWD/target/release/libricemath_ode_capi.so" -cp target/java/classes com.ricemath.ode.ReplayTest target/java/fixture_results.tsv
 java --enable-native-access=ALL-UNNAMED -Dricemath.ode.lib="$PWD/target/release/libricemath_ode_capi.so" -cp target/java/classes com.ricemath.ode.BehaviorTest
+java --enable-native-access=ALL-UNNAMED -Dricemath.ode.lib="$PWD/target/release/libricemath_ode_capi.so" -cp target/java/classes com.ricemath.ode.Dop853Test
 java --enable-native-access=ALL-UNNAMED -Dricemath.ode.lib="$PWD/target/release/libricemath_ode_capi.so" -cp target/java/classes com.ricemath.ode.PageTest
 java --enable-native-access=ALL-UNNAMED -Dricemath.ode.lib="$PWD/target/release/libricemath_ode_capi.so" -cp target/java/classes com.ricemath.ode.LoaderTest
 
