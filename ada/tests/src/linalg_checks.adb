@@ -123,7 +123,7 @@ package body Linalg_Checks is
                A    : Vec := Parse (S ("A"));
                Norm : constant Real := Real (Number (S ("anorm")));
                P    : Pivots (0 .. N - 1) := [others => 0];
-               W    : Vec (0 .. 2 * N - 1) := [others => 0.0];
+               W    : constant Vec (0 .. 2 * N - 1) := [others => 0.0];
                R    : Result;
             begin
                if S ("x") = "-" then
