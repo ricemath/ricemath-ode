@@ -19,6 +19,9 @@ COPYRIGHT = "% Copyright (c) 2026 Kevin J. Rice\n"
 
 
 BASE |= {"band_len", "rosenbrock23_fd_work_len"}
+DOP853 = {"dop853_work_len", "dop853_step", "dop853_error_norm", "dop853_dense_prepare",
+    "dop853_dense_eval", "dop853_solve", "dop853_solve_dense", "dop853_solve_event"}
+BASE |= DOP853
 
 
 def binding(name: str, args: str) -> str:
@@ -164,6 +167,9 @@ def slice_inputs(name: str, args: str) -> list[str]:
     """Hide caller workspace, lengths and output-only buffers."""
     hidden = {"ctx", "detail", "work", "out", "y_new", "y_out", "integral", "jy", "jt"}
     hidden |= {"err"} if name != "error_norm" else set()
+    hidden |= {"err5", "err3"} if "error_norm" not in name else set()
+    hidden |= {"rc"} if name == "dop853_dense_prepare" else set()
+    hidden |= {"out"} if name == "dop853_dense_eval" else set()
     hidden |= {"pivots"} if "factor" in name or "rosenbrock" in name else set()
     return [key for _, key in parameters(args) if key not in hidden and not key.endswith("_len")]
 
@@ -184,7 +190,10 @@ class SliceBinding:
         """Use checked public workspace helpers and the event scratch state."""
         if self.name in {"initial_step", "fd_jacobian", "lu_rcond1"}:
             return "product(2, n)"
-        helper = "rm_ode_" + { "rosenbrock23_fd": "rosenbrock23_fd_work_len",
+        if self.name in DOP853:
+            helper = "rm_ode_dop853_work_len"
+        else:
+            helper = "rm_ode_" + { "rosenbrock23_fd": "rosenbrock23_fd_work_len",
             "rosenbrock23": "rosenbrock23_work_len", "rosenbrock23_step": "rosenbrock23_work_len",
             "solve_fixed_richardson": "richardson_work_len" }.get(self.name, "work_len")
         args = "n"
