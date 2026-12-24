@@ -283,7 +283,7 @@ fn banded_jacobian_matches_closed_form_and_dense() {
         }
     };
     let y0: Vec<f64> = (0..n)
-        .map(|i| (std::f64::consts::PI * fl(i + 1) * dx).sin())
+        .map(|i| (core::f64::consts::PI * fl(i + 1) * dx).sin())
         .collect();
     let jb = move |_t: f64, _y: &[f64], ab: &mut [f64]| {
         // kl = ku = 1: width 4, A[i][j] at (2 + i - j) + 4 j
@@ -425,7 +425,7 @@ fn dense_output_is_accurate_inside_steps() {
         &mut |t0, t1, order, d| {
             let mut out = [0.0];
             bdf_interp(-0.5, order, d, &mut out).unwrap();
-            let tm = 0.5 * (t0 + t1);
+            let tm = f64::midpoint(t0, t1);
             worst = worst.max((out[0] - libm::exp(-tm)).abs());
             bdf_interp(0.0, order, d, &mut out).unwrap();
             assert!((out[0] - d[0]).abs() < 1e-15);
@@ -477,6 +477,12 @@ fn invalid_inputs_name_the_argument() {
         )),
         "work"
     );
+}
+
+#[test]
+fn invalid_band_fixed_and_interp_inputs() {
+    let o = Options::<f64>::default();
+    let w = bdf_work_len(2);
     let diag = |kl: usize, ku: usize| {
         name(bdf_band(
             lin,
