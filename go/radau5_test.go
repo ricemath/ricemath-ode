@@ -138,7 +138,7 @@ func TestRadau5MeasuredOrder(t *testing.T) {
 	f := func(_ float64, y, d []float64) { d[0], d[1] = -y[0]+y[1], y[0]-3*y[1] }
 	j := func(_ float64, _, j []float64) { copy(j, []float64{-1, 1, 1, -3}) }
 	exact := radauRows(t, "order_linear")
-	var errs []float64
+	errs := make([]float64, 0, 3)
 	for _, steps := range []uint32{4, 8, 16} {
 		h := 1 / float64(steps)
 		o := radauOpts(1e6, 1e6)

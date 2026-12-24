@@ -100,17 +100,17 @@ func TestBdfReplaysVanDerPol(t *testing.T) {
 	}
 }
 
-func bdfFixedError(t *testing.T, order int, perUnit uint32) float64 {
+func bdfFixedError(t *testing.T, order, perUnit uint32) float64 {
 	h := 1 / float64(perUnit)
 	var hist []float64
-	for i := 0; i <= order; i++ {
+	for i := uint32(0); i <= order; i++ {
 		g := float64(i*32/perUnit) / 32
 		for p := range 2 {
 			hist = append(hist, bdfValue(t, "linear", g, p))
 		}
 	}
 	y := make([]float64, 2)
-	if e := BdfFixed(order, uint32(perUnit-order), bdfLin, bdfLinJ, 0, h, hist, y, make([]float64, BdfWorkLen(2)), make([]int, 2)); e != nil {
+	if e := BdfFixed(int(order), perUnit-order, bdfLin, bdfLinJ, 0, h, hist, y, make([]float64, BdfWorkLen(2)), make([]int, 2)); e != nil {
 		t.Fatal(e)
 	}
 	return math.Max(math.Abs(y[0]-bdfValue(t, "linear", 1, 0)), math.Abs(y[1]-bdfValue(t, "linear", 1, 1)))
@@ -118,7 +118,7 @@ func bdfFixedError(t *testing.T, order int, perUnit uint32) float64 {
 
 // Given fixed steps of order 1 to 5, when the step is halved, then the measured order is within -0.45 and +0.7 of the order.
 func TestBdfFixedMeasuredOrder(t *testing.T) {
-	for order := 1; order <= 5; order++ {
+	for order := uint32(1); order <= 5; order++ {
 		e2, e3 := bdfFixedError(t, order, 16), bdfFixedError(t, order, 32)
 		if p := math.Log2(e2 / e3); !(p > float64(order)-0.45 && p < float64(order)+0.7) {
 			t.Fatalf("order %d: %g", order, p)
@@ -127,45 +127,52 @@ func TestBdfFixedMeasuredOrder(t *testing.T) {
 }
 
 // Given the heat equation with a tridiagonal Jacobian, when BdfBand and Bdf run, then both match the closed form and each other.
-func TestBdfBandMatchesDenseAndReference(t *testing.T) {
-	const n = 20
-	dx := 1.0 / 21
+const bdfHeatN = 20
+
+func bdfHeat() (f, jb, jd func(float64, []float64, []float64), dx float64) {
+	dx = 1.0 / (bdfHeatN + 1)
 	c := 1 / (dx * dx)
-	f := func(_ float64, y, d []float64) {
-		for i := range n {
+	f = func(_ float64, y, d []float64) {
+		for i := range bdfHeatN {
 			var l, r float64
 			if i > 0 {
 				l = y[i-1]
 			}
-			if i+1 < n {
+			if i+1 < bdfHeatN {
 				r = y[i+1]
 			}
 			d[i] = c * (l - 2*y[i] + r)
 		}
 	}
-	jb := func(_ float64, _, ab []float64) {
-		for j := range n {
+	jb = func(_ float64, _, ab []float64) {
+		for j := range bdfHeatN {
 			ab[2+4*j] = -2 * c
 			if j > 0 {
 				ab[1+4*j] = c
 			}
-			if j+1 < n {
+			if j+1 < bdfHeatN {
 				ab[3+4*j] = c
 			}
 		}
 	}
-	jd := func(_ float64, _, m []float64) {
+	jd = func(_ float64, _, m []float64) {
 		clear(m)
-		for i := range n {
-			m[i*n+i] = -2 * c
+		for i := range bdfHeatN {
+			m[i*bdfHeatN+i] = -2 * c
 			if i > 0 {
-				m[i*n+i-1] = c
+				m[i*bdfHeatN+i-1] = c
 			}
-			if i+1 < n {
-				m[i*n+i+1] = c
+			if i+1 < bdfHeatN {
+				m[i*bdfHeatN+i+1] = c
 			}
 		}
 	}
+	return f, jb, jd, dx
+}
+
+func TestBdfBandMatchesDenseAndReference(t *testing.T) {
+	const n = bdfHeatN
+	f, jb, jd, dx := bdfHeat()
 	y0 := make([]float64, n)
 	for i := range y0 {
 		y0[i] = math.Sin(math.Pi * float64(i+1) * dx)
