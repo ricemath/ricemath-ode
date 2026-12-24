@@ -90,7 +90,7 @@ def linear_rows(mp: ModuleType, rows: list) -> None:
     """Write y' = A y, y(0) = (1, 2), on the grid t = i / 32 (matrix exponential)."""
     a = mp.matrix([[-1, 1], [mp.mpf(1) / 2, -2]])
     y0 = mp.matrix([1, 2])
-    for i in range(65):
+    for i in (0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 32):  # the history grids of the tests
         t = mp.mpf(i) / 32
         y = mp.expm(a * t) * y0
         rows.extend((("linear", mp.nstr(t, 12), 0, y[0]), ("linear", mp.nstr(t, 12), 1, y[1])))
