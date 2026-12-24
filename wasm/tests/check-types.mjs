@@ -30,12 +30,9 @@ const cNames = [...header.matchAll(/\brm_ode_(\w+)\(/g)].map((m) => m[1]).filter
 const cOnly = { default_options: 'positional option arguments', validate_options: 'positional option arguments',
   method_stages: 'm codes in the d.ts doc', error_kind: 'OdeError.status', error_kind_name: 'OdeError.code',
   version: 'OdeModule.version' };
-// dop853 has no C entry point yet (capi/ is outside this task); the names are declared here exactly.
-const wasmOnly = ['dop853_work_len', 'dop853_step', 'dop853_error_norm', 'dop853_dense_prepare', 'dop853_dense_eval',
-  'dop853_solve', 'dop853_solve_dense', 'dop853_solve_event'];
-for (const n of wasmOnly) if (cNames.includes(n)) failures.push(`wasm-only ${n} is now in the C header: remove it from wasmOnly`);
+// dop853 is in the C header and in wasm: both lists must agree on all eight names.
 same('C header functions (less C-only helpers) against functionNames',
-  [...new Set(cNames)].filter((n) => !(n in cOnly)), module.functionNames.filter((n) => !wasmOnly.includes(n)));
+  [...new Set(cNames)].filter((n) => !(n in cOnly)), module.functionNames);
 const camel = (n) => n.replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase()).replace(/(\d)([a-z])/g, (_, d, c) => d + c.toUpperCase());
 for (const n of module.functionNames) {
   if (!members.includes(camel(n))) failures.push(`functionNames: ${n} has no ${camel(n)} declaration in ode.d.ts`);
