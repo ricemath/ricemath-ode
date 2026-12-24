@@ -810,6 +810,27 @@ Callbacks: `f(t,y)` returns an n-vector. `jac(t,y)` returns `[J(:) in row-major 
 - **Example:** the call has the form shown under **Call**. A checked run is in [Quick start](#quick-start).
 - **Method:** It multiplies the number of stages by the size of the state and adds the room for the other arrays.
 
+## DOP853, order 8
+
+New: the method DOP853 (order 8, error estimate of order 5 and 3, dense output of order 7). The MATLAB functions have the names of the C library without the prefix.
+Units: time in the unit of `t`, state in the unit of the state; `rtol` has no unit and `atol` has the unit of the state. A wrong input or a size that is too small gives the error `InvalidInput` (see Errors). An error in your callback stops the call and is returned as an error; it does not cross the C call.
+
+- `ricemath.ode.dop853_step(f, t, h, y, n, k)`, `dop853_error_norm(err5, err3, y0, y1, n, atol, rtol)`, `dop853_dense_prepare(f, t, h, y, n, y_new, k)`, `dop853_dense_eval(t0, h, y0, n, rc, t)`, `dop853_solve(f, t0, t1, y, n, options)`, `dop853_solve_dense(...)`, `dop853_solve_event(...)` and `dop853_work_len(n)`. Results are structs, as for the other functions; the arguments are as for the matching C function. Octave runs the same files.
+
+Example (a decay `y' = -y`, `rtol` 1e-10, `atol` 1e-12, from 0 to 1):
+
+```matlab
+opts = struct('rtol', 1e-10, 'atol', 1e-12);
+r = ricemath.ode.dop853_solve(@(t, y) -y, 0, 1, 1, 1, opts);
+printf('%.6f\n', r.y);
+```
+
+```text
+0.367879
+```
+
+The exact value is exp(-1) = 0.367879441171. The values come from the C library and the reference file `tests/data/dop853.tsv` (tolerance 1e-11, as the Rust test).
+
 ## Errors
 
 - One output, `result = ricemath.ode.solve(...)`: a core failure raises an error.
