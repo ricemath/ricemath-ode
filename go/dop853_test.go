@@ -3,7 +3,10 @@ package ode
 import (
 	"errors"
 	"math"
+	"os"
+	"slices"
 	"strconv"
+	"strings"
 	"testing"
 
 	"ricemath.com/ode/internal/fixture"
@@ -180,5 +183,22 @@ func TestDop853InvalidInputs(t *testing.T) {
 	_, e = Dop853SolveDense(dopDecay, 0, y, nil, nil, dopTight(), nil)
 	if name(e) != "t_out" {
 		t.Errorf("t_out: %v", e)
+	}
+}
+
+// Given docs/go.md, when read, then it holds the example of Dop853Solve and its output.
+func TestDocsGoHoldsDop853Example(t *testing.T) {
+	doc := string(repoFile(t, "docs/go.md"))
+	src := readGoDoc(t, func() ([]byte, error) { return os.ReadFile("dop853_example_test.go") })
+	part := strings.Split(src, "// docs:start\n")[1]
+	code, rest, _ := strings.Cut(part, "// docs:end")
+	code = strings.ReplaceAll(strings.TrimSpace(code), "\n\t", "\n")
+	if !slices.Contains(docBlocks(t, doc, "go"), code) {
+		t.Errorf("document missing Go block:\n%s", code)
+	}
+	_, want, _ := strings.Cut(rest, "// Output:\n\t// ")
+	_, shown, ok := strings.Cut(doc, "<!-- expected output of ExampleDop853Solve -->\n")
+	if !ok || !strings.Contains(shown, "```text\n"+strings.TrimSpace(want)+"\n```") {
+		t.Errorf("document missing output %q", want)
 	}
 }
