@@ -50,6 +50,33 @@ struct View<'a, T> {
     rc: &'a mut [T],
 }
 
+/// Writes `f(t0, y)` as the first stage; the values must be finite.
+fn first_stage<T: Float, F: FnMut(T, &[T], &mut [T])>(
+    f: &mut F,
+    t0: T,
+    y: &[T],
+    k: &mut [T],
+    stats: &mut Stats,
+) -> Result<(), Error<T>> {
+    let n = y.len();
+    let (k0, _) = k.split_at_mut(n);
+    f(t0, y, k0);
+    stats.evaluations = 1;
+    if k0.iter().all(|v| v.is_finite()) {
+        Ok(())
+    } else {
+        Err(Error::NonFiniteValue { t: t0 })
+    }
+}
+
+/// The last stage of an accepted step is the first stage of the next step.
+fn carry_last_stage<T: Float>(k: &mut [T], n: usize) {
+    let (k0, rest) = k.split_at_mut(n);
+    if let Some(last_stage) = rest.chunks_exact(n).nth(KEPT - 2) {
+        k0.copy_from_slice(last_stage);
+    }
+}
+
 /// The adaptive loop. `observe` sees each accepted step (with the right-hand side, for the
 /// dense output) and returns `true` to stop.
 fn drive<T, F, O>(
@@ -80,14 +107,7 @@ where
     let (err5, tail) = tail.split_at_mut(n);
     let (err3, rc) = tail.split_at_mut(n);
     let mut stats = Stats::default();
-    {
-        let (k0, _) = k.split_at_mut(n);
-        f(t0, y, k0);
-        stats.evaluations = 1;
-        if !k0.iter().all(|v| v.is_finite()) {
-            return Err(Error::NonFiniteValue { t: t0 });
-        }
-    }
+    first_stage(&mut f, t0, y, k, &mut stats)?;
     let mut h = if options.first_step > T::ZERO {
         options.first_step
     } else {
@@ -135,10 +155,7 @@ where
                 observe(&mut f, &mut view, &mut stats)?
             };
             y.copy_from_slice(y_new);
-            let (k0, rest) = k.split_at_mut(n);
-            if let Some(lastk) = rest.chunks_exact(n).nth(KEPT - 2) {
-                k0.copy_from_slice(lastk);
-            }
+            carry_last_stage(k, n);
             t = t_new;
             if stop || last {
                 return Ok(stats);

@@ -144,7 +144,7 @@ pub fn dop853_step<T: Float, F: FnMut(T, &[T], &mut [T])>(
         }
     }
     let (done, last) = k.split_at_mut((KEPT - 1) * n);
-    if let Some(row) = A.iter().nth(KEPT - 1) {
+    if let Some(row) = A.get(KEPT - 1) {
         combine(row, done, n, y_new);
     }
     advance(y, h, y_new);

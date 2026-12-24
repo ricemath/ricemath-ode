@@ -11,10 +11,15 @@ OUT = "src/dop853_coeffs.rs"
 
 
 def lit(s):
-    s = s.strip()
-    if "e" not in s.lower() and "." not in s:
-        s += ".0"
-    return s
+    """A Rust float literal of a decimal string, with digit separators (clippy standard)."""
+    s = repr(float(s.strip()))  # shortest text that reads back as the same f64
+    mant, _, exp = s.partition("e")
+    neg = mant.startswith("-")
+    mant = mant.lstrip("-")
+    whole, _, frac = mant.partition(".")
+    frac = "_".join(frac[i:i + 3] for i in range(0, len(frac), 3)) or "0"
+    out = ("-" if neg else "") + whole + "." + frac
+    return out + ("e" + exp if exp else "")
 
 
 def main():
@@ -61,7 +66,7 @@ def main():
     o.append("pub(crate) const E3: [f64; 13] = [")
     for j in range(13):
         b = float(a.get((12, j), "0.0"))
-        o.append("    " + repr(b - float(e3_sub.get(j, "0.0"))) + ",")
+        o.append("    " + lit(str(b - float(e3_sub.get(j, "0.0")))) + ",")
     o.append("];")
     o.append("")
     o.append("/// Dense output weights `D`, 4 rows by 16 stages.")
