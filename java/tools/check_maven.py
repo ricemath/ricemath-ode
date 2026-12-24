@@ -33,7 +33,7 @@ def _parse_xml(text: str) -> ET.Element:
     parser.StartElementHandler = lambda name, attrs: builder.start(qualify(name), attrs)
     parser.EndElementHandler = lambda name: builder.end(qualify(name))
     parser.CharacterDataHandler = builder.data
-    parser.Parse(text, True)
+    parser.Parse(text, 1)
     return builder.close()
 
 
@@ -121,7 +121,10 @@ def main() -> int:
     # Self-test: each rule must reject a bad text.
     if not check_pom(pathlib.Path("java/pom.xml").read_text(), "0.0.0-bad"):
         errors.append("self-test: a wrong version was accepted")
-    if not check_workflow("on:\n  push:\n    branches: [main]\njobs:\n  a:\n    steps:\n      - uses: x/y@v1\n"):
+    bad_workflow = (
+        "on:\n  push:\n    branches: [main]\njobs:\n  a:\n    steps:\n      - uses: x/y@v1\n"
+    )
+    if not check_workflow(bad_workflow):
         errors.append("self-test: a bad workflow was accepted")
     for error in errors:
         print(f"ERROR: {error}", file=sys.stderr)

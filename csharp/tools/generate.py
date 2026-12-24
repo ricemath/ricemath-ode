@@ -56,31 +56,38 @@ def elem(ctype: str) -> str:
     return {"double": "double", "float": "float", "size_t": "nuint"}.get(base, base)
 
 
-def native_type(t: str, name: str, has_len: bool = False) -> str:
+_STRUCT_TYPES = (
+    ("const rm_ode_options", "in OptionsF32", "in Options"),
+    ("rm_ode_options", "out OptionsF32", "out Options"),
+    ("rm_ode_stats", "out Stats", "out Stats"),
+    ("rm_ode_event", "out NativeEventF32", "out NativeEvent"),
+    ("const rm_ode_accepted", "in NativeAcceptedF32", "in NativeAccepted"),
+)
+_SCALAR_TYPES = {"int32_t": "int", "uint32_t": "uint", "size_t": "nuint"}
+
+
+def _pointer_type(t: str, name: str, *, has_len: bool) -> str:
+    """C# type of a plain pointer parameter."""
+    e = elem(t)
+    if name == "out" and not has_len:
+        return f"out {e}"
+    return ("ReadOnlySpan<" if t.startswith("const") else "Span<") + e + ">"
+
+
+def native_type(t: str, name: str, *, has_len: bool = False) -> str:
     """C# declaration type of a parameter in Native."""
-    if name == "ctx":
-        return "nint"
-    if name == "detail":
-        return "out Detail"
+    fixed = {"ctx": "nint", "detail": "out Detail"}
+    if name in fixed:
+        return fixed[name]
     if t in CB:
         return f"delegate* unmanaged[Cdecl]<{CB[t][1]}>"
     f32 = "f32" in t
-    if t.startswith("const rm_ode_options"):
-        return "in OptionsF32" if f32 else "in Options"
-    if t.startswith("rm_ode_options"):
-        return "out OptionsF32" if f32 else "out Options"
-    if t.startswith("rm_ode_stats"):
-        return "out Stats"
-    if t.startswith("rm_ode_event"):
-        return "out NativeEventF32" if f32 else "out NativeEvent"
-    if t.startswith("const rm_ode_accepted"):
-        return "in NativeAcceptedF32" if f32 else "in NativeAccepted"
+    for prefix, as_f32, as_f64 in _STRUCT_TYPES:
+        if t.startswith(prefix):
+            return as_f32 if f32 else as_f64
     if "*" in t:
-        e = elem(t)
-        if name == "out" and not has_len:
-            return f"out {e}"
-        return ("ReadOnlySpan<" if t.startswith("const") else "Span<") + e + ">"
-    return {"int32_t": "int", "uint32_t": "uint", "size_t": "nuint"}.get(t, t)
+        return _pointer_type(t, name, has_len=has_len)
+    return _SCALAR_TYPES.get(t, t)
 
 
 def gen_native(protos: list) -> str:
@@ -98,7 +105,7 @@ def gen_native(protos: list) -> str:
     ]
     for ret, name, params in protos:
         has_len = any(n == "out_len" for _, n in params)
-        args = ", ".join(f"{native_type(t, n, has_len)} {camel(n)}" for t, n in params)
+        args = ", ".join(f"{native_type(t, n, has_len=has_len)} {camel(n)}" for t, n in params)
         r = "nint" if ret.startswith("const") else "int"
         lines.append(f'    [LibraryImport(Lib, EntryPoint = "{name}")]')
         lines.append("    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]")
@@ -108,137 +115,193 @@ def gen_native(protos: list) -> str:
     return "\n".join(lines) + "\n"
 
 
-def gen_one(name: str, params: list[tuple[str, str]]) -> list[str]:
-    """Public wrapper of one function."""
-    f32 = "f32" in name
-    P = [(t, n) for t, n in params if n not in ("ctx", "detail")]
-    names = {n for _, n in P}
-    pub, call, checks, assign = [], [], [], []
-    ret_type, ret_expr, pin = "void", None, False
-    lenless: list[str] = []
-    has_cb = any(t in CB for t, _ in P)
-    for t, n in P:
+class _Wrapper:
+    """State collected while one public wrapper is built."""
+
+    def __init__(self, name: str, params: list[tuple[str, str]]) -> None:
+        """Start the wrapper of function `name` with the C parameters `params`."""
+        self.f32 = "f32" in name
+        self.P = [(t, n) for t, n in params if n not in ("ctx", "detail")]
+        self.names = {n for _, n in self.P}
+        self.pub: list[str] = []
+        self.call: list[str] = []
+        self.checks: list[str] = []
+        self.assign: list[str] = []
+        self.ret_type = "void"
+        self.ret_expr: str | None = None
+        self.pin = False
+        self.lenless: list[str] = []
+
+    def callback(self, t: str, n: str) -> bool:
+        """Handle a callback parameter."""
+        if t not in CB:
+            return False
         c = camel(n)
-        if n.endswith("_len") and n[:-4] in names:
-            call.append(f"(nuint){camel(n[:-4])}.Length")
-        elif t in CB:
-            cname, _, tramp = CB[t]
-            pub.append(f"{cname} {c}")
-            call.append(f"&Trampolines.{tramp}")
-            assign.append(f"state.{STATE[cname.replace('F32', '')]} = {c};")
-        elif n == "method":
-            pub.append(f"Method {c}")
-            call.append("(int)method")
-        elif t.startswith("const rm_ode_options"):
-            pub.append(f"Options{'F32' if f32 else ''} {c}")
-            call.append(f"in {c}")
+        cname, _, tramp = CB[t]
+        self.pub.append(f"{cname} {c}")
+        self.call.append(f"&Trampolines.{tramp}")
+        self.assign.append(f"state.{STATE[cname.replace('F32', '')]} = {c};")
+        return True
+
+    def struct(self, t: str, n: str) -> bool:
+        """Handle an options, stats, event or accepted parameter."""
+        c = camel(n)
+        f32 = self.f32
+        if t.startswith("const rm_ode_options"):
+            self.pub.append(f"Options{'F32' if f32 else ''} {c}")
+            self.call.append(f"in {c}")
         elif t.startswith("rm_ode_options"):
-            ret_type = "OptionsF32" if f32 else "Options"
-            call.append("out var result")
-            ret_expr = "result"
+            self.ret_type = "OptionsF32" if f32 else "Options"
+            self.call.append("out var result")
+            self.ret_expr = "result"
         elif t.startswith("rm_ode_stats"):
-            ret_type = "Stats"
-            call.append("out var result")
-            ret_expr = "result"
+            self.ret_type = "Stats"
+            self.call.append("out var result")
+            self.ret_expr = "result"
         elif t.startswith("rm_ode_event"):
-            ret_type = "EventF32" if f32 else "Event"
-            call.append("out var native")
-            ret_expr = f"new {ret_type}(native.T, native.Found != 0, native.Stats)"
+            self.ret_type = "EventF32" if f32 else "Event"
+            self.call.append("out var native")
+            self.ret_expr = f"new {self.ret_type}(native.T, native.Found != 0, native.Stats)"
         elif t.startswith("const rm_ode_accepted"):
-            pub.append(f"{'AcceptedF32' if f32 else 'Accepted'} {c}")
-            call.append("in nativeStep")
-            pin = True
-        elif "*" in t:
-            if n == "out" and "out_len" not in names:
-                e = elem(t)
-                ret_type = "long" if e == "nuint" else e
-                call.append("out var result")
-                ret_expr = "(long)result" if e == "nuint" else "result"
-                continue
-            e = elem(t)
-            pub.append(("ReadOnlySpan<" if t.startswith("const") else "Span<") + f"{e}> {c}")
-            call.append(c)
-            if n + "_len" not in names:
-                lenless.append(c)
-        elif n == "n" and lenless:
-            for other in lenless[1:]:
-                checks.append(f'Check.AtLeast({other}.Length, {lenless[0]}.Length, "{other}");')
-            call.append(f"(nuint){lenless[0]}.Length")
-        elif t == "size_t":
-            pub.append(f"int {c}")
-            call.append(f'Check.Size({c}, "{c}")')
-        elif t == "int32_t":
-            pub.append(f"int {c}")
-            call.append(c)
-        elif t == "uint32_t":
-            pub.append(f"uint {c}")
-            call.append(c)
+            self.pub.append(f"{'AcceptedF32' if f32 else 'Accepted'} {c}")
+            self.call.append("in nativeStep")
+            self.pin = True
         else:
-            pub.append(f"{t} {c}")
-            call.append(c)
-    base = pascal(name[len("rm_ode_"):].removesuffix("_f32"))
-    if f32 and not any("float" in p or "F32" in p for p in pub):
-        base += "F32"
+            return False
+        return True
+
+    def pointer(self, t: str, n: str) -> bool:
+        """Handle a pointer parameter."""
+        if "*" not in t:
+            return False
+        c = camel(n)
+        e = elem(t)
+        if n == "out" and "out_len" not in self.names:
+            self.ret_type = "long" if e == "nuint" else e
+            self.call.append("out var result")
+            self.ret_expr = "(long)result" if e == "nuint" else "result"
+            return True
+        self.pub.append(("ReadOnlySpan<" if t.startswith("const") else "Span<") + f"{e}> {c}")
+        self.call.append(c)
+        if n + "_len" not in self.names:
+            self.lenless.append(c)
+        return True
+
+    def scalar(self, t: str, n: str) -> None:
+        """Handle a scalar parameter."""
+        c = camel(n)
+        if n == "n" and self.lenless:
+            for other in self.lenless[1:]:
+                self.checks.append(
+                    f'Check.AtLeast({other}.Length, {self.lenless[0]}.Length, "{other}");'
+                )
+            self.call.append(f"(nuint){self.lenless[0]}.Length")
+        elif t == "size_t":
+            self.pub.append(f"int {c}")
+            self.call.append(f'Check.Size({c}, "{c}")')
+        elif t in ("int32_t", "uint32_t"):
+            self.pub.append(f"{'int' if t == 'int32_t' else 'uint'} {c}")
+            self.call.append(c)
+        else:
+            self.pub.append(f"{t} {c}")
+            self.call.append(c)
+
+    def add(self, t: str, n: str) -> None:
+        """Classify one parameter and record its public and call forms."""
+        if n.endswith("_len") and n[:-4] in self.names:
+            self.call.append(f"(nuint){camel(n[:-4])}.Length")
+        elif self.callback(t, n):
+            return
+        elif n == "method":
+            self.pub.append(f"Method {camel(n)}")
+            self.call.append("(int)method")
+        elif self.struct(t, n) or self.pointer(t, n):
+            return
+        else:
+            self.scalar(t, n)
+
+
+def _invocation(name: str, params: list[tuple[str, str]], call: list[str]) -> str:
+    """Return the Native call with context, detail and the collected arguments."""
     it = iter(call)
     full = []
-    for t, n in params:
+    for _, n in params:
         if n == "ctx":
             full.append("GCHandle.ToIntPtr(handle)")
         elif n == "detail":
             full.append("out var detail")
         else:
             full.append(next(it))
-    invocation = f"Native.{pascal(name[len("rm_ode_"):])}({', '.join(full)})"
-    L = [f"    /// <summary>Calls {name}.</summary>"]
-    L.append(f"    public static {ret_type} {base}({', '.join(pub)})")
-    L.append("    {")
-    L += ["        " + c for c in checks]
-    if pin:
-        ty = "float" if f32 else "double"
-        L.append("        ArgumentNullException.ThrowIfNull(step.Y0);")
-        L.append("        Check.Accepted(step.Y0.Length, step.Y1.Length, step.F0.Length, step.F1.Length);")
-        L.append(f"        fixed ({ty}* py0 = step.Y0, py1 = step.Y1, pf0 = step.F0, pf1 = step.F1)")
-        L.append("        {")
-        suffix = "F32" if f32 else ""
-        L.append(
-            f"            var nativeStep = new NativeAccepted{suffix}("
-            "step.T0, step.T1, py0, py1, pf0, pf1, (nuint)step.Y0.Length);"
-        )
-    ind = "            " if pin else "        "
-    if has_cb:
-        L.append(ind + f"var state = new State{'32' if f32 else '64'}();")
-        L.append(ind + "var handle = GCHandle.Alloc(state);")
-        L += [ind + a for a in assign]
-        L.append(ind + "try")
-        L.append(ind + "{")
-        L.append(ind + f"    var status = {invocation};")
-        L.append(ind + "    state.Rethrow();")
-        L.append(ind + "    if (status != 0)")
-        L.append(ind + "    {")
-        L.append(ind + "        throw OdeException.Create(status, detail);")
-        L.append(ind + "    }")
-        if ret_expr:
-            L.append("")
-            L.append(ind + f"    return {ret_expr};")
-        L.append(ind + "}")
-        L.append(ind + "finally")
-        L.append(ind + "{")
-        L.append(ind + "    handle.Free();")
-        L.append(ind + "}")
-    else:
-        L.append(ind + f"var status = {invocation};")
-        L.append(ind + "if (status != 0)")
-        L.append(ind + "{")
-        L.append(ind + "    throw OdeException.Create(status, detail);")
-        L.append(ind + "}")
-        if ret_expr:
-            L.append("")
-            L.append(ind + f"return {ret_expr};")
-    if pin:
-        L.append("        }")
-    L.append("    }")
-    L.append("")
-    return L
+    return f"Native.{pascal(name[len("rm_ode_"):])}({', '.join(full)})"
+
+
+def _pin_lines(*, f32: bool) -> list[str]:
+    """Return the opening lines of a wrapper that pins an accepted step."""
+    ty = "float" if f32 else "double"
+    suffix = "F32" if f32 else ""
+    return [
+        "        ArgumentNullException.ThrowIfNull(step.Y0);",
+        "        Check.Accepted(step.Y0.Length, step.Y1.Length, step.F0.Length, step.F1.Length);",
+        f"        fixed ({ty}* py0 = step.Y0, py1 = step.Y1, pf0 = step.F0, pf1 = step.F1)",
+        "        {",
+        (f"            var nativeStep = new NativeAccepted{suffix}("
+        "step.T0, step.T1, py0, py1, pf0, pf1, (nuint)step.Y0.Length);"),
+    ]
+
+
+def _body_lines(w: _Wrapper, invocation: str, ind: str) -> list[str]:
+    """Call, error check and return of a wrapper, indented by `ind`."""
+    if not w.assign and not any(t in CB for t, _ in w.P):
+        lines = [
+            ind + f"var status = {invocation};",
+            ind + "if (status != 0)",
+            ind + "{",
+            ind + "    throw OdeException.Create(status, detail);",
+            ind + "}",
+        ]
+        if w.ret_expr:
+            lines += ["", ind + f"return {w.ret_expr};"]
+        return lines
+    lines = [
+        ind + f"var state = new State{'32' if w.f32 else '64'}();",
+        ind + "var handle = GCHandle.Alloc(state);",
+        *[ind + a for a in w.assign],
+        ind + "try",
+        ind + "{",
+        ind + f"    var status = {invocation};",
+        ind + "    state.Rethrow();",
+        ind + "    if (status != 0)",
+        ind + "    {",
+        ind + "        throw OdeException.Create(status, detail);",
+        ind + "    }",
+    ]
+    if w.ret_expr:
+        lines += ["", ind + f"    return {w.ret_expr};"]
+    lines += [ind + "}", ind + "finally", ind + "{", ind + "    handle.Free();", ind + "}"]
+    return lines
+
+
+def gen_one(name: str, params: list[tuple[str, str]]) -> list[str]:
+    """Public wrapper of one function."""
+    w = _Wrapper(name, params)
+    for t, n in w.P:
+        w.add(t, n)
+    base = pascal(name[len("rm_ode_") :].removesuffix("_f32"))
+    if w.f32 and not any("float" in p or "F32" in p for p in w.pub):
+        base += "F32"
+    out = [f"    /// <summary>Calls {name}.</summary>"]
+    out.append(f"    public static {w.ret_type} {base}({', '.join(w.pub)})")
+    out.append("    {")
+    out += ["        " + c for c in w.checks]
+    if w.pin:
+        out += _pin_lines(f32=w.f32)
+    ind = "            " if w.pin else "        "
+    out += _body_lines(w, _invocation(name, params, w.call), ind)
+    if w.pin:
+        out.append("        }")
+    out.append("    }")
+    out.append("")
+    return out
 
 
 def gen_ode(protos: list) -> str:
@@ -261,6 +324,7 @@ def gen_ode(protos: list) -> str:
 
 
 def main() -> None:
+    """Write the generated C# files."""
     protos = parse()
     (ROOT / "csharp/src/Native.g.cs").write_text(gen_native(protos))
     (ROOT / "csharp/src/Ode.g.cs").write_text(gen_ode(protos))
