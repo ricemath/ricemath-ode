@@ -168,3 +168,12 @@ await test("lengths and invalid integer, pivot and scratch ranges", (): void => 
   assert.throws((): number => functions.lu_det([[1]], 1, [[0.5]]), /#NUM!.*pivots/);
   assert.throws((): number => functions.lu_rcond1([[1]], 1, [[0]], 1, [[]]), /#NUM!.*work/);
 });
+await test("stiff-method interpolation and invalid input", (): void => {
+  equal("bdf_band_work_len", [4, 1, 1]);
+  const bdf = functions.bdf_interp(0, 1, 1, [[2], [0.5]]);
+  assert.deepEqual(bdf, [[2]]);
+  const radau = functions.radau5_interp(0, [[1]], [[0], [0], [0]]);
+  assert.deepEqual(radau, [[1]]);
+  assert.throws((): Value => functions.bdf_interp(0, 6, 1, [[1], [1]]), /#NUM!/);
+  assert.throws((): Value => functions.radau5_interp(0, [[1]], [[0]]), /#NUM!/);
+});
