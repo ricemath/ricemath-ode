@@ -83,6 +83,7 @@ internal static class Program
         Coverage(args[1], args[2]);
         Errors();
         Callbacks();
+        Stiff(args[1]);
         Threads();
         Loader();
         PageExample(args[2]);
@@ -116,6 +117,102 @@ internal static class Program
 
         // a C# method must exist for the 64-bit and the 32-bit form of the core solve
         Check(methods.Any(m => m.Name == "Solve" && m.GetParameters().Any(p => p.ParameterType == typeof(Span<float>))), "Solve has a float form");
+    }
+
+    private static void Rob(double t, ReadOnlySpan<double> y, Span<double> dy)
+    {
+        var r1 = 0.04 * y[0];
+        var r2 = 1e4 * y[1] * y[2];
+        var r3 = 3e7 * y[1] * y[1];
+        dy[0] = -r1 + r2;
+        dy[1] = r1 - r2 - r3;
+        dy[2] = r3;
+    }
+
+    private static void RobJac(double t, ReadOnlySpan<double> y, Span<double> j)
+    {
+        double[] m = { -0.04, 1e4 * y[2], 1e4 * y[1], 0.04, (-1e4 * y[2]) - (6e7 * y[1]), -1e4 * y[1], 0.0, 6e7 * y[1], 0.0 };
+        m.CopyTo(j);
+    }
+
+    private static List<(double T, int Index, double Value)> Rows(string path, string problem) =>
+        File.ReadAllLines(path)
+            .Where(l => !l.StartsWith('#'))
+            .Select(l => l.Split('\t'))
+            .Where(p => p.Length == 6 && p[2] == problem)
+            .Select(p => (double.Parse(p[3], CultureInfo.InvariantCulture), int.Parse(p[4], CultureInfo.InvariantCulture), double.Parse(p[5], CultureInfo.InvariantCulture)))
+            .ToList();
+
+    private static bool Near(double got, double want, double rel, double abs) => Math.Abs(got - want) <= (rel * Math.Abs(want)) + abs;
+
+    // Replays the Radau IIA and BDF reference files with the tolerances of the Rust tests and checks one invalid input.
+    private static void Stiff(string header)
+    {
+        var data = Path.Combine(Path.GetDirectoryName(header)!, "..", "..", "tests", "data");
+        var radau = Path.Combine(data, "radau5.tsv");
+        var bdf = Path.Combine(data, "bdf_reference.tab");
+        var c = new double[3];
+        var a = new double[9];
+        Ode.Radau5Tableau(c, a);
+        foreach (var (t, _, v) in Rows(radau, "node"))
+        {
+            Check(Near(c[(int)t], v, 1e-14, 1e-15), "radau5 node " + t);
+        }
+
+        foreach (var (t, j, v) in Rows(radau, "matrix"))
+        {
+            Check(Near(a[(3 * (int)t) + j], v, 1e-13, 1e-14), "radau5 matrix " + t + "," + j);
+        }
+
+        var rw = new double[(int)Ode.Radau5WorkLen(3)];
+        var rp = new nuint[9];
+        foreach (var (t, i, v) in Rows(radau, "robertson"))
+        {
+            var y = new[] { 1.0, 0.0, 0.0 };
+            Ode.Radau5(Rob, RobJac, 0.0, t, y, new Options(1e-10, 1e-14, 0.0, double.PositiveInfinity, 100000), rw, rp);
+            Check(Near(y[i], v, 1e-6, 1e-12), "radau5 robertson " + i);
+        }
+
+        foreach (var (t, i, v) in Rows(radau, "robertson_x"))
+        {
+            var y = new[] { 1.0, 0.0, 0.0 };
+            var steps = 0;
+            var st = Ode.Radau5Observe(Rob, RobJac, (t0, t1, y0, z) => steps += z.Length == 9 && y0.Length == 3 ? 1 : 0, 0.0, t, y, new Options(1e-9, 1e-13, 0.0, double.PositiveInfinity, 100000), rw, rp);
+            Check(Near(y[i], v, 1e-5, 1e-11) && steps == st.Accepted, "radau5 robertson_x " + i);
+        }
+
+        var bw = new double[(int)Ode.BdfWorkLen(3)];
+        var bp = new nuint[3];
+        foreach (var (t, problem, rel, abs) in new[] { (0.4, "robertson", 1e-5, 1e-10), (40.0, "robertson_x", 1e-4, 1e-9) })
+        {
+            foreach (var (_, i, v) in Rows(bdf, problem))
+            {
+                var y = new[] { 1.0, 0.0, 0.0 };
+                var steps = 0;
+                var st = Ode.BdfObserve(Rob, RobJac, (t0, t1, order, d) => steps += order >= 1 && d.Length == (order + 1) * 3 ? 1 : 0, 0.0, t, y, new Options(1e-8, 1e-12, 0.0, double.PositiveInfinity, 100000), bw, bp);
+                Check(Near(y[i], v, rel, abs) && steps == st.Accepted, "bdf " + problem + " " + i);
+            }
+        }
+
+        try
+        {
+            Ode.Bdf(Rob, RobJac, 0.0, 1.0, new[] { 1.0, 0.0, 0.0 }, new Options(-1.0, 1e-12, 0.0, double.PositiveInfinity, 1000), bw, bp);
+            Check(false, "negative rtol must be rejected by bdf");
+        }
+        catch (OdeException e)
+        {
+            Check(e.Kind == OdeErrorKind.InvalidInput, "bdf error kind " + e.Kind);
+        }
+
+        try
+        {
+            Ode.Radau5(Rob, (t, y, j) => throw new InvalidOperationException("jac"), 0.0, 1.0, new[] { 1.0, 0.0, 0.0 }, Ode.DefaultOptions(), rw, rp);
+            Check(false, "jacobian exception must be thrown again");
+        }
+        catch (InvalidOperationException e)
+        {
+            Check(e.Message == "jac", "jacobian exception does not cross the C call");
+        }
     }
 
     private static void Errors()
