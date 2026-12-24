@@ -99,6 +99,15 @@ for _line in """rm_ode_rhs:void:double t, const double *y, double *dy, size_t n,
 rm_ode_rhs_f32:void:float t, const float *y, float *dy, size_t n, void *ctx
 rm_ode_jac:void:double t, const double *y, double *dfdy, double *dfdt, size_t n, void *ctx
 rm_ode_jac_f32:void:float t, const float *y, float *dfdy, float *dfdt, size_t n, void *ctx
+rm_ode_jacobian:void:double t, const double *y, double *dfdy, size_t n, void *ctx
+rm_ode_jacobian_f32:void:float t, const float *y, float *dfdy, size_t n, void *ctx
+rm_ode_radau_observer:void:double t0, double t1, const double *y0, const double *z, size_t n,\
+ void *ctx
+rm_ode_radau_observer_f32:void:float t0, float t1, const float *y0, const float *z, size_t n,\
+ void *ctx
+rm_ode_bdf_observer:void:double t0, double t1, size_t order, const double *d, size_t n, void *ctx
+rm_ode_bdf_observer_f32:void:float t0, float t1, size_t order, const float *d, size_t n,\
+ void *ctx
 rm_ode_event_fn:double:double t, const double *y, size_t n, void *ctx
 rm_ode_event_fn_f32:float:float t, const float *y, size_t n, void *ctx
 rm_ode_observer:int32_t:const rm_ode_accepted *step, void *ctx
@@ -250,6 +259,101 @@ rm_ode_dop853_solve_dense_f32:int32_t:rm_ode_rhs_f32 f, void *ctx, float t0, flo
 rm_ode_dop853_solve_event_f32:int32_t:rm_ode_rhs_f32 f, rm_ode_event_fn_f32 g, void *ctx,\
  float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work,\
  size_t work_len, rm_ode_event_f32 *out, rm_ode_error_detail *detail
+rm_ode_radau5_work_len:int32_t:size_t n, size_t *out, rm_ode_error_detail *detail
+rm_ode_radau5_fd_work_len:int32_t:size_t n, size_t *out, rm_ode_error_detail *detail
+rm_ode_radau5_tableau:int32_t:double *c, double *a, rm_ode_error_detail *detail
+rm_ode_radau5_interp:int32_t:double theta, const double *y0, size_t y0_len, const double *z,\
+ size_t z_len, double *out, size_t out_len, rm_ode_error_detail *detail
+rm_ode_radau5:int32_t:rm_ode_rhs f, rm_ode_jacobian jac, void *ctx, double t0, double t1,\
+ double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len,\
+ size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail
+rm_ode_radau5_observe:int32_t:rm_ode_rhs f, rm_ode_jacobian jac, rm_ode_radau_observer observe,\
+ void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options,\
+ double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out,\
+ rm_ode_error_detail *detail
+rm_ode_radau5_mass:int32_t:rm_ode_rhs f, rm_ode_jacobian jac, const double *mass,\
+ size_t mass_len, void *ctx, double t0, double t1, double *y, size_t n,\
+ const rm_ode_options *options, double *work, size_t work_len, size_t *pivots,\
+ size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail
+rm_ode_radau5_fd:int32_t:rm_ode_rhs f, void *ctx, double t0, double t1, double *y, size_t n,\
+ const rm_ode_options *options, double *work, size_t work_len, size_t *pivots,\
+ size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail
+rm_ode_radau5_mass_fd:int32_t:rm_ode_rhs f, const double *mass, size_t mass_len, void *ctx,\
+ double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work,\
+ size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out,\
+ rm_ode_error_detail *detail
+rm_ode_bdf_work_len:int32_t:size_t n, size_t *out, rm_ode_error_detail *detail
+rm_ode_bdf_fd_work_len:int32_t:size_t n, size_t *out, rm_ode_error_detail *detail
+rm_ode_bdf_band_work_len:int32_t:size_t n, size_t kl, size_t ku, size_t *out,\
+ rm_ode_error_detail *detail
+rm_ode_bdf_interp:int32_t:double s, size_t order, const double *d, size_t d_len, double *out,\
+ size_t out_len, rm_ode_error_detail *detail
+rm_ode_bdf:int32_t:rm_ode_rhs f, rm_ode_jacobian jac, void *ctx, double t0, double t1,\
+ double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len,\
+ size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail
+rm_ode_bdf_observe:int32_t:rm_ode_rhs f, rm_ode_jacobian jac, rm_ode_bdf_observer observe,\
+ void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options,\
+ double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out,\
+ rm_ode_error_detail *detail
+rm_ode_bdf_fd:int32_t:rm_ode_rhs f, void *ctx, double t0, double t1, double *y, size_t n,\
+ const rm_ode_options *options, double *work, size_t work_len, size_t *pivots,\
+ size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail
+rm_ode_bdf_band:int32_t:rm_ode_rhs f, rm_ode_jacobian jac, void *ctx, size_t kl, size_t ku,\
+ double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work,\
+ size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out,\
+ rm_ode_error_detail *detail
+rm_ode_bdf_fixed:int32_t:size_t order, uint32_t steps, rm_ode_rhs f, rm_ode_jacobian jac,\
+ void *ctx, double t0, double h, const double *hist, size_t hist_len, double *y, size_t n,\
+ double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_error_detail *detail
+rm_ode_radau5_work_len_f32:int32_t:size_t n, size_t *out, rm_ode_error_detail *detail
+rm_ode_radau5_fd_work_len_f32:int32_t:size_t n, size_t *out, rm_ode_error_detail *detail
+rm_ode_radau5_tableau_f32:int32_t:float *c, float *a, rm_ode_error_detail *detail
+rm_ode_radau5_interp_f32:int32_t:float theta, const float *y0, size_t y0_len, const float *z,\
+ size_t z_len, float *out, size_t out_len, rm_ode_error_detail *detail
+rm_ode_radau5_f32:int32_t:rm_ode_rhs_f32 f, rm_ode_jacobian_f32 jac, void *ctx, float t0,\
+ float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work,\
+ size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out,\
+ rm_ode_error_detail *detail
+rm_ode_radau5_observe_f32:int32_t:rm_ode_rhs_f32 f, rm_ode_jacobian_f32 jac,\
+ rm_ode_radau_observer_f32 observe, void *ctx, float t0, float t1, float *y, size_t n,\
+ const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots,\
+ size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail
+rm_ode_radau5_mass_f32:int32_t:rm_ode_rhs_f32 f, rm_ode_jacobian_f32 jac, const float *mass,\
+ size_t mass_len, void *ctx, float t0, float t1, float *y, size_t n,\
+ const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots,\
+ size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail
+rm_ode_radau5_fd_f32:int32_t:rm_ode_rhs_f32 f, void *ctx, float t0, float t1, float *y,\
+ size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots,\
+ size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail
+rm_ode_radau5_mass_fd_f32:int32_t:rm_ode_rhs_f32 f, const float *mass, size_t mass_len,\
+ void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options,\
+ float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out,\
+ rm_ode_error_detail *detail
+rm_ode_bdf_work_len_f32:int32_t:size_t n, size_t *out, rm_ode_error_detail *detail
+rm_ode_bdf_fd_work_len_f32:int32_t:size_t n, size_t *out, rm_ode_error_detail *detail
+rm_ode_bdf_band_work_len_f32:int32_t:size_t n, size_t kl, size_t ku, size_t *out,\
+ rm_ode_error_detail *detail
+rm_ode_bdf_interp_f32:int32_t:float s, size_t order, const float *d, size_t d_len, float *out,\
+ size_t out_len, rm_ode_error_detail *detail
+rm_ode_bdf_f32:int32_t:rm_ode_rhs_f32 f, rm_ode_jacobian_f32 jac, void *ctx, float t0,\
+ float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work,\
+ size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out,\
+ rm_ode_error_detail *detail
+rm_ode_bdf_observe_f32:int32_t:rm_ode_rhs_f32 f, rm_ode_jacobian_f32 jac,\
+ rm_ode_bdf_observer_f32 observe, void *ctx, float t0, float t1, float *y, size_t n,\
+ const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots,\
+ size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail
+rm_ode_bdf_fd_f32:int32_t:rm_ode_rhs_f32 f, void *ctx, float t0, float t1, float *y, size_t n,\
+ const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots,\
+ size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail
+rm_ode_bdf_band_f32:int32_t:rm_ode_rhs_f32 f, rm_ode_jacobian_f32 jac, void *ctx, size_t kl,\
+ size_t ku, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options,\
+ float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out,\
+ rm_ode_error_detail *detail
+rm_ode_bdf_fixed_f32:int32_t:size_t order, uint32_t steps, rm_ode_rhs_f32 f,\
+ rm_ode_jacobian_f32 jac, void *ctx, float t0, float h, const float *hist, size_t hist_len,\
+ float *y, size_t n, float *work, size_t work_len, size_t *pivots, size_t pivots_len,\
+ rm_ode_error_detail *detail
 rm_ode_richardson_work_len:int32_t:size_t stages, size_t n, size_t *out,\
  rm_ode_error_detail *detail
 rm_ode_error_kind:int32_t:int32_t code
