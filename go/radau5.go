@@ -320,75 +320,101 @@ func radauDrive[T Float](f func(T, []T, []T), jac radauJac[T], obs func(T, T, []
 	if e != nil {
 		return stats, e
 	}
-	t := t0
-	jacValid, rejectedLast, havePrev := false, false, false
-	var prevH T
+	r := &radauRun[T]{f: f, jac: jac, obs: obs, cx: cx, ws: ws, o: o, stats: &stats, jacCalls: jacCalls, t: t0, h: h, t1: t1}
 	for {
-		if stats.Steps >= o.MaxSteps {
-			return stats, &TooManyStepsError[T]{T: t}
-		}
-		if h <= T(T(16)*epsilon[T]())*abs(t) {
-			return stats, &StepSizeTooSmallError[T]{T: t, H: h}
-		}
-		last := h >= abs(t1-t)
-		tn := t - h
-		if t1 > t {
-			tn = t + h
-		}
-		if last {
-			tn = t1
-		}
-		hs := tn - t
-		stats.Steps++
-		fresh := !jacValid
-		if fresh {
-			if e := jac(f, t, y, ws.f0, ws.jm); e != nil {
-				return stats, e
-			}
-			stats.Jacobians++
-			stats.Evaluations = addCalls(stats.Evaluations, jacCalls)
-			jacValid = true
-		}
-		ws.guess(cx, hs/prevH, havePrev)
-		var iters uint32
-		if ws.factor(cx, hs) == nil {
-			iters = ws.newton(f, cx, t, hs, y)
-		}
-		if iters == 0 {
-			stats.Rejected++
-			stats.Evaluations = addCalls(stats.Evaluations, 3)
-			jacValid, rejectedLast, havePrev = fresh, true, false
-			h = abs(hs) * T(0.5)
-			continue
-		}
-		stats.Evaluations = addCalls(stats.Evaluations, 3*(iters+1))
-		if e := ws.estimate(f, cx, t, hs, y); e != nil {
+		done, e := r.step(y)
+		if e != nil || done {
 			return stats, e
 		}
-		n3 := ws.z[2*n : 3*n]
-		for i := range n {
-			ws.y1[i] = y[i] + n3[i]
-		}
-		en := ErrorNorm(ws.e, y, ws.y1, o.Atol, o.Rtol)
-		if en <= 1 && allFinite(ws.y1) {
-			stats.Accepted++
-			if obs != nil {
-				obs(t, tn, y, ws.z)
-			}
-			copy(y, ws.y1)
-			copy(ws.f0, ws.fs[2*n:3*n])
-			t = tn
-			if last {
-				return stats, nil
-			}
-			h = fmin(T(abs(hs)*radauNextFactor(en, rejectedLast)), o.MaxStep)
-			jacValid, rejectedLast, havePrev, prevH = iters <= 3, false, true, hs
-		} else {
-			stats.Rejected++
-			h = abs(hs) * radauNextFactor(en, true)
-			jacValid, rejectedLast, havePrev = true, true, false
-		}
 	}
+}
+
+type radauRun[T Float] struct {
+	f                                func(T, []T, []T)
+	jac                              radauJac[T]
+	obs                              func(T, T, []T, []T)
+	cx                               *radauCx[T]
+	ws                               *radauWs[T]
+	o                                *Options[T]
+	stats                            *Stats
+	jacCalls                         uint32
+	t, h, prevH, t1                  T
+	jacValid, rejectedLast, havePrev bool
+}
+
+// step runs one attempted step; done is true when t1 is reached.
+func (r *radauRun[T]) step(y []T) (bool, error) {
+	ws, stats := r.ws, r.stats
+	if stats.Steps >= r.o.MaxSteps {
+		return false, &TooManyStepsError[T]{T: r.t}
+	}
+	if r.h <= T(T(16)*epsilon[T]())*abs(r.t) {
+		return false, &StepSizeTooSmallError[T]{T: r.t, H: r.h}
+	}
+	last := r.h >= abs(r.t1-r.t)
+	tn := r.t - r.h
+	if r.t1 > r.t {
+		tn = r.t + r.h
+	}
+	if last {
+		tn = r.t1
+	}
+	hs := tn - r.t
+	stats.Steps++
+	fresh := !r.jacValid
+	if fresh {
+		if e := r.jac(r.f, r.t, y, ws.f0, ws.jm); e != nil {
+			return false, e
+		}
+		stats.Jacobians++
+		stats.Evaluations = addCalls(stats.Evaluations, r.jacCalls)
+		r.jacValid = true
+	}
+	ws.guess(r.cx, hs/r.prevH, r.havePrev)
+	var iters uint32
+	if ws.factor(r.cx, hs) == nil {
+		iters = ws.newton(r.f, r.cx, r.t, hs, y)
+	}
+	if iters == 0 {
+		stats.Rejected++
+		stats.Evaluations = addCalls(stats.Evaluations, 3)
+		r.jacValid, r.rejectedLast, r.havePrev = fresh, true, false
+		r.h = abs(hs) * T(0.5)
+		return false, nil
+	}
+	stats.Evaluations = addCalls(stats.Evaluations, 3*(iters+1))
+	return r.finish(y, tn, hs, iters, last)
+}
+
+func (r *radauRun[T]) finish(y []T, tn, hs T, iters uint32, last bool) (bool, error) {
+	ws, n := r.ws, len(y)
+	if e := ws.estimate(r.f, r.cx, r.t, hs, y); e != nil {
+		return false, e
+	}
+	n3 := ws.z[2*n : 3*n]
+	for i := range n {
+		ws.y1[i] = y[i] + n3[i]
+	}
+	en := ErrorNorm(ws.e, y, ws.y1, r.o.Atol, r.o.Rtol)
+	if !atMost(en, 1) || !allFinite(ws.y1) {
+		r.stats.Rejected++
+		r.h = abs(hs) * radauNextFactor(en, true)
+		r.jacValid, r.rejectedLast, r.havePrev = true, true, false
+		return false, nil
+	}
+	r.stats.Accepted++
+	if r.obs != nil {
+		r.obs(r.t, tn, y, ws.z)
+	}
+	copy(y, ws.y1)
+	copy(ws.f0, ws.fs[2*n:3*n])
+	r.t = tn
+	if last {
+		return true, nil
+	}
+	r.h = fmin(T(abs(hs)*radauNextFactor(en, r.rejectedLast)), r.o.MaxStep)
+	r.jacValid, r.rejectedLast, r.havePrev, r.prevH = iters <= 3, false, true, hs
+	return false, nil
 }
 
 func radauExact[T Float](jac func(T, []T, []T)) radauJac[T] {
