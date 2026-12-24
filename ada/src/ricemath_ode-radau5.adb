@@ -28,9 +28,9 @@ is
       N  : constant Natural := Y0'Length;
       S6 : constant Real := Math.Sqrt (Real (Long_Float'(6.0)));
       C  : constant array (0 .. 2) of Real :=
-        ((Real (Long_Float'(4.0)) - S6) / Real (Long_Float'(10.0)),
+        [(Real (Long_Float'(4.0)) - S6) / Real (Long_Float'(10.0)),
          (Real (Long_Float'(4.0)) + S6) / Real (Long_Float'(10.0)),
-         1.0);
+         1.0];
       W  : array (0 .. 2) of Real;
       P, Q, Cj : Real;
    begin
@@ -41,9 +41,9 @@ is
       elsif (for some V of Y0 => not Finite (V)) then
          E := Invalid ("y0", "each value must be finite");
       elsif Z'Length < Product (N, 3) then
-         E := Invalid ("z", "is shorter than the length that the function needs");
+         E := Invalid ("z", "is shorter than the length that is needed");
       elsif Out_Y'Length < N then
-         E := Invalid ("out", "is shorter than the length that the function needs");
+         E := Invalid ("out", "is shorter than the length that is needed");
       else
          for J in 0 .. 2 loop
             case J is

@@ -1,6 +1,8 @@
 with Ricemath_Ode.Event;
 with Ricemath_Ode.Fixed;
 with Ricemath_Ode.Rosenbrock23;
+with Ricemath_Ode.Radau5;
+with Ricemath_Ode.Bdf;
 with Ricemath_Ode.Step;
 with Ricemath_Ode.Solve;
 with Ricemath_Ode.Dense;
@@ -176,6 +178,8 @@ is
       package Events is new Ricemath_Ode.Event (Real, Solvers);
       package Fixed is new Ricemath_Ode.Fixed (Real, Solvers);
       package Rosen is new Ricemath_Ode.Rosenbrock23 (Real, Types, Vec);
+      package Rad is new Ricemath_Ode.Radau5 (Real, Types, Vec);
+      package Bd is new Ricemath_Ode.Bdf (Real, Types, Vec);
       package H is new Ricemath_Ode.Hermite (Real, Vec);
       Suffix   : constant String :=
         (if Real'Digits = Float'Digits then "_f32" else "");
@@ -1487,6 +1491,38 @@ is
                      = Natural'Last,
             "workspace sizes saturate");
       end Rosen_Rows;
+      procedure Stiff_Rows is
+         O1 : Vec (1 .. 1) := [1 => 0.0];
+         E1 : Rad.Result;
+         E2 : Bd.Result;
+      begin
+         Assert
+           (Rad.Radau5_Work_Len (0) = 0
+            and then Rad.Radau5_Work_Len (2) = 56
+            and then Rad.Radau5_Fd_Work_Len (2) = 62
+            and then Rad.Radau5_Work_Len (Natural'Last) = Natural'Last
+            and then Bd.Bdf_Work_Len (2) = 54
+            and then Bd.Bdf_Fd_Work_Len (2) = 60
+            and then Bd.Bdf_Band_Work_Len (4, 1, 1) = 124
+            and then Bd.Bdf_Work_Len (Natural'Last) = Natural'Last,
+            "stiff workspace sizes");
+         Bd.Bdf_Interp (0.0, 1, [2.0, 0.5], O1, E2);
+         Assert (E2.Success and then O1 (1) = 2.0, "bdf_interp at s=0");
+         Bd.Bdf_Interp (-1.0, 1, [2.0, 0.5], O1, E2);
+         Assert (E2.Success and then O1 (1) = 1.5, "bdf_interp at s=-1");
+         Bd.Bdf_Interp (0.0, 6, [2.0, 0.5], O1, E2);
+         Assert (not E2.Success, "bdf_interp rejects order 6");
+         Bd.Bdf_Interp (0.0, 1, [1 => 2.0], O1, E2);
+         Assert (not E2.Success, "bdf_interp rejects a short d");
+         Rad.Radau5_Interp (0.0, [1.0], [0.5, 0.25, 0.125], O1, E1);
+         Assert (E1.Success and then O1 (1) = 1.0, "radau5_interp at 0");
+         Rad.Radau5_Interp (1.0, [1.0], [0.5, 0.25, 0.125], O1, E1);
+         Assert
+           (E1.Success and then abs (O1 (1) - 1.125) <= 64.0 * Real'Epsilon,
+            "radau5_interp at 1 is y0+z3");
+         Rad.Radau5_Interp (0.5, [1.0], [0.5], O1, E1);
+         Assert (not E1.Success, "radau5_interp rejects a short z");
+      end Stiff_Rows;
       procedure Replay is
          E     : constant Vec := [1 .. 0 => 0.0];
          One   : constant Vec := [1 => 1.0];
@@ -1498,6 +1534,7 @@ is
       begin
          Drivers;
          Rosen_Rows;
+         Stiff_Rows;
          Step_Properties;
          Solve_Properties;
          Rejected_Zero_Norm;
