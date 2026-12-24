@@ -4,6 +4,8 @@ This file lists what is new in each release of `ricemath-ode`, newest first.
 
 ## Unreleased
 
+- Ada: `Lu_Solve_Transpose`, `Lu_Rcond1` and `Fd_Jacobian`, tested against the reference files. The `dop853_*` functions and the `band_lu_*` functions are not in Ada yet.
+
 - Rust: new module `ricemath_ode::bdf` with backward differentiation formulas of variable order 1 to 5 for stiff problems: `bdf`, `bdf_fd`, `bdf_band`, `bdf_observe`, `bdf_interp`, `bdf_fixed`, `bdf_work_len`, `bdf_fd_work_len`, `bdf_band_work_len`. No present function changed.
 
 - Rust: new module `ricemath_ode::radau5` with Radau IIA of order 5 for stiff problems and `M y' = f` (index 1): `radau5`, `radau5_fd`, `radau5_mass`, `radau5_mass_fd`, `radau5_observe`, `radau5_interp`, `radau5_tableau`, `radau5_work_len`, `radau5_fd_work_len`. Existing functions are unchanged.
