@@ -829,7 +829,7 @@ fn run_jac<
 /// [`bdf_fd`], [`bdf_band`], [`bdf_observe`], [`bdf_work_len`].
 pub fn bdf<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T])>(
     f: F,
-    mut jac: J,
+    jac: J,
     t0: T,
     t1: T,
     y: &mut [T],
@@ -873,7 +873,7 @@ pub fn bdf_observe<
     O: FnMut(T, T, usize, &[T]),
 >(
     f: F,
-    mut jac: J,
+    jac: J,
     obs: &mut O,
     span: (T, T),
     y: &mut [T],
@@ -980,7 +980,7 @@ pub fn bdf_fd<T: Float, F: FnMut(T, &[T], &mut [T])>(
 /// [`bdf`], [`bdf_band_work_len`].
 pub fn bdf_band<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T])>(
     f: F,
-    mut jac: J,
+    jac: J,
     band: (usize, usize),
     span: (T, T),
     y: &mut [T],
