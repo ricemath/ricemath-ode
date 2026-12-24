@@ -144,6 +144,9 @@ static void error_details(void)
     for (i = 0; i < sizeof(detail); i++) { CHECK("detail zero", bytes[i] == 0); }
 }
 
+/* Exports run by DOP_SUITE: rm_ode_dop853_step, rm_ode_dop853_error_norm, rm_ode_dop853_dense_prepare,
+   rm_ode_dop853_dense_eval, rm_ode_dop853_solve, rm_ode_dop853_solve_dense, rm_ode_dop853_solve_event
+   and the same names with the suffix _f32. */
 #define DOP_SUITE(SFX, REAL, TAG) \
 static REAL dop_event##SFX(REAL t, const REAL *y, size_t n, void *ctx) { (void)ctx; (void)n; (void)t; return y[0] - (REAL)0.5; } \
 static void dop_suite##SFX(void) \
