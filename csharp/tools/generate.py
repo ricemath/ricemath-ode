@@ -289,9 +289,11 @@ def gen_one(name: str, params: list[tuple[str, str]]) -> list[str]:
     base = pascal(name[len("rm_ode_") :].removesuffix("_f32"))
     if w.f32 and not any("float" in p or "F32" in p for p in w.pub):
         base += "F32"
-    out = [f"    /// <summary>Calls {name}.</summary>"]
-    out.append(f"    public static {w.ret_type} {base}({', '.join(w.pub)})")
-    out.append("    {")
+    out = [
+        f"    /// <summary>Calls {name}.</summary>",
+        f"    public static {w.ret_type} {base}({', '.join(w.pub)})",
+        "    {",
+    ]
     out += ["        " + c for c in w.checks]
     if w.pin:
         out += _pin_lines(f32=w.f32)
@@ -299,8 +301,7 @@ def gen_one(name: str, params: list[tuple[str, str]]) -> list[str]:
     out += _body_lines(w, _invocation(name, params, w.call), ind)
     if w.pin:
         out.append("        }")
-    out.append("    }")
-    out.append("")
+    out.extend(("    }", ""))
     return out
 
 

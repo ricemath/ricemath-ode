@@ -30,10 +30,14 @@ def _parse_xml(text: str) -> ET.Element:
         uri, _, local = name.rpartition(" ")
         return f"{{{uri}}}{local}" if uri else local
 
-    parser.StartElementHandler = lambda name, attrs: builder.start(qualify(name), attrs)
-    parser.EndElementHandler = lambda name: builder.end(qualify(name))
-    parser.CharacterDataHandler = builder.data
-    parser.Parse(text, 1)
+    handlers = {
+        "StartElementHandler": lambda name, attrs: builder.start(qualify(name), attrs),
+        "EndElementHandler": lambda name: builder.end(qualify(name)),
+        "CharacterDataHandler": builder.data,
+    }
+    for attr, handler in handlers.items():
+        setattr(parser, attr, handler)
+    parser.Parse(text, isfinal=True)
     return builder.close()
 
 
