@@ -532,8 +532,10 @@ macro_rules! dop853_exports {
             ricemath_ode::dop853::dop853_step(&mut rhs(f, ctx), t, h, slice(y, n), slice_mut(k, k_len), slice_mut(y_new, n), slice_mut(err5, n), slice_mut(err3, n)).map_err(fault));
         solver_export!("Writes the DOP853 error norm of a step; err5, err3, y0 and y1 hold n entries.", $norm,
             (err5: *const $t, err3: *const $t, y0: *const $t, y1: *const $t, n: usize, atol: $t, rtol: $t, out: *mut $t),
-            [err5.is_null() => 0 => "err5", err3.is_null() => 1 => "err3", y0.is_null() => 2 => "y0", y1.is_null() => 3 => "y1", out.is_null() => 7 => "out"], |fault|
-            output(out, || Ok(ricemath_ode::dop853::dop853_error_norm(slice(err5, n), slice(err3, n), slice(y0, n), slice(y1, n), atol, rtol))));
+            [err5.is_null() => 0 => "err5", err3.is_null() => 1 => "err3", y0.is_null() => 2 => "y0", y1.is_null() => 3 => "y1", out.is_null() => 7 => "out"], |fault| {
+                let _: fn(Error<$t>) -> Fault = fault;
+                output(out, || Ok(ricemath_ode::dop853::dop853_error_norm(slice(err5, n), slice(err3, n), slice(y0, n), slice(y1, n), atol, rtol)))
+            });
         solver_export!("Prepares the order 7 dense output of the step just made. k holds `k_len` entries (16*n or more, the first 13 stages from the step); rc holds `rc_len` entries (7*n or more).", $prepare,
             (f: RmOdeRhs<$t>, ctx: *mut c_void, t: $t, h: $t, y: *const $t, n: usize, y_new: *const $t, k: *mut $t, k_len: usize, rc: *mut $t, rc_len: usize),
             [f.is_none() => 0 => "f", y.is_null() => 4 => "y", y_new.is_null() => 6 => "y_new", k.is_null() => 7 => "k", rc.is_null() => 9 => "rc"], |fault|
