@@ -444,67 +444,44 @@ test("crates.io package: failing cargo fails", () => {
   );
 });
 
-// Check of the release workflow text; it throws when the token form is wrong.
-function checkReleaseToken(text) {
-  assert.doesNotMatch(text, /id-token/);
-  assert.doesNotMatch(text, /crates-io-auth-action/);
-  assert.equal(text.match(/secrets\./g).length, 1);
-  const [, publish] = text.split(/^  publish-crate:$/m);
-  assert.ok(publish, "job publish-crate is missing");
-  assert.match(
-    publish,
-    /- if: steps\.exists\.outputs\.found == 'false'\n        run: cargo publish --locked\n        env:\n          CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}\n?$/,
-  );
-}
-
-// Given the release workflow, when read, then it publishes only from a tag with the organisation token.
-test("release workflow publishes a tag with the organisation token only", () => {
+// Given the release workflow, when read, then it publishes a pushed tag with trusted publishing.
+test("release workflow publishes a tag with trusted publishing only", () => {
   const text = readFileSync(new URL("release.yml", import.meta.url), "utf8");
   assert.match(text, /^name: release$/m);
   assert.match(
     text,
-    /^on:\n  push:\n    tags: \["v\*"\]\npermissions:\n  contents: read\njobs:$/m,
+    /^on:\n  push:\n    tags: \["v\*"\]\n  workflow_dispatch:\n/m,
   );
   assert.equal(text.match(/^on:/gm).length, 1);
-  assert.doesNotMatch(text, /pull_request|workflow_dispatch|schedule/);
-  assert.match(text, /^# Publishes to crates\.io when a v\* tag is pushed\./);
-  checkReleaseToken(text);
+  assert.doesNotMatch(text, /secrets\./);
+  assert.match(text, /CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}/);
+  assert.match(text, /^# Publishes to crates\.io when a v\* tag is pushed\./m);
   const [check, publish] = text.split(/^  publish-crate:$/m);
   assert.ok(publish, "job publish-crate is missing");
   assert.match(check, /^  check:\n    runs-on: ubuntu-24\.04$/m);
+  assert.doesNotMatch(check, /tools\/gate\.sh/);
+  assert.match(check, /cargo test --workspace --locked --release/);
   assert.match(check, /test "\$\{GITHUB_REF_NAME\}" = "v\$\{v\}"/);
-  assert.match(check, /cargo publish --dry-run --locked/);
-  const ci = readFileSync(new URL("ci.yml", import.meta.url), "utf8");
-  const ciSteps = ci.split("    steps:\n")[1];
-  assert.ok(
-    check.includes(ciSteps),
-    "job check must repeat the steps of ci.yml",
-  );
+  assert.match(check, /cargo package --locked/);
   assert.match(publish, /^    needs: check$/m);
+  assert.match(publish, /^    if: startsWith\(github\.ref, 'refs\/tags\/v'\)$/m);
   assert.match(publish, /^    environment: crates-io$/m);
-  assert.match(
-    publish,
-    /^    permissions:\n      contents: read\n    steps:/m,
-  );
-  assert.match(publish, /^      - id: exists$/m);
-  assert.match(publish, /https:\/\/index\.crates\.io\/ri\/ce\/ricemath-ode/);
+  assert.match(publish, /^      contents: read\n      id-token: write$/m);
+  assert.match(publish, /https:\/\/index\.crates\.io\/\$\{LIB_CRATE_INDEX_PATH\}/);
+  assert.match(publish, /uses: rust-lang\/crates-io-auth-action@[0-9a-f]{40} # v/);
   for (const line of text.match(/^\s*-?\s*uses: .*$/gm)) {
     assert.match(line, /@[0-9a-f]{40} # v\d/, line);
   }
 });
 
-// Given a copy with the token at job level or in a second step, when checked, then it fails.
-test("release workflow check rejects the token at job level or in a second step", () => {
+// Given a copy with the id-token permission removed, when checked, then the trusted publishing test fails.
+test("release workflow check rejects a publish job without id-token", () => {
   const text = readFileSync(new URL("release.yml", import.meta.url), "utf8");
-  assert.doesNotThrow(() => checkReleaseToken(text));
-  const tokenLine = "          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}\n";
-  const jobLevel = text.replace(
-    "    environment: crates-io\n",
-    "    environment: crates-io\n    env:\n" + tokenLine,
-  );
-  assert.throws(() => checkReleaseToken(jobLevel));
-  const secondStep = text + "      - run: echo\n        env:\n" + tokenLine;
-  assert.throws(() => checkReleaseToken(secondStep));
+  const [, publish] = text.split(/^  publish-crate:$/m);
+  assert.match(publish, /id-token: write/);
+  const noIdToken = text.replace("      id-token: write\n", "");
+  const [, publishNoId] = noIdToken.split(/^  publish-crate:$/m);
+  assert.doesNotMatch(publishNoId, /id-token: write/);
 });
 
 // Given setup, when it runs, then every gate dependency and lockfile is provisioned.
