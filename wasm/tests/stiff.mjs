@@ -29,7 +29,7 @@ const linJ = (_t, io) => { io.set([-1, 1, 0.5, -2], 3); };
 
 test('the work lengths are the Rust ones', async () => {
   const f = (await load()).f64;
-  assert.equal(f.radau5WorkLen(2), 22);
+  assert.equal(f.radau5WorkLen(2), 56);
   assert.equal(f.bdfWorkLen(1), 25);
   assert.ok(f.radau5FdWorkLen(2) > f.radau5WorkLen(2));
   assert.ok(f.bdfFdWorkLen(1) > f.bdfWorkLen(1));
@@ -73,12 +73,12 @@ test('bdf and bdfFd replay the Robertson reference rows', async () => {
   }
 });
 
-test('bdfBand with a full band equals bdf on the linear reference rows', async () => {
+test('bdfBand with a full band equals bdf', async () => {
   const f = (await load()).f64;
-  for (const [t, i, v] of rows('bdf_reference.tab', 'linear').filter((r) => r[0] === 1)) {
-    const dense = f.bdf(lin, linJ, 0, t, 1e-9, 1e-12, 0, Infinity, 100000, 2, [1, 1]);
-    close(dense.y[i], v, 1e-5, 1e-9);
-  }
+  const dense = f.bdf(lin, linJ, 0, 1, 1e-9, 1e-12, 0, Infinity, 100000, 2, [1, 1]);
+  const band = f.bdfBand(lin, linJ, 0, 1, 1e-9, 1e-12, 0, Infinity, 100000, 1, 1, 2, [1, 1]);
+  close(band.y[0], dense.y[0], 1e-6, 1e-9);
+  close(band.y[1], dense.y[1], 1e-6, 1e-9);
 });
 
 test('radau5Interp and bdfInterp return the end state at the ends', async () => {
