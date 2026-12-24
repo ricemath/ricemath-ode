@@ -627,7 +627,7 @@ macro_rules! stiff_exports {
         solver_export!("Writes the three Radau IIA nodes into c and the 3 by 3 matrix row-major into a (9 entries).", $r_tab, (c: *mut $t, a: *mut $t), [c.is_null() => 0 => "c", a.is_null() => 1 => "a"], |fault| {
             let (nodes, matrix) = ricemath_ode::radau5::radau5_tableau::<$t>();
             slice_mut(c, 3).copy_from_slice(&nodes);
-            for (i, row) in matrix.iter().enumerate() { slice_mut(a, 9)[3 * i..3 * i + 3].copy_from_slice(row); }
+            for (dst, row) in slice_mut(a, 9).chunks_exact_mut(3).zip(matrix.iter()) { dst.copy_from_slice(row); }
             Ok::<(), Error<$t>>(()).map_err(fault)
         });
         solver_export!("Evaluates the collocation polynomial at theta (0 to 1 over the step): y0 holds `y0_len` entries, z the 3*n stage increments (`z_len`), out `out_len` entries.", $r_interp,
