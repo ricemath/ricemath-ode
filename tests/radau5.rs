@@ -89,8 +89,10 @@ fn close(got: f64, want: f64, rel: f64, abs: f64) {
 #[test]
 fn coefficients_match_the_radau_polynomial_values() {
     let (c, a) = radau5_tableau::<f64>();
-    for (_, i, v) in rows("node") {
-        close(c[i], v, 1e-15, 0.0);
+    let nodes = rows("node");
+    assert_eq!(nodes.len(), 3);
+    for (t, _, v) in nodes {
+        close(c[t as usize], v, 1e-15, 0.0);
     }
     let m = rows("matrix");
     assert_eq!(m.len(), 9);
