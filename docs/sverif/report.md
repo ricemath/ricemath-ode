@@ -222,6 +222,15 @@ functions below have no fixture replay. Each has a measured test file that calls
 | dop853_solve_dense | tests/dop853.rs |
 | dop853_solve_event | tests/dop853.rs |
 | dop853_step | tests/dop853.rs |
+| bdf | tests/bdf.rs |
+| bdf_band | tests/bdf.rs |
+| bdf_band_work_len | tests/bdf.rs |
+| bdf_fd | tests/bdf.rs |
+| bdf_fd_work_len | tests/bdf.rs |
+| bdf_fixed | tests/bdf.rs |
+| bdf_interp | tests/bdf.rs |
+| bdf_observe | tests/bdf.rs |
+| bdf_work_len | tests/bdf.rs |
 | fd_jacobian | tests/fd_jacobian.rs |
 | lu_det | tests/lu_extras.rs |
 | lu_factor | tests/linalg.rs |
