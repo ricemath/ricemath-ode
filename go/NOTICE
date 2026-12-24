@@ -31,3 +31,13 @@ repository: the Rust code is written new from the mathematics.
 
 6. libm (Rust crate), the only dependency, MIT OR Apache-2.0 (its own licence files ship with
    the crate).
+
+6. scipy v1.16.0, file `scipy/integrate/_ivp/dop853_coefficients.py`, BSD-3-Clause
+   The numbers of the DOP853 method (the arrays A, B, C, D, E3 and E5) in `src/dop853_coeffs.rs`
+   are taken from this file by `tools/oracle/gen_dop853_coeffs.py`. Only the numbers are used;
+   the code of the crate is written new from the definition of an embedded Runge-Kutta method.
+   The BSD 3-clause licence of scipy applies to those numbers: redistributions must keep the
+   copyright notice, the list of conditions and the disclaimer of the licence text of scipy
+   v1.16.0 (`LICENSE.txt` of that release, kept in `docs/sources/scipy-LICENSE.txt` in the
+   repository; that folder is not in the published packages). The verbatim licence text is
+   added here when the file has arrived (see `docs/expansion/dop853-rs.md`).

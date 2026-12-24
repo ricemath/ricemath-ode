@@ -26,7 +26,7 @@ Adjustments to the plan row NUM-4 and to the scope note (2026-12-01). The owner 
 
 1. Hairer codes not read (licence check open). The methods are written from the published Butcher
    tableaux; the generator checks every order condition of every tableau in exact rational arithmetic.
-2. DOP853 is NOT in 0.1. Its coefficients (several dozen long fractions) are in the Hairer code and in the
+2. DOP853 was not in 0.1; it is now in `src/dop853.rs` (see `docs/expansion/dop853-rs.md`). The text below is the 0.1 history. Its coefficients (several dozen long fractions) are in the Hairer code and in the
    book of Hairer, Norsett and Wanner; neither was read, and the seed session could not take the
    coefficients from a source it read. A later row can add `DOP853: Tableau<12>` when a source is read
    (the driver already takes any `Tableau<S>`).
@@ -113,7 +113,7 @@ rows without a dependency run in parallel without conflicts.
 
 ## Later (not 0.1)
 
-DOP853 and its dense output, the Dormand-Prince continuous extension, Verner pairs, Radau IIA 5, BDF/NDF,
+The Dormand-Prince continuous extension, Verner pairs, Radau IIA 5, BDF/NDF,
 DAE of index 1, a finite-difference Jacobian, a sparse or banded linear solve.
 
 ## Not measured or not done in the seed

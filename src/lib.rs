@@ -66,6 +66,8 @@
 #![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]
 #![cfg_attr(feature = "simd", deny(unsafe_code))]
 
+mod dop853_coeffs;
+mod dop853_solve;
 mod error;
 mod float;
 mod options;
@@ -89,6 +91,7 @@ pub mod step;
 
 pub mod cash_karp;
 pub mod dense;
+pub mod dop853;
 pub mod dopri5;
 pub mod event;
 pub mod fixed;
