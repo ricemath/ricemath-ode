@@ -1,3 +1,5 @@
-# Worker notes: demand-39962ed32ba941caa1ead87f8bdfe635
-
-- 2026-12-24T13:57:21Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: none.
+# Worker notes ODE-RADAU-IIA-RS
+- Plan: new module src/radau5.rs (Radau IIA 3 stages, order 5). Coefficients derived at run time from the collocation definition (nodes from sqrt(6)), A from Lagrange integrals, no typed fitted constants.
+- Linear algebra: real similarity T of B = A^-1 gives one real n*n solve and one 2n*2n real-embedded solve (the complex one), using the present dense LU. Banded: left out (note in expansion doc).
+- Error estimate derived: e = g0 (f0 - sum L_i(0) F_i), filtered by (gamma/h M - J)^-1. Newton failure: halve h, bounded by max_steps / StepSizeTooSmall.
+- Tests: tests/radau5.rs, generator tools/oracle/gen_radau5.py (mpmath).
