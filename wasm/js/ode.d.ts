@@ -8,6 +8,7 @@ export type Stats = Readonly<{ steps: number; accepted: number; rejected: number
 export type Event = Readonly<{ found: boolean; t: number; stats: Stats }>;
 export type SolveResult = Readonly<{ y: Vector; stats: Stats }>;
 export type StepResult = Readonly<{ y_new: Vector; err: Vector }>;
+export type Dop853StepResult = Readonly<{ y_new: Vector; err5: Vector; err3: Vector }>;
 export type DenseResult = Readonly<{ y_out: Vector; y: Vector; stats: Stats }>;
 export type IntegralResult = Readonly<{ y: Vector; integral: Vector; stats: Stats }>;
 export type EventResult = Readonly<{ y: Vector; event: Event }>;
@@ -60,6 +61,14 @@ export interface Functions {
   rosenbrock23(f: Callback, j: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y: InputVector): SolveResult;
   rosenbrock23FdWorkLen(n: number): number;
   rosenbrock23Fd(f: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y: InputVector): SolveResult;
+  dop853WorkLen(n: number): number;
+  dop853Step(f: Callback, t: number, h: number, n: number, y: InputVector, k: InputVector): Dop853StepResult;
+  dop853ErrorNorm(atol: number, rtol: number, n: number, err5: InputVector, err3: InputVector, y0: InputVector, y1: InputVector): number;
+  dop853DensePrepare(f: Callback, t: number, h: number, n: number, y: InputVector, yNew: InputVector, k: InputVector): Vector;
+  dop853DenseEval(t0: number, h: number, t: number, n: number, y0: InputVector, rc: InputVector): Vector;
+  dop853Solve(f: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y: InputVector): SolveResult;
+  dop853SolveDense(f: Callback, t0: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, count: number, y: InputVector, tOut: InputVector): DenseResult;
+  dop853SolveEvent(f: Callback, g: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y: InputVector): EventResult;
 }
 export interface OdeModule {
   readonly version: string;

@@ -54,6 +54,14 @@ const MEMBERS = [
   ['rosenbrock23', 'rosenbrock23', `f j t0 t1 ${O} n y`, 'solve'],
   ['rosenbrock23FdWorkLen', 'rosenbrock23_fd_work_len', 'n', 'scalar'],
   ['rosenbrock23Fd', 'rosenbrock23_fd', `f t0 t1 ${O} n y`, 'solve'],
+  ['dop853WorkLen', 'dop853_work_len', 'n', 'scalar'],
+  ['dop853Step', 'dop853_step', 'f t h n y k', 'step3'],
+  ['dop853ErrorNorm', 'dop853_error_norm', 'atol rtol n err5 err3 y0 y1', 'scalar'],
+  ['dop853DensePrepare', 'dop853_dense_prepare', 'f t h n y yNew k', 'vector'],
+  ['dop853DenseEval', 'dop853_dense_eval', 't0 h t n y0 rc', 'vector'],
+  ['dop853Solve', 'dop853_solve', `f t0 t1 ${O} n y`, 'solve'],
+  ['dop853SolveDense', 'dop853_solve_dense', `f t0 ${O} n count y tOut`, 'dense'],
+  ['dop853SolveEvent', 'dop853_solve_event', `f g t0 t1 ${O} n y`, 'event'],
 ];
 /** @param {string} reason */
 const bad = (reason) => new OdeError(STATUS.BAD_CALL, 'bad_call', '', reason);
@@ -67,6 +75,7 @@ function unpack(values, kind, n) {
   if (kind === 'scalar') return values[0];
   if (kind === 'vector') return values;
   if (kind === 'step') return Object.freeze({ y_new: take(n), err: take(n) });
+  if (kind === 'step3') return Object.freeze({ y_new: take(n), err5: take(n), err3: take(n) });
   if (kind === 'factor') return Object.freeze({ a: take(values.length - n), p: take(n) });
   if (kind === 'bandFactor') return Object.freeze({ ab: take(values.length - n), p: take(n) });
   if (kind === 'jacobian') return Object.freeze({ jy: take(values.length - n), jt: take(n) });
