@@ -44,7 +44,8 @@ test('dop853Step, dop853ErrorNorm, dop853DensePrepare and dop853DenseEval fit to
   assert.ok(Math.abs(s.y_new[0] - Math.exp(-0.5)) < 1e-9);
   const norm = f.dop853ErrorNorm(1e-6, 1e-6, 1, s.err5, s.err3, [1], s.y_new);
   assert.ok(norm >= 0 && norm < 1);
-  const rc = f.dop853DensePrepare(decay, 0, 0.5, 1, [1], s.y_new, new Array(16).fill(0).map((_, i) => (i === 0 ? -1 : 0)));
+  assert.equal(s.k.length, 13);
+  const rc = f.dop853DensePrepare(decay, 0, 0.5, 1, [1], s.y_new, [...s.k, 0, 0, 0]);
   assert.equal(rc.length, 7);
   const mid = f.dop853DenseEval(0, 0.5, 0.25, 1, [1], rc);
   assert.ok(Math.abs(mid[0] - Math.exp(-0.25)) < 1e-7);
