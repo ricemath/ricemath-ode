@@ -227,6 +227,13 @@ functions below have no fixture replay. Each has a measured test file that calls
 | lu_rcond1 | tests/lu_rcond.rs |
 | lu_solve_transpose | tests/lu_extras.rs |
 | matrix_norm1 | tests/lu_rcond.rs |
+| radau5 | tests/radau5.rs |
+| radau5_fd | tests/radau5.rs |
+| radau5_interp | tests/radau5.rs |
+| radau5_mass | tests/radau5.rs |
+| radau5_mass_fd | tests/radau5.rs |
+| radau5_observe | tests/radau5.rs |
+| radau5_tableau | tests/radau5.rs |
 | rosenbrock23_fd | tests/rosenbrock23_fd.rs |
 | solve_event_dir | tests/event_dir.rs |
 | solve_fixed_richardson | tests/fixed_richardson.rs |
