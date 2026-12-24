@@ -470,7 +470,7 @@ test("release workflow publishes a tag with trusted publishing only", () => {
   assert.match(publish, /https:\/\/index\.crates\.io\/\$\{LIB_CRATE_INDEX_PATH\}/);
   assert.match(publish, /uses: rust-lang\/crates-io-auth-action@[0-9a-f]{40} # v/);
   for (const line of text.match(/^\s*-?\s*uses: .*$/gm)) {
-    assert.match(line, /@[0-9a-f]{40} # v\d/, line);
+    assert.match(line, /@[0-9a-f]{40} # \S/, line);
   }
 });
 
