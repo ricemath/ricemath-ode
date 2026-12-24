@@ -22,26 +22,17 @@
 //! takes one error vector), so these functions are a new driver path; the old driver is
 //! unchanged.
 
-use crate::control::initial_step;
 use crate::dop853_coeffs::{A, C, D, E3, E5};
-use crate::error::{Error, check_finite, check_len, check_state, invalid};
+pub use crate::dop853_solve::{dop853_solve, dop853_solve_dense, dop853_solve_event};
+use crate::error::{Error, check_finite, check_len, invalid};
 use crate::float::Float;
-use crate::options::Options;
-use crate::outcome::{Event, Stats};
 
 /// The stages that a step keeps (12 stages and the first-same-as-last stage).
-const KEPT: usize = 13;
+pub(crate) const KEPT: usize = 13;
 /// The stages of the dense output (3 more).
 const ALL: usize = 16;
 /// The number of dense vectors (`ydiff`, `bspl` and 5 more of the weights).
 const RC: usize = 7;
-/// The order of the error rule (the error estimate has the order 7 on the step).
-const EXPONENT_ORDER: u32 = 7;
-
-const SAFETY: f64 = 0.9;
-const FAC_MIN: f64 = 0.2;
-const FAC_MAX: f64 = 10.0;
-const BISECTION_LIMIT: usize = 200;
 
 /// The number of values of work memory that the DOP853 functions need for a state of `n`
 /// values: 16 stages, `y_new`, the two error vectors and 7 dense vectors (`26 * n`).
