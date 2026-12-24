@@ -14,7 +14,7 @@ formula: "step rule of solve with exponent -1/8 and the error norm of dop853_err
 range_note: "work needs dop853_work_len(n) values (dop853_work_len(n + 1) for events); t_out finite and monotone from t0"
 citations:
   - source: "scipy v1.16.0, scipy/integrate/_ivp/dop853_coefficients.py (BSD-3-Clause), numbers only, see PROVENANCE.md"
-    locator: "arrays A, B, C, D, E3, E5 (read as data)"
+    locator: "route X: arrays A, B, C, D, E3, E5 (read as data)"
     read: direct
 validation:
   - route: O
