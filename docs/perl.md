@@ -1170,7 +1170,7 @@ Not in this language: error_norm_batch, hermite_batch, batch_kernel (the batch f
 
 Newest first. The full list is in the [CHANGELOG.md](https://github.com/ricemath/ricemath-ode/blob/main/CHANGELOG.md).
 
-- **Not released yet.** The Perl module `Math::RiceMath::Ode` is in the repository. It is not on CPAN. Build it from a checkout, as the Install section shows. It has the same functions as the Rust crate, in double and single precision.
+- **Released on CPAN.** The Perl module `Math::RiceMath::Ode`, version 0.1.2, is on CPAN. Install it with `cpanm Math::RiceMath::Ode`, or build it from a checkout, as the Install section shows. It has the same functions as the Rust crate, in double and single precision.
 - Other languages: the Rust crate `ricemath-ode` has the releases 0.1.0 and 0.1.1 (both 2026-12-08). The Python package and the JavaScript package have the release 0.1.1 (2026-12-11). They add nothing for the users of this page.
 
 ## Help
