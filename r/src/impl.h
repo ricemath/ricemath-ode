@@ -284,7 +284,7 @@ static SEXP F(call)(const char *what, SEXP a, ctx *c) {
     T t0 = (T)asReal(A(2)), t1 = (T)asReal(A(3));
     T *y = F(vec)(A(4), n);
     F(rm_ode_options) o = F(options)(A(5));
-    size_t nw = 26 * n;
+    size_t nw = 26 * (n + 1); /* dop853_work_len(n + 1): the event keeps one more state */
     T *work = (T *)R_alloc(nw + 1, sizeof(T));
     rm_ode_stats stats;
     memset(&stats, 0, sizeof stats);
