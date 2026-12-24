@@ -1,1 +1,2 @@
 Plan: edit c-release.yml (matrix 10 entries, arch choice, levels, replay, cpu check, count 10), add tests/c-archives/cpu.rs, extend capi/tests/c_release_workflow.rs, docs/c-api.md table, CHANGELOG line.
+- 2026-12-24T22:23:12Z launcher: no commit for 60 s; 155 s elapsed. Files changed so far: .github/workflows/c-release.yml, CHANGELOG.md, capi/tests/c_release_workflow.rs, docs/c-api.md, docs/worker-notes/demand-7fa6244299924a1fbadbc766ab7feb97.md, tests/c-archives/cpu.rs.
