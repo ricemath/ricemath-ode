@@ -172,6 +172,7 @@ route-P error check; for these the input rows come only through the shared repla
 | Test file | InvalidInput |
 |---|---|
 | tests/band_lu.rs | 3 |
+| tests/bdf.rs | 1 |
 | tests/cash_karp.rs | 0 |
 | tests/control.rs | 1 |
 | tests/dense.rs | 2 |
