@@ -331,11 +331,11 @@ fn newton<T: Float, F: FnMut(T, &[T], &mut [T])>(
     f: &mut F,
     ws: &mut Ws<'_, T>,
     cx: &Cx<T>,
-    tn: T,
-    hs: T,
+    time: (T, T),
     order: usize,
     stats: &mut Stats,
 ) -> Option<u32> {
+    let (tn, hs) = time;
     let gk = gamma::<T>(order);
     ws.dc.fill(T::ZERO);
     let mut prev: Option<T> = None;
@@ -691,23 +691,17 @@ where
     O: FnMut(T, T, usize, &[T]),
 {
     let (t0, t1) = span;
+    let (wk, pv) = work;
     let options = run.options;
     let n = y.len();
     let jl = run.shape.len(n);
     let need = jl.saturating_mul(2).saturating_add(n.saturating_mul(23));
-    validate(
-        span,
-        y,
-        options,
-        run.shape,
-        (work.0.len(), work.1.len()),
-        need,
-    )?;
+    validate(span, y, options, run.shape, (wk.len(), pv.len()), need)?;
     let mut stats = Stats::default();
     if t1 == t0 {
         return Ok(stats);
     }
-    let mut ws = Ws::new(n, jl, work.0, work.1);
+    let mut ws = Ws::new(n, jl, wk, pv);
     f(t0, y, ws.fv);
     stats.evaluations = 1;
     if !ws.fv.iter().all(|v| v.is_finite()) {
