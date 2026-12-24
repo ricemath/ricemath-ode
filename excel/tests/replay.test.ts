@@ -128,7 +128,7 @@ function checkRcond(
 await test("newer f64 linalg fixture rows equal wrapper bits", async (context): Promise<void> => {
   let count = 0;
   const files = await fixtures();
-  assert.equal(files.size, 21);
+  assert.equal(files.size, 22);
   assert.deepEqual(fromBits("-"), []);
   for (const [file, rows] of files) {
     if (!/^(band_lu|lu_extras|lu_rcond)\.tsv$/.test(file)) continue;

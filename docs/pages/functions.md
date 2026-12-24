@@ -824,6 +824,253 @@ assert_eq!(out[0], 2.0);
 
 **How it fits:** [`rosenbrock23_fd`](#rosenbrock23_fd) calls it in each attempt. You may use it to make the `jac` input of [`rosenbrock23_step`](#rosenbrock23_step) or [`rosenbrock23`](#rosenbrock23).
 
+## Stiff problems with Radau IIA (order 5)
+
+These functions use the method Radau IIA with 3 stages (order 5). They are new functions in the module `ricemath_ode::radau5`; the functions above are unchanged. Use them for stiff problems at strict tolerances. They also solve `M y' = f(t, y)` with a mass matrix `M`; a singular `M` gives equations of index 1. The Jacobian is dense (a banded form is not in this release). Time and state are in the units of your problem.
+
+### radau5
+
+**In plain words:** Gives you the state of a stiff system at a later time with a method of order 5. You give the Jacobian.
+
+**Inputs:**
+
+- `f`: your function. It writes the rate of change of the state into its last argument.
+- `jac`: your Jacobian `df/dy`. It writes `n * n` values, row by row, into its last argument.
+- `t0`, `t1`: start time and end time. Both finite. `t1` may be less than `t0`.
+- `y`: the state. It holds the start state when you call, and the end state when the function returns. At least one value, all finite.
+- `options`: the tolerances, as for `solve`.
+- `work`: at least `radau5_work_len(y.len())` values. `pivots`: at least `3 * y.len()` values.
+
+**Result:** The statistics of the run.
+
+**It fails when:** An input is not valid (`InvalidInput`, with the name of the first wrong input). `f` is not finite at the start (`NonFiniteValue`). The solver makes `max_steps` steps before the end (`TooManySteps`); this is also the outcome when Newton fails again and again. The step size gets too small (`StepSizeTooSmall`).
+
+**Method:** One real linear solve of order `n` and one of order `2 n` (the complex pair, stored as a real matrix) for each Newton iteration. A failed Newton iteration halves the step. The Jacobian is reused while Newton needs at most 3 iterations.
+
+**More detail:** The error estimate has order 3; the step factor is `0.9 * err^(-1/4)`, limited to 0.2 and 8.
+
+**How it fits:** Use [`rosenbrock23`](#rosenbrock23) for loose tolerances. Use [`radau5_fd`](#radau5_fd) without a Jacobian, [`radau5_mass`](#radau5_mass) with a mass matrix and [`radau5_observe`](#radau5_observe) for dense output.
+
+**Example:**
+
+```rust
+use ricemath_ode::{Options, radau5::radau5};
+let mut y = [1.0_f64];
+let mut work = [0.0; 22];
+radau5(|_, y, dy| dy[0] = -y[0], |_, _, j| j[0] = -1.0, 0.0, 1.0, &mut y,
+    &Options::default(), &mut work, &mut [0; 3]).unwrap();
+assert!((y[0] - (-1.0_f64).exp()).abs() < 1e-3);
+```
+
+### radau5_fd
+
+**In plain words:** The same as `radau5`, but without a Jacobian: the Jacobian is estimated by small changes of each value.
+
+**Inputs:** As for `radau5`, without `jac`. `work`: at least `radau5_fd_work_len(y.len())` values.
+
+**Result:** The statistics of the run.
+
+**It fails when:** As for `radau5`.
+
+**Method:** Forward differences with `fd_jacobian`; each Jacobian costs `n + 1` calls of `f`.
+
+**More detail:** The Jacobian has about `sqrt(EPSILON)` relative error.
+
+**How it fits:** Write `jac` and use [`radau5`](#radau5) for fewer calls of `f`.
+
+**Example:**
+
+```rust
+use ricemath_ode::{Options, radau5::radau5_fd};
+let mut y = [1.0_f64];
+radau5_fd(|_, y, dy| dy[0] = -y[0], 0.0, 1.0, &mut y, &Options::default(),
+    &mut [0.0; 25], &mut [0; 3]).unwrap();
+assert!((y[0] - (-1.0_f64).exp()).abs() < 1e-3);
+```
+
+### radau5_mass
+
+**In plain words:** Solves `M y' = f(t, y)` with a mass matrix `M`, also a singular one (equations of index 1).
+
+**Inputs:** As for `radau5`, with `mass` (`n * n` finite values, row by row) after `jac`, and `(t0, t1)` as one pair. The start state must satisfy the algebraic rows.
+
+**Result:** The statistics of the run.
+
+**It fails when:** As for `radau5`, and `mass` is short or not finite (`InvalidInput`).
+
+**Method:** `M` goes into the Newton matrices and the residual.
+
+**More detail:** The error estimate of the algebraic rows comes through the Newton matrix.
+
+**How it fits:** [`radau5_mass_fd`](#radau5_mass_fd) estimates the Jacobian.
+
+**Example:**
+
+```rust
+use ricemath_ode::{Options, radau5::radau5_mass};
+let mut y = [1.0_f64, 1.0];
+radau5_mass(|_, y, dy| { dy[0] = -y[0]; dy[1] = y[0] - y[1]; },
+    |_, _, j| j.copy_from_slice(&[-1.0, 0.0, 1.0, -1.0]),
+    &[1.0, 0.0, 0.0, 0.0], (0.0, 1.0), &mut y, &Options::default(),
+    &mut [0.0; 56], &mut [0; 6]).unwrap();
+assert!((y[1] - y[0]).abs() < 1e-6);
+```
+
+### radau5_mass_fd
+
+**In plain words:** `radau5_mass` without a Jacobian.
+
+**Inputs:** As for `radau5_mass`, without `jac`; `work`: at least `radau5_fd_work_len(y.len())` values.
+
+**Result:** The statistics of the run.
+
+**It fails when:** As for `radau5_mass`.
+
+**Method:** Forward differences, as in `radau5_fd`.
+
+**More detail:** None.
+
+**How it fits:** [`radau5_mass`](#radau5_mass) takes your Jacobian.
+
+**Example:**
+
+```rust
+use ricemath_ode::{Options, radau5::radau5_mass_fd};
+let mut y = [1.0_f64, 1.0];
+radau5_mass_fd(|_, y, dy| { dy[0] = -y[0]; dy[1] = y[0] - y[1]; },
+    &[1.0, 0.0, 0.0, 0.0], (0.0, 1.0), &mut y, &Options::default(),
+    &mut [0.0; 62], &mut [0; 6]).unwrap();
+assert!((y[1] - y[0]).abs() < 1e-6);
+```
+
+### radau5_observe
+
+**In plain words:** Like `radau5`, and tells your function about each accepted step so that you can read the solution between the steps.
+
+**Inputs:** As for `radau5`, with `obs(t0, t1, y0, z)` after `jac` and `(t0, t1)` as one pair. `y0` is the state at the start of the step and `z` the `3 n` stage increments.
+
+**Result:** The statistics of the run.
+
+**It fails when:** As for `radau5`.
+
+**Method:** Calls `obs` once for each accepted step.
+
+**More detail:** Give `y0` and `z` to `radau5_interp`.
+
+**How it fits:** [`radau5_interp`](#radau5_interp) evaluates the polynomial.
+
+**Example:**
+
+```rust
+use ricemath_ode::{Options, radau5::radau5_observe};
+let mut y = [1.0_f64];
+let mut steps = 0;
+radau5_observe(|_, y, dy| dy[0] = -y[0], |_, _, j| j[0] = -1.0, &mut |_, _, _, _| steps += 1,
+    (0.0, 1.0), &mut y, &Options::default(), &mut [0.0; 22], &mut [0; 3]).unwrap();
+assert!(steps > 0);
+```
+
+### radau5_interp
+
+**In plain words:** Gives the state inside one accepted step from the polynomial of the method.
+
+**Inputs:**
+
+- `theta`: `(t - t0) / (t1 - t0)`, finite, normally between 0 and 1.
+- `y0`: the state at the start of the step. At least one value, all finite.
+- `z`: the `3 * y.len()` stage increments of the step.
+- `out`: the result, `y0.len()` values.
+
+**Result:** `out` holds `y0 + sum_j L_j(theta) z_j`.
+
+**It fails when:** `theta` is not finite, `y0` is empty or not finite, or `z` or `out` is too short (`InvalidInput`).
+
+**Method:** The Lagrange form on the nodes `0, c1, c2, c3`.
+
+**More detail:** The error inside the step is of order 3.
+
+**How it fits:** Call it from the `obs` of [`radau5_observe`](#radau5_observe).
+
+**Example:**
+
+```rust
+use ricemath_ode::radau5::radau5_interp;
+let mut out = [0.0];
+radau5_interp(0.0, &[2.0], &[0.0; 3], &mut out).unwrap();
+assert_eq!(out[0], 2.0);
+```
+
+### radau5_tableau
+
+**In plain words:** Gives the nodes and the matrix of the method, derived from the definition.
+
+**Inputs:** None.
+
+**Result:** The nodes `c` and the matrix `A` (3 by 3). The last row of `A` holds the weights.
+
+**It fails when:** It does not fail.
+
+**Method:** The nodes are the zeros of the right Radau polynomial; `A` is the integral of the Lagrange basis.
+
+**More detail:** Values are unit-free.
+
+**How it fits:** The solvers derive the same values.
+
+**Example:**
+
+```rust
+use ricemath_ode::radau5::radau5_tableau;
+let (c, a) = radau5_tableau::<f64>();
+assert_eq!(c[2], 1.0);
+assert!((a[2].iter().sum::<f64>() - 1.0).abs() < 1e-14);
+```
+
+### radau5_work_len
+
+**In plain words:** Tells you how much work space `radau5`, `radau5_mass` and `radau5_observe` need.
+
+**Inputs:** `n`: the number of values of the state.
+
+**Result:** `6 * n * n + 16 * n` values. The pivots need `3 * n`.
+
+**It fails when:** It does not fail.
+
+**Method:** Stage vectors, two Newton matrices of order `n` and `2 n`, and the Jacobian.
+
+**More detail:** None.
+
+**How it fits:** Give a slice of this length as `work` to [`radau5`](#radau5).
+
+**Example:**
+
+```rust
+use ricemath_ode::radau5::radau5_work_len;
+assert_eq!(radau5_work_len(2), 56);
+```
+
+### radau5_fd_work_len
+
+**In plain words:** Tells you how much work space `radau5_fd` and `radau5_mass_fd` need.
+
+**Inputs:** `n`: the number of values of the state.
+
+**Result:** `radau5_work_len(n) + 3 * n` values.
+
+**It fails when:** It does not fail.
+
+**Method:** The work space of `radau5` and the scratch of the difference Jacobian.
+
+**More detail:** None.
+
+**How it fits:** Give a slice of this length as `work` to [`radau5_fd`](#radau5_fd).
+
+**Example:**
+
+```rust
+use ricemath_ode::radau5::radau5_fd_work_len;
+assert_eq!(radau5_fd_work_len(2), 62);
+```
+
 ## Linear equations
 
 ### lu_factor

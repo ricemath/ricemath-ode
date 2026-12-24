@@ -72,6 +72,7 @@ mod error;
 mod float;
 mod options;
 mod outcome;
+mod radau5_coef;
 mod tableau;
 
 pub mod batch;
@@ -96,6 +97,7 @@ pub mod dopri5;
 pub mod event;
 pub mod fixed;
 pub mod linalg;
+pub mod radau5;
 pub mod rkf45;
 pub mod rosenbrock23;
 

@@ -41,6 +41,7 @@ The locator is `missing` for every paper and book, because no locator was read.
 | Dormand and Prince, *A family of embedded Runge-Kutta formulae* (1980) | `DOPRI5` | none |
 | Fehlberg, *Low-order classical Runge-Kutta formulas with stepsize control and their application to some heat transfer problems* (1969) | `RKF45` | none |
 | Cash and Karp, *A variable order Runge-Kutta method for initial value problems with rapidly varying right-hand sides* (1990) | `CASH_KARP` | none |
+| Radau IIA collocation method with 3 stages (method name only; every equation was derived from the definition of collocation) | `radau5` | none |
 | Kutta, *Beitrag zur naeherungsweisen Integration totaler Differentialgleichungen* (1901) | classical `RK4` | none |
 | Shampine and Reichelt, *The MATLAB ODE Suite* (1997) | Rosenbrock 2(3) | none |
 | Hairer, Norsett and Wanner, *Solving Ordinary Differential Equations I: Nonstiff Problems* | explicit steps, step control and Hermite interpolation | none |
