@@ -136,7 +136,7 @@ def write_data(mp: ModuleType) -> None:
 
 if __name__ == "__main__":
     mpmath = importlib.import_module("mpmath")
-    mpmath.mp.dps = 40
     check()
     if "--check" not in sys.argv:
-        write_data(mpmath)
+        with mpmath.workdps(40):
+            write_data(mpmath)
