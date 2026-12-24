@@ -151,7 +151,7 @@ fn dense_output_ends_match_the_step() {
 #[test]
 fn error_norm_follows_the_combined_rule() {
     // One value: e5 = (a/sc)^2, e3 = (b/sc)^2, sc = atol + rtol * 1.
-    let (a, b) = (3e-9, 4e-9);
+    let (a, b): (f64, f64) = (3e-9, 4e-9);
     let sc = 1e-6 + 1e-6;
     let (e5, e3) = ((a / sc) * (a / sc), (b / sc) * (b / sc));
     let want = e5 / ((e5 + 0.01 * e3) * 1.0).sqrt();
