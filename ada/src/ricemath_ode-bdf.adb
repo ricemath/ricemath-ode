@@ -13,8 +13,7 @@ is
    is (Sum (Bdf_Work_Len (N), Product (N, 3)));
    function Bdf_Band_Work_Len (N, Kl, Ku : Natural) return Natural
    is (Sum
-         (Product
-            (Product (Sum (Sum (Product (Kl, 2), Ku), 1), N), 2),
+         (Product (Product (Sum (Sum (Product (Kl, 2), Ku), 1), N), 2),
           Product (N, 23)));
    function Finite (X : Real) return Boolean
    is (X >= -Real'Last and then X <= Real'Last);
