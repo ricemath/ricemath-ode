@@ -76,3 +76,11 @@ is used where the argument count would pass 8 (clippy limit).
   as in the specialised codes).
 - Newton step-size prediction from the iteration count and a Gustafsson step controller: not added; the
   plain factor above is used.
+
+## Languages that have the functions now
+
+- C (`capi/`, `docs/c-api.md`): all functions, `double` and `float`.
+- C#: all functions, `double` and `float` (`csharp/src/Ode.g.cs`).
+- Java: not yet. The page `java/README.md` names each function and says it is not offered.
+- Python: not yet. The C names are listed as an open gap in `python/tests/test_inventory.py`.
+- Perl, MATLAB and Octave, R, Fortran: not yet. COBOL and the Excel XLL have no code folder for these.

@@ -74,3 +74,11 @@ steps of a fixed order from `order + 1` given states; the tests use it for the m
 - NDF (the Klopfenstein-Shampine variant) and a sparse solve: not in this task.
 - Error control of the Newton rate by iteration counts and a Gustafsson-type controller: the plain factor is used.
 - Other languages (`capi/`, Java, Python, ...): later tasks.
+
+## Languages that have the functions now
+
+- C (`capi/`, `docs/c-api.md`): all functions, `double` and `float`.
+- C#: all functions, `double` and `float` (`csharp/src/Ode.g.cs`).
+- Java: not yet. The page `java/README.md` names each function and says it is not offered.
+- Python: not yet. The C names are listed as an open gap in `python/tests/test_inventory.py`.
+- Perl, MATLAB and Octave, R, Fortran: not yet. COBOL and the Excel XLL have no code folder for these.
