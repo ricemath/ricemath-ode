@@ -221,6 +221,18 @@ struct Cx<'a, T> {
     rtol: T,
 }
 
+impl<'a, T: Float> Cx<'a, T> {
+    fn new(cfg: &Cfg<'a, T>, n: usize) -> Self {
+        Self {
+            coef: Coef::new(),
+            mass: cfg.mass,
+            n,
+            atol: cfg.options.atol,
+            rtol: cfg.options.rtol,
+        }
+    }
+}
+
 /// `out = M x`.
 fn apply_m<T: Float>(m: Option<&[T]>, n: usize, x: &[T], out: &mut [T]) {
     match m {
@@ -530,13 +542,7 @@ where
         return Ok(stats);
     }
     let mut ws = Ws::new(n, work, pivots);
-    let cx = Cx {
-        coef: Coef::new(),
-        mass: cfg.mass,
-        n,
-        atol: options.atol,
-        rtol: options.rtol,
-    };
+    let cx = Cx::new(cfg, n);
     f(t0, y, ws.f0);
     stats.evaluations = 1;
     if !ws.f0.iter().all(|v| v.is_finite()) {
@@ -772,16 +778,7 @@ pub fn radau5_mass<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut
         jac(t, y, j);
         Ok(())
     };
-    drive(
-        f,
-        &mut wrap,
-        &mut silent::<T>,
-        &cfg,
-        span,
-        y,
-        work,
-        pivots,
-    )
+    drive(f, &mut wrap, &mut silent::<T>, &cfg, span, y, work, pivots)
 }
 
 fn fd_run<T: Float, F: FnMut(T, &[T], &mut [T])>(
@@ -805,16 +802,7 @@ fn fd_run<T: Float, F: FnMut(T, &[T], &mut [T])>(
         options,
         jac_calls,
     };
-    drive(
-        f,
-        &mut jac,
-        &mut silent::<T>,
-        &cfg,
-        span,
-        y,
-        base,
-        pivots,
-    )
+    drive(f, &mut jac, &mut silent::<T>, &cfg, span, y, base, pivots)
 }
 
 /// Like [`radau5`] but estimates the Jacobian by forward differences ([`fd_jacobian`]).
