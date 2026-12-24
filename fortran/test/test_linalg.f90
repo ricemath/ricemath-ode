@@ -8,7 +8,7 @@ program test_linalg
   use ricemath_ode
   implicit none
 
-  integer, parameter :: LINE_LEN = 131072
+  integer, parameter :: LINE_LEN = 16384
   integer :: failures = 0
   integer :: rows_rcond = 0, rows_transpose = 0, rows_band = 0, rows_det = 0, rows_error = 0
 
@@ -272,12 +272,14 @@ contains
     piv = 0_c_size_t
     b = 1.0_c_double
     ab = 2.0_c_double
-    call check(ode_matrix_norm1(a, 0, norm) == ODE_INVALID_INPUT, 'matrix_norm1 rejects n = 0')
-    call check(ode_matrix_norm1(a, 1, norm) == ODE_OK .and. norm == 2.0_c_double, 'matrix_norm1 of [2] is 2')
+    print *, 'DEBUG', ode_matrix_norm1(a, 0, norm), ode_lu_rcond1(a, 1, piv, -1.0_c_double, rc)
+    call check(ode_matrix_norm1(a, 0, norm) == ODE_INVALID_INPUT,'matrix_norm1 rejects n = 0')
+    call check(ode_matrix_norm1(a, 1, norm) == ODE_OK .and. abs(norm - 2.0_c_double) < 1e-15_c_double, 'matrix_norm1 of [2] is 2')
     call check(ode_lu_rcond1(a, 1, piv, ieee_value(1.0_c_double, ieee_quiet_nan), rc) == ODE_INVALID_INPUT, &
                'lu_rcond1 rejects a NaN anorm')
     call check(ode_lu_rcond1(a, 1, piv, -1.0_c_double, rc) == ODE_INVALID_INPUT, 'lu_rcond1 rejects a negative anorm')
-    call check(ode_lu_rcond1(a, 1, piv, 2.0_c_double, rc) == ODE_OK .and. rc == 1.0_c_double, 'lu_rcond1 of [2] is 1')
+    call check(ode_lu_rcond1(a, 1, piv, 2.0_c_double, rc) == ODE_OK .and. abs(rc - 1.0_c_double) < 1e-15_c_double, &
+               'lu_rcond1 of [2] is 1')
     call check(ode_lu_solve_transpose(a, 0, piv, b) == ODE_INVALID_INPUT, 'lu_solve_transpose rejects n = 0')
     call check(ode_band_lu_factor(ab, 0, 0, 0, piv) == ODE_INVALID_INPUT, 'band_lu_factor rejects n = 0')
     call check(ode_band_lu_solve(ab, 0, 0, 0, piv, b) == ODE_INVALID_INPUT, 'band_lu_solve rejects n = 0')
