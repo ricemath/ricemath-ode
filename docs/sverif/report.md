@@ -212,6 +212,13 @@ functions below have no fixture replay. Each has a measured test file that calls
 | band_lu_det | tests/lu_extras.rs |
 | band_lu_factor | tests/band_lu.rs |
 | band_lu_solve | tests/band_lu.rs |
+| dop853_dense_eval | tests/dop853.rs |
+| dop853_dense_prepare | tests/dop853.rs |
+| dop853_error_norm | tests/dop853.rs |
+| dop853_solve | tests/dop853.rs |
+| dop853_solve_dense | tests/dop853.rs |
+| dop853_solve_event | tests/dop853.rs |
+| dop853_step | tests/dop853.rs |
 | fd_jacobian | tests/fd_jacobian.rs |
 | lu_det | tests/lu_extras.rs |
 | lu_factor | tests/linalg.rs |
