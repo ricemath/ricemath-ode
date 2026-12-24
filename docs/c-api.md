@@ -2614,6 +2614,1008 @@ Output:
 
 - **Method:** It takes adaptive steps, and for a step with a sign change it finds the zero of the dense output of order 7.
 
+### `radau5_work_len`
+
+- **In plain words:** Tells how many numbers of scratch space the Radau IIA solvers with a Jacobian callback need for a state of `n` values. It is 6 times `n` squared plus 16 times `n`.
+
+- **Call:**
+
+```c
+int32_t rm_ode_radau5_work_len(size_t n, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_radau5_work_len_f32(size_t n, size_t *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `size_t` | count | State size. | Any value; the result saturates. |
+| `out` | `size_t *` | count | Receives the length. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `out` receives the number of elements (`size_t`, count).
+- **Errors:** `out` is NULL (`null_pointer`).
+- **Example:**
+
+```c
+#include <stdio.h>
+#include "ricemath_ode.h"
+
+int main(void)
+{
+    size_t len;
+    if (rm_ode_radau5_work_len(3, &len, NULL) != 0) return 1;
+    printf("%zu\n", len);
+    return 0;
+}
+```
+
+Output:
+
+```text
+102
+```
+
+- **Method:** The scratch space holds the Newton matrices of order `n` and `2 n`, the stage increments and the collocation data.
+
+### `radau5_fd_work_len`
+
+- **In plain words:** Tells how many numbers of scratch space the Radau IIA solvers need when the library makes the Jacobian by finite differences. It is the length of `radau5_work_len` plus 3 times `n`.
+
+- **Call:**
+
+```c
+int32_t rm_ode_radau5_fd_work_len(size_t n, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_radau5_fd_work_len_f32(size_t n, size_t *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `size_t` | count | State size. | Any value; the result saturates. |
+| `out` | `size_t *` | count | Receives the length. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `out` receives the number of elements (`size_t`, count).
+- **Errors:** `out` is NULL (`null_pointer`).
+- **Example:**
+
+```c
+#include <stdio.h>
+#include "ricemath_ode.h"
+
+int main(void)
+{
+    size_t len;
+    if (rm_ode_radau5_fd_work_len(3, &len, NULL) != 0) return 1;
+    printf("%zu\n", len);
+    return 0;
+}
+```
+
+Output:
+
+```text
+111
+```
+
+- **Method:** The 3 extra rows of `n` values hold the perturbed states and rates of the difference quotient.
+
+### `radau5_tableau`
+
+- **In plain words:** Gives the nodes `c` and the matrix `A` of the Radau IIA method of order 5. Use it to check the method or to build your own code on it.
+
+- **Call:**
+
+```c
+int32_t rm_ode_radau5_tableau(double *c, double *a, rm_ode_error_detail *detail);
+int32_t rm_ode_radau5_tableau_f32(float *c, float *a, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `c` | `double *` | fraction of a step | Receives the 3 nodes. | Non-null; 3 writable values. |
+| `a` | `double *` | none | Receives the 3 by 3 matrix, row by row. | Non-null; 9 writable values. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `c` has the nodes and `a` the matrix.
+- **Errors:** `c` or `a` is NULL (`null_pointer`).
+- **Example:**
+
+```c
+#include <stdio.h>
+#include "ricemath_ode.h"
+
+int main(void)
+{
+    double c[3], a[9];
+    if (rm_ode_radau5_tableau(c, a, NULL) != 0) return 1;
+    printf("%.6f %.6f %.6f\n", c[0], c[1], c[2]);
+    printf("%.6f\n", a[6] + a[7] + a[8]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.155051 0.644949 1.000000
+1.000000
+```
+
+- **Method:** The nodes are the zeros of the right Radau polynomial. Each entry of `A` is the integral of a Lagrange basis function up to a node.
+
+### `radau5_interp`
+
+- **In plain words:** Gives the state inside an accepted Radau step from the collocation polynomial. Use it with the observer to get a smooth curve.
+
+- **Call:**
+
+```c
+int32_t rm_ode_radau5_interp(double theta, const double *y0, size_t y0_len, const double *z, size_t z_len, double *out, size_t out_len, rm_ode_error_detail *detail);
+int32_t rm_ode_radau5_interp_f32(float theta, const float *y0, size_t y0_len, const float *z, size_t z_len, float *out, size_t out_len, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `theta` | `double` | fraction of a step | Position in the step: 0 is the start, 1 is the end. | Finite. |
+| `y0` | `const double *` | state | State at the start of the step. | Non-null; `y0_len` values. |
+| `y0_len` | `size_t` | count | State size `n`. | At least 1. |
+| `z` | `const double *` | state | The 3 stage increments, stage by stage. | Non-null; `z_len` values. |
+| `z_len` | `size_t` | count | Number of values in `z`. | Exactly 3 times `y0_len`. |
+| `out` | `double *` | state | Receives the state at `theta`. | Non-null; `out_len` writable values. |
+| `out_len` | `size_t` | count | Number of values in `out`. | Exactly `y0_len`. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `out` has the state at `theta`.
+- **Errors:** A pointer is NULL (`null_pointer`). A length is wrong or `theta` is not finite (`invalid_input`).
+- **Example:**
+
+```c
+#include <stdio.h>
+#include "ricemath_ode.h"
+
+int main(void)
+{
+    double y0[] = {1}, z[] = {0.1, 0.2, 0.3}, out[1];
+    if (rm_ode_radau5_interp(1.0, y0, 1, z, 3, out, 1, NULL) != 0) return 1;
+    printf("%.6f\n", out[0]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+1.300000
+```
+
+- **Method:** The polynomial of degree 3 passes through `y0` and the three stage values. At `theta = 1` it gives the new state.
+
+### `radau5`
+
+- **In plain words:** Follows a stiff state from `t0` to `t1` with the Radau IIA method of order 5 and chooses its own step sizes. You give the Jacobian. Use it for stiff problems that need small errors.
+
+- **Call:**
+
+```c
+int32_t rm_ode_radau5(rm_ode_rhs f, rm_ode_jacobian jac, void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_radau5_f32(rm_ode_rhs_f32 f, rm_ode_jacobian_f32 jac, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_ode_rhs` | state/time | Callback that writes the rate of change. | Non-null; write n rates. |
+| `jac` | `rm_ode_jacobian` | rate/state | Callback that writes the Jacobian `df/dy`, row by row, `n * n` values. | Non-null. |
+| `ctx` | `void *` | none | Your callback context. The library passes it unchanged. | May be NULL; you own its memory. |
+| `t0` | `double` | time | Start time. | Finite. |
+| `t1` | `double` | time | End time. Backward solves are allowed. | Finite. |
+| `y` | `double *` | state | Caller-owned state. The solver replaces it with the final state. | Non-null; n finite values. |
+| `n` | `size_t` | count | State size. | At least 1. |
+| `options` | `const rm_ode_options *` | mixed | Caller-owned tolerances and limits. | Non-null; must pass validate_options. |
+| `work` | `double *` | none | Caller-owned scratch space. | Non-null; at least `radau5_work_len(n)` values. |
+| `work_len` | `size_t` | count | Number of elements in `work`, not bytes. | At least 6*n*n + 16*n. |
+| `pivots` | `size_t *` | none | Caller-owned pivot space. | Non-null; at least 3*n values. |
+| `pivots_len` | `size_t` | count | Number of elements in `pivots`. | At least 3*n. |
+| `out` | `rm_ode_stats *` | count | Caller-owned counters. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `out` has the counters `steps`, `accepted`, `rejected`, `evaluations` and `jacobians`.
+- **Errors:** An input is not valid (`invalid_input`, with the name of the first wrong input). `f` is not finite (`non_finite_value`). The solver makes `max_steps` steps before the end (`too_many_steps`). The step size gets too small (`step_size_too_small`). A callback must not unwind or longjmp out of the call.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+
+static void rhs_radau5(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = -y[0]; }
+static void jac_radau5(double t, const double *y, double *j, size_t n, void *ctx)
+{ (void)t; (void)y; (void)n; (void)ctx; j[0] = -1.0; }
+int main(void)
+{
+    double y[] = {1}, w[22];
+    size_t p[3];
+    rm_ode_options o = {1e-8, 1e-10, 0, INFINITY, 100000};
+    rm_ode_stats s;
+    if (rm_ode_radau5(rhs_radau5, jac_radau5, NULL, 0, 1, y, 1, &o, w, 22, p, 3, &s, NULL) != 0) return 1;
+    printf("%.3f\n", y[0]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.368
+```
+
+- **Method:** Each step solves one real system of order `n` and one of order `2 n` per Newton iteration. The step size follows the exponent -1/4 of the error norm.
+
+### `radau5_observe`
+
+- **In plain words:** Does the same as `radau5` and calls your observer after each accepted step. Use it to record the path or to build dense output with `radau5_interp`.
+
+- **Call:**
+
+```c
+int32_t rm_ode_radau5_observe(rm_ode_rhs f, rm_ode_jacobian jac, rm_ode_radau_observer observe, void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_radau5_observe_f32(rm_ode_rhs_f32 f, rm_ode_jacobian_f32 jac, rm_ode_radau_observer_f32 observe, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_ode_rhs` | state/time | Callback that writes the rate of change. | Non-null; write n rates. |
+| `jac` | `rm_ode_jacobian` | rate/state | Callback that writes the Jacobian, row by row. | Non-null. |
+| `observe` | `rm_ode_radau_observer` | mixed | Gets `t0`, `t1`, the start state `y0` and the `3 n` stage increments `z` of each accepted step. | Non-null. |
+| `ctx` | `void *` | none | Your context for all callbacks. | May be NULL; you own its memory. |
+| `t0` | `double` | time | Start time. | Finite. |
+| `t1` | `double` | time | End time. | Finite. |
+| `y` | `double *` | state | Caller-owned state. The solver replaces it with the final state. | Non-null; n finite values. |
+| `n` | `size_t` | count | State size. | At least 1. |
+| `options` | `const rm_ode_options *` | mixed | Tolerances and limits. | Non-null; must pass validate_options. |
+| `work` | `double *` | none | Caller-owned scratch space. | Non-null; at least `radau5_work_len(n)` values. |
+| `work_len` | `size_t` | count | Number of elements in `work`. | At least 6*n*n + 16*n. |
+| `pivots` | `size_t *` | none | Caller-owned pivot space. | Non-null; at least 3*n values. |
+| `pivots_len` | `size_t` | count | Number of elements in `pivots`. | At least 3*n. |
+| `out` | `rm_ode_stats *` | count | Caller-owned counters. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `y` has the final state and `out` the counters.
+- **Errors:** The same as `radau5`. The observer must not unwind or longjmp out of the call.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+
+static void rhs_radau5_observe(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = -y[0]; }
+static void jac_radau5_observe(double t, const double *y, double *j, size_t n, void *ctx)
+{ (void)t; (void)y; (void)n; (void)ctx; j[0] = -1.0; }
+static void see_radau5_observe(double t0, double t1, const double *y0, const double *z, size_t n, void *ctx)
+{ (void)t0; (void)t1; (void)y0; (void)z; (void)n; ++*(unsigned *)ctx; }
+int main(void)
+{
+    double y[] = {1}, w[22];
+    size_t p[3];
+    unsigned seen = 0;
+    rm_ode_options o = {1e-8, 1e-10, 0, INFINITY, 100000};
+    rm_ode_stats s;
+    if (rm_ode_radau5_observe(rhs_radau5_observe, jac_radau5_observe, see_radau5_observe, &seen, 0, 1, y, 1, &o, w, 22, p, 3, &s, NULL) != 0) return 1;
+    printf("%.3f %d\n", y[0], seen == s.accepted);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.368 1
+```
+
+- **Method:** The same as `radau5`. The observer runs once for each accepted step, in time order.
+
+### `radau5_mass`
+
+- **In plain words:** Solves `M y' = f(t, y)` with a mass matrix `M` and the Radau IIA method. A singular `M` gives equations of index 1.
+
+- **Call:**
+
+```c
+int32_t rm_ode_radau5_mass(rm_ode_rhs f, rm_ode_jacobian jac, const double *mass, size_t mass_len, void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_radau5_mass_f32(rm_ode_rhs_f32 f, rm_ode_jacobian_f32 jac, const float *mass, size_t mass_len, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_ode_rhs` | state/time | Callback that writes `f(t, y)`. | Non-null; write n values. |
+| `jac` | `rm_ode_jacobian` | rate/state | Callback that writes the Jacobian of `f`, row by row. | Non-null. |
+| `mass` | `const double *` | none | The mass matrix, row by row. | Non-null; finite values. |
+| `mass_len` | `size_t` | count | Number of values in `mass`. | Exactly `n * n`. |
+| `ctx` | `void *` | none | Your callback context. | May be NULL; you own its memory. |
+| `t0` | `double` | time | Start time. | Finite. |
+| `t1` | `double` | time | End time. | Finite. |
+| `y` | `double *` | state | Caller-owned state. The solver replaces it with the final state. | Non-null; n finite values. |
+| `n` | `size_t` | count | State size. | At least 1. |
+| `options` | `const rm_ode_options *` | mixed | Tolerances and limits. | Non-null; must pass validate_options. |
+| `work` | `double *` | none | Caller-owned scratch space. | Non-null; at least `radau5_work_len(n)` values. |
+| `work_len` | `size_t` | count | Number of elements in `work`. | At least 6*n*n + 16*n. |
+| `pivots` | `size_t *` | none | Caller-owned pivot space. | Non-null; at least 3*n values. |
+| `pivots_len` | `size_t` | count | Number of elements in `pivots`. | At least 3*n. |
+| `out` | `rm_ode_stats *` | count | Caller-owned counters. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `y` has the final state and `out` the counters.
+- **Errors:** The same as `radau5`. A `mass_len` other than `n * n` gives `invalid_input` with the name `mass`.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+
+static void rhs_radau5_mass(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = -2.0 * y[0]; }
+static void jac_radau5_mass(double t, const double *y, double *j, size_t n, void *ctx)
+{ (void)t; (void)y; (void)n; (void)ctx; j[0] = -2.0; }
+int main(void)
+{
+    double y[] = {1}, m[] = {2}, w[22];
+    size_t p[3];
+    rm_ode_options o = {1e-8, 1e-10, 0, INFINITY, 100000};
+    rm_ode_stats s;
+    if (rm_ode_radau5_mass(rhs_radau5_mass, jac_radau5_mass, m, 1, NULL, 0, 1, y, 1, &o, w, 22, p, 3, &s, NULL) != 0) return 1;
+    printf("%.3f\n", y[0]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.368
+```
+
+- **Method:** The Newton matrix is `(gamma / h) M - J`. With `M = 2` and `f = -2 y` the equation is `y' = -y`, so the result is `exp(-1)`.
+
+### `radau5_fd`
+
+- **In plain words:** Does the same as `radau5` but makes the Jacobian itself by finite differences. Use it when you have no formula for the Jacobian.
+
+- **Call:**
+
+```c
+int32_t rm_ode_radau5_fd(rm_ode_rhs f, void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_radau5_fd_f32(rm_ode_rhs_f32 f, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_ode_rhs` | state/time | Callback that writes the rate of change. | Non-null; write n rates. |
+| `ctx` | `void *` | none | Your callback context. | May be NULL; you own its memory. |
+| `t0` | `double` | time | Start time. | Finite. |
+| `t1` | `double` | time | End time. | Finite. |
+| `y` | `double *` | state | Caller-owned state. The solver replaces it with the final state. | Non-null; n finite values. |
+| `n` | `size_t` | count | State size. | At least 1. |
+| `options` | `const rm_ode_options *` | mixed | Tolerances and limits. | Non-null; must pass validate_options. |
+| `work` | `double *` | none | Caller-owned scratch space. | Non-null; at least `radau5_fd_work_len(n)` values. |
+| `work_len` | `size_t` | count | Number of elements in `work`. | At least 6*n*n + 19*n. |
+| `pivots` | `size_t *` | none | Caller-owned pivot space. | Non-null; at least 3*n values. |
+| `pivots_len` | `size_t` | count | Number of elements in `pivots`. | At least 3*n. |
+| `out` | `rm_ode_stats *` | count | Caller-owned counters. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `y` has the final state and `out` the counters.
+- **Errors:** The same as `radau5`.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+
+static void rhs_radau5_fd(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = -y[0]; }
+int main(void)
+{
+    double y[] = {1}, w[25];
+    size_t p[3];
+    rm_ode_options o = {1e-8, 1e-10, 0, INFINITY, 100000};
+    rm_ode_stats s;
+    if (rm_ode_radau5_fd(rhs_radau5_fd, NULL, 0, 1, y, 1, &o, w, 25, p, 3, &s, NULL) != 0) return 1;
+    printf("%.3f\n", y[0]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.368
+```
+
+- **Method:** The same as `radau5`. The Jacobian comes from forward differences of `f`.
+
+### `radau5_mass_fd`
+
+- **In plain words:** Solves `M y' = f(t, y)` with the Radau IIA method and makes the Jacobian by finite differences.
+
+- **Call:**
+
+```c
+int32_t rm_ode_radau5_mass_fd(rm_ode_rhs f, const double *mass, size_t mass_len, void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_radau5_mass_fd_f32(rm_ode_rhs_f32 f, const float *mass, size_t mass_len, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_ode_rhs` | state/time | Callback that writes `f(t, y)`. | Non-null; write n values. |
+| `mass` | `const double *` | none | The mass matrix, row by row. | Non-null; finite values. |
+| `mass_len` | `size_t` | count | Number of values in `mass`. | Exactly `n * n`. |
+| `ctx` | `void *` | none | Your callback context. | May be NULL; you own its memory. |
+| `t0` | `double` | time | Start time. | Finite. |
+| `t1` | `double` | time | End time. | Finite. |
+| `y` | `double *` | state | Caller-owned state. The solver replaces it with the final state. | Non-null; n finite values. |
+| `n` | `size_t` | count | State size. | At least 1. |
+| `options` | `const rm_ode_options *` | mixed | Tolerances and limits. | Non-null; must pass validate_options. |
+| `work` | `double *` | none | Caller-owned scratch space. | Non-null; at least `radau5_fd_work_len(n)` values. |
+| `work_len` | `size_t` | count | Number of elements in `work`. | At least 6*n*n + 19*n. |
+| `pivots` | `size_t *` | none | Caller-owned pivot space. | Non-null; at least 3*n values. |
+| `pivots_len` | `size_t` | count | Number of elements in `pivots`. | At least 3*n. |
+| `out` | `rm_ode_stats *` | count | Caller-owned counters. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `y` has the final state and `out` the counters.
+- **Errors:** The same as `radau5_mass`.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+
+static void rhs_radau5_mass_fd(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = -2.0 * y[0]; }
+int main(void)
+{
+    double y[] = {1}, m[] = {2}, w[25];
+    size_t p[3];
+    rm_ode_options o = {1e-8, 1e-10, 0, INFINITY, 100000};
+    rm_ode_stats s;
+    if (rm_ode_radau5_mass_fd(rhs_radau5_mass_fd, m, 1, NULL, 0, 1, y, 1, &o, w, 25, p, 3, &s, NULL) != 0) return 1;
+    printf("%.3f\n", y[0]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.368
+```
+
+- **Method:** The same as `radau5_mass`, with a difference quotient for the Jacobian.
+
+### `bdf_work_len`
+
+- **In plain words:** Tells how many numbers of scratch space the BDF solvers with a Jacobian callback need for a state of `n` values. It is 2 times `n` squared plus 23 times `n`.
+
+- **Call:**
+
+```c
+int32_t rm_ode_bdf_work_len(size_t n, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_bdf_work_len_f32(size_t n, size_t *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `size_t` | count | State size. | Any value; the result saturates. |
+| `out` | `size_t *` | count | Receives the length. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `out` receives the number of elements (`size_t`, count).
+- **Errors:** `out` is NULL (`null_pointer`).
+- **Example:**
+
+```c
+#include <stdio.h>
+#include "ricemath_ode.h"
+
+int main(void)
+{
+    size_t len;
+    if (rm_ode_bdf_work_len(3, &len, NULL) != 0) return 1;
+    printf("%zu\n", len);
+    return 0;
+}
+```
+
+Output:
+
+```text
+87
+```
+
+- **Method:** The scratch space holds the Newton matrix and its factors, and the backward differences up to order 5.
+
+### `bdf_fd_work_len`
+
+- **In plain words:** Tells how many numbers of scratch space the BDF solver needs when the library makes the Jacobian by finite differences. It is the length of `bdf_work_len` plus 3 times `n`.
+
+- **Call:**
+
+```c
+int32_t rm_ode_bdf_fd_work_len(size_t n, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_bdf_fd_work_len_f32(size_t n, size_t *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `size_t` | count | State size. | Any value; the result saturates. |
+| `out` | `size_t *` | count | Receives the length. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `out` receives the number of elements (`size_t`, count).
+- **Errors:** `out` is NULL (`null_pointer`).
+- **Example:**
+
+```c
+#include <stdio.h>
+#include "ricemath_ode.h"
+
+int main(void)
+{
+    size_t len;
+    if (rm_ode_bdf_fd_work_len(3, &len, NULL) != 0) return 1;
+    printf("%zu\n", len);
+    return 0;
+}
+```
+
+Output:
+
+```text
+90
+```
+
+- **Method:** The 3 extra rows of `n` values hold the perturbed states and rates of the difference quotient.
+
+### `bdf_band_work_len`
+
+- **In plain words:** Tells how many numbers of scratch space the banded BDF solver needs for `n` values and a band with `kl` lower and `ku` upper diagonals.
+
+- **Call:**
+
+```c
+int32_t rm_ode_bdf_band_work_len(size_t n, size_t kl, size_t ku, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_bdf_band_work_len_f32(size_t n, size_t kl, size_t ku, size_t *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `size_t` | count | State size. | Any value; the result saturates. |
+| `kl` | `size_t` | count | Number of lower diagonals. | Any value. |
+| `ku` | `size_t` | count | Number of upper diagonals. | Any value. |
+| `out` | `size_t *` | count | Receives the length. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `out` receives the number of elements (`size_t`, count).
+- **Errors:** `out` is NULL (`null_pointer`).
+- **Example:**
+
+```c
+#include <stdio.h>
+#include "ricemath_ode.h"
+
+int main(void)
+{
+    size_t len;
+    if (rm_ode_bdf_band_work_len(3, 1, 1, &len, NULL) != 0) return 1;
+    printf("%zu\n", len);
+    return 0;
+}
+```
+
+Output:
+
+```text
+93
+```
+
+- **Method:** The length is 2 times the band storage plus 23 times `n`. The band storage has `2 kl + ku + 1` rows of `n` values.
+
+### `bdf_interp`
+
+- **In plain words:** Gives the state inside an accepted BDF step from the backward differences. Use it with the observer to get a smooth curve.
+
+- **Call:**
+
+```c
+int32_t rm_ode_bdf_interp(double s, size_t order, const double *d, size_t d_len, double *out, size_t out_len, rm_ode_error_detail *detail);
+int32_t rm_ode_bdf_interp_f32(float s, size_t order, const float *d, size_t d_len, float *out, size_t out_len, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `s` | `double` | fraction of a step | Position `(t - t1) / (t1 - t0)`. 0 is the end of the step, -1 is its start. | Finite. |
+| `order` | `size_t` | count | Order of the step. | 1 to 5. |
+| `d` | `const double *` | state | The `order + 1` rows of `n` backward differences at `t1`. | Non-null; `d_len` values. |
+| `d_len` | `size_t` | count | Number of values in `d`. | `(order + 1) * out_len`. |
+| `out` | `double *` | state | Receives the state at `s`. | Non-null; `out_len` writable values. |
+| `out_len` | `size_t` | count | State size `n`. | At least 1. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `out` has the state at `s`.
+- **Errors:** A pointer is NULL (`null_pointer`). The order or a length is wrong, or `s` is not finite (`invalid_input`).
+- **Example:**
+
+```c
+#include <stdio.h>
+#include "ricemath_ode.h"
+
+int main(void)
+{
+    double d[] = {2.0, 0.5}, out[1];
+    if (rm_ode_bdf_interp(-1.0, 1, d, 2, out, 1, NULL) != 0) return 1;
+    printf("%.6f\n", out[0]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+1.500000
+```
+
+- **Method:** The polynomial of degree `order` through the last `order + 1` states, written with backward differences.
+
+### `bdf`
+
+- **In plain words:** Follows a stiff state from `t0` to `t1` with the BDF method of variable order 1 to 5 and chooses its own step sizes and order. You give the Jacobian. Use it for large stiff systems with loose tolerances.
+
+- **Call:**
+
+```c
+int32_t rm_ode_bdf(rm_ode_rhs f, rm_ode_jacobian jac, void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_bdf_f32(rm_ode_rhs_f32 f, rm_ode_jacobian_f32 jac, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_ode_rhs` | state/time | Callback that writes the rate of change. | Non-null; write n rates. |
+| `jac` | `rm_ode_jacobian` | rate/state | Callback that writes the Jacobian `df/dy`, row by row, `n * n` values. | Non-null. |
+| `ctx` | `void *` | none | Your callback context. | May be NULL; you own its memory. |
+| `t0` | `double` | time | Start time. | Finite. |
+| `t1` | `double` | time | End time. Backward solves are allowed. | Finite. |
+| `y` | `double *` | state | Caller-owned state. The solver replaces it with the final state. | Non-null; n finite values. |
+| `n` | `size_t` | count | State size. | At least 1. |
+| `options` | `const rm_ode_options *` | mixed | Tolerances and limits. | Non-null; must pass validate_options. |
+| `work` | `double *` | none | Caller-owned scratch space. | Non-null; at least `bdf_work_len(n)` values. |
+| `work_len` | `size_t` | count | Number of elements in `work`. | At least 2*n*n + 23*n. |
+| `pivots` | `size_t *` | none | Caller-owned pivot space. | Non-null; at least n values. |
+| `pivots_len` | `size_t` | count | Number of elements in `pivots`. | At least n. |
+| `out` | `rm_ode_stats *` | count | Caller-owned counters. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `out` has the counters `steps`, `accepted`, `rejected`, `evaluations` and `jacobians`.
+- **Errors:** An input is not valid (`invalid_input`, with the name of the first wrong input). `f` is not finite (`non_finite_value`). The solver makes `max_steps` steps before the end (`too_many_steps`). The step size gets too small (`step_size_too_small`). A callback must not unwind or longjmp out of the call.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+
+static void rhs_bdf(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = -y[0]; }
+static void jac_bdf(double t, const double *y, double *j, size_t n, void *ctx)
+{ (void)t; (void)y; (void)n; (void)ctx; j[0] = -1.0; }
+int main(void)
+{
+    double y[] = {1}, w[25];
+    size_t p[1];
+    rm_ode_options o = {1e-8, 1e-10, 0, INFINITY, 100000};
+    rm_ode_stats s;
+    if (rm_ode_bdf(rhs_bdf, jac_bdf, NULL, 0, 1, y, 1, &o, w, 25, p, 1, &s, NULL) != 0) return 1;
+    printf("%.3f\n", y[0]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.368
+```
+
+- **Method:** The method of order `k` uses `k` backward differences. A simplified Newton iteration solves each step; the Jacobian and its factors are kept over many steps.
+
+### `bdf_observe`
+
+- **In plain words:** Does the same as `bdf` and calls your observer after each accepted step. Use it to record the path or to build dense output with `bdf_interp`.
+
+- **Call:**
+
+```c
+int32_t rm_ode_bdf_observe(rm_ode_rhs f, rm_ode_jacobian jac, rm_ode_bdf_observer observe, void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_bdf_observe_f32(rm_ode_rhs_f32 f, rm_ode_jacobian_f32 jac, rm_ode_bdf_observer_f32 observe, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_ode_rhs` | state/time | Callback that writes the rate of change. | Non-null; write n rates. |
+| `jac` | `rm_ode_jacobian` | rate/state | Callback that writes the Jacobian, row by row. | Non-null. |
+| `observe` | `rm_ode_bdf_observer` | mixed | Gets `t0`, `t1`, the order and the `order + 1` rows of backward differences of each accepted step. | Non-null. |
+| `ctx` | `void *` | none | Your context for all callbacks. | May be NULL; you own its memory. |
+| `t0` | `double` | time | Start time. | Finite. |
+| `t1` | `double` | time | End time. | Finite. |
+| `y` | `double *` | state | Caller-owned state. The solver replaces it with the final state. | Non-null; n finite values. |
+| `n` | `size_t` | count | State size. | At least 1. |
+| `options` | `const rm_ode_options *` | mixed | Tolerances and limits. | Non-null; must pass validate_options. |
+| `work` | `double *` | none | Caller-owned scratch space. | Non-null; at least `bdf_work_len(n)` values. |
+| `work_len` | `size_t` | count | Number of elements in `work`. | At least 2*n*n + 23*n. |
+| `pivots` | `size_t *` | none | Caller-owned pivot space. | Non-null; at least n values. |
+| `pivots_len` | `size_t` | count | Number of elements in `pivots`. | At least n. |
+| `out` | `rm_ode_stats *` | count | Caller-owned counters. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `y` has the final state and `out` the counters.
+- **Errors:** The same as `bdf`. The observer must not unwind or longjmp out of the call.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+
+static void rhs_bdf_observe(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = -y[0]; }
+static void jac_bdf_observe(double t, const double *y, double *j, size_t n, void *ctx)
+{ (void)t; (void)y; (void)n; (void)ctx; j[0] = -1.0; }
+static void see_bdf_observe(double t0, double t1, size_t order, const double *d, size_t n, void *ctx)
+{ (void)t0; (void)t1; (void)order; (void)d; (void)n; ++*(unsigned *)ctx; }
+int main(void)
+{
+    double y[] = {1}, w[25];
+    size_t p[1];
+    unsigned seen = 0;
+    rm_ode_options o = {1e-8, 1e-10, 0, INFINITY, 100000};
+    rm_ode_stats s;
+    if (rm_ode_bdf_observe(rhs_bdf_observe, jac_bdf_observe, see_bdf_observe, &seen, 0, 1, y, 1, &o, w, 25, p, 1, &s, NULL) != 0) return 1;
+    printf("%.3f %d\n", y[0], seen == s.accepted);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.368 1
+```
+
+- **Method:** The same as `bdf`. The observer runs once for each accepted step, in time order.
+
+### `bdf_fd`
+
+- **In plain words:** Does the same as `bdf` but makes the Jacobian itself by finite differences. Use it when you have no formula for the Jacobian.
+
+- **Call:**
+
+```c
+int32_t rm_ode_bdf_fd(rm_ode_rhs f, void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_bdf_fd_f32(rm_ode_rhs_f32 f, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_ode_rhs` | state/time | Callback that writes the rate of change. | Non-null; write n rates. |
+| `ctx` | `void *` | none | Your callback context. | May be NULL; you own its memory. |
+| `t0` | `double` | time | Start time. | Finite. |
+| `t1` | `double` | time | End time. | Finite. |
+| `y` | `double *` | state | Caller-owned state. The solver replaces it with the final state. | Non-null; n finite values. |
+| `n` | `size_t` | count | State size. | At least 1. |
+| `options` | `const rm_ode_options *` | mixed | Tolerances and limits. | Non-null; must pass validate_options. |
+| `work` | `double *` | none | Caller-owned scratch space. | Non-null; at least `bdf_fd_work_len(n)` values. |
+| `work_len` | `size_t` | count | Number of elements in `work`. | At least 2*n*n + 26*n. |
+| `pivots` | `size_t *` | none | Caller-owned pivot space. | Non-null; at least n values. |
+| `pivots_len` | `size_t` | count | Number of elements in `pivots`. | At least n. |
+| `out` | `rm_ode_stats *` | count | Caller-owned counters. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `y` has the final state and `out` the counters.
+- **Errors:** The same as `bdf`.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+
+static void rhs_bdf_fd(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = -y[0]; }
+int main(void)
+{
+    double y[] = {1}, w[28];
+    size_t p[1];
+    rm_ode_options o = {1e-8, 1e-10, 0, INFINITY, 100000};
+    rm_ode_stats s;
+    if (rm_ode_bdf_fd(rhs_bdf_fd, NULL, 0, 1, y, 1, &o, w, 28, p, 1, &s, NULL) != 0) return 1;
+    printf("%.3f\n", y[0]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.368
+```
+
+- **Method:** The same as `bdf`. The Jacobian comes from forward differences of `f`.
+
+### `bdf_band`
+
+- **In plain words:** Does the same as `bdf` for a Jacobian with `kl` lower and `ku` upper diagonals. Use it for large systems where most of the Jacobian is zero.
+
+- **Call:**
+
+```c
+int32_t rm_ode_bdf_band(rm_ode_rhs f, rm_ode_jacobian jac, void *ctx, size_t kl, size_t ku, double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_bdf_band_f32(rm_ode_rhs_f32 f, rm_ode_jacobian_f32 jac, void *ctx, size_t kl, size_t ku, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_ode_rhs` | state/time | Callback that writes the rate of change. | Non-null; write n rates. |
+| `jac` | `rm_ode_jacobian` | rate/state | Callback that writes the Jacobian in band form: `df_i/dy_j` goes to `ab[(kl + ku + i - j) + j * (2 * kl + ku + 1)]`. | Non-null. |
+| `ctx` | `void *` | none | Your callback context. | May be NULL; you own its memory. |
+| `kl` | `size_t` | count | Number of lower diagonals. | Less than `n`. |
+| `ku` | `size_t` | count | Number of upper diagonals. | Less than `n`. |
+| `t0` | `double` | time | Start time. | Finite. |
+| `t1` | `double` | time | End time. | Finite. |
+| `y` | `double *` | state | Caller-owned state. The solver replaces it with the final state. | Non-null; n finite values. |
+| `n` | `size_t` | count | State size. | At least 1. |
+| `options` | `const rm_ode_options *` | mixed | Tolerances and limits. | Non-null; must pass validate_options. |
+| `work` | `double *` | none | Caller-owned scratch space. | Non-null; at least `bdf_band_work_len(n, kl, ku)` values. |
+| `work_len` | `size_t` | count | Number of elements in `work`. | At least the band work length. |
+| `pivots` | `size_t *` | none | Caller-owned pivot space. | Non-null; at least n values. |
+| `pivots_len` | `size_t` | count | Number of elements in `pivots`. | At least n. |
+| `out` | `rm_ode_stats *` | count | Caller-owned counters. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `y` has the final state and `out` the counters.
+- **Errors:** The same as `bdf`. A band that is too wide gives `invalid_input`.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+
+static void rhs_bdf_band(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = -y[0]; dy[1] = -2.0 * y[1]; }
+static void jac_bdf_band(double t, const double *y, double *ab, size_t n, void *ctx)
+{ (void)t; (void)y; (void)n; (void)ctx; ab[0] = -1.0; ab[1] = -2.0; }
+int main(void)
+{
+    double y[] = {1, 1}, w[52];
+    size_t p[2];
+    rm_ode_options o = {1e-8, 1e-10, 0, INFINITY, 100000};
+    rm_ode_stats s;
+    if (rm_ode_bdf_band(rhs_bdf_band, jac_bdf_band, NULL, 0, 0, 0, 1, y, 2, &o, w, 52, p, 2, &s, NULL) != 0) return 1;
+    printf("%.3f %.3f\n", y[0], y[1]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.368 0.135
+```
+
+- **Method:** The same as `bdf`, with a banded LU factorisation of the Newton matrix.
+
+### `bdf_fixed`
+
+- **In plain words:** Takes a fixed number of steps of equal size with a fixed BDF order. Use it to measure the order of the method or to make your own step control.
+
+- **Call:**
+
+```c
+int32_t rm_ode_bdf_fixed(size_t order, uint32_t steps, rm_ode_rhs f, rm_ode_jacobian jac, void *ctx, double t0, double h, const double *hist, size_t hist_len, double *y, size_t n, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_error_detail *detail);
+int32_t rm_ode_bdf_fixed_f32(size_t order, uint32_t steps, rm_ode_rhs_f32 f, rm_ode_jacobian_f32 jac, void *ctx, float t0, float h, const float *hist, size_t hist_len, float *y, size_t n, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `order` | `size_t` | count | Order of the method. | 1 to 5. |
+| `steps` | `uint32_t` | count | Number of steps to take. | Any value. |
+| `f` | `rm_ode_rhs` | state/time | Callback that writes the rate of change. | Non-null; write n rates. |
+| `jac` | `rm_ode_jacobian` | rate/state | Callback that writes the Jacobian, row by row. | Non-null. |
+| `ctx` | `void *` | none | Your callback context. | May be NULL; you own its memory. |
+| `t0` | `double` | time | Time of the last given state, the first row of `hist`. | Finite. |
+| `h` | `double` | time | Step size. | Finite, not zero. |
+| `hist` | `const double *` | state | The `order + 1` given states, one after the other, row by row, the newest first. | Non-null; finite values. |
+| `hist_len` | `size_t` | count | Number of values in `hist`. | At least `(order + 1) * n`. |
+| `y` | `double *` | state | Receives the state after the last step. | Non-null; n writable values. |
+| `n` | `size_t` | count | State size. | At least 1. |
+| `work` | `double *` | none | Caller-owned scratch space. | Non-null; at least `bdf_work_len(n)` values. |
+| `work_len` | `size_t` | count | Number of elements in `work`. | At least 2*n*n + 23*n. |
+| `pivots` | `size_t *` | none | Caller-owned pivot space. | Non-null; at least n values. |
+| `pivots_len` | `size_t` | count | Number of elements in `pivots`. | At least n. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `y` has the state after `steps` steps.
+- **Errors:** The order is not 1 to 5 (`invalid_input`, name `order`). `hist` is too short (`invalid_input`, name `hist`). A pointer is NULL (`null_pointer`). The Newton iteration does not converge (`too_many_steps`).
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+
+static void rhs_bdf_fixed(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = -y[0]; }
+static void jac_bdf_fixed(double t, const double *y, double *j, size_t n, void *ctx)
+{ (void)t; (void)y; (void)n; (void)ctx; j[0] = -1.0; }
+int main(void)
+{
+    double hist[2], y[1], w[25];
+    size_t p[1];
+    hist[0] = exp(-0.1);
+    hist[1] = 1.0;
+    if (rm_ode_bdf_fixed(1, 9, rhs_bdf_fixed, jac_bdf_fixed, NULL, 0.1, 0.1, hist, 2, y, 1, w, 25, p, 1, NULL) != 0) return 1;
+    printf("%.2f\n", y[0]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.38
+```
+
+- **Method:** Each step solves the BDF equation with a Newton iteration. Order 1 is the implicit Euler method.
+
 ## Errors
 
 
