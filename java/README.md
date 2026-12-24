@@ -798,3 +798,44 @@ Java does not offer the DOP853 functions yet. The C library has them. A Java cal
 - `rm_ode_dop853_solve_dense_f32`: not offered in Java yet.
 - `rm_ode_dop853_solve_event`: not offered in Java yet.
 - `rm_ode_dop853_solve_event_f32`: not offered in Java yet.
+
+## Radau IIA and BDF functions (not in Java yet)
+
+Java does not offer the Radau IIA and BDF functions yet. The C library has them. A Java call is planned for a later release.
+
+- `rm_ode_bdf`: not offered in Java yet.
+- `rm_ode_bdf_band`: not offered in Java yet.
+- `rm_ode_bdf_band_f32`: not offered in Java yet.
+- `rm_ode_bdf_band_work_len`: not offered in Java yet.
+- `rm_ode_bdf_band_work_len_f32`: not offered in Java yet.
+- `rm_ode_bdf_f32`: not offered in Java yet.
+- `rm_ode_bdf_fd`: not offered in Java yet.
+- `rm_ode_bdf_fd_f32`: not offered in Java yet.
+- `rm_ode_bdf_fd_work_len`: not offered in Java yet.
+- `rm_ode_bdf_fd_work_len_f32`: not offered in Java yet.
+- `rm_ode_bdf_fixed`: not offered in Java yet.
+- `rm_ode_bdf_fixed_f32`: not offered in Java yet.
+- `rm_ode_bdf_interp`: not offered in Java yet.
+- `rm_ode_bdf_interp_f32`: not offered in Java yet.
+- `rm_ode_bdf_observe`: not offered in Java yet.
+- `rm_ode_bdf_observe_f32`: not offered in Java yet.
+- `rm_ode_bdf_work_len`: not offered in Java yet.
+- `rm_ode_bdf_work_len_f32`: not offered in Java yet.
+- `rm_ode_radau5`: not offered in Java yet.
+- `rm_ode_radau5_f32`: not offered in Java yet.
+- `rm_ode_radau5_fd`: not offered in Java yet.
+- `rm_ode_radau5_fd_f32`: not offered in Java yet.
+- `rm_ode_radau5_fd_work_len`: not offered in Java yet.
+- `rm_ode_radau5_fd_work_len_f32`: not offered in Java yet.
+- `rm_ode_radau5_interp`: not offered in Java yet.
+- `rm_ode_radau5_interp_f32`: not offered in Java yet.
+- `rm_ode_radau5_mass`: not offered in Java yet.
+- `rm_ode_radau5_mass_f32`: not offered in Java yet.
+- `rm_ode_radau5_mass_fd`: not offered in Java yet.
+- `rm_ode_radau5_mass_fd_f32`: not offered in Java yet.
+- `rm_ode_radau5_observe`: not offered in Java yet.
+- `rm_ode_radau5_observe_f32`: not offered in Java yet.
+- `rm_ode_radau5_tableau`: not offered in Java yet.
+- `rm_ode_radau5_tableau_f32`: not offered in Java yet.
+- `rm_ode_radau5_work_len`: not offered in Java yet.
+- `rm_ode_radau5_work_len_f32`: not offered in Java yet.
