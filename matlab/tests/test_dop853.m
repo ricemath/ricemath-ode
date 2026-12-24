@@ -1,6 +1,7 @@
 % Copyright (c) 2026 Kevin J. Rice
 %!test
-%! % Given the mpmath rows of tests/data/dop853.tsv, when dop853_solve runs, then values agree to 1e-11.
+%! % Given the mpmath rows of tests/data/dop853.tsv, when dop853_solve runs,
+%! % then values agree to 1e-11.
 %! lines = strsplit(fileread(fullfile('tests', 'data', 'dop853.tsv')), "\n");
 %! options = ricemath.ode.default_options();
 %! options.rtol = 1e-13; options.atol = 1e-14;
