@@ -149,13 +149,14 @@ static REAL dop_event##SFX(REAL t, const REAL *y, size_t n, void *ctx) { (void)c
 static void dop_suite##SFX(void) \
 { \
     size_t len = 0; \
-    REAL y[1] = {1}, ynew[1], k[16 * 1], e5[1], e3[1], rc[7 * 1], out[2], norm = 0, tout[2] = {(REAL)0.5, (REAL)1}, yout[2]; \
+    REAL y[1] = {1}, ynew[1], k[16 * 1] = {0}, e5[1], e3[1], rc[7 * 1], out[2], norm = 0, tout[2] = {(REAL)0.5, (REAL)1}, yout[2]; \
     REAL w[64]; \
     rm_ode_options##SFX o; \
     rm_ode_event##SFX ev; \
     rm_ode_stats st; \
     CHECK(TAG, rm_ode_default_options##SFX(&o, NULL) == 0); \
     CHECK(TAG, rm_ode_dop853_work_len(1, &len, NULL) == 0 && len > 0); \
+    k[0] = -y[0]; \
     CHECK(TAG, rm_ode_dop853_step##SFX(decay##SFX, NULL, 0, (REAL)0.1, y, 1, k, 16, ynew, e5, e3, NULL) == 0); \
     CHECK(TAG, rm_ode_dop853_error_norm##SFX(e5, e3, y, ynew, 1, (REAL)1e-6, (REAL)1e-6, &norm, NULL) == 0 && norm >= 0); \
     CHECK(TAG, rm_ode_dop853_dense_prepare##SFX(decay##SFX, NULL, 0, (REAL)0.1, y, 1, ynew, k, 16, rc, 7, NULL) == 0); \
