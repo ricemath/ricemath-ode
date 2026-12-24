@@ -42,9 +42,6 @@ const NEWTON_MAX: u32 = 6;
 /// assert_eq!(bdf_work_len(2), 54);
 /// ```
 ///
-/// # How it fits
-/// [`bdf_fd_work_len`] adds the scratch of the finite-difference Jacobian.
-///
 /// # See also
 /// [`bdf`], [`bdf_fd_work_len`], [`bdf_band_work_len`].
 #[must_use]
@@ -70,9 +67,6 @@ pub const fn bdf_work_len(n: usize) -> usize {
 /// assert_eq!(bdf_fd_work_len(2), 60);
 /// ```
 ///
-/// # How it fits
-/// Counterpart of [`bdf_work_len`].
-///
 /// # See also
 /// [`bdf_fd`], [`bdf_work_len`].
 #[must_use]
@@ -95,9 +89,6 @@ pub const fn bdf_fd_work_len(n: usize) -> usize {
 /// use ricemath_ode::bdf::bdf_band_work_len;
 /// assert_eq!(bdf_band_work_len(4, 1, 1), 2 * 16 + 92);
 /// ```
-///
-/// # How it fits
-/// The band storage is the one of [`band_len`].
 ///
 /// # See also
 /// [`bdf_band`], [`band_len`].
@@ -170,9 +161,6 @@ fn binom<T: Float>(x: T, j: usize) -> T {
 /// bdf_interp(0.0, 1, &[2.0, 0.5], &mut out).unwrap();
 /// assert_eq!(out[0], 2.0);
 /// ```
-///
-/// # How it fits
-/// The observer of [`bdf_observe`] gives `order` and `d`.
 ///
 /// # See also
 /// [`bdf_observe`].
@@ -820,11 +808,6 @@ fn run_jac<
 /// assert!((y[0] - libm::exp(-1.0)).abs() < 1e-2 && stats.accepted > 0);
 /// ```
 ///
-/// # How it fits
-/// [`radau5`](crate::radau5::radau5) is more accurate per step; [`rosenbrock23`](crate::rosenbrock23())
-/// needs no Newton loop. The method is
-/// [BDF](https://en.wikipedia.org/wiki/Backward_differentiation_formula).
-///
 /// # See also
 /// [`bdf_fd`], [`bdf_band`], [`bdf_observe`], [`bdf_work_len`].
 pub fn bdf<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T])>(
@@ -860,9 +843,6 @@ pub fn bdf<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T])>(
 ///     (0.0, 1.0), &mut y, &Options::default(), &mut [0.0; 25], &mut [0; 1]).unwrap();
 /// assert!(steps > 0);
 /// ```
-///
-/// # How it fits
-/// Dense output of the polynomial of the differences, order `order + 1`.
 ///
 /// # See also
 /// [`bdf`], [`bdf_interp`].
@@ -902,9 +882,6 @@ pub fn bdf_observe<
 ///     &mut [0.0; 28], &mut [0; 1]).unwrap();
 /// assert!((y[0] - libm::exp(-1.0)).abs() < 1e-2);
 /// ```
-///
-/// # How it fits
-/// Counterpart of [`bdf`], as `radau5_fd` is of `radau5`.
 ///
 /// # See also
 /// [`bdf`], [`bdf_fd_work_len`].
@@ -973,9 +950,6 @@ pub fn bdf_fd<T: Float, F: FnMut(T, &[T], &mut [T])>(
 /// assert!((y[1] - 2.0 * libm::exp(-2.0)).abs() < 2e-2);
 /// ```
 ///
-/// # How it fits
-/// Same loop as [`bdf`] with banded storage and solves.
-///
 /// # See also
 /// [`bdf`], [`bdf_band_work_len`].
 pub fn bdf_band<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T])>(
@@ -1029,9 +1003,6 @@ pub fn bdf_band<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T
 ///     &mut [0.0; 25], &mut [0; 1]).unwrap();
 /// assert!((y[0] - libm::exp(-1.0)).abs() < 1e-2);
 /// ```
-///
-/// # How it fits
-/// The same corrector as [`bdf`] without the controller.
 ///
 /// # See also
 /// [`bdf`].

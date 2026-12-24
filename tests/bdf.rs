@@ -6,7 +6,7 @@ use ricemath_ode::bdf::{
     bdf, bdf_band, bdf_band_work_len, bdf_fd, bdf_fd_work_len, bdf_fixed, bdf_interp, bdf_observe,
     bdf_work_len,
 };
-use ricemath_ode::{Error, Options};
+use ricemath_ode::{Error, Options, Stats};
 
 const DATA: &str = include_str!("data/bdf_reference.tab");
 
@@ -53,6 +53,26 @@ fn name<T>(r: Result<T, Error<f64>>) -> &'static str {
 }
 
 /// A small count as a float.
+/// `bdf` with work memory sized from the state.
+fn go<F: FnMut(f64, &[f64], &mut [f64]), J: FnMut(f64, &[f64], &mut [f64])>(
+    (f, jac): (F, J),
+    span: (f64, f64),
+    y: &mut [f64],
+    o: &Options<f64>,
+) -> Result<Stats, Error<f64>> {
+    let n = y.len();
+    bdf(
+        f,
+        jac,
+        span.0,
+        span.1,
+        y,
+        o,
+        &mut vec![0.0; bdf_work_len(n)],
+        &mut vec![0; n],
+    )
+}
+
 fn fl(v: usize) -> f64 {
     f64::from(u32::try_from(v).unwrap())
 }
@@ -338,27 +358,9 @@ fn banded_jacobian_matches_closed_form_and_dense() {
 fn finite_difference_jacobian_agrees_with_analytic() {
     let o = opts(1e-8, 1e-12);
     let (mut a, mut b) = ([1.0, 2.0], [1.0, 2.0]);
-    bdf(
-        lin,
-        lin_jac,
-        0.0,
-        1.0,
-        &mut a,
-        &o,
-        &mut vec![0.0; bdf_work_len(2)],
-        &mut [0; 2],
-    )
-    .unwrap();
-    bdf_fd(
-        lin,
-        0.0,
-        1.0,
-        &mut b,
-        &o,
-        &mut vec![0.0; bdf_fd_work_len(2)],
-        &mut [0; 2],
-    )
-    .unwrap();
+    go((lin, lin_jac), (0.0, 1.0), &mut a, &o).unwrap();
+    let mut w = vec![0.0; bdf_fd_work_len(2)];
+    bdf_fd(lin, 0.0, 1.0, &mut b, &o, &mut w, &mut [0; 2]).unwrap();
     for i in 0..2 {
         let r = value("linear", 1.0, i);
         assert!((a[i] - r).abs() < 1e-6 && (b[i] - r).abs() < 1e-6);
@@ -367,27 +369,24 @@ fn finite_difference_jacobian_agrees_with_analytic() {
 
 #[test]
 fn backward_integration_and_f32() {
-    let o = opts(1e-8, 1e-12);
+    let (e, o) = (
+        |_: f64, y: &[f64], dy: &mut [f64]| dy[0] = -y[0],
+        opts(1e-8, 1e-12),
+    );
+    let ej = |_: f64, _: &[f64], j: &mut [f64]| j[0] = -1.0;
     let mut y = [libm::exp(-1.0)];
-    bdf(
-        |_, y, dy| dy[0] = -y[0],
-        |_, _, j| j[0] = -1.0,
-        1.0,
-        0.0,
-        &mut y,
-        &o,
-        &mut [0.0; 25],
-        &mut [0; 1],
-    )
-    .unwrap();
+    go((e, ej), (1.0, 0.0), &mut y, &o).unwrap();
     assert!((y[0] - 1.0).abs() < 1e-6);
     let mut z = [1.0_f32];
     let mut of = Options::<f32>::default();
-    of.rtol = 1e-4;
-    of.atol = 1e-6;
+    (of.rtol, of.atol) = (1e-4, 1e-6);
+    let (f32f, f32j) = (
+        |_: f32, y: &[f32], dy: &mut [f32]| dy[0] = -y[0],
+        |_: f32, _: &[f32], j: &mut [f32]| j[0] = -1.0,
+    );
     bdf(
-        |_, y: &[f32], dy: &mut [f32]| dy[0] = -y[0],
-        |_, _, j: &mut [f32]| j[0] = -1.0,
+        f32f,
+        f32j,
         0.0,
         1.0,
         &mut z,
@@ -397,21 +396,8 @@ fn backward_integration_and_f32() {
     )
     .unwrap();
     assert!((f64::from(z[0]) - libm::exp(-1.0)).abs() < 5e-3);
-    assert_eq!(
-        bdf(
-            |_, _, _| (),
-            |_, _, _| (),
-            1.0,
-            1.0,
-            &mut [1.0],
-            &Options::default(),
-            &mut [0.0; 25],
-            &mut [0; 1]
-        )
-        .unwrap()
-        .steps,
-        0
-    );
+    let same = go((e, ej), (1.0, 1.0), &mut [1.0], &Options::default()).unwrap();
+    assert_eq!(same.steps, 0);
 }
 
 #[test]
@@ -444,16 +430,8 @@ fn dense_output_is_accurate_inside_steps() {
 fn invalid_inputs_name_the_argument() {
     let o = Options::<f64>::default();
     let run = |t0: f64, t1: f64, y: &mut [f64], o: &Options<f64>, w: usize, p: usize| {
-        name(bdf(
-            lin,
-            lin_jac,
-            t0,
-            t1,
-            y,
-            o,
-            &mut vec![0.0; w],
-            &mut vec![0; p],
-        ))
+        let (mut work, mut piv) = (vec![0.0; w], vec![0; p]);
+        name(bdf(lin, lin_jac, t0, t1, y, o, &mut work, &mut piv))
     };
     let w = bdf_work_len(2);
     assert_eq!(run(f64::NAN, 1.0, &mut [1.0, 1.0], &o, w, 2), "t0");
@@ -465,18 +443,16 @@ fn invalid_inputs_name_the_argument() {
     assert_eq!(run(0.0, 1.0, &mut [1.0, 1.0], &bad, w, 2), "rtol");
     assert_eq!(run(0.0, 1.0, &mut [1.0, 1.0], &o, w - 1, 2), "work");
     assert_eq!(run(0.0, 1.0, &mut [1.0, 1.0], &o, w, 1), "pivots");
-    assert_eq!(
-        name(bdf_fd(
-            lin,
-            0.0,
-            1.0,
-            &mut [1.0, 1.0],
-            &o,
-            &mut vec![0.0; w],
-            &mut [0; 2]
-        )),
-        "work"
+    let r = bdf_fd(
+        lin,
+        0.0,
+        1.0,
+        &mut [1.0, 1.0],
+        &o,
+        &mut vec![0.0; w],
+        &mut [0; 2],
     );
+    assert_eq!(name(r), "work");
 }
 
 #[test]
@@ -527,27 +503,12 @@ fn invalid_band_fixed_and_interp_inputs() {
 fn step_limit_and_nonfinite_are_errors() {
     let mut o = opts(1e-10, 1e-12);
     o.max_steps = 3;
-    let mut y = [1.0, 0.0, 0.0];
-    let r = bdf(
-        rob,
-        rob_jac,
-        0.0,
-        40.0,
-        &mut y,
-        &o,
-        &mut vec![0.0; bdf_work_len(3)],
-        &mut [0; 3],
-    );
+    let r = go((rob, rob_jac), (0.0, 40.0), &mut [1.0, 0.0, 0.0], &o);
     assert!(matches!(r, Err(Error::TooManySteps { .. })));
-    let r = bdf(
-        |_, _, dy| dy[0] = f64::NAN,
-        |_, _, j| j[0] = 0.0,
-        0.0,
-        1.0,
-        &mut [1.0],
-        &Options::default(),
-        &mut [0.0; 25],
-        &mut [0; 1],
+    let nan = (
+        |_: f64, _: &[f64], dy: &mut [f64]| dy[0] = f64::NAN,
+        |_: f64, _: &[f64], j: &mut [f64]| j[0] = 0.0,
     );
+    let r = go(nan, (0.0, 1.0), &mut [1.0], &Options::default());
     assert!(matches!(r, Err(Error::NonFiniteValue { .. })));
 }
