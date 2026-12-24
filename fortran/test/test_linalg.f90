@@ -36,6 +36,13 @@ contains
     end if
   end subroutine check
 
+  !> The error kind of a status: the low byte. The next byte names the argument at fault.
+  function kind_of(status) result(kind)
+    integer, intent(in) :: status
+    integer :: kind
+    kind = iand(status, 255)
+  end function kind_of
+
   !> Find the tab separated field number k of a line: its first and last character.
   subroutine field_bounds(line, k, first, last)
     character(len=*), intent(in) :: line
@@ -272,18 +279,17 @@ contains
     piv = 0_c_size_t
     b = 1.0_c_double
     ab = 2.0_c_double
-    print *, 'DEBUG', ode_matrix_norm1(a, 0, norm), ode_lu_rcond1(a, 1, piv, -1.0_c_double, rc)
-    call check(ode_matrix_norm1(a, 0, norm) == ODE_INVALID_INPUT,'matrix_norm1 rejects n = 0')
+    call check(kind_of(ode_matrix_norm1(a, 0, norm)) == ODE_INVALID_INPUT,'matrix_norm1 rejects n = 0')
     call check(ode_matrix_norm1(a, 1, norm) == ODE_OK .and. abs(norm - 2.0_c_double) < 1e-15_c_double, 'matrix_norm1 of [2] is 2')
-    call check(ode_lu_rcond1(a, 1, piv, ieee_value(1.0_c_double, ieee_quiet_nan), rc) == ODE_INVALID_INPUT, &
+    call check(kind_of(ode_lu_rcond1(a, 1, piv, ieee_value(1.0_c_double, ieee_quiet_nan), rc)) == ODE_INVALID_INPUT, &
                'lu_rcond1 rejects a NaN anorm')
-    call check(ode_lu_rcond1(a, 1, piv, -1.0_c_double, rc) == ODE_INVALID_INPUT, 'lu_rcond1 rejects a negative anorm')
+    call check(kind_of(ode_lu_rcond1(a, 1, piv, -1.0_c_double, rc)) == ODE_INVALID_INPUT, 'lu_rcond1 rejects a negative anorm')
     call check(ode_lu_rcond1(a, 1, piv, 2.0_c_double, rc) == ODE_OK .and. abs(rc - 1.0_c_double) < 1e-15_c_double, &
                'lu_rcond1 of [2] is 1')
-    call check(ode_lu_solve_transpose(a, 0, piv, b) == ODE_INVALID_INPUT, 'lu_solve_transpose rejects n = 0')
-    call check(ode_band_lu_factor(ab, 0, 0, 0, piv) == ODE_INVALID_INPUT, 'band_lu_factor rejects n = 0')
-    call check(ode_band_lu_solve(ab, 0, 0, 0, piv, b) == ODE_INVALID_INPUT, 'band_lu_solve rejects n = 0')
-    call check(ode_band_lu_det(ab, 0, 0, 0, piv, norm) == ODE_INVALID_INPUT, 'band_lu_det rejects n = 0')
+    call check(kind_of(ode_lu_solve_transpose(a, 0, piv, b)) == ODE_INVALID_INPUT, 'lu_solve_transpose rejects n = 0')
+    call check(kind_of(ode_band_lu_factor(ab, 0, 0, 0, piv)) == ODE_INVALID_INPUT, 'band_lu_factor rejects n = 0')
+    call check(kind_of(ode_band_lu_solve(ab, 0, 0, 0, piv, b)) == ODE_INVALID_INPUT, 'band_lu_solve rejects n = 0')
+    call check(kind_of(ode_band_lu_det(ab, 0, 0, 0, piv, norm)) == ODE_INVALID_INPUT, 'band_lu_det rejects n = 0')
   end subroutine check_rejects
 
 end program test_linalg
