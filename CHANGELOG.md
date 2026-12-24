@@ -4,6 +4,8 @@ This file lists what is new in each release of `ricemath-ode`, newest first.
 
 ## Unreleased
 
+- Fortran and COBOL: Fortran has `ode_matrix_norm1`, `ode_lu_rcond1`, `ode_lu_solve_transpose`, `ode_band_lu_factor`, `ode_band_lu_solve` and `ode_band_lu_det`, tested against `tests/data/`. `tools/gate.sh` now builds and runs all tests of `cobol/` through `tools/cobol_check.sh`, and fails when `cobc` is missing.
+
 - Rust: new module `ricemath_ode::bdf` with backward differentiation formulas of variable order 1 to 5 for stiff problems: `bdf`, `bdf_fd`, `bdf_band`, `bdf_observe`, `bdf_interp`, `bdf_fixed`, `bdf_work_len`, `bdf_fd_work_len`, `bdf_band_work_len`. No present function changed.
 
 - Rust: new module `ricemath_ode::radau5` with Radau IIA of order 5 for stiff problems and `M y' = f` (index 1): `radau5`, `radau5_fd`, `radau5_mass`, `radau5_mass_fd`, `radau5_observe`, `radau5_interp`, `radau5_tableau`, `radau5_work_len`, `radau5_fd_work_len`. Existing functions are unchanged.
