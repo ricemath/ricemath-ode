@@ -84,4 +84,6 @@ The code of the crate is written new; only the numbers are from the source.
 ## Languages that have the functions now
 
 - Go: all eight functions (`Dop853Solve` and the others), in pure Go, in `go/dop853.go`. Page: `docs/go.md`.
-- Ada, WebAssembly and Excel: not done yet.
+- WebAssembly and JavaScript: all eight functions (`dop853Solve` and the others), in `wasm/src/lib.rs` (function numbers 30 to 37) and `wasm/js/ode.js`. Page: `wasm/js/README.md`.
+- Excel: `DOP853_WORK_LEN`, `DOP853_ERROR_NORM` and `DOP853_DENSE_EVAL`. The other five need a callback, which a cell cannot give. Page: `docs/excel.md`.
+- Ada: not done yet.
