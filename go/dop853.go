@@ -172,6 +172,19 @@ func dop853Shrink[T Float](en, expo T) T {
 	return fmax(T(dop853FacMin), T(T(dop853Safety)*powf(en, expo)))
 }
 
+// dop853Start calls f at the start and picks the first step (the option, or the start rule).
+func dop853Start[T Float](f func(T, []T, []T), t0, t1 T, y, k0 []T, o *Options[T], scratch []T, stats *Stats) (T, error) {
+	f(t0, y, k0)
+	if checkState(k0) != nil {
+		return 0, &NonFiniteValueError[T]{T: t0}
+	}
+	if h := o.FirstStep; h > 0 {
+		return h, nil
+	}
+	stats.Evaluations++
+	return InitialStep(f, t0, t1, y, k0, dop853ExpoOrder, o, scratch)
+}
+
 func dop853Drive[T Float](f func(T, []T, []T), t0, t1 T, y []T, o *Options[T], work []T, observe func(*dop853View[T], *Stats) (bool, error)) (Stats, error) {
 	n := len(y)
 	if e := firstError(checkFinite("t0", t0), checkFinite("t1", t1), checkState(y), o.Validate(), checkLen("work", work, Dop853WorkLen(n))); e != nil {
@@ -182,19 +195,10 @@ func dop853Drive[T Float](f func(T, []T, []T), t0, t1 T, y []T, o *Options[T], w
 	}
 	k, tail := work[:dop853All*n], work[dop853All*n:]
 	yNew, err5, err3, rc := tail[:n], tail[n:2*n], tail[2*n:3*n], tail[3*n:]
-	var stats Stats
-	f(t0, y, k[:n])
-	stats.Evaluations = 1
-	if checkState(k[:n]) != nil {
-		return Stats{}, &NonFiniteValueError[T]{T: t0}
-	}
-	h := o.FirstStep
-	if !(h > 0) {
-		var e error
-		stats.Evaluations++
-		if h, e = InitialStep(f, t0, t1, y, k[:n], dop853ExpoOrder, o, rc[:2*n]); e != nil {
-			return Stats{}, e
-		}
+	stats := Stats{Evaluations: 1}
+	h, e := dop853Start(f, t0, t1, y, k[:n], o, rc[:2*n], &stats)
+	if e != nil {
+		return Stats{}, e
 	}
 	h = fmin(h, o.MaxStep)
 	expo := -(T(1) / fromU32[T](dop853ExpoOrder+1))
