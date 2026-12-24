@@ -355,6 +355,269 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 
 **How it fits:** It is [`solve_event`](#solve_event) with a filter. Build `event_options` with `EventOptions::new` and `EventOptions::with_direction`. [`solve_with`](#solve_with) gives the observer form.
 
+## Order 8 with DOP853
+
+These functions use the method DOP853: a Runge-Kutta method of order 8 with an error estimate that combines an order 5 and an order 3 method, and a dense output of order 7. They are new functions; the functions above are unchanged. Use them for smooth problems at strict tolerances (relative `1e-8` to `1e-13`).
+
+### dop853_solve
+
+**In plain words:** Gives you the state of your system at a later time, like `solve`, but with the eighth-order method. Use it when you need many correct digits of a smooth problem.
+
+**Inputs:**
+
+- `f`: your function. It writes the rate of change of the state into its last argument.
+- `t0`, `t1`: start time and end time, in your unit of time. Both finite. `t1` may be less than `t0`.
+- `y`: the state. It holds the start state when you call, and the end state when the function returns. At least one value, all finite.
+- `options`: the tolerances, as for `solve`.
+- `work`: work space. At least `dop853_work_len(y.len())` values.
+
+**Result:** The statistics of the run. The state `y` holds the value at `t1`.
+
+**It fails when:** An input is not valid (`InvalidInput`, with the name of the first wrong input). `f` is not finite at the start (`NonFiniteValue`). The solver makes `max_steps` steps before the end (`TooManySteps`). The step size gets too small (`StepSizeTooSmall`).
+
+**Method:** It makes adaptive steps of DOP853. The error of a step is `e5 / sqrt((e5 + 0.01 * e3) * n)`, where `e5` and `e3` are the scaled squared sizes of the two error estimates and `n` is the number of values.
+
+**More detail:** The answer stays within a small multiple of `atol + rtol * |y|`. The step rule is the one of `solve` with the exponent `-1/8`. It makes 12 calls of `f` for each step.
+
+**How it fits:** Size `work` with [`dop853_work_len`](#dop853_work_len). Use [`dop853_solve_dense`](#dop853_solve_dense) for values at chosen times and [`dop853_solve_event`](#dop853_solve_event) to stop at an event. For a loose tolerance use [`solve`](#solve) with `DOPRI5`.
+
+**Example:**
+
+```rust
+use ricemath_ode::{Options, dop853_solve, dop853_work_len};
+let mut y = [1.0_f64];
+let mut work = [0.0; dop853_work_len(1)];
+let mut options = Options::default();
+options.rtol = 1e-12;
+options.atol = 1e-14;
+dop853_solve(|_t, y, dy| dy[0] = -y[0], 0.0, 1.0, &mut y, &options, &mut work).unwrap();
+assert!((y[0] - (-1.0_f64).exp()).abs() < 1e-10);
+```
+
+### dop853_work_len
+
+**In plain words:** Tells you how much work space the DOP853 functions need.
+
+**Inputs:**
+
+- `n`: the number of values of the state.
+
+**Result:** `26 * n` values.
+
+**It fails when:** It does not fail.
+
+**Method:** 16 stages, the new state, two error vectors and 7 vectors of the dense output, each of `n` values.
+
+**More detail:** The event function needs the value for `n + 1`.
+
+**How it fits:** Give a slice of this length as `work` to [`dop853_solve`](#dop853_solve).
+
+**Example:**
+
+```rust
+use ricemath_ode::dop853_work_len;
+assert_eq!(dop853_work_len(2), 52);
+```
+
+### dop853_solve_dense
+
+**In plain words:** Gives you the state at the times that you choose, with the dense output of order 7 of DOP853.
+
+**Inputs:**
+
+- `f`, `options`, `work`: as for `dop853_solve`.
+- `t0`: the start time. Finite.
+- `y`: the start state. It holds the state at the last output time at the end.
+- `t_out`: the output times. Not empty, all finite, and in one direction from `t0`.
+- `y_out`: room for the results. At least `y.len() * t_out.len()` values.
+
+**Result:** The statistics of the run. `y_out` holds the state at each output time.
+
+**It fails when:** An input is not valid (`InvalidInput`, with the name of the first wrong input), or for the reasons of `dop853_solve`.
+
+**Method:** It runs `dop853_solve` and fills each output time from the polynomial of order 7 over the step that holds it.
+
+**More detail:** A step that holds an output time costs 3 more calls of `f`. A step with no output time costs none.
+
+**How it fits:** Use [`dop853_solve`](#dop853_solve) when you need only the last state, and [`solve_dense`](#solve_dense) for the cubic curve of the other methods.
+
+**Example:**
+
+```rust
+use ricemath_ode::{Options, dop853_solve_dense, dop853_work_len};
+let mut y = [1.0_f64];
+let t_out = [0.5, 1.0];
+let mut y_out = [0.0; 2];
+let mut work = [0.0; dop853_work_len(1)];
+let f = |_t: f64, y: &[f64], dy: &mut [f64]| dy[0] = -y[0];
+dop853_solve_dense(f, 0.0, &mut y, &t_out, &mut y_out, &Options::default(), &mut work).unwrap();
+assert!((y_out[0] - (-0.5_f64).exp()).abs() < 1e-5);
+```
+
+### dop853_solve_event
+
+**In plain words:** Runs the system until a function of the state changes sign, and tells you when.
+
+**Inputs:**
+
+- `f`, `t0`, `t1`, `y`, `options`: as for `dop853_solve`.
+- `g`: the event function `g(t, y)`. Only its sign matters.
+- `work`: at least `dop853_work_len(y.len() + 1)` values.
+
+**Result:** `found`, the event time `t` and the statistics. `y` holds the state at the event, or at `t1` when there is none.
+
+**It fails when:** An input is not valid (`InvalidInput`), or for the reasons of `dop853_solve`.
+
+**Method:** It checks the sign of `g` at the ends of each accepted step and bisects on the dense output of order 7.
+
+**More detail:** Two sign changes inside one step can be missed. Use a smaller `max_step`.
+
+**How it fits:** [`solve_event`](#solve_event) does the same for the other methods.
+
+**Example:**
+
+```rust
+use ricemath_ode::{Options, dop853_solve_event, dop853_work_len};
+let mut y = [0.0_f64];
+let mut work = [0.0; dop853_work_len(2)];
+let ev = dop853_solve_event(
+    |_t, _y, dy| dy[0] = 1.0,
+    |_t, y| y[0] - 0.5,
+    0.0, 2.0, &mut y, &Options::default(), &mut work,
+).unwrap();
+assert!(ev.found && (ev.t - 0.5).abs() < 1e-12);
+```
+
+### dop853_step
+
+**In plain words:** Makes one step of DOP853 and gives the two error estimates. Use it to write your own loop.
+
+**Inputs:**
+
+- `f`: your function.
+- `t`, `h`: the time and the step size, in your unit of time. Both finite. A negative `h` steps back.
+- `y`: the state at `t`. At least one value.
+- `k`: stage memory, at least `13 * y.len()` values. The first `y.len()` values hold `f(t, y)` when you call.
+- `y_new`, `err5`, `err3`: room for the new state and the two error vectors, at least `y.len()` values each.
+
+**Result:** `y_new` holds the state at `t + h` (order 8). `k` ends with the stage `f(t + h, y_new)`, the first stage of the next step.
+
+**It fails when:** An input is not valid (`InvalidInput`, with the name of the first wrong input).
+
+**Method:** 12 stages, then the weights of the method, and the two error vectors from the 13 stages.
+
+**More detail:** It does not accept or reject the step. Use [`dop853_error_norm`](#dop853_error_norm).
+
+**How it fits:** [`dop853_solve`](#dop853_solve) is a loop of this function.
+
+**Example:**
+
+```rust
+use ricemath_ode::dop853_step;
+let mut f = |_t: f64, y: &[f64], dy: &mut [f64]| dy[0] = -y[0];
+let mut k = [0.0; 13];
+k[0] = -1.0;
+let (mut y_new, mut e5, mut e3) = ([0.0], [0.0], [0.0]);
+dop853_step(&mut f, 0.0, 0.1, &[1.0], &mut k, &mut y_new, &mut e5, &mut e3).unwrap();
+assert!((y_new[0] - (-0.1_f64).exp()).abs() < 1e-14);
+```
+
+### dop853_error_norm
+
+**In plain words:** Turns the two error vectors of a DOP853 step into one number. A step is good when the number is at most 1.
+
+**Inputs:**
+
+- `err5`, `err3`: the error vectors of `dop853_step`.
+- `y0`, `y1`: the state before and after the step.
+- `atol`, `rtol`: the tolerances. Finite and at least 0.
+
+**Result:** `e5 / sqrt((e5 + 0.01 * e3) * n)`, with the scaled squared sizes `e5` and `e3`. Zero for an empty vector or two zero estimates.
+
+**It fails when:** It does not fail.
+
+**Method:** The scale of value `i` is `atol + rtol * max(|y0_i|, |y1_i|)`.
+
+**More detail:** This is the rule that makes the error of the two estimates behave like an estimate of order 8 for the step size.
+
+**How it fits:** Use it with [`dop853_step`](#dop853_step).
+
+**Example:**
+
+```rust
+use ricemath_ode::dop853_error_norm;
+let n = dop853_error_norm(&[1e-9], &[1e-9], &[1.0], &[1.0], 1e-6, 1e-6);
+assert!(n > 0.0 && n < 1.0);
+```
+
+### dop853_dense_prepare
+
+**In plain words:** Prepares the curve inside one DOP853 step, so you can ask for values between the two ends of the step.
+
+**Inputs:**
+
+- `f`, `t`, `h`, `y`: as for `dop853_step`.
+- `y_new`: the new state from `dop853_step`.
+- `k`: stage memory, at least `16 * y.len()` values; the first 13 stages come from `dop853_step`.
+- `rc`: room for the curve, at least `7 * y.len()` values.
+
+**Result:** `rc` holds the curve. It makes 3 calls of `f`.
+
+**It fails when:** An input is not valid (`InvalidInput`, with the name of the first wrong input).
+
+**Method:** It computes 3 more stages and combines the 16 stages with the weights of the dense output.
+
+**More detail:** Make it only when you need values inside the step.
+
+**How it fits:** Read values with [`dop853_dense_eval`](#dop853_dense_eval).
+
+**Example:**
+
+```rust
+use ricemath_ode::{dop853_dense_eval, dop853_dense_prepare, dop853_step};
+let mut f = |_t: f64, y: &[f64], dy: &mut [f64]| dy[0] = -y[0];
+let mut k = [0.0; 16];
+k[0] = -1.0;
+let (mut y_new, mut e5, mut e3) = ([0.0], [0.0], [0.0]);
+dop853_step(&mut f, 0.0, 0.2, &[1.0], &mut k, &mut y_new, &mut e5, &mut e3).unwrap();
+let mut rc = [0.0; 7];
+dop853_dense_prepare(&mut f, 0.0, 0.2, &[1.0], &y_new, &mut k, &mut rc).unwrap();
+let mut out = [0.0];
+dop853_dense_eval(0.0, 0.2, &[1.0], &rc, 0.1, &mut out);
+assert!((out[0] - (-0.1_f64).exp()).abs() < 1e-10);
+```
+
+### dop853_dense_eval
+
+**In plain words:** Gives the state at a time inside a step, from the curve of `dop853_dense_prepare`.
+
+**Inputs:**
+
+- `t0`, `h`: the start time and the size of the step.
+- `y0`: the state at `t0`.
+- `rc`: the curve from `dop853_dense_prepare`.
+- `t`: the time, between `t0` and `t0 + h`.
+- `out`: room for `y0.len()` values.
+
+**Result:** `out` holds the state at `t`. It makes no call of `f`.
+
+**It fails when:** It does not fail. Outside the step the curve extrapolates and the error grows fast.
+
+**Method:** A polynomial of degree 8 in `theta = (t - t0) / h`.
+
+**More detail:** The error inside a step is of order 8 in the step size (the dense output has order 7).
+
+**How it fits:** See the example of [`dop853_dense_prepare`](#dop853_dense_prepare).
+
+**Example:**
+
+```rust
+use ricemath_ode::dop853_dense_eval;
+let mut out = [0.0];
+dop853_dense_eval(0.0, 1.0, &[2.0], &[0.0; 7], 0.5, &mut out);
+assert_eq!(out[0], 2.0);
+```
+
 ## Fixed steps
 
 ### solve_fixed
