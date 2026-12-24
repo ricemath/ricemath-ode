@@ -27,6 +27,11 @@ fn rows(problem: &str) -> Vec<(f64, usize, f64)> {
         .collect()
 }
 
+/// The row number stored as the time column of the coefficient rows.
+fn row(t: f64) -> usize {
+    [0.0, 1.0, 2.0].iter().position(|v| *v == t).unwrap()
+}
+
 fn opts(rtol: f64, atol: f64) -> Options<f64> {
     let mut o = Options::default();
     o.rtol = rtol;
@@ -101,12 +106,12 @@ fn coefficients_match_the_radau_polynomial_values() {
     let nodes = rows("node");
     assert_eq!(nodes.len(), 3);
     for (t, _, v) in nodes {
-        close(c[t as usize], v, 1e-15, 0.0);
+        close(c[row(t)], v, 1e-15, 0.0);
     }
     let m = rows("matrix");
     assert_eq!(m.len(), 9);
     for (k, (t, j, v)) in m.iter().enumerate() {
-        let i = *t as usize;
+        let i = row(*t);
         assert_eq!(k, 3 * i + j);
         close(a[i][*j], *v, 1e-14, 1e-16);
     }
