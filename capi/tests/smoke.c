@@ -149,7 +149,16 @@ static REAL dop_event##SFX(REAL t, const REAL *y, size_t n, void *ctx) { (void)c
 static void dop_suite##SFX(void) \
 { \
     size_t len = 0; \
-    REAL y[1] = {1}, ynew[1], k[16 * 1] = {0}, e5[1], e3[1], rc[7 * 1], out[2], norm = 0, tout[2] = {(REAL)0.5, (REAL)1}, yout[2]; \
+    REAL y[1] = {1}; \
+    REAL ynew[1]; \
+    REAL k[16] = {0}; \
+    REAL e5[1]; \
+    REAL e3[1]; \
+    REAL rc[7]; \
+    REAL out[2]; \
+    REAL norm = 0; \
+    REAL tout[2] = {(REAL)0.5, (REAL)1}; \
+    REAL yout[2]; \
     REAL w[64]; \
     rm_ode_options##SFX o; \
     rm_ode_event##SFX ev; \
