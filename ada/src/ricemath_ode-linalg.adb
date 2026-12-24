@@ -157,4 +157,107 @@ is
       end loop;
       return (True, Norm);
    end Matrix_Norm1;
+   procedure Lu_Solve_Transpose
+     (A : Vec; N : Natural; P : Pivots; B : in out Vec; E : out Result)
+   is
+      function Pos (I, J : Natural) return Integer
+      is (A'First + I * N + J);
+      F : constant Integer := B'First;
+   begin
+      E := Factors (A, N, P);
+      if E.Success then
+         E := Length_Check ("b", B'Length, N);
+      end if;
+      if not E.Success then
+         return;
+      end if;
+      for I in 0 .. N - 1 loop
+         if A (Pos (I, I)) = 0.0 then
+            E := (False, (Singular_Matrix, I));
+            return;
+         end if;
+         B (F + I) := B (F + I) / A (Pos (I, I));
+         for J in I + 1 .. N - 1 loop
+            B (F + J) := B (F + J) - A (Pos (I, J)) * B (F + I);
+         end loop;
+      end loop;
+      for I in reverse 0 .. N - 1 loop
+         for J in 0 .. I - 1 loop
+            B (F + J) := B (F + J) - A (Pos (I, J)) * B (F + I);
+         end loop;
+      end loop;
+      for I in reverse 0 .. N - 1 loop
+         Swap (B, F + I, F + P (P'First + I));
+      end loop;
+   end Lu_Solve_Transpose;
+   function Lu_Rcond1
+     (A : Vec; N : Natural; P : Pivots; Anorm : Real; Work : Vec)
+      return Result
+   is
+      E        : Result := Factors (A, N, P);
+      Previous : Natural := N;
+      Est      : Real := 0.0;
+      J        : Natural;
+      Largest  : Real;
+   begin
+      if not E.Success then
+         return E;
+      end if;
+      if Anorm /= Anorm or else abs Anorm > Real'Last or else Anorm < 0.0 then
+         return Invalid ("anorm", "must be finite and nonnegative");
+      end if;
+      E :=
+        Length_Check
+          ("work",
+           Work'Length,
+           (if N > Natural'Last / 2 then Natural'Last else 2 * N));
+      if not E.Success then
+         return E;
+      end if;
+      if Anorm = 0.0 then
+         return (True, 0.0);
+      end if;
+      declare
+         Y : Vec (0 .. N - 1);
+         Z : Vec (0 .. N - 1);
+      begin
+         for Round in 0 .. 4 loop
+            Y := [others => (if Previous = N then 1.0 / Real (N) else 0.0)];
+            if Previous < N then
+               Y (Previous) := 1.0;
+            end if;
+            Lu_Solve (A, N, P, Y, E);
+            if not E.Success then
+               return E;
+            end if;
+            Est := 0.0;
+            for V of Y loop
+               Est := Est + abs V;
+            end loop;
+            for I in Y'Range loop
+               Z (I) := (if Y (I) >= 0.0 then 1.0 else -1.0);
+            end loop;
+            Lu_Solve_Transpose (A, N, P, Z, E);
+            if not E.Success then
+               return E;
+            end if;
+            J := 0;
+            Largest := 0.0;
+            for I in Z'Range loop
+               if abs Z (I) > Largest then
+                  J := I;
+                  Largest := abs Z (I);
+               end if;
+            end loop;
+            if Round > 0
+              and then Previous < N
+              and then Largest <= Z (Previous)
+            then
+               exit;
+            end if;
+            Previous := J;
+         end loop;
+      end;
+      return (True, (if Est = 0.0 then 0.0 else 1.0 / (Anorm * Est)));
+   end Lu_Rcond1;
 end Ricemath_Ode.Linalg;

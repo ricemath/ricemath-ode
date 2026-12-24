@@ -57,6 +57,8 @@ package body Linalg_Checks is
          E    : Result;
          Det  : constant Boolean :=
            not Core and then S ("function") = "lu_det";
+         Tr   : constant Boolean :=
+           not Core and then S ("function") = "lu_solve_transpose";
          Want : constant String := (if Core then S ("error") else S ("o"));
          Idx  : constant Natural :=
            Natural'Value (S ((if Core then "index" else "i")));
@@ -66,6 +68,8 @@ package body Linalg_Checks is
          if E.Success then
             if Det then
                E := Lu_Det (A, N, P);
+            elsif Tr then
+               Lu_Solve_Transpose (A, N, P, B, E);
             else
                Lu_Solve (A, N, P, B, E);
             end if;
