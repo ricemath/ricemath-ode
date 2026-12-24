@@ -144,6 +144,48 @@ static void error_details(void)
     for (i = 0; i < sizeof(detail); i++) { CHECK("detail zero", bytes[i] == 0); }
 }
 
+/* f32 exports run by DOP_SUITE(_f32): rm_ode_dop853_step_f32, rm_ode_dop853_error_norm_f32, rm_ode_dop853_dense_prepare_f32,
+   rm_ode_dop853_dense_eval_f32, rm_ode_dop853_solve_f32, rm_ode_dop853_solve_dense_f32, rm_ode_dop853_solve_event_f32 */
+/* Exports run by DOP_SUITE: rm_ode_dop853_step, rm_ode_dop853_error_norm, rm_ode_dop853_dense_prepare,
+   rm_ode_dop853_dense_eval, rm_ode_dop853_solve, rm_ode_dop853_solve_dense, rm_ode_dop853_solve_event
+   and the same names with the suffix _f32. */
+#define DOP_SUITE(SFX, REAL, TAG) \
+static REAL dop_event##SFX(REAL t, const REAL *y, size_t n, void *ctx) { (void)ctx; (void)n; (void)t; return y[0] - (REAL)0.5; } \
+static void dop_suite##SFX(void) \
+{ \
+    size_t len = 0; \
+    REAL y[1] = {1}; \
+    REAL ynew[1]; \
+    REAL k[16] = {0}; \
+    REAL e5[1]; \
+    REAL e3[1]; \
+    REAL rc[7]; \
+    REAL out[2]; \
+    REAL norm = 0; \
+    REAL tout[2] = {(REAL)0.5, (REAL)1}; \
+    REAL yout[2]; \
+    REAL w[64]; \
+    rm_ode_options##SFX o; \
+    rm_ode_event##SFX ev; \
+    rm_ode_stats st; \
+    CHECK(TAG, rm_ode_default_options##SFX(&o, NULL) == 0); \
+    CHECK(TAG, rm_ode_dop853_work_len(1, &len, NULL) == 0 && len > 0); \
+    k[0] = -y[0]; \
+    CHECK(TAG, rm_ode_dop853_step##SFX(decay##SFX, NULL, 0, (REAL)0.1, y, 1, k, 16, ynew, e5, e3, NULL) == 0); \
+    CHECK(TAG, rm_ode_dop853_error_norm##SFX(e5, e3, y, ynew, 1, (REAL)1e-6, (REAL)1e-6, &norm, NULL) == 0 && norm >= 0); \
+    CHECK(TAG, rm_ode_dop853_dense_prepare##SFX(decay##SFX, NULL, 0, (REAL)0.1, y, 1, ynew, k, 16, rc, 7, NULL) == 0); \
+    CHECK(TAG, rm_ode_dop853_dense_eval##SFX(0, (REAL)0.1, y, 1, rc, 7, (REAL)0.05, out, 1, NULL) == 0 && out[0] < 1 && out[0] > (REAL)0.9); \
+    CHECK(TAG, rm_ode_dop853_solve##SFX(decay##SFX, NULL, 0, 1, y, 1, &o, w, 64, &st, NULL) == 0 && y[0] > (REAL)0.36 && y[0] < (REAL)0.37); \
+    y[0] = 1; \
+    CHECK(TAG, rm_ode_dop853_solve_dense##SFX(decay##SFX, NULL, 0, y, 1, tout, 2, yout, 2, &o, w, 64, &st, NULL) == 0); \
+    y[0] = 1; \
+    CHECK(TAG, rm_ode_dop853_solve_event##SFX(decay##SFX, dop_event##SFX, NULL, 0, 2, y, 1, &o, w, 64, &ev, NULL) == 0 && ev.found); \
+    y[0] = 1; \
+    CHECK(TAG, rm_ode_dop853_solve##SFX(decay##SFX, NULL, 0, 1, y, 1, &o, w, 1, &st, NULL) != 0); \
+}
+DOP_SUITE(, double, "dop853")
+DOP_SUITE(_f32, float, "dop853 f32")
+
 int main(void)
 {
     size_t len = 0;
@@ -157,6 +199,8 @@ int main(void)
     error_details();
     suite();
     suite_f32();
+    dop_suite();
+    dop_suite_f32();
     CHECK("misc", rm_ode_rosenbrock23_work_len_f32(2, &len, NULL) == 0 && len == 22);
     CHECK("misc", rm_ode_method_stages(1, &stages, NULL) == 0 && stages == 7);
     CHECK("misc", rm_ode_work_len(4, 3, &len, NULL) == 0 && rm_ode_rosenbrock23_work_len(2, &len, NULL) == 0 && len == 22);

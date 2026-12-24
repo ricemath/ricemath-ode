@@ -123,6 +123,14 @@ Each section gives the C declaration. The section name omits the common `rm_ode_
 | `rm_ode_rosenbrock23_work_len` | [rosenbrock23_work_len](#rosenbrock23_work_len) |
 | `rm_ode_error_norm` | [error_norm](#error_norm) |
 | `rm_ode_hermite` | [hermite](#hermite) |
+| `rm_ode_dop853_work_len` | [dop853_work_len](#dop853_work_len) |
+| `rm_ode_dop853_step` | [dop853_step](#dop853_step) |
+| `rm_ode_dop853_error_norm` | [dop853_error_norm](#dop853_error_norm) |
+| `rm_ode_dop853_dense_prepare` | [dop853_dense_prepare](#dop853_dense_prepare) |
+| `rm_ode_dop853_dense_eval` | [dop853_dense_eval](#dop853_dense_eval) |
+| `rm_ode_dop853_solve` | [dop853_solve](#dop853_solve) |
+| `rm_ode_dop853_solve_dense` | [dop853_solve_dense](#dop853_solve_dense) |
+| `rm_ode_dop853_solve_event` | [dop853_solve_event](#dop853_solve_event) |
 | `rm_ode_lu_factor` | [lu_factor](#lu_factor) |
 | `rm_ode_lu_solve` | [lu_solve](#lu_solve) |
 | `rm_ode_step` | [step](#step) |
@@ -2149,6 +2157,462 @@ Output:
 ```
 
 - **Method:** It builds the Jacobian with small changes of each value (`fd_jacobian`) and then runs the same method as `rosenbrock23`.
+
+### `dop853_work_len`
+
+- **In plain words:** Tells how many numbers of scratch space the DOP853 solvers need for a state of `n` values. It is 26 times `n`. The event solver needs the value for `n + 1`.
+
+- **Call:**
+
+```c
+int32_t rm_ode_dop853_work_len(size_t n, size_t *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `size_t` | count | State size. | Any value; the result saturates. |
+| `out` | `size_t *` | count | Receives the length. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `out` receives the number of elements (`size_t`, count).
+- **Errors:** `out` is NULL (`null_pointer`).
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+int main(void)
+{
+    size_t len;
+    CHECK(rm_ode_dop853_work_len(3, &len, NULL));
+    printf("%zu\n", len);
+    return 0;
+}
+```
+
+Output:
+
+```text
+78
+```
+
+- **Method:** It multiplies 26 by `n` and stops at the largest `size_t` on overflow.
+
+### `dop853_step`
+
+- **In plain words:** Makes one step of the Dormand-Prince 8(5,3) method. It gives the new state and two error vectors, which you can pass to `dop853_error_norm`. Use it when you control the step size yourself.
+
+- **Call:**
+
+```c
+int32_t rm_ode_dop853_step(rm_ode_rhs f, void *ctx, double t, double h, const double *y, size_t n, double *k, size_t k_len, double *y_new, double *err5, double *err3, rm_ode_error_detail *detail);
+int32_t rm_ode_dop853_step_f32(rm_ode_rhs_f32 f, void *ctx, float t, float h, const float *y, size_t n, float *k, size_t k_len, float *y_new, float *err5, float *err3, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_ode_rhs` | state/time | Callback that writes the rate of change. | Non-null; write n rates. |
+| `ctx` | `void *` | none | Your callback context. The library passes it unchanged. | May be NULL; you own its memory. |
+| `t` | `double` | time | Start time. | Finite. |
+| `h` | `double` | time | Step size. It may be negative. | Finite. |
+| `y` | `const double *` | state | State at `t`. | Non-null; n finite values. |
+| `n` | `size_t` | count | State size. | At least 1. |
+| `k` | `double *` | state/time | Stage storage. The first n entries hold f(t,y) on entry. | Non-null; at least 13*n values (16*n if you call `dop853_dense_prepare` next). |
+| `k_len` | `size_t` | count | Number of elements in `k`. | At least 13*n. |
+| `y_new` | `double *` | state | Receives the new state. | Non-null; n values. |
+| `err5` | `double *` | state | Receives the fifth order error vector, with the factor h. | Non-null; n values. |
+| `err3` | `double *` | state | Receives the third order error vector, with the factor h. | Non-null; n values. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `y_new`, `err5` and `err3` hold n values each.
+- **Errors:** An input is not valid (`invalid_input`, with the name of the first wrong input). `f` is not finite (`non_finite_value`).
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+static void rhs_dop853_step(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = -y[0]; }
+int main(void)
+{
+    double k[16] = {-1}, y0[] = {1}, y1[1], e5[1], e3[1], rc[7], at[1], norm;
+    (void)rc; (void)at; (void)norm;
+    CHECK(rm_ode_dop853_step(rhs_dop853_step, NULL, 0, 0.2, y0, 1, k, 16, y1, e5, e3, NULL));
+    printf("%.12g\n", y1[0]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.818730753078
+```
+
+- **Method:** It evaluates 12 new stages and combines them with the 8th order weights and the two error rules.
+
+### `dop853_error_norm`
+
+- **In plain words:** Turns the two error vectors of a step into one number. The step is accepted when the number is at most 1.
+
+- **Call:**
+
+```c
+int32_t rm_ode_dop853_error_norm(const double *err5, const double *err3, const double *y0, const double *y1, size_t n, double atol, double rtol, double *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dop853_error_norm_f32(const float *err5, const float *err3, const float *y0, const float *y1, size_t n, float atol, float rtol, float *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `err5` | `const double *` | state | Fifth order error vector of the step. | Non-null; n values. |
+| `err3` | `const double *` | state | Third order error vector of the step. | Non-null; n values. |
+| `y0` | `const double *` | state | State at the start. | Non-null; n values. |
+| `y1` | `const double *` | state | State at the end. | Non-null; n values. |
+| `n` | `size_t` | count | State size. | At least 1. |
+| `atol` | `double` | state | Absolute tolerance. | Non-negative. |
+| `rtol` | `double` | none | Relative tolerance. | Non-negative. |
+| `out` | `double *` | none | Receives the norm. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `out` receives the norm (`double`, no unit).
+- **Errors:** A pointer is NULL (`null_pointer`).
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+static void rhs_dop853_error_norm(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = -y[0]; }
+int main(void)
+{
+    double k[16] = {-1}, y0[] = {1}, y1[1], e5[1], e3[1], rc[7], at[1], norm;
+    (void)rc; (void)at; (void)norm;
+    CHECK(rm_ode_dop853_step(rhs_dop853_error_norm, NULL, 0, 0.2, y0, 1, k, 16, y1, e5, e3, NULL));
+    CHECK(rm_ode_dop853_error_norm(e5, e3, y0, y1, 1, 1e-9, 1e-6, &norm, NULL));
+    printf("%d\n", norm < 1.0);
+    return 0;
+}
+```
+
+Output:
+
+```text
+1
+```
+
+- **Method:** It scales each entry by `atol + rtol * max(|y0|, |y1|)`, then it divides the 5th order sum of squares by the root of the combined sum.
+
+### `dop853_dense_prepare`
+
+- **In plain words:** Prepares values between the two ends of the step that you just made, so that `dop853_dense_eval` can give the state at any time inside it. It calls `f` three more times.
+
+- **Call:**
+
+```c
+int32_t rm_ode_dop853_dense_prepare(rm_ode_rhs f, void *ctx, double t, double h, const double *y, size_t n, const double *y_new, double *k, size_t k_len, double *rc, size_t rc_len, rm_ode_error_detail *detail);
+int32_t rm_ode_dop853_dense_prepare_f32(rm_ode_rhs_f32 f, void *ctx, float t, float h, const float *y, size_t n, const float *y_new, float *k, size_t k_len, float *rc, size_t rc_len, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_ode_rhs` | state/time | Callback that writes the rate of change. | Non-null; write n rates. |
+| `ctx` | `void *` | none | Your callback context. The library passes it unchanged. | May be NULL; you own its memory. |
+| `t` | `double` | time | Start time of the step. | Finite. |
+| `h` | `double` | time | Step size. | Finite. |
+| `y` | `const double *` | state | State at `t`. | Non-null; n values. |
+| `n` | `size_t` | count | State size. | At least 1. |
+| `y_new` | `const double *` | state | State at `t + h` from `dop853_step`. | Non-null; n values. |
+| `k` | `double *` | state/time | The stages of `dop853_step`; three more are added. | Non-null; at least 16*n values. |
+| `k_len` | `size_t` | count | Number of elements in `k`. | At least 16*n. |
+| `rc` | `double *` | state | Receives the 7 dense vectors. | Non-null; at least 7*n values. |
+| `rc_len` | `size_t` | count | Number of elements in `rc`. | At least 7*n. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `rc` holds 7 vectors of n values.
+- **Errors:** An input is not valid (`invalid_input`, with the name of the first wrong input). `f` is not finite (`non_finite_value`).
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+static void rhs_dop853_dense_prepare(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = -y[0]; }
+int main(void)
+{
+    double k[16] = {-1}, y0[] = {1}, y1[1], e5[1], e3[1], rc[7], at[1], norm;
+    (void)rc; (void)at; (void)norm;
+    CHECK(rm_ode_dop853_step(rhs_dop853_dense_prepare, NULL, 0, 0.2, y0, 1, k, 16, y1, e5, e3, NULL));
+    CHECK(rm_ode_dop853_dense_prepare(rhs_dop853_dense_prepare, NULL, 0, 0.2, y0, 1, y1, k, 16, rc, 7, NULL));
+    printf("%.12g\n", rc[0]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+-0.181269246922
+```
+
+- **Method:** It forms the difference of the states, the Hermite remainders and four weighted sums of the 16 stages.
+
+### `dop853_dense_eval`
+
+- **In plain words:** Gives the state at a time inside the step that `dop853_dense_prepare` has prepared. It makes no call of `f`.
+
+- **Call:**
+
+```c
+int32_t rm_ode_dop853_dense_eval(double t0, double h, const double *y0, size_t n, const double *rc, size_t rc_len, double t, double *out, size_t out_len, rm_ode_error_detail *detail);
+int32_t rm_ode_dop853_dense_eval_f32(float t0, float h, const float *y0, size_t n, const float *rc, size_t rc_len, float t, float *out, size_t out_len, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `t0` | `double` | time | Start time of the step. | Finite. |
+| `h` | `double` | time | Step size. | Non-zero. |
+| `y0` | `const double *` | state | State at `t0`. | Non-null; n values. |
+| `n` | `size_t` | count | State size. | At least 1. |
+| `rc` | `const double *` | state | Vectors from `dop853_dense_prepare`. | Non-null; at least 7*n values. |
+| `rc_len` | `size_t` | count | Number of elements in `rc`. | At least 7*n. |
+| `t` | `double` | time | Time to evaluate. Use a value between `t0` and `t0 + h`. | Finite. |
+| `out` | `double *` | state | Receives the state. | Non-null; at least n values. |
+| `out_len` | `size_t` | count | Number of elements in `out`. | At least n. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `out` holds n values.
+- **Errors:** `rc_len` or `out_len` is too short (`invalid_input`, with the name of the input). A pointer is NULL (`null_pointer`).
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+static void rhs_dop853_dense_eval(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = -y[0]; }
+int main(void)
+{
+    double k[16] = {-1}, y0[] = {1}, y1[1], e5[1], e3[1], rc[7], at[1], norm;
+    (void)rc; (void)at; (void)norm;
+    CHECK(rm_ode_dop853_step(rhs_dop853_dense_eval, NULL, 0, 0.2, y0, 1, k, 16, y1, e5, e3, NULL));
+    CHECK(rm_ode_dop853_dense_prepare(rhs_dop853_dense_eval, NULL, 0, 0.2, y0, 1, y1, k, 16, rc, 7, NULL));
+    CHECK(rm_ode_dop853_dense_eval(0, 0.2, y0, 1, rc, 7, 0.1, at, 1, NULL));
+    printf("%.10f %.10f\n", at[0], exp(-0.1));
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.9048374180 0.9048374180
+```
+
+- **Method:** It evaluates a polynomial of order 7 in `(t - t0) / h`.
+
+### `dop853_solve`
+
+- **In plain words:** Follows the state from `t0` to `t1` with the Dormand-Prince 8(5,3) method and chooses its own step sizes. Use it for smooth problems that need small errors.
+
+- **Call:**
+
+```c
+int32_t rm_ode_dop853_solve(rm_ode_rhs f, void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dop853_solve_f32(rm_ode_rhs_f32 f, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_ode_rhs` | state/time | Callback that writes the rate of change. | Non-null; write n rates. |
+| `ctx` | `void *` | none | Your callback context. The library passes it unchanged. | May be NULL; you own its memory. |
+| `t0` | `double` | time | Start time. | Finite. |
+| `t1` | `double` | time | End time. Backward solves are allowed. | Finite. |
+| `y` | `double *` | state | Caller-owned state. The solver replaces it with the final state. | Non-null; n finite values. |
+| `n` | `size_t` | count | State size. | At least 1. |
+| `options` | `const rm_ode_options *` | mixed | Caller-owned tolerances and limits. | Non-null; must pass validate_options. |
+| `work` | `double *` | none | Caller-owned scratch space. Contents may change. | Non-null; at least 26*n writable values. |
+| `work_len` | `size_t` | count | Number of elements in `work`, not bytes. | At least 26*n. |
+| `out` | `rm_ode_stats *` | count | Caller-owned counters. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `out` has the counters `steps`, `accepted`, `rejected`, `evaluations` and `jacobians`.
+- **Errors:** An input is not valid (`invalid_input`, with the name of the first wrong input). `f` is not finite (`non_finite_value`). The solver makes `max_steps` steps before the end (`too_many_steps`). The step size gets too small (`step_size_too_small`).
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+static void rhs_dop853_solve(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = -y[0]; }
+int main(void)
+{
+    double y[] = {1}, w[26];
+    rm_ode_options o = {1e-10, 1e-12, 0, INFINITY, 100000};
+    rm_ode_stats s;
+    CHECK(rm_ode_dop853_solve(rhs_dop853_solve, NULL, 0, 1, y, 1, &o, w, 26, &s, NULL));
+    printf("%.10f %.10f\n", y[0], exp(-1.0));
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.3678794412 0.3678794412
+```
+
+- **Method:** It uses 12 stages for each step. The step size follows the exponent -1/8 of the error norm.
+
+### `dop853_solve_dense`
+
+- **In plain words:** Follows the state and gives it at the times that you list. Use it for a table of results.
+
+- **Call:**
+
+```c
+int32_t rm_ode_dop853_solve_dense(rm_ode_rhs f, void *ctx, double t0, double *y, size_t n, const double *t_out, size_t t_out_len, double *y_out, size_t y_out_len, const rm_ode_options *options, double *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dop853_solve_dense_f32(rm_ode_rhs_f32 f, void *ctx, float t0, float *y, size_t n, const float *t_out, size_t t_out_len, float *y_out, size_t y_out_len, const rm_ode_options_f32 *options, float *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_ode_rhs` | state/time | Callback that writes the rate of change. | Non-null; write n rates. |
+| `ctx` | `void *` | none | Your callback context. The library passes it unchanged. | May be NULL; you own its memory. |
+| `t0` | `double` | time | Start time. | Finite. |
+| `y` | `double *` | state | Caller-owned state; it holds the state at the last time after the call. | Non-null; n finite values. |
+| `n` | `size_t` | count | State size. | At least 1. |
+| `t_out` | `const double *` | time | Output times in order. They must all lie on one side of `t0`. | Non-null; finite. |
+| `t_out_len` | `size_t` | count | Number of output times. | At least 1. |
+| `y_out` | `double *` | state | Receives n values for each output time. | Non-null. |
+| `y_out_len` | `size_t` | count | Number of elements in `y_out`. | At least n times `t_out_len`. |
+| `options` | `const rm_ode_options *` | mixed | Caller-owned tolerances and limits. | Non-null; must pass validate_options. |
+| `work` | `double *` | none | Caller-owned scratch space. Contents may change. | Non-null; at least 26*n writable values. |
+| `work_len` | `size_t` | count | Number of elements in `work`, not bytes. | At least 26*n. |
+| `out` | `rm_ode_stats *` | count | Caller-owned counters. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `y_out` holds the states grouped by output time; `out` has the counters.
+- **Errors:** An input is not valid (`invalid_input`, with the name of the first wrong input). The other errors are as for `dop853_solve`.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+static void rhs_dop853_solve_dense(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = y[1]; dy[1] = -y[0]; }
+int main(void)
+{
+    double y[] = {1, 0}, w[52], ts[] = {1, 2}, out[4];
+    rm_ode_options o = {1e-10, 1e-12, 0, INFINITY, 100000};
+    rm_ode_stats s;
+    CHECK(rm_ode_dop853_solve_dense(rhs_dop853_solve_dense, NULL, 0, y, 2, ts, 2, out, 4, &o, w, 52, &s, NULL));
+    printf("%.8f %.8f\n", out[0], out[2]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.54030231 -0.41614684
+```
+
+- **Method:** It takes adaptive steps and evaluates the dense output of order 7 inside the steps that hold an output time.
+
+### `dop853_solve_event`
+
+- **In plain words:** Follows the state until the event function changes its sign, and tells the time of that change. Use it to find when a value crosses zero.
+
+- **Call:**
+
+```c
+int32_t rm_ode_dop853_solve_event(rm_ode_rhs f, rm_ode_event_fn g, void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, rm_ode_event *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dop853_solve_event_f32(rm_ode_rhs_f32 f, rm_ode_event_fn_f32 g, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, rm_ode_event_f32 *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_ode_rhs` | state/time | Callback that writes the rate of change. | Non-null; write n rates. |
+| `g` | `rm_ode_event_fn` | user choice | Callback that returns the event value. | Non-null; return a finite value. |
+| `ctx` | `void *` | none | Your callback context. The library passes it unchanged. | May be NULL; you own its memory. |
+| `t0` | `double` | time | Start time. | Finite. |
+| `t1` | `double` | time | End time. | Finite. |
+| `y` | `double *` | state | Caller-owned state; it holds the state at the event or at `t1`. | Non-null; n finite values. |
+| `n` | `size_t` | count | State size. | At least 1. |
+| `options` | `const rm_ode_options *` | mixed | Caller-owned tolerances and limits. | Non-null; must pass validate_options. |
+| `work` | `double *` | none | Caller-owned scratch space. | Non-null; at least 26*(n+1) writable values. |
+| `work_len` | `size_t` | count | Number of elements in `work`. | At least 26*(n+1). |
+| `out` | `rm_ode_event *` | as result | Caller-owned result. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** An `rm_ode_event`: `t` is the event time or `t1`, `found` is nonzero for an event, and `stats` has the counters. The return type is `int32_t`: 0 means success.
+- **Errors:** An input is not valid (`invalid_input`, with the name of the first wrong input). The other errors are as for `dop853_solve`.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+#define CHECK(call) do { if ((call) != 0) return 1; } while (0)
+
+static void rhs_dop853_solve_event(double t, const double *y, double *dy, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; dy[0] = y[1]; dy[1] = -y[0]; }
+static double event_dop853_solve_event(double t, const double *y, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; return y[0]; }
+int main(void)
+{
+    double y[] = {1, 0}, w[78];
+    rm_ode_options o = {1e-10, 1e-12, 0, INFINITY, 100000};
+    rm_ode_event ev;
+    CHECK(rm_ode_dop853_solve_event(rhs_dop853_solve_event, event_dop853_solve_event, NULL, 0, 3, y, 2, &o, w, 78, &ev, NULL));
+    printf("%d %.8f\n", (int)ev.found, ev.t);
+    return 0;
+}
+```
+
+Output:
+
+```text
+1 1.57079633
+```
+
+- **Method:** It takes adaptive steps, and for a step with a sign change it finds the zero of the dense output of order 7.
 
 ## Errors
 

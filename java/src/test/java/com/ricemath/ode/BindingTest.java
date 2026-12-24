@@ -27,7 +27,7 @@ public final class BindingTest {
             String actualName = symbol.endsWith("_f32") && DISTINCT_NAMES.contains(name) ? name + "Float" : name;
             check(methods.contains(actualName) || page.contains("`" + symbol + "`:"), symbol);
             check(page.contains("`" + symbol + "`"), "page missing " + symbol);
-            if (symbol.endsWith("_f32") && !actualName.endsWith("Float")) {
+            if (symbol.endsWith("_f32") && !actualName.endsWith("Float") && !page.contains("`" + symbol + "`:")) {
                 check(Arrays.stream(Ode.class.getDeclaredMethods()).filter(m -> m.getName().equals(actualName))
                     .anyMatch(m -> Arrays.stream(m.getParameterTypes()).anyMatch(t -> t == float.class || t == float[].class || t.getSimpleName().endsWith("Float"))), "missing float overload " + symbol);
             }

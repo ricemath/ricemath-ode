@@ -778,3 +778,23 @@ callback support, structured errors, and independent concurrent calls.
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-ode/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-ode/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+## Dormand-Prince 8(5,3) functions (not in Java yet)
+
+Java does not offer the DOP853 functions yet. The C library has them. A Java call is planned for a later release.
+
+- `rm_ode_dop853_work_len`: not offered in Java yet.
+- `rm_ode_dop853_step`: not offered in Java yet.
+- `rm_ode_dop853_step_f32`: not offered in Java yet.
+- `rm_ode_dop853_error_norm`: not offered in Java yet.
+- `rm_ode_dop853_error_norm_f32`: not offered in Java yet.
+- `rm_ode_dop853_dense_prepare`: not offered in Java yet.
+- `rm_ode_dop853_dense_prepare_f32`: not offered in Java yet.
+- `rm_ode_dop853_dense_eval`: not offered in Java yet.
+- `rm_ode_dop853_dense_eval_f32`: not offered in Java yet.
+- `rm_ode_dop853_solve`: not offered in Java yet.
+- `rm_ode_dop853_solve_f32`: not offered in Java yet.
+- `rm_ode_dop853_solve_dense`: not offered in Java yet.
+- `rm_ode_dop853_solve_dense_f32`: not offered in Java yet.
+- `rm_ode_dop853_solve_event`: not offered in Java yet.
+- `rm_ode_dop853_solve_event_f32`: not offered in Java yet.
