@@ -87,7 +87,7 @@ def coefficient_rows(rows: list) -> None:
 
 
 def linear_rows(mp: ModuleType, rows: list) -> None:
-    """Write the linear system y' = A y, y(0) = (1, 2), on the grid t = i / 32, i = 0 .. 64 (matrix exponential)."""
+    """Write y' = A y, y(0) = (1, 2), on the grid t = i / 32 (matrix exponential)."""
     a = mp.matrix([[-1, 1], [mp.mpf(1) / 2, -2]])
     y0 = mp.matrix([1, 2])
     for i in range(65):
