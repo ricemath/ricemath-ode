@@ -113,9 +113,11 @@ rows without a dependency run in parallel without conflicts.
 
 ## Later (not 0.1)
 
-The Dormand-Prince continuous extension, Verner pairs, BDF/NDF,
-a sparse or banded linear solve. (Radau IIA 5 with a mass matrix, index 1 and a
-finite-difference Jacobian is in `src/radau5.rs`; see `docs/expansion/radau-iia-rs.md`.)
+The Dormand-Prince continuous extension, Verner pairs, NDF,
+a sparse linear solve. (Radau IIA 5 with a mass matrix, index 1 and a
+finite-difference Jacobian is in `src/radau5.rs`; see `docs/expansion/radau-iia-rs.md`. BDF of
+variable order 1 to 5, with dense, finite-difference and banded Jacobians, is in `src/bdf.rs`; see
+`docs/expansion/bdf-rs.md`.)
 
 ## Not measured or not done in the seed
 
