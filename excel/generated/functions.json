@@ -499,6 +499,111 @@
         "type": "number",
         "dimensionality": "scalar"
       }
+    },
+    {
+      "id": "DOP853_WORK_LEN",
+      "name": "DOP853_WORK_LEN",
+      "description": "Return DOP853 work length 26*n, saturating on overflow.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "State dimension, integer, 0 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "DOP853_ERROR_NORM",
+      "name": "DOP853_ERROR_NORM",
+      "description": "Compute the dimensionless error norm of a DOP853 step.",
+      "parameters": [
+        {
+          "name": "err5",
+          "description": "Order 5 error estimates, state units, range read row by row; may be empty.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "err3",
+          "description": "Order 3 error estimates, state units, at least as many values as err5.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y0",
+          "description": "Initial state, state units, at least as many values as err5.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y1",
+          "description": "Final state, state units, at least as many values as err5.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "atol",
+          "description": "Absolute tolerance, state units, nonnegative; scale must be nonzero.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rtol",
+          "description": "Relative tolerance, dimensionless, nonnegative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "DOP853_DENSE_EVAL",
+      "name": "DOP853_DENSE_EVAL",
+      "description": "Evaluate the dense output of a DOP853 step at one time.",
+      "parameters": [
+        {
+          "name": "t0",
+          "description": "Time at the start of the step, finite.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "h",
+          "description": "Step size, time units, not zero.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "t",
+          "description": "0 Time at the start of the step, finite.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "y0",
+          "description": "State at the start of the step, state units, one or more values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "rc",
+          "description": "Dense vectors from the library, at least 7 times as many values as y0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
     }
   ]
 }
