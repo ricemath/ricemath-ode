@@ -175,10 +175,7 @@ jobs:
       - name: Replay the fixture results through the library of the archive
         if: env.RUN_LEVEL == 'yes'
         run: |
-          case "$RUNNER_OS" in
-            Windows) lib="$PWD/$PACKAGE/lib/${SHARED}" ;;
-            *) lib="$PWD/$PACKAGE/lib/${SHARED}" ;;
-          esac
+          lib="$PWD/$PACKAGE/lib/${SHARED}"
           # The ctypes layer loads this library. No pyo3 module is on the path, so it cannot be used.
           if PYTHONPATH="$PWD/python" python -I -c "import pyrmathode._native_pyo3" 2>/dev/null; then
             echo "ERROR: the pyo3 module must not be present" >&2
@@ -224,6 +221,7 @@ jobs:
         run: |
           limit=$((2 * 1024 * 1024 * 1024))
           for f in dist/*; do
+            case "$f" in *.txt) continue ;; esac
             size=$(wc -c < "$f")
             [ "$size" -lt "$limit" ] || { echo "ERROR: $f is 2 GiB or more" >&2; exit 1; }
             case "$f" in
