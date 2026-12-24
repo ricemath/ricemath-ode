@@ -162,4 +162,56 @@ is
          Advance (F, Jac, T, H, Y, Out_Y, Work, P, E);
       end if;
    end Rosenbrock23_Step;
+   procedure Fd_Jacobian
+     (F          : not null access procedure (T : Real; Y : Vec; DY : out Vec);
+      T          : Real;
+      Y, F0      : Vec;
+      JY, JT     : in out Vec;
+      Work       : Vec;
+      E          : out Result)
+   is
+      N    : constant Natural := Y'Length;
+      Root : constant Real := Math.Sqrt (Real'Model_Epsilon);
+      Ys   : Vec (0 .. N - 1);
+      Fp   : Vec (0 .. N - 1);
+      H    : Real;
+   begin
+      if not Finite (T) then
+         E := Invalid ("t", "must be finite");
+      elsif N = 0 then
+         E := Invalid ("y", "must hold at least one value");
+      elsif (for some V of Y => not Finite (V)) then
+         E := Invalid ("y", "each value must be finite");
+      else
+         E := Length_Check ("f0", F0'Length, N);
+         if E.Success then
+            E := Length_Check ("jy", JY'Length, Product (N, N));
+         end if;
+         if E.Success then
+            E := Length_Check ("jt", JT'Length, N);
+         end if;
+         if E.Success then
+            E := Length_Check ("work", Work'Length, Product (N, 2));
+         end if;
+      end if;
+      if not E.Success then
+         return;
+      end if;
+      for J in 0 .. N - 1 loop
+         H := Root * Real'Max (abs Y (Y'First + J), 1.0);
+         H := (Y (Y'First + J) + H) - Y (Y'First + J);
+         Ys := Y;
+         Ys (J) := Y (Y'First + J) + H;
+         F (T, Ys, Fp);
+         for I in 0 .. N - 1 loop
+            JY (JY'First + I * N + J) := (Fp (I) - F0 (F0'First + I)) / H;
+         end loop;
+      end loop;
+      H := Root * Real'Max (abs T, 1.0);
+      H := (T + H) - T;
+      F (T + H, Y, Fp);
+      for I in 0 .. N - 1 loop
+         JT (JT'First + I) := (Fp (I) - F0 (F0'First + I)) / H;
+      end loop;
+   end Fd_Jacobian;
 end Ricemath_Ode.Rosenbrock23;

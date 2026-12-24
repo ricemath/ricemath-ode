@@ -1487,6 +1487,88 @@ is
                      = Natural'Last,
             "workspace sizes saturate");
       end Rosen_Rows;
+      --  Given forward-difference fixtures, when both types replay, then each
+      --  entry meets its bound after n+1 calls of F, and f0 is validated.
+      procedure Fd_Rows;
+      procedure Fd_Rows is
+         Path  : constant String :=
+           "tests/data/fd_jacobian" & Suffix & ".tsv";
+         Fd    : constant Table := Read (Path);
+         Count : Natural := 0;
+         function Field (Item : Field_Vectors.Vector; Key : String) return String
+         is (Item.Element (Column (Fd, Key)));
+         function Parse (Text : String) return Vec;
+         function Parse (Text : String) return Vec is
+            Out_V : Vec (1 .. Text'Length) := [others => 0.0];
+            N     : Natural := 0;
+            First : Positive := Text'First;
+         begin
+            for I in Text'First .. Text'Last + 1 loop
+               if I > Text'Last or else Text (I) = ';' then
+                  N := N + 1;
+                  Out_V (N) := R (Number (Text (First .. I - 1)));
+                  First := I + 1;
+               end if;
+            end loop;
+            return Out_V (1 .. N);
+         end Parse;
+      begin
+         for Item of Fd.Rows loop
+            declare
+               Name : constant String := Field (Item, "problem");
+               Y    : constant Vec := Parse (Field (Item, "y"));
+               N    : constant Natural := Y'Length;
+               T    : constant Real := R (Number (Field (Item, "t")));
+               F0   : Vec (1 .. N) := [others => 0.0];
+               JY   : Vec (1 .. N * N) := [others => 0.0];
+               JT   : Vec (1 .. N) := [others => 0.0];
+               W    : constant Vec (1 .. 2 * N) := [others => 0.0];
+               E    : Rosen.Result;
+            begin
+               if Field (Item, "route") = "E" then
+                  Rosen.Fd_Jacobian
+                    (F'Access, T, Y, Vec'(1 .. 0 => 0.0), JY, JT, W, E);
+                  Assert
+                    (not E.Success
+                     and then To_String (E.Fault.Name) = "f0",
+                     "fd f0 error");
+               else
+                  P :=
+                    (if Name = "prothero_robinson"
+                     then pr
+                     else Problem'Value (Name));
+                  F (T, Y, F0);
+                  Calls := 0;
+                  Rosen.Fd_Jacobian (F'Access, T, Y, F0, JY, JT, W, E);
+                  Assert (E.Success and then Calls = N + 1, "fd calls");
+                  declare
+                     I    : constant Natural :=
+                       Natural'Value (Field (Item, "i"));
+                     J    : constant Natural :=
+                       Natural'Value (Field (Item, "j"));
+                     D    : constant Real :=
+                       (if J = N then JT (1 + I) else JY (1 + I * N + J));
+                     O    : constant Long_Float :=
+                       Number (Field (Item, "o"));
+                     Unit : constant Long_Float :=
+                       Long_Float (M.Sqrt (Real'Model_Epsilon));
+                     Scale : constant Long_Float :=
+                       Long_Float'Max
+                         (Long_Float'Max (1.0, abs O),
+                          Number (Field (Item, "scale")));
+                  begin
+                     Assert
+                       (abs (Long_Float (D) - O)
+                        <= Number (Field (Item, "k")) * Unit * Scale,
+                        "fd bound " & Name);
+                  end;
+               end if;
+               Count := Count + 1;
+            end;
+         end loop;
+         Assert (Count = (if Suffix = "" then 433 else 217), "fd row count");
+         P := decay;
+      end Fd_Rows;
       procedure Replay is
          E     : constant Vec := [1 .. 0 => 0.0];
          One   : constant Vec := [1 => 1.0];
@@ -1498,6 +1580,7 @@ is
       begin
          Drivers;
          Rosen_Rows;
+         Fd_Rows;
          Step_Properties;
          Solve_Properties;
          Rejected_Zero_Norm;
