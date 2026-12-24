@@ -10,7 +10,7 @@ import (
 )
 
 // bdfRows reads the shared reference file in place; it returns t, index, value for one problem.
-func bdfRows(t *testing.T, problem string) [][3]float64 {
+func bdfRefRows(t *testing.T, problem string) [][3]float64 {
 	t.Helper()
 	raw, e := os.ReadFile("../tests/data/bdf_reference.tab")
 	if e != nil {
@@ -35,7 +35,7 @@ func bdfRows(t *testing.T, problem string) [][3]float64 {
 
 func bdfValue(t *testing.T, problem string, time float64, index int) float64 {
 	t.Helper()
-	for _, r := range bdfRows(t, problem) {
+	for _, r := range bdfRefRows(t, problem) {
 		if math.Abs(r[0]-time) < 1e-9 && int(r[1]) == index {
 			return r[2]
 		}
@@ -48,10 +48,10 @@ func bdfOpts(rtol, atol float64) *Options[float64] {
 	return &Options[float64]{Rtol: rtol, Atol: atol, MaxStep: math.Inf(1), MaxSteps: 100000}
 }
 
-func bdfLin(_ float64, y, d []float64)    { d[0], d[1] = -y[0]+y[1], 0.5*y[0]-2*y[1] }
-func bdfLinJ(_ float64, _, j []float64)   { copy(j, []float64{-1, 1, 0.5, -2}) }
-func bdfRob(_ float64, y, d []float64)    { radauRobertson(0, y, d) }
-func bdfRobJ(_ float64, y, j []float64)   { radauRobertsonJ(0, y, j) }
+func bdfLin(_ float64, y, d []float64)  { d[0], d[1] = -y[0]+y[1], 0.5*y[0]-2*y[1] }
+func bdfLinJ(_ float64, _, j []float64) { copy(j, []float64{-1, 1, 0.5, -2}) }
+func bdfRob(_ float64, y, d []float64)  { radauRobertson(0, y, d) }
+func bdfRobJ(_ float64, y, j []float64) { radauRobertsonJ(0, y, j) }
 func bdfRun(f func(float64, []float64, []float64), j func(float64, []float64, []float64), t1 float64, y []float64, o *Options[float64]) (Stats, error) {
 	n := len(y)
 	return Bdf(f, j, 0, t1, y, o, make([]float64, BdfWorkLen(n)), make([]int, n))
@@ -203,21 +203,20 @@ func TestBdfFdAndObserve(t *testing.T) {
 			t.Fatalf("%d: %g %g", i, ya[i], yf[i])
 		}
 	}
-	worst := 0.0
-	obs := func(t0, t1 float64, order int, d []float64) {
-		out := make([]float64, 2)
-		if e := BdfInterp(-0.5, order, d, out); e != nil {
+	last := make([]float64, 2)
+	obs := func(_, _ float64, order int, d []float64) {
+		if e := BdfInterp(0, order, d, last); e != nil {
 			t.Fatal(e)
 		}
-		mid := (t0 + t1) / 2
-		ref := make([]float64, 2)
-		_ = mid
-		_ = ref
-		worst = math.Max(worst, math.Abs(out[0]))
 	}
 	y := []float64{1, 0}
-	if _, e := BdfObserve(bdfLin, bdfLinJ, obs, 0, 1, y, bdfOpts(1e-9, 1e-12), make([]float64, BdfWorkLen(2)), make([]int, 2)); e != nil || worst == 0 {
-		t.Fatal(e, worst)
+	if _, e := BdfObserve(bdfLin, bdfLinJ, obs, 0, 1, y, bdfOpts(1e-9, 1e-12), make([]float64, BdfWorkLen(2)), make([]int, 2)); e != nil {
+		t.Fatal(e)
+	}
+	for i := range y {
+		if math.Abs(last[i]-y[i]) > 1e-12 {
+			t.Fatalf("dense output at s=0 differs: %v %v", last, y)
+		}
 	}
 }
 
