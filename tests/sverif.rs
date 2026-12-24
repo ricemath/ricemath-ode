@@ -1279,6 +1279,7 @@ fn d5_12_every_data_and_fixture_file_has_a_c_replay() {
     // wasm fixture example only; the C API exposes no tableau accessor, so no C replay exists.
     // The list must match the real gap exactly, so closing it forces this list to shrink.
     let declared_gap = [
+        "tests/data/dop853.tsv",
         "tests/data/fixed_tableaus.tsv",
         "tests/data/fixed_tableaus_f32.tsv",
     ];

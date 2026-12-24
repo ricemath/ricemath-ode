@@ -109,7 +109,7 @@ Recheck 3 (2026-12-07). Tests: `tests/sverif.rs` (`f4_criterion_rows_are_yes_aga
 Command: `nice -n 10 <oracle python> -I tools/sverif/fresh_points.py --regen-audit target/sverif-regen`
 (mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1, `--date 2026-12-01`, 53 s). It copies tools/oracle into the
 scratch folder and runs all ten generators there; the committed files stay untouched. Hash: 64-bit FNV-1a of
-the regenerated file. Result: 17 of 21 files are byte-equal. Not equal: the `x` column (numpy cond) of
+the regenerated file. Result: 18 of 22 files are byte-equal. Not equal: the `x` column (numpy cond) of
 three ill-conditioned Hilbert rows of lu_rcond (relative difference up to 2e-10) and one f32 row, and the
 `o` column of 15 rows of each rosenbrock23_fd file (difference about 1e-15, far below the row bound
 k (atol + rtol scale)). Both come from floating-point library results of the platform, not from a typed value.
@@ -122,6 +122,7 @@ Finding (F4): the generators of lu_rcond and rosenbrock23_fd are not bit-reprodu
 | tests/fixtures/cases_f32.tsv | 257008 | 4cadda5534bda0d6 | yes |
 | tests/data/band_lu.tsv | 239819 | 63e1b7b31132601c | yes |
 | tests/data/band_lu_f32.tsv | 239819 | 4322b9adb9f8ec97 | yes |
+| tests/data/dop853.tsv | 1304 | 8fc05d9f9f4d4081 | yes |
 | tests/data/event_dir.tsv | 42997 | e68377edfc6330a3 | yes |
 | tests/data/event_dir_f32.tsv | 50743 | 8b2cab6de38fbc18 | yes |
 | tests/data/fd_jacobian.tsv | 29227 | 8b4cce065ce349dd | yes |
@@ -173,6 +174,8 @@ route-P error check; for these the input rows come only through the shared repla
 | tests/cash_karp.rs | 0 |
 | tests/control.rs | 1 |
 | tests/dense.rs | 2 |
+| tests/dop853.rs | 1 |
+| tests/dop853_solve.rs | no file |
 | tests/dopri5.rs | 0 |
 | tests/error_norm_batch.rs | no file |
 | tests/event.rs | 2 |
@@ -350,7 +353,7 @@ Existing replay evidence is retained as partial evidence where the statement exp
 | D6.8 | yes | Cargo.toml version is 0.1.0, VERSION derives from it, CHANGELOG has 0.1.0 and PLAN status says all release rows done. |
 | D6.9 | yes | Extensions are covered by the Extension coverage table and tests/validation_report.rs::extension_functions_have_measured_tests. Original gap: tests/validation_report.rs reproduces 44 lines for the original 22 method/function pairs; it omits extension functions such as solve_integral, band_lu_det and lu_rcond1. |
 | D6.10 | SKIPPED | Provenance declaration retained; current oracle imports approved packages and no denied sources were read in this recheck. Historical absence of copied text cannot be proved by a name grep; citation inventory gap is D6.5 (F4). |
-| D7.1 | no | Recheck 3: all ten generators rerun into a scratch folder; 17 of 21 files byte-equal, lu_rcond and rosenbrock23_fd pairs differ in the last digits (see Fixture regeneration). Test: `tests/sverif.rs::d7_1_regenerated_fixtures_match_the_audit_table` (F4). |
+| D7.1 | no | Recheck 3: all ten generators rerun into a scratch folder; 18 of 22 files byte-equal, lu_rcond and rosenbrock23_fd pairs differ in the last digits (see Fixture regeneration). Test: `tests/sverif.rs::d7_1_regenerated_fixtures_match_the_audit_table` (F4). |
 | D7.2 | yes | python3 -I tools/check_fixtures.py: 5 files match tests/fixtures/MANIFEST. |
 | D7.3 | yes | Recheck 3 writer audit: test `tests/sverif.rs::d7_3_no_writer_of_fixtures_calls_the_crate`. |
 | D7.4 | no | Recheck 3: every k read; 4 file pairs have k that is not a power of two (see Fixture k inventory). Test: `tests/sverif.rs::d7_4_d7_5_fixture_k_inventory` (F4). |

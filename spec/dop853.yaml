@@ -16,7 +16,7 @@ formula: "12 stages plus the first-same-as-last stage; err = e5 / sqrt((e5 + 0.0
 range_note: "h finite and nonzero; k holds 13 stages (16 for the dense output); the dense output is valid for t inside the step"
 citations:
   - source: "scipy v1.16.0, scipy/integrate/_ivp/dop853_coefficients.py (BSD-3-Clause), numbers only, see PROVENANCE.md"
-    locator: "arrays A, B, C, D, E3, E5 (read as data)"
+    locator: "route X: arrays A, B, C, D, E3, E5 (read as data)"
     read: direct
   - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I: Nonstiff Problems (book; not on this machine)"
     locator: "missing"
