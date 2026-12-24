@@ -330,6 +330,499 @@ static mxArray *call_default_options(int argc, const mxArray *argv[], mxArray **
     }
     return result;
 }
+static mxArray *call_dop853_dense_eval(int argc, const mxArray *argv[], mxArray **error) {
+    require(argc == 7 && mxIsLogicalScalar(argv[0]));
+    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
+    if (!single_precision) {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        const double t0 = scalar(argv[1]);
+        const double h = scalar(argv[2]);
+        const size_t y0_len = vector_length(argv[3]);
+        double *y0 = mxCalloc(y0_len == 0 ? 1 : y0_len, sizeof(double));
+        copy_in(argv[3], y0, y0_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[4]), 0, (double)SIZE_MAX);
+        const size_t rc_len = vector_length(argv[5]);
+        double *rc = mxCalloc(rc_len == 0 ? 1 : rc_len, sizeof(double));
+        copy_in(argv[5], rc, rc_len, false, single_precision);
+        const double t = scalar(argv[6]);
+        const size_t out_len = n;
+        double *out = mxCalloc(out_len == 0 ? 1 : out_len, sizeof(double));
+        require_length(y0_len, n);
+        const int32_t status = rm_ode_dop853_dense_eval(t0, h, y0, n, rc, rc_len, t, out, out_len, &detail);
+        mxArray *result = pack_vector(out, out_len, false, single_precision);
+        mxFree(y0);
+        mxFree(rc);
+        mxFree(out);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+    else {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        const float t0 = (float)scalar(argv[1]);
+        const float h = (float)scalar(argv[2]);
+        const size_t y0_len = vector_length(argv[3]);
+        float *y0 = mxCalloc(y0_len == 0 ? 1 : y0_len, sizeof(float));
+        copy_in(argv[3], y0, y0_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[4]), 0, (double)SIZE_MAX);
+        const size_t rc_len = vector_length(argv[5]);
+        float *rc = mxCalloc(rc_len == 0 ? 1 : rc_len, sizeof(float));
+        copy_in(argv[5], rc, rc_len, false, single_precision);
+        const float t = (float)scalar(argv[6]);
+        const size_t out_len = n;
+        float *out = mxCalloc(out_len == 0 ? 1 : out_len, sizeof(float));
+        require_length(y0_len, n);
+        const int32_t status = rm_ode_dop853_dense_eval_f32(t0, h, y0, n, rc, rc_len, t, out, out_len, &detail);
+        mxArray *result = pack_vector(out, out_len, false, single_precision);
+        mxFree(y0);
+        mxFree(rc);
+        mxFree(out);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+}
+static mxArray *call_dop853_dense_prepare(int argc, const mxArray *argv[], mxArray **error) {
+    require(argc == 8 && mxIsLogicalScalar(argv[0]));
+    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
+    if (!single_precision) {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        require(mxIsClass(argv[1], "function_handle"));
+        context.handles[0] = argv[1];
+        const double t = scalar(argv[2]);
+        const double h = scalar(argv[3]);
+        const size_t y_len = vector_length(argv[4]);
+        double *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(double));
+        copy_in(argv[4], y, y_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[5]), 0, (double)SIZE_MAX);
+        const size_t y_new_len = vector_length(argv[6]);
+        double *y_new = mxCalloc(y_new_len == 0 ? 1 : y_new_len, sizeof(double));
+        copy_in(argv[6], y_new, y_new_len, false, single_precision);
+        const size_t k_len = vector_length(argv[7]);
+        double *k = mxCalloc(k_len == 0 ? 1 : k_len, sizeof(double));
+        copy_in(argv[7], k, k_len, false, single_precision);
+        const size_t rc_len = product(7, n);
+        double *rc = mxCalloc(rc_len == 0 ? 1 : rc_len, sizeof(double));
+        require_length(y_len, n);
+        const int32_t status = rm_ode_dop853_dense_prepare(callback_f, &context, t, h, y, n, y_new, k, k_len, rc, rc_len, &detail);
+        const char *fields[] = {"k", "rc"};
+        mxArray *result = mxCreateStructMatrix(1, 1, 2, fields);
+        mxSetField(result, 0, "k", pack_vector(k, k_len, false, single_precision));
+        mxSetField(result, 0, "rc", pack_vector(rc, rc_len, false, single_precision));
+        mxFree(y);
+        mxFree(y_new);
+        mxFree(k);
+        mxFree(rc);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+    else {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        require(mxIsClass(argv[1], "function_handle"));
+        context.handles[0] = argv[1];
+        const float t = (float)scalar(argv[2]);
+        const float h = (float)scalar(argv[3]);
+        const size_t y_len = vector_length(argv[4]);
+        float *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(float));
+        copy_in(argv[4], y, y_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[5]), 0, (double)SIZE_MAX);
+        const size_t y_new_len = vector_length(argv[6]);
+        float *y_new = mxCalloc(y_new_len == 0 ? 1 : y_new_len, sizeof(float));
+        copy_in(argv[6], y_new, y_new_len, false, single_precision);
+        const size_t k_len = vector_length(argv[7]);
+        float *k = mxCalloc(k_len == 0 ? 1 : k_len, sizeof(float));
+        copy_in(argv[7], k, k_len, false, single_precision);
+        const size_t rc_len = product(7, n);
+        float *rc = mxCalloc(rc_len == 0 ? 1 : rc_len, sizeof(float));
+        require_length(y_len, n);
+        const int32_t status = rm_ode_dop853_dense_prepare_f32(callback_f_f32, &context, t, h, y, n, y_new, k, k_len, rc, rc_len, &detail);
+        const char *fields[] = {"k", "rc"};
+        mxArray *result = mxCreateStructMatrix(1, 1, 2, fields);
+        mxSetField(result, 0, "k", pack_vector(k, k_len, false, single_precision));
+        mxSetField(result, 0, "rc", pack_vector(rc, rc_len, false, single_precision));
+        mxFree(y);
+        mxFree(y_new);
+        mxFree(k);
+        mxFree(rc);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+}
+static mxArray *call_dop853_error_norm(int argc, const mxArray *argv[], mxArray **error) {
+    require(argc == 8 && mxIsLogicalScalar(argv[0]));
+    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
+    if (!single_precision) {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        const size_t err5_len = vector_length(argv[1]);
+        double *err5 = mxCalloc(err5_len == 0 ? 1 : err5_len, sizeof(double));
+        copy_in(argv[1], err5, err5_len, false, single_precision);
+        const size_t err3_len = vector_length(argv[2]);
+        double *err3 = mxCalloc(err3_len == 0 ? 1 : err3_len, sizeof(double));
+        copy_in(argv[2], err3, err3_len, false, single_precision);
+        const size_t y0_len = vector_length(argv[3]);
+        double *y0 = mxCalloc(y0_len == 0 ? 1 : y0_len, sizeof(double));
+        copy_in(argv[3], y0, y0_len, false, single_precision);
+        const size_t y1_len = vector_length(argv[4]);
+        double *y1 = mxCalloc(y1_len == 0 ? 1 : y1_len, sizeof(double));
+        copy_in(argv[4], y1, y1_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[5]), 0, (double)SIZE_MAX);
+        const double atol = scalar(argv[6]);
+        const double rtol = scalar(argv[7]);
+        const size_t out_len = 1;
+        double *out = mxCalloc(1, sizeof(double));
+        require_length(y0_len, n);
+        require_length(y1_len, n);
+        const int32_t status = rm_ode_dop853_error_norm(err5, err3, y0, y1, n, atol, rtol, out, &detail);
+        mxArray *result = pack_vector(out, out_len, false, single_precision);
+        mxFree(err5);
+        mxFree(err3);
+        mxFree(y0);
+        mxFree(y1);
+        mxFree(out);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+    else {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        const size_t err5_len = vector_length(argv[1]);
+        float *err5 = mxCalloc(err5_len == 0 ? 1 : err5_len, sizeof(float));
+        copy_in(argv[1], err5, err5_len, false, single_precision);
+        const size_t err3_len = vector_length(argv[2]);
+        float *err3 = mxCalloc(err3_len == 0 ? 1 : err3_len, sizeof(float));
+        copy_in(argv[2], err3, err3_len, false, single_precision);
+        const size_t y0_len = vector_length(argv[3]);
+        float *y0 = mxCalloc(y0_len == 0 ? 1 : y0_len, sizeof(float));
+        copy_in(argv[3], y0, y0_len, false, single_precision);
+        const size_t y1_len = vector_length(argv[4]);
+        float *y1 = mxCalloc(y1_len == 0 ? 1 : y1_len, sizeof(float));
+        copy_in(argv[4], y1, y1_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[5]), 0, (double)SIZE_MAX);
+        const float atol = (float)scalar(argv[6]);
+        const float rtol = (float)scalar(argv[7]);
+        const size_t out_len = 1;
+        float *out = mxCalloc(1, sizeof(float));
+        require_length(y0_len, n);
+        require_length(y1_len, n);
+        const int32_t status = rm_ode_dop853_error_norm_f32(err5, err3, y0, y1, n, atol, rtol, out, &detail);
+        mxArray *result = pack_vector(out, out_len, false, single_precision);
+        mxFree(err5);
+        mxFree(err3);
+        mxFree(y0);
+        mxFree(y1);
+        mxFree(out);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+}
+static mxArray *call_dop853_solve(int argc, const mxArray *argv[], mxArray **error) {
+    require(argc == 7 && mxIsLogicalScalar(argv[0]));
+    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
+    if (!single_precision) {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        require(mxIsClass(argv[1], "function_handle"));
+        context.handles[0] = argv[1];
+        const double t0 = scalar(argv[2]);
+        const double t1 = scalar(argv[3]);
+        const size_t y_len = vector_length(argv[4]);
+        double *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(double));
+        copy_in(argv[4], y, y_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[5]), 0, (double)SIZE_MAX);
+        rm_ode_options options = read_options(argv[6]);
+        size_t work_count = 0;
+        if (check_status(rm_ode_dop853_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
+        const size_t work_len = work_count;
+        double *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(double));
+        rm_ode_stats out = {0};
+        require_length(y_len, n);
+        const int32_t status = rm_ode_dop853_solve(callback_f, &context, t0, t1, y, n, &options, work, work_len, &out, &detail);
+        const char *fields[] = {"y", "out"};
+        mxArray *result = mxCreateStructMatrix(1, 1, 2, fields);
+        mxSetField(result, 0, "y", pack_vector(y, y_len, false, single_precision));
+        mxSetField(result, 0, "out", pack_stats(&out));
+        mxFree(y);
+        mxFree(work);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+    else {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        require(mxIsClass(argv[1], "function_handle"));
+        context.handles[0] = argv[1];
+        const float t0 = (float)scalar(argv[2]);
+        const float t1 = (float)scalar(argv[3]);
+        const size_t y_len = vector_length(argv[4]);
+        float *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(float));
+        copy_in(argv[4], y, y_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[5]), 0, (double)SIZE_MAX);
+        rm_ode_options_f32 options = read_options_f32(argv[6]);
+        size_t work_count = 0;
+        if (check_status(rm_ode_dop853_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
+        const size_t work_len = work_count;
+        float *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(float));
+        rm_ode_stats out = {0};
+        require_length(y_len, n);
+        const int32_t status = rm_ode_dop853_solve_f32(callback_f_f32, &context, t0, t1, y, n, &options, work, work_len, &out, &detail);
+        const char *fields[] = {"y", "out"};
+        mxArray *result = mxCreateStructMatrix(1, 1, 2, fields);
+        mxSetField(result, 0, "y", pack_vector(y, y_len, false, single_precision));
+        mxSetField(result, 0, "out", pack_stats(&out));
+        mxFree(y);
+        mxFree(work);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+}
+static mxArray *call_dop853_solve_dense(int argc, const mxArray *argv[], mxArray **error) {
+    require(argc == 7 && mxIsLogicalScalar(argv[0]));
+    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
+    if (!single_precision) {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        require(mxIsClass(argv[1], "function_handle"));
+        context.handles[0] = argv[1];
+        const double t0 = scalar(argv[2]);
+        const size_t y_len = vector_length(argv[3]);
+        double *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(double));
+        copy_in(argv[3], y, y_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[4]), 0, (double)SIZE_MAX);
+        const size_t t_out_len = vector_length(argv[5]);
+        double *t_out = mxCalloc(t_out_len == 0 ? 1 : t_out_len, sizeof(double));
+        copy_in(argv[5], t_out, t_out_len, false, single_precision);
+        const size_t y_out_len = product(n, t_out_len);
+        double *y_out = mxCalloc(y_out_len == 0 ? 1 : y_out_len, sizeof(double));
+        rm_ode_options options = read_options(argv[6]);
+        size_t work_count = 0;
+        if (check_status(rm_ode_dop853_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
+        const size_t work_len = work_count;
+        double *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(double));
+        rm_ode_stats out = {0};
+        require_length(y_len, n);
+        const int32_t status = rm_ode_dop853_solve_dense(callback_f, &context, t0, y, n, t_out, t_out_len, y_out, y_out_len, &options, work, work_len, &out, &detail);
+        const char *fields[] = {"y", "y_out", "out"};
+        mxArray *result = mxCreateStructMatrix(1, 1, 3, fields);
+        mxSetField(result, 0, "y", pack_vector(y, y_len, false, single_precision));
+        mxSetField(result, 0, "y_out", pack_vector(y_out, y_out_len, false, single_precision));
+        mxSetField(result, 0, "out", pack_stats(&out));
+        mxFree(y);
+        mxFree(t_out);
+        mxFree(y_out);
+        mxFree(work);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+    else {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        require(mxIsClass(argv[1], "function_handle"));
+        context.handles[0] = argv[1];
+        const float t0 = (float)scalar(argv[2]);
+        const size_t y_len = vector_length(argv[3]);
+        float *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(float));
+        copy_in(argv[3], y, y_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[4]), 0, (double)SIZE_MAX);
+        const size_t t_out_len = vector_length(argv[5]);
+        float *t_out = mxCalloc(t_out_len == 0 ? 1 : t_out_len, sizeof(float));
+        copy_in(argv[5], t_out, t_out_len, false, single_precision);
+        const size_t y_out_len = product(n, t_out_len);
+        float *y_out = mxCalloc(y_out_len == 0 ? 1 : y_out_len, sizeof(float));
+        rm_ode_options_f32 options = read_options_f32(argv[6]);
+        size_t work_count = 0;
+        if (check_status(rm_ode_dop853_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
+        const size_t work_len = work_count;
+        float *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(float));
+        rm_ode_stats out = {0};
+        require_length(y_len, n);
+        const int32_t status = rm_ode_dop853_solve_dense_f32(callback_f_f32, &context, t0, y, n, t_out, t_out_len, y_out, y_out_len, &options, work, work_len, &out, &detail);
+        const char *fields[] = {"y", "y_out", "out"};
+        mxArray *result = mxCreateStructMatrix(1, 1, 3, fields);
+        mxSetField(result, 0, "y", pack_vector(y, y_len, false, single_precision));
+        mxSetField(result, 0, "y_out", pack_vector(y_out, y_out_len, false, single_precision));
+        mxSetField(result, 0, "out", pack_stats(&out));
+        mxFree(y);
+        mxFree(t_out);
+        mxFree(y_out);
+        mxFree(work);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+}
+static mxArray *call_dop853_solve_event(int argc, const mxArray *argv[], mxArray **error) {
+    require(argc == 8 && mxIsLogicalScalar(argv[0]));
+    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
+    if (!single_precision) {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        require(mxIsClass(argv[1], "function_handle"));
+        context.handles[0] = argv[1];
+        require(mxIsClass(argv[2], "function_handle"));
+        context.handles[2] = argv[2];
+        const double t0 = scalar(argv[3]);
+        const double t1 = scalar(argv[4]);
+        const size_t y_len = vector_length(argv[5]);
+        double *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(double));
+        copy_in(argv[5], y, y_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[6]), 0, (double)SIZE_MAX);
+        rm_ode_options options = read_options(argv[7]);
+        size_t work_count = 0;
+        if (check_status(rm_ode_dop853_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
+        const size_t work_len = product(2, work_count);
+        double *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(double));
+        rm_ode_event out = {0};
+        require_length(y_len, n);
+        const int32_t status = rm_ode_dop853_solve_event(callback_f, callback_g, &context, t0, t1, y, n, &options, work, work_len, &out, &detail);
+        const char *fields[] = {"y", "out"};
+        mxArray *result = mxCreateStructMatrix(1, 1, 2, fields);
+        mxSetField(result, 0, "y", pack_vector(y, y_len, false, single_precision));
+        mxSetField(result, 0, "out", pack_event(&out));
+        mxFree(y);
+        mxFree(work);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+    else {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        require(mxIsClass(argv[1], "function_handle"));
+        context.handles[0] = argv[1];
+        require(mxIsClass(argv[2], "function_handle"));
+        context.handles[2] = argv[2];
+        const float t0 = (float)scalar(argv[3]);
+        const float t1 = (float)scalar(argv[4]);
+        const size_t y_len = vector_length(argv[5]);
+        float *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(float));
+        copy_in(argv[5], y, y_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[6]), 0, (double)SIZE_MAX);
+        rm_ode_options_f32 options = read_options_f32(argv[7]);
+        size_t work_count = 0;
+        if (check_status(rm_ode_dop853_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
+        const size_t work_len = product(2, work_count);
+        float *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(float));
+        rm_ode_event_f32 out = {0};
+        require_length(y_len, n);
+        const int32_t status = rm_ode_dop853_solve_event_f32(callback_f_f32, callback_g_f32, &context, t0, t1, y, n, &options, work, work_len, &out, &detail);
+        const char *fields[] = {"y", "out"};
+        mxArray *result = mxCreateStructMatrix(1, 1, 2, fields);
+        mxSetField(result, 0, "y", pack_vector(y, y_len, false, single_precision));
+        mxSetField(result, 0, "out", pack_event_f32(&out));
+        mxFree(y);
+        mxFree(work);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+}
+static mxArray *call_dop853_step(int argc, const mxArray *argv[], mxArray **error) {
+    require(argc == 7 && mxIsLogicalScalar(argv[0]));
+    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
+    if (!single_precision) {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        require(mxIsClass(argv[1], "function_handle"));
+        context.handles[0] = argv[1];
+        const double t = scalar(argv[2]);
+        const double h = scalar(argv[3]);
+        const size_t y_len = vector_length(argv[4]);
+        double *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(double));
+        copy_in(argv[4], y, y_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[5]), 0, (double)SIZE_MAX);
+        const size_t k_len = vector_length(argv[6]);
+        double *k = mxCalloc(k_len == 0 ? 1 : k_len, sizeof(double));
+        copy_in(argv[6], k, k_len, false, single_precision);
+        const size_t y_new_len = n;
+        double *y_new = mxCalloc(y_new_len == 0 ? 1 : y_new_len, sizeof(double));
+        const size_t err5_len = n;
+        double *err5 = mxCalloc(err5_len == 0 ? 1 : err5_len, sizeof(double));
+        const size_t err3_len = n;
+        double *err3 = mxCalloc(err3_len == 0 ? 1 : err3_len, sizeof(double));
+        require_length(y_len, n);
+        const int32_t status = rm_ode_dop853_step(callback_f, &context, t, h, y, n, k, k_len, y_new, err5, err3, &detail);
+        const char *fields[] = {"k", "y_new", "err5", "err3"};
+        mxArray *result = mxCreateStructMatrix(1, 1, 4, fields);
+        mxSetField(result, 0, "k", pack_vector(k, k_len, false, single_precision));
+        mxSetField(result, 0, "y_new", pack_vector(y_new, y_new_len, false, single_precision));
+        mxSetField(result, 0, "err5", pack_vector(err5, err5_len, false, single_precision));
+        mxSetField(result, 0, "err3", pack_vector(err3, err3_len, false, single_precision));
+        mxFree(y);
+        mxFree(k);
+        mxFree(y_new);
+        mxFree(err5);
+        mxFree(err3);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+    else {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        require(mxIsClass(argv[1], "function_handle"));
+        context.handles[0] = argv[1];
+        const float t = (float)scalar(argv[2]);
+        const float h = (float)scalar(argv[3]);
+        const size_t y_len = vector_length(argv[4]);
+        float *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(float));
+        copy_in(argv[4], y, y_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[5]), 0, (double)SIZE_MAX);
+        const size_t k_len = vector_length(argv[6]);
+        float *k = mxCalloc(k_len == 0 ? 1 : k_len, sizeof(float));
+        copy_in(argv[6], k, k_len, false, single_precision);
+        const size_t y_new_len = n;
+        float *y_new = mxCalloc(y_new_len == 0 ? 1 : y_new_len, sizeof(float));
+        const size_t err5_len = n;
+        float *err5 = mxCalloc(err5_len == 0 ? 1 : err5_len, sizeof(float));
+        const size_t err3_len = n;
+        float *err3 = mxCalloc(err3_len == 0 ? 1 : err3_len, sizeof(float));
+        require_length(y_len, n);
+        const int32_t status = rm_ode_dop853_step_f32(callback_f_f32, &context, t, h, y, n, k, k_len, y_new, err5, err3, &detail);
+        const char *fields[] = {"k", "y_new", "err5", "err3"};
+        mxArray *result = mxCreateStructMatrix(1, 1, 4, fields);
+        mxSetField(result, 0, "k", pack_vector(k, k_len, false, single_precision));
+        mxSetField(result, 0, "y_new", pack_vector(y_new, y_new_len, false, single_precision));
+        mxSetField(result, 0, "err5", pack_vector(err5, err5_len, false, single_precision));
+        mxSetField(result, 0, "err3", pack_vector(err3, err3_len, false, single_precision));
+        mxFree(y);
+        mxFree(k);
+        mxFree(y_new);
+        mxFree(err5);
+        mxFree(err3);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+}
+static mxArray *call_dop853_work_len(int argc, const mxArray *argv[], mxArray **error) {
+    check_args(argc, argv, 1, 0);
+    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
+    mxArray *result = NULL;
+    (void)error;
+    result = mxCreateNumericArray(mxGetNumberOfDimensions(argv[1]),
+        mxGetDimensions(argv[1]), single_precision ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
+    const size_t length = mxGetNumberOfElements(argv[1]);
+    for (size_t i = 0; i < length; ++i) {
+        size_t value = 0;
+        rm_ode_error_detail detail = {0};
+        if (check_status(rm_ode_dop853_work_len((size_t)integer_arg(mxGetPr(argv[1])[i], 0, (double)SIZE_MAX), &value, &detail), &detail, error)) { return NULL; }
+        if (single_precision) { ((float *)mxGetData(result))[i] = (float)value; }
+        else { mxGetPr(result)[i] = (double)value; }
+    }
+    return result;
+}
 static mxArray *call_error_kind(int argc, const mxArray *argv[], mxArray **error) {
     check_args(argc, argv, 1, 0);
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
@@ -1891,6 +2384,14 @@ static const struct { const char *name;
     {"band_lu_factor", call_band_lu_factor},
     {"band_lu_solve", call_band_lu_solve},
     {"default_options", call_default_options},
+    {"dop853_dense_eval", call_dop853_dense_eval},
+    {"dop853_dense_prepare", call_dop853_dense_prepare},
+    {"dop853_error_norm", call_dop853_error_norm},
+    {"dop853_solve", call_dop853_solve},
+    {"dop853_solve_dense", call_dop853_solve_dense},
+    {"dop853_solve_event", call_dop853_solve_event},
+    {"dop853_step", call_dop853_step},
+    {"dop853_work_len", call_dop853_work_len},
     {"error_kind", call_error_kind},
     {"error_kind_name", call_error_kind_name},
     {"error_norm", call_error_norm},

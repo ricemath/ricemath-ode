@@ -169,6 +169,7 @@ def slice_inputs(name: str, args: str) -> list[str]:
     hidden |= {"err"} if name != "error_norm" else set()
     hidden |= {"err5", "err3"} if "error_norm" not in name else set()
     hidden |= {"rc"} if name == "dop853_dense_prepare" else set()
+    hidden -= {"y_new"} if name == "dop853_dense_prepare" else set()
     hidden |= {"out"} if name == "dop853_dense_eval" else set()
     hidden |= {"pivots"} if "factor" in name or "rosenbrock" in name else set()
     return [key for _, key in parameters(args) if key not in hidden and not key.endswith("_len")]
@@ -209,8 +210,9 @@ class SliceBinding:
         """Allocate a non-null pointer even for an empty slice."""
         integer = str("size_t" in ctype).lower()
         elem = "size_t" if integer == "true" else self.ty
-        count = { "y_out": "product(n, t_out_len)", "jy": "product(n, n)",
-            "out": {"hermite": "accepted.n", "rosenbrock23_step": "product(2, n)"}.get(
+        count = { "y_out": "product(n, t_out_len)", "jy": "product(n, n)", "rc": "product(7, n)",
+            "out": {"hermite": "accepted.n", "rosenbrock23_step": "product(2, n)",
+                "dop853_dense_eval": "n"}.get(
                 self.name, "1" ) }.get(key, "n")
         if key == "work":
             count = self.workspace()
