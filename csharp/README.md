@@ -935,7 +935,7 @@ var stats = Ode.Dop853Solve((t, yy, dy) => dy[0] = -yy[0], 0.0, 1.0, y,
 Console.WriteLine($"{y[0]:F12} {Math.Exp(-1):F12} {stats.Accepted}");
 ```
 
-Output: @@OUT@@
+Output: `0.367879441171 0.367879441171 7` (result, exact value, accepted steps).
 
 Signatures:
 
