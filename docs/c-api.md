@@ -3600,9 +3600,9 @@ int main(void)
 {
     double hist[2], y[1], w[25];
     size_t p[1];
-    hist[0] = exp(-0.1);
-    hist[1] = 1.0;
-    if (rm_ode_bdf_fixed(1, 9, rhs_bdf_fixed, jac_bdf_fixed, NULL, 0.1, 0.1, hist, 2, y, 1, w, 25, p, 1, NULL) != 0) return 1;
+    hist[0] = 1.0;
+    hist[1] = exp(-0.1);
+    if (rm_ode_bdf_fixed(1, 9, rhs_bdf_fixed, jac_bdf_fixed, NULL, 0.0, 0.1, hist, 2, y, 1, w, 25, p, 1, NULL) != 0) return 1;
     printf("%.2f\n", y[0]);
     return 0;
 }
