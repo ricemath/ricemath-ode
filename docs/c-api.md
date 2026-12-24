@@ -3197,7 +3197,7 @@ int main(void)
 Output:
 
 ```text
-90
+96
 ```
 
 - **Method:** The 3 extra rows of `n` values hold the perturbed states and rates of the difference quotient.
@@ -3571,9 +3571,9 @@ int32_t rm_ode_bdf_fixed_f32(size_t order, uint32_t steps, rm_ode_rhs_f32 f, rm_
 | `f` | `rm_ode_rhs` | state/time | Callback that writes the rate of change. | Non-null; write n rates. |
 | `jac` | `rm_ode_jacobian` | rate/state | Callback that writes the Jacobian, row by row. | Non-null. |
 | `ctx` | `void *` | none | Your callback context. | May be NULL; you own its memory. |
-| `t0` | `double` | time | Time of the last given state, the first row of `hist`. | Finite. |
+| `t0` | `double` | time | Time of the first given state, the first row of `hist`. | Finite. |
 | `h` | `double` | time | Step size. | Finite, not zero. |
-| `hist` | `const double *` | state | The `order + 1` given states, one after the other, row by row, the newest first. | Non-null; finite values. |
+| `hist` | `const double *` | state | The `order + 1` given states at `t0`, `t0 + h`, and so on, one after the other, the oldest first. | Non-null; finite values. |
 | `hist_len` | `size_t` | count | Number of values in `hist`. | At least `(order + 1) * n`. |
 | `y` | `double *` | state | Receives the state after the last step. | Non-null; n writable values. |
 | `n` | `size_t` | count | State size. | At least 1. |
