@@ -22,7 +22,8 @@ my %METHOD = (
     ssprk3    => 9,
     rk38      => 10
 );
-my %WRITTEN = map { $_ => 1 } qw(y k y_new work y_out integral out err err5 err3 rc a ab b jy jt pivots);
+my %WRITTEN
+    = map { $_ => 1 } qw(y k y_new work y_out integral out err err5 err3 rc a ab b jy jt pivots);
 my $PLATYPUS;
 
 my $RELEASES = 'https://github.com/ricemath/ricemath-ode/releases';
@@ -272,7 +273,8 @@ sub invoke {
     my @pairs  = map { [ marshal( $st, $_, \%val ) ] } @{$c};
     my $detail = $DETAIL->new;
     my $cname
-        = "rm_ode_$name" . ( $f32 && $name !~ /\A(?:richardson_|dop853_)?work_len\z/msx ? '_f32' : q{} );
+        = "rm_ode_$name"
+        . ( $f32 && $name !~ /\A(?:richardson_|dop853_)?work_len\z/msx ? '_f32' : q{} );
     my $function
         = $ffi->function( $cname => [ ( map { $_->[0] } @pairs ), "record($DETAIL)*" ] => 'int' );
     my $code = $function->call( ( map { $_->[1] } @pairs ), $detail );
