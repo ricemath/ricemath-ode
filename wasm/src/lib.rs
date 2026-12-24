@@ -574,7 +574,10 @@ fn radau5_call<T: Float>(function: u32, a: &mut Args<'_>, out: &mut Vec<f64>) ->
         Vec::new()
     };
     let mut y = a.floats::<T>(n)?;
-    let (mut work, mut pivots) = (zeros::<T>(ra::radau5_fd_work_len(n))?, index_zeros(n)?);
+    let (mut work, mut pivots) = (
+        zeros::<T>(ra::radau5_fd_work_len(n))?,
+        index_zeros(n.saturating_mul(3))?,
+    );
     let span = (t0, t1);
     let stats = match function {
         45 => ra::radau5(
