@@ -52,6 +52,16 @@ fn name<T>(r: Result<T, Error<f64>>) -> &'static str {
     )
 }
 
+/// A small count as a float.
+fn fl(v: usize) -> f64 {
+    f64::from(u32::try_from(v).unwrap())
+}
+
+/// A small count as the exponent of `powi`.
+fn ki(v: usize) -> i32 {
+    i32::try_from(v).unwrap()
+}
+
 fn lin(_t: f64, y: &[f64], dy: &mut [f64]) {
     dy[0] = -y[0] + y[1];
     dy[1] = 0.5 * y[0] - 2.0 * y[1];
@@ -96,28 +106,28 @@ fn derived_coefficients_are_consistent() {
     for k in 1..=5_usize {
         let alpha: Vec<f64> = rows("alpha")
             .iter()
-            .filter(|r| (r.0 - k as f64).abs() < 0.5)
+            .filter(|r| (r.0 - fl(k)).abs() < 0.5)
             .map(|r| r.2)
             .collect();
         assert_eq!(alpha.len(), k + 1);
         assert!(alpha.iter().sum::<f64>().abs() < 1e-14);
-        let g: f64 = (1..=k).map(|i| 1.0 / i as f64).sum();
+        let g: f64 = (1..=k).map(|i| 1.0 / fl(i)).sum();
         assert!((alpha[0] - g).abs() < 1e-14);
         // exact for y = t^k: h y'(0) with nodes -j h, h = 1 gives k * 0^(k-1) ... use t0 = 3
-        let y = |t: f64| t.powi(k as i32);
+        let y = |t: f64| t.powi(ki(k));
         let lhs: f64 = alpha
             .iter()
             .enumerate()
-            .map(|(j, a)| a * y(3.0 - j as f64))
+            .map(|(j, a)| a * y(3.0 - fl(j)))
             .sum();
-        let rhs = k as f64 * 3.0_f64.powi(k as i32 - 1);
+        let rhs = fl(k) * 3.0_f64.powi(ki(k) - 1);
         assert!((lhs - rhs).abs() < 1e-10 * rhs.max(1.0), "order {k}");
     }
 }
 
 fn fixed_error(order: usize, steps_per_unit: usize) -> f64 {
-    let h = 1.0 / steps_per_unit as f64;
-    let grid = |i: usize| (i * 32 / steps_per_unit) as f64 / 32.0;
+    let h = 1.0 / fl(steps_per_unit);
+    let grid = |i: usize| fl(i * 32 / steps_per_unit) / 32.0;
     let hist: Vec<f64> = (0..=order)
         .flat_map(|i| (0..2).map(move |p| (i, p)))
         .map(|(i, p)| value("linear", grid(i), p))
@@ -150,7 +160,7 @@ fn fixed_order_has_measured_order_1_to_5() {
             fixed_error(order, 32),
         );
         let (p1, p2) = ((e1 / e2).log2(), (e2 / e3).log2());
-        let k = order as f64;
+        let k = fl(order);
         assert!(
             p2 > k - 0.45 && p2 < k + 0.7,
             "order {order}: p1 {p1} p2 {p2} errors {e1} {e2} {e3}"
@@ -273,7 +283,7 @@ fn banded_jacobian_matches_closed_form_and_dense() {
         }
     };
     let y0: Vec<f64> = (0..n)
-        .map(|i| (std::f64::consts::PI * (i + 1) as f64 * dx).sin())
+        .map(|i| (std::f64::consts::PI * fl(i + 1) * dx).sin())
         .collect();
     let jb = move |_t: f64, _y: &[f64], ab: &mut [f64]| {
         // kl = ku = 1: width 4, A[i][j] at (2 + i - j) + 4 j
@@ -305,8 +315,7 @@ fn banded_jacobian_matches_closed_form_and_dense() {
     let sb = bdf_band(
         f,
         jb,
-        1,
-        1,
+        (1, 1),
         (0.0, 0.1),
         &mut yb,
         &o,
@@ -468,12 +477,11 @@ fn invalid_inputs_name_the_argument() {
         )),
         "work"
     );
-    let band = |kl: usize, ku: usize| {
+    let diag = |kl: usize, ku: usize| {
         name(bdf_band(
             lin,
             lin_jac,
-            kl,
-            ku,
+            (kl, ku),
             (0.0, 1.0),
             &mut [1.0, 1.0],
             &o,
@@ -481,16 +489,14 @@ fn invalid_inputs_name_the_argument() {
             &mut [0; 2],
         ))
     };
-    assert_eq!(band(2, 0), "kl");
-    assert_eq!(band(0, 2), "ku");
+    assert_eq!(diag(2, 0), "kl");
+    assert_eq!(diag(0, 2), "ku");
     let fixed = |order: usize, h: f64, hist: usize, t0: f64| {
         name(bdf_fixed(
-            order,
+            (order, 1),
             lin,
             lin_jac,
-            t0,
-            h,
-            1,
+            (t0, h),
             &vec![0.0; hist],
             &mut [1.0, 1.0],
             &mut vec![0.0; w],
