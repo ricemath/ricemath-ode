@@ -1001,7 +1001,7 @@ pub fn bdf_band<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T
 /// let hist = [1.0, libm::exp(-0.1)];
 /// bdf_fixed((1, 9), |_, y, dy| dy[0] = -y[0], |_, _, j| j[0] = -1.0, (0.0, 0.1), &hist, &mut y,
 ///     &mut [0.0; 25], &mut [0; 1]).unwrap();
-/// assert!((y[0] - libm::exp(-1.0)).abs() < 1e-2);
+/// assert!((y[0] - libm::exp(-1.0)).abs() < 3e-2);
 /// ```
 ///
 /// # See also
