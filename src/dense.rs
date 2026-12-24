@@ -104,16 +104,7 @@ pub fn solve_dense<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
 ) -> Result<Stats, Error<T>> {
     check_finite("t0", t0)?;
     check_state(y)?;
-    let Some(&t_last) = t_out.last() else {
-        return Err(invalid("t_out", "must not be empty"));
-    };
-    let mut previous = t0;
-    for &t in t_out {
-        if !t.is_finite() || (t_last >= t0 && t < previous) || (t_last <= t0 && t > previous) {
-            return Err(invalid("t_out", "must be finite and monotone from t0"));
-        }
-        previous = t;
-    }
+    let t_last = check_times(t0, t_out)?;
     let n = y.len();
     check_len("y_out", y_out, n.saturating_mul(t_out.len()))?;
     let mut pending = t_out.iter().zip(y_out.chunks_exact_mut(n)).peekable();
@@ -145,6 +136,142 @@ pub fn solve_dense<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
             false
         },
     )
+}
+
+/// Checks that `t_out` is nonempty, finite and monotone in one direction from `t0`; returns its last value.
+fn check_times<T: Float>(t0: T, t_out: &[T]) -> Result<T, Error<T>> {
+    let Some(&t_last) = t_out.last() else {
+        return Err(invalid("t_out", "must not be empty"));
+    };
+    let mut previous = t0;
+    for &t in t_out {
+        if !t.is_finite() || (t_last >= t0 && t < previous) || (t_last <= t0 && t > previous) {
+            return Err(invalid("t_out", "must be finite and monotone from t0"));
+        }
+        previous = t;
+    }
+    Ok(t_last)
+}
+
+/// The time derivative of the cubic Hermite form of one accepted step at `t`, into `out`.
+///
+/// With `h = t1 - t0`, `th = (t - t0) / h`, `d = y1 - y0` and `inner` as in [`hermite`]:
+/// `out = (d + (2 th - 1) inner + th (th - 1) (h f0 + h f1 - 2 d)) / h`.
+fn hermite_deriv<T: Float>(step: &Accepted<'_, T>, t: T, out: &mut [T]) {
+    let h = step.t1 - step.t0;
+    let th = (t - step.t0) / h;
+    let values = step.y0.iter().zip(step.y1).zip(step.f0.iter().zip(step.f1));
+    for (o, ((a, b), (fa, fb))) in out.iter_mut().zip(values) {
+        let d = *b - *a;
+        let inner = (T::ONE - T::TWO * th) * d + (th - T::ONE) * h * *fa + th * h * *fb;
+        let inner_slope = h * *fa + h * *fb - T::TWO * d;
+        *o = (d + (T::TWO * th - T::ONE) * inner + th * (th - T::ONE) * inner_slope) / h;
+    }
+}
+
+/// Gives the state and its rate of change at the times that you choose, for example every second.
+///
+/// Like [`solve_dense`], and also fills the slopes in `out` with the derivative of the cubic Hermite form of
+/// the step that holds each output time. At a step end the derivative is exactly the stored
+/// `f` of that step; inside a step it has local error `O(h^3)`.
+///
+/// # Usage
+///
+/// Use it when you need `y` and `y'` at chosen times, for example to draw a phase portrait.
+/// `out` holds `2 * y.len() * t_out.len()` values: for each output time, the `y.len()` values and then
+/// the `y.len()` slopes.
+/// Each leading time equal to `t0` gets `y` and one call of `f` at `(t0, y)`, counted in
+/// `evaluations` of the result. A common mistake is a short `out`.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] for nonfinite `t0`, empty or nonfinite `y`, invalid `t_out` or
+/// short `out` (named `y_out` in the error), checked in that order. Then as [`solve_dense`].
+///
+/// # Examples
+///
+/// With `y' = 3 t^2`, `y = t^3` and the derivative at `t = 1` is `3`.
+///
+/// ```
+/// use ricemath_ode::{BS23, Options, work_len};
+/// use ricemath_ode::dense::solve_dense_deriv;
+/// let mut y = [0.0_f64];
+/// let mut out = [0.0; 4];
+/// let mut work = [0.0; work_len(4, 1)];
+/// let rhs = |t: f64, _: &[f64], dy: &mut [f64]| dy[0] = 3.0 * t * t;
+/// solve_dense_deriv(&BS23, rhs, 0.0, &mut y, &[0.5, 1.0], &mut out,
+///     &Options::default(), &mut work).unwrap();
+/// assert!((out[3] - 3.0).abs() < 1e-9);
+/// ```
+///
+/// # How it fits
+///
+/// It makes the same steps as [`solve_dense`]; the value part is the same. It uses the slope of
+/// [Hermite interpolation](https://en.wikipedia.org/wiki/Hermite_interpolation).
+///
+/// # See also
+///
+/// - [`solve_dense`]: the state only
+/// - [`solve_with`]: the accepted steps
+pub fn solve_dense_deriv<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
+    tableau: &Tableau<S>,
+    mut f: F,
+    t0: T,
+    y: &mut [T],
+    t_out: &[T],
+    out: &mut [T],
+    options: &Options<T>,
+    work: &mut [T],
+) -> Result<Stats, Error<T>> {
+    check_finite("t0", t0)?;
+    check_state(y)?;
+    let t_last = check_times(t0, t_out)?;
+    let n = y.len();
+    check_len(
+        "y_out",
+        out,
+        n.saturating_mul(2).saturating_mul(t_out.len()),
+    )?;
+    let mut pending = t_out.iter().zip(out.chunks_exact_mut(2 * n)).peekable();
+    let mut start_calls = 0_u32;
+    while pending.peek().is_some_and(|(t, _)| **t == t0) {
+        if let Some((_, row)) = pending.next() {
+            let (value, slope) = row.split_at_mut(n);
+            value.copy_from_slice(y);
+            f(t0, y, slope);
+            start_calls = start_calls.saturating_add(1);
+        }
+    }
+    if t_last == t0 {
+        return Ok(Stats {
+            evaluations: start_calls,
+            ..Stats::default()
+        });
+    }
+    let mut stats = solve_with(
+        tableau,
+        &mut f,
+        t0,
+        t_last,
+        y,
+        options,
+        work,
+        |s: &Accepted<'_, T>| {
+            while pending
+                .peek()
+                .is_some_and(|(t, _)| (**t - s.t1) * (s.t1 - s.t0) <= T::ZERO)
+            {
+                if let Some((&t, row)) = pending.next() {
+                    let (value, slope) = row.split_at_mut(n);
+                    hermite(s, t, value);
+                    hermite_deriv(s, t, slope);
+                }
+            }
+            false
+        },
+    )?;
+    stats.evaluations = stats.evaluations.saturating_add(start_calls);
+    Ok(stats)
 }
 
 /// Gives the state at `t1` and also the area under the curve of each value, from `t0` to `t1`. Use

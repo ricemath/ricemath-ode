@@ -173,6 +173,7 @@ route-P error check; for these the input rows come only through the shared repla
 | tests/cash_karp.rs | 0 |
 | tests/control.rs | 1 |
 | tests/dense.rs | 2 |
+| tests/dense_deriv.rs | 1 |
 | tests/dopri5.rs | 0 |
 | tests/error_norm_batch.rs | no file |
 | tests/event.rs | 2 |
@@ -209,6 +210,7 @@ functions below have no fixture replay. Each has a measured test file that calls
 | band_lu_det | tests/lu_extras.rs |
 | band_lu_factor | tests/band_lu.rs |
 | band_lu_solve | tests/band_lu.rs |
+| solve_dense_deriv | tests/dense_deriv.rs |
 | fd_jacobian | tests/fd_jacobian.rs |
 | lu_det | tests/lu_extras.rs |
 | lu_factor | tests/linalg.rs |

@@ -1,0 +1,27 @@
+# Derivative output of dense sampling.
+name: dense_deriv
+module: dense
+status: implemented
+row: ODE-DENSE-DERIVATIVE
+items: [solve_dense_deriv]
+signatures: |
+  pub fn solve_dense_deriv<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(tableau: &Tableau<S>, f: F, t0: T, y: &mut [T], t_out: &[T], out: &mut [T], options: &Options<T>, work: &mut [T]) -> Result<Stats, Error<T>>
+summary: "the solution and its time derivative at the output times from the cubic Hermite form of each accepted step"
+fixture: cases.tsv solve_dense bs23
+formula: "y' = (d + (2 th - 1) inner + th (th - 1) (h f0 + h f1 - 2 d)) / h with d = y1 - y0, th = (t - t0)/h, inner as in hermite; leading outputs at t0 get f(t0, y)"
+range_note: "as solve_dense, then out at least 2 n len(t_out) (InvalidInput y_out; per output time n values then n slopes); one call of f for each output time equal to t0, counted in evaluations"
+citations:
+  - source: cubic Hermite interpolation (derivative of the published form)
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "the closed form y0 exp(-t) and y' = -y at output times, both directions, f64 and f32, with value bound 1e3 times and slope bound 1e4 times the tolerance (the slope has local error O(h^3))"
+    test: tests/dense_deriv.rs
+  - route: X
+    what: "no scipy call: an independent closed-form check, the cubic problem y' = 3 t^2 whose exact value and slope are 3 t^2 between steps (a cubic is reproduced by the Hermite form)"
+    test: tests/dense_deriv.rs
+  - route: P
+    what: "values equal solve_dense bit for bit; start times give f(t0, y) and no steps; the slope at the end is f of the end state; input errors in order"
+    test: tests/dense_deriv.rs
+types: [f32, f64]
