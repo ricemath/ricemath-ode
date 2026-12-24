@@ -21,14 +21,14 @@ fn oscillator(_t: f64, y: &[f64], dy: &mut [f64]) {
 /// The reference rows `(problem, t, index, value)` of the generator.
 fn rows() -> Vec<(String, f64, usize, f64)> {
     DATA.lines()
-        .filter(|l| !l.starts_with('#') && !l.starts_with("problem"))
+        .filter(|l| !l.starts_with('#') && !l.starts_with("function"))
         .map(|l| {
             let p: Vec<&str> = l.split('\t').collect();
             (
-                p[0].to_string(),
-                p[1].parse().unwrap(),
-                p[2].parse().unwrap(),
+                p[2].to_string(),
                 p[3].parse().unwrap(),
+                p[4].parse().unwrap(),
+                p[5].parse().unwrap(),
             )
         })
         .collect()
@@ -54,19 +54,35 @@ fn solve_matches_mpmath_values() {
     let data = rows();
     assert_eq!(data.len(), 18);
     for (problem, t, index, value) in data {
-        let mut y = if problem == "decay" { vec![1.0] } else { vec![1.0, 0.0] };
+        let mut y = if problem == "decay" {
+            vec![1.0]
+        } else {
+            vec![1.0, 0.0]
+        };
         let mut work = vec![0.0; dop853_work_len(y.len())];
-        let f: fn(f64, &[f64], &mut [f64]) = if problem == "decay" { decay } else { oscillator };
+        let f: fn(f64, &[f64], &mut [f64]) = if problem == "decay" {
+            decay
+        } else {
+            oscillator
+        };
         dop853_solve(f, 0.0, t, &mut y, &tight(), &mut work).unwrap();
         let got = y.get(index).copied().unwrap();
-        assert!((got - value).abs() < 1e-11, "{problem} t={t}: {got} vs {value}");
+        assert!(
+            (got - value).abs() < 1e-11,
+            "{problem} t={t}: {got} vs {value}"
+        );
     }
 }
 
 #[test]
 fn dense_solve_matches_mpmath_values() {
-    let data: Vec<_> = rows().into_iter().filter(|r| r.0 == "oscillator" && r.2 == 0).collect();
-    let t_out: Vec<f64> = std::iter::once(0.0).chain(data.iter().map(|r| r.1)).collect();
+    let data: Vec<_> = rows()
+        .into_iter()
+        .filter(|r| r.0 == "oscillator" && r.2 == 0)
+        .collect();
+    let t_out: Vec<f64> = std::iter::once(0.0)
+        .chain(data.iter().map(|r| r.1))
+        .collect();
     let mut y = [1.0, 0.0];
     let mut out = vec![0.0; 2 * t_out.len()];
     let mut work = vec![0.0; dop853_work_len(2)];
@@ -89,10 +105,22 @@ fn fixed_error(h: f64) -> f64 {
     let mut f = oscillator;
     for i in 0..steps {
         oscillator(0.0, &y, &mut k[..2]);
-        dop853_step(&mut f, i as f64 * h, h, &y, &mut k, &mut y_new, &mut e5, &mut e3).unwrap();
+        dop853_step(
+            &mut f,
+            i as f64 * h,
+            h,
+            &y,
+            &mut k,
+            &mut y_new,
+            &mut e5,
+            &mut e3,
+        )
+        .unwrap();
         y = y_new;
     }
-    (y[0] - 4.0_f64.cos()).abs().max((y[1] + 4.0_f64.sin()).abs())
+    (y[0] - 4.0_f64.cos())
+        .abs()
+        .max((y[1] + 4.0_f64.sin()).abs())
 }
 
 #[test]
@@ -157,8 +185,14 @@ fn error_norm_follows_the_combined_rule() {
     let want = e5 / ((e5 + 0.01 * e3) * 1.0).sqrt();
     let got = dop853_error_norm(&[a], &[b], &[1.0], &[0.5], 1e-6, 1e-6);
     assert!((got - want).abs() < 1e-15 * want);
-    assert_eq!(dop853_error_norm(&[0.0], &[0.0], &[1.0], &[1.0], 1e-6, 1e-6), 0.0);
-    assert_eq!(dop853_error_norm::<f64>(&[], &[], &[], &[], 1e-6, 1e-6), 0.0);
+    assert_eq!(
+        dop853_error_norm(&[0.0], &[0.0], &[1.0], &[1.0], 1e-6, 1e-6),
+        0.0
+    );
+    assert_eq!(
+        dop853_error_norm::<f64>(&[], &[], &[], &[], 1e-6, 1e-6),
+        0.0
+    );
 }
 
 #[test]
@@ -203,14 +237,77 @@ fn invalid_inputs_name_the_argument() {
     let (mut yn, mut e5, mut e3) = ([0.0], [0.0], [0.0]);
     let y = [1.0];
     let n = f64::NAN;
-    assert_eq!(name(dop853_step(&mut f, n, 0.1, &y, &mut k, &mut yn, &mut e5, &mut e3)), "t");
-    assert_eq!(name(dop853_step(&mut f, 0.0, n, &y, &mut k, &mut yn, &mut e5, &mut e3)), "h");
-    assert_eq!(name(dop853_step(&mut f, 0.0, 0.1, &[], &mut k, &mut yn, &mut e5, &mut e3)), "y");
+    assert_eq!(
+        name(dop853_step(
+            &mut f, n, 0.1, &y, &mut k, &mut yn, &mut e5, &mut e3
+        )),
+        "t"
+    );
+    assert_eq!(
+        name(dop853_step(
+            &mut f, 0.0, n, &y, &mut k, &mut yn, &mut e5, &mut e3
+        )),
+        "h"
+    );
+    assert_eq!(
+        name(dop853_step(
+            &mut f,
+            0.0,
+            0.1,
+            &[],
+            &mut k,
+            &mut yn,
+            &mut e5,
+            &mut e3
+        )),
+        "y"
+    );
     let short = &mut k[..12];
-    assert_eq!(name(dop853_step(&mut f, 0.0, 0.1, &y, short, &mut yn, &mut e5, &mut e3)), "k");
-    assert_eq!(name(dop853_step(&mut f, 0.0, 0.1, &y, &mut k, &mut [], &mut e5, &mut e3)), "y_new");
-    assert_eq!(name(dop853_step(&mut f, 0.0, 0.1, &y, &mut k, &mut yn, &mut [], &mut e3)), "err5");
-    assert_eq!(name(dop853_step(&mut f, 0.0, 0.1, &y, &mut k, &mut yn, &mut e5, &mut [])), "err3");
+    assert_eq!(
+        name(dop853_step(
+            &mut f, 0.0, 0.1, &y, short, &mut yn, &mut e5, &mut e3
+        )),
+        "k"
+    );
+    assert_eq!(
+        name(dop853_step(
+            &mut f,
+            0.0,
+            0.1,
+            &y,
+            &mut k,
+            &mut [],
+            &mut e5,
+            &mut e3
+        )),
+        "y_new"
+    );
+    assert_eq!(
+        name(dop853_step(
+            &mut f,
+            0.0,
+            0.1,
+            &y,
+            &mut k,
+            &mut yn,
+            &mut [],
+            &mut e3
+        )),
+        "err5"
+    );
+    assert_eq!(
+        name(dop853_step(
+            &mut f,
+            0.0,
+            0.1,
+            &y,
+            &mut k,
+            &mut yn,
+            &mut e5,
+            &mut []
+        )),
+        "err3"
+    );
     let (mut k16, mut rc) = ([0.0; 16], [0.0; 7]);
     let r = dop853_dense_prepare(&mut f, 0.0, 0.1, &y, &yn, &mut k16[..15], &mut rc);
     assert_eq!(name(r), "k");
@@ -222,25 +319,58 @@ fn invalid_inputs_name_the_argument() {
     let mut work = vec![0.0; dop853_work_len(1)];
     let mut y = [1.0];
     let o = o64();
-    assert_eq!(name(dop853_solve(decay, n, 1.0, &mut y, &o, &mut work)), "t0");
-    assert_eq!(name(dop853_solve(decay, 0.0, f64::INFINITY, &mut y, &o, &mut work)), "t1");
-    assert_eq!(name(dop853_solve(decay, 0.0, 1.0, &mut [], &o, &mut work)), "y");
-    assert_eq!(name(dop853_solve(decay, 0.0, 1.0, &mut [n], &o, &mut work)), "y");
+    assert_eq!(
+        name(dop853_solve(decay, n, 1.0, &mut y, &o, &mut work)),
+        "t0"
+    );
+    assert_eq!(
+        name(dop853_solve(
+            decay,
+            0.0,
+            f64::INFINITY,
+            &mut y,
+            &o,
+            &mut work
+        )),
+        "t1"
+    );
+    assert_eq!(
+        name(dop853_solve(decay, 0.0, 1.0, &mut [], &o, &mut work)),
+        "y"
+    );
+    assert_eq!(
+        name(dop853_solve(decay, 0.0, 1.0, &mut [n], &o, &mut work)),
+        "y"
+    );
     let r = dop853_solve(decay, 0.0, 1.0, &mut y, &o, &mut work[..25]);
     assert_eq!(name(r), "work");
     let mut bad = o;
     bad.rtol = -1.0;
-    assert_eq!(name(dop853_solve(decay, 0.0, 1.0, &mut y, &bad, &mut work)), "rtol");
+    assert_eq!(
+        name(dop853_solve(decay, 0.0, 1.0, &mut y, &bad, &mut work)),
+        "rtol"
+    );
     bad = o;
     bad.max_step = 0.0;
-    assert_eq!(name(dop853_solve(decay, 0.0, 1.0, &mut y, &bad, &mut work)), "max_step");
+    assert_eq!(
+        name(dop853_solve(decay, 0.0, 1.0, &mut y, &bad, &mut work)),
+        "max_step"
+    );
 
     let mut out = [0.0; 2];
     let r = dop853_solve_dense(decay, 0.0, &mut y, &[], &mut out, &o, &mut work);
     assert_eq!(name(r), "t_out");
     let r = dop853_solve_dense(decay, 0.0, &mut y, &[1.0, 0.5], &mut out, &o, &mut work);
     assert_eq!(name(r), "t_out");
-    let r = dop853_solve_dense(decay, 0.0, &mut y, &[0.5, 1.0], &mut out[..1], &o, &mut work);
+    let r = dop853_solve_dense(
+        decay,
+        0.0,
+        &mut y,
+        &[0.5, 1.0],
+        &mut out[..1],
+        &o,
+        &mut work,
+    );
     assert_eq!(name(r), "y_out");
     let r = dop853_solve_dense(decay, n, &mut y, &[0.5], &mut out, &o, &mut work);
     assert_eq!(name(r), "t0");

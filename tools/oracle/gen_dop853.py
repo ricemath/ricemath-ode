@@ -113,9 +113,9 @@ def write_data() -> None:
         rows.append(("oscillator", t, 0, mp.cos(x)))
         rows.append(("oscillator", t, 1, -mp.sin(x)))
     lines = ["# generator: tools/oracle/gen_dop853.py (mpmath " + mp.__version__ + ", 40 digits)",
-             "problem\tt\tindex\tvalue"]
+             "function\tmethod\tproblem\tt\tindex\tvalue"]
     for name, t, idx, v in rows:
-        lines.append(f"{name}\t{t}\t{idx}\t{mp.nstr(v, 35)}")
+        lines.append("dop853\tdop853\t" + name + "\t" + t + "\t" + str(idx) + "\t" + mp.nstr(v, 35))
     OUT.write_text("\n".join(lines) + "\n")
     print("wrote", OUT.relative_to(ROOT), len(rows), "rows")
 
