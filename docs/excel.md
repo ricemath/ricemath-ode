@@ -17,7 +17,7 @@ After the add-in loads, type `=ODE.WORK_LEN(7,2)` in a cell. The result is `18`.
 
 ## Quick start
 
-Type a formula in a cell. Commas separate arguments and array columns. Semicolons separate array rows. Localized Excel can use other separators. The program `excel/examples/example.ts` runs seven formulas through the add-in code. Five give a result and two give an error. Run it from the repository root:
+Type a formula in a cell. Commas separate arguments and array columns. Semicolons separate array rows. Localized Excel can use other separators. The program `excel/examples/example.ts` runs eight formulas through the add-in code. Six give a result and two give an error. Run it from the repository root:
 
 ```sh
 node --experimental-strip-types excel/examples/example.ts target/wasm/ode.wasm
@@ -31,6 +31,7 @@ Formula | Result (12 significant digits)
 =ODE.LU_SOLVE({2},1,{0},{6}) | 3.00000000000
 =ODE.BAND_LEN(3,1,1) | 12.0000000000
 =ODE.ROSENBROCK23_WORK_LEN(2) | 22.0000000000
+=ODE.DOP853_WORK_LEN(2) | 52.0000000000
 =ODE.WORK_LEN(-1,2) | #NUM!: stages: invalid range or value
 =ODE.LU_FACTOR({0},1,{0}) | #VALUE!
 ```
@@ -57,8 +58,11 @@ Each name links to its section. Excel reads ranges row by row. Extra cells past 
 | [`ODE.LU_RCOND1`](#lu_rcond1) | `a` (square LU factors), `n`, `pivots` (square swaps), `anorm` (original matrix 1-norm, finite and nonnegative, matrix units), `work` (placeholder range of at least `2*n` cells); returns a dimensionless reciprocal condition estimate | `linalg::lu_rcond1` |
 | [`ODE.ROSENBROCK23_WORK_LEN`](#rosenbrock23_work_len) | `n` (state dimension); returns dimensionless work length `n*n+9*n`, saturating on overflow | `rosenbrock23::rosenbrock23_work_len` |
 | [`ODE.ROSENBROCK23_FD_WORK_LEN`](#rosenbrock23_fd_work_len) | `n` (state dimension); returns a dimensionless finite-difference Rosenbrock work-value count, saturating on overflow | `rosenbrock23::rosenbrock23_fd_work_len` |
+| [`ODE.DOP853_WORK_LEN`](#dop853_work_len) | `n` (state dimension); returns a dimensionless DOP853 work-value count `26*n`, saturating on overflow | `dop853::dop853_work_len` |
+| [`ODE.DOP853_ERROR_NORM`](#dop853_error_norm) | `err5`, `err3`, `y0`, `y1` (state-unit ranges; `err3`, `y0` and `y1` have at least as many cells as `err5`), `atol` (nonnegative state units), `rtol` (nonnegative, dimensionless); returns a dimensionless error norm | `dop853::dop853_error_norm` |
+| [`ODE.DOP853_DENSE_EVAL`](#dop853_dense_eval) | `t0` (time), `h` (step size, not zero), `t` (time), `y0` (state units), `rc` (at least `7*n` dense values from the library); returns a state column | `dop853::dop853_dense_eval` |
 
-Not in this language: fd_jacobian, initial_step, rosenbrock23, rosenbrock23_fd, rosenbrock23_step, solve, solve_dense, solve_event, solve_event_dir, solve_fixed, solve_fixed_richardson, solve_integral, solve_with, step
+Not in this language: dop853_dense_prepare, dop853_solve, dop853_solve_dense, dop853_solve_event, dop853_step, fd_jacobian, initial_step, rosenbrock23, rosenbrock23_fd, rosenbrock23_step, solve, solve_dense, solve_event, solve_event_dir, solve_fixed, solve_fixed_richardson, solve_integral, solve_with, step
 These functions need a callback, which a cell cannot give. Use the [JavaScript package](https://github.com/ricemath/ricemath-ode/blob/main/docs/wasm.md) for them.
 
 A matrix `a` has at least `n*n` entries in row-major order. Band storage `ab` has at least `(2*kl+ku+1)*n` entries. Pivot ranges hold zero-based swap indices. Storage ranges (`pivots`, `work`, `out`) are never changed. Put the factor part and the pivot part of a factorisation row in separate ranges before you use them.
@@ -357,6 +361,63 @@ A matrix `a` has at least `n*n` entries in row-major order. Band storage `ab` ha
 - **Example:** type `=ODE.ROSENBROCK23_FD_WORK_LEN(n)` with your own cells. Checked formulas are in [Quick start](#quick-start).
 - **Method:** It adds the room for the finite difference Jacobian to the work space of `rosenbrock23`.
 
+### `dop853_work_len`
+
+- **In plain words:** Tells you how big the work space must be for the DOP853 functions. DOP853 is a method of order 8.
+
+- **Call:** `=ODE.DOP853_WORK_LEN(n)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `n` | single cell (number) | none (count) | state dimension | Whole number, 0 to 16777216. |
+
+- **Result:** returns a dimensionless work-value count, `26*n`, saturating on overflow. All calculations use double precision. Excel has no single-precision form.
+- **Errors:** `#NUM!` when an input is not valid or not finite: check the cell range, its size and the counts. `#VALUE!` for any other core error, for example a singular matrix: check that the matrix can be inverted. Hover over the cell to read the message `input: reason`.
+- **Example:** type `=ODE.DOP853_WORK_LEN(n)` with your own cells. Checked formulas are in [Quick start](#quick-start).
+- **Method:** It multiplies `n` by 26: 16 stages, 3 work vectors and 7 dense vectors.
+
+### `dop853_error_norm`
+
+- **In plain words:** Tells you how big the error of a DOP853 step is, compared with what you accept. A step is good when the value is at most 1.
+
+- **Call:** `=ODE.DOP853_ERROR_NORM(err5, err3, y0, y1, atol, rtol)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `err5` | range | state | order 5 error estimates, read row by row | May be empty. |
+  | `err3` | range | state | order 3 error estimates | At least as many cells as `err5`. |
+  | `y0` | range | state | state at the start of the step | At least as many cells as `err5`. |
+  | `y1` | range | state | state at the end of the step | At least as many cells as `err5`. |
+  | `atol` | single cell (number) | state | absolute tolerance | Nonnegative. |
+  | `rtol` | single cell (number) | none | relative tolerance | Nonnegative. |
+
+- **Result:** returns a dimensionless error norm. It is 0 for empty ranges. All calculations use double precision. Excel has no single-precision form.
+- **Errors:** `#NUM!` when an input is not valid or not finite: check the cell range, its size and the counts. `#VALUE!` for any other core error, for example a singular matrix: check that the matrix can be inverted. Hover over the cell to read the message `input: reason`.
+- **Example:** type `=ODE.DOP853_ERROR_NORM(err5, err3, y0, y1, atol, rtol)` with your own cells. Checked formulas are in [Quick start](#quick-start).
+- **Method:** It scales each error value by `atol + rtol * max(abs(y0), abs(y1))` and combines the two vectors with the weight of the method.
+
+### `dop853_dense_eval`
+
+- **In plain words:** Gives you the state at a time inside a DOP853 step, from the dense values that the library made for that step.
+
+- **Call:** `=ODE.DOP853_DENSE_EVAL(t0, h, t, y0, rc)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `t0` | single cell (number) | time | time at the start of the step | Finite. |
+  | `h` | single cell (number) | time | step size | Not 0. |
+  | `t` | single cell (number) | time | time that you want | Inside the step; outside it extrapolates. |
+  | `y0` | range | state | state at the start of the step | At least one cell. |
+  | `rc` | range | state | the dense values of the step | At least 7 times as many cells as `y0`. |
+
+- **Result:** returns a state column, one value for each cell of `y0`. All calculations use double precision. Excel has no single-precision form.
+- **Errors:** `#NUM!` when an input is not valid or not finite: check the cell range, its size and the counts. `#VALUE!` for any other core error, for example a singular matrix: check that the matrix can be inverted. Hover over the cell to read the message `input: reason`.
+- **Example:** type `=ODE.DOP853_DENSE_EVAL(t0, h, t, y0, rc)` with your own cells. Checked formulas are in [Quick start](#quick-start).
+- **Method:** It evaluates a polynomial of order 7 with the dense values.
+
 ## Errors
 
 | Cause | Excel cell |
@@ -506,6 +567,7 @@ export async function example(path: string): Promise<string> {
     ["=ODE.LU_SOLVE({2},1,{0},{6})", (): number[][] => ode.lu_solve([[2]], 1, [[0]], [[6]])],
     ["=ODE.BAND_LEN(3,1,1)", (): number => ode.band_len(3, 1, 1)],
     ["=ODE.ROSENBROCK23_WORK_LEN(2)", (): number => ode.rosenbrock23_work_len(2)],
+    ["=ODE.DOP853_WORK_LEN(2)", (): number => ode.dop853_work_len(2)],
     ["=ODE.WORK_LEN(-1,2)", (): number => ode.work_len(-1, 2)],
     ["=ODE.LU_FACTOR({0},1,{0})", (): number[][] => ode.lu_factor([[0]], 1, [[0]])],
   ];

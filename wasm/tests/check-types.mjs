@@ -29,9 +29,8 @@ const header = readFileSync(new URL('../../capi/include/ricemath_ode.h', import.
 const cNames = [...header.matchAll(/\brm_ode_(\w+)\(/g)].map((m) => m[1]).filter((n) => !n.endsWith('_f32'));
 const cOnly = { default_options: 'positional option arguments', validate_options: 'positional option arguments',
   method_stages: 'm codes in the d.ts doc', error_kind: 'OdeError.status', error_kind_name: 'OdeError.code',
-  version: 'OdeModule.version',
-  ...Object.fromEntries(['work_len', 'step', 'error_norm', 'dense_prepare', 'dense_eval', 'solve', 'solve_dense', 'solve_event']
-    .map((n) => [`dop853_${n}`, 'dop853 has no wasm binding yet'])) };
+  version: 'OdeModule.version' };
+// dop853 is in the C header and in wasm: both lists must agree on all eight names.
 same('C header functions (less C-only helpers) against functionNames',
   [...new Set(cNames)].filter((n) => !(n in cOnly)), module.functionNames);
 const camel = (n) => n.replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase()).replace(/(\d)([a-z])/g, (_, d, c) => d + c.toUpperCase());
