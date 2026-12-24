@@ -24,7 +24,8 @@ func dopRows(t *testing.T) (rows []struct {
 	t       float64
 	index   int
 	value   float64
-}) {
+},
+) {
 	table, e := fixture.ReadFS(repoDir(t, "tests/data"), "dop853.tsv")
 	if e != nil {
 		t.Fatal(e)
