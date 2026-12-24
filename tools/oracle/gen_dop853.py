@@ -28,10 +28,10 @@ TOL_ORDER = Fraction(1, 10**28)
 def read_coefficients() -> tuple[list, list]:
     """Return (C, A) as exact fractions of the decimal text of the source."""
     text = SRC.read_text()
-    block = re.search(r"C = np\.array\(\[(.*?)\]\)", text, re.S).group(1)
+    block = re.search(r"C = np\.array\(\[(.*?)\]\)", text, re.DOTALL).group(1)
     c = [Fraction(x.strip()) for x in block.split(",") if x.strip()]
     a = [[Fraction(0)] * 16 for _ in range(16)]
-    for m in re.finditer(r"^A\[(\d+), (\d+)\] = (\S+)$", text, re.M):
+    for m in re.finditer(r"^A\[(\d+), (\d+)\] = (\S+)$", text, re.MULTILINE):
         a[int(m.group(1))][int(m.group(2))] = Fraction(m.group(3))
     return c, a
 
