@@ -425,6 +425,255 @@ struct Run<'a, T> {
     jac_calls: u32,
 }
 
+/// The controller state of a run.
+struct Ctl<T> {
+    t: T,
+    h: T,
+    order: usize,
+    equal: usize,
+    fresh: bool,
+    lu_c: Option<T>,
+}
+
+/// The closures of a run and its fixed inputs.
+struct Env<'a, F, J, O, T> {
+    f: F,
+    jac: &'a mut J,
+    obs: &'a mut O,
+    cx: Cx<T>,
+    jac_calls: u32,
+    options: &'a Options<T>,
+}
+
+/// Outcome of one attempt.
+enum Attempt {
+    Done,
+    Next,
+}
+
+impl<F, J, O, T> Env<'_, F, J, O, T>
+where
+    T: Float,
+    F: FnMut(T, &[T], &mut [T]),
+    J: FnMut(&mut F, T, &[T], &[T], &mut [T]) -> Result<(), Error<T>>,
+    O: FnMut(T, T, usize, &[T]),
+{
+    /// Renews the Jacobian at the present point `(t, y_n)`.
+    fn renew(
+        &mut self,
+        ws: &mut Ws<'_, T>,
+        st: &mut Ctl<T>,
+        stats: &mut Stats,
+    ) -> Result<(), Error<T>> {
+        let n = self.cx.n;
+        (self.f)(st.t, y_view(ws.d, n), ws.fv);
+        (self.jac)(&mut self.f, st.t, y_view(ws.d, n), ws.fv, ws.jm)?;
+        stats.jacobians += 1;
+        stats.evaluations = stats.evaluations.saturating_add(self.jac_calls + 1);
+        st.fresh = true;
+        st.lu_c = None;
+        Ok(())
+    }
+
+    /// Newton failed: renew an old Jacobian, or halve the step.
+    fn newton_failed(
+        &mut self,
+        ws: &mut Ws<'_, T>,
+        st: &mut Ctl<T>,
+        stats: &mut Stats,
+    ) -> Result<(), Error<T>> {
+        stats.rejected += 1;
+        if st.fresh {
+            st.h = st.h * T::HALF;
+            rescale(ws, self.cx.n, st.order, T::HALF);
+            st.equal = 0;
+            st.lu_c = None;
+            Ok(())
+        } else {
+            self.renew(ws, st, stats)
+        }
+    }
+
+    /// The error test failed: shrink the step.
+    fn rejected(
+        &mut self,
+        ws: &mut Ws<'_, T>,
+        st: &mut Ctl<T>,
+        stats: &mut Stats,
+        en: T,
+    ) -> Result<(), Error<T>> {
+        stats.rejected += 1;
+        let q = from_usize::<T>(st.order + 1);
+        let fac = if en.is_finite() {
+            T::from_f64(0.2).max(T::from_f64(0.9) * en.powf(-T::ONE / q))
+        } else {
+            T::from_f64(0.2)
+        };
+        let fac = fac.min(T::from_f64(0.9));
+        st.h = st.h * fac;
+        rescale(ws, self.cx.n, st.order, fac);
+        st.equal = 0;
+        if st.fresh {
+            Ok(())
+        } else {
+            self.renew(ws, st, stats)
+        }
+    }
+
+    /// Factors when the step moved away from the factored one, then runs Newton.
+    fn correct(&mut self, ws: &mut Ws<'_, T>, st: &mut Ctl<T>, stats: &mut Stats, tn: T) -> bool {
+        predict(ws, self.cx.n, st.order);
+        let c = st.h / gamma::<T>(st.order);
+        let moved = st
+            .lu_c
+            .is_none_or(|lc| (c / lc - T::ONE).abs() > T::from_f64(0.25));
+        if moved {
+            st.lu_c = Some(c);
+            if factor(ws, &self.cx, c).is_err() {
+                return false;
+            }
+        }
+        newton(&mut self.f, ws, &self.cx, (tn, st.h), st.order, stats).is_some()
+    }
+
+    /// One attempt of a step from `t` towards `t1`.
+    fn attempt(
+        &mut self,
+        ws: &mut Ws<'_, T>,
+        st: &mut Ctl<T>,
+        stats: &mut Stats,
+        t1: T,
+    ) -> Result<Attempt, Error<T>> {
+        let n = self.cx.n;
+        if stats.steps >= self.options.max_steps {
+            return Err(Error::TooManySteps { t: st.t });
+        }
+        if st.h.abs() <= T::from_f64(16.0) * T::EPSILON * st.t.abs() {
+            return Err(Error::StepSizeTooSmall { t: st.t, h: st.h });
+        }
+        let last = st.h.abs() >= (t1 - st.t).abs();
+        if last && st.h != t1 - st.t {
+            rescale(ws, n, st.order, (t1 - st.t) / st.h);
+            st.h = t1 - st.t;
+            st.equal = 0;
+        }
+        stats.steps += 1;
+        let tn = if last { t1 } else { st.t + st.h };
+        if !self.correct(ws, st, stats, tn) {
+            self.newton_failed(ws, st, stats)?;
+            return Ok(Attempt::Next);
+        }
+        let k = st.order;
+        let inv = T::ONE / (from_usize::<T>(k + 1) * gamma::<T>(k));
+        for ((e, c), (a, b)) in ws
+            .er
+            .iter_mut()
+            .zip(ws.dc.iter())
+            .zip(ws.yn.iter_mut().zip(ws.yp.iter()))
+        {
+            *e = *c * inv;
+            *a = *b + *c;
+        }
+        let en = error_norm(ws.er, y_view(ws.d, n), ws.yn, self.cx.atol, self.cx.rtol);
+        if !(en <= T::ONE && ws.yn.iter().all(|v| v.is_finite())) {
+            self.rejected(ws, st, stats, en)?;
+            return Ok(Attempt::Next);
+        }
+        stats.accepted += 1;
+        update_diffs(ws, n, k);
+        (self.obs)(st.t, tn, k, ws.d.get(..(k + 1) * n).unwrap_or(&[]));
+        st.t = tn;
+        st.equal += 1;
+        st.fresh = false;
+        if last {
+            return Ok(Attempt::Done);
+        }
+        self.next_step(ws, st, en);
+        Ok(Attempt::Next)
+    }
+
+    /// Chooses the order and the next step after an accepted step.
+    fn next_step(&self, ws: &mut Ws<'_, T>, st: &mut Ctl<T>, en: T) {
+        let n = self.cx.n;
+        let mut fac = T::ONE;
+        if st.equal > st.order {
+            let (order, best) = select_order(ws, &self.cx, st.order, en);
+            st.order = order;
+            fac = (T::from_f64(0.9) * best).min(T::from_f64(10.0));
+            if fac < T::from_f64(1.2) && fac >= T::ONE {
+                fac = T::ONE;
+            }
+        }
+        let hn = (st.h.abs() * fac).min(self.options.max_step);
+        let rho = hn / st.h.abs();
+        if rho != T::ONE {
+            rescale(ws, n, st.order, rho);
+            st.h = if st.h > T::ZERO { hn } else { -hn };
+            st.equal = 0;
+        }
+    }
+}
+
+/// Updates the differences after an accepted step: `nabla^(k+1) = d`, then the sums downward.
+fn update_diffs<T: Float>(ws: &mut Ws<'_, T>, n: usize, order: usize) {
+    for p in 0..n {
+        let dk = ws.dc.get(p).copied().unwrap_or(T::ZERO);
+        let old = ws.d.get((order + 1) * n + p).copied().unwrap_or(T::ZERO);
+        if let Some(v) = ws.d.get_mut((order + 2) * n + p) {
+            *v = dk - old;
+        }
+        if let Some(v) = ws.d.get_mut((order + 1) * n + p) {
+            *v = dk;
+        }
+        for j in (0..=order).rev() {
+            let up = ws.d.get((j + 1) * n + p).copied().unwrap_or(T::ZERO);
+            if let Some(v) = ws.d.get_mut(j * n + p) {
+                *v = *v + up;
+            }
+        }
+    }
+}
+
+/// The scaled error norm of order `q` from the difference row `row`.
+fn row_error<T: Float>(ws: &mut Ws<'_, T>, cx: &Cx<T>, row: usize, q: usize) -> T {
+    let sc = T::ONE / (from_usize::<T>(q + 1) * gamma::<T>(q));
+    for (e, v) in ws
+        .er
+        .iter_mut()
+        .zip(ws.d.chunks_exact(cx.n).nth(row).unwrap_or(&[]))
+    {
+        *e = *v * sc;
+    }
+    error_norm(ws.er, ws.yn, ws.yn, cx.atol, cx.rtol)
+}
+
+/// The step factor `err^(-1/(q+1))` of an error norm of order `q`.
+fn rate<T: Float>(e: T, q: usize) -> T {
+    if e == T::ZERO {
+        T::from_f64(10.0)
+    } else {
+        e.powf(-T::ONE / from_usize::<T>(q + 1))
+    }
+}
+
+/// The order among `k - 1`, `k` and `k + 1` with the largest step factor, and that factor.
+fn select_order<T: Float>(ws: &mut Ws<'_, T>, cx: &Cx<T>, k: usize, en: T) -> (usize, T) {
+    let mut best = (k, rate(en, k));
+    if k > 1 {
+        let v = rate(row_error(ws, cx, k, k - 1), k - 1);
+        if v > best.1 {
+            best = (k - 1, v);
+        }
+    }
+    if k < MAX_ORDER {
+        let v = rate(row_error(ws, cx, k + 2, k + 1), k + 1);
+        if v > best.1 {
+            best = (k + 1, v);
+        }
+    }
+    best
+}
+
 /// The adaptive loop shared by the public solvers.
 fn drive<T, F, J, O>(
     mut f: F,
@@ -432,9 +681,8 @@ fn drive<T, F, J, O>(
     obs: &mut O,
     run: &Run<'_, T>,
     span: (T, T),
+    work: (&mut [T], &mut [usize]),
     y: &mut [T],
-    work: &mut [T],
-    pivots: &mut [usize],
 ) -> Result<Stats, Error<T>>
 where
     T: Float,
@@ -452,20 +700,14 @@ where
         y,
         options,
         run.shape,
-        (work.len(), pivots.len()),
+        (work.0.len(), work.1.len()),
         need,
     )?;
     let mut stats = Stats::default();
     if t1 == t0 {
         return Ok(stats);
     }
-    let mut ws = Ws::new(n, jl, work, pivots);
-    let cx = Cx {
-        shape: run.shape,
-        n,
-        atol: options.atol,
-        rtol: options.rtol,
-    };
+    let mut ws = Ws::new(n, jl, work.0, work.1);
     f(t0, y, ws.fv);
     stats.evaluations = 1;
     if !ws.fv.iter().all(|v| v.is_finite()) {
@@ -478,179 +720,43 @@ where
         initial_step(&mut f, t0, t1, y, ws.fv, 1, options, ws.tmp)?
     }
     .min(options.max_step);
-    let dir = if t1 > t0 { T::ONE } else { -T::ONE };
-    let mut hcur = dir * h0;
+    let h = if t1 > t0 { h0 } else { -h0 };
     ws.d.fill(T::ZERO);
-    for (a, b) in ws.d.iter_mut().zip(y.iter()) {
-        *a = *b;
-    }
+    ws.d.get_mut(..n).unwrap_or(&mut []).copy_from_slice(y);
     for (a, c) in ws.d.iter_mut().skip(n).zip(ws.fv.iter()) {
-        *a = hcur * *c;
+        *a = h * *c;
     }
-    let (mut t, mut order, mut equal) = (t0, 1_usize, 0_usize);
-    let mut jac_fresh = true; // the Jacobian is that of the present point
-    let mut lu_c: Option<T> = None;
-    jac(&mut f, t, y, ws.fv, ws.jm)?;
+    jac(&mut f, t0, y, ws.fv, ws.jm)?;
     stats.jacobians += 1;
     stats.evaluations = stats.evaluations.saturating_add(run.jac_calls);
-    loop {
-        if stats.steps >= options.max_steps {
-            return Err(Error::TooManySteps { t });
-        }
-        if hcur.abs() <= T::from_f64(16.0) * T::EPSILON * t.abs() {
-            return Err(Error::StepSizeTooSmall { t, h: hcur });
-        }
-        let last = hcur.abs() >= (t1 - t).abs();
-        let hs = if last { t1 - t } else { hcur };
-        if hs != hcur {
-            rescale(&mut ws, n, order, hs / hcur);
-            hcur = hs;
-            equal = 0;
-        }
-        stats.steps += 1;
-        let tn = if last { t1 } else { t + hs };
-        predict(&mut ws, n, order);
-        let gk = gamma::<T>(order);
-        let c = hs / gk;
-        let stale = lu_c.is_none_or(|lc| (c / lc - T::ONE).abs() > T::from_f64(0.25));
-        let ok = if stale {
-            lu_c = Some(c);
-            factor(&mut ws, &cx, c).is_ok()
-        } else {
-            true
-        };
-        let iters = if ok {
-            newton(&mut f, &mut ws, &cx, tn, hs, order, &mut stats)
-        } else {
-            None
-        };
-        let Some(_) = iters else {
-            stats.rejected += 1;
-            if jac_fresh {
-                hcur = hs * T::HALF;
-                rescale(&mut ws, n, order, T::HALF);
-                equal = 0;
-            } else {
-                f(t, ws.d.get(..n).unwrap_or(&[]), ws.fv);
-                jac(&mut f, t, y_view(ws.d, n), ws.fv, ws.jm)?;
-                stats.jacobians += 1;
-                stats.evaluations = stats.evaluations.saturating_add(run.jac_calls + 1);
-                jac_fresh = true;
-            }
-            lu_c = None;
-            continue;
-        };
-        let scale = T::ONE / (from_usize::<T>(order + 1) * gk);
-        for ((e, c), (a, b)) in ws
-            .er
-            .iter_mut()
-            .zip(ws.dc.iter())
-            .zip(ws.yn.iter_mut().zip(ws.yp.iter()))
-        {
-            *e = *c * scale;
-            *a = *b + *c;
-        }
-        let en = error_norm(ws.er, y_view(ws.d, n), ws.yn, options.atol, options.rtol);
-        let finite = ws.yn.iter().all(|v| v.is_finite());
-        if !(en <= T::ONE && finite) {
-            stats.rejected += 1;
-            let fac = if finite && en.is_finite() {
-                T::from_f64(0.2)
-                    .max(T::from_f64(0.9) * en.powf(-T::ONE / from_usize::<T>(order + 1)))
-            } else {
-                T::from_f64(0.2)
-            };
-            let fac = fac.min(T::from_f64(0.9));
-            hcur = hs * fac;
-            rescale(&mut ws, n, order, fac);
-            equal = 0;
-            if !jac_fresh {
-                f(t, y_view(ws.d, n), ws.fv);
-                jac(&mut f, t, y_view(ws.d, n), ws.fv, ws.jm)?;
-                stats.jacobians += 1;
-                stats.evaluations = stats.evaluations.saturating_add(run.jac_calls + 1);
-                jac_fresh = true;
-                lu_c = None;
-            }
-            continue;
-        }
-        // Accept: update the differences (the corrected polynomial has nabla^(k+1) = d).
-        stats.accepted += 1;
-        for p in 0..n {
-            let dk = ws.dc.get(p).copied().unwrap_or(T::ZERO);
-            let old = ws.d.get((order + 1) * n + p).copied().unwrap_or(T::ZERO);
-            if let Some(v) = ws.d.get_mut((order + 2) * n + p) {
-                *v = dk - old;
-            }
-            if let Some(v) = ws.d.get_mut((order + 1) * n + p) {
-                *v = dk;
-            }
-            for j in (0..=order).rev() {
-                let up = ws.d.get((j + 1) * n + p).copied().unwrap_or(T::ZERO);
-                if let Some(v) = ws.d.get_mut(j * n + p) {
-                    *v = *v + up;
-                }
-            }
-        }
-        obs(t, tn, order, ws.d.get(..(order + 1) * n).unwrap_or(&[]));
-        t = tn;
-        equal += 1;
-        jac_fresh = false;
-        if last {
-            y.copy_from_slice(y_view(ws.d, n));
-            return Ok(stats);
-        }
-        let mut fac = T::ONE;
-        if equal > order {
-            let ef = |row: usize, q: usize| {
-                let sc = T::ONE / (from_usize::<T>(q + 1) * gamma::<T>(q));
-                for (e, v) in ws
-                    .er
-                    .iter_mut()
-                    .zip(ws.d.chunks_exact(n).nth(row).unwrap_or(&[]))
-                {
-                    *e = *v * sc;
-                }
-                error_norm(ws.er, ws.yn, ws.yn, options.atol, options.rtol)
-            };
-            let inv = |e: T, q: usize| {
-                if e == T::ZERO {
-                    T::from_f64(10.0)
-                } else {
-                    e.powf(-T::ONE / from_usize::<T>(q + 1))
-                }
-            };
-            let mut ef = ef;
-            let mut best = (order, inv(en, order));
-            if order > 1 {
-                let e = ef(order, order - 1);
-                let v = inv(e, order - 1);
-                if v > best.1 {
-                    best = (order - 1, v);
-                }
-            }
-            if order < MAX_ORDER {
-                let e = ef(order + 2, order + 1);
-                let v = inv(e, order + 1);
-                if v > best.1 {
-                    best = (order + 1, v);
-                }
-            }
-            order = best.0;
-            fac = (T::from_f64(0.9) * best.1).min(T::from_f64(10.0));
-            if fac < T::from_f64(1.2) && fac >= T::ONE {
-                fac = T::ONE;
-            }
-            equal = 0;
-        }
-        let hn = (hcur.abs() * fac).min(options.max_step);
-        let rho = hn / hcur.abs();
-        if rho != T::ONE {
-            rescale(&mut ws, n, order, rho);
-            hcur = dir * hn;
-            equal = 0;
-        }
-    }
+    let mut st = Ctl {
+        t: t0,
+        h,
+        order: 1,
+        equal: 0,
+        fresh: true,
+        lu_c: None,
+    };
+    let cx = Cx {
+        shape: run.shape,
+        n,
+        atol: options.atol,
+        rtol: options.rtol,
+    };
+    let mut env = Env {
+        f,
+        jac,
+        obs,
+        cx,
+        jac_calls: run.jac_calls,
+        options,
+    };
+    while matches!(
+        env.attempt(&mut ws, &mut st, &mut stats, t1)?,
+        Attempt::Next
+    ) {}
+    y.copy_from_slice(y_view(ws.d, n));
+    Ok(stats)
 }
 
 /// The state `y_n` held as the row 0 of the differences.
@@ -724,9 +830,8 @@ pub fn bdf<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T])>(
         &mut silent::<T>,
         &run,
         (t0, t1),
+        (work, pivots),
         y,
-        work,
-        pivots,
     )
 }
 
@@ -780,7 +885,7 @@ pub fn bdf_observe<
         jac(t, y, j);
         Ok(())
     };
-    drive(f, &mut wrap, obs, &run, span, y, work, pivots)
+    drive(f, &mut wrap, obs, &run, span, (work, pivots), y)
 }
 
 /// Like [`bdf`] but estimates the Jacobian by forward differences ([`fd_jacobian`]).
@@ -843,13 +948,12 @@ pub fn bdf_fd<T: Float, F: FnMut(T, &[T], &mut [T])>(
         &mut silent::<T>,
         &run,
         (t0, t1),
+        (base, pivots),
         y,
-        base,
-        pivots,
     )
 }
 
-/// Like [`bdf`] for a banded Jacobian with `kl` lower and `ku` upper diagonals.
+/// Like [`bdf`] for a banded Jacobian with `band = (kl, ku)` lower and upper diagonals.
 ///
 /// `jac(t, y, ab)` writes the Jacobian in the band layout of [`band_lu_factor`]: `df_i/dy_j` is at
 /// `ab[(kl + ku + i - j) + j (2 kl + ku + 1)]`. The Newton matrix is factored by
@@ -868,7 +972,7 @@ pub fn bdf_fd<T: Float, F: FnMut(T, &[T], &mut [T])>(
 /// let mut y = [1.0_f64, 2.0];
 /// // y0' = -y0, y1' = -2 y1: diagonal Jacobian, kl = ku = 0.
 /// bdf_band(|_, y, dy| { dy[0] = -y[0]; dy[1] = -2.0 * y[1]; },
-///     |_, _, ab| { ab[0] = -1.0; ab[1] = -2.0; }, 0, 0, (0.0, 1.0), &mut y,
+///     |_, _, ab| { ab[0] = -1.0; ab[1] = -2.0; }, (0, 0), (0.0, 1.0), &mut y,
 ///     &Options::default(), &mut [0.0; 50], &mut [0; 2]).unwrap();
 /// assert!((y[1] - 2.0 * libm::exp(-2.0)).abs() < 2e-2);
 /// ```
@@ -881,8 +985,7 @@ pub fn bdf_fd<T: Float, F: FnMut(T, &[T], &mut [T])>(
 pub fn bdf_band<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T])>(
     f: F,
     mut jac: J,
-    kl: usize,
-    ku: usize,
+    band: (usize, usize),
     span: (T, T),
     y: &mut [T],
     options: &Options<T>,
@@ -891,17 +994,27 @@ pub fn bdf_band<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T
 ) -> Result<Stats, Error<T>> {
     let run = Run {
         options,
-        shape: Shape::Band(kl, ku),
+        shape: Shape::Band(band.0, band.1),
         jac_calls: 0,
     };
     let mut wrap = |_: &mut F, t: T, y: &[T], _: &[T], j: &mut [T]| {
         jac(t, y, j);
         Ok(())
     };
-    drive(f, &mut wrap, &mut silent::<T>, &run, span, y, work, pivots)
+    drive(
+        f,
+        &mut wrap,
+        &mut silent::<T>,
+        &run,
+        span,
+        (work, pivots),
+        y,
+    )
 }
 
 /// Takes `steps` steps of a fixed size `h` and a fixed order, for tests of the order.
+///
+/// `plan = (order, steps)` and `time = (t0, h)`.
 ///
 /// `hist` holds the `order + 1` states at `t0, t0 + h, ...` (oldest first, `n` values each, the
 /// exact values or good starting values). The solution at `t0 + (order + steps) h` goes to `y`.
@@ -923,7 +1036,7 @@ pub fn bdf_band<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T
 /// use ricemath_ode::bdf::bdf_fixed;
 /// let mut y = [0.0_f64];
 /// let hist = [1.0, libm::exp(-0.1)];
-/// bdf_fixed(1, |_, y, dy| dy[0] = -y[0], |_, _, j| j[0] = -1.0, 0.0, 0.1, 9, &hist, &mut y,
+/// bdf_fixed((1, 9), |_, y, dy| dy[0] = -y[0], |_, _, j| j[0] = -1.0, (0.0, 0.1), &hist, &mut y,
 ///     &mut [0.0; 25], &mut [0; 1]).unwrap();
 /// assert!((y[0] - libm::exp(-1.0)).abs() < 1e-2);
 /// ```
@@ -934,17 +1047,16 @@ pub fn bdf_band<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T
 /// # See also
 /// [`bdf`].
 pub fn bdf_fixed<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T])>(
-    order: usize,
+    plan: (usize, u32),
     mut f: F,
     mut jac: J,
-    t0: T,
-    h: T,
-    steps: u32,
+    time: (T, T),
     hist: &[T],
     y: &mut [T],
     work: &mut [T],
     pivots: &mut [usize],
 ) -> Result<(), Error<T>> {
+    let ((order, steps), (t0, h)) = (plan, time);
     check_finite("t0", t0)?;
     check_finite("h", h)?;
     if h == T::ZERO {

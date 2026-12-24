@@ -2,7 +2,7 @@
 
 Usage from the repository root:
 
-    python3 tools/oracle/gen_bdf.py           # checks, writes tests/data/bdf.tsv
+    python3 tools/oracle/gen_bdf.py           # checks, writes tests/data/bdf_reference.tab
     python3 tools/oracle/gen_bdf.py --check   # checks the coefficients only
 
 Check: the coefficients of BDF of order k are derived from the interpolation polynomial. The
@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     from types import ModuleType
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-OUT = ROOT / "tests" / "data" / "bdf.tsv"
+OUT = ROOT / "tests" / "data" / "bdf_reference.tab"
 NPOINTS = 20
 
 

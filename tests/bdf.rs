@@ -1,4 +1,4 @@
-//! BDF of variable order: reference values (mpmath and scipy, `tests/data/bdf.tsv`), the measured
+//! BDF of variable order: reference values (mpmath and scipy, `tests/data/bdf_reference.tab`), the measured
 //! order 1 to 5 of fixed-order runs, Robertson and Van der Pol, a change of order, a rejected
 //! step, a banded Jacobian, dense output and one invalid input for each limited argument.
 
@@ -8,7 +8,7 @@ use ricemath_ode::bdf::{
 };
 use ricemath_ode::{Error, Options};
 
-const DATA: &str = include_str!("data/bdf.tsv");
+const DATA: &str = include_str!("data/bdf_reference.tab");
 
 /// The values of one problem: `(t, index, value)`.
 fn rows(problem: &str) -> Vec<(f64, usize, f64)> {
@@ -126,12 +126,10 @@ fn fixed_error(order: usize, steps_per_unit: usize) -> f64 {
     let mut y = [0.0; 2];
     let mut work = vec![0.0; bdf_work_len(2)];
     bdf_fixed(
-        order,
+        (order, u32::try_from(steps).unwrap()),
         lin,
         lin_jac,
-        0.0,
-        h,
-        u32::try_from(steps).unwrap(),
+        (0.0, h),
         &hist,
         &mut y,
         &mut work,
