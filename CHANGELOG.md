@@ -4,6 +4,8 @@ This file lists what is new in each release of `ricemath-ode`, newest first.
 
 ## Unreleased
 
+- Rust: new module `ricemath_ode::radau5` with Radau IIA of order 5 for stiff problems and `M y' = f` (index 1): `radau5`, `radau5_fd`, `radau5_mass`, `radau5_mass_fd`, `radau5_observe`, `radau5_interp`, `radau5_tableau`, `radau5_work_len`, `radau5_fd_work_len`. Existing functions are unchanged.
+
 - Rust: new module `ricemath_ode::dop853` with the method DOP853 (order 8, combined error estimate of order 5 and 3, dense output of order 7): `dop853_step`, `dop853_error_norm`, `dop853_dense_prepare`, `dop853_dense_eval`, `dop853_solve`, `dop853_solve_dense`, `dop853_solve_event`, `dop853_work_len`. Existing functions are unchanged.
 
 - Rust: optional `simd` selects AVX2 batch arithmetic at run time. ARM64 uses NEON with or without std. Other targets use scalar calls without std. A thread-local test hook forces scalar dispatch.
