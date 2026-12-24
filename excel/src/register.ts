@@ -24,6 +24,9 @@ const registrations = {
   LU_RCOND1: functions.lu_rcond1,
   ROSENBROCK23_WORK_LEN: functions.rosenbrock23_work_len,
   ROSENBROCK23_FD_WORK_LEN: functions.rosenbrock23_fd_work_len,
+  DOP853_WORK_LEN: functions.dop853_work_len,
+  DOP853_ERROR_NORM: functions.dop853_error_norm,
+  DOP853_DENSE_EVAL: functions.dop853_dense_eval,
 };
 Office.onReady(async (): Promise<void> => {
   const response = await fetch(new URL("ode.wasm", import.meta.url));

@@ -248,3 +248,55 @@ export function rosenbrock23_work_len(n: number): number {
 export function rosenbrock23_fd_work_len(n: number): number {
   return call(() => engine().f64.rosenbrock23FdWorkLen(integer(n, "n")));
 }
+/** Return DOP853 work length 26*n, saturating on overflow.
+ * @customfunction DOP853_WORK_LEN
+ * @param n State dimension, integer, 0 to 16777216.
+ * @returns Number of work values, dimensionless. */
+export function dop853_work_len(n: number): number {
+  return call(() => engine().f64.dop853WorkLen(integer(n, "n")));
+}
+/** Compute the dimensionless error norm of a DOP853 step.
+ * @customfunction DOP853_ERROR_NORM
+ * @param err5 Order 5 error estimates, state units, range read row by row; may be empty.
+ * @param err3 Order 3 error estimates, state units, at least as many values as err5.
+ * @param y0 Initial state, state units, at least as many values as err5.
+ * @param y1 Final state, state units, at least as many values as err5.
+ * @param atol Absolute tolerance, state units, nonnegative; scale must be nonzero.
+ * @param rtol Relative tolerance, dimensionless, nonnegative.
+ * @returns Dimensionless error norm; accept a step when at most 1. */
+export function dop853_error_norm(
+  err5: Range,
+  err3: Range,
+  y0: Range,
+  y1: Range,
+  atol: number,
+  rtol: number,
+): number {
+  return call(() => {
+    const e5 = err5.flat();
+    const n = e5.length;
+    const rest = [err3, y0, y1].map((range) => range.flat());
+    if (rest.some((values) => values.length < n)) invalid("err3, y0 or y1");
+    const [e3, a, b] = rest.map((values) => values.slice(0, n));
+    return engine().f64.dop853ErrorNorm(atol, rtol, n, e5, e3 ?? [], a ?? [], b ?? []);
+  });
+}
+/** Evaluate the dense output of a DOP853 step at one time.
+ * @customfunction DOP853_DENSE_EVAL
+ * @param t0 Time at the start of the step, finite.
+ * @param h Step size, time units, not zero.
+ * @param t Time wanted, preferably within the step; outside extrapolates.
+ * @param y0 State at the start of the step, state units, one or more values.
+ * @param rc Dense vectors from the library, at least 7 times as many values as y0.
+ * @returns State values as a column, in state units. */
+export function dop853_dense_eval(t0: number, h: number, t: number, y0: Range, rc: Range): Range {
+  return call(() => {
+    const state = y0.flat();
+    const n = state.length;
+    const dense = rc.flat();
+    if (n === 0 || dense.length < 7 * n) invalid("rc");
+    return engine()
+      .f64.dop853DenseEval(t0, h, t, n, state, dense.slice(0, 7 * n))
+      .map((value) => [value]);
+  });
+}

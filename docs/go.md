@@ -62,6 +62,14 @@ The type set `Float` is `~float32 | ~float64`, so named types with either underl
 | `rosenbrock23` | `Rosenbrock23` | Adaptive stiff integration with a supplied Jacobian |
 | `rosenbrock23_fd_work_len` | `Rosenbrock23FdWorkLen` | `n*n+12*n` scalar entries |
 | `rosenbrock23_fd` | `Rosenbrock23Fd` | Adaptive stiff integration with finite differences |
+| `dop853_work_len` | `Dop853WorkLen` | `26*n` scalar entries |
+| `dop853_step` | `Dop853Step` | One step of order 8 with two error vectors |
+| `dop853_error_norm` | `Dop853ErrorNorm` | Scaled size of the two error vectors |
+| `dop853_dense_prepare` | `Dop853DensePrepare` | Dense output of order 7 for the last step |
+| `dop853_dense_eval` | `Dop853DenseEval` | State inside the last step |
+| `dop853_solve` | `Dop853Solve` | Adaptive integration of order 8 |
+| `dop853_solve_dense` | `Dop853SolveDense` | States at requested times, order 7 between steps |
+| `dop853_solve_event` | `Dop853SolveEvent` | First sign change of `g`, order 7 between steps |
 
 | Rust type or associated item | Go name | Meaning |
 |---|---|---|
@@ -157,6 +165,31 @@ if errors.As(err, &input) {
 error norm: 6.509313385e-05
 invalid input: true
 field: rtol; reason: must be finite and at least 0
+```
+
+## Order 8 with DOP853
+
+The `Dop853` functions use a Runge-Kutta method of order 8 with a dense output of order 7. Use them for smooth problems at strict tolerances (relative `1e-8` to `1e-13`). They need no tableau: the coefficients are built in. Each takes the same `Options` as `Solve`, and a work slice of at least `Dop853WorkLen(len(y))` values (`Dop853WorkLen(len(y)+1)` for `Dop853SolveEvent`).
+
+- `Dop853Solve(f, t0, t1, y, &o, work)` replaces `y` by the state at `t1` and returns `Stats`.
+- `Dop853SolveDense(f, t0, y, tOut, yOut, &o, work)` writes the state at each time of `tOut` into `yOut`.
+- `Dop853SolveEvent(f, g, t0, t1, y, &o, work)` stops at the first sign change of `g(t, y)` and returns an `Event` (`Found`, `T`, `Stats`); `y` holds the state there.
+- `Dop853Step`, `Dop853ErrorNorm`, `Dop853DensePrepare` and `Dop853DenseEval` are the parts for a loop of your own.
+
+An invalid input gives an `InvalidInputError` that names the first wrong input (`t0`, `t1`, `y`, `rtol`, `work`, `t_out`, `y_out`, ...). A start value of `f` that is not finite gives `NonFiniteValueError`; too many steps give `TooManyStepsError`; a step size that is too small gives `StepSizeTooSmallError`. All Rust functions of DOP853 exist in Go; none is left out.
+
+```go
+y := []float64{1}
+o := ode.Options[float64]{Rtol: 1e-12, Atol: 1e-14, MaxStep: math.Inf(1), MaxSteps: 100000}
+work := make([]float64, ode.Dop853WorkLen(len(y)))
+f := func(_ float64, y, dy []float64) { dy[0] = -y[0] }
+_, err := ode.Dop853Solve(f, 0, 1, y, &o, work)
+fmt.Printf("y(1) = %.10f, error: %v\n", y[0], err)
+```
+
+<!-- expected output of ExampleDop853Solve -->
+```output
+y(1) = 0.3678794412, error: <nil>
 ```
 
 ## cgo package

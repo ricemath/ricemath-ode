@@ -141,6 +141,14 @@ An ABI is the list of names, types and argument positions at the module boundary
 | [`rosenbrock23`](#rosenbrock23) | Follows a stiff system, one with very fast and very slow changes together. |
 | [`rosenbrock23FdWorkLen`](#rosenbrock23fdworklen) | Tells you how big the work space must be for `rosenbrock23_fd`. |
 | [`rosenbrock23Fd`](#rosenbrock23fd) | Does the same as `rosenbrock23`, but you do not give the Jacobian. |
+| [`dop853WorkLen`](#dop853worklen) | Tells you how big the work space must be for the DOP853 functions. |
+| [`dop853Step`](#dop853step) | Makes one single step of DOP853, a method of order 8. |
+| [`dop853ErrorNorm`](#dop853errornorm) | Tells you how big the error of a DOP853 step is, compared with what you accept. |
+| [`dop853DensePrepare`](#dop853denseprepare) | Prepares the dense output of a DOP853 step. |
+| [`dop853DenseEval`](#dop853denseeval) | Gives you the state at a time inside a DOP853 step. |
+| [`dop853Solve`](#dop853solve) | Gives you the state of your system at a later time with DOP853. |
+| [`dop853SolveDense`](#dop853solvedense) | Gives you the state at the times that you choose, with DOP853. |
+| [`dop853SolveEvent`](#dop853solveevent) | Follows the system with DOP853 until your value `g` changes sign. |
 
 ### `load`
 
@@ -1345,6 +1353,322 @@ Output:
 ```
 
 - **Method:** It builds the Jacobian with small changes of each value (`fd_jacobian`) and then runs the same method as `rosenbrock23`.
+
+### `dop853WorkLen`
+
+- **In plain words:** Tells you how big the work space must be for the DOP853 functions. DOP853 is a method of order 8 with a dense output of order 7.
+
+- **Call:** `m.f64.dop853WorkLen(n: number): number`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `number` | count | Number of values in the state (or the size of the matrix). | At least 1. |
+
+- **Result:** `number`. The number of values of the work space: 26 times `n`.
+- **Errors:** It does not fail. A wrong argument count or an argument that is not a number gives `bad_call` (status 100).
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+console.log(m.f64.dop853WorkLen(2));
+```
+
+Output:
+
+```text
+52
+```
+
+- **Method:** It returns 26 times `n`: 16 stages, 3 work vectors and 7 dense vectors.
+
+### `dop853Step`
+
+- **In plain words:** Makes one single step of DOP853. It gives you the new state, two error vectors and the stages that `dop853DensePrepare` needs.
+
+- **Call:** `m.f64.dop853Step(f: Callback, t: number, h: number, n: number, y: InputVector, k: InputVector): Dop853StepResult`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callback` | - | Your function for the rate of change. Form `(t, io) => void`. `io[0]` is t, then n state values, then n output slots. | Must write all n outputs. |
+| `t` | `number` | time | Time at the start of the step. | Finite. |
+| `h` | `number` | time | Step size. It may be negative. | Finite. |
+| `n` | `number` | count | Number of values in the state (or the size of the matrix). | At least 1. |
+| `y` | `InputVector` | state | The state at the start. | At least 1 value, all finite. |
+| `k` | `InputVector` | state per time | Stage values. The first `n` values are f(t, y). The list holds 13 times `n` values. | Exactly 13 times `n` values. |
+
+- **Result:** `Dop853StepResult`: `y_new` (state after the step), `err5` and `err3` (error vectors, state units, already multiplied by `h`) and `k` (the 13 stages). Pass `err5` and `err3` to `dop853ErrorNorm`.
+- **Errors:** `invalid_input` for a value that is not finite, for an empty `y` or for a list of the wrong length. A wrong argument count or an argument that is not a number gives `bad_call` (status 100).
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+const decay = (t, io) => { io[2] = -io[1]; };
+const k = new Array(13).fill(0);
+k[0] = -1;
+const s = m.f64.dop853Step(decay, 0, 0.5, 1, [1], k);
+console.log(s.y_new[0], s.k.length);
+```
+
+Output:
+
+```text
+0.6065306598017752 13
+```
+
+- **Method:** It computes 12 stages of the Dormand-Prince 8(5,3) method. The 13th stage is the first stage of the next step.
+
+### `dop853ErrorNorm`
+
+- **In plain words:** Tells you how big the error of a DOP853 step is, compared with what you accept. A step is good when the value is at most 1.
+
+- **Call:** `m.f64.dop853ErrorNorm(atol: number, rtol: number, n: number, err5: InputVector, err3: InputVector, y0: InputVector, y1: InputVector): number`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `atol` | `number` | state | Absolute tolerance, in the unit of the state. | Finite, at least 0. |
+| `rtol` | `number` | none | Relative tolerance. | Finite, at least 0. |
+| `n` | `number` | count | Number of values in the state (or the size of the matrix). | At least 0. |
+| `err5` | `InputVector` | state | The error vector of order 5 from `dop853Step`. | `n` values. |
+| `err3` | `InputVector` | state | The error vector of order 3 from `dop853Step`. | `n` values. |
+| `y0` | `InputVector` | state | The state at the start of the step. | `n` values. |
+| `y1` | `InputVector` | state | The state at the end of the step. | `n` values. |
+
+- **Result:** `number`. The error norm, with no unit. It is 0 when `n` is 0.
+- **Errors:** It does not check the values. A wrong argument count or an argument that is not a number gives `bad_call` (status 100).
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+const decay = (t, io) => { io[2] = -io[1]; };
+const k = new Array(13).fill(0);
+k[0] = -1;
+const s = m.f64.dop853Step(decay, 0, 0.5, 1, [1], k);
+console.log(m.f64.dop853ErrorNorm(1e-6, 1e-6, 1, s.err5, s.err3, [1], s.y_new));
+```
+
+Output:
+
+```text
+0.001052977202792789
+```
+
+- **Method:** It scales each error value by `atol + rtol * max(|y0|, |y1|)` and combines the two vectors with the weight of the method.
+
+### `dop853DensePrepare`
+
+- **In plain words:** Prepares the dense output of a step that `dop853Step` made. Then `dop853DenseEval` gives the state at any time inside the step.
+
+- **Call:** `m.f64.dop853DensePrepare(f: Callback, t: number, h: number, n: number, y: InputVector, yNew: InputVector, k: InputVector): Vector`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callback` | - | Your function for the rate of change. Form `(t, io) => void`. `io[0]` is t, then n state values, then n output slots. | Must write all n outputs. |
+| `t` | `number` | time | Time at the start of the step. | Finite. |
+| `h` | `number` | time | Step size of the step. | Finite. |
+| `n` | `number` | count | Number of values in the state (or the size of the matrix). | At least 1. |
+| `y` | `InputVector` | state | The state at the start of the step. | At least 1 value, all finite. |
+| `yNew` | `InputVector` | state | The state at the end of the step, from `dop853Step`. | `n` values. |
+| `k` | `InputVector` | state per time | The 13 stages from `dop853Step`, then 3 more vectors of `n` zeros. | Exactly 16 times `n` values. |
+
+- **Result:** `Vector`. The 7 dense vectors of `n` values each, for `dop853DenseEval`.
+- **Errors:** `invalid_input` for a value that is not finite, for an empty `y` or for a list of the wrong length. A wrong argument count or an argument that is not a number gives `bad_call` (status 100).
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+const decay = (t, io) => { io[2] = -io[1]; };
+const k = new Array(13).fill(0);
+k[0] = -1;
+const s = m.f64.dop853Step(decay, 0, 0.5, 1, [1], k);
+const rc = m.f64.dop853DensePrepare(decay, 0, 0.5, 1, [1], s.y_new, [...s.k, 0, 0, 0]);
+console.log(rc.length);
+```
+
+Output:
+
+```text
+7
+```
+
+- **Method:** It calls your function 3 more times for the extra stages and combines the 16 stages into 7 vectors.
+
+### `dop853DenseEval`
+
+- **In plain words:** Gives you the state at a time inside a step that `dop853Step` made, with an error of order 7.
+
+- **Call:** `m.f64.dop853DenseEval(t0: number, h: number, t: number, n: number, y0: InputVector, rc: InputVector): Vector`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `t0` | `number` | time | Time at the start of the step. | Finite. |
+| `h` | `number` | time | Step size of the step. | Not 0. |
+| `t` | `number` | time | The time that you want. | Inside the step; outside it extrapolates. |
+| `n` | `number` | count | Number of values in the state (or the size of the matrix). | At least 1. |
+| `y0` | `InputVector` | state | The state at the start of the step. | `n` values. |
+| `rc` | `InputVector` | state | The result of `dop853DensePrepare`. | 7 times `n` values. |
+
+- **Result:** `Vector`. The state at `t`, `n` values.
+- **Errors:** It does not check the values; a step size of 0 gives NaN. A wrong argument count or an argument that is not a number gives `bad_call` (status 100).
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+const decay = (t, io) => { io[2] = -io[1]; };
+const k = new Array(13).fill(0);
+k[0] = -1;
+const s = m.f64.dop853Step(decay, 0, 0.5, 1, [1], k);
+const rc = m.f64.dop853DensePrepare(decay, 0, 0.5, 1, [1], s.y_new, [...s.k, 0, 0, 0]);
+console.log(m.f64.dop853DenseEval(0, 0.5, 0.25, 1, [1], rc)[0]);
+```
+
+Output:
+
+```text
+0.778800785778232
+```
+
+- **Method:** It evaluates a polynomial of order 7 with the 7 dense vectors.
+
+### `dop853Solve`
+
+- **In plain words:** Gives you the state of your system at a later time with DOP853, a method of order 8 that suits small tolerances.
+
+- **Call:** `m.f64.dop853Solve(f: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y: InputVector): SolveResult`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callback` | - | Your function for the rate of change. Form `(t, io) => void`. `io[0]` is t, then n state values, then n output slots. | Must write all n outputs. |
+| `t0` | `number` | time | Start time. | Finite. |
+| `t1` | `number` | time | End time. It may be less than the start time. | Finite. |
+| `rtol` | `number` | none | Relative tolerance. | Finite, at least 0. rtol and atol are not both 0. |
+| `atol` | `number` | state | Absolute tolerance, in the unit of the state. | Finite, at least 0. |
+| `firstStep` | `number` | time | Size of the first step. 0 lets the library choose. | Finite, at least 0. |
+| `maxStep` | `number` | time | Largest step size. | Above 0. Infinity means no limit. |
+| `maxSteps` | `number` | count | Largest number of steps. | A whole number, at least 1. |
+| `n` | `number` | count | Number of values in the state (or the size of the matrix). | At least 1. |
+| `y` | `InputVector` | state | The state at the start. Solvers give the state at the end. | At least 1 value, all finite. |
+
+- **Result:** `SolveResult`: `y` (Vector in state units at `t1`) and `stats` (counts: steps, accepted, rejected, evaluations and jacobians).
+- **Errors:** As for `solve`. A wrong argument count or an argument that is not a number gives `bad_call` (status 100).
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+const decay = (t, io) => { io[2] = -io[1]; };
+const r = m.f64.dop853Solve(decay, 0, 2, 1e-12, 1e-14, 0, Infinity, 100000, 1, [1]);
+console.log(r.y[0], r.stats.steps);
+```
+
+Output:
+
+```text
+0.13533528323662952 13
+```
+
+- **Method:** It makes adaptive steps of the Dormand-Prince 8(5,3) method and accepts a step when `dop853ErrorNorm` is at most 1.
+
+### `dop853SolveDense`
+
+- **In plain words:** Gives you the state at the times that you choose, with DOP853. The times must be in increasing order after `t0`.
+
+- **Call:** `m.f64.dop853SolveDense(f: Callback, t0: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, count: number, y: InputVector, tOut: InputVector): DenseResult`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callback` | - | Your function for the rate of change. Form `(t, io) => void`. `io[0]` is t, then n state values, then n output slots. | Must write all n outputs. |
+| `t0` | `number` | time | Start time. | Finite. |
+| `rtol` | `number` | none | Relative tolerance. | Finite, at least 0. rtol and atol are not both 0. |
+| `atol` | `number` | state | Absolute tolerance, in the unit of the state. | Finite, at least 0. |
+| `firstStep` | `number` | time | Size of the first step. 0 lets the library choose. | Finite, at least 0. |
+| `maxStep` | `number` | time | Largest step size. | Above 0. Infinity means no limit. |
+| `maxSteps` | `number` | count | Largest number of steps. | A whole number, at least 1. |
+| `n` | `number` | count | Number of values in the state (or the size of the matrix). | At least 1. |
+| `count` | `number` | count | Number of output times. | At least 1. |
+| `y` | `InputVector` | state | The state at the start. Solvers give the state at the end. | At least 1 value, all finite. |
+| `tOut` | `InputVector` | time | The times that you want. | `count` values, in order. |
+
+- **Result:** `DenseResult`: `y_out` (the states at `tOut`, `n` values for each time), `y` (the state at the last time) and `stats`.
+- **Errors:** As for `solveDense`. A wrong argument count or an argument that is not a number gives `bad_call` (status 100).
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+const decay = (t, io) => { io[2] = -io[1]; };
+const r = m.f64.dop853SolveDense(decay, 0, 1e-12, 1e-14, 0, Infinity, 100000, 1, 3, [1], [0.5, 1, 2]);
+console.log(r.y_out.join(' '));
+```
+
+Output:
+
+```text
+0.6065306597122119 0.3678794411717006 0.13533528323662952
+```
+
+- **Method:** It runs the same steps as `dop853Solve` and evaluates the dense output inside the step of each time.
+
+### `dop853SolveEvent`
+
+- **In plain words:** Follows the system with DOP853 until your value `g` changes sign. It tells you when this happens and where the system is then.
+
+- **Call:** `m.f64.dop853SolveEvent(f: Callback, g: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y: InputVector): EventResult`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callback` | - | Your function for the rate of change. Form `(t, io) => void`. `io[0]` is t, then n state values, then n output slots. | Must write all n outputs. |
+| `g` | `Callback` | - | Your event function. Form `(t, io) => number`. `io[0]` is t, then n state values. It returns g. | Must return a number. |
+| `t0` | `number` | time | Start time. | Finite. |
+| `t1` | `number` | time | End time. It may be less than the start time. | Finite. |
+| `rtol` | `number` | none | Relative tolerance. | Finite, at least 0. rtol and atol are not both 0. |
+| `atol` | `number` | state | Absolute tolerance, in the unit of the state. | Finite, at least 0. |
+| `firstStep` | `number` | time | Size of the first step. 0 lets the library choose. | Finite, at least 0. |
+| `maxStep` | `number` | time | Largest step size. | Above 0. Infinity means no limit. |
+| `maxSteps` | `number` | count | Largest number of steps. | A whole number, at least 1. |
+| `n` | `number` | count | Number of values in the state (or the size of the matrix). | At least 1. |
+| `y` | `InputVector` | state | The state at the start. Solvers give the state at the end. | At least 1 value, all finite. |
+
+- **Result:** `EventResult`: `y` (state at the event, or at `t1`) and `event` (`found`: boolean, `t`: time of the event, `stats`).
+- **Errors:** As for `solveEvent`. It stops for a crossing in any direction. A wrong argument count or an argument that is not a number gives `bad_call` (status 100).
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+const decay = (t, io) => { io[2] = -io[1]; };
+const g = (t, io) => io[1] - 0.5;
+const r = m.f64.dop853SolveEvent(decay, g, 0, 5, 1e-12, 1e-14, 0, Infinity, 100000, 1, [1]);
+console.log(r.event.found, r.event.t, r.y.join(' '));
+```
+
+Output:
+
+```text
+true 0.6931471805587087 0.5
+```
+
+- **Method:** It runs the DOP853 steps, then finds the sign change inside the step with a bisection of the dense output.
 
 ## Errors
 

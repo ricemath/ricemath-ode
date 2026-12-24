@@ -63,7 +63,7 @@ await test("manifest rejects bad namespace, resources, version and XML", (): voi
     assert.match(result.stderr, /namespace|resource|Version|XML/i);
   }
 });
-await test("registration map contains precisely the 16 metadata ids", (): void => {
+await test("registration map contains precisely the 19 metadata ids", (): void => {
   const json = readFileSync(join(root, "excel/generated/functions.json"), "utf8");
   const metadata: unknown = JSON.parse(json);
   assert.ok(typeof metadata === "object" && metadata !== null && "functions" in metadata);
@@ -75,7 +75,7 @@ await test("registration map contains precisely the 16 metadata ids", (): void =
   });
   const text = readFileSync(join(root, "excel/src/register.ts"), "utf8");
   const entries = [...text.matchAll(/^  ([A-Z_0-9]+): functions\.([a-z_0-9]+),$/gm)];
-  assert.equal(ids.length, 16);
+  assert.equal(ids.length, 19);
   const registered = entries.map((entry): string | undefined => entry[1]);
   assert.deepEqual(registered.sort(), ids.sort());
   for (const entry of entries) assert.equal(entry[1]?.toLowerCase(), entry[2]);
@@ -136,7 +136,7 @@ await test("runtime loads wasm before association", async (context): Promise<voi
     assert.equal(associated.size, 0);
     status = 200;
     await ready();
-    assert.equal(associated.size, 16);
+    assert.equal(associated.size, 19);
   } finally {
     globalThis.fetch = originalFetch;
   }

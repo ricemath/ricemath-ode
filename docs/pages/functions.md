@@ -359,6 +359,8 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 
 These functions use the method DOP853: a Runge-Kutta method of order 8 with an error estimate that combines an order 5 and an order 3 method, and a dense output of order 7. They are new functions in the module `ricemath_ode::dop853`; the functions above are unchanged. Use them for smooth problems at strict tolerances (relative `1e-8` to `1e-13`).
 
+**Other languages:** Go has all eight functions (`Dop853Solve` and the others, see the Go page). JavaScript and WebAssembly have all eight (`dop853Solve` and the others, see the JavaScript page). The Excel add-in has `DOP853_WORK_LEN`, `DOP853_ERROR_NORM` and `DOP853_DENSE_EVAL`; a cell cannot give the callback that the other five need, so they are named on the Excel page with this reason.
+
 ### dop853_solve
 
 **In plain words:** Gives you the state of your system at a later time, like `solve`, but with the eighth-order method. Use it when you need many correct digits of a smooth problem.

@@ -19,6 +19,7 @@ export async function example(path: string): Promise<string> {
     ["=ODE.LU_SOLVE({2},1,{0},{6})", (): number[][] => ode.lu_solve([[2]], 1, [[0]], [[6]])],
     ["=ODE.BAND_LEN(3,1,1)", (): number => ode.band_len(3, 1, 1)],
     ["=ODE.ROSENBROCK23_WORK_LEN(2)", (): number => ode.rosenbrock23_work_len(2)],
+    ["=ODE.DOP853_WORK_LEN(2)", (): number => ode.dop853_work_len(2)],
     ["=ODE.WORK_LEN(-1,2)", (): number => ode.work_len(-1, 2)],
     ["=ODE.LU_FACTOR({0},1,{0})", (): number[][] => ode.lu_factor([[0]], 1, [[0]])],
   ];
