@@ -42,11 +42,13 @@ fn tight() -> Options<f64> {
 }
 
 fn name<T>(r: Result<T, Error<f64>>) -> &'static str {
-    match r {
-        Err(Error::InvalidInput { name, .. }) => name,
-        Err(_) => "other",
-        Ok(_) => "ok",
-    }
+    r.map_or_else(
+        |e| match e {
+            Error::InvalidInput { name, .. } => name,
+            _ => "other",
+        },
+        |_| "ok",
+    )
 }
 
 #[test]
@@ -80,7 +82,7 @@ fn dense_solve_matches_mpmath_values() {
         .into_iter()
         .filter(|r| r.0 == "oscillator" && r.2 == 0)
         .collect();
-    let t_out: Vec<f64> = std::iter::once(0.0)
+    let t_out: Vec<f64> = core::iter::once(0.0)
         .chain(data.iter().map(|r| r.1))
         .collect();
     let mut y = [1.0, 0.0];
@@ -96,9 +98,9 @@ fn dense_solve_matches_mpmath_values() {
     }
 }
 
-/// Global error of fixed steps of size `h` on the oscillator to `t = 4`.
-fn fixed_error(h: f64) -> f64 {
-    let steps = (4.0 / h).round() as usize;
+/// Global error of `steps` fixed steps on the oscillator to `t = 4`.
+fn fixed_error(steps: u32) -> f64 {
+    let h = 4.0 / f64::from(steps);
     let mut y = [1.0, 0.0];
     let (mut k, mut y_new) = ([0.0; 26], [0.0; 2]);
     let (mut e5, mut e3) = ([0.0; 2], [0.0; 2]);
@@ -107,7 +109,7 @@ fn fixed_error(h: f64) -> f64 {
         oscillator(0.0, &y, &mut k[..2]);
         dop853_step(
             &mut f,
-            i as f64 * h,
+            f64::from(i) * h,
             h,
             &y,
             &mut k,
@@ -125,7 +127,7 @@ fn fixed_error(h: f64) -> f64 {
 
 #[test]
 fn measured_step_order_is_eight() {
-    let (e1, e2) = (fixed_error(0.5), fixed_error(0.25));
+    let (e1, e2) = (fixed_error(8), fixed_error(16));
     let order = (e1 / e2).log2();
     assert!((7.5..8.8).contains(&order), "order {order}");
 }
@@ -223,11 +225,11 @@ fn event_finds_the_zero_of_the_cosine() {
     let g = |_t: f64, y: &[f64]| y[0];
     let ev = dop853_solve_event(oscillator, g, 0.0, 3.0, &mut y, &tight(), &mut work).unwrap();
     assert!(ev.found);
-    assert!((ev.t - std::f64::consts::FRAC_PI_2).abs() < 1e-9);
+    assert!((ev.t - core::f64::consts::FRAC_PI_2).abs() < 1e-9);
     assert!(y[0].abs() < 1e-9 && (y[1] + 1.0).abs() < 1e-9);
     let mut y = [1.0, 0.0];
     let ev = dop853_solve_event(oscillator, g, 0.0, 1.0, &mut y, &tight(), &mut work).unwrap();
-    assert!(!ev.found && ev.t == 1.0);
+    assert!(!ev.found && (ev.t - 1.0).abs() < 1e-15);
 }
 
 #[test]
@@ -308,6 +310,12 @@ fn invalid_inputs_name_the_argument() {
         )),
         "err3"
     );
+}
+
+#[test]
+fn invalid_dense_prepare_inputs_name_the_argument() {
+    let mut f = decay;
+    let (y, yn, n) = ([1.0], [0.9], f64::NAN);
     let (mut k16, mut rc) = ([0.0; 16], [0.0; 7]);
     let r = dop853_dense_prepare(&mut f, 0.0, 0.1, &y, &yn, &mut k16[..15], &mut rc);
     assert_eq!(name(r), "k");
@@ -315,7 +323,11 @@ fn invalid_inputs_name_the_argument() {
     assert_eq!(name(r), "rc");
     let r = dop853_dense_prepare(&mut f, 0.0, n, &y, &yn, &mut k16, &mut rc);
     assert_eq!(name(r), "h");
+}
 
+#[test]
+fn invalid_solve_inputs_name_the_argument() {
+    let n = f64::NAN;
     let mut work = vec![0.0; dop853_work_len(1)];
     let mut y = [1.0];
     let o = o64();
@@ -356,7 +368,14 @@ fn invalid_inputs_name_the_argument() {
         name(dop853_solve(decay, 0.0, 1.0, &mut y, &bad, &mut work)),
         "max_step"
     );
+}
 
+#[test]
+fn invalid_dense_and_event_inputs_name_the_argument() {
+    let n = f64::NAN;
+    let mut work = vec![0.0; dop853_work_len(1)];
+    let mut y = [1.0];
+    let o = o64();
     let mut out = [0.0; 2];
     let r = dop853_solve_dense(decay, 0.0, &mut y, &[], &mut out, &o, &mut work);
     assert_eq!(name(r), "t_out");
