@@ -924,7 +924,7 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 C# has all eight DOP853 functions as methods of `Ode`. Each has a `double` form and a `float` form (the `float` form takes `RhsF32`, `OptionsF32`, `EventFnF32` and returns `EventF32`); `Dop853WorkLen` has one form. Times and states have the unit of your problem. A callback that throws does not cross the C call: the exception is stored and thrown again from the method. An invalid input throws `OdeException` with kind `InvalidInput` and the name of the field.
 
-The method is order 8 with an error estimate that combines order 5 and order 3, and a dense output of order 7. Work space: at least `Dop853WorkLen(n)` values (13 stages of `n` values plus 2 `n` values for `Dop853Solve`; the dense and event forms need 2 and 3 times that length for `n` = 2: 52 and 78 values).
+The method is order 8 with an error estimate that combines order 5 and order 3, and a dense output of order 7. Work space for `Dop853Solve` and `Dop853SolveDense`: at least `Dop853WorkLen(n)` values (26 per state value). `Dop853SolveEvent` needs 39 per state value.
 
 Example (decay `y' = -y`, tolerance `1e-12`):
 
