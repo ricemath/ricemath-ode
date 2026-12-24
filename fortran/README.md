@@ -181,6 +181,19 @@ status 0 rcond .3333
 status 0 x -.1000 .7000
 ```
 
+### dop853 calls
+
+New: `ode_dop853_solve`, `ode_dop853_step`, `ode_dop853_error_norm`, `ode_dop853_dense_prepare`, `ode_dop853_dense_eval`. The first argument of the calls with a rule is the rule `f(t, y, dy, n, ctx)` (as for `ode_solve`); each gives a status (0 is good). No state is global; an error in a call comes back as a status.
+
+- `status = ode_dop853_solve(f, ctx, t0, t1, y, options, stats)`: `y` holds the start and gets the end; the work space (26 times `n`) is made in the call. `stats` is the record of counts.
+- `status = ode_dop853_step(f, ctx, t, h, y, k, y_new, err5, err3)`: `k` has 16 times `n` numbers and `k(1:n)` holds `f(t, y)` on entry. Result: `y_new`, `err5`, `err3`.
+- `status = ode_dop853_error_norm(err5, err3, y0, y1, atol, rtol, norm)`: `norm` below 1 means the step is accepted. Sizes that differ give `ODE_INVALID_INPUT`.
+- `status = ode_dop853_dense_prepare(f, ctx, t, h, y, y_new, k, rc)` and `status = ode_dop853_dense_eval(t0, h, y0, rc, t, out)`: `rc` has 7 times `n` numbers; `out` gets the state at `t` in the step.
+
+Checked in `fortran/test/test_ode.f90`: `ode_dop853_solve` on `y' = -y` agrees with the six decay rows of `tests/data/dop853.tsv` within `1e-10` (options `rtol = 1e-13`, `atol = 1e-15`); one step of 0.1 gives `exp(-0.1)` and the dense value at 0.05 gives `exp(-0.05)` within `1e-10`. A NaN step, a negative `rtol` and sizes that differ give a status other than 0.
+
+Not in this language: `dop853_solve_dense` and `dop853_solve_event` (open; not yet written).
+
 ### Other calls
 
 `ode_default_options` gives the default options. `ode_validate_options` checks them. `ode_version` gives the version of the C library as text.

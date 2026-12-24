@@ -656,6 +656,18 @@ Call: `rm_ode_matrix_norm1` (the float version is `rm_ode_matrix_norm1_f32` wher
 
 **It fails when:** `n` is 0, or the storage is too short (`InvalidInput`).
 
+## DOP853 calls
+
+The C library has seven DOP853 calls with a callback or a pointer result; COBOL calls them with `CALL STATIC`, the same way as the calls above, and `cobol/tests/test_ode.cob` replays `tests/data/dop853.tsv` against `rm_ode_dop853_solve` (relative `1e-13`, absolute `1e-15`; the check is within `1e-10`).
+
+- `rm_ode_dop853_solve`, `rm_ode_dop853_solve_dense`: solve with DOP853. `work` holds 26 times `n` numbers. The result is the state in `y` and the record `RM-ODE-STATS`. Dense output gives the state at each time of a list.
+- `rm_ode_dop853_step`: one step. `k` holds 16 times `n` numbers; `k(1..n)` holds `f(t, y)` on entry. Results: `y_new`, `err5`, `err3`.
+- `rm_ode_dop853_error_norm`: from `err5`, `err3`, `y0`, `y1`, `atol`, `rtol` gives one number; a value below 1 means the step is accepted.
+- `rm_ode_dop853_dense_prepare` and `rm_ode_dop853_dense_eval`: prepare after a step (`rc` holds 7 times `n` numbers), then give the state at a time inside the step.
+- `rm_ode_dop853_solve_event`: tested with the record `RM-ODE-EVENT`; COBOL cannot write an event function that returns a double, so only the invalid-input path (null `g`) is tested.
+
+Errors: a bad input (a NaN step, a negative tolerance) gives the status `RM-ODE-INVALID-INPUT`. Checked: a step of 0.1 on `y' = -y` gives `exp(-0.1)` and the dense value at 0.05 gives `exp(-0.05)`, both within `1e-10`.
+
 ## Functions that cannot be called from COBOL
 
 - `solve_event` and `solve_event_dir`: they need an event function that returns a double, and a COBOL program cannot return one.
