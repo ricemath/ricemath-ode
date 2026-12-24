@@ -79,4 +79,4 @@ is used where the argument count would pass 8 (clippy limit).
 
 ## Languages that have the functions now
 
-- Rust and Go: all Radau IIA functions. Ada, WebAssembly/JavaScript and Excel: not yet.
+- Rust and Go: all Radau IIA functions. WebAssembly/JavaScript: the solvers, interpolators and work lengths. Excel: the work lengths and interpolators (the solvers need callbacks). Ada: not yet.

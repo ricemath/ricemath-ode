@@ -5,6 +5,8 @@ import { test } from 'node:test';
 import { load, OdeError, STATUS } from '../js/ode.js';
 
 /** Rows [t, index, value] of one problem of a reference file. */
+const wasmBytes = () => (process.env.RICEMATH_ODE_WASM ? readFileSync(process.env.RICEMATH_ODE_WASM) : undefined);
+
 function rows(file, problem) {
   const text = readFileSync(new URL(`../../tests/data/${file}`, import.meta.url), 'utf8');
   const out = text.split('\n').filter((l) => !l.startsWith('#')).map((l) => l.split('\t'))
@@ -28,7 +30,7 @@ const lin = (_t, io) => { io[3] = -io[1] + io[2]; io[4] = 0.5 * io[1] - 2 * io[2
 const linJ = (_t, io) => { io.set([-1, 1, 0.5, -2], 3); };
 
 test('the work lengths are the Rust ones', async () => {
-  const f = (await load()).f64;
+  const f = (await load(wasmBytes())).f64;
   assert.equal(f.radau5WorkLen(2), 56);
   assert.equal(f.bdfWorkLen(1), 25);
   assert.ok(f.radau5FdWorkLen(2) > f.radau5WorkLen(2));
@@ -37,7 +39,7 @@ test('the work lengths are the Rust ones', async () => {
 });
 
 test('radau5 and radau5Fd replay the stiff linear reference rows', async () => {
-  const f = (await load()).f64;
+  const f = (await load(wasmBytes())).f64;
   for (const [t, i, v] of rows('radau5.tsv', 'stiff_linear')) {
     close(f.radau5(stiff, stiffJ, 0, t, 1e-10, 1e-13, 0, Infinity, 100000, 2, [1, 1]).y[i], v, 1e-7, 1e-9);
     close(f.radau5Fd(stiff, 0, t, 1e-10, 1e-13, 0, Infinity, 100000, 2, [1, 1]).y[i], v, 1e-6, 1e-8);
@@ -45,14 +47,14 @@ test('radau5 and radau5Fd replay the stiff linear reference rows', async () => {
 });
 
 test('radau5 replays the Robertson reference rows', async () => {
-  const f = (await load()).f64;
+  const f = (await load(wasmBytes())).f64;
   for (const [t, i, v] of rows('radau5.tsv', 'robertson')) {
     close(f.radau5(rob, robJ, 0, t, 1e-10, 1e-14, 0, Infinity, 100000, 3, [1, 0, 0]).y[i], v, 1e-6, 1e-12);
   }
 });
 
 test('radau5Mass and radau5MassFd replay the index 1 reference rows', async () => {
-  const f = (await load()).f64;
+  const f = (await load(wasmBytes())).f64;
   const g = (_t, io) => { io[3] = -io[1] + io[2]; io[4] = io[1] + 2 * io[2]; };
   const j = (_t, io) => { io.set([-1, 1, 1, 2], 3); };
   for (const [t, i, v] of rows('radau5.tsv', 'index1')) {
@@ -62,7 +64,7 @@ test('radau5Mass and radau5MassFd replay the index 1 reference rows', async () =
 });
 
 test('bdf and bdfFd replay the Robertson reference rows', async () => {
-  const f = (await load()).f64;
+  const f = (await load(wasmBytes())).f64;
   for (const [t, i, v] of rows('bdf_reference.tab', 'robertson')) {
     close(f.bdf(rob, robJ, 0, t, 1e-8, 1e-12, 0, Infinity, 100000, 3, [1, 0, 0]).y[i], v, 1e-5, 1e-10);
   }
@@ -74,7 +76,7 @@ test('bdf and bdfFd replay the Robertson reference rows', async () => {
 });
 
 test('bdfBand with a full band equals bdf', async () => {
-  const f = (await load()).f64;
+  const f = (await load(wasmBytes())).f64;
   const dense = f.bdf(lin, linJ, 0, 1, 1e-9, 1e-12, 0, Infinity, 100000, 2, [1, 1]);
   const band = f.bdfBand(lin, linJ, 0, 1, 1e-9, 1e-12, 0, Infinity, 100000, 1, 1, 2, [1, 1]);
   close(band.y[0], dense.y[0], 1e-6, 1e-9);
@@ -82,13 +84,13 @@ test('bdfBand with a full band equals bdf', async () => {
 });
 
 test('radau5Interp and bdfInterp return the end state at the ends', async () => {
-  const f = (await load()).f64;
+  const f = (await load(wasmBytes())).f64;
   assert.deepEqual([...f.radau5Interp(0, 1, [2], [0.1, 0.2, 0.3])], [2]);
   assert.equal(f.bdfInterp(0, 1, 1, [5, 4])[0], 5);
 });
 
 test('an invalid input is an OdeError and a callback error does not cross the call', async () => {
-  const f = (await load()).f64;
+  const f = (await load(wasmBytes())).f64;
   const bad = (call) => assert.throws(call, (e) => e instanceof OdeError && e.status === STATUS.INVALID_INPUT);
   bad(() => f.radau5(stiff, stiffJ, 0, 1, 1e-6, 1e-9, 0, Infinity, 100, 0, []));
   bad(() => f.bdf(stiff, stiffJ, 0, 1, -1, 1e-9, 0, Infinity, 100, 2, [1, 1]));

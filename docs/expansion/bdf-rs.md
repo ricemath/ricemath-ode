@@ -77,4 +77,4 @@ steps of a fixed order from `order + 1` given states; the tests use it for the m
 
 ## Languages that have the functions now
 
-- Rust and Go: all BDF functions. Ada, WebAssembly/JavaScript and Excel: not yet.
+- Rust and Go: all BDF functions. WebAssembly/JavaScript: the solvers, interpolators and work lengths. Excel: the work lengths and interpolators (the solvers need callbacks). Ada: not yet.

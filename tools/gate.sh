@@ -438,6 +438,7 @@ cp "target/$WASM_TARGET/release/ricemath_ode_wasm.wasm" target/wasm/ode.wasm
 node wasm/tests/check-types.mjs target/wasm/ode.wasm
 cargo run --offline --locked $J --quiet -p ricemath-ode-wasm --example fixture_results > target/wasm/fixture_results.tsv
 node wasm/tests/replay.mjs target/wasm/ode.wasm target/wasm/fixture_results.tsv
+RICEMATH_ODE_WASM="$PWD/target/wasm/ode.wasm" node --test wasm/tests/stiff.mjs
 
 step "SVERIF: wasm callback failures preserve the thrown error"
 node --input-type=module - target/wasm/ode.wasm <<'JS'
