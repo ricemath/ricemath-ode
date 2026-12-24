@@ -160,7 +160,15 @@ await test("newer f64 linalg fixture rows equal wrapper bits", async (context): 
 });
 await test("lengths and invalid integer, pivot and scratch ranges", (): void => {
   for (const n of [0, 1, 3, 16777216])
-    for (const name of ["rosenbrock23_work_len", "rosenbrock23_fd_work_len", "dop853_work_len", "radau5_work_len", "radau5_fd_work_len", "bdf_work_len", "bdf_fd_work_len"])
+    for (const name of [
+      "rosenbrock23_work_len",
+      "rosenbrock23_fd_work_len",
+      "dop853_work_len",
+      "radau5_work_len",
+      "radau5_fd_work_len",
+      "bdf_work_len",
+      "bdf_fd_work_len",
+    ])
       equal(name, [n]);
   for (const n of [0, 2, 16777216]) equal("band_len", [n, n, n]);
   for (const n of [-1, 0.5, Infinity, NaN, 16777217])
