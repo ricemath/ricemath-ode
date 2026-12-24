@@ -179,30 +179,36 @@ struct Ws<'a, T> {
     pc: &'a mut [usize],
 }
 
-fn take<'a, T>(w: &mut &'a mut [T], k: usize) -> &'a mut [T] {
-    let (a, b) = core::mem::take(w).split_at_mut(k);
-    *w = b;
-    a
-}
-
 impl<'a, T> Ws<'a, T> {
-    fn new(n: usize, mut work: &'a mut [T], mut piv: &'a mut [usize]) -> (Self, &'a mut [T]) {
-        let ws = Self {
-            z: take(&mut work, 3 * n),
-            r: take(&mut work, 3 * n),
-            fs: take(&mut work, 3 * n),
-            tmp: take(&mut work, 3 * n),
-            f0: take(&mut work, n),
-            e: take(&mut work, n),
-            y1: take(&mut work, n),
-            ys: take(&mut work, n),
-            jm: take(&mut work, n * n),
-            er: take(&mut work, n * n),
-            ec: take(&mut work, 4 * n * n),
-            pr: take(&mut piv, n),
-            pc: take(&mut piv, 2 * n),
-        };
-        (ws, work)
+    fn new(n: usize, work: &'a mut [T], piv: &'a mut [usize]) -> Self {
+        let (z, work) = work.split_at_mut(3 * n);
+        let (r, work) = work.split_at_mut(3 * n);
+        let (fs, work) = work.split_at_mut(3 * n);
+        let (tmp, work) = work.split_at_mut(3 * n);
+        let (f0, work) = work.split_at_mut(n);
+        let (e, work) = work.split_at_mut(n);
+        let (y1, work) = work.split_at_mut(n);
+        let (ys, work) = work.split_at_mut(n);
+        let (jm, work) = work.split_at_mut(n * n);
+        let (er, work) = work.split_at_mut(n * n);
+        let (ec, _) = work.split_at_mut(4 * n * n);
+        let (pr, piv) = piv.split_at_mut(n);
+        let (pc, _) = piv.split_at_mut(2 * n);
+        Self {
+            z,
+            r,
+            fs,
+            tmp,
+            f0,
+            e,
+            y1,
+            ys,
+            jm,
+            er,
+            ec,
+            pr,
+            pc,
+        }
     }
 }
 
@@ -447,28 +453,13 @@ where
 {
     let (t0, t1) = span;
     let options = cfg.options;
-    check_finite("t0", t0)?;
-    check_finite("t1", t1)?;
-    check_state(y)?;
-    options.validate()?;
     let n = y.len();
-    if let Some(m) = cfg.mass {
-        check_len("mass", m, n.saturating_mul(n))?;
-        if !m.iter().all(|v| v.is_finite()) {
-            return Err(Error::InvalidInput {
-                name: "mass",
-                reason: "must be finite",
-            });
-        }
-    }
-    check_len("work", scratch.0, radau5_work_len(n))?;
-    check_len("pivots", scratch.1, n.saturating_mul(3))?;
+    validate(cfg, span, y, (scratch.0.len(), scratch.1.len()))?;
     let mut stats = Stats::default();
     if t1 == t0 {
         return Ok(stats);
     }
-    let (mut ws, rest) = Ws::new(n, scratch.0, scratch.1);
-    let _ = rest;
+    let mut ws = Ws::new(n, scratch.0, scratch.1);
     let cx = Cx {
         coef: Coef::new(),
         mass: cfg.mass,
