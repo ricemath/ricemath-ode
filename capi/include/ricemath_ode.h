@@ -116,6 +116,23 @@ int32_t rm_ode_solve_integral_f32(int32_t method, rm_ode_rhs_f32 f, void *ctx, f
 int32_t rm_ode_solve_event_dir_f32(int32_t method, rm_ode_rhs_f32 f, rm_ode_event_fn_f32 g, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, int32_t direction, float *work, size_t work_len, rm_ode_event_f32 *out, rm_ode_error_detail *detail);
 /* fixed step */
 int32_t rm_ode_solve_fixed_richardson_f32(int32_t method, rm_ode_rhs_f32 f, void *ctx, float t0, float t1, uint32_t steps, float *y, size_t n, float *err, size_t err_len, float *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+/* DOP853 */
+int32_t rm_ode_dop853_work_len(size_t n, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dop853_step(rm_ode_rhs f, void *ctx, double t, double h, const double *y, size_t n, double *k, size_t k_len, double *y_new, double *err5, double *err3, rm_ode_error_detail *detail);
+int32_t rm_ode_dop853_error_norm(const double *err5, const double *err3, const double *y0, const double *y1, size_t n, double atol, double rtol, double *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dop853_dense_prepare(rm_ode_rhs f, void *ctx, double t, double h, const double *y, size_t n, const double *y_new, double *k, size_t k_len, double *rc, size_t rc_len, rm_ode_error_detail *detail);
+int32_t rm_ode_dop853_dense_eval(double t0, double h, const double *y0, size_t n, const double *rc, size_t rc_len, double t, double *out, size_t out_len, rm_ode_error_detail *detail);
+int32_t rm_ode_dop853_solve(rm_ode_rhs f, void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dop853_solve_dense(rm_ode_rhs f, void *ctx, double t0, double *y, size_t n, const double *t_out, size_t t_out_len, double *y_out, size_t y_out_len, const rm_ode_options *options, double *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dop853_solve_event(rm_ode_rhs f, rm_ode_event_fn g, void *ctx, double t0, double t1, double *y, size_t n, const rm_ode_options *options, double *work, size_t work_len, rm_ode_event *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dop853_step_f32(rm_ode_rhs_f32 f, void *ctx, float t, float h, const float *y, size_t n, float *k, size_t k_len, float *y_new, float *err5, float *err3, rm_ode_error_detail *detail);
+int32_t rm_ode_dop853_error_norm_f32(const float *err5, const float *err3, const float *y0, const float *y1, size_t n, float atol, float rtol, float *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dop853_dense_prepare_f32(rm_ode_rhs_f32 f, void *ctx, float t, float h, const float *y, size_t n, const float *y_new, float *k, size_t k_len, float *rc, size_t rc_len, rm_ode_error_detail *detail);
+int32_t rm_ode_dop853_dense_eval_f32(float t0, float h, const float *y0, size_t n, const float *rc, size_t rc_len, float t, float *out, size_t out_len, rm_ode_error_detail *detail);
+int32_t rm_ode_dop853_solve_f32(rm_ode_rhs_f32 f, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dop853_solve_dense_f32(rm_ode_rhs_f32 f, void *ctx, float t0, float *y, size_t n, const float *t_out, size_t t_out_len, float *y_out, size_t y_out_len, const rm_ode_options_f32 *options, float *work, size_t work_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dop853_solve_event_f32(rm_ode_rhs_f32 f, rm_ode_event_fn_f32 g, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, rm_ode_event_f32 *out, rm_ode_error_detail *detail);
+/* fixed step */
 int32_t rm_ode_richardson_work_len(size_t stages, size_t n, size_t *out, rm_ode_error_detail *detail);
 /* fixed functions */
 int32_t rm_ode_error_kind(int32_t code);

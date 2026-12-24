@@ -516,6 +516,54 @@ macro_rules! binding_exports {
 binding_exports!(f64, rm_ode_solve_integral, rm_ode_solve_event_dir, rm_ode_solve_fixed_richardson);
 #[rustfmt::skip]
 binding_exports!(f32, rm_ode_solve_integral_f32, rm_ode_solve_event_dir_f32, rm_ode_solve_fixed_richardson_f32);
+/// Writes the DOP853 workspace length for a state of n values (26 * n, saturating).
+/// # Safety
+/// `out` must point to a writable aligned usize, or be null.
+/// `detail` is null, or aligned and valid for one struct write, and overlaps no other argument (not checked). Each call in progress, including one inside a callback, uses its own struct.
+#[unsafe(no_mangle)]
+#[rustfmt::skip]
+pub unsafe extern "C" fn rm_ode_dop853_work_len(n: usize, out: *mut usize, detail: *mut RmOdeErrorDetail) -> i32 { finish(run(|| { nulls!(out => 1 => "out"); output(out, || Ok(ricemath_ode::dop853::dop853_work_len(n))) }), detail) }
+#[rustfmt::skip]
+macro_rules! dop853_exports {
+    ($t:ty, $step:ident, $norm:ident, $prepare:ident, $eval:ident, $solve:ident, $dense:ident, $event:ident) => {
+        solver_export!("Computes one DOP853 step. k holds `k_len` entries (13*n or more), its first n entries f(t,y); `y_new`, err5 and err3 each hold n outputs (the error vectors include h).", $step,
+            (f: RmOdeRhs<$t>, ctx: *mut c_void, t: $t, h: $t, y: *const $t, n: usize, k: *mut $t, k_len: usize, y_new: *mut $t, err5: *mut $t, err3: *mut $t),
+            [f.is_none() => 0 => "f", y.is_null() => 4 => "y", k.is_null() => 6 => "k", y_new.is_null() => 8 => "y_new", err5.is_null() => 9 => "err5", err3.is_null() => 10 => "err3"], |fault|
+            ricemath_ode::dop853::dop853_step(&mut rhs(f, ctx), t, h, slice(y, n), slice_mut(k, k_len), slice_mut(y_new, n), slice_mut(err5, n), slice_mut(err3, n)).map_err(fault));
+        solver_export!("Writes the DOP853 error norm of a step; err5, err3, y0 and y1 hold n entries.", $norm,
+            (err5: *const $t, err3: *const $t, y0: *const $t, y1: *const $t, n: usize, atol: $t, rtol: $t, out: *mut $t),
+            [err5.is_null() => 0 => "err5", err3.is_null() => 1 => "err3", y0.is_null() => 2 => "y0", y1.is_null() => 3 => "y1", out.is_null() => 7 => "out"], |fault|
+            output(out, || Ok(ricemath_ode::dop853::dop853_error_norm(slice(err5, n), slice(err3, n), slice(y0, n), slice(y1, n), atol, rtol))));
+        solver_export!("Prepares the order 7 dense output of the step just made. k holds `k_len` entries (16*n or more, the first 13 stages from the step); rc holds `rc_len` entries (7*n or more).", $prepare,
+            (f: RmOdeRhs<$t>, ctx: *mut c_void, t: $t, h: $t, y: *const $t, n: usize, y_new: *const $t, k: *mut $t, k_len: usize, rc: *mut $t, rc_len: usize),
+            [f.is_none() => 0 => "f", y.is_null() => 4 => "y", y_new.is_null() => 6 => "y_new", k.is_null() => 7 => "k", rc.is_null() => 9 => "rc"], |fault|
+            ricemath_ode::dop853::dop853_dense_prepare(&mut rhs(f, ctx), t, h, slice(y, n), slice(y_new, n), slice_mut(k, k_len), slice_mut(rc, rc_len)).map_err(fault));
+        solver_export!("Evaluates the dense output at t from the rc of the prepare call; out holds `out_len` entries (n or more).", $eval,
+            (t0: $t, h: $t, y0: *const $t, n: usize, rc: *const $t, rc_len: usize, t: $t, out: *mut $t, out_len: usize),
+            [y0.is_null() => 2 => "y0", rc.is_null() => 4 => "rc", out.is_null() => 7 => "out"], |fault| {
+                if rc_len < n.saturating_mul(7) { return Err(fault(Error::<$t>::InvalidInput { name: "rc", reason: "needs 7 * n entries" })); }
+                if out_len < n { return Err(fault(Error::<$t>::InvalidInput { name: "out", reason: "needs n entries" })); }
+                ricemath_ode::dop853::dop853_dense_eval(t0, h, slice(y0, n), slice(rc, rc_len), t, slice_mut(out, out_len));
+                Ok(())
+            });
+        solver_export!("Integrates adaptively with DOP853 in place and writes counters. work holds `work_len` entries (at least 26*n).", $solve,
+            (f: RmOdeRhs<$t>, ctx: *mut c_void, t0: $t, t1: $t, y: *mut $t, n: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, out: *mut RmOdeStats),
+            [f.is_none() => 0 => "f", y.is_null() => 4 => "y", options.is_null() => 6 => "options", work.is_null() => 7 => "work", out.is_null() => 9 => "out"], |fault|
+            output(out, || ricemath_ode::dop853::dop853_solve(rhs(f, ctx), t0, t1, slice_mut(y, n), &options_of(&read(options)), slice_mut(work, work_len)).map(|stats| stats_to(&stats)).map_err(fault)));
+        solver_export!("Samples a DOP853 solve at `t_out_len` times; `y_out_len` entries hold states grouped by output time. work holds `work_len` entries (at least 26*n).", $dense,
+            (f: RmOdeRhs<$t>, ctx: *mut c_void, t0: $t, y: *mut $t, n: usize, t_out: *const $t, t_out_len: usize, y_out: *mut $t, y_out_len: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, out: *mut RmOdeStats),
+            [f.is_none() => 0 => "f", y.is_null() => 3 => "y", t_out.is_null() => 5 => "t_out", y_out.is_null() => 7 => "y_out", options.is_null() => 9 => "options", work.is_null() => 10 => "work", out.is_null() => 12 => "out"], |fault|
+            output(out, || ricemath_ode::dop853::dop853_solve_dense(rhs(f, ctx), t0, slice_mut(y, n), slice(t_out, t_out_len), slice_mut(y_out, y_out_len), &options_of(&read(options)), slice_mut(work, work_len)).map(|stats| stats_to(&stats)).map_err(fault)));
+        solver_export!("Locates the first DOP853 event crossing and writes its time, found flag and counters. Both callbacks receive ctx. work holds `work_len` entries (at least 26*(n+1)).", $event,
+            (f: RmOdeRhs<$t>, g: RmOdeEventFn<$t>, ctx: *mut c_void, t0: $t, t1: $t, y: *mut $t, n: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, out: *mut RmOdeEvent<$t>),
+            [f.is_none() => 0 => "f", g.is_none() => 1 => "g", y.is_null() => 5 => "y", options.is_null() => 7 => "options", work.is_null() => 8 => "work", out.is_null() => 10 => "out"], |fault|
+            output(out, || ricemath_ode::dop853::dop853_solve_event(rhs(f, ctx), event_fn(g, ctx), t0, t1, slice_mut(y, n), &options_of(&read(options)), slice_mut(work, work_len)).map(|event| RmOdeEvent { t: event.t, found: i32::from(event.found), stats: stats_to(&event.stats) }).map_err(fault)));
+    };
+}
+#[rustfmt::skip]
+dop853_exports!(f64, rm_ode_dop853_step, rm_ode_dop853_error_norm, rm_ode_dop853_dense_prepare, rm_ode_dop853_dense_eval, rm_ode_dop853_solve, rm_ode_dop853_solve_dense, rm_ode_dop853_solve_event);
+#[rustfmt::skip]
+dop853_exports!(f32, rm_ode_dop853_step_f32, rm_ode_dop853_error_norm_f32, rm_ode_dop853_dense_prepare_f32, rm_ode_dop853_dense_eval_f32, rm_ode_dop853_solve_f32, rm_ode_dop853_solve_dense_f32, rm_ode_dop853_solve_event_f32);
 /// Writes the saturating Richardson work length.
 /// # Safety
 /// out must be aligned, writable and disjoint from detail. detail may be null;
