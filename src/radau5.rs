@@ -556,8 +556,6 @@ where
     }
 }
 
-type NoObs<T> = fn(T, T, &[T], &[T]);
-
 fn silent<T>(_: T, _: T, _: &[T], _: &[T]) {}
 
 /// Follows a stiff system with the Radau IIA method of order 5. You give the Jacobian.
@@ -609,7 +607,7 @@ pub fn radau5<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T])
         jac(t, y, j);
         Ok(())
     };
-    drive(f, &mut wrap, &mut (silent::<T> as NoObs<T>), &cfg, (t0, t1), y, (work, pivots))
+    drive(f, &mut wrap, &mut silent::<T>, &cfg, (t0, t1), y, (work, pivots))
 }
 
 /// Like [`radau5`], and calls `obs(t0, t1, y0, z)` for each accepted step.
@@ -704,7 +702,7 @@ pub fn radau5_mass<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut
         jac(t, y, j);
         Ok(())
     };
-    drive(f, &mut wrap, &mut (silent::<T> as NoObs<T>), &cfg, span, y, (work, pivots))
+    drive(f, &mut wrap, &mut silent::<T>, &cfg, span, y, (work, pivots))
 }
 
 fn fd_run<T: Float, F: FnMut(T, &[T], &mut [T])>(
@@ -724,7 +722,7 @@ fn fd_run<T: Float, F: FnMut(T, &[T], &mut [T])>(
     };
     let jac_calls = u32::try_from(n).map_or(u32::MAX, |v| v.saturating_add(1));
     let cfg = Cfg { mass, options, jac_calls };
-    drive(f, &mut jac, &mut (silent::<T> as NoObs<T>), &cfg, span, y, (base, scratch.1))
+    drive(f, &mut jac, &mut silent::<T>, &cfg, span, y, (base, scratch.1))
 }
 
 /// Like [`radau5`] but estimates the Jacobian by forward differences ([`fd_jacobian`]).
