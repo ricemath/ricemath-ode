@@ -26,3 +26,4 @@ Work already on branch for all 5 languages; packet now allows tools/matlab/gen_m
 - 2026-12-24T22:43:56Z launcher: no commit for 60 s; 2239 s elapsed. Files changed so far: docs/worker-notes/demand-3c1c1c59322a4f7dbd008bf1a3f27eda.md, matlab/tests/test_dop853.m, perl/t/04-dop853.t.
 - 2026-12-24T22:44:57Z launcher: no commit for 60 s; 2299 s elapsed. Files changed so far: docs/worker-notes/demand-3c1c1c59322a4f7dbd008bf1a3f27eda.md, matlab/tests/test_dop853.m, perl/t/04-dop853.t.
 - 2026-12-24T22:45:58Z launcher: no commit for 60 s; 2360 s elapsed. Files changed so far: docs/worker-notes/demand-3c1c1c59322a4f7dbd008bf1a3f27eda.md, matlab/tests/test_dop853.m, perl/t/04-dop853.t.
+- 2026-12-24T22:45:58Z launcher: about 60 s to the time limit of 40 minutes; 2361 s elapsed. Files changed so far: docs/worker-notes/demand-3c1c1c59322a4f7dbd008bf1a3f27eda.md, matlab/tests/test_dop853.m, perl/t/04-dop853.t.
