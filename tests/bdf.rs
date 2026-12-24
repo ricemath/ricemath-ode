@@ -372,21 +372,11 @@ fn backward_integration_and_f32() {
     let mut z = [1.0_f32];
     let mut of = Options::<f32>::default();
     (of.rtol, of.atol) = (1e-4, 1e-6);
-    let (f32f, f32j) = (
+    let (g, gj) = (
         |_: f32, y: &[f32], dy: &mut [f32]| dy[0] = -y[0],
         |_: f32, _: &[f32], j: &mut [f32]| j[0] = -1.0,
     );
-    bdf(
-        f32f,
-        f32j,
-        0.0,
-        1.0,
-        &mut z,
-        &of,
-        &mut [0.0; 25],
-        &mut [0; 1],
-    )
-    .unwrap();
+    bdf(g, gj, 0.0, 1.0, &mut z, &of, &mut [0.0; 25], &mut [0; 1]).unwrap();
     assert!((f64::from(z[0]) - libm::exp(-1.0)).abs() < 5e-3);
     let same = go((e, ej), (1.0, 1.0), &mut [1.0], &Options::default()).unwrap();
     assert_eq!(same.steps, 0);
