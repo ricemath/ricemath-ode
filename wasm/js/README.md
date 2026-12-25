@@ -163,6 +163,7 @@ An ABI is the list of names, types and argument positions at the module boundary
 | [`bdf`](#bdf) | Gives you the state of your stiff system at a later time with BDF of variable order 1 to 5. |
 | [`bdfFd`](#bdffd) | Does the same as `bdf`, but you do not give the Jacobian. |
 | [`bdfBand`](#bdfband) | Does the same as `bdf` for a Jacobian with a band: `kl` diagonals below and `ku` above the main diagonal. |
+| [`bdfFixed`](#bdffixed) | Makes a fixed number of BDF steps from a start history. It is a diagnostic. |
 
 ### `load`
 
@@ -2203,6 +2204,47 @@ Output:
 ```
 
 - **Method:** It works as `bdf` with a banded LU factorisation.
+
+### `bdfFixed`
+
+- **In plain words:** Makes `steps` fixed steps of size `h` with a BDF method of the given order, from a start history. Use it to check the method or to start your own loop. It is a diagnostic: it has no error control.
+
+- **Call:** `m.f64.bdfFixed(f: Callback, j: Callback, order: number, steps: number, t0: number, h: number, n: number, hist: InputVector, y: InputVector): Vector`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callback` | - | Your function for the rate of change. Form `(t, io) => void`. | Must write all n outputs. |
+| `j` | `Callback` | - | Your function for the Jacobian. Same layout as `f`; the n*n output slots hold df/dy row by row. | Must write all n*n outputs. |
+| `order` | `number` | count | Order of the method. | A whole number from 1 to 5. |
+| `steps` | `number` | count | Number of steps. | A whole number. |
+| `t0` | `number` | time | Start time. | Finite. |
+| `h` | `number` | time | Step size. It may be negative. | Finite, not 0. |
+| `n` | `number` | count | Number of values in the state. | At least 1. |
+| `hist` | `InputVector` | state | The history of `n * (order + 1)` values. | All finite. |
+| `y` | `InputVector` | state | The state at the start. | n values, all finite. |
+
+- **Result:** `Vector`: the state after the steps.
+- **Errors:** A wrong argument count or an argument that is not a number gives `bad_call` (status 100). A bad value, for example an order of 0, gives `invalid_input`.
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+const decay = (t, io) => { io[2] = -io[1]; };
+const decayJ = (t, io) => { io[2] = -1; };
+const y = m.f64.bdfFixed(decay, decayJ, 1, 9, 0, 0.1, 1, [1, Math.exp(-0.1)], [1]);
+console.log(y[0].toFixed(4));
+```
+
+Output:
+
+```text
+0.3837
+```
+
+- **Method:** It uses the method of `bdf` with a fixed step and a Newton iteration for each step.
 
 ## Errors
 
