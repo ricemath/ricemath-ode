@@ -223,6 +223,10 @@ class SliceBinding:
             args = "stages, n"
         self.body += [ "size_t work_count = 0;",
             f"check_status({helper}({args}, &work_count, &detail), &detail);" ]
+        if self.name == "bdf_band":
+            self.body += [ "size_t band_count = 0;",
+                "check_status(rm_ode_band_len(n, kl, ku, &band_count, &detail), &detail);",
+                "context.jac_len = band_count;" ]
         return "product(2, work_count)" if "event" in self.name else "work_count"
 
     def buffer(self, ctype: str, key: str, source: str, *, provided: bool) -> None:
@@ -259,10 +263,6 @@ class SliceBinding:
         elif ctype == "rm_ode_jacobian":
             self.body += [ f'require(mxIsClass({source}, "function_handle"));',
                 "context.handles[1] = " + source + ";" ]
-            if self.name == "bdf_band":
-                self.body += [ "size_t band_count = 0;",
-                    "check_status(rm_ode_band_len(n, kl, ku, &band_count, &detail), &detail);",
-                    "context.jac_len = band_count;" ]
             self.values.append(f"callback_jacobian{self.suffix}")
         elif ctype.startswith("rm_ode_") and "*" not in ctype:
             slot = {"f": 0, "jac": 1, "g": 2, "observe": 3}[key]

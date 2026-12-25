@@ -401,9 +401,6 @@ static mxArray *call_bdf_band(int argc, const mxArray *argv[], mxArray **error) 
         context.handles[0] = argv[1];
         require(mxIsClass(argv[2], "function_handle"));
         context.handles[1] = argv[2];
-        size_t band_count = 0;
-        if (check_status(rm_ode_band_len(n, kl, ku, &band_count, &detail), &detail, error)) { return NULL; }
-        context.jac_len = band_count;
         const size_t kl = (size_t)integer_arg(scalar(argv[3]), 0, (double)SIZE_MAX);
         const size_t ku = (size_t)integer_arg(scalar(argv[4]), 0, (double)SIZE_MAX);
         const double t0 = scalar(argv[5]);
@@ -415,6 +412,9 @@ static mxArray *call_bdf_band(int argc, const mxArray *argv[], mxArray **error) 
         rm_ode_options options = read_options(argv[9]);
         size_t work_count = 0;
         if (check_status(rm_ode_bdf_band_work_len(n, kl, ku, &work_count, &detail), &detail, error)) { return NULL; }
+        size_t band_count = 0;
+        if (check_status(rm_ode_band_len(n, kl, ku, &band_count, &detail), &detail, error)) { return NULL; }
+        context.jac_len = band_count;
         const size_t work_len = work_count;
         double *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(double));
         const size_t pivots_len = n;
@@ -441,9 +441,6 @@ static mxArray *call_bdf_band(int argc, const mxArray *argv[], mxArray **error) 
         context.handles[0] = argv[1];
         require(mxIsClass(argv[2], "function_handle"));
         context.handles[1] = argv[2];
-        size_t band_count = 0;
-        if (check_status(rm_ode_band_len(n, kl, ku, &band_count, &detail), &detail, error)) { return NULL; }
-        context.jac_len = band_count;
         const size_t kl = (size_t)integer_arg(scalar(argv[3]), 0, (double)SIZE_MAX);
         const size_t ku = (size_t)integer_arg(scalar(argv[4]), 0, (double)SIZE_MAX);
         const float t0 = (float)scalar(argv[5]);
@@ -455,6 +452,9 @@ static mxArray *call_bdf_band(int argc, const mxArray *argv[], mxArray **error) 
         rm_ode_options_f32 options = read_options_f32(argv[9]);
         size_t work_count = 0;
         if (check_status(rm_ode_bdf_band_work_len(n, kl, ku, &work_count, &detail), &detail, error)) { return NULL; }
+        size_t band_count = 0;
+        if (check_status(rm_ode_band_len(n, kl, ku, &band_count, &detail), &detail, error)) { return NULL; }
+        context.jac_len = band_count;
         const size_t work_len = work_count;
         float *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(float));
         const size_t pivots_len = n;
