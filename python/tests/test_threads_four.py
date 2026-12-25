@@ -27,4 +27,4 @@ def test_gil_state_is_kept_by_the_import() -> None:
     if probe is None or probe():
         return
     importlib.import_module("pyrmathode")
-    assert not sys._is_gil_enabled(), "the import turned the GIL on"
+    assert not probe(), "the import turned the GIL on"
