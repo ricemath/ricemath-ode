@@ -10,16 +10,16 @@ package body Dop853_Checks is
    use D;
    use type Ricemath_Ode.Error_Kind;
 
-   procedure Decay
-     (T : Long_Float; Y : Vec; Dy : out Vec) is
+   procedure Decay (T : Long_Float; Y : Vec; Dy : out Vec);
+   procedure Decay (T : Long_Float; Y : Vec; Dy : out Vec) is
    begin
       Dy := [others => 0.0];
       Dy (Dy'First) := -Y (Y'First);
       Assert (T = T, "time is a number");
    end Decay;
 
-   procedure Oscillator
-     (T : Long_Float; Y : Vec; Dy : out Vec) is
+   procedure Oscillator (T : Long_Float; Y : Vec; Dy : out Vec);
+   procedure Oscillator (T : Long_Float; Y : Vec; Dy : out Vec) is
    begin
       Dy := [others => 0.0];
       Dy (Dy'First) := Y (Y'First + 1);
@@ -67,7 +67,8 @@ package body Dop853_Checks is
                   Dop853_Step (Decay'Access, Tt, H, Y, K, Yn, E5, E3, E);
                else
                   Oscillator (Tt, Y, K (0 .. N - 1));
-                  Dop853_Step (Oscillator'Access, Tt, H, Y, K, Yn, E5, E3, E);
+                  Dop853_Step
+                    (Oscillator'Access, Tt, H, Y, K, Yn, E5, E3, E);
                end if;
                Assert (E.Success, "dop853 step status");
                if I = Steps then
@@ -146,7 +147,8 @@ package body Dop853_Checks is
          Dop853_Step (Decay'Access, 0.0, 0.1, Y, K, Yn, E5, Short_Y, E);
          Assert (Input_Name (E) = "err3", "step err3");
       end;
-      Dop853_Dense_Prepare (Decay'Access, Number ("nan"), 0.1, Y, Yn, K, Rc, E);
+      Dop853_Dense_Prepare
+        (Decay'Access, Number ("nan"), 0.1, Y, Yn, K, Rc, E);
       Assert (Input_Name (E) = "t", "prepare t");
       Dop853_Dense_Prepare (Decay'Access, 0.0, 0.1, Y, Yn, Short_K, Rc, E);
       Assert (Input_Name (E) = "k", "prepare k");
