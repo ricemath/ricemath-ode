@@ -17,7 +17,7 @@ from __future__ import annotations
 import importlib
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -30,7 +30,7 @@ TIMES = ("0.4", "40", "40000")
 def radau_tableau(mp: ModuleType) -> tuple[list, list]:
     """Nodes c and matrix A of Radau IIA with 3 stages from the collocation integrals."""
 
-    def poly(c: object) -> object:
+    def poly(c: Any) -> Any:
         return mp.legendre(3, 2 * c - 1) - mp.legendre(2, 2 * c - 1)
 
     guesses = ("0.155051025721682", "0.644948974278318")
@@ -50,7 +50,10 @@ def radau_tableau(mp: ModuleType) -> tuple[list, list]:
                         new[idx + 1] += cf
                     coeffs = new
                     den *= nodes[j] - nodes[m]
-            row.append(sum(cf * ci ** (idx + 1) / (idx + 1) for idx, cf in enumerate(coeffs)) / den)
+            row.append(
+                sum(cf * ci ** (idx + 1) / (idx + 1) for idx, cf in enumerate(coeffs))
+                / den
+            )
         a.append(row)
     return nodes, a
 
@@ -62,7 +65,7 @@ def rob(mp: ModuleType, y: list) -> list:
     return [-r1 + r2, r1 - r2 - r3, r3]
 
 
-def rob_jac(mp: ModuleType, y: list) -> object:
+def rob_jac(mp: ModuleType, y: list) -> Any:
     """Jacobian of the right side."""
     k2, k3 = mp.mpf(10) ** 4, 3 * mp.mpf(10) ** 7
     return mp.matrix(
@@ -74,7 +77,7 @@ def rob_jac(mp: ModuleType, y: list) -> object:
     )
 
 
-def stage_system(mp: ModuleType, a: list, y: list, z: list, h: object) -> tuple:
+def stage_system(mp: ModuleType, a: list, y: list, z: list, h: Any) -> tuple:
     """Residual and Jacobian of the nine stage equations."""
     res = mp.matrix(9, 1)
     jac = mp.matrix(9, 9)
@@ -92,7 +95,7 @@ def stage_system(mp: ModuleType, a: list, y: list, z: list, h: object) -> tuple:
     return res, jac
 
 
-def radau_step(mp: ModuleType, tab: tuple, y: list, h: object) -> list:
+def radau_step(mp: ModuleType, tab: tuple, y: list, h: Any) -> list:
     """Take one step of Radau IIA (stiffly accurate: the last stage is the new value)."""
     a = tab[1]
     z = [[mp.mpf(0)] * 3 for _ in range(3)]
@@ -123,7 +126,7 @@ def robertson(mp: ModuleType, ratio: float) -> dict:
         for _ in range(count):
             y = radau_step(mp, tab, y, t * (r - 1))
             t *= r
-        out[text] = list(y)
+        out[text] = y.copy()
     return out
 
 
@@ -133,7 +136,9 @@ def rows_robertson(mp: ModuleType, rows: list) -> None:
     fine = robertson(mp, 1.02)
     for text in TIMES:
         for k in range(3):
-            err = abs(coarse[text][k] - fine[text][k]) / max(abs(fine[text][k]), mp.mpf("1e-30"))
+            err = abs(coarse[text][k] - fine[text][k]) / max(
+                abs(fine[text][k]), mp.mpf("1e-30")
+            )
             if err > mp.mpf("1e-9"):
                 sys.exit("grid check failed at t = " + text + ": " + mp.nstr(err, 3))
             rows.append(("robertson", text, k, fine[text][k]))
@@ -143,8 +148,7 @@ def rows_closed(mp: ModuleType, rows: list) -> None:
     """Add the closed forms."""
     for text in ("0.5", "1", "2"):
         t = mp.mpf(text)
-        rows.append(("known", text, 0, mp.exp(-t)))
-        rows.append(("known", text, 1, mp.sin(t)))
+        rows.extend((("known", text, 0, mp.exp(-t)), ("known", text, 1, mp.sin(t))))
     for text in ("1", "3"):
         t = mp.mpf(text)
         rows.append(("product", text, 0, mp.sqrt(1 + t * t)))
@@ -153,7 +157,9 @@ def rows_closed(mp: ModuleType, rows: list) -> None:
     y = [mp.mpf(1), mp.mpf(0)]
     y3 = 1 - y[0] - y[1]
     f = rob(mp, [y[0], y[1], y3])
-    rows.extend([("start", "0", 0, f[0]), ("start", "0", 1, f[1]), ("start", "0", 2, y3)])
+    rows.extend(
+        [("start", "0", 0, f[0]), ("start", "0", 1, f[1]), ("start", "0", 2, y3)]
+    )
 
 
 def write_data(mp: ModuleType) -> None:
@@ -162,7 +168,9 @@ def write_data(mp: ModuleType) -> None:
     rows_robertson(mp, rows)
     rows_closed(mp, rows)
     lines = [
-        "# generator: tools/oracle/gen_dae.py (mpmath " + mp.__version__ + ", 30 digits)",
+        "# generator: tools/oracle/gen_dae.py (mpmath "
+        + mp.__version__
+        + ", 30 digits)",
         "function\tmethod\tproblem\tt\tindex\tvalue",
     ]
     lines.extend(
