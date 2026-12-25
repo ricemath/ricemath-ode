@@ -9,7 +9,8 @@ end
 %!    names = names(cellfun(@isempty, regexp(names, '_f32$', 'once')));
 %!    missing = {};
 %!    for item = 1:numel(names)
-%!        if ~exist(fullfile(folder, [names{item} '.m']), 'file') && ~any(strcmp(names{item}, excused))
+%!        present = exist(fullfile(folder, [names{item} '.m']), 'file');
+%!        if ~present && ~any(strcmp(names{item}, excused))
 %!            missing{end + 1} = names{item};
 %!        end
 %!    end

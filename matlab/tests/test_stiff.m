@@ -52,8 +52,10 @@ end
 %!test
 %! % Given the Robertson rows of tests/data/bdf_reference.tab, when bdf, bdf_fd and bdf_band run,
 %! % then the values agree to 1e-4 relative.
-%! f = @(t, y) [-0.04 * y(1) + 1e4 * y(2) * y(3); 0.04 * y(1) - 1e4 * y(2) * y(3) - 3e7 * y(2)^2; 3e7 * y(2)^2];
-%! jac = @(t, y) [-0.04, 1e4 * y(3), 1e4 * y(2), 0.04, -1e4 * y(3) - 6e7 * y(2), -1e4 * y(2), 0, 6e7 * y(2), 0];
+%! f = @(t, y) [-0.04 * y(1) + 1e4 * y(2) * y(3); ...
+%!     0.04 * y(1) - 1e4 * y(2) * y(3) - 3e7 * y(2)^2; 3e7 * y(2)^2];
+%! jac = @(t, y) [-0.04, 1e4 * y(3), 1e4 * y(2), 0.04, ...
+%!     -1e4 * y(3) - 6e7 * y(2), -1e4 * y(2), 0, 6e7 * y(2), 0];
 %! options = ricemath.ode.default_options();
 %! options.rtol = 1e-8; options.atol = 1e-12;
 %! rows = reference('bdf_reference.tab', 'robertson');
@@ -89,10 +91,12 @@ end
 %! assert(r, [1; 2], 1e-15);
 
 %!test
-%! % Given invalid input, when a new function is called, then an error of the ricemath:ode kind is raised.
+%! % Given invalid input, when a new function is called,
+%! % then an error of the ricemath:ode kind is raised.
 %! options = ricemath.ode.default_options();
 %! f = @(t, y) -y;
-%! calls = {@() ricemath.ode.bdf_interp(0, 0, [1; 1]), @() ricemath.ode.bdf_interp(NaN, 1, [1; 1]), ...
+%! calls = {@() ricemath.ode.bdf_interp(0, 0, [1; 1]), ...
+%!     @() ricemath.ode.bdf_interp(NaN, 1, [1; 1]), ...
 %!     @() ricemath.ode.radau5_interp(0.5, 1, [0; 0]), ...
 %!     @() ricemath.ode.radau5(f, @(t, y) -1, 0, 1, 1, 0, options), ...
 %!     @() ricemath.ode.radau5_fd(f, 0, 1, 1, 0, options), ...
