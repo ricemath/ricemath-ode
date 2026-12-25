@@ -222,12 +222,12 @@ detail are not parameters: closures carry the context and `OdeException` carries
 - `h`: the step size, in your unit of time. Finite. A negative value steps back in time.
 - `y`: the state at `t`. At least one value.
 - `k`: work space for the stages. It holds `S * n` values. The first `n` values must hold `f(t, y)` when you call.
-- `y_new`: the new state. At least `n` values.
+- `yNew`: the new state. At least `n` values.
 - `err`: the error estimate. At least `n` values.
 
-**Result:** The new state in `y_new` and the error estimate in `err`.
+**Result:** The new state in `yNew` and the error estimate in `err`.
 
-**It fails when:** An input is not valid (`InvalidInput`): `t` or `h` is not finite, `y` is empty, or `k`, `y_new` or `err` is too short.
+**It fails when:** An input is not valid (`InvalidInput`): `t` or `h` is not finite, `y` is empty, or `k`, `yNew` or `err` is too short.
 
 **Method:** It computes each stage of the tableau, then adds the weighted stages to the state.
 
@@ -395,6 +395,197 @@ detail are not parameters: closures carry the context and `OdeException` carries
 **More detail:** Direction 1 accepts only a rising crossing: `g` goes from below 0 to 0 or more. Direction -1 accepts only a falling crossing: `g` goes from above 0 to 0 or less. Direction 0 gives the result of [`SolveEvent`](#solveevent). The direction follows the order of integration. In a backward run, a rising crossing is one that rises while the time falls. Any other direction value fails before any other check.
 
 **How it fits:** It is [`SolveEvent`](#solveevent) with a filter. Build `event_options` with `EventOptions::new` and `EventOptions::with_direction`. [`SolveWith`](#solvewith) gives the observer form.
+
+### Dop853Solve
+
+
+**In plain words:** Gives you the state of your system at a later time, like `solve`, but with the eighth-order method. Use it when you need many correct digits of a smooth problem.
+
+**Call:** `public static Stats Dop853Solve(Rhs f, double t0, double t1, Span<double> y, Options options, Span<double> work)`
+
+**Inputs:**
+
+- `f`: your function. It writes the rate of change of the state into its last argument.
+- `t0`, `t1`: start time and end time, in your unit of time. Both finite. `t1` may be less than `t0`.
+- `y`: the state. It holds the start state when you call, and the end state when the function returns. At least one value, all finite.
+- `options`: the tolerances, as for `Solve`.
+- `work`: work space. At least `Dop853WorkLen(y.Length)` values.
+
+**Result:** The statistics of the run. The state `y` holds the value at `t1`.
+
+**It fails when:** An input is not valid (`InvalidInput`, with the name of the first wrong input). `f` is not finite at the start (`NonFiniteValue`). The solver makes `MaxSteps` steps before the end (`TooManySteps`). The step size gets too small (`StepSizeTooSmall`).
+
+**Method:** It makes adaptive steps of DOP853. The error of a step is `e5 / sqrt((e5 + 0.01 * e3) * n)`, where `e5` and `e3` are the scaled squared sizes of the two error estimates and `n` is the number of values.
+
+**More detail:** The answer stays within a small multiple of `atol + rtol * |y|`. The step rule is the one of `Solve` with the exponent `-1/8`. It makes 12 calls of `f` for each step.
+
+**How it fits:** Size `work` with [`Dop853WorkLen`](#dop853worklen). Use [`Dop853SolveDense`](#dop853solvedense) for values at chosen times and [`Dop853SolveEvent`](#dop853solveevent) to stop at an event. For a loose tolerance use [`Solve`](#solve) with `Method.Dopri5`.
+
+### Dop853WorkLen
+
+
+**In plain words:** Tells you how much work space the DOP853 functions need.
+
+**Call:** `public static long Dop853WorkLen(int n)`
+
+**Inputs:**
+
+- `n`: the number of values of the state.
+
+**Result:** `26 * n` values.
+
+**It fails when:** It does not fail.
+
+**Method:** 16 stages, the new state, two error vectors and 7 vectors of the dense output, each of `n` values.
+
+**More detail:** The event function needs the value for `n + 1`.
+
+**How it fits:** Give a slice of this length as `work` to [`Dop853Solve`](#dop853solve).
+
+### Dop853SolveDense
+
+
+**In plain words:** Gives you the state at the times that you choose, with the dense output of order 7 of DOP853.
+
+**Call:** `public static Stats Dop853SolveDense(Rhs f, double t0, Span<double> y, ReadOnlySpan<double> tOut, Span<double> yOut, Options options, Span<double> work)`
+
+**Inputs:**
+
+- `f`, `options`, `work`: as for `Dop853Solve`.
+- `t0`: the start time. Finite.
+- `y`: the start state. It holds the state at the last output time at the end.
+- `tOut`: the output times. Not empty, all finite, and in one direction from `t0`.
+- `yOut`: room for the results. At least `y.Length * tOut.Length` values.
+
+**Result:** The statistics of the run. `yOut` holds the state at each output time.
+
+**It fails when:** An input is not valid (`InvalidInput`, with the name of the first wrong input), or for the reasons of `Dop853Solve`.
+
+**Method:** It runs `Dop853Solve` and fills each output time from the polynomial of order 7 over the step that holds it.
+
+**More detail:** A step that holds an output time costs 3 more calls of `f`. A step with no output time costs none.
+
+**How it fits:** Use [`Dop853Solve`](#dop853solve) when you need only the last state, and [`SolveDense`](#solvedense) for the cubic curve of the other methods.
+
+### Dop853SolveEvent
+
+
+**In plain words:** Runs the system until a function of the state changes sign, and tells you when.
+
+**Call:** `public static Event Dop853SolveEvent(Rhs f, EventFn g, double t0, double t1, Span<double> y, Options options, Span<double> work)`
+
+**Inputs:**
+
+- `f`, `t0`, `t1`, `y`, `options`: as for `Dop853Solve`.
+- `g`: the event function `g(t, y)`. Only its sign matters.
+- `work`: at least `Dop853WorkLen(y.Length + 1)` values.
+
+**Result:** `found`, the event time `t` and the statistics. `y` holds the state at the event, or at `t1` when there is none.
+
+**It fails when:** An input is not valid (`InvalidInput`), or for the reasons of `Dop853Solve`.
+
+**Method:** It checks the sign of `g` at the ends of each accepted step and bisects on the dense output of order 7.
+
+**More detail:** Two sign changes inside one step can be missed. Use a smaller `MaxStep`.
+
+**How it fits:** [`SolveEvent`](#solveevent) does the same for the other methods.
+
+### Dop853Step
+
+
+**In plain words:** Makes one step of DOP853 and gives the two error estimates. Use it to write your own loop.
+
+**Call:** `public static void Dop853Step(Rhs f, double t, double h, ReadOnlySpan<double> y, Span<double> k, Span<double> yNew, Span<double> err5, Span<double> err3)`
+
+**Inputs:**
+
+- `f`: your function.
+- `t`, `h`: the time and the step size, in your unit of time. Both finite. A negative `h` steps back.
+- `y`: the state at `t`. At least one value.
+- `k`: stage memory, at least `13 * y.Length` values. The first `y.Length` values hold `f(t, y)` when you call.
+- `yNew`, `err5`, `err3`: room for the new state and the two error vectors, at least `y.Length` values each.
+
+**Result:** `yNew` holds the state at `t + h` (order 8). `k` ends with the stage `f(t + h, yNew)`, the first stage of the next step.
+
+**It fails when:** An input is not valid (`InvalidInput`, with the name of the first wrong input).
+
+**Method:** 12 stages, then the weights of the method, and the two error vectors from the 13 stages.
+
+**More detail:** It does not accept or reject the step. Use [`Dop853ErrorNorm`](#dop853errornorm).
+
+**How it fits:** [`Dop853Solve`](#dop853solve) is a loop of this function.
+
+### Dop853ErrorNorm
+
+
+**In plain words:** Turns the two error vectors of a DOP853 step into one number. A step is good when the number is at most 1.
+
+**Call:** `public static double Dop853ErrorNorm(ReadOnlySpan<double> err5, ReadOnlySpan<double> err3, ReadOnlySpan<double> y0, ReadOnlySpan<double> y1, double atol, double rtol)`
+
+**Inputs:**
+
+- `err5`, `err3`: the error vectors of `Dop853Step`.
+- `y0`, `y1`: the state before and after the step.
+- `Atol`, `Rtol`: the tolerances. Finite and at least 0.
+
+**Result:** `e5 / sqrt((e5 + 0.01 * e3) * n)`, with the scaled squared sizes `e5` and `e3`. Zero for an empty vector or two zero estimates.
+
+**It fails when:** It does not fail.
+
+**Method:** The scale of value `i` is `atol + rtol * max(|y0_i|, |y1_i|)`.
+
+**More detail:** This is the rule that makes the error of the two estimates behave like an estimate of order 8 for the step size.
+
+**How it fits:** Use it with [`Dop853Step`](#dop853step).
+
+### Dop853DensePrepare
+
+
+**In plain words:** Prepares the curve inside one DOP853 step, so you can ask for values between the two ends of the step.
+
+**Call:** `public static void Dop853DensePrepare(Rhs f, double t, double h, ReadOnlySpan<double> y, ReadOnlySpan<double> yNew, Span<double> k, Span<double> rc)`
+
+**Inputs:**
+
+- `f`, `t`, `h`, `y`: as for `Dop853Step`.
+- `yNew`: the new state from `Dop853Step`.
+- `k`: stage memory, at least `16 * y.Length` values; the first 13 stages come from `Dop853Step`.
+- `rc`: room for the curve, at least `7 * y.Length` values.
+
+**Result:** `rc` holds the curve. It makes 3 calls of `f`.
+
+**It fails when:** An input is not valid (`InvalidInput`, with the name of the first wrong input).
+
+**Method:** It computes 3 more stages and combines the 16 stages with the weights of the dense output.
+
+**More detail:** Make it only when you need values inside the step.
+
+**How it fits:** Read values with [`Dop853DenseEval`](#dop853denseeval).
+
+### Dop853DenseEval
+
+
+**In plain words:** Gives the state at a time inside a step, from the curve of `dop853_dense_prepare`.
+
+**Call:** `public static void Dop853DenseEval(double t0, double h, ReadOnlySpan<double> y0, ReadOnlySpan<double> rc, double t, Span<double> output)`
+
+**Inputs:**
+
+- `t0`, `h`: the start time and the size of the step.
+- `y0`: the state at `t0`.
+- `rc`: the curve from `Dop853DensePrepare`.
+- `t`: the time, between `t0` and `t0 + h`.
+- `output`: room for `y0.Length` values.
+
+**Result:** `output` holds the state at `t`. It makes no call of `f`.
+
+**It fails when:** It does not fail. Outside the step the curve extrapolates and the error grows fast.
+
+**Method:** A polynomial of degree 8 in `theta = (t - t0) / h`.
+
+**More detail:** The error inside a step is of order 8 in the step size (the dense output has order 7).
+
+**How it fits:** See the example of [`Dop853DensePrepare`](#dop853denseprepare).
 
 ### SolveFixed
 

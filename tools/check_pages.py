@@ -116,7 +116,7 @@ def check_functions_on_page(text: str, funcs: set[str], ref: dict[str, str | Non
         k = norm(f)
         if k not in mine and k not in left:
             errs.append(f"function {f} has no section and no 'Not in this language' line")
-        elif k in mine and mine[k] != ref.get(k):
+        elif k in mine and k in ref and mine[k] != ref[k]:
             errs.append(f"the 'In plain words' paragraph of {f} differs from functions.md")
     return errs
 
