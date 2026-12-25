@@ -426,7 +426,6 @@ contains
     call check(count == 8, 'eight stiff_linear rows')
     do k = 1, count
       y = 1.0_c_double
-      print *, "DBG", ode_radau5(stiff, stiff_jac, c_null_ptr, 0.0_c_double, t(k), y, opts, stats), t(k), idx(k), value(k), y
       call check(ode_radau5(stiff, stiff_jac, c_null_ptr, 0.0_c_double, t(k), y, opts, stats) == ODE_OK, 'radau5 status')
       call check(abs(y(idx(k) + 1) - value(k)) <= 1.0e-7_c_double * abs(value(k)) + 1.0e-9_c_double, 'radau5 reference')
       y = 1.0_c_double
@@ -488,7 +487,6 @@ contains
     call check(event%found == 1 .and. abs(event%t - log(2.0_c_double)) < 1.0e-8_c_double, 'dop853_solve_event time is ln 2')
     replayed = replayed + 5
     ! invalid input
-    print *, "DBG2", ode_bdf_interp(0.0_c_double, 0, d, out)
     y = 1.0_c_double
     call check(ode_bdf_interp(0.0_c_double, 0, d, out) == ODE_INVALID_INPUT, 'bdf_interp with order 0 is rejected')
     call check(ode_bdf_interp(nan, 1, d, out) /= ODE_OK, 'bdf_interp with a NaN s is rejected')
