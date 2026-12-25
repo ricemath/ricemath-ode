@@ -14,7 +14,7 @@ NUM = re.compile(r"-?\d[\d_]*(?:\.[\d_]+)?(?:[eE][-+]?\d+)?")
 
 
 def block(text, name):
-    m = re.search(r"const %s: \[[^=]*=\s*\[(.*?)\n\];" % name, text, re.S)
+    m = re.search(rf"const {name}: \[[^=]*=\s*\[(.*?)\n\];", text, re.DOTALL)
     body = m.group(1)
     return [NUM.findall(row) for row in re.findall(r"\[([^\[\]]*)\]", body)] or [NUM.findall(body)]
 
@@ -25,20 +25,18 @@ def lit(s):
 
 def main():
     text = SRC.read_text()
-    c = block(text, "C")[0]
-    e5 = block(text, "E5")[0]
-    e3 = block(text, "E3")[0]
+    c, e5, e3 = (block(text, n)[0] for n in ("C", "E5", "E3"))
     a = block(text, "A")
     d = block(text, "D")
-    assert len(c) == 16 and len(e5) == 13 and len(e3) == 13 and len(a) == 16 and len(d) == 4
+    assert len(c) == 16 and len(e5) == len(e3) == 13 and len(a) == 16 and len(d) == 4
     assert all(len(r) == 16 for r in a + d)
 
     def vec(name, v, n):
-        return ("   %s : constant Vec%d :=\n     [" % (name, n)
+        return (f"   {name} : constant Vec{n} :=\n     ["
                 + ",\n      ".join(lit(x) for x in v) + "];\n")
 
     def mat(name, m, rows):
-        out = "   %s : constant Matrix%d :=\n     [" % (name, rows)
+        out = f"   {name} : constant Matrix{rows} :=\n     ["
         out += ",\n      ".join("[" + ",\n       ".join(lit(x) for x in r) + "]" for r in m) + "];\n"
         return out
 
