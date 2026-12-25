@@ -271,6 +271,85 @@ static void test_interp(HMODULE dll) {
         rc.val.array.rows = 6; invalid(dense(0, 0.5, &y0, &rc, 0.25)); rc.val.array.rows = 7; invalid(dense(0, 0.0, &y0, &rc, 0.25));
     }
 }
+/* Names of C functions that the XLL does not export, each with the reason (the reason table is below). */
+typedef struct { const char *name; const char *reason; } Exception;
+static const Exception exceptions[] = {
+    {"bdf", "callback"},
+    {"bdf_band", "callback"},
+    {"bdf_fd", "callback"},
+    {"bdf_fixed", "callback"},
+    {"bdf_observe", "callback"},
+    {"dop853_dense_prepare", "callback"},
+    {"dop853_solve", "callback"},
+    {"dop853_solve_dense", "callback"},
+    {"dop853_solve_event", "callback"},
+    {"dop853_step", "callback"},
+    {"fd_jacobian", "callback"},
+    {"initial_step", "callback"},
+    {"radau5", "callback"},
+    {"radau5_fd", "callback"},
+    {"radau5_mass", "callback"},
+    {"radau5_mass_fd", "callback"},
+    {"radau5_observe", "callback"},
+    {"rosenbrock23", "callback"},
+    {"rosenbrock23_fd", "callback"},
+    {"rosenbrock23_step", "callback"},
+    {"solve", "callback"},
+    {"solve_dense", "callback"},
+    {"solve_event", "callback"},
+    {"solve_event_dir", "callback"},
+    {"solve_fixed", "callback"},
+    {"solve_fixed_richardson", "callback"},
+    {"solve_integral", "callback"},
+    {"solve_with", "callback"},
+    {"step", "callback"},
+    {"bdf_band_work_len", "workcb"},
+    {"bdf_fd_work_len", "workcb"},
+    {"bdf_work_len", "workcb"},
+    {"dop853_work_len", "workcb"},
+    {"radau5_fd_work_len", "workcb"},
+    {"radau5_work_len", "workcb"},
+    {"radau5_tableau", "workcb"},
+    {"default_options", "struct"},
+    {"validate_options", "struct"},
+    {"method_stages", "struct"},
+    {"dop853_error_norm", "struct"},
+    {"error_kind", "text"},
+    {"error_kind_name", "text"},
+    {"version", "text"},
+};
+static const char *const reasons[][2] = {
+    {"callback", "takes a function pointer, and a worksheet cell cannot pass one"},
+    {"workcb", "gives the work length of a solver that takes a function pointer, so it has no use in a worksheet"},
+    {"struct", "takes or gives a C structure, and a worksheet cell cannot hold one"},
+    {"text", "gives a C text or an error code that the XLL reports as a worksheet error"}
+};
+static int excused(const char *name) {
+    for (size_t i = 0; i < sizeof exceptions / sizeof exceptions[0]; ++i) {
+        if (strcmp(exceptions[i].name, name) != 0) { continue; }
+        for (size_t j = 0; j < sizeof reasons / sizeof reasons[0]; ++j) { if (strcmp(reasons[j][0], exceptions[i].reason) == 0) { return 1; } }
+    }
+    return 0;
+}
+/* Coverage: each double-precision function of the C header is an export "xll_<name>", or is excused with a reason. */
+static int coverage_check(HMODULE dll, const char *path) {
+    FILE *file = fopen(path, "r");
+    if (file == NULL) { fprintf(stderr, "XLL coverage: cannot open %s\n", path); return 0; }
+    char line[8192]; int ok = 1; size_t seen_names = 0;
+    while (fgets(line, sizeof line, file) != NULL) {
+        for (const char *at = strstr(line, "rm_ode_"); at != NULL; at = strstr(at + 1, "rm_ode_")) {
+            const char *start = at + 7; size_t len = strspn(start, "abcdefghijklmnopqrstuvwxyz0123456789_");
+            if (start[len] != '(' || len == 0 || len > 60 || (at > line && at[-1] == '*')) { continue; }
+            if (len >= 4 && strncmp(start + len - 4, "_f32", 4) == 0) { continue; }
+            char name[64]; memcpy(name, start, len); name[len] = '\0'; ++seen_names;
+            char symbol[80]; (void)snprintf(symbol, sizeof symbol, "xll_%s", name);
+            if (GetProcAddress(dll, symbol) == NULL && !excused(name)) { fprintf(stderr, "XLL coverage: missing function %s\n", name); ok = 0; }
+        }
+    }
+    (void)fclose(file);
+    if (seen_names < 50) { fprintf(stderr, "XLL coverage: the header gave only %llu names\n", (unsigned long long)seen_names); ok = 0; }
+    return ok;
+}
 #include "docs.h"
 int main(int argc, char **argv) {
     if (argc < 2) { return 1; }
@@ -282,7 +361,7 @@ int main(int argc, char **argv) {
 
     check(open() == 1); check(registrations == 19); for (size_t i = 0; i < 19; ++i) { check(seen[i] == 1); }
 
-    test_lengths(dll); test_ranges(dll); test_new(dll); test_interp(dll);
+    test_lengths(dll); test_ranges(dll); test_new(dll); test_interp(dll); check(coverage_check(dll, "capi/include/ricemath_ode.h"));
     int docs_only = argc >= 3 && strcmp(argv[2], "--docs-only") == 0;
     check(docs_check(dll, docs_only && argc >= 4 ? argv[3] : "docs/excel-xll.md"));
     if (!docs_only) { check(argc >= 3 && replay(dll, argv[2]) == 0); }
