@@ -826,7 +826,7 @@ assert_eq!(out[0], 2.0);
 
 ## Stiff problems with Radau IIA (order 5)
 
-**Other languages:** The C library has all `rm_ode_radau5*` functions in `double` and `float`, and C# has all of them (`Radau5` and the others, see the C# page). Java, Perl and R have every function except `radau5_tableau` and `radau5_observe`; each page names these two with the reason (constants and a per-step callback with native arrays). Python, MATLAB and Octave and Fortran do not offer them yet. Call the C library from those languages until then.
+**Other languages:** The C library has all `rm_ode_radau5*` functions in `double` and `float`, and C# has all of them (`Radau5` and the others, see the C# page). Java, Perl and R have every function except `radau5_tableau` and `radau5_observe`; each page names these two with the reason (constants and a per-step callback with native arrays). Fortran and MATLAB and Octave have `radau5`, `radau5_fd`, `radau5_mass`, `radau5_mass_fd` and `radau5_interp` (not `radau5_observe`, `radau5_tableau` and the work length functions; the pages give the reasons). The Excel XLL has `ODE.RADAU5_INTERP` only: the other functions need a callback, and a cell cannot give one. Python does not offer them yet. Call the C library from those languages until then.
 
 These functions use the method Radau IIA with 3 stages (order 5). They are new functions in the module `ricemath_ode::radau5`; the functions above are unchanged. Use them for stiff problems at strict tolerances. They also solve `M y' = f(t, y)` with a mass matrix `M`; a singular `M` gives equations of index 1. The Jacobian is dense (a banded form is not in this release). Time and state are in the units of your problem.
 
@@ -1077,7 +1077,7 @@ assert_eq!(radau5_fd_work_len(2), 62);
 
 ## Stiff problems with BDF (order 1 to 5)
 
-**Other languages:** The C library has all `rm_ode_bdf*` functions in `double` and `float`, and C# has all of them (`Bdf` and the others, see the C# page). Java, Perl and R have every function except `bdf_observe`; each page names it with the reason (a per-step callback with native arrays). Python, MATLAB and Octave and Fortran do not offer them yet. Call the C library from those languages until then.
+**Other languages:** The C library has all `rm_ode_bdf*` functions in `double` and `float`, and C# has all of them (`Bdf` and the others, see the C# page). Java, Perl and R have every function except `bdf_observe`; each page names it with the reason (a per-step callback with native arrays). Python, Fortran and MATLAB and Octave have `bdf`, `bdf_fd`, `bdf_band`, `bdf_fixed` and `bdf_interp` (not `bdf_observe` and the work length functions; the pages give the reasons). The Excel XLL has `ODE.BDF_INTERP` only: the other functions need a callback, and a cell cannot give one. Call the C library from those languages until then.
 
 These functions use backward differentiation formulas with variable step and variable order. They are new functions in the module `ricemath_ode::bdf`; the functions above are unchanged. Time and state are in the units of your problem.
 
