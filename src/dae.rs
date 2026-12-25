@@ -45,8 +45,7 @@ const START_MAX: u32 = 50;
 /// [`dae`], [`dae_fd_work_len`], [`dae_band_work_len`].
 #[must_use]
 pub const fn dae_work_len(n: usize) -> usize {
-    n.saturating_mul(n)
-        .saturating_add(n.saturating_mul(24))
+    n.saturating_mul(n).saturating_add(n.saturating_mul(24))
 }
 
 /// Tells you how many values `work` must hold for [`dae_fd`].
@@ -479,7 +478,7 @@ where
         st: &mut Ctl<T>,
         stats: &mut Stats,
         tn: T,
-    ) -> Result<(bool, bool), Error<T>> {
+    ) -> (bool, bool) {
         predict(ws, self.cx.n, st.order);
         let c = gamma::<T>(st.order) / st.h;
         let moved = st
@@ -488,14 +487,14 @@ where
         if moved {
             st.lu_c = None;
             if self.refactor(ws, tn, c, st.h, stats).is_err() {
-                return Ok((false, true));
+                return (false, true);
             }
             st.lu_c = Some(c);
         }
         let lc = st.lu_c.unwrap_or(c);
         let scale = T::TWO / (T::ONE + c / lc);
         let ok = self.newton(ws, tn, (st.h, scale), st.order, stats);
-        Ok((ok, moved))
+        (ok, moved)
     }
 
     /// One attempt of a step from `t` towards `t1`.
@@ -523,7 +522,7 @@ where
         }
         stats.steps += 1;
         let tn = if last { t1 } else { st.t + st.h };
-        let (ok, fresh) = self.correct(ws, st, stats, tn)?;
+        let (ok, fresh) = self.correct(ws, st, stats, tn);
         if !ok {
             stats.rejected += 1;
             if fresh {
@@ -660,7 +659,7 @@ fn drive<T, F, J, O>(
     run: &Run<'_, T>,
     span: (T, T),
     work: (&mut [T], &mut [usize]),
-    state: (&mut [T], &mut [T]),
+    vars: (&mut [T], &mut [T]),
 ) -> Result<Stats, Error<T>>
 where
     T: Float,
@@ -670,7 +669,7 @@ where
 {
     let (t0, t1) = span;
     let (wk, pv) = work;
-    let (y, yp) = state;
+    let (y, yp) = vars;
     let options = run.options;
     let n = y.len();
     let jl = run.shape.len(n);
@@ -948,7 +947,11 @@ fn fd_dae_jacobian<T: Float, F: FnMut(T, &[T], &[T], &mut [T])>(
     for j in 0..n {
         let yj = y.get(j).copied().unwrap_or(T::ZERO);
         let pj = yp.get(j).copied().unwrap_or(T::ZERO);
-        let slope = if c == T::ZERO { T::ZERO } else { (pj / c).abs() };
+        let slope = if c == T::ZERO {
+            T::ZERO
+        } else {
+            (pj / c).abs()
+        };
         let e = root * yj.abs().max(slope).max(T::from_f64(1e-3));
         if let (Some(a), Some(b)) = (ya.get_mut(j), ypa.get_mut(j)) {
             *a = yj + e;
@@ -1149,7 +1152,7 @@ fn start_core<T, F, J>(
     res: &mut F,
     jac: &mut J,
     t0: T,
-    state: (&mut [T], &mut [T]),
+    vars: (&mut [T], &mut [T]),
     differential: &[bool],
     options: &Options<T>,
     mem: (&mut [T], &mut [usize]),
@@ -1159,7 +1162,7 @@ where
     F: FnMut(T, &[T], &[T], &mut [T]),
     J: FnMut(T, &[T], &[T], T, &mut [T]),
 {
-    let (y, yp) = state;
+    let (y, yp) = vars;
     let n = y.len();
     let (work, pivots) = mem;
     let (a, rest) = work.split_at_mut(n * n);
@@ -1282,7 +1285,15 @@ where
     J: FnMut(T, &[T], &[T], T, &mut [T]),
 {
     start_checks(t0, &state, differential, options, &mem, false)?;
-    start_core(&mut residual, &mut jacobian, t0, state, differential, options, mem)
+    start_core(
+        &mut residual,
+        &mut jacobian,
+        t0,
+        state,
+        differential,
+        options,
+        mem,
+    )
 }
 
 /// The argument checks of the consistent start.

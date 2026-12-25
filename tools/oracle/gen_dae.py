@@ -75,7 +75,7 @@ def rob_jac(mp: ModuleType, y: list) -> object:
 
 def radau_step(mp: ModuleType, tab: tuple, y: list, h: object) -> list:
     """One step of Radau IIA (stiffly accurate: the last stage is the new value)."""
-    nodes, a = tab
+    _nodes, a = tab
     z = [[mp.mpf(0)] * 3 for _ in range(3)]
     for _ in range(30):
         res = mp.matrix(9, 1)
