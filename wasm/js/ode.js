@@ -62,6 +62,20 @@ const MEMBERS = [
   ['dop853Solve', 'dop853_solve', `f t0 t1 ${O} n y`, 'solve'],
   ['dop853SolveDense', 'dop853_solve_dense', `f t0 ${O} n count y tOut`, 'dense'],
   ['dop853SolveEvent', 'dop853_solve_event', `f g t0 t1 ${O} n y`, 'event'],
+  ['radau5WorkLen', 'radau5_work_len', 'n', 'scalar'],
+  ['radau5FdWorkLen', 'radau5_fd_work_len', 'n', 'scalar'],
+  ['bdfWorkLen', 'bdf_work_len', 'n', 'scalar'],
+  ['bdfFdWorkLen', 'bdf_fd_work_len', 'n', 'scalar'],
+  ['bdfBandWorkLen', 'bdf_band_work_len', 'n kl ku', 'scalar'],
+  ['radau5Interp', 'radau5_interp', 'theta n y0 z', 'vector'],
+  ['bdfInterp', 'bdf_interp', 's order n d', 'vector'],
+  ['radau5', 'radau5', `f j t0 t1 ${O} n y`, 'solve'],
+  ['radau5Fd', 'radau5_fd', `f t0 t1 ${O} n y`, 'solve'],
+  ['radau5Mass', 'radau5_mass', `f j t0 t1 ${O} n mass y`, 'solve'],
+  ['radau5MassFd', 'radau5_mass_fd', `f t0 t1 ${O} n mass y`, 'solve'],
+  ['bdf', 'bdf', `f j t0 t1 ${O} n y`, 'solve'],
+  ['bdfFd', 'bdf_fd', `f t0 t1 ${O} n y`, 'solve'],
+  ['bdfBand', 'bdf_band', `f j t0 t1 ${O} kl ku n y`, 'solve'],
 ];
 /** @param {string} reason */
 const bad = (reason) => new OdeError(STATUS.BAD_CALL, 'bad_call', '', reason);

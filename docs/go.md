@@ -62,6 +62,24 @@ The type set `Float` is `~float32 | ~float64`, so named types with either underl
 | `rosenbrock23` | `Rosenbrock23` | Adaptive stiff integration with a supplied Jacobian |
 | `rosenbrock23_fd_work_len` | `Rosenbrock23FdWorkLen` | `n*n+12*n` scalar entries |
 | `rosenbrock23_fd` | `Rosenbrock23Fd` | Adaptive stiff integration with finite differences |
+| `radau5_work_len` | `Radau5WorkLen` | `6*n*n+16*n` scalar entries; pivots need `3*n` |
+| `radau5_fd_work_len` | `Radau5FdWorkLen` | `6*n*n+19*n` scalar entries |
+| `radau5_tableau` | `Radau5Tableau` | Nodes and matrix of the method |
+| `radau5_interp` | `Radau5Interp` | State inside a step from the stage increments |
+| `radau5` | `Radau5` | Adaptive stiff integration with a supplied Jacobian |
+| `radau5_observe` | `Radau5Observe` | `Radau5` with a call for each accepted step |
+| `radau5_mass` | `Radau5Mass` | `Radau5` for `M y' = f` |
+| `radau5_fd` | `Radau5Fd` | `Radau5` with finite differences |
+| `radau5_mass_fd` | `Radau5MassFd` | `Radau5Mass` with finite differences |
+| `bdf_work_len` | `BdfWorkLen` | `2*n*n+23*n` scalar entries; pivots need `n` |
+| `bdf_fd_work_len` | `BdfFdWorkLen` | `2*n*n+26*n` scalar entries |
+| `bdf_band_work_len` | `BdfBandWorkLen` | `2*BandLen+23*n` scalar entries |
+| `bdf_interp` | `BdfInterp` | State inside a step from the differences |
+| `bdf` | `Bdf` | Adaptive stiff integration of variable order 1 to 5 |
+| `bdf_observe` | `BdfObserve` | `Bdf` with a call for each accepted step |
+| `bdf_fd` | `BdfFd` | `Bdf` with finite differences |
+| `bdf_band` | `BdfBand` | `Bdf` with a banded Jacobian |
+| `bdf_fixed` | `BdfFixed` | Fixed steps of fixed order, to measure the order |
 | `dop853_work_len` | `Dop853WorkLen` | `26*n` scalar entries |
 | `dop853_step` | `Dop853Step` | One step of order 8 with two error vectors |
 | `dop853_error_norm` | `Dop853ErrorNorm` | Scaled size of the two error vectors |
@@ -190,6 +208,44 @@ fmt.Printf("y(1) = %.10f, error: %v\n", y[0], err)
 <!-- expected output of ExampleDop853Solve -->
 ```output
 y(1) = 0.3678794412, error: <nil>
+```
+
+## Stiff problems with Radau IIA and BDF
+
+`Radau5` is Radau IIA of order 5 for stiff problems. It also solves `M y' = f(t, y)` with a mass matrix (`Radau5Mass`); a singular `M` gives equations of index 1. `Bdf` is a backward differentiation method of variable order 1 to 5; use it for large systems and moderate accuracy. Both take a function `jac(t, y, j)` that writes the row-major matrix `df/dy` into `j`. `Radau5Fd` and `BdfFd` find the matrix by finite differences. `BdfBand` takes a band Jacobian. Size `work` with `Radau5WorkLen` or `BdfWorkLen`; `pivots` needs `3*n` (`Radau5`) or `n` (`Bdf`) values.
+
+An invalid input gives an `InvalidInputError` that names the first wrong input (`t0`, `t1`, `y`, `rtol`, `work`, `pivots`, ...). A start value of `f` that is not finite gives `NonFiniteValueError`; too many steps give `TooManyStepsError`; a step size that is too small gives `StepSizeTooSmallError`. Your function `f` and `jac` must not panic.
+
+```go
+y := []float64{1}
+o := ode.Options[float64]{Rtol: 1e-10, Atol: 1e-12, MaxStep: math.Inf(1), MaxSteps: 100000}
+work := make([]float64, ode.Radau5WorkLen(len(y)))
+pivots := make([]int, 3*len(y))
+f := func(_ float64, y, dy []float64) { dy[0] = -y[0] }
+jac := func(_ float64, _, j []float64) { j[0] = -1 }
+_, err := ode.Radau5(f, jac, 0, 1, y, &o, work, pivots)
+fmt.Printf("y(1) = %.8f, error: %v\n", y[0], err)
+```
+
+<!-- expected output of ExampleRadau5 -->
+```output
+y(1) = 0.36787944, error: <nil>
+```
+
+```go
+y := []float64{1}
+o := ode.Options[float64]{Rtol: 1e-9, Atol: 1e-12, MaxStep: math.Inf(1), MaxSteps: 100000}
+work := make([]float64, ode.BdfWorkLen(len(y)))
+pivots := make([]int, len(y))
+f := func(_ float64, y, dy []float64) { dy[0] = -y[0] }
+jac := func(_ float64, _, j []float64) { j[0] = -1 }
+_, err := ode.Bdf(f, jac, 0, 1, y, &o, work, pivots)
+fmt.Printf("y(1) = %.6f, error: %v\n", y[0], err)
+```
+
+<!-- expected output of ExampleBdf -->
+```output
+y(1) = 0.367879, error: <nil>
 ```
 
 ## cgo package

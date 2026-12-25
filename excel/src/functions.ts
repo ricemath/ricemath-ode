@@ -300,3 +300,76 @@ export function dop853_dense_eval(t0: number, h: number, t: number, y0: Range, r
       .map((value) => [value]);
   });
 }
+/** Return Radau IIA work length 6*n*n+16*n, saturating on overflow.
+ * @customfunction RADAU5_WORK_LEN
+ * @param n State dimension, integer, 0 to 16777216.
+ * @returns Number of work values, dimensionless. */
+export function radau5_work_len(n: number): number {
+  return call(() => engine().f64.radau5WorkLen(integer(n, "n")));
+}
+/** Return finite-difference Radau IIA work length, saturating on overflow.
+ * @customfunction RADAU5_FD_WORK_LEN
+ * @param n State dimension, integer, 0 to 16777216.
+ * @returns Number of work values, dimensionless. */
+export function radau5_fd_work_len(n: number): number {
+  return call(() => engine().f64.radau5FdWorkLen(integer(n, "n")));
+}
+/** Return BDF work length 2*n*n+23*n, saturating on overflow.
+ * @customfunction BDF_WORK_LEN
+ * @param n State dimension, integer, 0 to 16777216.
+ * @returns Number of work values, dimensionless. */
+export function bdf_work_len(n: number): number {
+  return call(() => engine().f64.bdfWorkLen(integer(n, "n")));
+}
+/** Return finite-difference BDF work length, saturating on overflow.
+ * @customfunction BDF_FD_WORK_LEN
+ * @param n State dimension, integer, 0 to 16777216.
+ * @returns Number of work values, dimensionless. */
+export function bdf_fd_work_len(n: number): number {
+  return call(() => engine().f64.bdfFdWorkLen(integer(n, "n")));
+}
+/** Return banded BDF work length, saturating on overflow.
+ * @customfunction BDF_BAND_WORK_LEN
+ * @param n State dimension, integer, 0 to 16777216.
+ * @param kl Lower band width, integer, 0 to 16777216.
+ * @param ku Upper band width, integer, 0 to 16777216.
+ * @returns Number of work values, dimensionless. */
+export function bdf_band_work_len(n: number, kl: number, ku: number): number {
+  return call(() =>
+    engine().f64.bdfBandWorkLen(integer(n, "n"), integer(kl, "kl"), integer(ku, "ku")),
+  );
+}
+/** Evaluate the Radau IIA collocation polynomial inside a step.
+ * @customfunction RADAU5_INTERP
+ * @param theta Position in the step, dimensionless, 0 at the start and 1 at the end.
+ * @param y0 State at the start of the step, state units, one or more values.
+ * @param z Stage increments from the library, state units, at least 3 times as many values as y0.
+ * @returns State values as a column, in state units. */
+export function radau5_interp(theta: number, y0: Range, z: Range): Range {
+  return call(() => {
+    const state = y0.flat();
+    const n = state.length;
+    const stages = z.flat();
+    if (n === 0 || stages.length < 3 * n) invalid("z");
+    return engine()
+      .f64.radau5Interp(theta, n, state, stages.slice(0, 3 * n))
+      .map((value) => [value]);
+  });
+}
+/** Evaluate the BDF history polynomial inside a step.
+ * @customfunction BDF_INTERP
+ * @param s Position, dimensionless, 0 at the last accepted time.
+ * @param order Order of the method, integer, 1 to 5.
+ * @param n State dimension, integer, 1 to 16777216.
+ * @param d Differences from the library, state units, at least (order+1)*n values.
+ * @returns State values as a column, in state units. */
+export function bdf_interp(s: number, order: number, n: number, d: Range): Range {
+  return call(() => {
+    n = integer(n, "n");
+    order = integer(order, "order");
+    if (n === 0 || order < 1 || order > 5) invalid("order or n");
+    return engine()
+      .f64.bdfInterp(s, order, n, values(d, (order + 1) * n, "d"))
+      .map((value) => [value]);
+  });
+}

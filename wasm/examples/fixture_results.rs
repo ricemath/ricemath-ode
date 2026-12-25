@@ -549,7 +549,8 @@ fn run(w: &mut impl Write) -> Result<(), String> {
         } Ok::<(),String>(())
     })?;
     // dop853 has no C binding; wasm/tests/dop853.mjs replays tests/data/dop853.tsv for those names.
-    let open = seen.iter().enumerate().filter(|(i, s)| !**s && !FUNCTION_NAMES.get(*i).is_some_and(|n| n.to_bytes().starts_with(b"dop853_"))).map(|(i, _)| i.to_string()).collect::<Vec<_>>();
+    // wasm/tests/stiff.mjs replays the radau5 and bdf names from tests/data.
+    let open = seen.iter().enumerate().filter(|(i, s)| !**s && !FUNCTION_NAMES.get(*i).is_some_and(|n| n.to_bytes().starts_with(b"dop853_") || n.to_bytes().starts_with(b"radau5") || n.to_bytes().starts_with(b"bdf"))).map(|(i, _)| i.to_string()).collect::<Vec<_>>();
     writeln!(w, "UNCOVERED {}\nEND {count}", open.join(",")).map_err(|e| e.to_string())?;
     w.flush().map_err(|e| e.to_string())
 }

@@ -101,6 +101,22 @@ The camelCase members use one table of member names, ABI names and argument name
 | dop853Solve | dop853_solve | `{y, stats}` |
 | dop853SolveDense | dop853_solve_dense | `{y_out, y, stats}` |
 | dop853SolveEvent | dop853_solve_event | `{y, event}` |
+| radau5WorkLen | radau5_work_len | number |
+| radau5FdWorkLen | radau5_fd_work_len | number |
+| bdfWorkLen | bdf_work_len | number |
+| bdfFdWorkLen | bdf_fd_work_len | number |
+| bdfBandWorkLen | bdf_band_work_len | number |
+| radau5Interp | radau5_interp | vector |
+| bdfInterp | bdf_interp | vector |
+| radau5 | radau5 | `{y, stats}` |
+| radau5Fd | radau5_fd | `{y, stats}` |
+| radau5Mass | radau5_mass | `{y, stats}` |
+| radau5MassFd | radau5_mass_fd | `{y, stats}` |
+| bdf | bdf | `{y, stats}` |
+| bdfFd | bdf_fd | `{y, stats}` |
+| bdfBand | bdf_band | `{y, stats}` |
+
+The stiff solvers `radau5*` and `bdf*` take the Jacobian callback `j` after `f`, as in Rust; the `Fd` forms estimate it. `radau5Mass` and `radau5MassFd` take `mass` (`n * n` values, row by row) after `n`. Not in JavaScript: `radau5_observe`, `bdf_observe` and `bdf_fixed` (the observer and fixed-order forms are left out of this release) and `radau5_tableau` (use the constants of the method from the Rust or Go page). Call `radau5(f, j, t0, t1, rtol, atol, firstStep, maxStep, maxSteps, n, y)`; use `0` for the options that you do not set.
 
 Results and nested objects/arrays are frozen copies, independent of later calls
 and memory growth. `stats` has the Rust fields `steps`, `accepted`, `rejected`,
