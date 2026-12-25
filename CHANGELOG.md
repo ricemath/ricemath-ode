@@ -4,6 +4,7 @@ This file lists what is new in each release of `ricemath-ode`, newest first.
 
 ## Unreleased
 
+- Python: `wheels.yml` builds a source package that needs no built C library, and wheels for free-threaded Python 3.14t (the artifacts are named `extra-...`; they are not on PyPI).
 - Fortran and COBOL: Fortran has `ode_dop853_solve`, `ode_dop853_step`, `ode_dop853_error_norm`, `ode_dop853_dense_prepare` and `ode_dop853_dense_eval`; COBOL tests cover the seven DOP853 calls against `tests/data/dop853.tsv`.
 
 - Fortran and COBOL: Fortran has `ode_matrix_norm1`, `ode_lu_rcond1`, `ode_lu_solve_transpose`, `ode_band_lu_factor`, `ode_band_lu_solve` and `ode_band_lu_det`, tested against `tests/data/`. `tools/gate.sh` now builds and runs all tests of `cobol/` through `tools/cobol_check.sh`, and fails when `cobc` is missing.

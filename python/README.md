@@ -18,6 +18,12 @@ pip install pyrmathode
 - A wheel is a ready-to-install package. Wheels are available for Linux (x86_64 and aarch64), macOS (x86_64 and arm64) and Windows (amd64).
 - The wheel has no runtime dependency.
 
+| Platform | Package | State |
+| --- | --- | --- |
+| Linux, macOS and Windows (Python 3.11 or later) | wheel (abi3) | on PyPI |
+| Other platforms with Rust (for example FreeBSD, riscv64 or ppc64le) | source package | not on PyPI yet |
+| Free-threaded Python 3.14t | wheel (not abi3) | built by the release workflow, not on PyPI yet |
+
 Import the package in your program:
 
 ```python
