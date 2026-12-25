@@ -1,0 +1,2 @@
+- 15:57 Plan: fix EXE001 finding (make tools/check_user_text.py executable), check existing state of tools/check_user_text.py, commit.
+- 15:57 chmod denied by sandbox; set git index mode 100755 instead. Committing.
