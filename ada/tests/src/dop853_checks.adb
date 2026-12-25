@@ -8,6 +8,7 @@ package body Dop853_Checks is
    type Vec is array (Integer range <>) of Long_Float;
    package D is new Ricemath_Ode.Dop853 (Long_Float, Types, Vec);
    use D;
+   use type Ricemath_Ode.Error_Kind;
 
    procedure Decay
      (T : Long_Float; Y : Vec; Dy : out Vec) is
@@ -125,7 +126,7 @@ package body Dop853_Checks is
       Rc       : Vec (0 .. 6) := [others => 0.0];
       Short_Rc : Vec (0 .. 2) := [others => 0.0];
       E        : Result;
-      Nan      : constant Long_Float := Long_Float (Number ("nan"));
+      Nan      : constant Long_Float := Number ("nan");
       Empty    : constant Vec (1 .. 0) := [others => 0.0];
    begin
       Dop853_Step (Decay'Access, Nan, 0.1, Y, K, Yn, E5, E3, E);
