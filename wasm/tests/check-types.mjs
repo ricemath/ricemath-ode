@@ -29,9 +29,13 @@ const header = readFileSync(new URL('../../capi/include/ricemath_ode.h', import.
 const cNames = [...header.matchAll(/\brm_ode_(\w+)\(/g)].map((m) => m[1]).filter((n) => !n.endsWith('_f32'));
 const cOnly = { default_options: 'positional option arguments', validate_options: 'positional option arguments',
   method_stages: 'm codes in the d.ts doc', error_kind: 'OdeError.status', error_kind_name: 'OdeError.code',
-  version: 'OdeModule.version' };
+  version: 'OdeModule.version',
+  // Native diagnostic entry points of the stiff solvers: no WebAssembly function, no d.ts member.
+  radau5_tableau: 'none: C-only constants export', radau5_observe: 'none: C-only per-step observer callback',
+  bdf_observe: 'none: C-only per-step observer callback', bdf_fixed: 'none: C-only fixed-step diagnostic' };
 // dop853 is in the C header and in wasm: both lists must agree on all eight names.
-// The C library and wasm both have the stiff solvers (radau5, bdf) now: all names must agree.
+// The solve entry points of the stiff solvers (radau5, bdf) are in both lists; the four native diagnostic
+// entry points are declared in cOnly above, so any new C name without a wasm name still fails here.
 same('C header functions (less C-only helpers) against functionNames',
   [...new Set(cNames)].filter((n) => !(n in cOnly)), module.functionNames);
 const camel = (n) => n.replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase()).replace(/(\d)([a-z])/g, (_, d, c) => d + c.toUpperCase());
