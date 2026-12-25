@@ -15,6 +15,8 @@ NUM = re.compile(r"-?\d[\d_]*(?:\.[\d_]+)?(?:[eE][-+]?\d+)?")
 
 def block(text, name):
     m = re.search(rf"const {name}: \[[^=]*=\s*\[(.*?)\n\];", text, re.DOTALL)
+    if m is None:
+        raise SystemExit(f"constant {name} not found in {SRC}")
     body = m.group(1)
     return [NUM.findall(row) for row in re.findall(r"\[([^\[\]]*)\]", body)] or [NUM.findall(body)]
 
@@ -26,8 +28,7 @@ def lit(s):
 def main():
     text = SRC.read_text()
     c, e5, e3 = (block(text, n)[0] for n in ("C", "E5", "E3"))
-    a = block(text, "A")
-    d = block(text, "D")
+    a, d = block(text, "A"), block(text, "D")
     assert len(c) == 16 and len(e5) == len(e3) == 13 and len(a) == 16 and len(d) == 4
     assert all(len(r) == 16 for r in a + d)
 
