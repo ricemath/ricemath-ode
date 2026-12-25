@@ -194,9 +194,13 @@ sub jacobian_closure {
         my ( $t, $yp, $jp, $n ) = @_;
         my $out
             = guarded( $st, sub { pack "$fmt*", @{ $code->( $t, read_reals( $st, $yp, $n ) ) } } );
-        $out = pack "$fmt*", ($NAN) x ( $n * $n ) if !defined $out || length $out != $n * $n * $size;
-        FFI::Platypus::Memory::memcpy( $jp, ( FFI::Platypus::Buffer::scalar_to_buffer($out) )[0],
-            $n * $n * $size );
+        $out = pack "$fmt*", ($NAN) x ( $n * $n )
+            if !defined $out || length $out != $n * $n * $size;
+        FFI::Platypus::Memory::memcpy(
+            $jp,
+            ( FFI::Platypus::Buffer::scalar_to_buffer($out) )[0],
+            $n * $n * $size
+        );
         return;
     };
 }
@@ -226,6 +230,15 @@ sub accepted_arg {
     return buffer_arg( $st, $name, $bytes );
 }
 
+# The Jacobian callback: 'jac' for the explicit solvers, 'jacobian' for the stiff solvers (n * n values by rows).
+sub matrix_callback {
+    my ( $st, $name, $code ) = @_;
+    my $make = $name eq 'jac' ? \&jac_closure : \&jacobian_closure;
+    my $cb   = platypus()->closure( $make->( $st, $code ) );
+    push @{ $st->{keep} }, $cb;
+    return ( ( $name eq 'jac' ? 'rm_jac' : 'rm_rhs' ) . ( $st->{f32} ? '_f32' : q{} ), $cb );
+}
+
 # Table tokens select ABI types; a suffix after ':' derives a length from a Perl array.
 sub marshal {
     my ( $st, $token, $val ) = @_;
@@ -247,18 +260,9 @@ sub marshal {
         if $name eq 'method';
     return buffer_arg( $st, $key, pack 'J*', @{$v} ) if $name eq 'pivots';
 
-    if ( $name eq 'jacobian' ) {    # the Jacobian of the stiff solvers: n * n values by rows
-        my $cb = platypus()->closure( jacobian_closure( $st, $v ) );
-        push @{ $st->{keep} }, $cb;
-        return ( 'rm_rhs' . ( $st->{f32} ? '_f32' : q{} ), $cb );
-    }
-    if ( $name eq 'jac' ) {
-        my $cb = platypus()->closure( jac_closure( $st, $v ) );
-        push @{ $st->{keep} }, $cb;
-        return ( 'rm_jac' . ( $st->{f32} ? '_f32' : q{} ), $cb );
-    }
-    return options_arg( $st, $key, $v )  if $name eq 'options';
-    return accepted_arg( $st, $key, $v ) if $name eq 'step';
+    return matrix_callback( $st, $name, $v ) if $name =~ /\A(?:jac|jacobian)\z/msx;
+    return options_arg( $st, $key, $v )      if $name eq 'options';
+    return accepted_arg( $st, $key, $v )     if $name eq 'step';
 
     if ( $name =~ /\A(?:f|g|observe)\z/msx ) {
         my $type = { f => 'rm_rhs', g => 'rm_event', observe => 'rm_observe' }->{$name};
