@@ -44,6 +44,40 @@ module ricemath_ode
     integer(c_int32_t) :: jacobians = 0
   end type ode_stats
 
+
+  !> The result of a solve with an event (rm_ode_event).
+  type, bind(c), public :: ode_event
+    real(c_double) :: t = 0.0_c_double
+    integer(c_int32_t) :: found = 0
+    type(ode_stats) :: stats
+  end type ode_event
+
+  !> The Jacobian df/dy, row-major n by n: jac(t, y, dfdy, n, ctx). Write a bind(c) procedure with this interface.
+  abstract interface
+    subroutine ode_jacobian(t, y, dfdy, n, ctx) bind(c)
+      import :: c_double, c_size_t, c_ptr
+      real(c_double), value :: t
+      real(c_double), intent(in) :: y(*)
+      real(c_double), intent(out) :: dfdy(*)
+      integer(c_size_t), value :: n
+      type(c_ptr), value :: ctx
+    end subroutine ode_jacobian
+  end interface
+  public :: ode_jacobian
+
+  !> An event function g(t, y, n, ctx): the solve stops where g changes sign.
+  abstract interface
+    function ode_event_fn(t, y, n, ctx) bind(c)
+      import :: c_double, c_size_t, c_ptr
+      real(c_double), value :: t
+      real(c_double), intent(in) :: y(*)
+      integer(c_size_t), value :: n
+      type(c_ptr), value :: ctx
+      real(c_double) :: ode_event_fn
+    end function ode_event_fn
+  end interface
+  public :: ode_event_fn
+
   !> The rule of change: dy = f(t, y). Write a procedure with this interface and bind(c).
   abstract interface
     subroutine ode_rhs(t, y, dy, n, ctx) bind(c)
@@ -293,6 +327,240 @@ module ricemath_ode
       type(c_ptr), value :: detail
       integer(c_int32_t) :: c_dop853_solve
     end function c_dop853_solve
+    function c_radau5_work_len(n, out, detail) bind(c, name="rm_ode_radau5_work_len")
+      import :: c_int32_t, c_ptr, c_size_t
+      integer(c_size_t), value :: n
+      integer(c_size_t), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_radau5_work_len
+    end function c_radau5_work_len
+    function c_radau5_fd_work_len(n, out, detail) bind(c, name="rm_ode_radau5_fd_work_len")
+      import :: c_int32_t, c_ptr, c_size_t
+      integer(c_size_t), value :: n
+      integer(c_size_t), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_radau5_fd_work_len
+    end function c_radau5_fd_work_len
+    function c_bdf_work_len(n, out, detail) bind(c, name="rm_ode_bdf_work_len")
+      import :: c_int32_t, c_ptr, c_size_t
+      integer(c_size_t), value :: n
+      integer(c_size_t), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_bdf_work_len
+    end function c_bdf_work_len
+    function c_bdf_fd_work_len(n, out, detail) bind(c, name="rm_ode_bdf_fd_work_len")
+      import :: c_int32_t, c_ptr, c_size_t
+      integer(c_size_t), value :: n
+      integer(c_size_t), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_bdf_fd_work_len
+    end function c_bdf_fd_work_len
+    function c_bdf_band_work_len(n, kl, ku, out, detail) bind(c, name="rm_ode_bdf_band_work_len")
+      import :: c_int32_t, c_ptr, c_size_t
+      integer(c_size_t), value :: n, kl, ku
+      integer(c_size_t), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_bdf_band_work_len
+    end function c_bdf_band_work_len
+    function c_radau5(f, jac, ctx, t0, t1, y, n, options, work, work_len, pivots, pivots_len, out, detail) &
+        bind(c, name="rm_ode_radau5")
+      import :: c_int32_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_stats
+      type(c_funptr), value :: f
+      type(c_funptr), value :: jac
+      type(c_ptr), value :: ctx
+      real(c_double), value :: t0, t1
+      real(c_double), intent(inout) :: y(*)
+      integer(c_size_t), value :: n
+      type(ode_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      integer(c_size_t), intent(inout) :: pivots(*)
+      integer(c_size_t), value :: pivots_len
+      type(ode_stats), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_radau5
+    end function c_radau5
+    function c_radau5_fd(f, ctx, t0, t1, y, n, options, work, work_len, pivots, pivots_len, out, detail) &
+        bind(c, name="rm_ode_radau5_fd")
+      import :: c_int32_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_stats
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_double), value :: t0, t1
+      real(c_double), intent(inout) :: y(*)
+      integer(c_size_t), value :: n
+      type(ode_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      integer(c_size_t), intent(inout) :: pivots(*)
+      integer(c_size_t), value :: pivots_len
+      type(ode_stats), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_radau5_fd
+    end function c_radau5_fd
+    function c_radau5_mass(f, jac, mass, mass_len, ctx, t0, t1, y, n, options, work, work_len, pivots, pivots_len, out, detail) &
+        bind(c, name="rm_ode_radau5_mass")
+      import :: c_int32_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_stats
+      type(c_funptr), value :: f
+      type(c_funptr), value :: jac
+      real(c_double), intent(in) :: mass(*)
+      integer(c_size_t), value :: mass_len
+      type(c_ptr), value :: ctx
+      real(c_double), value :: t0, t1
+      real(c_double), intent(inout) :: y(*)
+      integer(c_size_t), value :: n
+      type(ode_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      integer(c_size_t), intent(inout) :: pivots(*)
+      integer(c_size_t), value :: pivots_len
+      type(ode_stats), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_radau5_mass
+    end function c_radau5_mass
+    function c_radau5_mass_fd(f, mass, mass_len, ctx, t0, t1, y, n, options, work, work_len, pivots, pivots_len, out, detail) &
+        bind(c, name="rm_ode_radau5_mass_fd")
+      import :: c_int32_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_stats
+      type(c_funptr), value :: f
+      real(c_double), intent(in) :: mass(*)
+      integer(c_size_t), value :: mass_len
+      type(c_ptr), value :: ctx
+      real(c_double), value :: t0, t1
+      real(c_double), intent(inout) :: y(*)
+      integer(c_size_t), value :: n
+      type(ode_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      integer(c_size_t), intent(inout) :: pivots(*)
+      integer(c_size_t), value :: pivots_len
+      type(ode_stats), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_radau5_mass_fd
+    end function c_radau5_mass_fd
+    function c_bdf(f, jac, ctx, t0, t1, y, n, options, work, work_len, pivots, pivots_len, out, detail) &
+        bind(c, name="rm_ode_bdf")
+      import :: c_int32_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_stats
+      type(c_funptr), value :: f
+      type(c_funptr), value :: jac
+      type(c_ptr), value :: ctx
+      real(c_double), value :: t0, t1
+      real(c_double), intent(inout) :: y(*)
+      integer(c_size_t), value :: n
+      type(ode_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      integer(c_size_t), intent(inout) :: pivots(*)
+      integer(c_size_t), value :: pivots_len
+      type(ode_stats), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_bdf
+    end function c_bdf
+    function c_bdf_fd(f, ctx, t0, t1, y, n, options, work, work_len, pivots, pivots_len, out, detail) &
+        bind(c, name="rm_ode_bdf_fd")
+      import :: c_int32_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_stats
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_double), value :: t0, t1
+      real(c_double), intent(inout) :: y(*)
+      integer(c_size_t), value :: n
+      type(ode_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      integer(c_size_t), intent(inout) :: pivots(*)
+      integer(c_size_t), value :: pivots_len
+      type(ode_stats), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_bdf_fd
+    end function c_bdf_fd
+    function c_bdf_band(f, jac, ctx, kl, ku, t0, t1, y, n, options, work, work_len, pivots, pivots_len, out, detail) &
+        bind(c, name="rm_ode_bdf_band")
+      import :: c_int32_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_stats
+      type(c_funptr), value :: f
+      type(c_funptr), value :: jac
+      type(c_ptr), value :: ctx
+      integer(c_size_t), value :: kl, ku
+      real(c_double), value :: t0, t1
+      real(c_double), intent(inout) :: y(*)
+      integer(c_size_t), value :: n
+      type(ode_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      integer(c_size_t), intent(inout) :: pivots(*)
+      integer(c_size_t), value :: pivots_len
+      type(ode_stats), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_bdf_band
+    end function c_bdf_band
+    function c_bdf_fixed(order, steps, f, jac, ctx, t0, h, hist, hist_len, y, n, work, work_len, pivots, &
+                         pivots_len, detail) bind(c, name="rm_ode_bdf_fixed")
+      import :: c_int32_t, c_ptr, c_size_t, c_double, c_funptr
+      integer(c_size_t), value :: order
+      integer(c_int32_t), value :: steps
+      type(c_funptr), value :: f, jac
+      type(c_ptr), value :: ctx
+      real(c_double), value :: t0, h
+      real(c_double), intent(in) :: hist(*)
+      integer(c_size_t), value :: hist_len
+      real(c_double), intent(inout) :: y(*)
+      integer(c_size_t), value :: n
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      integer(c_size_t), intent(inout) :: pivots(*)
+      integer(c_size_t), value :: pivots_len
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_bdf_fixed
+    end function c_bdf_fixed
+    function c_bdf_interp(s, order, d, d_len, out, out_len, detail) bind(c, name="rm_ode_bdf_interp")
+      import :: c_int32_t, c_ptr, c_size_t, c_double
+      real(c_double), value :: s
+      integer(c_size_t), value :: order, d_len, out_len
+      real(c_double), intent(in) :: d(*)
+      real(c_double), intent(out) :: out(*)
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_bdf_interp
+    end function c_bdf_interp
+    function c_radau5_interp(theta, y0, y0_len, z, z_len, out, out_len, detail) bind(c, name="rm_ode_radau5_interp")
+      import :: c_int32_t, c_ptr, c_size_t, c_double
+      real(c_double), value :: theta
+      real(c_double), intent(in) :: y0(*), z(*)
+      integer(c_size_t), value :: y0_len, z_len, out_len
+      real(c_double), intent(out) :: out(*)
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_radau5_interp
+    end function c_radau5_interp
+    function c_dop853_solve_dense(f, ctx, t0, y, n, t_out, t_out_len, y_out, y_out_len, options, work, work_len, &
+                                  out, detail) bind(c, name="rm_ode_dop853_solve_dense")
+      import :: c_int32_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_stats
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_double), value :: t0
+      real(c_double), intent(inout) :: y(*)
+      integer(c_size_t), value :: n
+      real(c_double), intent(in) :: t_out(*)
+      integer(c_size_t), value :: t_out_len
+      real(c_double), intent(out) :: y_out(*)
+      integer(c_size_t), value :: y_out_len
+      type(ode_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(ode_stats), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_dop853_solve_dense
+    end function c_dop853_solve_dense
+    function c_dop853_solve_event(f, g, ctx, t0, t1, y, n, options, work, work_len, out, detail) &
+        bind(c, name="rm_ode_dop853_solve_event")
+      import :: c_int32_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_event
+      type(c_funptr), value :: f, g
+      type(c_ptr), value :: ctx
+      real(c_double), value :: t0, t1
+      real(c_double), intent(inout) :: y(*)
+      integer(c_size_t), value :: n
+      type(ode_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(ode_event), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_dop853_solve_event
+    end function c_dop853_solve_event
     function c_version() bind(c, name="rm_ode_version")
       import :: c_ptr
       type(c_ptr) :: c_version
@@ -304,7 +572,9 @@ module ricemath_ode
             ode_matrix_norm1, ode_lu_rcond1, ode_lu_solve_transpose, ode_band_lu_factor, &
             ode_band_lu_solve, ode_band_lu_det, &
             ode_dop853_step, ode_dop853_error_norm, ode_dop853_dense_prepare, &
-            ode_dop853_dense_eval, ode_dop853_solve, &
+            ode_dop853_dense_eval, ode_dop853_solve, ode_dop853_solve_dense, ode_dop853_solve_event, &
+            ode_radau5, ode_radau5_fd, ode_radau5_mass, ode_radau5_mass_fd, ode_radau5_interp, &
+            ode_bdf, ode_bdf_fd, ode_bdf_band, ode_bdf_fixed, ode_bdf_interp, &
             ode_error_name, ode_version
 
 contains
@@ -554,7 +824,8 @@ contains
       status = ODE_INVALID_INPUT
       return
     end if
-    status = int(c_dop853_error_norm(err5, err3, y0, y1, int(size(err5), c_size_t), atol, rtol, norm, c_null_ptr))
+    status = int(c_dop853_error_norm(err5, err3, y0, y1, int(size(err5), c_size_t), atol, rtol, &
+                  norm, c_null_ptr))
   end function ode_dop853_error_norm
 
   !> Prepare the dense output of the step just made. k (16*n) comes from ode_dop853_step; rc needs 7*n.
@@ -578,7 +849,8 @@ contains
     real(c_double), intent(in) :: t0, h, y0(:), rc(:), t
     real(c_double), intent(out) :: out(:)
     integer :: status
-    status = int(c_dop853_dense_eval(t0, h, y0, int(size(y0), c_size_t), rc, int(size(rc), c_size_t), t, out, &
+    status = int(c_dop853_dense_eval(t0, h, y0, int(size(y0), c_size_t), rc, int(size(rc), c_size_t), &
+                  t, out, &
                                      int(size(out), c_size_t), c_null_ptr))
   end function ode_dop853_dense_eval
 
@@ -596,5 +868,239 @@ contains
     status = int(c_dop853_solve(c_funloc(f), ctx, t0, t1, y, int(size(y), c_size_t), options, work, &
                                 int(size(work), c_size_t), stats, c_null_ptr))
   end function ode_dop853_solve
+
+  !> Solve y' = f(t, y) from t0 to t1 with Radau IIA of order 5. jac writes df/dy (row-major). y holds the start and gets the end.
+  function ode_radau5(f, jac, ctx, t0, t1, y, options, stats) result(status)
+    procedure(ode_rhs) :: f
+    procedure(ode_jacobian) :: jac
+    type(c_ptr), intent(in) :: ctx
+    real(c_double), intent(in) :: t0, t1
+    real(c_double), intent(inout) :: y(:)
+    type(ode_options), intent(in) :: options
+    type(ode_stats), intent(out) :: stats
+    integer :: status
+    integer(c_size_t) :: wlen
+    real(c_double), allocatable :: work(:)
+    integer(c_size_t), allocatable :: pivots(:)
+    status = int(c_radau5_work_len(int(size(y), c_size_t), wlen, c_null_ptr))
+    if (status /= ODE_OK) return
+    allocate (work(max(int(wlen), 1)), pivots(max(size(y), 1)))
+    status = int(c_radau5(c_funloc(f), c_funloc(jac), ctx, t0, t1, y, int(size(y), c_size_t), &
+                  options, work, int(size(work), c_size_t), pivots, int(size(pivots), c_size_t), &
+                  stats, c_null_ptr))
+  end function ode_radau5
+
+  !> Radau IIA of order 5 with a finite-difference Jacobian (no jac).
+  function ode_radau5_fd(f, ctx, t0, t1, y, options, stats) result(status)
+    procedure(ode_rhs) :: f
+    type(c_ptr), intent(in) :: ctx
+    real(c_double), intent(in) :: t0, t1
+    real(c_double), intent(inout) :: y(:)
+    type(ode_options), intent(in) :: options
+    type(ode_stats), intent(out) :: stats
+    integer :: status
+    integer(c_size_t) :: wlen
+    real(c_double), allocatable :: work(:)
+    integer(c_size_t), allocatable :: pivots(:)
+    status = int(c_radau5_fd_work_len(int(size(y), c_size_t), wlen, c_null_ptr))
+    if (status /= ODE_OK) return
+    allocate (work(max(int(wlen), 1)), pivots(max(size(y), 1)))
+    status = int(c_radau5_fd(c_funloc(f), ctx, t0, t1, y, int(size(y), c_size_t), options, work, &
+                  int(size(work), c_size_t), pivots, int(size(pivots), c_size_t), stats, c_null_ptr))
+  end function ode_radau5_fd
+
+  !> Solve M y' = f(t, y) with Radau IIA of order 5. mass is the row-major n by n matrix M (may be singular).
+  function ode_radau5_mass(f, jac, mass, ctx, t0, t1, y, options, stats) result(status)
+    procedure(ode_rhs) :: f
+    procedure(ode_jacobian) :: jac
+    type(c_ptr), intent(in) :: ctx
+    real(c_double), intent(in) :: mass(:)
+    real(c_double), intent(in) :: t0, t1
+    real(c_double), intent(inout) :: y(:)
+    type(ode_options), intent(in) :: options
+    type(ode_stats), intent(out) :: stats
+    integer :: status
+    integer(c_size_t) :: wlen
+    real(c_double), allocatable :: work(:)
+    integer(c_size_t), allocatable :: pivots(:)
+    status = int(c_radau5_work_len(int(size(y), c_size_t), wlen, c_null_ptr))
+    if (status /= ODE_OK) return
+    allocate (work(max(int(wlen), 1)), pivots(max(size(y), 1)))
+    status = int(c_radau5_mass(c_funloc(f), c_funloc(jac), mass, int(size(mass), c_size_t), &
+                  ctx, t0, t1, y, int(size(y), c_size_t), options, work, int(size(work), c_size_t), &
+                  pivots, int(size(pivots), c_size_t), stats, c_null_ptr))
+  end function ode_radau5_mass
+
+  !> Radau IIA of order 5 with a mass matrix and a finite-difference Jacobian.
+  function ode_radau5_mass_fd(f, mass, ctx, t0, t1, y, options, stats) result(status)
+    procedure(ode_rhs) :: f
+    type(c_ptr), intent(in) :: ctx
+    real(c_double), intent(in) :: mass(:)
+    real(c_double), intent(in) :: t0, t1
+    real(c_double), intent(inout) :: y(:)
+    type(ode_options), intent(in) :: options
+    type(ode_stats), intent(out) :: stats
+    integer :: status
+    integer(c_size_t) :: wlen
+    real(c_double), allocatable :: work(:)
+    integer(c_size_t), allocatable :: pivots(:)
+    status = int(c_radau5_fd_work_len(int(size(y), c_size_t), wlen, c_null_ptr))
+    if (status /= ODE_OK) return
+    allocate (work(max(int(wlen), 1)), pivots(max(size(y), 1)))
+    status = int(c_radau5_mass_fd(c_funloc(f), mass, int(size(mass), c_size_t), ctx, t0, t1, &
+                  y, int(size(y), c_size_t), options, work, int(size(work), c_size_t), pivots, &
+                  int(size(pivots), c_size_t), stats, c_null_ptr))
+  end function ode_radau5_mass_fd
+
+  !> Solve y' = f(t, y) from t0 to t1 with the variable-order BDF method (orders 1 to 5). jac writes df/dy (row-major).
+  function ode_bdf(f, jac, ctx, t0, t1, y, options, stats) result(status)
+    procedure(ode_rhs) :: f
+    procedure(ode_jacobian) :: jac
+    type(c_ptr), intent(in) :: ctx
+    real(c_double), intent(in) :: t0, t1
+    real(c_double), intent(inout) :: y(:)
+    type(ode_options), intent(in) :: options
+    type(ode_stats), intent(out) :: stats
+    integer :: status
+    integer(c_size_t) :: wlen
+    real(c_double), allocatable :: work(:)
+    integer(c_size_t), allocatable :: pivots(:)
+    status = int(c_bdf_work_len(int(size(y), c_size_t), wlen, c_null_ptr))
+    if (status /= ODE_OK) return
+    allocate (work(max(int(wlen), 1)), pivots(max(size(y), 1)))
+    status = int(c_bdf(c_funloc(f), c_funloc(jac), ctx, t0, t1, y, int(size(y), c_size_t), options, &
+                  work, int(size(work), c_size_t), pivots, int(size(pivots), c_size_t), stats, &
+                  c_null_ptr))
+  end function ode_bdf
+
+  !> BDF with a finite-difference Jacobian (no jac).
+  function ode_bdf_fd(f, ctx, t0, t1, y, options, stats) result(status)
+    procedure(ode_rhs) :: f
+    type(c_ptr), intent(in) :: ctx
+    real(c_double), intent(in) :: t0, t1
+    real(c_double), intent(inout) :: y(:)
+    type(ode_options), intent(in) :: options
+    type(ode_stats), intent(out) :: stats
+    integer :: status
+    integer(c_size_t) :: wlen
+    real(c_double), allocatable :: work(:)
+    integer(c_size_t), allocatable :: pivots(:)
+    status = int(c_bdf_fd_work_len(int(size(y), c_size_t), wlen, c_null_ptr))
+    if (status /= ODE_OK) return
+    allocate (work(max(int(wlen), 1)), pivots(max(size(y), 1)))
+    status = int(c_bdf_fd(c_funloc(f), ctx, t0, t1, y, int(size(y), c_size_t), options, work, &
+                  int(size(work), c_size_t), pivots, int(size(pivots), c_size_t), stats, c_null_ptr))
+  end function ode_bdf_fd
+
+  !> BDF with a banded Jacobian: kl and ku are the lower and upper band widths. jac writes the band layout of ode_band_lu_factor.
+  function ode_bdf_band(f, jac, ctx, kl, ku, t0, t1, y, options, stats) result(status)
+    procedure(ode_rhs) :: f
+    procedure(ode_jacobian) :: jac
+    type(c_ptr), intent(in) :: ctx
+    integer, intent(in) :: kl, ku
+    real(c_double), intent(in) :: t0, t1
+    real(c_double), intent(inout) :: y(:)
+    type(ode_options), intent(in) :: options
+    type(ode_stats), intent(out) :: stats
+    integer :: status
+    integer(c_size_t) :: wlen
+    real(c_double), allocatable :: work(:)
+    integer(c_size_t), allocatable :: pivots(:)
+    if (kl < 0 .or. ku < 0) then
+      status = ODE_INVALID_INPUT
+      return
+    end if
+    status = int(c_bdf_band_work_len(int(size(y), c_size_t), int(kl, c_size_t), int(ku, c_size_t), &
+                  wlen, c_null_ptr))
+    if (status /= ODE_OK) return
+    allocate (work(max(int(wlen), 1)), pivots(max(size(y), 1)))
+    status = int(c_bdf_band(c_funloc(f), c_funloc(jac), ctx, int(kl, c_size_t), int(ku, c_size_t), &
+                  t0, t1, y, int(size(y), c_size_t), options, work, int(size(work), c_size_t), &
+                  pivots, int(size(pivots), c_size_t), stats, c_null_ptr))
+  end function ode_bdf_band
+
+  !> Take steps of a fixed size h with BDF of a fixed order, for tests of the order. hist holds order+1 states
+  !> (n values each, oldest first) at t0, t0+h, ...; the state at t0+(order+steps)*h goes to y.
+  function ode_bdf_fixed(order, steps, f, jac, ctx, t0, h, hist, y) result(status)
+    integer, intent(in) :: order, steps
+    procedure(ode_rhs) :: f
+    procedure(ode_jacobian) :: jac
+    type(c_ptr), intent(in) :: ctx
+    real(c_double), intent(in) :: t0, h, hist(:)
+    real(c_double), intent(inout) :: y(:)
+    integer :: status
+    integer(c_size_t) :: wlen
+    real(c_double), allocatable :: work(:)
+    integer(c_size_t), allocatable :: pivots(:)
+    if (order < 0 .or. steps < 0) then
+      status = ODE_INVALID_INPUT
+      return
+    end if
+    status = int(c_bdf_work_len(int(size(y), c_size_t), wlen, c_null_ptr))
+    if (status /= ODE_OK) return
+    allocate (work(max(int(wlen), 1)), pivots(max(size(y), 1)))
+    status = int(c_bdf_fixed(int(order, c_size_t), int(steps, c_int32_t), c_funloc(f), c_funloc(jac), &
+                  ctx, t0, h, &
+                             hist, int(size(hist), c_size_t), y, int(size(y), c_size_t), work, &
+                             int(size(work), c_size_t), pivots, int(size(pivots), c_size_t), c_null_ptr))
+  end function ode_bdf_fixed
+
+  !> The state at the step fraction s (0 is the end of the last step) from the BDF difference table d
+  !> (order+1 rows of size(out) values).
+  function ode_bdf_interp(s, order, d, out) result(status)
+    real(c_double), intent(in) :: s, d(:)
+    integer, intent(in) :: order
+    real(c_double), intent(out) :: out(:)
+    integer :: status
+    if (order < 0) then
+      status = ODE_INVALID_INPUT
+      return
+    end if
+    status = int(c_bdf_interp(s, int(order, c_size_t), d, int(size(d), c_size_t), out, int(size(out), c_size_t), &
+                              c_null_ptr))
+  end function ode_bdf_interp
+
+  !> The state at the step fraction theta of a Radau IIA step from y0 and the stage increments z (3 rows of size(y0)).
+  function ode_radau5_interp(theta, y0, z, out) result(status)
+    real(c_double), intent(in) :: theta, y0(:), z(:)
+    real(c_double), intent(out) :: out(:)
+    integer :: status
+    status = int(c_radau5_interp(theta, y0, int(size(y0), c_size_t), z, int(size(z), c_size_t), out, &
+                                 int(size(out), c_size_t), c_null_ptr))
+  end function ode_radau5_interp
+
+  !> DOP853 with output at the times t_out (increasing). y_out holds size(y) values for each time, row by row.
+  function ode_dop853_solve_dense(f, ctx, t0, y, t_out, y_out, options, stats) result(status)
+    procedure(ode_rhs) :: f
+    type(c_ptr), intent(in) :: ctx
+    real(c_double), intent(in) :: t0, t_out(:)
+    real(c_double), intent(inout) :: y(:)
+    real(c_double), intent(out) :: y_out(:)
+    type(ode_options), intent(in) :: options
+    type(ode_stats), intent(out) :: stats
+    integer :: status
+    real(c_double), allocatable :: work(:)
+    allocate (work(max(26 * size(y), 1)))
+    status = int(c_dop853_solve_dense(c_funloc(f), ctx, t0, y, int(size(y), c_size_t), t_out, &
+                                      int(size(t_out), c_size_t), y_out, int(size(y_out), c_size_t), options, work, &
+                                      int(size(work), c_size_t), stats, c_null_ptr))
+  end function ode_dop853_solve_dense
+
+  !> DOP853 up to the first sign change of g(t, y). event%found is 1 when it stopped at an event (time event%t).
+  function ode_dop853_solve_event(f, g, ctx, t0, t1, y, options, event) result(status)
+    procedure(ode_rhs) :: f
+    procedure(ode_event_fn) :: g
+    type(c_ptr), intent(in) :: ctx
+    real(c_double), intent(in) :: t0, t1
+    real(c_double), intent(inout) :: y(:)
+    type(ode_options), intent(in) :: options
+    type(ode_event), intent(out) :: event
+    integer :: status
+    real(c_double), allocatable :: work(:)
+    allocate (work(max(26 * (size(y) + 1), 1)))
+    status = int(c_dop853_solve_event(c_funloc(f), c_funloc(g), ctx, t0, t1, y, int(size(y), c_size_t), &
+                  options, work, &
+                                      int(size(work), c_size_t), event, c_null_ptr))
+  end function ode_dop853_solve_event
 
 end module ricemath_ode
