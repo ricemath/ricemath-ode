@@ -1,9 +1,9 @@
 """Check .github/workflows/wheels.yml with plain text rules (standard library only).
 
 The workflow cannot run in the factory, so the gate checks its structure offline:
-the py-v* trigger, the job order (publish needs wheels; the jobs sdist and freethreaded upload extra-* only), the id-token permission only on
-publish, the version check before the upload, and a 40-hex commit pin with a version
-comment on every uses: line. It also checks that python/pyproject.toml has the version of the
+the py-v* trigger, the job order (publish needs wheels; sdist and freethreaded upload extra-* only),
+the id-token permission only on publish, the version check before the upload, and a
+40-hex commit pin with a version comment on every uses: line. It also checks that python/pyproject.toml has the version of the
 root Cargo.toml. Run with --self-test to check that each rule rejects a bad file.
 """
 
