@@ -37,6 +37,7 @@ contains
     character(len=*), intent(in) :: header, source
     character(len=64) :: name
     integer :: pos, start, stop_at, k
+    integer :: j
     logical :: skip
     name = ''
     pos = 1
@@ -57,7 +58,10 @@ contains
       if (stop_at - start >= 4) then
         if (header(stop_at - 4:stop_at - 1) == '_f32') cycle
       end if
-      skip = any(trim(excused) == header(start:stop_at - 1))
+      skip = .false.
+      do j = 1, n_excused
+        if (trim(excused(j)) == header(start:stop_at - 1)) skip = .true.
+      end do
       if (skip) cycle
       if (index(source, 'name="rm_ode_' // header(start:stop_at - 1) // '"') == 0) then
         name = header(start:stop_at - 1)

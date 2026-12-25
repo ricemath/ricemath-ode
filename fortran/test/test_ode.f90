@@ -413,7 +413,7 @@ contains
   subroutine check_stiff()
     real(c_double) :: t(16), value(16), y(2), yfix(1), out(2), oneout(1), d(4), hist(3), t_out(2), y_out(2), z(6)
     real(c_double), parameter :: mass(4) = [1.0_c_double, 0.0_c_double, 0.0_c_double, 0.0_c_double]
-    integer :: idx(16), count, k, status
+    integer :: idx(16), count, k
     type(ode_options) :: opts
     type(ode_stats) :: stats
     type(ode_event) :: event
