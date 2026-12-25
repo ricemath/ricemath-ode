@@ -1094,80 +1094,201 @@ These functions are in the package `ricemath.ode`. Each one has a test in `matla
 - **In plain words:** Solves y' = f(t, y) with the BDF method of variable order (1 to 5). `jac(t,y)` returns the n by n Jacobian, row by row.
 
 - **Call:** `ricemath.ode.bdf(f, jac, t0, t1, y, n, options)`
+- **Inputs:** `f(t,y)` (function handle that returns a column of `n` values), `t0` and `t1` (real numbers, same unit as `t`), `y` (column of `n` start values), `n` (integer, 1 or more), `jac(t,y)` (function handle that returns the Jacobian, n*n values, row by row), and `options` (struct from `default_options`: `rtol`, `atol`, `first_step`, `max_step`, `max_steps`). All values must be finite.
 - **Result:** A struct with `y` (the end state), `pivots` and `out` (the counts), or a column vector for the interpolation functions.
 - **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error. See [Errors](#errors).
+- **Example:**
+
+  ```matlab
+  f = @(t, y) -y; jac = @(t, y) -1;
+  options = ricemath.ode.default_options();
+  options.rtol = 1e-8;
+  options.atol = 1e-10;
+  r = ricemath.ode.bdf(f, jac, 0, 1, 1, 1, options);
+  disp(r.y)
+  ```
+
+- **Method:** It uses backward differentiation formulas of order 1 to 5, with a variable step size and a Newton iteration.
 
 ### `bdf_band`
 
 - **In plain words:** Solves like `bdf` for a banded Jacobian. `kl` and `ku` are the lower and upper band widths. `jac(t,y)` returns the band storage of `band_lu_factor`.
 
 - **Call:** `ricemath.ode.bdf_band(f, jac, kl, ku, t0, t1, y, n, options)`
+- **Inputs:** `f(t,y)` (function handle that returns a column of `n` values), `jac(t,y)` (band storage of the Jacobian), `kl` and `ku` (integers, 0 or more), `t0` and `t1` (real numbers), `y` (column of `n` start values), `n` (integer, 1 or more), and `options` (struct from `default_options`: `rtol`, `atol`, `first_step`, `max_step`, `max_steps`).
 - **Result:** A struct with `y` (the end state), `pivots` and `out` (the counts), or a column vector for the interpolation functions.
 - **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error. See [Errors](#errors).
+- **Example:**
+
+  ```matlab
+  f = @(t, y) [-y(1); -2 * y(2)]; jac = @(t, y) [-1, -2];
+  options = ricemath.ode.default_options();
+  options.rtol = 1e-8;
+  options.atol = 1e-10;
+  r = ricemath.ode.bdf_band(f, jac, 0, 0, 0, 1, [1; 2], 2, options);
+  disp(r.y)
+  ```
+
+- **Method:** It uses the method of `bdf`, with a band LU factorization of the iteration matrix.
 
 ### `bdf_fd`
 
 - **In plain words:** Solves like `bdf` with a Jacobian that the library finds by finite differences. There is no `jac`.
 
 - **Call:** `ricemath.ode.bdf_fd(f, t0, t1, y, n, options)`
+- **Inputs:** `f(t,y)` (function handle that returns a column of `n` values), `t0` and `t1` (real numbers, same unit as `t`), `y` (column of `n` start values), `n` (integer, 1 or more), and `options` (struct from `default_options`: `rtol`, `atol`, `first_step`, `max_step`, `max_steps`). All values must be finite.
 - **Result:** A struct with `y` (the end state), `pivots` and `out` (the counts), or a column vector for the interpolation functions.
 - **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error. See [Errors](#errors).
+- **Example:**
+
+  ```matlab
+  f = @(t, y) -y;
+  options = ricemath.ode.default_options();
+  options.rtol = 1e-8;
+  options.atol = 1e-10;
+  r = ricemath.ode.bdf_fd(f, 0, 1, 1, 1, options);
+  disp(r.y)
+  ```
+
+- **Method:** It uses the method of `bdf`. The Jacobian comes from forward finite differences of `f`.
 
 ### `bdf_fixed`
 
 - **In plain words:** Takes `steps` steps of the fixed size `h` and the fixed order `order`. `hist` holds the `order + 1` start states, oldest first. It is for tests of the order.
 
 - **Call:** `ricemath.ode.bdf_fixed(order, steps, f, jac, t0, h, hist, y, n)`
+- **Inputs:** `order` (integer, 1 to 5), `steps` (integer, 0 or more), `f(t,y)` and `jac(t,y)` (function handles), `t0` (real number), `h` (step size, finite and not 0), `hist` (`(order + 1) * n` start states, oldest first), `y` (column of `n` values), and `n` (integer, 1 or more).
 - **Result:** A struct with `y` (the end state), `pivots` and `out` (the counts), or a column vector for the interpolation functions.
 - **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error. See [Errors](#errors).
+- **Example:**
+
+  ```matlab
+  f = @(t, y) -y;
+  hist = [1; exp(-0.1); exp(-0.2)];
+  r = ricemath.ode.bdf_fixed(2, 7, f, @(t, y) -1, 0, 0.1, hist, 1, 1);
+  disp(r.y)
+  ```
+
+- **Method:** It uses the BDF formula of the given order with a constant step size and a Newton iteration.
 
 ### `bdf_interp`
 
 - **In plain words:** Gives the state at the step fraction `s` from the difference table `d` (`order + 1` rows of `n` values). `s` = 0 is the end of the last step.
 
 - **Call:** `ricemath.ode.bdf_interp(s, order, d)`
+- **Inputs:** `s` (finite real number, the step fraction), `order` (integer, 1 to 5), and `d` (difference table, `order + 1` rows of `n` values, as a column).
 - **Result:** A struct with `y` (the end state), `pivots` and `out` (the counts), or a column vector for the interpolation functions.
 - **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error. See [Errors](#errors).
+- **Example:**
+
+  ```matlab
+  y = ricemath.ode.bdf_interp(0, 1, [2; 0.5]);
+  disp(y)
+  ```
+
+- **Method:** It evaluates the Newton backward difference polynomial of the table at `s`.
 
 ### `radau5`
 
 - **In plain words:** Solves y' = f(t, y) with Radau IIA of order 5. `jac(t,y)` returns the n by n Jacobian, row by row.
 
 - **Call:** `ricemath.ode.radau5(f, jac, t0, t1, y, n, options)`
+- **Inputs:** `f(t,y)` (function handle that returns a column of `n` values), `t0` and `t1` (real numbers, same unit as `t`), `y` (column of `n` start values), `n` (integer, 1 or more), `jac(t,y)` (function handle that returns the Jacobian, n*n values, row by row), and `options` (struct from `default_options`: `rtol`, `atol`, `first_step`, `max_step`, `max_steps`).
 - **Result:** A struct with `y` (the end state), `pivots` and `out` (the counts), or a column vector for the interpolation functions.
 - **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error. See [Errors](#errors).
+- **Example:**
+
+  ```matlab
+  f = @(t, y) [-1000 * y(1) + y(2); y(1) - 2 * y(2)];
+  jac = @(t, y) [-1000, 1, 1, -2];
+  options = ricemath.ode.default_options();
+  options.rtol = 1e-8;
+  options.atol = 1e-10;
+  r = ricemath.ode.radau5(f, jac, 0, 1, [1; 1], 2, options);
+  disp(r.y)
+  ```
+
+- **Method:** It uses the 3-stage Radau IIA method of order 5, with a simplified Newton iteration and an automatic step size.
 
 ### `radau5_fd`
 
 - **In plain words:** Solves like `radau5` with a Jacobian from finite differences. There is no `jac`.
 
 - **Call:** `ricemath.ode.radau5_fd(f, t0, t1, y, n, options)`
+- **Inputs:** `f(t,y)` (function handle that returns a column of `n` values), `t0` and `t1` (real numbers, same unit as `t`), `y` (column of `n` start values), `n` (integer, 1 or more), and `options` (struct from `default_options`: `rtol`, `atol`, `first_step`, `max_step`, `max_steps`).
 - **Result:** A struct with `y` (the end state), `pivots` and `out` (the counts), or a column vector for the interpolation functions.
 - **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error. See [Errors](#errors).
+- **Example:**
+
+  ```matlab
+  f = @(t, y) [-1000 * y(1) + y(2); y(1) - 2 * y(2)];
+  options = ricemath.ode.default_options();
+  options.rtol = 1e-8;
+  options.atol = 1e-10;
+  r = ricemath.ode.radau5_fd(f, 0, 1, [1; 1], 2, options);
+  disp(r.y)
+  ```
+
+- **Method:** It uses the method of `radau5`. The Jacobian comes from forward finite differences of `f`.
 
 ### `radau5_interp`
 
 - **In plain words:** Gives the state at the step fraction `theta` of a Radau IIA step from the start state `y0` and the stage increments `z` (3 rows of `n` values).
 
 - **Call:** `ricemath.ode.radau5_interp(theta, y0, z)`
+- **Inputs:** `theta` (finite real number, the step fraction), `y0` (column of `n` start values), and `z` (stage increments, 3 rows of `n` values, as a column).
 - **Result:** A struct with `y` (the end state), `pivots` and `out` (the counts), or a column vector for the interpolation functions.
 - **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error. See [Errors](#errors).
+- **Example:**
+
+  ```matlab
+  r = ricemath.ode.radau5_interp(0, [1; 2], zeros(6, 1));
+  disp(r)
+  ```
+
+- **Method:** It evaluates the collocation polynomial of the Radau IIA step at `theta`.
 
 ### `radau5_mass`
 
 - **In plain words:** Solves M y' = f(t, y). `mass` is the n by n matrix M, row by row; it can be singular (index 1).
 
 - **Call:** `ricemath.ode.radau5_mass(f, jac, mass, t0, t1, y, n, options)`
+- **Inputs:** `f(t,y)` and `jac(t,y)` (function handles), `mass` (the matrix M, n*n values, row by row; it can be singular), `t0` and `t1` (real numbers), `y` (column of `n` start values), `n` (integer, 1 or more), and `options` (struct from `default_options`: `rtol`, `atol`, `first_step`, `max_step`, `max_steps`).
 - **Result:** A struct with `y` (the end state), `pivots` and `out` (the counts), or a column vector for the interpolation functions.
 - **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error. See [Errors](#errors).
+- **Example:**
+
+  ```matlab
+  f = @(t, y) [-y(1); y(1) - y(2)]; jac = @(t, y) [-1, 0, 1, -1]; mass = [1, 0, 0, 0];
+  options = ricemath.ode.default_options();
+  options.rtol = 1e-8;
+  options.atol = 1e-10;
+  r = ricemath.ode.radau5_mass(f, jac, mass, 0, 1, [1; 0.5], 2, options);
+  disp(r.y)
+  ```
+
+- **Method:** It uses the method of `radau5` for M y' = f(t, y); a singular M gives an index 1 system.
 
 ### `radau5_mass_fd`
 
 - **In plain words:** Solves like `radau5_mass` with a Jacobian from finite differences.
 
 - **Call:** `ricemath.ode.radau5_mass_fd(f, mass, t0, t1, y, n, options)`
+- **Inputs:** `f(t,y)` (function handle), `mass` (the matrix M, n*n values, row by row), `t0` and `t1` (real numbers), `y` (column of `n` start values), `n` (integer, 1 or more), and `options` (struct from `default_options`: `rtol`, `atol`, `first_step`, `max_step`, `max_steps`).
 - **Result:** A struct with `y` (the end state), `pivots` and `out` (the counts), or a column vector for the interpolation functions.
 - **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error. See [Errors](#errors).
+- **Example:**
+
+  ```matlab
+  f = @(t, y) [-y(1); y(1) - y(2)]; mass = [1, 0, 0, 0];
+  options = ricemath.ode.default_options();
+  options.rtol = 1e-8;
+  options.atol = 1e-10;
+  r = ricemath.ode.radau5_mass_fd(f, mass, 0, 1, [1; 0.5], 2, options);
+  disp(r.y)
+  ```
+
+- **Method:** It uses the method of `radau5_mass`. The Jacobian comes from forward finite differences of `f`.
 
 ### Functions that MATLAB and Octave do not offer, with the reason
 
