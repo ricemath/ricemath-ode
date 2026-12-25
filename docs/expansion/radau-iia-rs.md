@@ -79,6 +79,7 @@ is used where the argument count would pass 8 (clippy limit).
 
 ## Languages that have the functions now
 
+- Rust and Go: all Radau IIA functions. WebAssembly/JavaScript: the solvers, interpolators and work lengths. Excel: the work lengths and interpolators (the solvers need callbacks). Ada: the work lengths and the interpolation function (the solvers need an Ada solver base that does not exist yet).
 - C (`capi/`, `docs/c-api.md`): all functions, `double` and `float`.
 - C#: all functions, `double` and `float` (`csharp/src/Ode.g.cs`).
 - Java: not yet. The page `java/README.md` names each function and says it is not offered.

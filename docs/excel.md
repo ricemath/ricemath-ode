@@ -17,7 +17,7 @@ After the add-in loads, type `=ODE.WORK_LEN(7,2)` in a cell. The result is `18`.
 
 ## Quick start
 
-Type a formula in a cell. Commas separate arguments and array columns. Semicolons separate array rows. Localized Excel can use other separators. The program `excel/examples/example.ts` runs eight formulas through the add-in code. Six give a result and two give an error. Run it from the repository root:
+Type a formula in a cell. Commas separate arguments and array columns. Semicolons separate array rows. Localized Excel can use other separators. The program `excel/examples/example.ts` runs ten formulas through the add-in code. Eight give a result and two give an error. Run it from the repository root:
 
 ```sh
 node --experimental-strip-types excel/examples/example.ts target/wasm/ode.wasm
@@ -32,6 +32,8 @@ Formula | Result (12 significant digits)
 =ODE.BAND_LEN(3,1,1) | 12.0000000000
 =ODE.ROSENBROCK23_WORK_LEN(2) | 22.0000000000
 =ODE.DOP853_WORK_LEN(2) | 52.0000000000
+=ODE.RADAU5_WORK_LEN(2) | 56.0000000000
+=ODE.BDF_INTERP(0,1,1,{2;0.5}) | 2.00000000000
 =ODE.WORK_LEN(-1,2) | #NUM!: stages: invalid range or value
 =ODE.LU_FACTOR({0},1,{0}) | #VALUE!
 ```
@@ -61,8 +63,15 @@ Each name links to its section. Excel reads ranges row by row. Extra cells past 
 | [`ODE.DOP853_WORK_LEN`](#dop853_work_len) | `n` (state dimension); returns a dimensionless DOP853 work-value count `26*n`, saturating on overflow | `dop853::dop853_work_len` |
 | [`ODE.DOP853_ERROR_NORM`](#dop853_error_norm) | `err5`, `err3`, `y0`, `y1` (state-unit ranges; `err3`, `y0` and `y1` have at least as many cells as `err5`), `atol` (nonnegative state units), `rtol` (nonnegative, dimensionless); returns a dimensionless error norm | `dop853::dop853_error_norm` |
 | [`ODE.DOP853_DENSE_EVAL`](#dop853_dense_eval) | `t0` (time), `h` (step size, not zero), `t` (time), `y0` (state units), `rc` (at least `7*n` dense values from the library); returns a state column | `dop853::dop853_dense_eval` |
+| [`ODE.RADAU5_WORK_LEN`](#radau5_work_len) | `n` (state dimension); returns a dimensionless Radau IIA work-value count `6*n*n+16*n`, saturating on overflow | `radau5::radau5_work_len` |
+| [`ODE.RADAU5_FD_WORK_LEN`](#radau5_fd_work_len) | `n` (state dimension); returns a dimensionless finite-difference Radau IIA work-value count, saturating on overflow | `radau5::radau5_fd_work_len` |
+| [`ODE.BDF_WORK_LEN`](#bdf_work_len) | `n` (state dimension); returns a dimensionless BDF work-value count `2*n*n+23*n`, saturating on overflow | `bdf::bdf_work_len` |
+| [`ODE.BDF_FD_WORK_LEN`](#bdf_fd_work_len) | `n` (state dimension); returns a dimensionless finite-difference BDF work-value count, saturating on overflow | `bdf::bdf_fd_work_len` |
+| [`ODE.BDF_BAND_WORK_LEN`](#bdf_band_work_len) | `n` (state dimension), `kl`, `ku` (band widths); returns a dimensionless banded BDF work-value count, saturating on overflow | `bdf::bdf_band_work_len` |
+| [`ODE.RADAU5_INTERP`](#radau5_interp) | `theta` (dimensionless position in the step), `y0` (state units), `z` (at least `3*n` stage increments from the library); returns a state column | `radau5::radau5_interp` |
+| [`ODE.BDF_INTERP`](#bdf_interp) | `s` (dimensionless position), `order` (1 to 5), `n` (state dimension), `d` (at least `(order+1)*n` differences from the library); returns a state column | `bdf::bdf_interp` |
 
-Not in this language: dop853_dense_prepare, dop853_solve, dop853_solve_dense, dop853_solve_event, dop853_step, fd_jacobian, initial_step, rosenbrock23, rosenbrock23_fd, rosenbrock23_step, solve, solve_dense, solve_event, solve_event_dir, solve_fixed, solve_fixed_richardson, solve_integral, solve_with, step
+Not in this language: bdf, bdf_band, bdf_fd, radau5, radau5_fd, radau5_mass, radau5_mass_fd, dop853_dense_prepare, dop853_solve, dop853_solve_dense, dop853_solve_event, dop853_step, fd_jacobian, initial_step, rosenbrock23, rosenbrock23_fd, rosenbrock23_step, solve, solve_dense, solve_event, solve_event_dir, solve_fixed, solve_fixed_richardson, solve_integral, solve_with, step
 These functions need a callback, which a cell cannot give. Use the [JavaScript package](https://github.com/ricemath/ricemath-ode/blob/main/docs/wasm.md) for them.
 
 A matrix `a` has at least `n*n` entries in row-major order. Band storage `ab` has at least `(2*kl+ku+1)*n` entries. Pivot ranges hold zero-based swap indices. Storage ranges (`pivots`, `work`, `out`) are never changed. Put the factor part and the pivot part of a factorisation row in separate ranges before you use them.
@@ -418,6 +427,125 @@ A matrix `a` has at least `n*n` entries in row-major order. Band storage `ab` ha
 - **Example:** type `=ODE.DOP853_DENSE_EVAL(t0, h, t, y0, rc)` with your own cells. Checked formulas are in [Quick start](#quick-start).
 - **Method:** It evaluates a polynomial of order 7 with the dense values.
 
+### `radau5_work_len`
+
+- **In plain words:** Tells you how big the work space must be for the Radau IIA functions. Radau IIA is a method of order 5 for stiff problems.
+
+- **Call:** `=ODE.RADAU5_WORK_LEN(n)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `n` | single cell (number) | none (count) | state dimension | Whole number, 0 to 16777216. |
+
+- **Result:** returns a dimensionless work-value count `6*n*n+16*n`, saturating on overflow. All calculations use double precision. Excel has no single-precision form.
+- **Errors:** `#NUM!` when an input is not valid or not finite: check the cell range, its size and the counts. `#VALUE!` for any other core error, for example a singular matrix: check that the matrix can be inverted. Hover over the cell to read the message `input: reason`.
+- **Example:** type `=ODE.RADAU5_WORK_LEN(n)` with your own cells. Checked formulas are in [Quick start](#quick-start).
+- **Method:** It gives six matrices of size `n * n` and sixteen arrays of size `n`.
+
+### `radau5_fd_work_len`
+
+- **In plain words:** Tells you how big the work space must be for the Radau IIA functions that make their own Jacobian.
+
+- **Call:** `=ODE.RADAU5_FD_WORK_LEN(n)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `n` | single cell (number) | none (count) | state dimension | Whole number, 0 to 16777216. |
+
+- **Result:** returns a dimensionless work-value count, saturating on overflow. All calculations use double precision. Excel has no single-precision form.
+- **Errors:** `#NUM!` when an input is not valid or not finite: check the cell range, its size and the counts. `#VALUE!` for any other core error, for example a singular matrix: check that the matrix can be inverted. Hover over the cell to read the message `input: reason`.
+- **Example:** type `=ODE.RADAU5_FD_WORK_LEN(n)` with your own cells. Checked formulas are in [Quick start](#quick-start).
+- **Method:** It adds three arrays of size `n` to the work space of `radau5`.
+
+### `bdf_work_len`
+
+- **In plain words:** Tells you how big the work space must be for the BDF functions. BDF is a method of variable order for stiff problems.
+
+- **Call:** `=ODE.BDF_WORK_LEN(n)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `n` | single cell (number) | none (count) | state dimension | Whole number, 0 to 16777216. |
+
+- **Result:** returns a dimensionless work-value count `2*n*n+23*n`, saturating on overflow. All calculations use double precision. Excel has no single-precision form.
+- **Errors:** `#NUM!` when an input is not valid or not finite: check the cell range, its size and the counts. `#VALUE!` for any other core error, for example a singular matrix: check that the matrix can be inverted. Hover over the cell to read the message `input: reason`.
+- **Example:** type `=ODE.BDF_WORK_LEN(n)` with your own cells. Checked formulas are in [Quick start](#quick-start).
+- **Method:** It gives two matrices of size `n * n` and 23 arrays of size `n`.
+
+### `bdf_fd_work_len`
+
+- **In plain words:** Tells you how big the work space must be for the BDF functions that make their own Jacobian.
+
+- **Call:** `=ODE.BDF_FD_WORK_LEN(n)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `n` | single cell (number) | none (count) | state dimension | Whole number, 0 to 16777216. |
+
+- **Result:** returns a dimensionless work-value count, saturating on overflow. All calculations use double precision. Excel has no single-precision form.
+- **Errors:** `#NUM!` when an input is not valid or not finite: check the cell range, its size and the counts. `#VALUE!` for any other core error, for example a singular matrix: check that the matrix can be inverted. Hover over the cell to read the message `input: reason`.
+- **Example:** type `=ODE.BDF_FD_WORK_LEN(n)` with your own cells. Checked formulas are in [Quick start](#quick-start).
+- **Method:** It adds room for the finite difference Jacobian to the work space of `bdf`.
+
+### `bdf_band_work_len`
+
+- **In plain words:** Tells you how big the work space must be for the BDF functions with a banded Jacobian.
+
+- **Call:** `=ODE.BDF_BAND_WORK_LEN(n, kl, ku)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `n` | single cell (number) | none (count) | state dimension | Whole number, 0 to 16777216. |
+  | `kl` | single cell (number) | none (count) | lower band width | Whole number, 0 to 16777216. |
+  | `ku` | single cell (number) | none (count) | upper band width | Whole number, 0 to 16777216. |
+
+- **Result:** Returns a dimensionless work-value count, saturating on overflow. All calculations use double precision. Excel has no single-precision form.
+- **Errors:** `#NUM!` when an input is not valid or not finite: check the cell range, its size and the counts. `#VALUE!` for any other core error, for example a singular matrix: check that the matrix can be inverted. Hover over the cell to read the message `input: reason`.
+- **Example:** type `=ODE.BDF_BAND_WORK_LEN(n, kl, ku)` with your own cells. Checked formulas are in [Quick start](#quick-start).
+- **Method:** It adds the room for the band storage to the work space of `bdf`.
+
+### `radau5_interp`
+
+- **In plain words:** Gives you the state at a position inside a Radau IIA step, from the stage increments that the library made for that step.
+
+- **Call:** `=ODE.RADAU5_INTERP(theta, y0, z)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `theta` | single cell (number) | none | position in the step | 0 is the start and 1 is the end; outside it extrapolates. |
+  | `y0` | range | state | state at the start of the step | At least one cell. |
+  | `z` | range | state | the stage increments of the step | At least 3 times as many cells as `y0`. |
+
+- **Result:** Returns a state column, one value for each cell of `y0`. All calculations use double precision. Excel has no single-precision form.
+- **Errors:** `#NUM!` when an input is not valid or not finite: check the cell range, its size and the counts. `#VALUE!` for any other core error, for example a singular matrix: check that the matrix can be inverted. Hover over the cell to read the message `input: reason`.
+- **Example:** type `=ODE.RADAU5_INTERP(theta, y0, z)` with your own cells. Checked formulas are in [Quick start](#quick-start).
+- **Method:** It evaluates the polynomial of degree 3 through the start state and the three stage values.
+
+### `bdf_interp`
+
+- **In plain words:** Gives you the state at a position inside a BDF step, from the difference table that the library kept for that step.
+
+- **Call:** `=ODE.BDF_INTERP(s, order, n, d)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `s` | single cell (number) | none | position, 0 at the last accepted time | Finite. |
+  | `order` | single cell (number) | none (count) | order of the method | Whole number, 1 to 5. |
+  | `n` | single cell (number) | none (count) | state dimension | Whole number, 1 to 16777216. |
+  | `d` | range | state | the differences of the step | At least `(order+1)*n` cells. |
+
+- **Result:** Returns a state column with `n` values. All calculations use double precision. Excel has no single-precision form.
+- **Errors:** `#NUM!` when an input is not valid or not finite: check the cell range, its size and the counts. `#VALUE!` for any other core error, for example a singular matrix: check that the matrix can be inverted. Hover over the cell to read the message `input: reason`.
+- **Example:** type `=ODE.BDF_INTERP(s, order, n, d)` with your own cells. Checked formulas are in [Quick start](#quick-start).
+- **Method:** It sums the backward differences with Newton weights. With `s = 0` it gives the last accepted state.
+
 ## Errors
 
 | Cause | Excel cell |
@@ -568,6 +696,8 @@ export async function example(path: string): Promise<string> {
     ["=ODE.BAND_LEN(3,1,1)", (): number => ode.band_len(3, 1, 1)],
     ["=ODE.ROSENBROCK23_WORK_LEN(2)", (): number => ode.rosenbrock23_work_len(2)],
     ["=ODE.DOP853_WORK_LEN(2)", (): number => ode.dop853_work_len(2)],
+    ["=ODE.RADAU5_WORK_LEN(2)", (): number => ode.radau5_work_len(2)],
+    ["=ODE.BDF_INTERP(0,1,1,{2;0.5})", (): number[][] => ode.bdf_interp(0, 1, 1, [[2], [0.5]])],
     ["=ODE.WORK_LEN(-1,2)", (): number => ode.work_len(-1, 2)],
     ["=ODE.LU_FACTOR({0},1,{0})", (): number[][] => ode.lu_factor([[0]], 1, [[0]])],
   ];

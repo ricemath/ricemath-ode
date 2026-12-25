@@ -604,6 +604,167 @@
         "type": "number",
         "dimensionality": "matrix"
       }
+    },
+    {
+      "id": "RADAU5_WORK_LEN",
+      "name": "RADAU5_WORK_LEN",
+      "description": "Return Radau IIA work length 6*n*n+16*n, saturating on overflow.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "State dimension, integer, 0 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "RADAU5_FD_WORK_LEN",
+      "name": "RADAU5_FD_WORK_LEN",
+      "description": "Return finite-difference Radau IIA work length, saturating on overflow.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "State dimension, integer, 0 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "BDF_WORK_LEN",
+      "name": "BDF_WORK_LEN",
+      "description": "Return BDF work length 2*n*n+23*n, saturating on overflow.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "State dimension, integer, 0 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "BDF_FD_WORK_LEN",
+      "name": "BDF_FD_WORK_LEN",
+      "description": "Return finite-difference BDF work length, saturating on overflow.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "State dimension, integer, 0 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "BDF_BAND_WORK_LEN",
+      "name": "BDF_BAND_WORK_LEN",
+      "description": "Return banded BDF work length, saturating on overflow.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "State dimension, integer, 0 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "kl",
+          "description": "Lower band width, integer, 0 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "ku",
+          "description": "Upper band width, integer, 0 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "RADAU5_INTERP",
+      "name": "RADAU5_INTERP",
+      "description": "Evaluate the Radau IIA collocation polynomial inside a step.",
+      "parameters": [
+        {
+          "name": "theta",
+          "description": "Position in the step, dimensionless, 0 at the start and 1 at the end.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "y0",
+          "description": "State at the start of the step, state units, one or more values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "z",
+          "description": "Stage increments from the library, state units, at least 3 times as many values as y0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "BDF_INTERP",
+      "name": "BDF_INTERP",
+      "description": "Evaluate the BDF history polynomial inside a step.",
+      "parameters": [
+        {
+          "name": "s",
+          "description": "Position, dimensionless, 0 at the last accepted time.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "order",
+          "description": "Order of the method, integer, 1 to 5.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "n",
+          "description": "State dimension, integer, 1 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "d",
+          "description": "Differences from the library, state units, at least (order+1)*n values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
     }
   ]
 }

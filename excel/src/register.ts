@@ -27,6 +27,13 @@ const registrations = {
   DOP853_WORK_LEN: functions.dop853_work_len,
   DOP853_ERROR_NORM: functions.dop853_error_norm,
   DOP853_DENSE_EVAL: functions.dop853_dense_eval,
+  RADAU5_WORK_LEN: functions.radau5_work_len,
+  RADAU5_FD_WORK_LEN: functions.radau5_fd_work_len,
+  BDF_WORK_LEN: functions.bdf_work_len,
+  BDF_FD_WORK_LEN: functions.bdf_fd_work_len,
+  BDF_BAND_WORK_LEN: functions.bdf_band_work_len,
+  RADAU5_INTERP: functions.radau5_interp,
+  BDF_INTERP: functions.bdf_interp,
 };
 Office.onReady(async (): Promise<void> => {
   const response = await fetch(new URL("ode.wasm", import.meta.url));
