@@ -32,14 +32,8 @@ FENCE = re.compile(r"^\s*(```|~~~)")
 
 def problems_in_line(text):
     """Return the list of (kind, matched text) problems in one line of text."""
-    found = []
-    for m in PLAN_ROW.finditer(text):
-        found.append(("plan row", m.group(0)))
-    for m in TASK_NAME.finditer(text):
-        found.append(("task name", m.group(0)))
-    for m in TASK_REF.finditer(text):
-        found.append(("task reference", m.group(0)))
-    return found
+    kinds = (("plan row", PLAN_ROW), ("task name", TASK_NAME), ("task reference", TASK_REF))
+    return [(kind, m.group(0)) for kind, pattern in kinds for m in pattern.finditer(text)]
 
 
 def check_lines(name, lines, check_fence, check_line_filter=None):
@@ -75,24 +69,20 @@ def comment_text(line):
 
 def user_files(root):
     """Return the list of (path, kind) to check; kind is 'page', 'spec' or 'src'."""
-    files = []
-    for name in ("README.md", "CHANGELOG.md"):
-        if (root / name).is_file():
-            files.append((root / name, "page"))
-    for path in sorted(root.glob("*/README.md")):
-        if path.parts[len(root.parts)] == "cobol":
-            continue
-        files.append((path, "page"))
-    for path in sorted((root / "docs").glob("*.md")):
-        files.append((path, "page"))
+    pages = [(p, "page") for p in page_files(root)]
+    specs = [(p, "spec") for p in sorted((root / "spec").glob("*.yaml"))]
+    sources = [(p, "src") for p in sorted((root / "src").rglob("*.rs"))]
+    return pages + specs + sources
+
+
+def page_files(root):
+    """Return the user pages under root, skipping the cobol/ folder."""
+    names = [root / "README.md", root / "CHANGELOG.md"]
+    names += [p for p in sorted(root.glob("*/README.md")) if p.parent.name != "cobol"]
+    names += sorted((root / "docs").glob("*.md"))
     for sub in ("pages", "guide", "validation"):
-        for path in sorted((root / "docs" / sub).rglob("*.md")):
-            files.append((path, "page"))
-    for path in sorted((root / "spec").glob("*.yaml")):
-        files.append((path, "spec"))
-    for path in sorted((root / "src").rglob("*.rs")):
-        files.append((path, "src"))
-    return files
+        names += sorted((root / "docs" / sub).rglob("*.md"))
+    return [p for p in names if p.is_file()]
 
 
 def check_repository(root):
