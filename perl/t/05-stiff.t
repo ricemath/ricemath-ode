@@ -14,9 +14,11 @@ my $live = eval { require FFI::Platypus; Math::RiceMath::Ode::FFI::library_path(
 plan( skip_all => 'needs FFI::Platypus and the built C library (set RICEMATH_ODE_LIB)' ) if !$live;
 
 # The reference files are read in place.
-my $reference = File::Spec->catfile( $Bin, ( File::Spec->updir ) x 2, 'tests', 'data', 'radau5.tsv' );
+my $reference
+    = File::Spec->catfile( $Bin, ( File::Spec->updir ) x 2, 'tests', 'data', 'radau5.tsv' );
 plan( skip_all => 'repository checkout required (reference file tests/data/radau5.tsv)' )
     if !-e $reference;
+
 sub rows {
     my ( $file, $problem ) = @_;
     my $path = File::Spec->catfile( $Bin, ( File::Spec->updir ) x 2, 'tests', 'data', $file );
