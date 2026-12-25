@@ -332,17 +332,23 @@ static int excused(const char *name) {
     return 0;
 }
 /* Coverage: each double-precision function of the C header is an export "xll_<name>", or is excused with a reason. */
+/* One call-name candidate: the text after "rm_ode_" in a header line. Returns 1 when it is a name, 0 otherwise. */
+static size_t header_name(const char *line, const char *at, char *name, size_t cap) {
+    const char *start = at + 7; size_t len = strspn(start, "abcdefghijklmnopqrstuvwxyz0123456789_");
+    if (len == 0 || len >= cap || start + len >= line + 8191) { return 0; }
+    if (start[len] != '(' || (at > line && at[-1] == '*')) { return 0; }
+    if (len >= 4 && strncmp(start + len - 4, "_f32", 4) == 0) { return 0; }
+    memcpy(name, start, len); name[len] = '\0'; return len;
+}
 static int coverage_check(HMODULE dll, const char *path) {
     FILE *file = fopen(path, "r");
     if (file == NULL) { fprintf(stderr, "XLL coverage: cannot open %s\n", path); return 0; }
     char line[8192]; int ok = 1; size_t seen_names = 0;
     while (fgets(line, sizeof line, file) != NULL) {
         for (const char *at = strstr(line, "rm_ode_"); at != NULL; at = strstr(at + 1, "rm_ode_")) {
-            const char *start = at + 7; size_t len = strspn(start, "abcdefghijklmnopqrstuvwxyz0123456789_");
-            if (len == 0 || len > 60) { continue; }
-            if (start[len] != '(' || (at > line && at[-1] == '*')) { continue; }
-            if (len >= 4 && strncmp(start + len - 4, "_f32", 4) == 0) { continue; }
-            char name[64]; memcpy(name, start, len); name[len] = '\0'; ++seen_names;
+            char name[64];
+            if (header_name(line, at, name, sizeof name) == 0) { continue; }
+            ++seen_names;
             char symbol[80]; (void)snprintf(symbol, sizeof symbol, "xll_%s", name);
             if (GetProcAddress(dll, symbol) == NULL && !excused(name)) { fprintf(stderr, "XLL coverage: missing function %s\n", name); ok = 0; }
         }
