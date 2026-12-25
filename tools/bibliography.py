@@ -499,7 +499,11 @@ def render_readme(reg: Register) -> str:
     block = f"<!-- bibliography -->\n{line}\n<!-- /bibliography -->"
     if mark.search(text):
         return mark.sub(lambda _: block, text)
-    return text.rstrip("\n") + "\n\n" + block + "\n"
+    tail = "<!-- user-page -->"
+    body = text.rstrip("\n")
+    if body.endswith(tail):
+        return body[: -len(tail)].rstrip("\n") + "\n\n" + block + "\n\n" + tail + "\n"
+    return body + "\n\n" + block + "\n"
 
 
 def outputs(reg: Register) -> dict[str, str]:
