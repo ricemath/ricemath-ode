@@ -13,6 +13,7 @@ formula: "PA = LU (Doolittle, the first largest pivot of each column); x = U^-1 
 range_note: "n >= 1; a at least n n, pivots at least n, b at least n values; a zero pivot gives SingularMatrix"
 citations:
   - source: "Golub, G. H. and Van Loan, C. F., Matrix Computations (book; Gaussian elimination with partial pivoting; not on this machine)"
+    work: golub_matrix
     locator: "missing"
     read: none
   - source: "numpy (BSD-3-Clause), numpy 2.5.5, numpy.linalg.solve"

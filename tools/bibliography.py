@@ -138,8 +138,10 @@ class Register:
             return None if why is None else f"same as {target}, which is not complete"
         text = self.headings(e.get("method", "")) or ""
         if kind in ("definition", "derived"):
-            word = "**Definition**" if kind == "definition" else "**Derivation**"
-            return None if word in text else f"the section has no {word.strip('*').lower()}"
+            word = "Definition" if kind == "definition" else "Derivation"
+            if re.search(rf"\*\*{word}\b", text):
+                return None
+            return f"the section has no {word.lower()}"
         refs = e.get("refs", [])
         need = ("constants",) if kind == "constants" else ("formula", "algorithm")
         for r in refs:

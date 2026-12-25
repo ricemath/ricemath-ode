@@ -1,0 +1,52 @@
+# One table for each work. The form is in README.md. `checked` says where the data were checked.
+
+[hager1984]
+kind = "paper"
+authors = ["Hager, W. W."]
+title = "Condition Estimates"
+year = 1984
+container = "SIAM Journal on Scientific and Statistical Computing"
+volume = "5"
+issue = "2"
+pages = "311-316"
+doi = "10.1137/0905023"
+checked = "Crossref register, 2026-12-25 (publication data only; not read for this library)"
+
+[shampine1997]
+kind = "paper"
+authors = ["Shampine, L. F.", "Reichelt, M. W."]
+title = "The MATLAB ODE Suite"
+year = 1997
+container = "SIAM Journal on Scientific Computing"
+volume = "18"
+issue = "1"
+pages = "1-22"
+doi = "10.1137/s1064827594276424"
+checked = "Crossref register, 2026-12-25 (publication data only; not read for this library)"
+
+[hairer_ode1]
+kind = "book"
+authors = ["Hairer, E.", "Norsett, S. P.", "Wanner, G."]
+title = "Solving Ordinary Differential Equations I: Nonstiff Problems"
+checked = "no"
+
+[golub_matrix]
+kind = "book"
+authors = ["Golub, G. H.", "Van Loan, C. F."]
+title = "Matrix Computations"
+checked = "no"
+
+[kutta1901]
+kind = "paper"
+authors = ["Kutta, W."]
+title = "Beitrag zur naeherungsweisen Integration totaler Differentialgleichungen"
+year = 1901
+container = "Zeitschrift fuer Mathematik und Physik"
+checked = "no"
+
+[scipy_dop853_coefficients]
+kind = "code"
+authors = ["SciPy contributors"]
+title = "scipy/integrate/_ivp/dop853_coefficients.py (BSD-3-Clause), numbers only"
+container = "scipy v1.16.0"
+checked = "no (named in PROVENANCE.md; the arrays were read as data for route X)"
