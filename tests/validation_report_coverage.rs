@@ -117,11 +117,7 @@ fn documented_functions(markdown: &str) -> BTreeSet<String> {
             continue;
         };
         for part in rest.split(',') {
-            let cleaned = part
-                .trim()
-                .trim_matches('`')
-                .trim_end_matches("()")
-                .trim();
+            let cleaned = part.trim().trim_matches('`').trim_end_matches("()").trim();
             if !cleaned.is_empty()
                 && cleaned
                     .chars()
@@ -152,6 +148,45 @@ fn reported_functions(report: &str) -> BTreeSet<String> {
     names
 }
 
+/// Validate that every documented function is either in `reported` or in `not_in_report` with a
+/// non-empty reason, and never in both.
+fn check_coverage(
+    documented: &BTreeSet<String>,
+    reported: &BTreeSet<String>,
+    not_in_report: &[(&str, &str)],
+) -> Result<(), String> {
+    let mut excluded = BTreeMap::new();
+    for &(name, reason) in not_in_report {
+        if reason.trim().is_empty() {
+            return Err(format!("NOT_IN_REPORT entry {name} has an empty reason"));
+        }
+        if excluded.insert(name, reason).is_some() {
+            return Err(format!("duplicate NOT_IN_REPORT entry: {name}"));
+        }
+        if reported.contains(name) {
+            return Err(format!(
+                "{name} is in both docs/validation-report.json and NOT_IN_REPORT"
+            ));
+        }
+        if !documented.contains(name) {
+            return Err(format!(
+                "{name} is in NOT_IN_REPORT but has no section in docs/pages/functions.md"
+            ));
+        }
+    }
+
+    let missing: Vec<_> = documented
+        .iter()
+        .filter(|name| !reported.contains(name.as_str()) && !excluded.contains_key(name.as_str()))
+        .collect();
+    if !missing.is_empty() {
+        return Err(format!(
+            "documented functions neither in docs/validation-report.json nor in NOT_IN_REPORT: {missing:?}"
+        ));
+    }
+    Ok(())
+}
+
 /// Given `docs/pages/functions.md` and `docs/validation-report.json`, when coverage is checked,
 /// then every documented function is in the report or in `NOT_IN_REPORT` with a reason, and never both.
 #[test]
@@ -163,35 +198,21 @@ fn every_documented_function_is_reported_or_explained() {
         documented.len()
     );
     let reported = reported_functions(REPORT_JSON);
-
-    let mut excluded = BTreeMap::new();
-    for &(name, reason) in NOT_IN_REPORT {
-        assert!(
-            !reason.trim().is_empty(),
-            "NOT_IN_REPORT entry {name} has an empty reason"
-        );
-        assert!(
-            excluded.insert(name, reason).is_none(),
-            "duplicate NOT_IN_REPORT entry: {name}"
-        );
-        assert!(
-            !reported.contains(name),
-            "{name} is in both docs/validation-report.json and NOT_IN_REPORT"
-        );
-        assert!(
-            documented.contains(name),
-            "{name} is in NOT_IN_REPORT but has no section in docs/pages/functions.md"
-        );
+    if let Err(msg) = check_coverage(&documented, &reported, NOT_IN_REPORT) {
+        panic!("{msg}");
     }
+}
 
-    let missing: Vec<_> = documented
-        .iter()
-        .filter(|name| !reported.contains(name.as_str()) && !excluded.contains_key(name.as_str()))
-        .collect();
-    assert!(
-        missing.is_empty(),
-        "documented functions neither in docs/validation-report.json nor in NOT_IN_REPORT: {missing:?}"
-    );
+/// Given synthetic coverage inputs, when a documented function is missing, duplicated in both
+/// lists, or lacks a reason, then `check_coverage` rejects it.
+#[test]
+fn coverage_check_rejects_missing_overlap_and_empty_reason() {
+    let docs: BTreeSet<String> = ["alpha", "beta"].into_iter().map(String::from).collect();
+    let rep: BTreeSet<String> = ["alpha"].into_iter().map(String::from).collect();
+    assert!(check_coverage(&docs, &rep, &[("beta", "helper")]).is_ok());
+    assert!(check_coverage(&docs, &rep, &[]).is_err());
+    assert!(check_coverage(&docs, &rep, &[("beta", "")]).is_err());
+    assert!(check_coverage(&docs, &rep, &[("alpha", "overlap"), ("beta", "helper")]).is_err());
 }
 
 /// Given the user documentation pages, when accuracy sections are checked,

@@ -378,11 +378,15 @@ fn validation_report() {
 mod extra {
     use super::Report;
     use core::fmt::Write;
-    use ricemath_ode::bdf::{bdf, bdf_band, bdf_band_work_len, bdf_fd, bdf_fd_work_len, bdf_work_len};
+    use ricemath_ode::bdf::{
+        bdf, bdf_band, bdf_band_work_len, bdf_fd, bdf_fd_work_len, bdf_work_len,
+    };
     use ricemath_ode::dense::solve_integral;
     use ricemath_ode::dop853::{dop853_solve, dop853_solve_dense, dop853_work_len};
     use ricemath_ode::event::{EventOptions, solve_event_dir};
-    use ricemath_ode::fixed::{EULER, HEUN, RK4, RK38, richardson_work_len, solve_fixed_richardson};
+    use ricemath_ode::fixed::{
+        EULER, HEUN, RK4, RK38, richardson_work_len, solve_fixed_richardson,
+    };
     use ricemath_ode::linalg::{
         band_len, band_lu_det, band_lu_factor, band_lu_solve, lu_det, lu_factor, lu_rcond1,
         lu_solve_transpose, matrix_norm1,
@@ -929,7 +933,10 @@ mod extra {
     ) -> Report {
         let mut r = Report::default();
         for line in text.lines().filter(|l| l.starts_with("solve_integral\t")) {
-            let cols: Vec<_> = line.split('\t').map(|v| v.split(';').collect::<Vec<_>>()).collect();
+            let cols: Vec<_> = line
+                .split('\t')
+                .map(|v| v.split(';').collect::<Vec<_>>())
+                .collect();
             if cols[1][0] != method {
                 continue;
             }
@@ -939,7 +946,7 @@ mod extra {
                     .enumerate()
                     .map(|(j, v)| v[if j < 3 { 0 } else { idx }])
                     .collect();
-                integral_run(&c, tab, &mut r);
+                integral_run::<T, S>(&c, tab, &mut r);
             }
         }
         r
@@ -1001,7 +1008,9 @@ mod extra {
             .into_iter()
             .filter(|row| row.0 == "oscillator" && row.2 == 0)
             .collect();
-        let t_out: Vec<f64> = core::iter::once(0.0).chain(data.iter().map(|d| d.1)).collect();
+        let t_out: Vec<f64> = core::iter::once(0.0)
+            .chain(data.iter().map(|d| d.1))
+            .collect();
         let mut y = [1.0, 0.0];
         let mut out = vec![0.0; 2 * t_out.len()];
         let mut work = vec![0.0; dop853_work_len(2)];
@@ -1048,7 +1057,12 @@ mod extra {
     fn replay_radau5_tableau<T: Float>(text: &str) -> Report {
         let mut r = Report::default();
         let (c, a) = radau5_tableau::<T>();
-        let row_idx = |t: f64| [0.0, 1.0, 2.0].iter().position(|v| (*v - t).abs() < 0.5).unwrap();
+        let row_idx = |t: f64| {
+            [0.0, 1.0, 2.0]
+                .iter()
+                .position(|v| (*v - t).abs() < 0.5)
+                .unwrap()
+        };
         let f32_mode = T::MANTISSA_DIGITS < 53;
         for (t, _, v) in tab_rows(text, "node") {
             let err = (c[row_idx(t)].to_f64() - v).abs();
@@ -1121,27 +1135,59 @@ mod extra {
             dy[0] = -1000.0 * y[0] + y[1];
             dy[1] = y[0] - 2.0 * y[1];
         };
-        let stiff_j = |_t: f64, _: &[f64], j: &mut [f64]| j.copy_from_slice(&[-1000.0, 1.0, 1.0, -2.0]);
+        let stiff_j =
+            |_t: f64, _: &[f64], j: &mut [f64]| j.copy_from_slice(&[-1000.0, 1.0, 1.0, -2.0]);
         let o_stiff = opts64(1e-10, 1e-13);
         for (t, idx, v) in tab_rows(text, "stiff_linear") {
             let mut y = vec![1.0, 1.0];
-            radau5(stiff, stiff_j, 0.0, t, &mut y, &o_stiff, &mut vec![0.0; radau5_work_len(2)], &mut [0; 6]).unwrap();
+            radau5(
+                stiff,
+                stiff_j,
+                0.0,
+                t,
+                &mut y,
+                &o_stiff,
+                &mut vec![0.0; radau5_work_len(2)],
+                &mut [0; 6],
+            )
+            .unwrap();
             let err = (y[idx] - v).abs();
             assert!(err <= 1e-7 * v.abs() + 1e-9);
             rad.rows += 1;
             rad.worst = rad.worst.max(err / (o_stiff.atol + o_stiff.rtol * v.abs()));
 
             let mut y = vec![1.0, 1.0];
-            radau5_fd(stiff, 0.0, t, &mut y, &o_stiff, &mut vec![0.0; radau5_fd_work_len(2)], &mut [0; 6]).unwrap();
+            radau5_fd(
+                stiff,
+                0.0,
+                t,
+                &mut y,
+                &o_stiff,
+                &mut vec![0.0; radau5_fd_work_len(2)],
+                &mut [0; 6],
+            )
+            .unwrap();
             let err = (y[idx] - v).abs();
             assert!(err <= 1e-6 * v.abs() + 1e-8);
             fd_rep.rows += 1;
-            fd_rep.worst = fd_rep.worst.max(err / (o_stiff.atol + o_stiff.rtol * v.abs()));
+            fd_rep.worst = fd_rep
+                .worst
+                .max(err / (o_stiff.atol + o_stiff.rtol * v.abs()));
         }
         let o_rob = opts64(1e-10, 1e-14);
         for (t, idx, v) in tab_rows(text, "robertson") {
             let mut y = vec![1.0, 0.0, 0.0];
-            radau5(rob, rob_jac, 0.0, t, &mut y, &o_rob, &mut vec![0.0; radau5_work_len(3)], &mut [0; 9]).unwrap();
+            radau5(
+                rob,
+                rob_jac,
+                0.0,
+                t,
+                &mut y,
+                &o_rob,
+                &mut vec![0.0; radau5_work_len(3)],
+                &mut [0; 9],
+            )
+            .unwrap();
             let err = (y[idx] - v).abs();
             assert!(err <= 1e-6 * v.abs() + 1e-12);
             rad.rows += 1;
@@ -1150,7 +1196,17 @@ mod extra {
         let o_rob_x = opts64(1e-9, 1e-13);
         for (t, idx, v) in tab_rows(text, "robertson_x") {
             let mut y = vec![1.0, 0.0, 0.0];
-            radau5(rob, rob_jac, 0.0, t, &mut y, &o_rob_x, &mut vec![0.0; radau5_work_len(3)], &mut [0; 9]).unwrap();
+            radau5(
+                rob,
+                rob_jac,
+                0.0,
+                t,
+                &mut y,
+                &o_rob_x,
+                &mut vec![0.0; radau5_work_len(3)],
+                &mut [0; 9],
+            )
+            .unwrap();
             assert!((y[idx] - v).abs() <= 1e-5 * v.abs() + 1e-11);
             rad.rows += 1;
             rad.x_rows += 1;
@@ -1158,7 +1214,17 @@ mod extra {
         let o_vdp = opts64(1e-9, 1e-11);
         for (t, idx, v) in tab_rows(text, "vdp1000_x") {
             let mut y = vec![2.0, 0.0];
-            radau5(vdp, vdp_jac, 0.0, t, &mut y, &o_vdp, &mut vec![0.0; radau5_work_len(2)], &mut [0; 6]).unwrap();
+            radau5(
+                vdp,
+                vdp_jac,
+                0.0,
+                t,
+                &mut y,
+                &o_vdp,
+                &mut vec![0.0; radau5_work_len(2)],
+                &mut [0; 6],
+            )
+            .unwrap();
             assert!((y[idx] - v).abs() <= 1e-4 * v.abs() + 1e-6);
             rad.rows += 1;
             rad.x_rows += 1;
@@ -1172,14 +1238,33 @@ mod extra {
         let o_m = opts64(1e-10, 1e-12);
         for (t, idx, v) in tab_rows(text, "index1") {
             let mut y = vec![1.0, -0.5];
-            radau5_mass(idx1_f, idx1_j, &mass, (0.0, t), &mut y, &o_m, &mut vec![0.0; radau5_fd_work_len(2)], &mut [0; 6]).unwrap();
+            radau5_mass(
+                idx1_f,
+                idx1_j,
+                &mass,
+                (0.0, t),
+                &mut y,
+                &o_m,
+                &mut vec![0.0; radau5_fd_work_len(2)],
+                &mut [0; 6],
+            )
+            .unwrap();
             let err = (y[idx] - v).abs();
             assert!(err <= 1e-7 * v.abs() + 1e-9);
             mass_rep.rows += 1;
             mass_rep.worst = mass_rep.worst.max(err / (o_m.atol + o_m.rtol * v.abs()));
 
             let mut y = vec![1.0, -0.5];
-            radau5_mass_fd(idx1_f, &mass, (0.0, t), &mut y, &o_m, &mut vec![0.0; radau5_fd_work_len(2)], &mut [0; 6]).unwrap();
+            radau5_mass_fd(
+                idx1_f,
+                &mass,
+                (0.0, t),
+                &mut y,
+                &o_m,
+                &mut vec![0.0; radau5_fd_work_len(2)],
+                &mut [0; 6],
+            )
+            .unwrap();
             let err = (y[idx] - v).abs();
             assert!(err <= 1e-6 * v.abs() + 1e-8);
             mass_fd_rep.rows += 1;
@@ -1267,8 +1352,27 @@ mod extra {
         let lin_j = |_t: f64, _: &[f64], j: &mut [f64]| j.copy_from_slice(&[-1.0, 1.0, 0.5, -2.0]);
         let o_lin = opts64(1e-8, 1e-12);
         let (mut a, mut b) = ([1.0, 2.0], [1.0, 2.0]);
-        bdf(lin, lin_j, 0.0, 1.0, &mut a, &o_lin, &mut vec![0.0; bdf_work_len(2)], &mut [0; 2]).unwrap();
-        bdf_fd(lin, 0.0, 1.0, &mut b, &o_lin, &mut vec![0.0; bdf_fd_work_len(2)], &mut [0; 2]).unwrap();
+        bdf(
+            lin,
+            lin_j,
+            0.0,
+            1.0,
+            &mut a,
+            &o_lin,
+            &mut vec![0.0; bdf_work_len(2)],
+            &mut [0; 2],
+        )
+        .unwrap();
+        bdf_fd(
+            lin,
+            0.0,
+            1.0,
+            &mut b,
+            &o_lin,
+            &mut vec![0.0; bdf_fd_work_len(2)],
+            &mut [0; 2],
+        )
+        .unwrap();
         for (t, idx, v) in tab_rows(text, "linear") {
             if (t - 1.0).abs() > 1e-9 {
                 continue;
@@ -1284,7 +1388,17 @@ mod extra {
         bdf_heat(text, &mut bdf_rep, &mut band_rep);
         let o_rob = opts64(1e-8, 1e-12);
         let mut yr = [1.0, 0.0, 0.0];
-        bdf(rob, rob_jac, 0.0, 0.4, &mut yr, &o_rob, &mut vec![0.0; bdf_work_len(3)], &mut [0; 3]).unwrap();
+        bdf(
+            rob,
+            rob_jac,
+            0.0,
+            0.4,
+            &mut yr,
+            &o_rob,
+            &mut vec![0.0; bdf_work_len(3)],
+            &mut [0; 3],
+        )
+        .unwrap();
         for (_, idx, v) in tab_rows(text, "robertson") {
             let err = (yr[idx] - v).abs();
             assert!(err <= 1e-5 * v.abs() + 1e-10);
@@ -1292,14 +1406,34 @@ mod extra {
             bdf_rep.worst = bdf_rep.worst.max(err / (o_rob.atol + o_rob.rtol * v.abs()));
         }
         let mut yrl = [1.0, 0.0, 0.0];
-        bdf(rob, rob_jac, 0.0, 40.0, &mut yrl, &o_rob, &mut vec![0.0; bdf_work_len(3)], &mut [0; 3]).unwrap();
+        bdf(
+            rob,
+            rob_jac,
+            0.0,
+            40.0,
+            &mut yrl,
+            &o_rob,
+            &mut vec![0.0; bdf_work_len(3)],
+            &mut [0; 3],
+        )
+        .unwrap();
         for (_, idx, v) in tab_rows(text, "robertson_x") {
             assert!((yrl[idx] - v).abs() <= 1e-4 * v.abs() + 1e-9);
             bdf_rep.rows += 1;
             bdf_rep.x_rows += 1;
         }
         let mut yv = [2.0, 0.0];
-        bdf(vdp, vdp_jac, 0.0, 500.0, &mut yv, &opts64(1e-9, 1e-10), &mut vec![0.0; bdf_work_len(2)], &mut [0; 2]).unwrap();
+        bdf(
+            vdp,
+            vdp_jac,
+            0.0,
+            500.0,
+            &mut yv,
+            &opts64(1e-9, 1e-10),
+            &mut vec![0.0; bdf_work_len(2)],
+            &mut [0; 2],
+        )
+        .unwrap();
         for (_, idx, v) in tab_rows(text, "vdp1000_x") {
             assert!((yv[idx] - v).abs() <= 1e-3 * v.abs().max(1e-2));
             bdf_rep.rows += 1;
@@ -1311,8 +1445,20 @@ mod extra {
     pub(super) fn append(text: &mut String) {
         let b64 = include_str!("data/band_lu.tsv");
         let b32 = include_str!("data/band_lu_f32.tsv");
-        push(text, "band_lu_solve", "-", "f64", replay_band_lu_solve::<f64>(b64));
-        push(text, "band_lu_solve", "-", "f32", replay_band_lu_solve::<f32>(b32));
+        push(
+            text,
+            "band_lu_solve",
+            "-",
+            "f64",
+            replay_band_lu_solve::<f64>(b64),
+        );
+        push(
+            text,
+            "band_lu_solve",
+            "-",
+            "f32",
+            replay_band_lu_solve::<f32>(b32),
+        );
 
         let l64 = include_str!("data/lu_extras.tsv");
         let l32 = include_str!("data/lu_extras_f32.tsv");
@@ -1328,53 +1474,210 @@ mod extra {
         push(text, "matrix_norm1", "-", "f64", nm64);
         push(text, "matrix_norm1", "-", "f32", nm32);
 
-        push(text, "fd_jacobian", "-", "f64", replay_fd_jacobian::<f64>(include_str!("data/fd_jacobian.tsv")));
-        push(text, "fd_jacobian", "-", "f32", replay_fd_jacobian::<f32>(include_str!("data/fd_jacobian_f32.tsv")));
+        push(
+            text,
+            "fd_jacobian",
+            "-",
+            "f64",
+            replay_fd_jacobian::<f64>(include_str!("data/fd_jacobian.tsv")),
+        );
+        push(
+            text,
+            "fd_jacobian",
+            "-",
+            "f32",
+            replay_fd_jacobian::<f32>(include_str!("data/fd_jacobian_f32.tsv")),
+        );
 
-        push(text, "rosenbrock23_fd", "rosenbrock23", "f64", replay_rosenbrock23_fd::<f64>(include_str!("data/rosenbrock23_fd.tsv")));
-        push(text, "rosenbrock23_fd", "rosenbrock23", "f32", replay_rosenbrock23_fd::<f32>(include_str!("data/rosenbrock23_fd_f32.tsv")));
+        push(
+            text,
+            "rosenbrock23_fd",
+            "rosenbrock23",
+            "f64",
+            replay_rosenbrock23_fd::<f64>(include_str!("data/rosenbrock23_fd.tsv")),
+        );
+        push(
+            text,
+            "rosenbrock23_fd",
+            "rosenbrock23",
+            "f32",
+            replay_rosenbrock23_fd::<f32>(include_str!("data/rosenbrock23_fd_f32.tsv")),
+        );
 
         let ev64 = include_str!("data/event_dir.tsv");
         let ev32 = include_str!("data/event_dir_f32.tsv");
-        push(text, "solve_event_dir", "bs23", "f64", replay_event_dir::<f64, 4>(ev64, &BS23, "bs23"));
-        push(text, "solve_event_dir", "bs23", "f32", replay_event_dir::<f32, 4>(ev32, &BS23, "bs23"));
-        push(text, "solve_event_dir", "dopri5", "f64", replay_event_dir::<f64, 7>(ev64, &DOPRI5, "dopri5"));
-        push(text, "solve_event_dir", "dopri5", "f32", replay_event_dir::<f32, 7>(ev32, &DOPRI5, "dopri5"));
+        push(
+            text,
+            "solve_event_dir",
+            "bs23",
+            "f64",
+            replay_event_dir::<f64, 4>(ev64, &BS23, "bs23"),
+        );
+        push(
+            text,
+            "solve_event_dir",
+            "bs23",
+            "f32",
+            replay_event_dir::<f32, 4>(ev32, &BS23, "bs23"),
+        );
+        push(
+            text,
+            "solve_event_dir",
+            "dopri5",
+            "f64",
+            replay_event_dir::<f64, 7>(ev64, &DOPRI5, "dopri5"),
+        );
+        push(
+            text,
+            "solve_event_dir",
+            "dopri5",
+            "f32",
+            replay_event_dir::<f32, 7>(ev32, &DOPRI5, "dopri5"),
+        );
 
         let fr64 = include_str!("data/fixed_richardson.tsv");
         let fr32 = include_str!("data/fixed_richardson_f32.tsv");
-        push(text, "solve_fixed_richardson", "bs23", "f64", replay_richardson::<f64, 4>(&BS23, fr64));
-        push(text, "solve_fixed_richardson", "bs23", "f32", replay_richardson::<f32, 4>(&BS23, fr32));
-        push(text, "solve_fixed_richardson", "euler", "f64", replay_richardson::<f64, 1>(&EULER, fr64));
-        push(text, "solve_fixed_richardson", "euler", "f32", replay_richardson::<f32, 1>(&EULER, fr32));
-        push(text, "solve_fixed_richardson", "heun", "f64", replay_richardson::<f64, 2>(&HEUN, fr64));
-        push(text, "solve_fixed_richardson", "heun", "f32", replay_richardson::<f32, 2>(&HEUN, fr32));
-        push(text, "solve_fixed_richardson", "rk38", "f64", replay_richardson::<f64, 4>(&RK38, fr64));
-        push(text, "solve_fixed_richardson", "rk38", "f32", replay_richardson::<f32, 4>(&RK38, fr32));
-        push(text, "solve_fixed_richardson", "rk4", "f64", replay_richardson::<f64, 4>(&RK4, fr64));
-        push(text, "solve_fixed_richardson", "rk4", "f32", replay_richardson::<f32, 4>(&RK4, fr32));
+        push(
+            text,
+            "solve_fixed_richardson",
+            "bs23",
+            "f64",
+            replay_richardson::<f64, 4>(&BS23, fr64),
+        );
+        push(
+            text,
+            "solve_fixed_richardson",
+            "bs23",
+            "f32",
+            replay_richardson::<f32, 4>(&BS23, fr32),
+        );
+        push(
+            text,
+            "solve_fixed_richardson",
+            "euler",
+            "f64",
+            replay_richardson::<f64, 1>(&EULER, fr64),
+        );
+        push(
+            text,
+            "solve_fixed_richardson",
+            "euler",
+            "f32",
+            replay_richardson::<f32, 1>(&EULER, fr32),
+        );
+        push(
+            text,
+            "solve_fixed_richardson",
+            "heun",
+            "f64",
+            replay_richardson::<f64, 2>(&HEUN, fr64),
+        );
+        push(
+            text,
+            "solve_fixed_richardson",
+            "heun",
+            "f32",
+            replay_richardson::<f32, 2>(&HEUN, fr32),
+        );
+        push(
+            text,
+            "solve_fixed_richardson",
+            "rk38",
+            "f64",
+            replay_richardson::<f64, 4>(&RK38, fr64),
+        );
+        push(
+            text,
+            "solve_fixed_richardson",
+            "rk38",
+            "f32",
+            replay_richardson::<f32, 4>(&RK38, fr32),
+        );
+        push(
+            text,
+            "solve_fixed_richardson",
+            "rk4",
+            "f64",
+            replay_richardson::<f64, 4>(&RK4, fr64),
+        );
+        push(
+            text,
+            "solve_fixed_richardson",
+            "rk4",
+            "f32",
+            replay_richardson::<f32, 4>(&RK4, fr32),
+        );
 
         let si64 = include_str!("data/solve_integral.tsv");
         let si32 = include_str!("data/solve_integral_f32.tsv");
-        push(text, "solve_integral", "bs23", "f64", replay_solve_integral::<f64, 4>(si64, &BS23, "bs23"));
-        push(text, "solve_integral", "bs23", "f32", replay_solve_integral::<f32, 4>(si32, &BS23, "bs23"));
-        push(text, "solve_integral", "dopri5", "f64", replay_solve_integral::<f64, 7>(si64, &DOPRI5, "dopri5"));
-        push(text, "solve_integral", "dopri5", "f32", replay_solve_integral::<f32, 7>(si32, &DOPRI5, "dopri5"));
+        push(
+            text,
+            "solve_integral",
+            "bs23",
+            "f64",
+            replay_solve_integral::<f64, 4>(si64, &BS23, "bs23"),
+        );
+        push(
+            text,
+            "solve_integral",
+            "bs23",
+            "f32",
+            replay_solve_integral::<f32, 4>(si32, &BS23, "bs23"),
+        );
+        push(
+            text,
+            "solve_integral",
+            "dopri5",
+            "f64",
+            replay_solve_integral::<f64, 7>(si64, &DOPRI5, "dopri5"),
+        );
+        push(
+            text,
+            "solve_integral",
+            "dopri5",
+            "f32",
+            replay_solve_integral::<f32, 7>(si32, &DOPRI5, "dopri5"),
+        );
 
         let d853 = include_str!("data/dop853.tsv");
-        push(text, "dop853_solve", "dop853", "f64", replay_dop853_solve(d853));
-        push(text, "dop853_solve_dense", "dop853", "f64", replay_dop853_solve_dense(d853));
+        push(
+            text,
+            "dop853_solve",
+            "dop853",
+            "f64",
+            replay_dop853_solve(d853),
+        );
+        push(
+            text,
+            "dop853_solve_dense",
+            "dop853",
+            "f64",
+            replay_dop853_solve_dense(d853),
+        );
 
         let rad = include_str!("data/radau5.tsv");
-        push(text, "radau5_tableau", "radau5", "f64", replay_radau5_tableau::<f64>(rad));
-        push(text, "radau5_tableau", "radau5", "f32", replay_radau5_tableau::<f32>(rad));
+        push(
+            text,
+            "radau5_tableau",
+            "radau5",
+            "f64",
+            replay_radau5_tableau::<f64>(rad),
+        );
+        push(
+            text,
+            "radau5_tableau",
+            "radau5",
+            "f32",
+            replay_radau5_tableau::<f32>(rad),
+        );
         let (rad_rep, rad_fd, mass_rep, mass_fd) = replay_radau5_family(rad);
         push(text, "radau5", "radau5", "f64", rad_rep);
         push(text, "radau5_fd", "radau5", "f64", rad_fd);
         push(text, "radau5_mass", "radau5", "f64", mass_rep);
         push(text, "radau5_mass_fd", "radau5", "f64", mass_fd);
 
-        let (bdf_rep, bdf_fd_rep, band_rep) = replay_bdf_family(include_str!("data/bdf_reference.tab"));
+        let (bdf_rep, bdf_fd_rep, band_rep) =
+            replay_bdf_family(include_str!("data/bdf_reference.tab"));
         push(text, "bdf", "bdf", "f64", bdf_rep);
         push(text, "bdf_fd", "bdf", "f64", bdf_fd_rep);
         push(text, "bdf_band", "bdf", "f64", band_rep);
