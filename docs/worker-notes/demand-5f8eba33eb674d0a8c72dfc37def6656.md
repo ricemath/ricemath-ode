@@ -1,1 +1,3 @@
 - 1st min: plan = scrub task/plan words from 12 spec/src citation lines, add tools/check_user_text.py + gate step, run only its self-test and the spec checks (not full gate).
+- 10min: edited 12 spec citations + src/tests comments, wrote tools/check_user_text.py; next: gate step, run checks
+- 15min: gate step added, checker passes; committing, then cargo fmt --check and check_specs/check_pages only
