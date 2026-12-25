@@ -85,7 +85,8 @@ end
 %! % ends, then they give the stored state.
 %! assert(ricemath.ode.bdf_interp(0, 1, [2; 0.5]), 2);
 %! assert(ricemath.ode.bdf_interp(0, 1, [2; 0.5; 3; 1]), [2; 0.5]);
-%! assert(ricemath.ode.radau5_interp(0, [1; 2], zeros(6, 1)).out, [1; 2], 1e-15);
+%! r = ricemath.ode.radau5_interp(0, [1; 2], zeros(6, 1));
+%! assert(r, [1; 2], 1e-15);
 
 %!test
 %! % Given invalid input, when a new function is called, then an error of the ricemath:ode kind is raised.

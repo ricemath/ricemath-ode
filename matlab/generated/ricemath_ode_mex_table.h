@@ -1776,7 +1776,7 @@ static mxArray *call_radau5(int argc, const mxArray *argv[], mxArray **error) {
         if (check_status(rm_ode_radau5_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
         const size_t work_len = work_count;
         double *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(double));
-        const size_t pivots_len = n;
+        const size_t pivots_len = product(3, n);
         size_t *pivots = mxCalloc(pivots_len == 0 ? 1 : pivots_len, sizeof(size_t));
         rm_ode_stats out = {0};
         require_length(y_len, n);
@@ -1811,7 +1811,7 @@ static mxArray *call_radau5(int argc, const mxArray *argv[], mxArray **error) {
         if (check_status(rm_ode_radau5_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
         const size_t work_len = work_count;
         float *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(float));
-        const size_t pivots_len = n;
+        const size_t pivots_len = product(3, n);
         size_t *pivots = mxCalloc(pivots_len == 0 ? 1 : pivots_len, sizeof(size_t));
         rm_ode_stats out = {0};
         require_length(y_len, n);
@@ -1848,7 +1848,7 @@ static mxArray *call_radau5_fd(int argc, const mxArray *argv[], mxArray **error)
         if (check_status(rm_ode_radau5_fd_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
         const size_t work_len = work_count;
         double *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(double));
-        const size_t pivots_len = n;
+        const size_t pivots_len = product(3, n);
         size_t *pivots = mxCalloc(pivots_len == 0 ? 1 : pivots_len, sizeof(size_t));
         rm_ode_stats out = {0};
         require_length(y_len, n);
@@ -1881,7 +1881,7 @@ static mxArray *call_radau5_fd(int argc, const mxArray *argv[], mxArray **error)
         if (check_status(rm_ode_radau5_fd_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
         const size_t work_len = work_count;
         float *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(float));
-        const size_t pivots_len = n;
+        const size_t pivots_len = product(3, n);
         size_t *pivots = mxCalloc(pivots_len == 0 ? 1 : pivots_len, sizeof(size_t));
         rm_ode_stats out = {0};
         require_length(y_len, n);
@@ -1969,7 +1969,7 @@ static mxArray *call_radau5_mass(int argc, const mxArray *argv[], mxArray **erro
         if (check_status(rm_ode_radau5_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
         const size_t work_len = work_count;
         double *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(double));
-        const size_t pivots_len = n;
+        const size_t pivots_len = product(3, n);
         size_t *pivots = mxCalloc(pivots_len == 0 ? 1 : pivots_len, sizeof(size_t));
         rm_ode_stats out = {0};
         require_length(y_len, n);
@@ -2008,7 +2008,7 @@ static mxArray *call_radau5_mass(int argc, const mxArray *argv[], mxArray **erro
         if (check_status(rm_ode_radau5_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
         const size_t work_len = work_count;
         float *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(float));
-        const size_t pivots_len = n;
+        const size_t pivots_len = product(3, n);
         size_t *pivots = mxCalloc(pivots_len == 0 ? 1 : pivots_len, sizeof(size_t));
         rm_ode_stats out = {0};
         require_length(y_len, n);
@@ -2049,7 +2049,7 @@ static mxArray *call_radau5_mass_fd(int argc, const mxArray *argv[], mxArray **e
         if (check_status(rm_ode_radau5_fd_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
         const size_t work_len = work_count;
         double *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(double));
-        const size_t pivots_len = n;
+        const size_t pivots_len = product(3, n);
         size_t *pivots = mxCalloc(pivots_len == 0 ? 1 : pivots_len, sizeof(size_t));
         rm_ode_stats out = {0};
         require_length(y_len, n);
@@ -2086,7 +2086,7 @@ static mxArray *call_radau5_mass_fd(int argc, const mxArray *argv[], mxArray **e
         if (check_status(rm_ode_radau5_fd_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
         const size_t work_len = work_count;
         float *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(float));
-        const size_t pivots_len = n;
+        const size_t pivots_len = product(3, n);
         size_t *pivots = mxCalloc(pivots_len == 0 ? 1 : pivots_len, sizeof(size_t));
         rm_ode_stats out = {0};
         require_length(y_len, n);

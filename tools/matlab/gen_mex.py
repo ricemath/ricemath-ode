@@ -240,6 +240,8 @@ class SliceBinding:
                 self.name, "1" ) }.get(key, "n")
         if key == "work":
             count = self.workspace()
+        if key == "pivots" and self.name.startswith("radau5"):
+            count = "product(3, n)"
         length = f"vector_length({source})" if provided else count
         allocation = "1" if length == "1" else f"{key}_len == 0 ? 1 : {key}_len"
         self.body += [ f"const size_t {key}_len = {length};",
