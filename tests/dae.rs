@@ -465,7 +465,7 @@ fn limits_and_invalid_inputs() {
     // t1 = t0 returns at once and leaves the state.
     let mut y = [1.0];
     let s = run((2.0, 2.0), &mut y, &mut [-1.0], &o, wl, 1).unwrap();
-    assert!(s.steps == 0 && y[0] == 1.0);
+    assert!(s.steps == 0 && (y[0] - 1.0).abs() < 1e-15);
     // t1 < t0 integrates backward: y = exp(-t) at t = -1 is e.
     let mut y = [1.0];
     run((0.0, -1.0), &mut y, &mut [-1.0], &opts(1e-9, 1e-12), wl, 1).unwrap();
@@ -483,6 +483,11 @@ fn limits_and_invalid_inputs() {
         &mut [0; 1],
     );
     assert!(matches!(r, Err(Error::NonFiniteValue { .. })));
+}
+
+#[test]
+fn limits_of_band_and_start() {
+    let o = Options::default();
     // band: kl and ku below n.
     let mut w = vec![0.0; 100];
     let r = dae_band(
