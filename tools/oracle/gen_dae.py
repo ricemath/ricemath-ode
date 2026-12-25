@@ -17,7 +17,7 @@ from __future__ import annotations
 import importlib
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -30,7 +30,7 @@ TIMES = ("0.4", "40", "40000")
 def radau_tableau(mp: ModuleType) -> tuple[list, list]:
     """Nodes c and matrix A of Radau IIA with 3 stages from the collocation integrals."""
 
-    def poly(c: Any) -> Any:
+    def poly(c):
         return mp.legendre(3, 2 * c - 1) - mp.legendre(2, 2 * c - 1)
 
     guesses = ("0.155051025721682", "0.644948974278318")
@@ -65,7 +65,7 @@ def rob(mp: ModuleType, y: list) -> list:
     return [-r1 + r2, r1 - r2 - r3, r3]
 
 
-def rob_jac(mp: ModuleType, y: list) -> Any:
+def rob_jac(mp: ModuleType, y: list):
     """Jacobian of the right side."""
     k2, k3 = mp.mpf(10) ** 4, 3 * mp.mpf(10) ** 7
     return mp.matrix(
@@ -77,7 +77,7 @@ def rob_jac(mp: ModuleType, y: list) -> Any:
     )
 
 
-def stage_system(mp: ModuleType, a: list, y: list, z: list, h: Any) -> tuple:
+def stage_system(mp: ModuleType, a: list, y: list, z: list, h) -> tuple:
     """Residual and Jacobian of the nine stage equations."""
     res = mp.matrix(9, 1)
     jac = mp.matrix(9, 9)
@@ -95,7 +95,7 @@ def stage_system(mp: ModuleType, a: list, y: list, z: list, h: Any) -> tuple:
     return res, jac
 
 
-def radau_step(mp: ModuleType, tab: tuple, y: list, h: Any) -> list:
+def radau_step(mp: ModuleType, tab: tuple, y: list, h) -> list:
     """Take one step of Radau IIA (stiffly accurate: the last stage is the new value)."""
     a = tab[1]
     z = [[mp.mpf(0)] * 3 for _ in range(3)]
