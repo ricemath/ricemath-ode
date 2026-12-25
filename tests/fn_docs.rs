@@ -1,6 +1,9 @@
 //! Given public Rust functions, when the doc lint runs, then required sections are enforced.
 
 mod common;
+mod tool_present;
+
+use tool_present::tool_present;
 
 use std::{fs, path::PathBuf, process::Command};
 
@@ -27,6 +30,18 @@ fn check(source: &str) -> std::process::Output {
 
 #[test]
 fn required_sections_and_rust_syntax() {
+    // Given the Rust-only replay check, when run, then it runs without python3.
+    common::replay::<f64, _>("hermite", "-", |c| {
+        let mut values = vec![0.0; c.index + 1];
+        values[c.index] = c.o;
+        Ok(common::Outcome {
+            values,
+            steps: None,
+        })
+    });
+    if !tool_present("python3", "--version") {
+        return;
+    }
     // Given missing sections, when checked, then every missing heading and location is reported.
     let output = check("pub fn missing() {}\n");
     assert_eq!(output.status.code(), Some(1));
@@ -85,12 +100,4 @@ fn required_sections_and_rust_syntax() {
         "{}",
         String::from_utf8_lossy(&output.stdout)
     );
-    common::replay::<f64, _>("hermite", "-", |c| {
-        let mut values = vec![0.0; c.index + 1];
-        values[c.index] = c.o;
-        Ok(common::Outcome {
-            values,
-            steps: None,
-        })
-    });
 }
