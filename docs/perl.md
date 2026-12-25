@@ -1247,6 +1247,7 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 These functions solve stiff problems, with very fast and very slow changes together. `radau5` uses the Radau IIA method of order 5 and `bdf` uses a BDF method of order 1 to 5. The `_fd` forms estimate the Jacobian. Each function has a single-precision twin with the suffix `_f32`. The callback `$jac` gets `( $t, $y )` and returns an array reference of the n by n Jacobian by rows. `$y` changes in place.
 
+- Names: `radau5`, `radau5_fd`, `radau5_mass`, `radau5_mass_fd`, `bdf`, `bdf_fd`, `bdf_band`, `bdf_fixed`, `radau5_interp`, `bdf_interp`.
 - `radau5( $f, $jac, $t0, $t1, $y, $options, $work, $pivots )`, `radau5_fd`, `radau5_mass( $f, $jac, $mass, ... )`, `radau5_mass_fd`: `$work` has at least `radau5_fd_work_len(n)` values and `$pivots` has 3 * n values. `$mass` is the n by n mass matrix by rows.
 - `bdf( $f, $jac, $t0, $t1, $y, $options, $work, $pivots )`, `bdf_fd`: `$work` has at least `bdf_fd_work_len(n)` values and `$pivots` has n values.
 - `bdf_band( $f, $jac, $kl, $ku, $t0, $t1, $y, $options, $work, $pivots )`: `$work` has at least `bdf_band_work_len(n, kl, ku)` values.
