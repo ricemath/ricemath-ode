@@ -29,6 +29,23 @@ my @LINALG = (
     "rosenbrock23_fd_work_len|n|n =size",
     "rosenbrock23_fd|f t0 t1 y options work pivots|f $E options $W $P $S",
 );
+my @STIFF = (
+    "radau5_work_len|n|n =size",
+    "radau5_fd_work_len|n|n =size",
+    "bdf_work_len|n|n =size",
+    "bdf_fd_work_len|n|n =size",
+    "bdf_band_work_len|n kl ku|n kl ku =size",
+    "radau5_interp|theta y0 z out|theta y0 y0_len:y0 z z_len:z out out_len:out",
+    "bdf_interp|s order d out|s order d d_len:d out out_len:out",
+    "radau5|f jac t0 t1 y options work pivots|f jacobian:jac $E options $W $P $S",
+    "radau5_fd|f t0 t1 y options work pivots|f $E options $W $P $S",
+    "radau5_mass|f jac mass t0 t1 y options work pivots|f jacobian:jac mass mass_len:mass $E options $W $P $S",
+    "radau5_mass_fd|f mass t0 t1 y options work pivots|f mass mass_len:mass $E options $W $P $S",
+    "bdf|f jac t0 t1 y options work pivots|f jacobian:jac $E options $W $P $S",
+    "bdf_fd|f t0 t1 y options work pivots|f $E options $W $P $S",
+    "bdf_band|f jac kl ku t0 t1 y options work pivots|f jacobian:jac ctx kl ku t0 t1 y n:y options $W $P $S",
+    "bdf_fixed|order steps f jac t0 h hist y work pivots|order steps f jacobian:jac ctx t0 h hist hist_len:hist y n:y $W $P",
+);
 my @TABLE = (
     "error_norm|err y0 y1 atol rtol|err y0 y1 n:err atol rtol =real",
     "initial_step|f t0 t1 y0 f0 q options work|f ctx t0 t1 y:y0 f0 n:y0 q options $W =real",
@@ -53,7 +70,9 @@ my @TABLE = (
     "richardson_work_len|stages n|stages n =size",
     "solve_fixed_richardson|tableau f t0 t1 steps y err work|$M ctx t0 t1 steps y n:y err err_len:err $W $S",
     @LINALG,
+    @STIFF,
 );
+
 for my $line (@TABLE) {
     my ( $name, $perl, $c ) = split /\|/msx, $line;
     my @perl = split q{ }, $perl;
@@ -1454,6 +1473,134 @@ Single precision: call C<< band_lu_det_f32 >> with the same arguments. It rounds
 
 Single-precision twin of L</band_lu_det>. It takes the same arguments. It rounds the inputs, the callback results and the outputs to single precision.
 
+
+=head2 Radau IIA and BDF functions
+
+In plain words: These functions follow stiff systems, with very fast and very slow changes together. C<radau5> uses the Radau IIA method of order 5 and C<bdf> uses a BDF method of order 1 to 5. The C<_fd> forms estimate the Jacobian; the others need C<$jac>. C<radau5_mass> and C<radau5_mass_fd> solve C<M y' = f(t, y)> with the mass matrix C<$mass>, n by n values by rows. C<bdf_band> takes the number of lower and upper diagonals C<$kl> and C<$ku>. C<bdf_fixed> makes fixed steps from the history C<$hist> and is a diagnostic. Time and state are in the units of your problem.
+
+Calls: C<radau5( $f, $jac, $t0, $t1, $y, $options, $work, $pivots )>, C<radau5_fd( $f, $t0, $t1, $y, $options, $work, $pivots )>, C<radau5_mass( $f, $jac, $mass, $t0, $t1, $y, $options, $work, $pivots )>, C<radau5_mass_fd( $f, $mass, $t0, $t1, $y, $options, $work, $pivots )>, C<bdf( $f, $jac, $t0, $t1, $y, $options, $work, $pivots )>, C<bdf_fd( $f, $t0, $t1, $y, $options, $work, $pivots )>, C<bdf_band( $f, $jac, $kl, $ku, $t0, $t1, $y, $options, $work, $pivots )>, C<bdf_fixed( $order, $steps, $f, $jac, $t0, $h, $hist, $y, $work, $pivots )>, C<radau5_interp( $theta, $y0, $z, $out )>, C<bdf_interp( $s, $order, $d, $out )>. Work lengths: C<radau5_work_len( $n )>, C<radau5_fd_work_len( $n )>, C<bdf_work_len( $n )>, C<bdf_fd_work_len( $n )> and C<bdf_band_work_len( $n, $kl, $ku )>. The callback C<$jac> gets C<( $t, $y )> and returns an array reference of the n by n Jacobian by rows. C<$y> changes in place. The work space has at least C<radau5_fd_work_len(n)> values for the C<radau5> forms, C<bdf_fd_work_len(n)> for C<bdf> and C<bdf_fd>, C<bdf_band_work_len(n, kl, ku)> for C<bdf_band> and C<bdf_work_len(n)> for C<bdf_fixed>. C<$pivots> has 3 * n values for C<radau5> and n values for C<bdf>. The solvers return the status record, as in L</solve>. A bad input throws an exception object. Catch it with C<< eval >>.
+
+Each function has a single-precision twin with the suffix C<_f32>.
+
+=head2 radau5
+
+Solves with Radau IIA and a Jacobian. See L</Radau IIA and BDF functions>.
+
+=head2 radau5_f32
+
+Single-precision twin of L</radau5>.
+
+=head2 radau5_fd
+
+See L</Radau IIA and BDF functions>.
+
+=head2 radau5_fd_f32
+
+Single-precision twin of L</radau5_fd>.
+
+=head2 radau5_mass
+
+See L</Radau IIA and BDF functions>.
+
+=head2 radau5_mass_f32
+
+Single-precision twin of L</radau5_mass>.
+
+=head2 radau5_mass_fd
+
+See L</Radau IIA and BDF functions>.
+
+=head2 radau5_mass_fd_f32
+
+Single-precision twin of L</radau5_mass_fd>.
+
+=head2 radau5_interp
+
+See L</Radau IIA and BDF functions>.
+
+=head2 radau5_interp_f32
+
+Single-precision twin of L</radau5_interp>.
+
+=head2 radau5_work_len
+
+See L</Radau IIA and BDF functions>.
+
+=head2 radau5_work_len_f32
+
+Single-precision twin of L</radau5_work_len>.
+
+=head2 radau5_fd_work_len
+
+See L</Radau IIA and BDF functions>.
+
+=head2 radau5_fd_work_len_f32
+
+Single-precision twin of L</radau5_fd_work_len>.
+
+=head2 bdf
+
+See L</Radau IIA and BDF functions>.
+
+=head2 bdf_f32
+
+Single-precision twin of L</bdf>.
+
+=head2 bdf_fd
+
+See L</Radau IIA and BDF functions>.
+
+=head2 bdf_fd_f32
+
+Single-precision twin of L</bdf_fd>.
+
+=head2 bdf_band
+
+See L</Radau IIA and BDF functions>.
+
+=head2 bdf_band_f32
+
+Single-precision twin of L</bdf_band>.
+
+=head2 bdf_interp
+
+See L</Radau IIA and BDF functions>.
+
+=head2 bdf_interp_f32
+
+Single-precision twin of L</bdf_interp>.
+
+=head2 bdf_fixed
+
+See L</Radau IIA and BDF functions>.
+
+=head2 bdf_fixed_f32
+
+Single-precision twin of L</bdf_fixed>.
+
+=head2 bdf_work_len
+
+See L</Radau IIA and BDF functions>.
+
+=head2 bdf_work_len_f32
+
+Single-precision twin of L</bdf_work_len>.
+
+=head2 bdf_fd_work_len
+
+See L</Radau IIA and BDF functions>.
+
+=head2 bdf_fd_work_len_f32
+
+Single-precision twin of L</bdf_fd_work_len>.
+
+=head2 bdf_band_work_len
+
+See L</Radau IIA and BDF functions>.
+
+=head2 bdf_band_work_len_f32
+
+Single-precision twin of L</bdf_band_work_len>.
 
 =head1 ERRORS
 

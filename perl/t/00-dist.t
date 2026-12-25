@@ -59,7 +59,7 @@ if ( -f $cargo_file ) {
 }
 ok( version::is_strict($Math::RiceMath::Ode::VERSION), 'version is strict' );
 is( scalar @Math::RiceMath::Ode::EXPORT_OK,
-    76, 'export list has the 38 functions and their f32 twins' );
+    106, 'export list has the 53 functions and their f32 twins' );
 
 # Given the workflow file, when inspected, then CPAN upload is limited to tagged releases.
 my $root = File::Spec->catdir( $dist, File::Spec->updir );

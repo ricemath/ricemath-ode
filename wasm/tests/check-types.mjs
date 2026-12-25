@@ -30,11 +30,11 @@ const cNames = [...header.matchAll(/\brm_ode_(\w+)\(/g)].map((m) => m[1]).filter
 const cOnly = { default_options: 'positional option arguments', validate_options: 'positional option arguments',
   method_stages: 'm codes in the d.ts doc', error_kind: 'OdeError.status', error_kind_name: 'OdeError.code',
   version: 'OdeModule.version',
-  // Native diagnostic entry points of the stiff solvers: no WebAssembly function, no d.ts member.
+  // Native entry points of the stiff solvers that WebAssembly does not offer: no function, no d.ts member.
   radau5_tableau: 'none: C-only constants export', radau5_observe: 'none: C-only per-step observer callback',
-  bdf_observe: 'none: C-only per-step observer callback', bdf_fixed: 'none: C-only fixed-step diagnostic' };
+  bdf_observe: 'none: C-only per-step observer callback' };
 // dop853 is in the C header and in wasm: both lists must agree on all eight names.
-// The solve entry points of the stiff solvers (radau5, bdf) are in both lists; the four native diagnostic
+// The solve entry points of the stiff solvers (radau5, bdf) are in both lists; the three native
 // entry points are declared in cOnly above, so any new C name without a wasm name still fails here.
 same('C header functions (less C-only helpers) against functionNames',
   [...new Set(cNames)].filter((n) => !(n in cOnly)), module.functionNames);

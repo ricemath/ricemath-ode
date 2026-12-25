@@ -20,7 +20,7 @@ const LIMIT: usize = 16_777_216;
 type Res = Result<(), Fault>;
 /// The names of the functions; the index is the function number.
 #[rustfmt::skip]
-pub const FUNCTION_NAMES: [&CStr; 52] = [
+pub const FUNCTION_NAMES: [&CStr; 53] = [
     c"error_norm", c"initial_step", c"hermite", c"step", c"work_len", c"solve", c"solve_with", c"solve_dense", c"solve_integral",
     c"solve_event", c"solve_event_dir", c"solve_fixed", c"richardson_work_len", c"solve_fixed_richardson", c"lu_factor", c"lu_solve",
     c"band_len", c"band_lu_factor", c"band_lu_solve", c"lu_det", c"lu_solve_transpose", c"band_lu_det", c"matrix_norm1", c"lu_rcond1",
@@ -29,6 +29,7 @@ pub const FUNCTION_NAMES: [&CStr; 52] = [
     c"dop853_solve_dense", c"dop853_solve_event",
     c"radau5_work_len", c"radau5_fd_work_len", c"bdf_work_len", c"bdf_fd_work_len", c"bdf_band_work_len",
     c"radau5_interp", c"bdf_interp", c"radau5", c"radau5_fd", c"radau5_mass", c"radau5_mass_fd", c"bdf", c"bdf_fd", c"bdf_band",
+    c"bdf_fixed",
 ];
 
 /// Why a call failed.
@@ -340,7 +341,7 @@ fn dispatch<T: Float>(function: u32, a: &mut Args<'_>, out: &mut Vec<f64>) -> Re
         40 => lens(a, out, |n, _| bd::bdf_work_len(n), 1), 41 => lens(a, out, |n, _| bd::bdf_fd_work_len(n), 1),
         42 => bdf_band_len_call(a, out), 43 => radau5_interp_call::<T>(a, out),
         44 => bdf_interp_call::<T>(a, out), 45..=48 => radau5_call::<T>(function, a, out),
-        49..=51 => bdf_call::<T>(function, a, out),
+        49..=51 => bdf_call::<T>(function, a, out), 52 => bdf_fixed_call::<T>(a, out),
         _ => Err(Fault::BadCall("unknown function")),
     }
 }
@@ -650,6 +651,27 @@ fn bdf_call<T: Float>(function: u32, a: &mut Args<'_>, out: &mut Vec<f64>) -> Re
     }?;
     emit(out, &y);
     emit_stats(out, &stats);
+    Ok(())
+}
+/// Function 52: `bdf_fixed` (`f j`, `order`, `steps`, `t0`, `h`, `n`, then the history of `n * (order + 1)` values and `y`).
+fn bdf_fixed_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
+    let (f, j) = (a.small()?, a.small()?);
+    let (order, steps) = (a.count()?, a.small()?);
+    let (t0, h, n) = (a.float::<T>()?, a.float::<T>()?, a.count()?);
+    let hist = a.floats::<T>(n.saturating_mul(order.saturating_add(1)))?;
+    let mut y = a.floats::<T>(n)?;
+    let (mut work, mut pivots) = (zeros::<T>(bd::bdf_work_len(n))?, index_zeros(n)?);
+    bd::bdf_fixed(
+        (order, steps),
+        rhs(f),
+        jacobian1(j),
+        (t0, h),
+        &hist,
+        &mut y,
+        &mut work,
+        &mut pivots,
+    )?;
+    emit(out, &y);
     Ok(())
 }
 fn dop853_step_call<T: Float>(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
@@ -1210,7 +1232,7 @@ mod tests {
     }
     #[test]
     fn a_wrong_call_gives_100_and_an_empty_result() {
-        for function in 0..=52 {
+        for function in 0..=53 {
             assert_eq!(status(function, &[]).0, RM_ODE_WASM_BAD_CALL, "function {function}");
         }
         let (code, _, len) = status(4, &[1.0, 2.0, 3.0]);
@@ -1223,10 +1245,10 @@ mod tests {
     }
     #[test]
     fn the_name_table_has_the_function_count() {
-        assert_eq!(FUNCTION_NAMES.len(), 52);
-        assert_eq!(rm_ode_wasm_function_count(), 52);
+        assert_eq!(FUNCTION_NAMES.len(), 53);
+        assert_eq!(rm_ode_wasm_function_count(), 53);
         assert!(FUNCTION_NAMES.iter().enumerate().all(|(i, a)| FUNCTION_NAMES.iter().skip(i + 1).all(|b| a != b)));
-        assert_eq!(rm_ode_wasm_function_name(52), 0);
+        assert_eq!(rm_ode_wasm_function_name(53), 0);
         assert_eq!(rm_ode_wasm_args(16_777_217), 0);
     }
 }

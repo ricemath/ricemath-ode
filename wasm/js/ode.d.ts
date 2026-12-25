@@ -83,6 +83,7 @@ export interface Functions {
   bdf(f: Callback, j: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y: InputVector): SolveResult;
   bdfFd(f: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y: InputVector): SolveResult;
   bdfBand(f: Callback, j: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, kl: number, ku: number, n: number, y: InputVector): SolveResult;
+  bdfFixed(f: Callback, j: Callback, order: number, steps: number, t0: number, h: number, n: number, hist: InputVector, y: InputVector): Vector;
 }
 export interface OdeModule {
   readonly version: string;

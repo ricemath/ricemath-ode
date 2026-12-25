@@ -799,43 +799,48 @@ Java does not offer the DOP853 functions yet. The C library has them. A Java cal
 - `rm_ode_dop853_solve_event` → `Event dop853SolveEvent(Rhs f, EventFn g, double t0, double t1, double[] y, long n, Options options, double[] work)` or `EventFloat dop853SolveEvent(RhsFloat f, EventFnFloat g, float t0, float t1, float[] y, long n, OptionsFloat options, float[] work)`.
 - `rm_ode_dop853_solve_event_f32` → `Event dop853SolveEvent(Rhs f, EventFn g, double t0, double t1, double[] y, long n, Options options, double[] work)` or `EventFloat dop853SolveEvent(RhsFloat f, EventFnFloat g, float t0, float t1, float[] y, long n, OptionsFloat options, float[] work)`.
 
-## Radau IIA and BDF functions (not in Java yet)
+## Radau IIA and BDF functions
 
-Java does not offer the Radau IIA and BDF functions yet. The C library has them. A Java call is planned for a later release.
+These functions solve stiff problems. `radau5` uses the Radau IIA method of order 5, and `bdf` uses a BDF method of order 1 to 5. The `Fd` forms estimate the Jacobian for you. `radau5Mass` and `radau5MassFd` solve `M y' = f(t, y)` with the mass matrix `M` in `mass`, by rows. `bdfBand` takes the number of lower and upper diagonals `kl` and `ku` of the Jacobian. `bdfFixed` makes fixed steps from the history `hist` (a diagnostic).
 
-- `rm_ode_bdf`: not offered in Java yet.
-- `rm_ode_bdf_band`: not offered in Java yet.
-- `rm_ode_bdf_band_f32`: not offered in Java yet.
-- `rm_ode_bdf_band_work_len`: not offered in Java yet.
-- `rm_ode_bdf_band_work_len_f32`: not offered in Java yet.
-- `rm_ode_bdf_f32`: not offered in Java yet.
-- `rm_ode_bdf_fd`: not offered in Java yet.
-- `rm_ode_bdf_fd_f32`: not offered in Java yet.
-- `rm_ode_bdf_fd_work_len`: not offered in Java yet.
-- `rm_ode_bdf_fd_work_len_f32`: not offered in Java yet.
-- `rm_ode_bdf_fixed`: not offered in Java yet.
-- `rm_ode_bdf_fixed_f32`: not offered in Java yet.
-- `rm_ode_bdf_interp`: not offered in Java yet.
-- `rm_ode_bdf_interp_f32`: not offered in Java yet.
-- `rm_ode_bdf_observe`: not offered in Java yet.
-- `rm_ode_bdf_observe_f32`: not offered in Java yet.
-- `rm_ode_bdf_work_len`: not offered in Java yet.
-- `rm_ode_bdf_work_len_f32`: not offered in Java yet.
-- `rm_ode_radau5`: not offered in Java yet.
-- `rm_ode_radau5_f32`: not offered in Java yet.
-- `rm_ode_radau5_fd`: not offered in Java yet.
-- `rm_ode_radau5_fd_f32`: not offered in Java yet.
-- `rm_ode_radau5_fd_work_len`: not offered in Java yet.
-- `rm_ode_radau5_fd_work_len_f32`: not offered in Java yet.
-- `rm_ode_radau5_interp`: not offered in Java yet.
-- `rm_ode_radau5_interp_f32`: not offered in Java yet.
-- `rm_ode_radau5_mass`: not offered in Java yet.
-- `rm_ode_radau5_mass_f32`: not offered in Java yet.
-- `rm_ode_radau5_mass_fd`: not offered in Java yet.
-- `rm_ode_radau5_mass_fd_f32`: not offered in Java yet.
-- `rm_ode_radau5_observe`: not offered in Java yet.
-- `rm_ode_radau5_observe_f32`: not offered in Java yet.
-- `rm_ode_radau5_tableau`: not offered in Java yet.
-- `rm_ode_radau5_tableau_f32`: not offered in Java yet.
-- `rm_ode_radau5_work_len`: not offered in Java yet.
-- `rm_ode_radau5_work_len_f32`: not offered in Java yet.
+A `Jacobian` is `(t, y, dfdy) -> ...`. Write the n by n matrix into `dfdy` by rows. Get the length of `work` from the work length function of the same name (`radau5FdWorkLen` for all `radau5` forms, `bdfFdWorkLen` for `bdf` and `bdfFd`, `bdfBandWorkLen` for `bdfBand`, `bdfWorkLen` for `bdfFixed`). `pivots` holds `3 * n` values for `radau5` and `n` values for `bdf`. Time and state use the units of your problem. Each function has a `float` form (`RhsFloat`, `JacobianFloat`, `OptionsFloat`); the work length functions of the `float` form end in `Float`. An invalid input throws `OdeException` with the status `INVALID_INPUT`.
+
+- `rm_ode_radau5_work_len` → `long radau5WorkLen(long n)` or `long radau5WorkLen(long n)`.
+- `rm_ode_radau5_work_len_f32` → `long radau5WorkLen(long n)` or `long radau5WorkLen(long n)`.
+- `rm_ode_radau5_fd_work_len` → `long radau5FdWorkLen(long n)` or `long radau5FdWorkLen(long n)`.
+- `rm_ode_radau5_fd_work_len_f32` → `long radau5FdWorkLen(long n)` or `long radau5FdWorkLen(long n)`.
+- `rm_ode_bdf_work_len` → `long bdfWorkLen(long n)` or `long bdfWorkLen(long n)`.
+- `rm_ode_bdf_work_len_f32` → `long bdfWorkLen(long n)` or `long bdfWorkLen(long n)`.
+- `rm_ode_bdf_fd_work_len` → `long bdfFdWorkLen(long n)` or `long bdfFdWorkLen(long n)`.
+- `rm_ode_bdf_fd_work_len_f32` → `long bdfFdWorkLen(long n)` or `long bdfFdWorkLen(long n)`.
+- `rm_ode_bdf_band_work_len` → `long bdfBandWorkLen(long n, long kl, long ku)` or `long bdfBandWorkLen(long n, long kl, long ku)`.
+- `rm_ode_bdf_band_work_len_f32` → `long bdfBandWorkLen(long n, long kl, long ku)` or `long bdfBandWorkLen(long n, long kl, long ku)`.
+- `rm_ode_radau5_interp` → `void radau5Interp(double theta, double[] y0, double[] z, double[] out)` or `void radau5Interp(float theta, float[] y0, float[] z, float[] out)`.
+- `rm_ode_radau5_interp_f32` → `void radau5Interp(double theta, double[] y0, double[] z, double[] out)` or `void radau5Interp(float theta, float[] y0, float[] z, float[] out)`.
+- `rm_ode_bdf_interp` → `void bdfInterp(double s, long order, double[] d, double[] out)` or `void bdfInterp(float s, long order, float[] d, float[] out)`.
+- `rm_ode_bdf_interp_f32` → `void bdfInterp(double s, long order, double[] d, double[] out)` or `void bdfInterp(float s, long order, float[] d, float[] out)`.
+- `rm_ode_radau5` → `Stats radau5(Rhs f, Jacobian jac, double t0, double t1, double[] y, long n, Options options, double[] work, long[] pivots)` or `Stats radau5(RhsFloat f, JacobianFloat jac, float t0, float t1, float[] y, long n, OptionsFloat options, float[] work, long[] pivots)`.
+- `rm_ode_radau5_f32` → `Stats radau5(Rhs f, Jacobian jac, double t0, double t1, double[] y, long n, Options options, double[] work, long[] pivots)` or `Stats radau5(RhsFloat f, JacobianFloat jac, float t0, float t1, float[] y, long n, OptionsFloat options, float[] work, long[] pivots)`.
+- `rm_ode_radau5_fd` → `Stats radau5Fd(Rhs f, double t0, double t1, double[] y, long n, Options options, double[] work, long[] pivots)` or `Stats radau5Fd(RhsFloat f, float t0, float t1, float[] y, long n, OptionsFloat options, float[] work, long[] pivots)`.
+- `rm_ode_radau5_fd_f32` → `Stats radau5Fd(Rhs f, double t0, double t1, double[] y, long n, Options options, double[] work, long[] pivots)` or `Stats radau5Fd(RhsFloat f, float t0, float t1, float[] y, long n, OptionsFloat options, float[] work, long[] pivots)`.
+- `rm_ode_radau5_mass` → `Stats radau5Mass(Rhs f, Jacobian jac, double[] mass, double t0, double t1, double[] y, long n, Options options, double[] work, long[] pivots)` or `Stats radau5Mass(RhsFloat f, JacobianFloat jac, float[] mass, float t0, float t1, float[] y, long n, OptionsFloat options, float[] work, long[] pivots)`.
+- `rm_ode_radau5_mass_f32` → `Stats radau5Mass(Rhs f, Jacobian jac, double[] mass, double t0, double t1, double[] y, long n, Options options, double[] work, long[] pivots)` or `Stats radau5Mass(RhsFloat f, JacobianFloat jac, float[] mass, float t0, float t1, float[] y, long n, OptionsFloat options, float[] work, long[] pivots)`.
+- `rm_ode_radau5_mass_fd` → `Stats radau5MassFd(Rhs f, double[] mass, double t0, double t1, double[] y, long n, Options options, double[] work, long[] pivots)` or `Stats radau5MassFd(RhsFloat f, float[] mass, float t0, float t1, float[] y, long n, OptionsFloat options, float[] work, long[] pivots)`.
+- `rm_ode_radau5_mass_fd_f32` → `Stats radau5MassFd(Rhs f, double[] mass, double t0, double t1, double[] y, long n, Options options, double[] work, long[] pivots)` or `Stats radau5MassFd(RhsFloat f, float[] mass, float t0, float t1, float[] y, long n, OptionsFloat options, float[] work, long[] pivots)`.
+- `rm_ode_bdf` → `Stats bdf(Rhs f, Jacobian jac, double t0, double t1, double[] y, long n, Options options, double[] work, long[] pivots)` or `Stats bdf(RhsFloat f, JacobianFloat jac, float t0, float t1, float[] y, long n, OptionsFloat options, float[] work, long[] pivots)`.
+- `rm_ode_bdf_f32` → `Stats bdf(Rhs f, Jacobian jac, double t0, double t1, double[] y, long n, Options options, double[] work, long[] pivots)` or `Stats bdf(RhsFloat f, JacobianFloat jac, float t0, float t1, float[] y, long n, OptionsFloat options, float[] work, long[] pivots)`.
+- `rm_ode_bdf_fd` → `Stats bdfFd(Rhs f, double t0, double t1, double[] y, long n, Options options, double[] work, long[] pivots)` or `Stats bdfFd(RhsFloat f, float t0, float t1, float[] y, long n, OptionsFloat options, float[] work, long[] pivots)`.
+- `rm_ode_bdf_fd_f32` → `Stats bdfFd(Rhs f, double t0, double t1, double[] y, long n, Options options, double[] work, long[] pivots)` or `Stats bdfFd(RhsFloat f, float t0, float t1, float[] y, long n, OptionsFloat options, float[] work, long[] pivots)`.
+- `rm_ode_bdf_band` → `Stats bdfBand(Rhs f, Jacobian jac, long kl, long ku, double t0, double t1, double[] y, long n, Options options, double[] work, long[] pivots)` or `Stats bdfBand(RhsFloat f, JacobianFloat jac, long kl, long ku, float t0, float t1, float[] y, long n, OptionsFloat options, float[] work, long[] pivots)`.
+- `rm_ode_bdf_band_f32` → `Stats bdfBand(Rhs f, Jacobian jac, long kl, long ku, double t0, double t1, double[] y, long n, Options options, double[] work, long[] pivots)` or `Stats bdfBand(RhsFloat f, JacobianFloat jac, long kl, long ku, float t0, float t1, float[] y, long n, OptionsFloat options, float[] work, long[] pivots)`.
+- `rm_ode_bdf_fixed` → `void bdfFixed(long order, int steps, Rhs f, Jacobian jac, double t0, double h, double[] hist, double[] y, long n, double[] work, long[] pivots)` or `void bdfFixed(long order, int steps, RhsFloat f, JacobianFloat jac, float t0, float h, float[] hist, float[] y, long n, float[] work, long[] pivots)`.
+- `rm_ode_bdf_fixed_f32` → `void bdfFixed(long order, int steps, Rhs f, Jacobian jac, double t0, double h, double[] hist, double[] y, long n, double[] work, long[] pivots)` or `void bdfFixed(long order, int steps, RhsFloat f, JacobianFloat jac, float t0, float h, float[] hist, float[] y, long n, float[] work, long[] pivots)`.
+
+Java does not offer these functions, for the reason given:
+
+- `rm_ode_radau5_tableau`: the constants of the method; read them from the C library.
+- `rm_ode_radau5_tableau_f32`: the constants of the method; read them from the C library.
+- `rm_ode_radau5_observe`: a per-step callback that gets native stage arrays; call the C library.
+- `rm_ode_radau5_observe_f32`: a per-step callback that gets native stage arrays; call the C library.
+- `rm_ode_bdf_observe`: a per-step callback that gets native history arrays; call the C library.
+- `rm_ode_bdf_observe_f32`: a per-step callback that gets native history arrays; call the C library.

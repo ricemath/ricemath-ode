@@ -153,6 +153,28 @@ public final class Ode {
      */
         void apply(float t, float[] y, float[] dfdy, float[] dfdt);
     }
+    /** Callback for rm_ode_jacobian. Arrays are Java copies; write every output entry.
+     */
+    @FunctionalInterface
+    public interface Jacobian {
+    /** Evaluates the callback.
+     * @param t the t input or output
+     * @param y the y input or output
+     * @param dfdy the dfdy input or output
+     */
+        void apply(double t, double[] y, double[] dfdy);
+    }
+    /** Callback for rm_ode_jacobian_f32. Arrays are Java copies; write every output entry.
+     */
+    @FunctionalInterface
+    public interface JacobianFloat {
+    /** Evaluates the callback.
+     * @param t the t input or output
+     * @param y the y input or output
+     * @param dfdy the dfdy input or output
+     */
+        void apply(float t, float[] y, float[] dfdy);
+    }
     /** Callback for rm_ode_event_fn. Arrays are Java copies; write every output entry.
      */
     @FunctionalInterface
@@ -1621,6 +1643,544 @@ public final class Ode {
             int status = (int)c.invoke("rm_ode_dop853_solve_event_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.P}, c.callbackRhsFloat(f), c.callbackEventFnFloat(g), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
             c.check(status, detail);
             return Native.readEventFloat(out);
+        }
+    }
+    /** Calls rm_ode_radau5_work_len. See the user page for units and array dimensions.
+     * @param n the n input or output
+     * @return the C result as a Java value
+     */
+    public static long radau5WorkLen(long n) {
+        try (var c = new Native.Call()) {
+            var out = c.allocate(Native.Z);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_radau5_work_len", Native.I, new java.lang.foreign.MemoryLayout[]{Native.Z, Native.P, Native.P}, Native.sizeArg(n), out, detail);
+            c.check(status, detail);
+            return Native.size(out, 0);
+        }
+    }
+    /** Calls rm_ode_radau5_fd_work_len. See the user page for units and array dimensions.
+     * @param n the n input or output
+     * @return the C result as a Java value
+     */
+    public static long radau5FdWorkLen(long n) {
+        try (var c = new Native.Call()) {
+            var out = c.allocate(Native.Z);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_radau5_fd_work_len", Native.I, new java.lang.foreign.MemoryLayout[]{Native.Z, Native.P, Native.P}, Native.sizeArg(n), out, detail);
+            c.check(status, detail);
+            return Native.size(out, 0);
+        }
+    }
+    /** Calls rm_ode_bdf_work_len. See the user page for units and array dimensions.
+     * @param n the n input or output
+     * @return the C result as a Java value
+     */
+    public static long bdfWorkLen(long n) {
+        try (var c = new Native.Call()) {
+            var out = c.allocate(Native.Z);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_bdf_work_len", Native.I, new java.lang.foreign.MemoryLayout[]{Native.Z, Native.P, Native.P}, Native.sizeArg(n), out, detail);
+            c.check(status, detail);
+            return Native.size(out, 0);
+        }
+    }
+    /** Calls rm_ode_bdf_fd_work_len. See the user page for units and array dimensions.
+     * @param n the n input or output
+     * @return the C result as a Java value
+     */
+    public static long bdfFdWorkLen(long n) {
+        try (var c = new Native.Call()) {
+            var out = c.allocate(Native.Z);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_bdf_fd_work_len", Native.I, new java.lang.foreign.MemoryLayout[]{Native.Z, Native.P, Native.P}, Native.sizeArg(n), out, detail);
+            c.check(status, detail);
+            return Native.size(out, 0);
+        }
+    }
+    /** Calls rm_ode_bdf_band_work_len. See the user page for units and array dimensions.
+     * @param n the n input or output
+     * @param kl the kl input or output
+     * @param ku the ku input or output
+     * @return the C result as a Java value
+     */
+    public static long bdfBandWorkLen(long n, long kl, long ku) {
+        try (var c = new Native.Call()) {
+            var out = c.allocate(Native.Z);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_bdf_band_work_len", Native.I, new java.lang.foreign.MemoryLayout[]{Native.Z, Native.Z, Native.Z, Native.P, Native.P}, Native.sizeArg(n), Native.sizeArg(kl), Native.sizeArg(ku), out, detail);
+            c.check(status, detail);
+            return Native.size(out, 0);
+        }
+    }
+    /** Calls rm_ode_radau5_interp. See the user page for units and array dimensions.
+     * @param theta the theta input or output
+     * @param y0 the y0 input or output
+     * @param z the z input or output
+     * @param out the out input or output
+     */
+    public static void radau5Interp(double theta, double[] y0, double[] z, double[] out) {
+        try (var c = new Native.Call()) {
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_radau5_interp", Native.I, new java.lang.foreign.MemoryLayout[]{Native.D, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P}, theta, c.buffer(y0), Native.sizeArg(y0.length), c.buffer(z), Native.sizeArg(z.length), c.buffer(out), Native.sizeArg(out.length), detail);
+            c.check(status, detail);
+        }
+    }
+    /** Calls rm_ode_bdf_interp. See the user page for units and array dimensions.
+     * @param s the s input or output
+     * @param order the order input or output
+     * @param d the d input or output
+     * @param out the out input or output
+     */
+    public static void bdfInterp(double s, long order, double[] d, double[] out) {
+        try (var c = new Native.Call()) {
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_bdf_interp", Native.I, new java.lang.foreign.MemoryLayout[]{Native.D, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P}, s, Native.sizeArg(order), c.buffer(d), Native.sizeArg(d.length), c.buffer(out), Native.sizeArg(out.length), detail);
+            c.check(status, detail);
+        }
+    }
+    /** Calls rm_ode_radau5. See the user page for units and array dimensions.
+     * @param f the f input or output
+     * @param jac the jac input or output
+     * @param t0 the t0 input or output
+     * @param t1 the t1 input or output
+     * @param y the y input or output
+     * @param n the n input or output
+     * @param options the options input or output
+     * @param work the work input or output
+     * @param pivots the pivots input or output
+     * @return the C result as a Java value
+     */
+    public static Stats radau5(Rhs f, Jacobian jac, double t0, double t1, double[] y, long n, Options options, double[] work, long[] pivots) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            var out = c.allocate(Native.S_rm_ode_stats);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_radau5", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.D, Native.D, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackRhs(f), c.callbackJacobian(jac), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            c.check(status, detail);
+            return Native.readStats(out);
+        }
+    }
+    /** Calls rm_ode_radau5_fd. See the user page for units and array dimensions.
+     * @param f the f input or output
+     * @param t0 the t0 input or output
+     * @param t1 the t1 input or output
+     * @param y the y input or output
+     * @param n the n input or output
+     * @param options the options input or output
+     * @param work the work input or output
+     * @param pivots the pivots input or output
+     * @return the C result as a Java value
+     */
+    public static Stats radau5Fd(Rhs f, double t0, double t1, double[] y, long n, Options options, double[] work, long[] pivots) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            var out = c.allocate(Native.S_rm_ode_stats);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_radau5_fd", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.D, Native.D, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackRhs(f), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            c.check(status, detail);
+            return Native.readStats(out);
+        }
+    }
+    /** Calls rm_ode_radau5_mass. See the user page for units and array dimensions.
+     * @param f the f input or output
+     * @param jac the jac input or output
+     * @param mass the mass input or output
+     * @param t0 the t0 input or output
+     * @param t1 the t1 input or output
+     * @param y the y input or output
+     * @param n the n input or output
+     * @param options the options input or output
+     * @param work the work input or output
+     * @param pivots the pivots input or output
+     * @return the C result as a Java value
+     */
+    public static Stats radau5Mass(Rhs f, Jacobian jac, double[] mass, double t0, double t1, double[] y, long n, Options options, double[] work, long[] pivots) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            var out = c.allocate(Native.S_rm_ode_stats);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_radau5_mass", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.Z, Native.P, Native.D, Native.D, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackRhs(f), c.callbackJacobian(jac), c.buffer(mass), Native.sizeArg(mass.length), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            c.check(status, detail);
+            return Native.readStats(out);
+        }
+    }
+    /** Calls rm_ode_radau5_mass_fd. See the user page for units and array dimensions.
+     * @param f the f input or output
+     * @param mass the mass input or output
+     * @param t0 the t0 input or output
+     * @param t1 the t1 input or output
+     * @param y the y input or output
+     * @param n the n input or output
+     * @param options the options input or output
+     * @param work the work input or output
+     * @param pivots the pivots input or output
+     * @return the C result as a Java value
+     */
+    public static Stats radau5MassFd(Rhs f, double[] mass, double t0, double t1, double[] y, long n, Options options, double[] work, long[] pivots) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            var out = c.allocate(Native.S_rm_ode_stats);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_radau5_mass_fd", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.Z, Native.P, Native.D, Native.D, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackRhs(f), c.buffer(mass), Native.sizeArg(mass.length), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            c.check(status, detail);
+            return Native.readStats(out);
+        }
+    }
+    /** Calls rm_ode_bdf. See the user page for units and array dimensions.
+     * @param f the f input or output
+     * @param jac the jac input or output
+     * @param t0 the t0 input or output
+     * @param t1 the t1 input or output
+     * @param y the y input or output
+     * @param n the n input or output
+     * @param options the options input or output
+     * @param work the work input or output
+     * @param pivots the pivots input or output
+     * @return the C result as a Java value
+     */
+    public static Stats bdf(Rhs f, Jacobian jac, double t0, double t1, double[] y, long n, Options options, double[] work, long[] pivots) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            var out = c.allocate(Native.S_rm_ode_stats);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_bdf", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.D, Native.D, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackRhs(f), c.callbackJacobian(jac), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            c.check(status, detail);
+            return Native.readStats(out);
+        }
+    }
+    /** Calls rm_ode_bdf_fd. See the user page for units and array dimensions.
+     * @param f the f input or output
+     * @param t0 the t0 input or output
+     * @param t1 the t1 input or output
+     * @param y the y input or output
+     * @param n the n input or output
+     * @param options the options input or output
+     * @param work the work input or output
+     * @param pivots the pivots input or output
+     * @return the C result as a Java value
+     */
+    public static Stats bdfFd(Rhs f, double t0, double t1, double[] y, long n, Options options, double[] work, long[] pivots) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            var out = c.allocate(Native.S_rm_ode_stats);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_bdf_fd", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.D, Native.D, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackRhs(f), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            c.check(status, detail);
+            return Native.readStats(out);
+        }
+    }
+    /** Calls rm_ode_bdf_band. See the user page for units and array dimensions.
+     * @param f the f input or output
+     * @param jac the jac input or output
+     * @param kl the kl input or output
+     * @param ku the ku input or output
+     * @param t0 the t0 input or output
+     * @param t1 the t1 input or output
+     * @param y the y input or output
+     * @param n the n input or output
+     * @param options the options input or output
+     * @param work the work input or output
+     * @param pivots the pivots input or output
+     * @return the C result as a Java value
+     */
+    public static Stats bdfBand(Rhs f, Jacobian jac, long kl, long ku, double t0, double t1, double[] y, long n, Options options, double[] work, long[] pivots) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            var out = c.allocate(Native.S_rm_ode_stats);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_bdf_band", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.Z, Native.Z, Native.D, Native.D, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackRhs(f), c.callbackJacobian(jac), java.lang.foreign.MemorySegment.NULL, Native.sizeArg(kl), Native.sizeArg(ku), t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            c.check(status, detail);
+            return Native.readStats(out);
+        }
+    }
+    /** Calls rm_ode_bdf_fixed. See the user page for units and array dimensions.
+     * @param order the order input or output
+     * @param steps the steps input or output
+     * @param f the f input or output
+     * @param jac the jac input or output
+     * @param t0 the t0 input or output
+     * @param h the h input or output
+     * @param hist the hist input or output
+     * @param y the y input or output
+     * @param n the n input or output
+     * @param work the work input or output
+     * @param pivots the pivots input or output
+     */
+    public static void bdfFixed(long order, int steps, Rhs f, Jacobian jac, double t0, double h, double[] hist, double[] y, long n, double[] work, long[] pivots) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_bdf_fixed", Native.I, new java.lang.foreign.MemoryLayout[]{Native.Z, Native.I, Native.P, Native.P, Native.P, Native.D, Native.D, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P}, Native.sizeArg(order), steps, c.callbackRhs(f), c.callbackJacobian(jac), java.lang.foreign.MemorySegment.NULL, t0, h, c.buffer(hist), Native.sizeArg(hist.length), c.buffer(y), Native.sizeArg(n), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), detail);
+            c.check(status, detail);
+        }
+    }
+    /** Calls rm_ode_radau5_work_len_f32. See the user page for units and array dimensions.
+     * @param n the n input or output
+     * @return the C result as a Java value
+     */
+    public static long radau5WorkLenFloat(long n) {
+        try (var c = new Native.Call()) {
+            var out = c.allocate(Native.Z);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_radau5_work_len_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.Z, Native.P, Native.P}, Native.sizeArg(n), out, detail);
+            c.check(status, detail);
+            return Native.size(out, 0);
+        }
+    }
+    /** Calls rm_ode_radau5_fd_work_len_f32. See the user page for units and array dimensions.
+     * @param n the n input or output
+     * @return the C result as a Java value
+     */
+    public static long radau5FdWorkLenFloat(long n) {
+        try (var c = new Native.Call()) {
+            var out = c.allocate(Native.Z);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_radau5_fd_work_len_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.Z, Native.P, Native.P}, Native.sizeArg(n), out, detail);
+            c.check(status, detail);
+            return Native.size(out, 0);
+        }
+    }
+    /** Calls rm_ode_bdf_work_len_f32. See the user page for units and array dimensions.
+     * @param n the n input or output
+     * @return the C result as a Java value
+     */
+    public static long bdfWorkLenFloat(long n) {
+        try (var c = new Native.Call()) {
+            var out = c.allocate(Native.Z);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_bdf_work_len_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.Z, Native.P, Native.P}, Native.sizeArg(n), out, detail);
+            c.check(status, detail);
+            return Native.size(out, 0);
+        }
+    }
+    /** Calls rm_ode_bdf_fd_work_len_f32. See the user page for units and array dimensions.
+     * @param n the n input or output
+     * @return the C result as a Java value
+     */
+    public static long bdfFdWorkLenFloat(long n) {
+        try (var c = new Native.Call()) {
+            var out = c.allocate(Native.Z);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_bdf_fd_work_len_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.Z, Native.P, Native.P}, Native.sizeArg(n), out, detail);
+            c.check(status, detail);
+            return Native.size(out, 0);
+        }
+    }
+    /** Calls rm_ode_bdf_band_work_len_f32. See the user page for units and array dimensions.
+     * @param n the n input or output
+     * @param kl the kl input or output
+     * @param ku the ku input or output
+     * @return the C result as a Java value
+     */
+    public static long bdfBandWorkLenFloat(long n, long kl, long ku) {
+        try (var c = new Native.Call()) {
+            var out = c.allocate(Native.Z);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_bdf_band_work_len_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.Z, Native.Z, Native.Z, Native.P, Native.P}, Native.sizeArg(n), Native.sizeArg(kl), Native.sizeArg(ku), out, detail);
+            c.check(status, detail);
+            return Native.size(out, 0);
+        }
+    }
+    /** Calls rm_ode_radau5_interp_f32. See the user page for units and array dimensions.
+     * @param theta the theta input or output
+     * @param y0 the y0 input or output
+     * @param z the z input or output
+     * @param out the out input or output
+     */
+    public static void radau5Interp(float theta, float[] y0, float[] z, float[] out) {
+        try (var c = new Native.Call()) {
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_radau5_interp_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.F, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P}, theta, c.buffer(y0), Native.sizeArg(y0.length), c.buffer(z), Native.sizeArg(z.length), c.buffer(out), Native.sizeArg(out.length), detail);
+            c.check(status, detail);
+        }
+    }
+    /** Calls rm_ode_bdf_interp_f32. See the user page for units and array dimensions.
+     * @param s the s input or output
+     * @param order the order input or output
+     * @param d the d input or output
+     * @param out the out input or output
+     */
+    public static void bdfInterp(float s, long order, float[] d, float[] out) {
+        try (var c = new Native.Call()) {
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_bdf_interp_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.F, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P}, s, Native.sizeArg(order), c.buffer(d), Native.sizeArg(d.length), c.buffer(out), Native.sizeArg(out.length), detail);
+            c.check(status, detail);
+        }
+    }
+    /** Calls rm_ode_radau5_f32. See the user page for units and array dimensions.
+     * @param f the f input or output
+     * @param jac the jac input or output
+     * @param t0 the t0 input or output
+     * @param t1 the t1 input or output
+     * @param y the y input or output
+     * @param n the n input or output
+     * @param options the options input or output
+     * @param work the work input or output
+     * @param pivots the pivots input or output
+     * @return the C result as a Java value
+     */
+    public static Stats radau5(RhsFloat f, JacobianFloat jac, float t0, float t1, float[] y, long n, OptionsFloat options, float[] work, long[] pivots) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            var out = c.allocate(Native.S_rm_ode_stats);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_radau5_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackRhsFloat(f), c.callbackJacobianFloat(jac), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            c.check(status, detail);
+            return Native.readStats(out);
+        }
+    }
+    /** Calls rm_ode_radau5_fd_f32. See the user page for units and array dimensions.
+     * @param f the f input or output
+     * @param t0 the t0 input or output
+     * @param t1 the t1 input or output
+     * @param y the y input or output
+     * @param n the n input or output
+     * @param options the options input or output
+     * @param work the work input or output
+     * @param pivots the pivots input or output
+     * @return the C result as a Java value
+     */
+    public static Stats radau5Fd(RhsFloat f, float t0, float t1, float[] y, long n, OptionsFloat options, float[] work, long[] pivots) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            var out = c.allocate(Native.S_rm_ode_stats);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_radau5_fd_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackRhsFloat(f), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            c.check(status, detail);
+            return Native.readStats(out);
+        }
+    }
+    /** Calls rm_ode_radau5_mass_f32. See the user page for units and array dimensions.
+     * @param f the f input or output
+     * @param jac the jac input or output
+     * @param mass the mass input or output
+     * @param t0 the t0 input or output
+     * @param t1 the t1 input or output
+     * @param y the y input or output
+     * @param n the n input or output
+     * @param options the options input or output
+     * @param work the work input or output
+     * @param pivots the pivots input or output
+     * @return the C result as a Java value
+     */
+    public static Stats radau5Mass(RhsFloat f, JacobianFloat jac, float[] mass, float t0, float t1, float[] y, long n, OptionsFloat options, float[] work, long[] pivots) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            var out = c.allocate(Native.S_rm_ode_stats);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_radau5_mass_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.Z, Native.P, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackRhsFloat(f), c.callbackJacobianFloat(jac), c.buffer(mass), Native.sizeArg(mass.length), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            c.check(status, detail);
+            return Native.readStats(out);
+        }
+    }
+    /** Calls rm_ode_radau5_mass_fd_f32. See the user page for units and array dimensions.
+     * @param f the f input or output
+     * @param mass the mass input or output
+     * @param t0 the t0 input or output
+     * @param t1 the t1 input or output
+     * @param y the y input or output
+     * @param n the n input or output
+     * @param options the options input or output
+     * @param work the work input or output
+     * @param pivots the pivots input or output
+     * @return the C result as a Java value
+     */
+    public static Stats radau5MassFd(RhsFloat f, float[] mass, float t0, float t1, float[] y, long n, OptionsFloat options, float[] work, long[] pivots) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            var out = c.allocate(Native.S_rm_ode_stats);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_radau5_mass_fd_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.Z, Native.P, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackRhsFloat(f), c.buffer(mass), Native.sizeArg(mass.length), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            c.check(status, detail);
+            return Native.readStats(out);
+        }
+    }
+    /** Calls rm_ode_bdf_f32. See the user page for units and array dimensions.
+     * @param f the f input or output
+     * @param jac the jac input or output
+     * @param t0 the t0 input or output
+     * @param t1 the t1 input or output
+     * @param y the y input or output
+     * @param n the n input or output
+     * @param options the options input or output
+     * @param work the work input or output
+     * @param pivots the pivots input or output
+     * @return the C result as a Java value
+     */
+    public static Stats bdf(RhsFloat f, JacobianFloat jac, float t0, float t1, float[] y, long n, OptionsFloat options, float[] work, long[] pivots) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            var out = c.allocate(Native.S_rm_ode_stats);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_bdf_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackRhsFloat(f), c.callbackJacobianFloat(jac), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            c.check(status, detail);
+            return Native.readStats(out);
+        }
+    }
+    /** Calls rm_ode_bdf_fd_f32. See the user page for units and array dimensions.
+     * @param f the f input or output
+     * @param t0 the t0 input or output
+     * @param t1 the t1 input or output
+     * @param y the y input or output
+     * @param n the n input or output
+     * @param options the options input or output
+     * @param work the work input or output
+     * @param pivots the pivots input or output
+     * @return the C result as a Java value
+     */
+    public static Stats bdfFd(RhsFloat f, float t0, float t1, float[] y, long n, OptionsFloat options, float[] work, long[] pivots) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            var out = c.allocate(Native.S_rm_ode_stats);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_bdf_fd_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackRhsFloat(f), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            c.check(status, detail);
+            return Native.readStats(out);
+        }
+    }
+    /** Calls rm_ode_bdf_band_f32. See the user page for units and array dimensions.
+     * @param f the f input or output
+     * @param jac the jac input or output
+     * @param kl the kl input or output
+     * @param ku the ku input or output
+     * @param t0 the t0 input or output
+     * @param t1 the t1 input or output
+     * @param y the y input or output
+     * @param n the n input or output
+     * @param options the options input or output
+     * @param work the work input or output
+     * @param pivots the pivots input or output
+     * @return the C result as a Java value
+     */
+    public static Stats bdfBand(RhsFloat f, JacobianFloat jac, long kl, long ku, float t0, float t1, float[] y, long n, OptionsFloat options, float[] work, long[] pivots) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            var out = c.allocate(Native.S_rm_ode_stats);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_bdf_band_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.Z, Native.Z, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackRhsFloat(f), c.callbackJacobianFloat(jac), java.lang.foreign.MemorySegment.NULL, Native.sizeArg(kl), Native.sizeArg(ku), t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            c.check(status, detail);
+            return Native.readStats(out);
+        }
+    }
+    /** Calls rm_ode_bdf_fixed_f32. See the user page for units and array dimensions.
+     * @param order the order input or output
+     * @param steps the steps input or output
+     * @param f the f input or output
+     * @param jac the jac input or output
+     * @param t0 the t0 input or output
+     * @param h the h input or output
+     * @param hist the hist input or output
+     * @param y the y input or output
+     * @param n the n input or output
+     * @param work the work input or output
+     * @param pivots the pivots input or output
+     */
+    public static void bdfFixed(long order, int steps, RhsFloat f, JacobianFloat jac, float t0, float h, float[] hist, float[] y, long n, float[] work, long[] pivots) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_bdf_fixed_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.Z, Native.I, Native.P, Native.P, Native.P, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P}, Native.sizeArg(order), steps, c.callbackRhsFloat(f), c.callbackJacobianFloat(jac), java.lang.foreign.MemorySegment.NULL, t0, h, c.buffer(hist), Native.sizeArg(hist.length), c.buffer(y), Native.sizeArg(n), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), detail);
+            c.check(status, detail);
         }
     }
 }
