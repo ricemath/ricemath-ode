@@ -22,7 +22,7 @@ def test_four_threads_equal_one_thread() -> None:
 
 
 def test_gil_state_is_kept_by_the_import() -> None:
-    """Given a GIL that is off (or no probe) before the import, when pyrmathode loads, then it is still off."""
+    """Given a GIL that is off before the import, when pyrmathode loads, it stays off."""
     probe = (
         "import sys\n"
         "probe = getattr(sys, '_is_gil_enabled', None)\n"
