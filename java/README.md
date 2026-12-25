@@ -8,8 +8,12 @@ integrates the state, solves stiff equations, and solves small linear systems.
 
 ## Dependency
 
-The jar from Maven Central holds the C library for each platform. No C library needs
-an install. Use JDK 22 or later and start Java with `--enable-native-access=ALL-UNNAMED`.
+The package is not on Maven Central yet. Until then, build it from the source: see
+"Install and run" below. Use JDK 22 or later and start Java with
+`--enable-native-access=ALL-UNNAMED`.
+
+When the package is on Maven Central, this command installs it. The jar holds the C library
+for each platform, so no C library needs an install.
 
 Maven:
 
@@ -35,15 +39,17 @@ the error names the platform and the property `ricemath.ode.lib`; set that prope
 
 ## Install and run
 
-Use JDK 22 or later and the RiceMath C shared library for your operating system.
-No JNI or third-party Java package is needed. Compile the source package into a jar:
+Until then, build it from the source. Use JDK 22 or later. No JNI or third-party Java
+package is needed. Run these commands in a copy of this repository. Build the C library,
+then compile the source package into a jar:
 
 ```sh
+cargo build --release -p ricemath-ode-capi
 mkdir -p classes
 javac --release 22 -d classes java/src/main/java/com/ricemath/ode/*.java
 jar --create --file ricemath-ode.jar -C classes .
 javac --release 22 -cp ricemath-ode.jar Example.java
-java --enable-native-access=ALL-UNNAMED -Dricemath.ode.lib=/absolute/path/libricemath_ode_capi.so -cp ricemath-ode.jar:. Example
+java --enable-native-access=ALL-UNNAMED -Dricemath.ode.lib=$PWD/target/release/libricemath_ode_capi.so -cp ricemath-ode.jar:. Example
 ```
 
 On Windows use `ricemath_ode_capi.dll` and `;` between class path entries.
