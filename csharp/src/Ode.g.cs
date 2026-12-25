@@ -742,6 +742,292 @@ public static unsafe partial class Ode
         }
     }
 
+    /// <summary>Calls rm_ode_dop853_work_len.</summary>
+    public static long Dop853WorkLen(int n)
+    {
+        var status = Native.Dop853WorkLen(Check.Size(n, "n"), out var result, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+
+        return (long)result;
+    }
+
+    /// <summary>Calls rm_ode_dop853_step.</summary>
+    public static void Dop853Step(Rhs f, double t, double h, ReadOnlySpan<double> y, Span<double> k, Span<double> yNew, Span<double> err5, Span<double> err3)
+    {
+        var state = new State64();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        try
+        {
+            var status = Native.Dop853Step(&Trampolines.Rhs64, GCHandle.ToIntPtr(handle), t, h, y, (nuint)y.Length, k, (nuint)k.Length, yNew, err5, err3, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dop853_error_norm.</summary>
+    public static double Dop853ErrorNorm(ReadOnlySpan<double> err5, ReadOnlySpan<double> err3, ReadOnlySpan<double> y0, ReadOnlySpan<double> y1, double atol, double rtol)
+    {
+        Check.AtLeast(err3.Length, err5.Length, "err3");
+        Check.AtLeast(y0.Length, err5.Length, "y0");
+        Check.AtLeast(y1.Length, err5.Length, "y1");
+        var status = Native.Dop853ErrorNorm(err5, err3, y0, y1, (nuint)err5.Length, atol, rtol, out var result, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+
+        return result;
+    }
+
+    /// <summary>Calls rm_ode_dop853_dense_prepare.</summary>
+    public static void Dop853DensePrepare(Rhs f, double t, double h, ReadOnlySpan<double> y, ReadOnlySpan<double> yNew, Span<double> k, Span<double> rc)
+    {
+        var state = new State64();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        try
+        {
+            var status = Native.Dop853DensePrepare(&Trampolines.Rhs64, GCHandle.ToIntPtr(handle), t, h, y, (nuint)y.Length, yNew, k, (nuint)k.Length, rc, (nuint)rc.Length, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dop853_dense_eval.</summary>
+    public static void Dop853DenseEval(double t0, double h, ReadOnlySpan<double> y0, ReadOnlySpan<double> rc, double t, Span<double> output)
+    {
+        var status = Native.Dop853DenseEval(t0, h, y0, (nuint)y0.Length, rc, (nuint)rc.Length, t, output, (nuint)output.Length, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+    }
+
+    /// <summary>Calls rm_ode_dop853_solve.</summary>
+    public static Stats Dop853Solve(Rhs f, double t0, double t1, Span<double> y, Options options, Span<double> work)
+    {
+        var state = new State64();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        try
+        {
+            var status = Native.Dop853Solve(&Trampolines.Rhs64, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dop853_solve_dense.</summary>
+    public static Stats Dop853SolveDense(Rhs f, double t0, Span<double> y, ReadOnlySpan<double> tOut, Span<double> yOut, Options options, Span<double> work)
+    {
+        var state = new State64();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        try
+        {
+            var status = Native.Dop853SolveDense(&Trampolines.Rhs64, GCHandle.ToIntPtr(handle), t0, y, (nuint)y.Length, tOut, (nuint)tOut.Length, yOut, (nuint)yOut.Length, in options, work, (nuint)work.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dop853_solve_event.</summary>
+    public static Event Dop853SolveEvent(Rhs f, EventFn g, double t0, double t1, Span<double> y, Options options, Span<double> work)
+    {
+        var state = new State64();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        state.OnEvent = g;
+        try
+        {
+            var status = Native.Dop853SolveEvent(&Trampolines.Rhs64, &Trampolines.Event64, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, out var native, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return new Event(native.T, native.Found != 0, native.Stats);
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dop853_step_f32.</summary>
+    public static void Dop853Step(RhsF32 f, float t, float h, ReadOnlySpan<float> y, Span<float> k, Span<float> yNew, Span<float> err5, Span<float> err3)
+    {
+        var state = new State32();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        try
+        {
+            var status = Native.Dop853StepF32(&Trampolines.Rhs32, GCHandle.ToIntPtr(handle), t, h, y, (nuint)y.Length, k, (nuint)k.Length, yNew, err5, err3, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dop853_error_norm_f32.</summary>
+    public static float Dop853ErrorNorm(ReadOnlySpan<float> err5, ReadOnlySpan<float> err3, ReadOnlySpan<float> y0, ReadOnlySpan<float> y1, float atol, float rtol)
+    {
+        Check.AtLeast(err3.Length, err5.Length, "err3");
+        Check.AtLeast(y0.Length, err5.Length, "y0");
+        Check.AtLeast(y1.Length, err5.Length, "y1");
+        var status = Native.Dop853ErrorNormF32(err5, err3, y0, y1, (nuint)err5.Length, atol, rtol, out var result, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+
+        return result;
+    }
+
+    /// <summary>Calls rm_ode_dop853_dense_prepare_f32.</summary>
+    public static void Dop853DensePrepare(RhsF32 f, float t, float h, ReadOnlySpan<float> y, ReadOnlySpan<float> yNew, Span<float> k, Span<float> rc)
+    {
+        var state = new State32();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        try
+        {
+            var status = Native.Dop853DensePrepareF32(&Trampolines.Rhs32, GCHandle.ToIntPtr(handle), t, h, y, (nuint)y.Length, yNew, k, (nuint)k.Length, rc, (nuint)rc.Length, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dop853_dense_eval_f32.</summary>
+    public static void Dop853DenseEval(float t0, float h, ReadOnlySpan<float> y0, ReadOnlySpan<float> rc, float t, Span<float> output)
+    {
+        var status = Native.Dop853DenseEvalF32(t0, h, y0, (nuint)y0.Length, rc, (nuint)rc.Length, t, output, (nuint)output.Length, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+    }
+
+    /// <summary>Calls rm_ode_dop853_solve_f32.</summary>
+    public static Stats Dop853Solve(RhsF32 f, float t0, float t1, Span<float> y, OptionsF32 options, Span<float> work)
+    {
+        var state = new State32();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        try
+        {
+            var status = Native.Dop853SolveF32(&Trampolines.Rhs32, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dop853_solve_dense_f32.</summary>
+    public static Stats Dop853SolveDense(RhsF32 f, float t0, Span<float> y, ReadOnlySpan<float> tOut, Span<float> yOut, OptionsF32 options, Span<float> work)
+    {
+        var state = new State32();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        try
+        {
+            var status = Native.Dop853SolveDenseF32(&Trampolines.Rhs32, GCHandle.ToIntPtr(handle), t0, y, (nuint)y.Length, tOut, (nuint)tOut.Length, yOut, (nuint)yOut.Length, in options, work, (nuint)work.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dop853_solve_event_f32.</summary>
+    public static EventF32 Dop853SolveEvent(RhsF32 f, EventFnF32 g, float t0, float t1, Span<float> y, OptionsF32 options, Span<float> work)
+    {
+        var state = new State32();
+        var handle = GCHandle.Alloc(state);
+        state.OnRhs = f;
+        state.OnEvent = g;
+        try
+        {
+            var status = Native.Dop853SolveEventF32(&Trampolines.Rhs32, &Trampolines.Event32, GCHandle.ToIntPtr(handle), t0, t1, y, (nuint)y.Length, in options, work, (nuint)work.Length, out var native, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return new EventF32(native.T, native.Found != 0, native.Stats);
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
     /// <summary>Calls rm_ode_richardson_work_len.</summary>
     public static long RichardsonWorkLen(int stages, int n)
     {

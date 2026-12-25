@@ -83,6 +83,7 @@ internal static class Program
         Coverage(args[1], args[2]);
         Errors();
         Callbacks();
+        Dop853();
         Threads();
         Loader();
         PageExample(args[2]);
@@ -204,6 +205,89 @@ internal static class Program
         var yf = new[] { 1.0f };
         Ode.Solve(Method.Dopri5, (float t, ReadOnlySpan<float> yy, Span<float> dy) => dy[0] = -yy[0], 0f, 1f, yf, new OptionsF32(1e-5f, 1e-7f, 0f, float.PositiveInfinity, 100000), new float[16]);
         Check(Math.Abs(yf[0] - (float)Math.Exp(-1)) < 1e-4f, "float solve");
+    }
+
+    private static void Dop853()
+    {
+        var tight = new Options(1e-13, 1e-14, 0.0, double.PositiveInfinity, 100000);
+        Rhs decay = (t, y, d) => d[0] = -y[0];
+        Rhs oscillator = (t, y, d) =>
+        {
+            d[0] = y[1];
+            d[1] = -y[0];
+        };
+        var rows = 0;
+        foreach (var line in File.ReadAllLines("tests/data/dop853.tsv"))
+        {
+            if (line.StartsWith('#') || line.StartsWith("function", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var f = line.Split('\t');
+            var t = double.Parse(f[3], CultureInfo.InvariantCulture);
+            var index = int.Parse(f[4], CultureInfo.InvariantCulture);
+            var want = double.Parse(f[5], CultureInfo.InvariantCulture);
+            var isDecay = f[2] == "decay";
+            var y = isDecay ? new[] { 1.0 } : new[] { 1.0, 0.0 };
+            Ode.Dop853Solve(isDecay ? decay : oscillator, 0.0, t, y, tight, new double[(int)Ode.Dop853WorkLen(y.Length)]);
+            Check(Math.Abs(y[index] - want) < 1e-11, "dop853 solve row " + line);
+            rows++;
+        }
+
+        Check(rows == 18, "dop853 rows " + rows);
+        Check(Ode.Dop853WorkLen(2) == 52, "dop853 work length");
+        var y0 = new[] { 1.0, 0.0 };
+        var k = new double[26];
+        k[1] = -1;
+        var yNew = new double[2];
+        Ode.Dop853Step(oscillator, 0.0, 0.3, y0, k, yNew, new double[2], new double[2]);
+        var k16 = new double[32];
+        Array.Copy(k, k16, 26);
+        var rc = new double[14];
+        Ode.Dop853DensePrepare(oscillator, 0.0, 0.3, y0, yNew, k16, rc);
+        var a = new double[2];
+        var b = new double[2];
+        Ode.Dop853DenseEval(0.0, 0.3, y0, rc, 0.0, a);
+        Ode.Dop853DenseEval(0.0, 0.3, y0, rc, 0.3, b);
+        Check(a[0] == 1 && a[1] == 0, "dop853 dense start");
+        Check(Math.Abs(b[0] - yNew[0]) < 1e-14 && Math.Abs(b[1] - yNew[1]) < 1e-14, "dop853 dense end");
+        var q5 = Math.Pow(3e-9 / 2e-6, 2);
+        var q3 = Math.Pow(4e-9 / 2e-6, 2);
+        var norm = Ode.Dop853ErrorNorm(new[] { 3e-9 }, new[] { 4e-9 }, new[] { 1.0 }, new[] { 0.5 }, 1e-6, 1e-6);
+        Check(Math.Abs(norm - (q5 / Math.Sqrt(q5 + (0.01 * q3)))) < 1e-13, "dop853 error norm");
+        var tOut = new[] { 0.5, 1.0, 2.0 };
+        var yOut = new double[6];
+        Ode.Dop853SolveDense(oscillator, 0.0, new[] { 1.0, 0.0 }, tOut, yOut, tight, new double[52]);
+        for (var i = 0; i < 3; i++)
+        {
+            Check(Math.Abs(yOut[2 * i] - Math.Cos(tOut[i])) < 1e-10, "dop853 dense row " + i);
+        }
+
+        var ev = Ode.Dop853SolveEvent(oscillator, (t, s) => s[0], 0.0, 3.0, new[] { 1.0, 0.0 }, tight, new double[78]);
+        Check(ev.Found && Math.Abs(ev.T - (Math.PI / 2)) < 1e-9, "dop853 event");
+        var yf = new[] { 1f };
+        Ode.Dop853Solve((t, s, d) => d[0] = -s[0], 0f, 1f, yf, Ode.DefaultOptionsF32(), new float[26]);
+        Check(Math.Abs(yf[0] - (float)Math.Exp(-1)) < 1e-3f, "dop853 float solve");
+        try
+        {
+            Ode.Dop853Solve(decay, 0.0, 1.0, new[] { 1.0 }, new Options(-1, 1e-6, 0.0, double.PositiveInfinity, 100000), new double[26]);
+            Check(false, "dop853 invalid options accepted");
+        }
+        catch (OdeException e)
+        {
+            Check(e.Kind == OdeErrorKind.InvalidInput && e.Field == "rtol", "dop853 field " + e.Field);
+        }
+
+        try
+        {
+            Ode.Dop853Solve((t, s, d) => throw new InvalidOperationException("dop853-boom"), 0.0, 1.0, new[] { 1.0 }, tight, new double[26]);
+            Check(false, "dop853 callback exception lost");
+        }
+        catch (InvalidOperationException e)
+        {
+            Check(e.Message == "dop853-boom", "dop853 callback exception");
+        }
     }
 
     private static void Threads()

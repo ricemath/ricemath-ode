@@ -233,6 +233,89 @@ static SEXP F(call)(const char *what, SEXP a, ctx *c) {
     UNPROTECT(1);
     return r;
   }
+  if (strncmp(what, "dop853_", 7) == 0) {
+    size_t n = 0;
+    if (!IS("dop853_error_norm") && !IS("dop853_dense_eval")) c->f = A(1);
+    if (IS("dop853_step")) { /* 0, f, t, h, y: k starts with f(t, y) */
+      n = LEN(4);
+      T *k = (T *)R_alloc(13 * n + 1, sizeof(T)), *yn = (T *)R_alloc(n + 1, sizeof(T));
+      T *e5 = (T *)R_alloc(n + 1, sizeof(T)), *e3 = (T *)R_alloc(n + 1, sizeof(T));
+      memset(k, 0, (13 * n + 1) * sizeof(T));
+      F(rhs)((T)asReal(A(2)), F(vec)(A(4), n), k, n, c);
+      TRY(F(rm_ode_dop853_step)(F(rhs), c, (T)asReal(A(2)), (T)asReal(A(3)), F(vec)(A(4), n), n, k,
+                                13 * n, yn, e5, e3, &d));
+      const char *names[] = {"y", "err5", "err3", "k", ""};
+      SEXP r = PROTECT(mkNamed(VECSXP, names));
+      SET_VECTOR_ELT(r, 0, F(num)(yn, n));
+      SET_VECTOR_ELT(r, 1, F(num)(e5, n));
+      SET_VECTOR_ELT(r, 2, F(num)(e3, n));
+      SET_VECTOR_ELT(r, 3, F(num)(k, 13 * n));
+      UNPROTECT(1);
+      return r;
+    }
+    if (IS("dop853_error_norm")) { /* err5, err3, y0, y1, atol, rtol */
+      n = LEN(2);
+      T out;
+      TRY(F(rm_ode_dop853_error_norm)(F(vec)(A(2), n), F(vec)(A(3), n), F(vec)(A(4), n),
+                                      F(vec)(A(5), n), n, (T)asReal(A(0)), (T)asReal(A(1)), &out,
+                                      &d));
+      return ScalarReal((double)out);
+    }
+    if (IS("dop853_dense_prepare")) { /* 0, f, t, h, y, y_new, k (from dop853_step) */
+      n = LEN(4);
+      size_t nk = LEN(6) / (n ? n : 1) >= 13 ? 13 * n : LEN(6);
+      T *k = (T *)R_alloc(16 * n + 1, sizeof(T)), *rc = (T *)R_alloc(7 * n + 1, sizeof(T));
+      memset(k, 0, (16 * n + 1) * sizeof(T));
+      for (size_t i = 0; i < nk && i < 16 * n; i++) k[i] = (T)REAL(A(6))[i];
+      TRY(F(rm_ode_dop853_dense_prepare)(F(rhs), c, (T)asReal(A(2)), (T)asReal(A(3)),
+                                         F(vec)(A(4), n), n, F(vec)(A(5), n), k, 16 * n, rc, 7 * n,
+                                         &d));
+      return F(num)(rc, 7 * n);
+    }
+    if (IS("dop853_dense_eval")) { /* t0, h, y0, rc, t */
+      n = LEN(2);
+      T *out = (T *)R_alloc(n + 1, sizeof(T));
+      TRY(F(rm_ode_dop853_dense_eval)((T)asReal(A(0)), (T)asReal(A(1)), F(vec)(A(2), n), n,
+                                      F(vec)(A(3), 7 * n), LEN(3), (T)asReal(A(4)), out, n, &d));
+      return F(num)(out, n);
+    }
+    /* The solvers: 0, f, t0, t1, y, options, then g or the output times. */
+    n = LEN(4);
+    T t0 = (T)asReal(A(2)), t1 = (T)asReal(A(3));
+    T *y = F(vec)(A(4), n);
+    F(rm_ode_options) o = F(options)(A(5));
+    size_t nw = 26 * (n + 1); /* dop853_work_len(n + 1): the event keeps one more state */
+    T *work = (T *)R_alloc(nw + 1, sizeof(T));
+    rm_ode_stats stats;
+    memset(&stats, 0, sizeof stats);
+    if (IS("dop853_solve")) {
+      TRY(F(rm_ode_dop853_solve)(F(rhs), c, t0, t1, y, n, &o, work, nw, &stats, &d));
+      return solved(F(num)(y, n), &stats, NULL, R_NilValue);
+    }
+    if (IS("dop853_solve_dense")) { /* t1 is not used */
+      size_t m = LEN(6), no = n * m;
+      T *y_out = (T *)R_alloc(no + 1, sizeof(T));
+      TRY(F(rm_ode_dop853_solve_dense)(F(rhs), c, t0, y, n, F(vec)(A(6), m), m, y_out, no, &o, work,
+                                       nw, &stats, &d));
+      SEXP table = PROTECT(allocMatrix(REALSXP, (int)m, (int)n));
+      for (size_t i = 0; i < m; i++)
+        for (size_t j = 0; j < n; j++) REAL(table)[i + j * m] = (double)y_out[i * n + j];
+      SEXP r = solved(F(num)(y, n), &stats, "y_out", table);
+      UNPROTECT(1);
+      return r;
+    }
+    F(rm_ode_event) ev; /* dop853_solve_event */
+    memset(&ev, 0, sizeof ev);
+    c->g = A(6);
+    TRY(F(rm_ode_dop853_solve_event)(F(rhs), F(event), c, t0, t1, y, n, &o, work, nw, &ev, &d));
+    const char *names[] = {"found", "t", ""};
+    SEXP v = PROTECT(mkNamed(VECSXP, names));
+    SET_VECTOR_ELT(v, 0, ScalarLogical(ev.found != 0));
+    SET_VECTOR_ELT(v, 1, ScalarReal((double)ev.t));
+    SEXP r = solved(F(num)(y, n), &ev.stats, "event", v);
+    UNPROTECT(1);
+    return r;
+  }
   /* The solvers: method, f, t0, t1, y, options or steps, then one extra value. */
   size_t n = LEN(4);
   int method = asInteger(A(0));

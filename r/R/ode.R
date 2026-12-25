@@ -241,3 +241,37 @@ ode_richardson_work_len <- function(stages, n) {
 ode_error_kind <- function(code) .fixed("error_kind", as.integer(code))
 ode_error_kind_name <- function(code) .fixed("error_kind_name", as.integer(code))
 ode_version <- function() .fixed("version")
+
+# DOP853 (order 8). The step returns y, err5, err3 and k; pass k on to the dense output.
+ode_dop853_step <- function(f, t, h, y, single = FALSE) {
+  .run("dop853_step", single, list(0L, f, t, h, y))
+}
+
+ode_dop853_error_norm <- function(err5, err3, y0, y1, atol, rtol, single = FALSE) {
+  .covers(err3, length(err5), "err3")
+  .covers(y0, length(err5), "y0")
+  .covers(y1, length(err5), "y1")
+  .run("dop853_error_norm", single, list(atol, rtol, err5, err3, y0, y1))
+}
+
+ode_dop853_dense_prepare <- function(f, t, h, y, y_new, k, single = FALSE) {
+  .covers(y_new, length(y), "y_new")
+  .run("dop853_dense_prepare", single, list(0L, f, t, h, y, y_new, k))
+}
+
+ode_dop853_dense_eval <- function(t0, h, y0, rc, t, single = FALSE) {
+  .covers(rc, 7L * length(y0), "rc")
+  .run("dop853_dense_eval", single, list(t0, h, y0, rc, t))
+}
+
+ode_dop853_solve <- function(f, t0, t1, y, options = ode_options(), single = FALSE) {
+  .run("dop853_solve", single, list(0L, f, t0, t1, y, .options(options)))
+}
+
+ode_dop853_solve_dense <- function(f, t0, y, t_out, options = ode_options(), single = FALSE) {
+  .run("dop853_solve_dense", single, list(0L, f, t0, t0, y, .options(options), t_out))
+}
+
+ode_dop853_solve_event <- function(f, g, t0, t1, y, options = ode_options(), single = FALSE) {
+  .run("dop853_solve_event", single, list(0L, f, t0, t1, y, .options(options), g))
+}
