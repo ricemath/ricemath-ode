@@ -1,3 +1,4 @@
 - Plan: fix post-check findings in tools/check_user_text.py (chmod +x, FURB138 list comprehensions, reduce complexity); run its self-test; commit.
 - Refactor done, self-test ok, repo check ok. Set exec bit via git update-index. Committing.
 - exec bit retry done; final check next.
+- Verified: no plan row/ODE- left in spec/ or src/dop853.rs. Finishing.
