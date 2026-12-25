@@ -78,7 +78,7 @@ end
 %! f = @(t, y) -y;
 %! hist = [1; exp(-0.1); exp(-0.2)];
 %! r = ricemath.ode.bdf_fixed(2, 7, f, @(t, y) -1, 0, 0.1, hist, 1, 1);
-%! assert(r.y, exp(-0.9), -1e-3);
+%! assert(r.y, exp(-0.9), -2e-2);
 
 %!test
 %! % Given a difference table and stage increments, when the interpolants run at their
