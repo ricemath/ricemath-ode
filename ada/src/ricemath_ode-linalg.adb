@@ -393,7 +393,8 @@ is
       Diag : constant Natural :=
         Kl + Natural'Min (Ku, Natural'Last - Kl);
       W    : constant Natural :=
-        Diag + Natural'Min (Kl, Natural'Last - Diag);
+        Diag + Natural'Min (Natural'Min (Kl, Natural'Last - 1) + 1,
+                            Natural'Last - Diag);
       E    : Result := Band_Shape (Ab, N, Kl, Ku);
       D    : Real := 1.0;
    begin
