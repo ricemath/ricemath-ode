@@ -1,0 +1,39 @@
+# Implicit equations F(t, y, y') = 0 of index 1: BDF of variable order 1 to 5 with a consistent start.
+name: dae
+module: dae
+status: implemented
+row: ODE-IMPLICIT-EQUATIONS-WITH-CONSTRAINTS-RS
+items: [dae_work_len, dae_fd_work_len, dae_band_work_len, dae_consistent_start_work_len, dae_consistent_start_fd_work_len, dae, dae_observe, dae_differential, dae_fd, dae_band, dae_consistent_start, dae_consistent_start_fd]
+signatures: |
+  pub const fn dae_work_len(n: usize) -> usize
+  pub const fn dae_fd_work_len(n: usize) -> usize
+  pub const fn dae_band_work_len(n: usize, kl: usize, ku: usize) -> usize
+  pub const fn dae_consistent_start_work_len(n: usize) -> usize
+  pub const fn dae_consistent_start_fd_work_len(n: usize) -> usize
+  pub fn dae<T: Float, F: FnMut(T, &[T], &[T], &mut [T]), J: FnMut(T, &[T], &[T], T, &mut [T])>(residual: F, jacobian: J, span: (T, T), y: &mut [T], yp: &mut [T], options: &Options<T>, work: &mut [T], pivots: &mut [usize]) -> Result<Stats, Error<T>>
+  pub fn dae_observe<T: Float, F: FnMut(T, &[T], &[T], &mut [T]), J: FnMut(T, &[T], &[T], T, &mut [T]), O: FnMut(T, T, usize, &[T])>(residual: F, jacobian: J, obs: &mut O, span: (T, T), state: (&mut [T], &mut [T]), options: &Options<T>, mem: (&mut [T], &mut [usize])) -> Result<Stats, Error<T>>
+  pub fn dae_differential<T: Float, F: FnMut(T, &[T], &[T], &mut [T]), J: FnMut(T, &[T], &[T], T, &mut [T])>(residual: F, jacobian: J, differential: &[bool], span: (T, T), state: (&mut [T], &mut [T]), options: &Options<T>, mem: (&mut [T], &mut [usize])) -> Result<Stats, Error<T>>
+  pub fn dae_fd<T: Float, F: FnMut(T, &[T], &[T], &mut [T])>(residual: F, span: (T, T), state: (&mut [T], &mut [T]), options: &Options<T>, mem: (&mut [T], &mut [usize])) -> Result<Stats, Error<T>>
+  pub fn dae_band<T: Float, F: FnMut(T, &[T], &[T], &mut [T]), J: FnMut(T, &[T], &[T], T, &mut [T])>(residual: F, jacobian: J, band: (usize, usize), span: (T, T), state: (&mut [T], &mut [T]), options: &Options<T>, mem: (&mut [T], &mut [usize])) -> Result<Stats, Error<T>>
+  pub fn dae_consistent_start<T: Float, F: FnMut(T, &[T], &[T], &mut [T]), J: FnMut(T, &[T], &[T], T, &mut [T])>(residual: F, jacobian: J, t0: T, state: (&mut [T], &mut [T]), differential: &[bool], options: &Options<T>, mem: (&mut [T], &mut [usize])) -> Result<Stats, Error<T>>
+  pub fn dae_consistent_start_fd<T: Float, F: FnMut(T, &[T], &[T], &mut [T])>(residual: F, t0: T, state: (&mut [T], &mut [T]), differential: &[bool], options: &Options<T>, mem: (&mut [T], &mut [usize])) -> Result<Stats, Error<T>>
+summary: "BDF of variable order 1 to 5 for F(t, y, y') = 0 of index 1: simplified Newton with the matrix dF/dy + c dF/dy', dense, finite-difference and banded Jacobian, dense output through bdf_interp, an error test that can leave out the algebraic variables, and a consistent start by Newton"
+fixture: ../data/dae_reference.tab dae dae
+formula: "derived for the task text from sum_j (1/j) nabla^j y = h y': y_pred = sum_{j=0..k} D_j; psi = sum_{j=1..k} gamma_j D_j; y = y_pred + d; y' = (psi + gamma_k d) / h; solve F(t + h, y_pred + d, (psi + gamma_k d) / h) = 0 for d by Newton with dF/dy + c dF/dy', c = gamma_k / h; error of order k = d / ((k + 1) gamma_k); start order 1, D_0 = y0, D_1 = h yp0; kept factors with c changed to c' scale the Newton step by 2 / (1 + c' / c); consistent start: column j of the matrix is dF/dy'_j (differential) or dF/dy_j (algebraic)"
+range_note: "t0, t1 finite; y non-empty and finite; yp finite with the length of y; work n^2 + 24 n values (plus 4 n without a Jacobian; band_len + 24 n for the band form; 2 n^2 + 6 n for the consistent start, plus 4 n without a Jacobian); pivots n; kl, ku less than n; F(t0, y, yp) small against the tolerance; index 1 only"
+citations:
+  - source: "Task text ODE-IMPLICIT-EQUATIONS-WITH-CONSTRAINTS-RS (the equations are derived there from the backward-difference rule; no code of another library was read)"
+    locator: "missing"
+    read: via
+    via: "the task text of this row"
+validation:
+  - route: O
+    what: "mpmath at 30 digits: the three Robertson differential equations by 3-stage Radau IIA collocation on two geometric grids that agree to 1e-9 (t = 0.4, 40, 4e4), the closed forms exp(-t) and sin t, sqrt(1 + t^2) and the repaired start values"
+    test: tests/dae.rs
+  - route: X
+    what: "bdf_fd on an equation without constraint gives the same result within the tolerance"
+    test: tests/dae.rs
+  - route: P
+    what: "an index-3 pendulum gives an error; the error falls with the tolerance; a wrong algebraic start value is repaired; one invalid input for each limited argument gives the error with its name"
+    test: tests/dae.rs
+types: [f32, f64]
