@@ -142,10 +142,12 @@ def rows_closed(mp: ModuleType, rows: list) -> None:
     for text in ("1", "3"):
         t = mp.mpf(text)
         rows.append(("product", text, 0, mp.sqrt(1 + t * t)))
-    # Start y = (1, 0, 0.5), yp = (0, 0, 0), differential 0 and 1: y3 = 1 - y1 - y2, yp0 = -yp1 - ...
-    rows.append(("start", "0", 0, mp.mpf("-0.04")))
-    rows.append(("start", "0", 1, mp.mpf("0.04")))
-    rows.append(("start", "0", 2, mp.mpf(1) - 1 - 0))
+    # Start y = (1, 0, 0.5): y1 and y2 differential, y3 algebraic; the repaired y3 = 1 - y1 - y2 and
+    # the repaired yp1, yp2 are the right sides of the two kinetics equations at (1, 0, y3).
+    y = [mp.mpf(1), mp.mpf(0)]
+    y3 = 1 - y[0] - y[1]
+    f = rob(mp, [y[0], y[1], y3])
+    rows.extend([("start", "0", 0, f[0]), ("start", "0", 1, f[1]), ("start", "0", 2, y3)])
 
 
 def write_data(mp: ModuleType) -> None:
