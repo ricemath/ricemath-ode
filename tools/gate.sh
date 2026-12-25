@@ -156,7 +156,7 @@ if run.returncode != 0:
     fail(f"cargo package --list failed (exit {run.returncode}): {run.stderr.strip()}")
 paths = [line.strip() for line in run.stdout.splitlines() if line.strip()]
 for path in paths:
-    allowed = (path in FILES or path.startswith(("src/", "tests/", "examples/"))
+    allowed = (path in FILES or path.startswith(("src/", "tests/", "examples/", "benches/"))
                or any(fnmatch.fnmatchcase(path, pattern) for pattern in EXTRA))
     if not allowed:
         fail(f"path {path} is not allowed in the package")
