@@ -199,11 +199,22 @@ Also new: `ode_dop853_solve_dense` and `ode_dop853_solve_event`.
 
 Checked in `fortran/test/test_ode.f90`: the dense values on `y' = -y` agree with `exp(-t)` within `1e-9`, and the event time is `ln 2` within `1e-8`. A short `y_out` and a negative `rtol` give a status other than 0.
 
+Also new: `ode_fd_jacobian`, `ode_hermite`, `ode_rosenbrock23_step`, `ode_rosenbrock23_fd`, `ode_solve_event` and `ode_solve_fixed_richardson`.
+
+- `status = ode_fd_jacobian(f, ctx, t, y, f0, jy, jt)`: `f0` is `f(t, y)`. `jy` gets the `n` by `n` Jacobian row by row, and `jt` gets `df/dt`.
+- `status = ode_hermite(t0, t1, y0, y1, f0, f1, t, out)`: `out` gets the cubic Hermite value at `t` in the step from `t0` to `t1`. The four arrays must have the same size, else the status is `ODE_INVALID_INPUT`.
+- `status = ode_rosenbrock23_step(f, jac, ctx, t, h, y, out)`: one stiff step. `jac(t, y, dfdy, dfdt, n, ctx)` has the interface `ode_jac_dt`. `out` has `2 n` numbers: the new state, then the error estimate.
+- `status = ode_rosenbrock23_fd(f, ctx, t0, t1, y, options, stats)`: the stiff solver with a finite-difference Jacobian.
+- `status = ode_solve_event(method, f, g, ctx, t0, t1, y, options, event)`: the same as `ode_dop853_solve_event` for the explicit methods `ODE_METHOD_*`.
+- `status = ode_solve_fixed_richardson(method, f, ctx, t0, t1, steps, y, err, stats)`: `y` gets the improved end state and `err` the error estimate.
+
+Checked in `fortran/test/test_extra.f90`: `ode_fd_jacobian` replays the oscillator and logistic rows (route O) of `tests/data/fd_jacobian.tsv`, and `ode_solve_fixed_richardson` replays all valid rows of `tests/data/fixed_richardson.tsv` (both read in place) at the bound of each row. The step, the stiff solver and the event time agree with `exp` and `ln 2`. Zero steps, a wrong array size, a short `out`, a NaN time and an empty state give a status other than 0.
+
 ### Other calls
 
 `ode_default_options` gives the default options. `ode_validate_options` checks them. `ode_version` gives the version of the C library as text.
 
-Not in this language: solve_fixed_richardson, solve_integral, solve_with, step, band_len, batch_kernel, error_norm_batch, fd_jacobian, hermite, hermite_batch, initial_step, richardson_work_len, rosenbrock23, rosenbrock23_fd, rosenbrock23_fd_work_len, rosenbrock23_step, rosenbrock23_work_len, solve_dense, solve_event, solve_event_dir
+Not in this language: solve_integral, solve_with, step, band_len, batch_kernel, error_norm_batch, hermite_batch, initial_step, richardson_work_len, rosenbrock23, rosenbrock23_fd_work_len, rosenbrock23_work_len, solve_dense, solve_event_dir
 
 ## Release notes
 

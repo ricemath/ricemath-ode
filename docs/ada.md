@@ -438,6 +438,53 @@ Each call below uses the package names of the example. The full parameter types 
 
 **Example:** `Linear.Lu_Det (A, N, P);` with the argument names of `ada/src/ricemath_ode-linalg.ads`. The checked program below uses `Solve_Fixed`.
 
+### Band_Lu_Factor
+
+**In plain words:** Splits a band matrix in two parts, so that you can solve equations with it fast and with little storage.
+
+**Ada call:** `Linear.Band_Lu_Factor (Ab, N, Kl, Ku, P, E)`, in the package `Ricemath_Ode.Linalg`. `Linear.Band_Len (N, Kl, Ku)` gives the size of `Ab`.
+
+**Inputs and units:**
+
+- `ab`: the matrix in band storage, `(2 * kl + ku + 1) * n` values. It holds the factors when the procedure returns.
+- `n`: the size of the matrix. At least 1.
+- `kl`, `ku`: the number of diagonals below and above the main diagonal.
+- `p`: room for `n` pivots.
+
+**Result:** `Ab` and `P` hold the factors.
+
+**It fails when:** `n` is 0 or `Ab` or `P` is too short (`Invalid_Input`). A pivot is 0 (`Singular_Matrix`, with the column).
+
+**Example:** For `N = 1`, `Kl = 0`, `Ku = 0` and `Ab = [2.0]`, the procedure gives `P (0) = 0` and keeps `Ab (0) = 2.0`. The AUnit test replays the 414 rows of `tests/data/band_lu.tsv` (and the `f32` file) at the bound of each row.
+
+### Band_Lu_Solve
+
+**In plain words:** Solves `A x = b` for a band matrix that `Band_Lu_Factor` has split.
+
+**Ada call:** `Linear.Band_Lu_Solve (Ab, N, Kl, Ku, P, B, E)`.
+
+**Inputs and units:** `ab` and `p` come from `Band_Lu_Factor`, with the same `n`, `kl` and `ku`. `b` has `n` values and gets `x`.
+
+**Result:** `B` holds the solution.
+
+**It fails when:** `n` is 0, `Ab`, `P` or `B` is too short, or a pivot is not in its column band (`Invalid_Input`). A diagonal entry of the factors is 0 (`Singular_Matrix`, with the column).
+
+**Example:** After the factors of the example above, `B = [4.0]` gives `B (0) = 2.0`. The AUnit test replays the same rows as `Band_Lu_Factor`.
+
+### Band_Lu_Det
+
+**In plain words:** Gives the determinant of a band matrix. Use it after `Band_Lu_Factor`.
+
+**Ada call:** `Linear.Band_Lu_Det (Ab, N, Kl, Ku, P)`.
+
+**Inputs and units:** As for `Band_Lu_Solve`, without `b`.
+
+**Result:** The determinant: the product of the diagonal of the factors, with the sign changed for each row swap.
+
+**It fails when:** `n` is 0, `Ab` or `P` is too short, or a pivot is not in its column band (`Invalid_Input`).
+
+**Example:** For `N = 1`, `Kl = 0`, `Ku = 0` and `Ab = [2.0]` after the factors, the result is 2.0. The AUnit test replays the `band_lu_det` rows of `tests/data/lu_extras.tsv`.
+
 ### Matrix_Norm1
 
 **In plain words:** Gives the size of a matrix as the largest sum of the absolute values of one column. Use it before `lu_rcond1`.
@@ -577,7 +624,7 @@ Each call below uses the package names of the example. The full parameter types 
 
 The solvers `radau5`, `radau5_fd`, `radau5_mass`, `radau5_mass_fd`, `radau5_observe`, `radau5_tableau`, `bdf`, `bdf_fd`, `bdf_band`, `bdf_observe` and `bdf_fixed` are not in the Ada package of this release: the Ada package has no adaptive solver for any stiff method (it has the step `Rosenbrock23_Step`), and a port of the stiff solvers needs the Ada solver base first.
 
-Not in this language: radau5 radau5_fd radau5_mass radau5_mass_fd radau5_observe radau5_tableau bdf bdf_fd bdf_band bdf_observe bdf_fixed band_len band_lu_det band_lu_factor band_lu_solve batch_kernel error_norm_batch fd_jacobian hermite_batch lu_rcond1 lu_solve_transpose rosenbrock23 rosenbrock23_fd
+Not in this language: radau5 radau5_fd radau5_mass radau5_mass_fd radau5_observe radau5_tableau bdf bdf_fd bdf_band bdf_observe bdf_fixed  batch_kernel error_norm_batch fd_jacobian hermite_batch lu_rcond1 lu_solve_transpose rosenbrock23 rosenbrock23_fd
 
 ### Lu_Solve_Transpose
 
@@ -621,7 +668,7 @@ Not in this language: radau5 radau5_fd radau5_mass radau5_mass_fd radau5_observe
 
 **Example:** For `F = 3 * y`, `T = 0.0`, `Y = [2.0]`, `F0 = [6.0]`, the call gives `JY (1)` within `1.0e-6` of 3.0 and `JT (1)` within `1.0e-6` of 0.0. The AUnit test replays the 433 rows of `tests/data/fd_jacobian.tsv` and the 217 rows of `tests/data/fd_jacobian_f32.tsv` at the bound of the Rust test.
 
-Not in this language: band_len band_lu_det band_lu_factor band_lu_solve batch_kernel dop853_dense_eval dop853_dense_prepare dop853_error_norm dop853_solve dop853_solve_dense dop853_solve_event dop853_step dop853_work_len error_norm_batch hermite_batch rosenbrock23 rosenbrock23_fd
+Not in this language:  batch_kernel dop853_dense_eval dop853_dense_prepare dop853_error_norm dop853_solve dop853_solve_dense dop853_solve_event dop853_step dop853_work_len error_norm_batch hermite_batch rosenbrock23 rosenbrock23_fd
 
 Reason: the Ada library has no Dormand-Prince 8(5,3) (DOP853) tableau and no banded matrix storage. So `dop853_*` and `band_*` have no Ada name or type that holds them under another name. `dop853_dense_prepare` and `dop853_dense_eval` need the DOP853 stages. They are open work, not a language limit.
 
