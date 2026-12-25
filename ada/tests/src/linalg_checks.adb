@@ -189,8 +189,94 @@ package body Linalg_Checks is
          E := Matrix_Norm1 (Vec'[1.0, -2.0, 3.0, 4.0], 2);
          Assert (E.Success and then E.Value = 6.0, "norm1");
       end Edges;
+      --  Given band rows, when replayed, then solves and determinants meet
+      --  the bound and the singular rows return Singular_Matrix.
+      procedure Band_Replay (Path : String; Fn : String; Expected : Natural);
+      procedure Band_Replay (Path : String; Fn : String; Expected : Natural) is
+         Count : Natural := 0;
+      begin
+         T := Read (Path);
+         for Row of T.Rows loop
+            Current := Row;
+            if S ("function") = Fn then
+               declare
+                  N     : constant Natural := Natural'Value (S ("n"));
+                  Kl    : constant Natural := Natural'Value (S ("kl"));
+                  Ku    : constant Natural := Natural'Value (S ("ku"));
+                  A     : constant Vec := Parse (S ("A"));
+                  Width : constant Natural := 2 * Kl + Ku + 1;
+                  Ab    : Vec (0 .. N * Width - 1) :=
+                    [others => Real (Number ("nan"))];
+                  B     : Vec := Parse (S ("b"));
+                  P     : Pivots (0 .. N - 1) := [others => 0];
+                  E     : Result;
+                  Got   : Real := 0.0;
+               begin
+                  for R in 0 .. N - 1 loop
+                     for C in
+                       Natural'Max (R, Kl) - Kl .. Natural'Min (N - 1, R + Ku)
+                     loop
+                        Ab ((Kl + Ku + R - C) + C * Width) := A (R * N + C);
+                     end loop;
+                  end loop;
+                  Band_Lu_Factor (Ab, N, Kl, Ku, P, E);
+                  if E.Success then
+                     if Fn = "band_lu_det" then
+                        E := Band_Lu_Det (Ab, N, Kl, Ku, P);
+                        Got := E.Value;
+                     else
+                        Band_Lu_Solve (Ab, N, Kl, Ku, P, B, E);
+                        Got := B (Natural'Value (S ("i")));
+                     end if;
+                  end if;
+                  if S ("o") = "SingularMatrix" then
+                     Assert
+                       (not E.Success
+                        and then E.Fault.Kind = Ricemath_Ode.Singular_Matrix,
+                        "band singular fixture");
+                  else
+                     Assert (E.Success, "band status");
+                     Assert
+                       (Within
+                          (Long_Float (Got),
+                           Number (S ("o")),
+                           Long_Float (Real'Model_Epsilon),
+                           Number (S ("scale")),
+                           Number (S ("k"))),
+                        "band fixture bound");
+                  end if;
+               end;
+               Count := Count + 1;
+            end if;
+         end loop;
+         Assert (Count = Expected, "band fixture count " & Path);
+      end Band_Replay;
+      --  Given invalid band input, when a band function runs, then the error
+      --  names the argument.
+      procedure Band_Edges;
+      procedure Band_Edges is
+         Ab : Vec := [1.0, 2.0, 3.0];
+         B  : Vec := [1.0];
+         P  : Pivots := [0];
+         E  : Result;
+      begin
+         Band_Lu_Factor (Ab, 0, 0, 0, P, E);
+         Assert (Input_Name (E) = "n", "band factor n");
+         Band_Lu_Factor (Ab, 2, 1, 1, P, E);
+         Assert (Input_Name (E) = "ab", "band factor ab");
+         Band_Lu_Solve (Ab, 1, 0, 0, [1], B, E);
+         Assert (Input_Name (E) = "pivots", "band solve pivots");
+         E := Band_Lu_Det (Ab, 0, 0, 0, P);
+         Assert (Input_Name (E) = "n", "band det n");
+         E := Band_Lu_Det (Ab, Natural'Last, Natural'Last, 0, P);
+         Assert (Input_Name (E) = "ab", "band det overflow");
+      end Band_Edges;
    begin
       Edges;
+      Band_Edges;
+      Band_Replay
+        ("tests/data/band_lu" & Suffix & ".tsv", "band_lu_solve", 414);
+      Band_Replay ("tests/data/lu_extras" & Suffix & ".tsv", "band_lu_det", 2);
       Replay ("tests/fixtures/cases" & Suffix & ".tsv", "lu_solve", 17);
       Replay ("tests/data/lu_extras" & Suffix & ".tsv", "lu_det", 14);
       Replay

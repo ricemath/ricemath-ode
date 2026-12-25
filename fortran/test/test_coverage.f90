@@ -2,7 +2,7 @@
 !> fortran/src/ricemath_ode.f90, or the list of exceptions gives the reason.
 module coverage_check
   implicit none
-  integer, parameter :: n_excused = 22
+  integer, parameter :: n_excused = 16
   !> Exceptions. Reasons:
   !> observe functions call back with the step tables of the method (no Fortran callback type);
   !> work_len and tableau functions give sizes or constants that the module does not need
@@ -11,9 +11,9 @@ module coverage_check
   character(len=32), parameter :: excused(n_excused) = [character(len=32) :: &
     'bdf_observe', 'radau5_observe', 'radau5_tableau', 'dop853_work_len', &
     'richardson_work_len', 'rosenbrock23_work_len', 'rosenbrock23_fd_work_len', &
-    'band_len', 'error_kind', 'fd_jacobian', 'hermite', 'initial_step', &
-    'rosenbrock23', 'rosenbrock23_fd', 'rosenbrock23_step', 'solve_dense', &
-    'solve_event', 'solve_event_dir', 'solve_fixed_richardson', 'solve_integral', &
+    'band_len', 'error_kind', 'initial_step', &
+    'rosenbrock23', 'solve_dense', &
+    'solve_event_dir', 'solve_integral', &
     'solve_with', 'step']
 contains
   !> Read a whole file into a string.

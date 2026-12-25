@@ -1496,6 +1496,40 @@ is
          O1 : Vec (1 .. 1) := [1 => 0.0];
          E1 : Rad.Result;
          E2 : Bd.Result;
+         --  Given y'=-y, the Jacobian of Bdf_Fixed is -1.
+         procedure Bdf_Jac (T : Real; Y : Vec; J : out Vec);
+         procedure Bdf_Jac (T : Real; Y : Vec; J : out Vec) is
+            pragma Unreferenced (T, Y);
+         begin
+            J := [others => -1.0];
+         end Bdf_Jac;
+         --  Error at t=1 of order-2 Bdf_Fixed with N steps per unit time.
+         function Fixed_Error (Per_Unit : Positive) return Real;
+         function Fixed_Error (Per_Unit : Positive) return Real is
+            Hs : constant Real := 1.0 / Real (Per_Unit);
+            Hi : constant Vec (1 .. 3) :=
+              [M.Exp (0.0), M.Exp (-Hs), M.Exp (-2.0 * Hs)];
+            Yo : Vec (1 .. 1) := [1 => 0.0];
+            Wk : constant Vec (1 .. Bd.Bdf_Work_Len (1)) := [others => 0.0];
+            Pv : Bd.Linear.Pivots (1 .. 1) := [others => 0];
+            Ef : Bd.Result;
+         begin
+            P := decay;
+            Bd.Bdf_Fixed
+              (2,
+               Per_Unit - 2,
+               F'Access,
+               Bdf_Jac'Access,
+               0.0,
+               Hs,
+               Hi,
+               Yo,
+               Wk,
+               Pv,
+               Ef);
+            Assert (Ef.Success, "bdf_fixed runs");
+            return abs (Yo (1) - M.Exp (-1.0));
+         end Fixed_Error;
       begin
          Assert
            (Rad.Radau5_Work_Len (0) = 0
@@ -1507,6 +1541,55 @@ is
             and then Bd.Bdf_Band_Work_Len (4, 1, 1) = 124
             and then Bd.Bdf_Work_Len (Natural'Last) = Natural'Last,
             "stiff workspace sizes");
+         declare
+            E8  : constant Real := Fixed_Error (8);
+            E16 : constant Real := Fixed_Error (16);
+            Wk  : constant Vec (1 .. 2) := [others => 0.0];
+            Pv  : Bd.Linear.Pivots (1 .. 1) := [others => 0];
+         begin
+            Assert
+              (E16 < E8 and then E8 / E16 > 2.5 and then E8 / E16 < 6.0,
+               "bdf_fixed order 2 error ratio");
+            Bd.Bdf_Fixed
+              (2,
+               1,
+               F'Access,
+               Bdf_Jac'Access,
+               0.0,
+               0.0,
+               [1.0, 1.0, 1.0],
+               O1,
+               Wk,
+               Pv,
+               E2);
+            Assert (not E2.Success, "bdf_fixed rejects h=0");
+            Bd.Bdf_Fixed
+              (6,
+               1,
+               F'Access,
+               Bdf_Jac'Access,
+               0.0,
+               0.1,
+               [1.0, 1.0, 1.0],
+               O1,
+               Wk,
+               Pv,
+               E2);
+            Assert (not E2.Success, "bdf_fixed rejects order 6");
+            Bd.Bdf_Fixed
+              (2,
+               1,
+               F'Access,
+               Bdf_Jac'Access,
+               0.0,
+               0.1,
+               [1.0, 1.0],
+               O1,
+               Wk,
+               Pv,
+               E2);
+            Assert (not E2.Success, "bdf_fixed rejects a short hist");
+         end;
          Bd.Bdf_Interp (0.0, 1, [2.0, 0.5], O1, E2);
          Assert (E2.Success and then O1 (1) = 2.0, "bdf_interp at s=0");
          Bd.Bdf_Interp (-1.0, 1, [2.0, 0.5], O1, E2);

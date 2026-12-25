@@ -52,6 +52,17 @@ module ricemath_ode
     type(ode_stats) :: stats
   end type ode_event
 
+  !> The accepted step of a solve (rm_ode_accepted): the states and slopes at both ends.
+  type, bind(c) :: c_accepted
+    real(c_double) :: t0 = 0.0_c_double
+    real(c_double) :: t1 = 0.0_c_double
+    type(c_ptr) :: y0 = c_null_ptr
+    type(c_ptr) :: y1 = c_null_ptr
+    type(c_ptr) :: f0 = c_null_ptr
+    type(c_ptr) :: f1 = c_null_ptr
+    integer(c_size_t) :: n = 0
+  end type c_accepted
+
   !> The Jacobian df/dy, row-major n by n: jac(t, y, dfdy, n, ctx). Write a bind(c) procedure with this interface.
   abstract interface
     subroutine ode_jacobian(t, y, dfdy, n, ctx) bind(c)
@@ -64,6 +75,20 @@ module ricemath_ode
     end subroutine ode_jacobian
   end interface
   public :: ode_jacobian
+
+  !> The Jacobian df/dy (row-major n by n) and the time derivative df/dt: jac(t, y, dfdy, dfdt, n, ctx).
+  abstract interface
+    subroutine ode_jac_dt(t, y, dfdy, dfdt, n, ctx) bind(c)
+      import :: c_double, c_size_t, c_ptr
+      real(c_double), value :: t
+      real(c_double), intent(in) :: y(*)
+      real(c_double), intent(out) :: dfdy(*)
+      real(c_double), intent(out) :: dfdt(*)
+      integer(c_size_t), value :: n
+      type(c_ptr), value :: ctx
+    end subroutine ode_jac_dt
+  end interface
+  public :: ode_jac_dt
 
   !> An event function g(t, y, n, ctx): the solve stops where g changes sign.
   abstract interface
@@ -561,6 +586,105 @@ module ricemath_ode
       type(c_ptr), value :: detail
       integer(c_int32_t) :: c_dop853_solve_event
     end function c_dop853_solve_event
+    function c_fd_jacobian(f, ctx, t, y, n, f0, f0_len, jy, jy_len, jt, jt_len, work, work_len, detail) &
+        bind(c, name="rm_ode_fd_jacobian")
+      import :: c_int32_t, c_ptr, c_size_t, c_double, c_funptr
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_double), value :: t
+      real(c_double), intent(in) :: y(*), f0(*)
+      integer(c_size_t), value :: n, f0_len, jy_len, jt_len, work_len
+      real(c_double), intent(inout) :: jy(*), jt(*), work(*)
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_fd_jacobian
+    end function c_fd_jacobian
+    function c_hermite(step, t, out, out_len, detail) bind(c, name="rm_ode_hermite")
+      import :: c_int32_t, c_ptr, c_size_t, c_double, c_accepted
+      type(c_accepted), intent(in) :: step
+      real(c_double), value :: t
+      real(c_double), intent(inout) :: out(*)
+      integer(c_size_t), value :: out_len
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_hermite
+    end function c_hermite
+    function c_rosenbrock23_work_len(n, out, detail) bind(c, name="rm_ode_rosenbrock23_work_len")
+      import :: c_int32_t, c_ptr, c_size_t
+      integer(c_size_t), value :: n
+      integer(c_size_t), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_rosenbrock23_work_len
+    end function c_rosenbrock23_work_len
+    function c_rosenbrock23_fd_work_len(n, out, detail) bind(c, name="rm_ode_rosenbrock23_fd_work_len")
+      import :: c_int32_t, c_ptr, c_size_t
+      integer(c_size_t), value :: n
+      integer(c_size_t), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_rosenbrock23_fd_work_len
+    end function c_rosenbrock23_fd_work_len
+    function c_richardson_work_len(stages, n, out, detail) bind(c, name="rm_ode_richardson_work_len")
+      import :: c_int32_t, c_ptr, c_size_t
+      integer(c_size_t), value :: stages, n
+      integer(c_size_t), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_richardson_work_len
+    end function c_richardson_work_len
+    function c_rosenbrock23_step(f, jac, ctx, t, h, y, n, out, out_len, work, work_len, pivots, pivots_len, detail) &
+        bind(c, name="rm_ode_rosenbrock23_step")
+      import :: c_int32_t, c_ptr, c_size_t, c_double, c_funptr
+      type(c_funptr), value :: f, jac
+      type(c_ptr), value :: ctx
+      real(c_double), value :: t, h
+      real(c_double), intent(in) :: y(*)
+      integer(c_size_t), value :: n, out_len, work_len, pivots_len
+      real(c_double), intent(inout) :: out(*), work(*)
+      integer(c_size_t), intent(inout) :: pivots(*)
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_rosenbrock23_step
+    end function c_rosenbrock23_step
+    function c_rosenbrock23_fd(f, ctx, t0, t1, y, n, options, work, work_len, pivots, pivots_len, out, detail) &
+        bind(c, name="rm_ode_rosenbrock23_fd")
+      import :: c_int32_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_stats
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_double), value :: t0, t1
+      real(c_double), intent(inout) :: y(*)
+      integer(c_size_t), value :: n, work_len, pivots_len
+      type(ode_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), intent(inout) :: pivots(*)
+      type(ode_stats), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_rosenbrock23_fd
+    end function c_rosenbrock23_fd
+    function c_solve_event(method, f, g, ctx, t0, t1, y, n, options, work, work_len, out, detail) &
+        bind(c, name="rm_ode_solve_event")
+      import :: c_int32_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_event
+      integer(c_int32_t), value :: method
+      type(c_funptr), value :: f, g
+      type(c_ptr), value :: ctx
+      real(c_double), value :: t0, t1
+      real(c_double), intent(inout) :: y(*)
+      integer(c_size_t), value :: n, work_len
+      type(ode_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      type(ode_event), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_solve_event
+    end function c_solve_event
+    function c_solve_fixed_richardson(method, f, ctx, t0, t1, steps, y, n, err, err_len, work, work_len, out, detail) &
+        bind(c, name="rm_ode_solve_fixed_richardson")
+      import :: c_int32_t, c_ptr, c_size_t, c_double, c_funptr, ode_stats
+      integer(c_int32_t), value :: method
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_double), value :: t0, t1
+      integer(c_int32_t), value :: steps
+      real(c_double), intent(inout) :: y(*), err(*), work(*)
+      integer(c_size_t), value :: n, err_len, work_len
+      type(ode_stats), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_solve_fixed_richardson
+    end function c_solve_fixed_richardson
     function c_version() bind(c, name="rm_ode_version")
       import :: c_ptr
       type(c_ptr) :: c_version
@@ -575,6 +699,8 @@ module ricemath_ode
             ode_dop853_dense_eval, ode_dop853_solve, ode_dop853_solve_dense, ode_dop853_solve_event, &
             ode_radau5, ode_radau5_fd, ode_radau5_mass, ode_radau5_mass_fd, ode_radau5_interp, &
             ode_bdf, ode_bdf_fd, ode_bdf_band, ode_bdf_fixed, ode_bdf_interp, &
+            ode_fd_jacobian, ode_hermite, ode_rosenbrock23_step, ode_rosenbrock23_fd, ode_solve_event, &
+            ode_solve_fixed_richardson, &
             ode_error_name, ode_version
 
 contains
@@ -1102,5 +1228,124 @@ contains
                   options, work, &
                                       int(size(work), c_size_t), event, c_null_ptr))
   end function ode_dop853_solve_event
+
+  !> A forward finite-difference Jacobian at (t, y). f0 is f(t, y). jy gets df/dy (row-major, n*n values),
+  !> jt gets df/dt (n values).
+  function ode_fd_jacobian(f, ctx, t, y, f0, jy, jt) result(status)
+    procedure(ode_rhs) :: f
+    type(c_ptr), intent(in) :: ctx
+    real(c_double), intent(in) :: t, y(:), f0(:)
+    real(c_double), intent(inout) :: jy(:), jt(:)
+    integer :: status
+    real(c_double), allocatable :: work(:)
+    allocate (work(max(2 * size(y), 1)))
+    status = int(c_fd_jacobian(c_funloc(f), ctx, t, y, int(size(y), c_size_t), f0, int(size(f0), c_size_t), &
+                               jy, int(size(jy), c_size_t), jt, int(size(jt), c_size_t), work, &
+                               int(size(work), c_size_t), c_null_ptr))
+  end function ode_fd_jacobian
+
+  !> The cubic Hermite value at t inside the accepted step [t0, t1]: y0, y1 are the states and f0, f1 the
+  !> slopes at the ends. out gets size(y0) values.
+  function ode_hermite(t0, t1, y0, y1, f0, f1, t, out) result(status)
+    real(c_double), intent(in) :: t0, t1, t
+    real(c_double), intent(in), target :: y0(:), y1(:), f0(:), f1(:)
+    real(c_double), intent(inout) :: out(:)
+    integer :: status
+    type(c_accepted) :: step
+    step%t0 = t0
+    step%t1 = t1
+    step%n = int(size(y0), c_size_t)
+    if (size(y0) > 0) step%y0 = c_loc(y0)
+    if (size(y1) > 0) step%y1 = c_loc(y1)
+    if (size(f0) > 0) step%f0 = c_loc(f0)
+    if (size(f1) > 0) step%f1 = c_loc(f1)
+    if (size(y1) /= size(y0) .or. size(f0) /= size(y0) .or. size(f1) /= size(y0)) then
+      status = ODE_INVALID_INPUT
+      return
+    end if
+    status = int(c_hermite(step, t, out, int(size(out), c_size_t), c_null_ptr))
+  end function ode_hermite
+
+  !> One step of the stiff Rosenbrock method (order 2, error estimate of order 3) with a given Jacobian.
+  !> out holds 2*size(y) values: the new state, then the error estimate.
+  function ode_rosenbrock23_step(f, jac, ctx, t, h, y, out) result(status)
+    procedure(ode_rhs) :: f
+    procedure(ode_jac_dt) :: jac
+    type(c_ptr), intent(in) :: ctx
+    real(c_double), intent(in) :: t, h, y(:)
+    real(c_double), intent(inout) :: out(:)
+    integer :: status
+    integer(c_size_t) :: wlen
+    real(c_double), allocatable :: work(:)
+    integer(c_size_t), allocatable :: pivots(:)
+    status = int(c_rosenbrock23_work_len(int(size(y), c_size_t), wlen, c_null_ptr))
+    if (status /= ODE_OK) return
+    allocate (work(max(int(wlen), 1)), pivots(max(size(y), 1)))
+    status = int(c_rosenbrock23_step(c_funloc(f), c_funloc(jac), ctx, t, h, y, int(size(y), c_size_t), &
+                                     out, int(size(out), c_size_t), work, int(wlen, c_size_t), &
+                                     pivots, int(size(y), c_size_t), c_null_ptr))
+  end function ode_rosenbrock23_step
+
+  !> Solve a stiff problem from t0 to t1 with the Rosenbrock method and a finite-difference Jacobian.
+  function ode_rosenbrock23_fd(f, ctx, t0, t1, y, options, stats) result(status)
+    procedure(ode_rhs) :: f
+    type(c_ptr), intent(in) :: ctx
+    real(c_double), intent(in) :: t0, t1
+    real(c_double), intent(inout) :: y(:)
+    type(ode_options), intent(in) :: options
+    type(ode_stats), intent(out) :: stats
+    integer :: status
+    integer(c_size_t) :: wlen
+    real(c_double), allocatable :: work(:)
+    integer(c_size_t), allocatable :: pivots(:)
+    status = int(c_rosenbrock23_fd_work_len(int(size(y), c_size_t), wlen, c_null_ptr))
+    if (status /= ODE_OK) return
+    allocate (work(max(int(wlen), 1)), pivots(max(size(y), 1)))
+    status = int(c_rosenbrock23_fd(c_funloc(f), ctx, t0, t1, y, int(size(y), c_size_t), options, work, &
+                                   int(wlen, c_size_t), pivots, int(size(y), c_size_t), stats, c_null_ptr))
+  end function ode_rosenbrock23_fd
+
+  !> Solve up to the first sign change of g(t, y) with an explicit method (ODE_METHOD_*).
+  !> event%found is 1 when it stopped at an event (time event%t).
+  function ode_solve_event(method, f, g, ctx, t0, t1, y, options, event) result(status)
+    integer, intent(in) :: method
+    procedure(ode_rhs) :: f
+    procedure(ode_event_fn) :: g
+    type(c_ptr), intent(in) :: ctx
+    real(c_double), intent(in) :: t0, t1
+    real(c_double), intent(inout) :: y(:)
+    type(ode_options), intent(in) :: options
+    type(ode_event), intent(out) :: event
+    integer :: status
+    real(c_double), allocatable :: work(:)
+    integer :: wl
+    status = ode_work_len(method, size(y), wl)
+    if (status /= ODE_OK) return
+    allocate (work(max(wl + size(y), 1)))
+    status = int(c_solve_event(int(method, c_int32_t), c_funloc(f), c_funloc(g), ctx, t0, t1, y, &
+                               int(size(y), c_size_t), options, work, int(size(work), c_size_t), event, c_null_ptr))
+  end function ode_solve_event
+
+  !> Solve with a number of equal steps and a Richardson error estimate. y gets the end state and
+  !> err gets the estimate of its error (size(y) values).
+  function ode_solve_fixed_richardson(method, f, ctx, t0, t1, steps, y, err, stats) result(status)
+    integer, intent(in) :: method, steps
+    procedure(ode_rhs) :: f
+    type(c_ptr), intent(in) :: ctx
+    real(c_double), intent(in) :: t0, t1
+    real(c_double), intent(inout) :: y(:), err(:)
+    type(ode_stats), intent(out) :: stats
+    integer :: status
+    integer(c_size_t) :: stages, wlen
+    real(c_double), allocatable :: work(:)
+    status = int(c_method_stages(int(method, c_int32_t), stages, c_null_ptr))
+    if (status /= ODE_OK) return
+    status = int(c_richardson_work_len(stages, int(size(y), c_size_t), wlen, c_null_ptr))
+    if (status /= ODE_OK) return
+    allocate (work(max(int(wlen), 1)))
+    status = int(c_solve_fixed_richardson(int(method, c_int32_t), c_funloc(f), ctx, t0, t1, int(steps, c_int32_t), &
+                                          y, int(size(y), c_size_t), err, int(size(err), c_size_t), work, &
+                                          int(wlen, c_size_t), stats, c_null_ptr))
+  end function ode_solve_fixed_richardson
 
 end module ricemath_ode
