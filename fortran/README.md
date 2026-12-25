@@ -199,16 +199,43 @@ Also new: `ode_dop853_solve_dense` and `ode_dop853_solve_event`.
 
 Checked in `fortran/test/test_ode.f90`: the dense values on `y' = -y` agree with `exp(-t)` within `1e-9`, and the event time is `ln 2` within `1e-8`. A short `y_out` and a negative `rtol` give a status other than 0.
 
-Also new: `ode_fd_jacobian`, `ode_hermite`, `ode_rosenbrock23_step`, `ode_rosenbrock23_fd`, `ode_solve_event` and `ode_solve_fixed_richardson`.
+### fd_jacobian
 
-- `status = ode_fd_jacobian(f, ctx, t, y, f0, jy, jt)`: `f0` is `f(t, y)`. `jy` gets the `n` by `n` Jacobian row by row, and `jt` gets `df/dt`.
-- `status = ode_hermite(t0, t1, y0, y1, f0, f1, t, out)`: `out` gets the cubic Hermite value at `t` in the step from `t0` to `t1`. The four arrays must have the same size, else the status is `ODE_INVALID_INPUT`.
-- `status = ode_rosenbrock23_step(f, jac, ctx, t, h, y, out)`: one stiff step. `jac(t, y, dfdy, dfdt, n, ctx)` has the interface `ode_jac_dt`. `out` has `2 n` numbers: the new state, then the error estimate.
-- `status = ode_rosenbrock23_fd(f, ctx, t0, t1, y, options, stats)`: the stiff solver with a finite-difference Jacobian.
-- `status = ode_solve_event(method, f, g, ctx, t0, t1, y, options, event)`: the same as `ode_dop853_solve_event` for the explicit methods `ODE_METHOD_*`.
-- `status = ode_solve_fixed_richardson(method, f, ctx, t0, t1, steps, y, err, stats)`: `y` gets the improved end state and `err` the error estimate.
+**In plain words:** Estimates the Jacobian of your function by small changes of each value. Use it when you cannot write the Jacobian by hand.
 
-Checked in `fortran/test/test_extra.f90`: `ode_fd_jacobian` replays the oscillator and logistic rows (route O) of `tests/data/fd_jacobian.tsv`, and `ode_solve_fixed_richardson` replays all valid rows of `tests/data/fixed_richardson.tsv` (both read in place) at the bound of each row. The step, the stiff solver and the event time agree with `exp` and `ln 2`. Zero steps, a wrong array size, a short `out`, a NaN time and an empty state give a status other than 0.
+Call: `status = ode_fd_jacobian(f, ctx, t, y, f0, jy, jt)`. `f0` is `f(t, y)`. `jy` gets the `n` by `n` Jacobian row by row, and `jt` gets `df/dt`.
+
+### hermite
+
+**In plain words:** Gives you the state at a time inside a step that the solver accepted. Use it in the `observe` function of `solve_with`.
+
+Call: `status = ode_hermite(t0, t1, y0, y1, f0, f1, t, out)`. `out` gets the cubic Hermite value at `t` in the step from `t0` to `t1`. The four arrays must have the same size, else the status is `ODE_INVALID_INPUT`.
+
+### rosenbrock23_step
+
+**In plain words:** Makes one step of the stiff method. Use it when you write your own loop for a stiff problem.
+
+Call: `status = ode_rosenbrock23_step(f, jac, ctx, t, h, y, out)`. `jac(t, y, dfdy, dfdt, n, ctx)` has the interface `ode_jac_dt`. `out` has `2 n` numbers: the new state, then the error estimate.
+
+### rosenbrock23_fd
+
+**In plain words:** Does the same as `rosenbrock23`, but you do not give the Jacobian. The library estimates it. Use it when the Jacobian is hard to write.
+
+Call: `status = ode_rosenbrock23_fd(f, ctx, t0, t1, y, options, stats)`. `y` holds the start and gets the end.
+
+### solve_event
+
+**In plain words:** Follows the system until your value `g` changes sign, for example until a ball hits the floor. It tells you when this happens and where the system is then.
+
+Call: `status = ode_solve_event(method, f, g, ctx, t0, t1, y, options, event)`. `method` is one of the explicit methods `ODE_METHOD_*`. `found` of `event` is 1 when `g` changes sign, and `t` is the time.
+
+### solve_fixed_richardson
+
+**In plain words:** Follows the system with fixed steps, and also tells you how large the error is. Use it when the step count is fixed and you still want an error estimate.
+
+Call: `status = ode_solve_fixed_richardson(method, f, ctx, t0, t1, steps, y, err, stats)`. `y` gets the improved end state and `err` the error estimate, `n` numbers each.
+
+Checked in `fortran/test/test_extra.f90`: `ode_fd_jacobian` replays the oscillator and logistic rows of `tests/data/fd_jacobian.tsv`, and `ode_solve_fixed_richardson` replays all valid rows of `tests/data/fixed_richardson.tsv` (both read in place) at the bound of each row. The step, the stiff solver and the event time agree with `exp` and `ln 2`. Zero steps, a wrong array size, a NaN time and an empty state give a status other than 0.
 
 ### Other calls
 

@@ -103,7 +103,8 @@ is
          new String'("Bdf_Fd_Work_Len"), new String'("Bdf_Band_Work_Len"),
          new String'("Bdf_Interp"),
          new String'("Lu_Solve_Transpose"), new String'("Lu_Rcond1"),
-         new String'("Fd_Jacobian"), new String'("Band_Lu_Factor"),
+         new String'("Fd_Jacobian"), new String'("Band_Len"),
+         new String'("Band_Lu_Factor"),
          new String'("Band_Lu_Solve"), new String'("Band_Lu_Det")];
    begin
       for Name of Names loop

@@ -438,6 +438,18 @@ Each call below uses the package names of the example. The full parameter types 
 
 **Example:** `Linear.Lu_Det (A, N, P);` with the argument names of `ada/src/ricemath_ode-linalg.ads`. The checked program below uses `Solve_Fixed`.
 
+### Band_Len
+
+**In plain words:** Tells you how much storage a band matrix needs. A band matrix has numbers only near the main diagonal.
+
+**Ada call:** `Linear.Band_Len (N, Kl, Ku)`.
+
+**Inputs and units:** `n`, `kl` and `ku` are as for `Band_Lu_Factor`.
+
+**Result:** `(2 * Kl + Ku + 1) * N`, or `Natural'Last` when this overflows. It has no errors.
+
+**Example:** `Linear.Band_Len (4, 1, 1)` is 16.
+
 ### Band_Lu_Factor
 
 **In plain words:** Splits a band matrix in two parts, so that you can solve equations with it fast and with little storage.
@@ -459,7 +471,7 @@ Each call below uses the package names of the example. The full parameter types 
 
 ### Band_Lu_Solve
 
-**In plain words:** Solves `A x = b` for a band matrix that `Band_Lu_Factor` has split.
+**In plain words:** Finds the unknown values `x` of `A x = b` for a band matrix. Use it after `band_lu_factor`.
 
 **Ada call:** `Linear.Band_Lu_Solve (Ab, N, Kl, Ku, P, B, E)`.
 
@@ -473,7 +485,7 @@ Each call below uses the package names of the example. The full parameter types 
 
 ### Band_Lu_Det
 
-**In plain words:** Gives the determinant of a band matrix. Use it after `Band_Lu_Factor`.
+**In plain words:** Gives the determinant of a band matrix. Use it after `band_lu_factor`.
 
 **Ada call:** `Linear.Band_Lu_Det (Ab, N, Kl, Ku, P)`.
 
