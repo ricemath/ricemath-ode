@@ -15,10 +15,10 @@
 #include <stdio.h>
 #include <string.h>
 static int failures, registrations, released;
-static const char *const names[] = {"ODE.ERROR_NORM", "ODE.HERMITE", "ODE.WORK_LEN", "ODE.RICHARDSON_WORK_LEN", "ODE.LU_FACTOR", "ODE.LU_SOLVE", "ODE.BAND_LEN", "ODE.BAND_LU_FACTOR", "ODE.BAND_LU_SOLVE", "ODE.LU_DET", "ODE.LU_SOLVE_TRANSPOSE", "ODE.BAND_LU_DET", "ODE.MATRIX_NORM1", "ODE.LU_RCOND1", "ODE.ROSENBROCK23_WORK_LEN", "ODE.ROSENBROCK23_FD_WORK_LEN"};
-static const char *const types[] = {"QQQQBB$", "QQBQ$", "QBB$", "QBB$", "QQBQ$", "QQBQQ$", "QBBB$", "QQBBBQ$", "QQBBBQQ$", "QQBQ$", "QQBQQ$", "QQBBBQ$", "QQB$", "QQBQBQ$", "QB$", "QB$"};
-static const int counts[] = {15, 13, 12, 12, 13, 14, 13, 15, 16, 13, 14, 15, 12, 15, 11, 11};
-static unsigned seen[16];
+static const char *const names[] = {"ODE.ERROR_NORM", "ODE.HERMITE", "ODE.WORK_LEN", "ODE.RICHARDSON_WORK_LEN", "ODE.LU_FACTOR", "ODE.LU_SOLVE", "ODE.BAND_LEN", "ODE.BAND_LU_FACTOR", "ODE.BAND_LU_SOLVE", "ODE.LU_DET", "ODE.LU_SOLVE_TRANSPOSE", "ODE.BAND_LU_DET", "ODE.MATRIX_NORM1", "ODE.LU_RCOND1", "ODE.ROSENBROCK23_WORK_LEN", "ODE.ROSENBROCK23_FD_WORK_LEN", "ODE.BDF_INTERP", "ODE.RADAU5_INTERP", "ODE.DOP853_DENSE_EVAL"};
+static const char *const types[] = {"QQQQBB$", "QQBQ$", "QBB$", "QBB$", "QQBQ$", "QQBQQ$", "QBBB$", "QQBBBQ$", "QQBBBQQ$", "QQBQ$", "QQBQQ$", "QQBBBQ$", "QQB$", "QQBQBQ$", "QB$", "QB$", "QBBQB$", "QBQQ$", "QBBQQB$"};
+static const int counts[] = {15, 13, 12, 12, 13, 14, 13, 15, 16, 13, 14, 15, 12, 15, 11, 11, 14, 13, 15};
+static unsigned seen[19];
 static void check(int ok) { if (!ok) { ++failures; fprintf(stderr, "check failed at registration/call %d\n", registrations); } }
 static int equal(const XLOPER12 *v, const char *s) {
     size_t n = strlen(s); if (v->xltype != xltypeStr || v->val.str == NULL || v->val.str[0] != n) { return 0; }
@@ -36,7 +36,7 @@ int WINAPI MdCallBack12(int fn, int n, XLOPER12 **args, XLOPER12 *out) {
     if (fn == xlCoerce && n == 2 && args[0] != NULL && args[0]->xltype == xltypeMulti) { *out = *args[0]; return xlretSuccess; }
     if (fn == xlfRegister) {
         check(n >= 11 && n <= 16); int matched = 0;
-        if (n >= 11 && n <= 16) { for (size_t i = 0; i < 16; ++i) { if (equal(args[3], names[i])) {
+        if (n >= 11 && n <= 16) { for (size_t i = 0; i < 19; ++i) { if (equal(args[3], names[i])) {
             ++seen[i]; matched = 1; check(n == counts[i]); check(equal(args[2], types[i])); check(equal(args[6], "ricemath ode"));
             check(args[10]->xltype == xltypeStr && args[10]->val.str[0] > 0);
         }
@@ -238,6 +238,126 @@ static void test_new(HMODULE dll) {
     }
 }
 
+typedef XLOPER12 * (WINAPI *BdfInterp)(double, double, XLOPER12 *, double);
+typedef XLOPER12 * (WINAPI *RadauInterp)(double, XLOPER12 *, XLOPER12 *);
+typedef XLOPER12 * (WINAPI *DenseEval)(double, double, XLOPER12 *, XLOPER12 *, double);
+static void vector_equals(const XLOPER12 *v, const double *expected, size_t n) {
+    check(v != NULL && v->xltype == xltypeMulti); if (v == NULL || v->xltype != xltypeMulti) { return; }
+    check(v->val.array.rows == 1 && v->val.array.columns >= 0 && (size_t)v->val.array.columns == n);
+    if (v->val.array.rows == 1 && v->val.array.columns >= 0 && (size_t)v->val.array.columns == n) { for (size_t i = 0; i < n; ++i) { number(&v->val.array.lparray[i], expected[i]); } }
+}
+/* The interpolation UDFs must give the bits of the C library and report invalid input as #NUM!. */
+static void test_interp(HMODULE dll) {
+    double values[21]; XLOPER12 cells[21] = {0};
+    for (size_t i = 0; i < 21; ++i) { values[i] = 0.5 + 0.25 * (double)i; cells[i].xltype = xltypeNum; cells[i].val.num = values[i]; }
+    XLOPER12 d = {.val.array = {cells, 3, 2}, .xltype = xltypeMulti};
+    XLOPER12 y0 = {.val.array = {cells, 1, 2}, .xltype = xltypeMulti};
+    XLOPER12 z = {.val.array = {cells + 2, 3, 2}, .xltype = xltypeMulti};
+    XLOPER12 rc = {.val.array = {cells, 7, 2}, .xltype = xltypeMulti};
+    double expected[2] = {0};
+    RESOLVE(BdfInterp, bdf, "xll_bdf_interp"); check(bdf != NULL);
+    if (bdf != NULL) {
+        check(rm_ode_bdf_interp(-0.5, 2, values, 6, expected, 2, NULL) == 0); vector_equals(bdf(-0.5, 2, &d, 2), expected, 2);
+        invalid(bdf(-0.5, 0, &d, 2)); invalid(bdf(-0.5, 2, &d, 3)); invalid(bdf(-0.5, 2, &d, 0)); invalid(bdf(__builtin_nan(""), 2, &d, 2));
+    }
+    RESOLVE(RadauInterp, radau, "xll_radau5_interp"); check(radau != NULL);
+    if (radau != NULL) {
+        check(rm_ode_radau5_interp(0.5, values, 2, values + 2, 6, expected, 2, NULL) == 0); vector_equals(radau(0.5, &y0, &z), expected, 2);
+        z.val.array.rows = 2; invalid(radau(0.5, &y0, &z)); z.val.array.rows = 3; invalid(radau(__builtin_nan(""), &y0, &z));
+    }
+    RESOLVE(DenseEval, dense, "xll_dop853_dense_eval"); check(dense != NULL);
+    if (dense != NULL) {
+        check(rm_ode_dop853_dense_eval(0, 0.5, values, 2, values, 14, 0.25, expected, 2, NULL) == 0); vector_equals(dense(0, 0.5, &y0, &rc, 0.25), expected, 2);
+        rc.val.array.rows = 6; invalid(dense(0, 0.5, &y0, &rc, 0.25)); rc.val.array.rows = 7; invalid(dense(0, 0.0, &y0, &rc, 0.25));
+    }
+}
+/* Names of C functions that the XLL does not export, each with the reason (the reason table is below). */
+typedef struct { const char *name; const char *reason; } Exception;
+static const Exception exceptions[] = {
+    {"bdf", "callback"},
+    {"bdf_band", "callback"},
+    {"bdf_fd", "callback"},
+    {"bdf_fixed", "callback"},
+    {"bdf_observe", "callback"},
+    {"dop853_dense_prepare", "callback"},
+    {"dop853_solve", "callback"},
+    {"dop853_solve_dense", "callback"},
+    {"dop853_solve_event", "callback"},
+    {"dop853_step", "callback"},
+    {"fd_jacobian", "callback"},
+    {"initial_step", "callback"},
+    {"radau5", "callback"},
+    {"radau5_fd", "callback"},
+    {"radau5_mass", "callback"},
+    {"radau5_mass_fd", "callback"},
+    {"radau5_observe", "callback"},
+    {"rosenbrock23", "callback"},
+    {"rosenbrock23_fd", "callback"},
+    {"rosenbrock23_step", "callback"},
+    {"solve", "callback"},
+    {"solve_dense", "callback"},
+    {"solve_event", "callback"},
+    {"solve_event_dir", "callback"},
+    {"solve_fixed", "callback"},
+    {"solve_fixed_richardson", "callback"},
+    {"solve_integral", "callback"},
+    {"solve_with", "callback"},
+    {"step", "callback"},
+    {"bdf_band_work_len", "workcb"},
+    {"bdf_fd_work_len", "workcb"},
+    {"bdf_work_len", "workcb"},
+    {"dop853_work_len", "workcb"},
+    {"radau5_fd_work_len", "workcb"},
+    {"radau5_work_len", "workcb"},
+    {"radau5_tableau", "workcb"},
+    {"default_options", "struct"},
+    {"validate_options", "struct"},
+    {"method_stages", "struct"},
+    {"dop853_error_norm", "struct"},
+    {"error_kind", "text"},
+    {"error_kind_name", "text"},
+    {"version", "text"},
+};
+static const char *const reasons[][2] = {
+    {"callback", "takes a function pointer, and a worksheet cell cannot pass one"},
+    {"workcb", "gives the work length of a solver that takes a function pointer, so it has no use in a worksheet"},
+    {"struct", "takes or gives a C structure, and a worksheet cell cannot hold one"},
+    {"text", "gives a C text or an error code that the XLL reports as a worksheet error"}
+};
+static int excused(const char *name) {
+    for (size_t i = 0; i < sizeof exceptions / sizeof exceptions[0]; ++i) {
+        if (strcmp(exceptions[i].name, name) != 0) { continue; }
+        for (size_t j = 0; j < sizeof reasons / sizeof reasons[0]; ++j) { if (strcmp(reasons[j][0], exceptions[i].reason) == 0) { return 1; } }
+    }
+    return 0;
+}
+/* Coverage: each double-precision function of the C header is an export "xll_<name>", or is excused with a reason. */
+/* One call-name candidate: the text after "rm_ode_" in a header line. Returns 1 when it is a name, 0 otherwise. */
+static size_t header_name(const char *line, const char *at, char name[64]) {
+    char window[64] = {0};
+    (void)strncpy(window, at + 7, sizeof window - 1);
+    size_t len = strspn(window, "abcdefghijklmnopqrstuvwxyz0123456789_");
+    if (len == 0 || len > 60 || window[len] != '(' || (at > line && at[-1] == '*')) { return 0; }
+    if (len >= 4 && strncmp(window + len - 4, "_f32", 4) == 0) { return 0; }
+    memcpy(name, window, len); name[len] = '\0'; return len;
+}
+static int coverage_check(HMODULE dll, const char *path) {
+    FILE *file = fopen(path, "r");
+    if (file == NULL) { fprintf(stderr, "XLL coverage: cannot open %s\n", path); return 0; }
+    char line[8192]; int ok = 1; size_t seen_names = 0;
+    while (fgets(line, sizeof line, file) != NULL) {
+        for (const char *at = strstr(line, "rm_ode_"); at != NULL; at = strstr(at + 1, "rm_ode_")) {
+            char name[64];
+            if (header_name(line, at, name) == 0) { continue; }
+            ++seen_names;
+            char symbol[80]; (void)snprintf(symbol, sizeof symbol, "xll_%s", name);
+            if (GetProcAddress(dll, symbol) == NULL && !excused(name)) { fprintf(stderr, "XLL coverage: missing function %s\n", name); ok = 0; }
+        }
+    }
+    (void)fclose(file);
+    if (seen_names < 50) { fprintf(stderr, "XLL coverage: the header gave only %llu names\n", (unsigned long long)seen_names); ok = 0; }
+    return ok;
+}
 #include "docs.h"
 int main(int argc, char **argv) {
     if (argc < 2) { return 1; }
@@ -247,9 +367,9 @@ int main(int argc, char **argv) {
     RESOLVE(Lifecycle, open, "xlAutoOpen"); RESOLVE(Lifecycle, close, "xlAutoClose");
     check(open != NULL && close != NULL); if (open == NULL || close == NULL) { return 1; }
 
-    check(open() == 1); check(registrations == 16); for (size_t i = 0; i < 16; ++i) { check(seen[i] == 1); }
+    check(open() == 1); check(registrations == 19); for (size_t i = 0; i < 19; ++i) { check(seen[i] == 1); }
 
-    test_lengths(dll); test_ranges(dll); test_new(dll);
+    test_lengths(dll); test_ranges(dll); test_new(dll); test_interp(dll); check(coverage_check(dll, "capi/include/ricemath_ode.h"));
     int docs_only = argc >= 3 && strcmp(argv[2], "--docs-only") == 0;
     check(docs_check(dll, docs_only && argc >= 4 ? argv[3] : "docs/excel-xll.md"));
     if (!docs_only) { check(argc >= 3 && replay(dll, argv[2]) == 0); }

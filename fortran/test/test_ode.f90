@@ -16,6 +16,78 @@ contains
     if (n > 1_c_size_t) dy(1) = dy(1) + 0.0_c_double * t
     if (c_associated(ctx)) dy(1) = dy(1) + 0.0_c_double
   end subroutine decay
+  !> The stiff test problem y0' = -1000 y0 + y1, y1' = y0 - 2 y1.
+  subroutine stiff(t, y, dy, n, ctx) bind(c)
+    real(c_double), value :: t
+    real(c_double), intent(in) :: y(*)
+    real(c_double), intent(out) :: dy(*)
+    integer(c_size_t), value :: n
+    type(c_ptr), value :: ctx
+    dy(1) = -1000.0_c_double * y(1) + y(2) + 0.0_c_double * t
+    if (n > 1_c_size_t) dy(2) = y(1) - 2.0_c_double * y(2)
+    if (c_associated(ctx)) dy(1) = dy(1) + 0.0_c_double
+  end subroutine stiff
+  !> The Jacobian of stiff, row by row.
+  subroutine stiff_jac(t, y, dfdy, n, ctx) bind(c)
+    real(c_double), value :: t
+    real(c_double), intent(in) :: y(*)
+    real(c_double), intent(out) :: dfdy(*)
+    integer(c_size_t), value :: n
+    type(c_ptr), value :: ctx
+    dfdy(1:4) = [-1000.0_c_double, 1.0_c_double, 1.0_c_double, -2.0_c_double] + 0.0_c_double * (t + y(1) + real(n))
+    if (c_associated(ctx)) dfdy(1) = dfdy(1) + 0.0_c_double
+  end subroutine stiff_jac
+  !> The same Jacobian in the band layout of band_lu_factor for n = 2, kl = ku = 1 (8 numbers).
+  subroutine stiff_band(t, y, dfdy, n, ctx) bind(c)
+    real(c_double), value :: t
+    real(c_double), intent(in) :: y(*)
+    real(c_double), intent(out) :: dfdy(*)
+    integer(c_size_t), value :: n
+    type(c_ptr), value :: ctx
+    dfdy(1:8) = [0.0_c_double, 0.0_c_double, -1000.0_c_double, 1.0_c_double, 0.0_c_double, 1.0_c_double, &
+                 -2.0_c_double, 0.0_c_double] + 0.0_c_double * (t + y(1) + real(n))
+    if (c_associated(ctx)) dfdy(1) = dfdy(1) + 0.0_c_double
+  end subroutine stiff_band
+  !> The index 1 problem y0' = -y0 + y1, 0 = y0 + 2 y1.
+  subroutine index1(t, y, dy, n, ctx) bind(c)
+    real(c_double), value :: t
+    real(c_double), intent(in) :: y(*)
+    real(c_double), intent(out) :: dy(*)
+    integer(c_size_t), value :: n
+    type(c_ptr), value :: ctx
+    dy(1) = -y(1) + y(2) + 0.0_c_double * t
+    if (n > 1_c_size_t) dy(2) = y(1) + 2.0_c_double * y(2)
+    if (c_associated(ctx)) dy(1) = dy(1) + 0.0_c_double
+  end subroutine index1
+  subroutine index1_jac(t, y, dfdy, n, ctx) bind(c)
+    real(c_double), value :: t
+    real(c_double), intent(in) :: y(*)
+    real(c_double), intent(out) :: dfdy(*)
+    integer(c_size_t), value :: n
+    type(c_ptr), value :: ctx
+    dfdy(1:4) = [-1.0_c_double, 1.0_c_double, 1.0_c_double, 2.0_c_double] + 0.0_c_double * (t + y(1) + real(n))
+    if (c_associated(ctx)) dfdy(1) = dfdy(1) + 0.0_c_double
+  end subroutine index1_jac
+  !> The event function y0 - 0.5 of the decay problem.
+  function half(t, y, n, ctx) bind(c)
+    real(c_double), value :: t
+    real(c_double), intent(in) :: y(*)
+    integer(c_size_t), value :: n
+    type(c_ptr), value :: ctx
+    real(c_double) :: half
+    half = y(1) - 0.5_c_double + 0.0_c_double * (t + real(n))
+    if (c_associated(ctx)) half = half + 0.0_c_double
+  end function half
+  !> The Jacobian of decay.
+  subroutine decay_jac(t, y, dfdy, n, ctx) bind(c)
+    real(c_double), value :: t
+    real(c_double), intent(in) :: y(*)
+    real(c_double), intent(out) :: dfdy(*)
+    integer(c_size_t), value :: n
+    type(c_ptr), value :: ctx
+    dfdy(1) = -1.0_c_double + 0.0_c_double * (t + y(1) + real(n))
+    if (c_associated(ctx)) dfdy(1) = dfdy(1) + 0.0_c_double
+  end subroutine decay_jac
 end module decay_rhs
 
 program test_ode
@@ -34,6 +106,7 @@ program test_ode
   call check_misc()
   call check_rejects()
   call check_dop853()
+  call check_stiff()
 
   print '(a,i0,a,i0,a)', 'fixture rows replayed: ', replayed, ', rejected inputs checked: ', rejected, '.'
   if (failures /= 0) then
@@ -291,5 +364,154 @@ contains
                'dop853_solve with a negative rtol is rejected')
     rejected = rejected + 3
   end subroutine check_dop853
+
+  !> Read the rows of one problem of tests/data/<file> (fields: function, method, problem, t, index, value).
+  subroutine reference_rows(file, problem, t, index, value, count)
+    character(len=*), intent(in) :: file, problem
+    real(c_double), intent(out) :: t(:), value(:)
+    integer, intent(out) :: index(:), count
+    character(len=1024) :: path, line
+    character(len=64) :: f(6)
+    integer :: unit, ios, i, j, n
+    call get_environment_variable('RICEMATH_ODE_FIXTURES', path, status=ios)
+    if (ios /= 0) path = '../tests/fixtures/cases.tsv'
+    i = index_of(path, 'fixtures/cases.tsv')
+    if (i > 0) path = path(1:i - 1)//'data/'//file
+    count = 0
+    open (newunit=unit, file=trim(path), status='old', action='read', iostat=ios)
+    call check(ios == 0, 'the reference file '//file//' opens')
+    do while (ios == 0)
+      read (unit, '(a)', iostat=ios) line
+      if (ios /= 0) exit
+      if (line(1:1) == '#' .or. line(1:8) == 'function') cycle
+      n = 1
+      do j = 1, 6
+        i = index_of(line(n:), char(9))
+        if (i == 0) then
+          f(j) = line(n:)
+        else
+          f(j) = line(n:n + i - 2)
+          n = n + i
+        end if
+      end do
+      if (trim(f(3)) /= problem) cycle
+      count = count + 1
+      t(count) = number(f(4))
+      index(count) = int(number(f(5)))
+      value(count) = number(f(6))
+    end do
+    close (unit)
+  end subroutine reference_rows
+
+  integer function index_of(text, pattern)
+    character(len=*), intent(in) :: text, pattern
+    index_of = index(text, pattern)
+  end function index_of
+
+  !> Radau IIA and BDF calls against the rows of tests/data/radau5.tsv (stiff_linear and index1), the
+  !> interpolation, fixed-step and DOP853 dense and event calls, and one invalid input for each new call.
+  subroutine check_stiff()
+    real(c_double) :: t(16), value(16), y(2), yfix(1), out(2), oneout(1), d(4), hist(3), t_out(2), y_out(2), z(6)
+    real(c_double), parameter :: mass(4) = [1.0_c_double, 0.0_c_double, 0.0_c_double, 0.0_c_double]
+    integer :: idx(16), count, k
+    type(ode_options) :: opts
+    type(ode_stats) :: stats
+    type(ode_event) :: event
+    real(c_double) :: nan
+    nan = ieee_value(1.0_c_double, ieee_quiet_nan)
+    call check(ode_default_options(opts) == ODE_OK, 'stiff default options')
+    opts%rtol = 1.0e-10_c_double
+    opts%atol = 1.0e-13_c_double
+    call reference_rows('radau5.tsv', 'stiff_linear', t, idx, value, count)
+    call check(count == 8, 'eight stiff_linear rows')
+    do k = 1, count
+      y = 1.0_c_double
+      call check(ode_radau5(stiff, stiff_jac, c_null_ptr, 0.0_c_double, t(k), y, opts, stats) == ODE_OK, 'radau5 status')
+      call check(abs(y(idx(k) + 1) - value(k)) <= 1.0e-7_c_double * abs(value(k)) + 1.0e-9_c_double, 'radau5 reference')
+      y = 1.0_c_double
+      call check(ode_radau5_fd(stiff, c_null_ptr, 0.0_c_double, t(k), y, opts, stats) == ODE_OK, 'radau5_fd status')
+      call check(abs(y(idx(k) + 1) - value(k)) <= 1.0e-5_c_double * abs(value(k)) + 1.0e-8_c_double, &
+                 'radau5_fd reference')
+      y = 1.0_c_double
+      call check(ode_bdf(stiff, stiff_jac, c_null_ptr, 0.0_c_double, t(k), y, opts, stats) == ODE_OK, 'bdf status')
+      call check(abs(y(idx(k) + 1) - value(k)) <= 1.0e-3_c_double * abs(value(k)) + 1.0e-6_c_double, 'bdf reference')
+      y = 1.0_c_double
+      call check(ode_bdf_fd(stiff, c_null_ptr, 0.0_c_double, t(k), y, opts, stats) == ODE_OK, 'bdf_fd status')
+      call check(abs(y(idx(k) + 1) - value(k)) <= 1.0e-3_c_double * abs(value(k)) + 1.0e-6_c_double, &
+                 'bdf_fd reference')
+      y = 1.0_c_double
+      call check(ode_bdf_band(stiff, stiff_band, c_null_ptr, 1, 1, 0.0_c_double, t(k), y, opts, stats) == ODE_OK, &
+                 'bdf_band status')
+      call check(abs(y(idx(k) + 1) - value(k)) <= 1.0e-3_c_double * abs(value(k)) + 1.0e-6_c_double, &
+                 'bdf_band reference')
+      replayed = replayed + 5
+    end do
+    call reference_rows('radau5.tsv', 'index1', t, idx, value, count)
+    call check(count == 6, 'six index1 rows')
+    do k = 1, count
+      y = [1.0_c_double, -0.5_c_double]
+      call check(ode_radau5_mass(index1, index1_jac, mass, c_null_ptr, 0.0_c_double, t(k), y, opts, stats) == ODE_OK, &
+                 'radau5_mass status')
+      call check(abs(y(idx(k) + 1) - value(k)) <= 1.0e-6_c_double * abs(value(k)) + 1.0e-8_c_double, &
+                 'radau5_mass reference')
+      y = [1.0_c_double, -0.5_c_double]
+      call check(ode_radau5_mass_fd(index1, mass, c_null_ptr, 0.0_c_double, t(k), y, opts, stats) == ODE_OK, &
+                 'radau5_mass_fd status')
+      call check(abs(y(idx(k) + 1) - value(k)) <= 1.0e-5_c_double * abs(value(k)) + 1.0e-7_c_double, &
+                 'radau5_mass_fd reference')
+      replayed = replayed + 2
+    end do
+    ! fixed step BDF of order 2 on y' = -y from exact history
+    hist = [1.0_c_double, exp(-0.1_c_double), exp(-0.2_c_double)]
+    yfix = 0.0_c_double
+    call check(ode_bdf_fixed(2, 7, decay, decay_jac, c_null_ptr, 0.0_c_double, 0.1_c_double, hist, yfix) == ODE_OK, &
+               'bdf_fixed status')
+    call check(abs(yfix(1) - exp(-0.9_c_double)) < 2.0e-2_c_double * exp(-0.9_c_double), 'bdf_fixed order 2 value')
+    ! interpolation at the end of a step gives the first row of the table
+    d = [2.0_c_double, 0.5_c_double, 3.0_c_double, 1.0_c_double]
+    call check(ode_bdf_interp(0.0_c_double, 1, d, out) == ODE_OK, 'bdf_interp status')
+    call check(all(abs(out - [2.0_c_double, 0.5_c_double]) < 1.0e-15_c_double), 'bdf_interp at s = 0 gives the first row')
+    z = 0.0_c_double
+    call check(ode_radau5_interp(0.0_c_double, [1.0_c_double, 2.0_c_double], z, out) == ODE_OK, 'radau5_interp status')
+    call check(all(abs(out - [1.0_c_double, 2.0_c_double]) < 1.0e-15_c_double), 'radau5_interp at theta = 0 gives y0')
+    ! DOP853 dense output and event
+    y(1) = 1.0_c_double
+    t_out = [0.5_c_double, 1.0_c_double]
+    call check(ode_dop853_solve_dense(decay, c_null_ptr, 0.0_c_double, y(1:1), t_out, y_out, opts, stats) == ODE_OK, &
+               'dop853_solve_dense status')
+    call check(abs(y_out(1) - exp(-0.5_c_double)) < 1.0e-9_c_double .and. abs(y_out(2) - exp(-1.0_c_double)) < 1.0e-9_c_double, &
+               'dop853_solve_dense values')
+    y(1) = 1.0_c_double
+    call check(ode_dop853_solve_event(decay, half, c_null_ptr, 0.0_c_double, 3.0_c_double, y(1:1), opts, event) == ODE_OK, &
+               'dop853_solve_event status')
+    call check(event%found == 1 .and. abs(event%t - log(2.0_c_double)) < 1.0e-8_c_double, 'dop853_solve_event time is ln 2')
+    replayed = replayed + 5
+    ! invalid input
+    y = 1.0_c_double
+    call check(ode_bdf_interp(0.0_c_double, 0, d, out) /= ODE_OK, 'bdf_interp with order 0 is rejected')
+    call check(ode_bdf_interp(nan, 1, d, out) /= ODE_OK, 'bdf_interp with a NaN s is rejected')
+    call check(ode_radau5_interp(0.5_c_double, y, z(1:2), out) /= ODE_OK, 'radau5_interp with a short z is rejected')
+    call check(ode_radau5(stiff, stiff_jac, c_null_ptr, 0.0_c_double, nan, y, opts, stats) /= ODE_OK, &
+               'radau5 with a NaN t1 is rejected')
+    call check(ode_radau5_fd(stiff, c_null_ptr, nan, 1.0_c_double, y, opts, stats) /= ODE_OK, 'radau5_fd with a NaN t0 is rejected')
+    call check(ode_radau5_mass(index1, index1_jac, mass(1:2), c_null_ptr, 0.0_c_double, 1.0_c_double, y, opts, stats) &
+               /= ODE_OK, 'radau5_mass with a short mass matrix is rejected')
+    call check(ode_radau5_mass_fd(index1, mass(1:2), c_null_ptr, 0.0_c_double, 1.0_c_double, y, opts, stats) /= ODE_OK, &
+               'radau5_mass_fd with a short mass matrix is rejected')
+    call check(ode_bdf(stiff, stiff_jac, c_null_ptr, nan, 1.0_c_double, y, opts, stats) /= ODE_OK, 'bdf with a NaN t0 is rejected')
+    call check(ode_bdf_fd(stiff, c_null_ptr, 0.0_c_double, nan, y, opts, stats) /= ODE_OK, 'bdf_fd with a NaN t1 is rejected')
+    call check(ode_bdf_band(stiff, stiff_band, c_null_ptr, -1, 1, 0.0_c_double, 1.0_c_double, y, opts, stats) &
+               == ODE_INVALID_INPUT, 'bdf_band with a negative width is rejected')
+    call check(ode_bdf_fixed(0, 1, decay, decay_jac, c_null_ptr, 0.0_c_double, 0.1_c_double, hist, yfix) /= ODE_OK, &
+               'bdf_fixed with order 0 is rejected')
+    call check(ode_dop853_solve_dense(decay, c_null_ptr, 0.0_c_double, y(1:1), t_out, y_out(1:1), opts, stats) /= ODE_OK, &
+               'dop853_solve_dense with a short y_out is rejected')
+    opts%rtol = -1.0_c_double
+    y(1) = 1.0_c_double
+    call check(ode_dop853_solve_event(decay, half, c_null_ptr, 0.0_c_double, 3.0_c_double, y(1:1), opts, event) /= ODE_OK, &
+               'dop853_solve_event with a negative rtol is rejected')
+    oneout = 0.0_c_double
+    rejected = rejected + 13
+  end subroutine check_stiff
 
 end program test_ode

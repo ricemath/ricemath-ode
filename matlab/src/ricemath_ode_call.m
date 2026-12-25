@@ -47,6 +47,10 @@ function [result, err] = slice_call(name, args)
         kinds = {'f', 'g'};
     elseif strcmp(name, 'solve_with')
         kinds = {'f', 'observe'};
+    elseif strcmp(name, 'bdf_band')
+        kinds = {'f', 'band'};
+    elseif ~isempty(regexp(name, '^(radau5|bdf)', 'once')) && isempty(strfind(name, 'interp'))
+        kinds = {'f', 'jacobian'};
     end
     for item = 1:numel(args)
         if isa(args{item}, 'function_handle')
@@ -130,6 +134,8 @@ function [guarded, failure] = callback_guard(callback, kind)
     saved = [];
     jacobian = strcmp(kind, 'jac');
     scalar_output = any(strcmp(kind, {'g', 'observe'}));
+    square = strcmp(kind, 'jacobian');
+    banded = strcmp(kind, 'band');
     guarded = @Invoke;
     failure = @Failure;
 
@@ -145,12 +151,14 @@ function [guarded, failure] = callback_guard(callback, kind)
             count = count * count + count;
         elseif scalar_output
             count = 1;
+        elseif square
+            count = count * count;
         end
         if isempty(saved)
             try
                 value = callback(time, state);
                 if ~(isnumeric(value) && isreal(value) && ~issparse(value) && ...
-                     isvector(value) && numel(value) == count)
+                     isvector(value) && (numel(value) == count || (banded && numel(value) > 0)))
                     error('ricemath:ode:callback', 'Invalid callback result shape or type');
                 end
                 result = double(value(:));

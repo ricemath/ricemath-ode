@@ -22,6 +22,9 @@ BASE |= {"band_len", "rosenbrock23_fd_work_len"}
 DOP853 = {"dop853_work_len", "dop853_step", "dop853_error_norm", "dop853_dense_prepare",
     "dop853_dense_eval", "dop853_solve", "dop853_solve_dense", "dop853_solve_event"}
 BASE |= DOP853
+STIFF = {"radau5", "radau5_fd", "radau5_interp", "radau5_mass", "radau5_mass_fd", "bdf",
+    "bdf_band", "bdf_fd", "bdf_fixed", "bdf_interp"}
+BASE |= STIFF
 
 
 def binding(name: str, args: str) -> str:
@@ -126,6 +129,17 @@ def typed_helpers() -> str:
             '    mxSetField(result, 0, "found", mxCreateLogicalScalar(event->found != 0));',
             '    mxSetField(result, 0, "stats", pack_stats(&event->stats));', "    return result;",
             "}" ]
+        code += [ (f"static void callback_jacobian{suffix}({ty} t, const {ty} *y, {ty} *jy, "
+                 "size_t n, void *ctx) {"),
+            "    callback_context *context = ctx;",
+            (f"    mxArray *result = callback_call(ctx, 1, "
+             f"mxCreateDoubleScalar((double)t), pack_vector(y, n, false, {single}));"),
+            "    const double *values = mxGetPr(result);",
+            "    const size_t count = context->jac_len != 0 ? context->jac_len : n * n;",
+            "    const size_t given = mxGetNumberOfElements(result);",
+            (f"    for (size_t i = 0; i < count; ++i) {{ jy[i] = i < given ? ({ty})values[i] : "
+             f"({ty})0; }}"),
+            "    mxDestroyArray(result);", "}" ]
         for key, slot in (("f", 0), ("jac", 1), ("g", 2)):
             result_type = ty if key == "g" else "void"
             extra = f", {ty} *dy" if key == "f" else f", {ty} *jy, {ty} *jt" if key == "jac" else ""
@@ -171,7 +185,7 @@ def slice_inputs(name: str, args: str) -> list[str]:
     hidden |= {"rc"} if name == "dop853_dense_prepare" else set()
     hidden -= {"y_new"} if name == "dop853_dense_prepare" else set()
     hidden |= {"out"} if name == "dop853_dense_eval" else set()
-    hidden |= {"pivots"} if "factor" in name or "rosenbrock" in name else set()
+    hidden |= {"pivots"} if "factor" in name or "rosenbrock" in name or name in STIFF else set()
     return [key for _, key in parameters(args) if key not in hidden and not key.endswith("_len")]
 
 
@@ -193,17 +207,26 @@ class SliceBinding:
             return "product(2, n)"
         if self.name in DOP853:
             helper = "rm_ode_dop853_work_len"
+        elif self.name in STIFF:
+            helper = "rm_ode_" + {"radau5_fd": "radau5_fd_work_len",
+                "radau5_mass_fd": "radau5_fd_work_len", "bdf_fd": "bdf_fd_work_len",
+                "bdf_band": "bdf_band_work_len", "bdf": "bdf_work_len",
+                "bdf_fixed": "bdf_work_len"}.get(self.name, "radau5_work_len")
         else:
             helper = "rm_ode_" + { "rosenbrock23_fd": "rosenbrock23_fd_work_len",
             "rosenbrock23": "rosenbrock23_work_len", "rosenbrock23_step": "rosenbrock23_work_len",
             "solve_fixed_richardson": "richardson_work_len" }.get(self.name, "work_len")
-        args = "n"
+        args = "n, kl, ku" if self.name == "bdf_band" else "n"
         if helper in {"rm_ode_work_len", "rm_ode_richardson_work_len"}:
             self.body += [ "size_t stages = 0;",
                 "check_status(rm_ode_method_stages(method, &stages, &detail), &detail);" ]
             args = "stages, n"
         self.body += [ "size_t work_count = 0;",
             f"check_status({helper}({args}, &work_count, &detail), &detail);" ]
+        if self.name == "bdf_band":
+            self.body += [ "size_t band_count = 0;",
+                "check_status(rm_ode_band_len(n, kl, ku, &band_count, &detail), &detail);",
+                "context.jac_len = band_count;" ]
         return "product(2, work_count)" if "event" in self.name else "work_count"
 
     def buffer(self, ctype: str, key: str, source: str, *, provided: bool) -> None:
@@ -212,10 +235,13 @@ class SliceBinding:
         elem = "size_t" if integer == "true" else self.ty
         count = { "y_out": "product(n, t_out_len)", "jy": "product(n, n)", "rc": "product(7, n)",
             "out": {"hermite": "accepted.n", "rosenbrock23_step": "product(2, n)",
-                "dop853_dense_eval": "n"}.get(
+                "dop853_dense_eval": "n", "radau5_interp": "y0_len",
+                "bdf_interp": "d_len / (order < 16 ? order + 1 : 16)"}.get(
                 self.name, "1" ) }.get(key, "n")
         if key == "work":
             count = self.workspace()
+        if key == "pivots" and self.name.startswith("radau5"):
+            count = "product(3, n)"
         length = f"vector_length({source})" if provided else count
         allocation = "1" if length == "1" else f"{key}_len == 0 ? 1 : {key}_len"
         self.body += [ f"const size_t {key}_len = {length};",
@@ -236,6 +262,10 @@ class SliceBinding:
             self.values.append("&detail" if key == "detail" else "&context")
         elif key.endswith("_len"):
             self.values.append(key)
+        elif ctype == "rm_ode_jacobian":
+            self.body += [ f'require(mxIsClass({source}, "function_handle"));',
+                "context.handles[1] = " + source + ";" ]
+            self.values.append(f"callback_jacobian{self.suffix}")
         elif ctype.startswith("rm_ode_") and "*" not in ctype:
             slot = {"f": 0, "jac": 1, "g": 2, "observe": 3}[key]
             self.body += [ f'require(mxIsClass({source}, "function_handle"));',
@@ -270,8 +300,9 @@ class SliceBinding:
         """Call C, release temporary storage, then report its status."""
         for ctype, key in parameters(self.args):
             self.parameter(ctype, key)
+        has_n = any(key == "n" for _, key in parameters(self.args))
         self.body += [ f"require_length({key}_len, n);" for key in self.inputs
-            if key in {"y", "err", "y0", "y1", "f0", "f1"} ]
+            if has_n and key in {"y", "err", "y0", "y1", "f0", "f1"} ]
         self.body += [
             f"const int32_t status = rm_ode_{self.name}{self.suffix}({', '.join(self.values)});" ]
         if len(self.outputs) == 1:
