@@ -4,7 +4,9 @@ This file lists what is new in each release of `ricemath-ode`, newest first.
 
 ## Unreleased
 
-- Ada: `Dop853_Step`, `Dop853_Dense_Prepare` and `Dop853_Dense_Eval` in `Ricemath_Ode.Dop853`, tested against `tests/data/dop853.tsv`; `bdf_fixed`, `radau5_mass` and `radau5_mass_fd` stay open until the Ada stiff solvers exist
+- Ada: `Bdf_Fixed` in `Ricemath_Ode.Bdf`, with tests of the order and of invalid input.
+
+- Ada: `Dop853_Step`, `Dop853_Dense_Prepare` and `Dop853_Dense_Eval` in `Ricemath_Ode.Dop853`, tested against `tests/data/dop853.tsv`; `radau5_mass` and `radau5_mass_fd` stay open until the Ada stiff solvers exist
 
 - Fortran and Ada: Fortran has `fd_jacobian`, `hermite`, `rosenbrock23_step`, `rosenbrock23_fd`, `solve_event` and `solve_fixed_richardson`; Ada has `band_lu_factor`, `band_lu_solve` and `band_lu_det`. Each has replay tests of the reference data. Ada still lacks `bdf_fixed`, `dop853_step`, `dop853_dense_prepare`, `dop853_dense_eval`, `radau5_mass` and `radau5_mass_fd`.
 

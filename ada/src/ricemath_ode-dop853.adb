@@ -5,9 +5,9 @@ package body Ricemath_Ode.Dop853
   with SPARK_Mode => Off  --  Float arithmetic follows the Rust operations.
 is
    package C renames Ricemath_Ode.Dop853_Coeffs;
-   Kept : constant := 13;
+   Kept       : constant := 13;
    All_Stages : constant := 16;
-   Dense : constant := 7;
+   Dense      : constant := 7;
 
    function Product (A, B : Natural) return Natural
    is (if B /= 0 and then A > Natural'Last / B then Natural'Last else A * B);
@@ -42,10 +42,8 @@ is
       end loop;
    end Combine_A;
 
-   procedure Combine_E
-     (W : C.Vec13; K : Vec; N : Natural; Out_V : out Vec);
-   procedure Combine_E
-     (W : C.Vec13; K : Vec; N : Natural; Out_V : out Vec) is
+   procedure Combine_E (W : C.Vec13; K : Vec; N : Natural; Out_V : out Vec);
+   procedure Combine_E (W : C.Vec13; K : Vec; N : Natural; Out_V : out Vec) is
    begin
       for M in 0 .. N - 1 loop
          Out_V (Out_V'First + M) := 0.0;
@@ -63,12 +61,12 @@ is
    end Combine_E;
 
    procedure Dop853_Step
-     (F                           :
+     (F                    :
         not null access procedure (T : Real; Y : Vec; DY : out Vec);
-      T, H                        : Real;
-      Y                           : Vec;
-      K, Y_New, Err5, Err3        : in out Vec;
-      E                           : out Result)
+      T, H                 : Real;
+      Y                    : Vec;
+      K, Y_New, Err5, Err3 : in out Vec;
+      E                    : out Result)
    is
       N : constant Natural := Y'Length;
    begin
@@ -198,9 +196,9 @@ is
    procedure Dop853_Dense_Eval
      (T0, H : Real; Y0, Rc : Vec; T : Real; Out_Y : in out Vec)
    is
-      N     : constant Natural := Y0'Length;
-      Theta : constant Real := (T - T0) / H;
-      S     : constant Real := 1.0 - Theta;
+      N      : constant Natural := Y0'Length;
+      Theta  : constant Real := (T - T0) / H;
+      S      : constant Real := 1.0 - Theta;
       Acc, W : Real;
    begin
       for M in 0 .. Natural'Min (N, Out_Y'Length) - 1 loop

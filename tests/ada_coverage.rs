@@ -27,7 +27,6 @@ const EXCEPTIONS: &[(&str, &str)] = &[
     ("bdf", "the Ada library has no adaptive stiff solver base"),
     ("bdf_fd", "the Ada library has no adaptive stiff solver base"),
     ("bdf_band", "the Ada library has no adaptive stiff solver base"),
-    ("bdf_fixed", "the Ada library has no adaptive stiff solver base"),
     ("bdf_observe", "the Ada library has no adaptive stiff solver base"),
 ];
 
@@ -88,7 +87,7 @@ fn every_c_function_is_in_ada_or_has_a_reason() {
 #[test]
 fn the_new_dop853_functions_are_found() {
     let src = ada_source();
-    for n in ["dop853_step", "dop853_dense_prepare", "dop853_dense_eval", "band_lu_det"] {
+    for n in ["dop853_step", "dop853_dense_prepare", "dop853_dense_eval", "band_lu_det", "bdf_fixed"] {
         assert!(declared(&src, n), "{n}");
     }
 }

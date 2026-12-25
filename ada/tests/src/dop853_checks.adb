@@ -42,22 +42,26 @@ package body Dop853_Checks is
    begin
       for Row of Tab.Rows loop
          declare
-            Prob  : constant String := Row.Element (Column (Tab, "problem"));
-            Tend  : constant Long_Float :=
+            Prob                : constant String :=
+              Row.Element (Column (Tab, "problem"));
+            Tend                : constant Long_Float :=
               Number (Row.Element (Column (Tab, "t")));
-            Index : constant Natural :=
+            Index               : constant Natural :=
               Natural'Value (Row.Element (Column (Tab, "index")));
-            Want  : constant Long_Float :=
+            Want                : constant Long_Float :=
               Number (Row.Element (Column (Tab, "value")));
-            N     : constant Natural := (if Prob = "decay" then 1 else 2);
-            Steps : constant Positive := Positive (Tend * 40.0 + 1.0);
-            H     : constant Long_Float := Tend / Long_Float (Steps);
-            Y     : Vec (0 .. N - 1) := [others => 0.0];
-            K     : Vec (0 .. 16 * N - 1) := [others => 0.0];
-            Rc    : Vec (0 .. 7 * N - 1) := [others => 0.0];
+            N                   : constant Natural :=
+              (if Prob = "decay" then 1 else 2);
+            Steps               : constant Positive :=
+              Positive (Tend * 40.0 + 1.0);
+            H                   : constant Long_Float :=
+              Tend / Long_Float (Steps);
+            Y                   : Vec (0 .. N - 1) := [others => 0.0];
+            K                   : Vec (0 .. 16 * N - 1) := [others => 0.0];
+            Rc                  : Vec (0 .. 7 * N - 1) := [others => 0.0];
             Yn, E5, E3, Y0, Mid : Vec (0 .. N - 1) := [others => 0.0];
-            E     : Result;
-            Tt    : Long_Float := 0.0;
+            E                   : Result;
+            Tt                  : Long_Float := 0.0;
          begin
             Y (0) := 1.0;
             for I in 1 .. Steps loop
@@ -67,8 +71,7 @@ package body Dop853_Checks is
                   Dop853_Step (Decay'Access, Tt, H, Y, K, Yn, E5, E3, E);
                else
                   Oscillator (Tt, Y, K (0 .. N - 1));
-                  Dop853_Step
-                    (Oscillator'Access, Tt, H, Y, K, Yn, E5, E3, E);
+                  Dop853_Step (Oscillator'Access, Tt, H, Y, K, Yn, E5, E3, E);
                end if;
                Assert (E.Success, "dop853 step status");
                if I = Steps then
@@ -120,14 +123,14 @@ package body Dop853_Checks is
    --  first bad argument, in the order of the arguments.
    procedure Edges;
    procedure Edges is
-      Y        : constant Vec := [1.0];
-      K        : Vec (0 .. 15) := [others => 0.0];
-      Short_K  : Vec (0 .. 3) := [others => 0.0];
+      Y          : constant Vec := [1.0];
+      K          : Vec (0 .. 15) := [others => 0.0];
+      Short_K    : Vec (0 .. 3) := [others => 0.0];
       Yn, E5, E3 : Vec (0 .. 0) := [others => 0.0];
-      Rc       : Vec (0 .. 6) := [others => 0.0];
-      Short_Rc : Vec (0 .. 2) := [others => 0.0];
-      E        : Result;
-      Empty    : constant Vec (1 .. 0) := [others => 0.0];
+      Rc         : Vec (0 .. 6) := [others => 0.0];
+      Short_Rc   : Vec (0 .. 2) := [others => 0.0];
+      E          : Result;
+      Empty      : constant Vec (1 .. 0) := [others => 0.0];
    begin
       Dop853_Step (Decay'Access, Number ("nan"), 0.1, Y, K, Yn, E5, E3, E);
       Assert (Input_Name (E) = "t", "step t");

@@ -295,8 +295,8 @@ is
    procedure Band_Lu_Factor
      (Ab : in out Vec; N, Kl, Ku : Natural; P : in out Pivots; E : out Result)
    is
-      Diag : constant Natural := Kl + Ku;
-      W    : constant Natural := Diag + Kl + 1;
+      Diag                   : constant Natural := Kl + Ku;
+      W                      : constant Natural := Diag + Kl + 1;
       function Col (J : Natural) return Integer
       is (Ab'First + J * W);
       Below, Off, Pos, Other : Natural;
@@ -345,15 +345,18 @@ is
       end loop;
    end Band_Lu_Factor;
    procedure Band_Lu_Solve
-     (Ab : Vec; N, Kl, Ku : Natural; P : Pivots; B : in out Vec;
-      E  : out Result)
+     (Ab        : Vec;
+      N, Kl, Ku : Natural;
+      P         : Pivots;
+      B         : in out Vec;
+      E         : out Result)
    is
       Diag : constant Natural := Kl + Ku;
       W    : constant Natural := Diag + Kl + 1;
       function Col (J : Natural) return Integer
       is (Ab'First + J * W);
-      S : Real;
-      X : Real;
+      S    : Real;
+      X    : Real;
    begin
       E := Band_Shape (Ab, N, Kl, Ku);
       if E.Success then
@@ -390,11 +393,11 @@ is
    function Band_Lu_Det
      (Ab : Vec; N, Kl, Ku : Natural; P : Pivots) return Result
    is
-      Diag : constant Natural :=
-        Kl + Natural'Min (Ku, Natural'Last - Kl);
+      Diag : constant Natural := Kl + Natural'Min (Ku, Natural'Last - Kl);
       W    : constant Natural :=
-        Diag + Natural'Min (Natural'Min (Kl, Natural'Last - 1) + 1,
-                            Natural'Last - Diag);
+        Diag
+        + Natural'Min
+            (Natural'Min (Kl, Natural'Last - 1) + 1, Natural'Last - Diag);
       E    : Result := Band_Shape (Ab, N, Kl, Ku);
       D    : Real := 1.0;
    begin

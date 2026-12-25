@@ -634,9 +634,9 @@ Each call below uses the package names of the example. The full parameter types 
 
 **Example:** `Stiff.Bdf_Interp (S, Order, D, Out_Y, E);` with the argument names of `ada/src/ricemath_ode-bdf.ads`. The checked program below uses `Solve_Fixed` and `Bdf_Work_Len` and `Bdf_Interp`.
 
-The solvers `radau5`, `radau5_fd`, `radau5_mass`, `radau5_mass_fd`, `radau5_observe`, `radau5_tableau`, `bdf`, `bdf_fd`, `bdf_band`, `bdf_observe` and `bdf_fixed` are not in the Ada package of this release: the Ada package has no adaptive solver for any stiff method (it has the step `Rosenbrock23_Step`), and a port of the stiff solvers needs the Ada solver base first.
+The solvers `radau5`, `radau5_fd`, `radau5_mass`, `radau5_mass_fd`, `radau5_observe`, `radau5_tableau`, `bdf`, `bdf_fd`, `bdf_band`, and `bdf_observe` are not in the Ada package of this release: the Ada package has no adaptive solver for any stiff method (it has the step `Rosenbrock23_Step`), and a port of the stiff solvers needs the Ada solver base first.
 
-Not in this language: radau5 radau5_fd radau5_mass radau5_mass_fd radau5_observe radau5_tableau bdf bdf_fd bdf_band bdf_observe bdf_fixed  batch_kernel error_norm_batch fd_jacobian hermite_batch lu_rcond1 lu_solve_transpose rosenbrock23 rosenbrock23_fd
+Not in this language: radau5 radau5_fd radau5_mass radau5_mass_fd radau5_observe radau5_tableau bdf bdf_fd bdf_band bdf_observe batch_kernel error_norm_batch fd_jacobian hermite_batch lu_rcond1 lu_solve_transpose rosenbrock23 rosenbrock23_fd
 
 ### Lu_Solve_Transpose
 
@@ -694,7 +694,7 @@ The package `Ricemath_Ode.Dop853` (generic over `Real`, `Types` and `Vec`) has t
 
 Not in this language:  batch_kernel dop853_error_norm dop853_solve dop853_solve_dense dop853_solve_event dop853_work_len error_norm_batch hermite_batch rosenbrock23 rosenbrock23_fd
 
-Reason: the Ada library has no adaptive solver loop for DOP853 yet, so `dop853_solve*`, `dop853_error_norm` and `dop853_work_len` are open work, not a language limit. The functions `bdf_fixed`, `radau5_mass` and `radau5_mass_fd` need the Ada stiff solver base, which is not written (see the list of stiff solvers above).
+Reason: the Ada library has no adaptive solver loop for DOP853 yet, so `dop853_solve*`, `dop853_error_norm` and `dop853_work_len` are open work, not a language limit. The functions `radau5_mass` and `radau5_mass_fd` need the Ada stiff solver base, which is not written (see the list of stiff solvers above).
 
 ## Example
 

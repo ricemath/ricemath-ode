@@ -47,13 +47,15 @@ is
    --  entries of a column are free space. P gets the pivot row of each column.
    --  Invalid_Input: n,ab,pivots; Singular_Matrix: zero pivot column.
    procedure Band_Lu_Factor
-     (Ab : in out Vec; N, Kl, Ku : Natural; P : in out Pivots;
-      E  : out Result);
+     (Ab : in out Vec; N, Kl, Ku : Natural; P : in out Pivots; E : out Result);
    --  Ax=b from Band_Lu_Factor output; x has b/A units.
    --  Invalid_Input: n,ab,pivots,b, then Singular_Matrix (zero U diagonal).
    procedure Band_Lu_Solve
-     (Ab : Vec; N, Kl, Ku : Natural; P : Pivots; B : in out Vec;
-      E  : out Result);
+     (Ab        : Vec;
+      N, Kl, Ku : Natural;
+      P         : Pivots;
+      B         : in out Vec;
+      E         : out Result);
    --  det(A)=product(Uii)*swap signs. Invalid_Input: n,ab,pivots.
    function Band_Lu_Det
      (Ab : Vec; N, Kl, Ku : Natural; P : Pivots) return Result;

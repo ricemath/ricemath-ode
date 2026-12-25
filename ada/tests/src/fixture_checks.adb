@@ -1516,8 +1516,17 @@ is
          begin
             P := decay;
             Bd.Bdf_Fixed
-              (2, Per_Unit - 2, F'Access, Bdf_Jac'Access, 0.0, Hs, Hi, Yo,
-               Wk, Pv, Ef);
+              (2,
+               Per_Unit - 2,
+               F'Access,
+               Bdf_Jac'Access,
+               0.0,
+               Hs,
+               Hi,
+               Yo,
+               Wk,
+               Pv,
+               Ef);
             Assert (Ef.Success, "bdf_fixed runs");
             return abs (Yo (1) - M.Exp (-1.0));
          end Fixed_Error;
@@ -1542,16 +1551,43 @@ is
               (E16 < E8 and then E8 / E16 > 2.5 and then E8 / E16 < 6.0,
                "bdf_fixed order 2 error ratio");
             Bd.Bdf_Fixed
-              (2, 1, F'Access, Bdf_Jac'Access, 0.0, 0.0, [1.0, 1.0, 1.0],
-               O1, Wk, Pv, E2);
+              (2,
+               1,
+               F'Access,
+               Bdf_Jac'Access,
+               0.0,
+               0.0,
+               [1.0, 1.0, 1.0],
+               O1,
+               Wk,
+               Pv,
+               E2);
             Assert (not E2.Success, "bdf_fixed rejects h=0");
             Bd.Bdf_Fixed
-              (6, 1, F'Access, Bdf_Jac'Access, 0.0, 0.1, [1.0, 1.0, 1.0],
-               O1, Wk, Pv, E2);
+              (6,
+               1,
+               F'Access,
+               Bdf_Jac'Access,
+               0.0,
+               0.1,
+               [1.0, 1.0, 1.0],
+               O1,
+               Wk,
+               Pv,
+               E2);
             Assert (not E2.Success, "bdf_fixed rejects order 6");
             Bd.Bdf_Fixed
-              (2, 1, F'Access, Bdf_Jac'Access, 0.0, 0.1, [1.0, 1.0],
-               O1, Wk, Pv, E2);
+              (2,
+               1,
+               F'Access,
+               Bdf_Jac'Access,
+               0.0,
+               0.1,
+               [1.0, 1.0],
+               O1,
+               Wk,
+               Pv,
+               E2);
             Assert (not E2.Success, "bdf_fixed rejects a short hist");
          end;
          Bd.Bdf_Interp (0.0, 1, [2.0, 0.5], O1, E2);

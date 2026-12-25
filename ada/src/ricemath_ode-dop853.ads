@@ -15,12 +15,12 @@ is
    --  T and H have time units; Y and Y_New have state units. F is called 12
    --  times. Invalid_Input checks t,h,y,k,y_new,err5,err3, in that order.
    procedure Dop853_Step
-     (F                           :
+     (F                    :
         not null access procedure (T : Real; Y : Vec; DY : out Vec);
-      T, H                        : Real;
-      Y                           : Vec;
-      K, Y_New, Err5, Err3        : in out Vec;
-      E                           : out Result);
+      T, H                 : Real;
+      Y                    : Vec;
+      K, Y_New, Err5, Err3 : in out Vec;
+      E                    : out Result);
    --  Dense output of order 7 for the step just made by Dop853_Step.
    --  K holds 16 stages (the first 13 from the step), Rc holds 7*n values.
    --  F is called 3 times. Invalid_Input checks t,h,y,y_new,k,rc.

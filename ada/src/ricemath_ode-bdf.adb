@@ -62,24 +62,24 @@ is
       P     : in out Linear.Pivots;
       E     : out Result)
    is
-      N     : constant Natural := Y'Length;
-      Tol   : constant Real := 16.0 * Real'Model_Epsilon;
+      N   : constant Natural := Y'Length;
+      Tol : constant Real := 16.0 * Real'Model_Epsilon;
       type Rows is array (0 .. 5) of Real;
-      Gam   : Rows := [others => 0.0];
-      D     : Vec (0 .. (Order + 2) * N - 1) := [others => 0.0];
-      Tmp   : Vec (0 .. (Order + 1) * N - 1) := [others => 0.0];
-      Yp    : Vec (0 .. N - 1) := [others => 0.0];
-      Psi   : Vec (0 .. N - 1) := [others => 0.0];
-      Dc    : Vec (0 .. N - 1) := [others => 0.0];
-      Dl    : Vec (0 .. N - 1) := [others => 0.0];
-      Er    : Vec (0 .. N - 1) := [others => 0.0];
-      Fv    : Vec (0 .. N - 1) := [others => 0.0];
-      Jm    : Vec (0 .. N * N - 1) := [others => 0.0];
-      Lu    : Vec (0 .. N * N - 1) := [others => 0.0];
-      T     : Real;
-      Tn    : Real;
-      Ok    : Boolean;
-      R     : Result;
+      Gam : Rows := [others => 0.0];
+      D   : Vec (0 .. (Order + 2) * N - 1) := [others => 0.0];
+      Tmp : Vec (0 .. (Order + 1) * N - 1) := [others => 0.0];
+      Yp  : Vec (0 .. N - 1) := [others => 0.0];
+      Psi : Vec (0 .. N - 1) := [others => 0.0];
+      Dc  : Vec (0 .. N - 1) := [others => 0.0];
+      Dl  : Vec (0 .. N - 1) := [others => 0.0];
+      Er  : Vec (0 .. N - 1) := [others => 0.0];
+      Fv  : Vec (0 .. N - 1) := [others => 0.0];
+      Jm  : Vec (0 .. N * N - 1) := [others => 0.0];
+      Lu  : Vec (0 .. N * N - 1) := [others => 0.0];
+      T   : Real;
+      Tn  : Real;
+      Ok  : Boolean;
+      R   : Result;
       function Check return Result;
       function Check return Result is
       begin
