@@ -1245,6 +1245,194 @@ assert_eq!(bdf_work_len(2), 54);
 assert_eq!(bdf_fd_work_len(2), 60);
 ```
 
+## Implicit equations with constraints (index 1)
+
+**Other languages:** The C library and the other language folders do not offer these functions yet; call the Rust crate, or write the problem as `M y' = f(t, y)` and use `rm_ode_radau5_mass`.
+
+These functions solve `F(t, y, y') = 0`, where `y'` can sit inside a product and some lines can have no `y'` at all (algebraic constraints). They are new functions in the module `ricemath_ode::dae`; the functions above are unchanged. Only equations of index 1 are solved: when the constraint does not contain the algebraic variable, differentiate the constraint once or twice in time until it does (the page `docs/expansion/implicit-equations-with-constraints.md` shows how). When the equation has the form `M y' = f(t, y)`, use [`radau5_mass`](#radau5_mass). The method is BDF of order 1 to 5, as in [`bdf`](#bdf). Time and state are in the units of your problem. The call takes `span = (t0, t1)` as one pair. No uncertainty versions (`_u`) exist: the crate has no `_u` function for any ODE solver. The `f32` form is the same function with `T = f32`.
+
+### dae
+
+**In plain words:** Follows `F(t, y, y') = 0` from `t0` to `t1` and gives `y` and `y'` at `t1`.
+
+**Inputs:** `residual(t, y, yp, out)` writes `F`. `jacobian(t, y, yp, c, out)` writes `dF/dy + c dF/dy'` (dense, row-major). `span = (t0, t1)`, finite. `y` and `yp` (the same length, finite) hold the start values and then the end values. `options` sets `rtol`, `atol`, `first_step`, `max_step` and `max_steps`. `work`: at least `dae_work_len(y.len())` values. `pivots`: at least `y.len()` values.
+
+**Result:** The statistics of the run.
+
+**It fails when:** An input is not valid (`InvalidInput`, with the name of the first wrong input). `F(t0, y, yp)` is not small against the tolerance: the error is an `InvalidInput` of `y` and its text names `dae_consistent_start`. `F` is not finite (`NonFiniteValue`). The solver makes `max_steps` steps (`TooManySteps`), or the step gets too small (`StepSizeTooSmall`); an equation of index above 1 ends this way and never gives a wrong result.
+
+**Method:** The new point is `y_pred + d` with `y' = (psi + gamma_k d) / h`. A simplified Newton iteration solves for `d` with the matrix `dF/dy + c dF/dy'`, `c = gamma_k / h`. The error of order `k` is `d / ((k + 1) gamma_k)`.
+
+**How it fits:** Use [`dae_fd`](#dae_fd) without a Jacobian, [`dae_band`](#dae_band) for a banded one, [`dae_observe`](#dae_observe) for dense output, [`dae_differential`](#dae_differential) to leave the algebraic variables out of the error test and [`dae_consistent_start`](#dae_consistent_start) to repair the start values.
+
+**Example:**
+
+```rust
+use ricemath_ode::{Options, dae::dae};
+// y1' = -y1, 0 = y2 - 2 y1.
+let (mut y, mut yp) = ([1.0_f64, 2.0], [-1.0, -2.0]);
+let res = |_: f64, y: &[f64], yp: &[f64], f: &mut [f64]| { f[0] = yp[0] + y[0]; f[1] = y[1] - 2.0 * y[0]; };
+let jac = |_: f64, _: &[f64], _: &[f64], c: f64, j: &mut [f64]| { j[0] = 1.0 + c; j[1] = 0.0; j[2] = -2.0; j[3] = 1.0; };
+dae(res, jac, (0.0, 1.0), &mut y, &mut yp, &Options::default(), &mut [0.0; 52], &mut [0; 2]).unwrap();
+assert!((y[0] - libm::exp(-1.0)).abs() < 1e-2);
+```
+
+### dae_fd
+
+**In plain words:** The same as `dae`, but without a Jacobian: each column is estimated by one change of `y_j` by `e` and of `yp_j` by `c e` together.
+
+**Inputs:** As for `dae`, without `jacobian`. `work`: at least `dae_fd_work_len(y.len())` values.
+
+**Result:** The statistics of the run.
+
+**It fails when:** As for `dae`.
+
+**How it fits:** Write the Jacobian and use [`dae`](#dae) for fewer calls of `residual`.
+
+**Example:**
+
+```rust
+use ricemath_ode::{Options, dae::dae_fd};
+let (mut y, mut yp) = ([1.0_f64], [-1.0]);
+dae_fd(|_, y, yp, f| f[0] = yp[0] + y[0], (0.0, 1.0), (&mut y, &mut yp), &Options::default(),
+    (&mut [0.0; 29], &mut [0; 1])).unwrap();
+assert!((y[0] - libm::exp(-1.0)).abs() < 1e-2);
+```
+
+### dae_band
+
+**In plain words:** The same as `dae` for a banded Jacobian.
+
+**Inputs:** As for `dae`, and `band = (kl, ku)`, both below `n`. `jacobian` writes the band layout of `band_lu_factor`. `work`: at least `dae_band_work_len(n, kl, ku)` values.
+
+**Result:** The statistics of the run.
+
+**It fails when:** As for `dae`, with `kl` and `ku` checked before the work.
+
+**How it fits:** Use it for a discretised line, where each equation sees only its neighbours.
+
+**Example:**
+
+```rust
+use ricemath_ode::{Options, dae::dae_band};
+let (mut y, mut yp) = ([1.0_f64, 2.0], [-1.0, -4.0]);
+dae_band(|_, y, yp, f| { f[0] = yp[0] + y[0]; f[1] = yp[1] + 2.0 * y[1]; },
+    |_, _, _, c, ab| { ab[0] = 1.0 + c; ab[1] = 2.0 + c; }, (0, 0), (0.0, 1.0),
+    (&mut y, &mut yp), &Options::default(), (&mut [0.0; 50], &mut [0; 2])).unwrap();
+assert!((y[1] - 2.0 * libm::exp(-2.0)).abs() < 2e-2);
+```
+
+### dae_observe
+
+**In plain words:** The same as `dae`, and calls `obs(t0, t1, order, d)` for each accepted step.
+
+**Inputs:** As for `dae`, with `obs`, and `state = (y, yp)`, `mem = (work, pivots)`.
+
+**Result:** The statistics of the run. `d` holds the `order + 1` rows of backward differences; give `s = (t - t1) / (t1 - t0)`, `order` and `d` to `bdf_interp` for dense output.
+
+**It fails when:** As for `dae`.
+
+**How it fits:** Use it to sample the solution at chosen times.
+
+**Example:**
+
+```rust
+use ricemath_ode::{Options, dae::dae_observe};
+let (mut y, mut yp) = ([1.0_f64], [-1.0]);
+let mut steps = 0;
+dae_observe(|_, y, yp, f| f[0] = yp[0] + y[0], |_, _, _, c, j| j[0] = 1.0 + c,
+    &mut |_, _, _, _| steps += 1, (0.0, 1.0), (&mut y, &mut yp), &Options::default(),
+    (&mut [0.0; 25], &mut [0; 1])).unwrap();
+assert!(steps > 0);
+```
+
+### dae_differential
+
+**In plain words:** The same as `dae`, and leaves the algebraic variables out of the error test.
+
+**Inputs:** As for `dae_observe` without `obs`, and `differential` (`true` for a variable whose error counts, the length of `y`).
+
+**Result:** The statistics of the run.
+
+**It fails when:** As for `dae`, and `differential` has another length than `y` (`InvalidInput` of `differential`).
+
+**How it fits:** Use it when the algebraic variables follow the differential ones and need no accuracy of their own.
+
+**Example:**
+
+```rust
+use ricemath_ode::{Options, dae::dae_differential};
+let (mut y, mut yp) = ([1.0_f64, 2.0], [-1.0, -2.0]);
+let res = |_: f64, y: &[f64], yp: &[f64], f: &mut [f64]| { f[0] = yp[0] + y[0]; f[1] = y[1] - 2.0 * y[0]; };
+let jac = |_: f64, _: &[f64], _: &[f64], c: f64, j: &mut [f64]| { j[0] = 1.0 + c; j[1] = 0.0; j[2] = -2.0; j[3] = 1.0; };
+dae_differential(res, jac, &[true, false], (0.0, 1.0), (&mut y, &mut yp), &Options::default(),
+    (&mut [0.0; 52], &mut [0; 2])).unwrap();
+assert!((y[1] - 2.0 * y[0]).abs() < 1e-6);
+```
+
+### dae_consistent_start
+
+**In plain words:** Repairs start values that do not satisfy `F(t0, y, yp) = 0`.
+
+**Inputs:** `residual`, `jacobian` (as for `dae`), `t0`, `state = (y, yp)`, `differential` (`true` for a differential variable), `options` and `mem = (work, pivots)` with `work` of at least `dae_consistent_start_work_len(n)` values.
+
+**Result:** The statistics. `y_j` of each differential variable stays; its `yp_j` and `y_j` of each algebraic variable change by Newton. The step halves while the residual norm grows, at most 50 iterations.
+
+**It fails when:** An input is not valid (`InvalidInput`). The matrix is singular: the error says that the problem may have an index above 1 (`InvalidInput` of `jacobian`). `TooManySteps` after 50 iterations; `StepSizeTooSmall` when the residual does not fall.
+
+**How it fits:** Call it before [`dae`](#dae) when the start does not satisfy `F = 0`. [`dae_consistent_start_fd`](#dae_consistent_start_fd) needs no Jacobian.
+
+**Example:**
+
+```rust
+use ricemath_ode::{Options, dae::dae_consistent_start};
+let (mut y, mut yp) = ([1.0_f64, 5.0], [0.0, 0.0]);
+dae_consistent_start(|_, y, yp, f| { f[0] = yp[0] + y[0]; f[1] = y[1] - 2.0 * y[0]; },
+    |_, _, _, c, j| { j[0] = 1.0 + c; j[1] = 0.0; j[2] = -2.0; j[3] = 1.0; }, 0.0,
+    (&mut y, &mut yp), &[true, false], &Options::default(), (&mut [0.0; 20], &mut [0; 2])).unwrap();
+assert!((y[1] - 2.0).abs() < 1e-9 && (yp[0] + 1.0).abs() < 1e-9);
+```
+
+### dae_consistent_start_fd
+
+**In plain words:** The same as `dae_consistent_start`, but without a Jacobian.
+
+**Inputs:** As for `dae_consistent_start`, without `jacobian`. `work`: at least `dae_consistent_start_fd_work_len(n)` values.
+
+**Result:** The statistics.
+
+**It fails when:** As for `dae_consistent_start`.
+
+**How it fits:** Write the Jacobian and use [`dae_consistent_start`](#dae_consistent_start) for fewer calls of `residual`.
+
+**Example:**
+
+```rust
+use ricemath_ode::{Options, dae::dae_consistent_start_fd};
+let (mut y, mut yp) = ([1.0_f64, 5.0], [0.0, 0.0]);
+dae_consistent_start_fd(|_, y, yp, f| { f[0] = yp[0] + y[0]; f[1] = y[1] - 2.0 * y[0]; }, 0.0,
+    (&mut y, &mut yp), &[true, false], &Options::default(), (&mut [0.0; 28], &mut [0; 2])).unwrap();
+assert!((y[1] - 2.0).abs() < 1e-6);
+```
+
+### dae_work_len, dae_fd_work_len, dae_band_work_len, dae_consistent_start_work_len, dae_consistent_start_fd_work_len
+
+**In plain words:** Tell you how many values `work` must hold.
+
+**Inputs:** `n` (the number of values in `y`); for the band form also `kl` and `ku`.
+
+**Result:** `dae_work_len(n) = n^2 + 24 n`; `dae_fd_work_len(n) = dae_work_len(n) + 4 n`; `dae_band_work_len(n, kl, ku) = band_len(n, kl, ku) + 24 n`; `dae_consistent_start_work_len(n) = 2 n^2 + 6 n`; `dae_consistent_start_fd_work_len(n) = dae_consistent_start_work_len(n) + 4 n`. All saturate on overflow. Pivots need `n` values.
+
+**It fails when:** Never.
+
+**Example:**
+
+```rust
+use ricemath_ode::dae::{dae_band_work_len, dae_work_len};
+assert_eq!(dae_work_len(2), 52);
+assert_eq!(dae_band_work_len(4, 1, 1), 16 + 96);
+```
+
 ## Linear equations
 
 ### lu_factor
