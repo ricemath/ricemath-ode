@@ -162,7 +162,7 @@ static void dop_suite##SFX(void) \
     REAL rc[7]; \
     REAL out[2]; \
     REAL norm = 0; \
-    REAL tout[2] = {(REAL)0.5, (REAL)1}; \
+    const REAL tout[2] = {(REAL)0.5, (REAL)1}; \
     REAL yout[2]; \
     REAL w[64]; \
     rm_ode_options##SFX o; \
