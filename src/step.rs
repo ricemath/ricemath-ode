@@ -73,6 +73,12 @@ fn combine<T: Float>(w: &[f64], k: &[T], n: usize, out: &mut [T]) {
 /// - [`solve`](crate::solve()): the adaptive loop built on this function
 /// - [`solve_fixed`](crate::solve_fixed): fixed steps built on it
 /// - [`error_norm`](crate::error_norm): judge the `err` result
+///
+/// # References
+///
+/// - Method: `docs/methods/step.md#step`.
+/// - Hairer, E.; Norsett, S. P.; Wanner, G. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Gap: source not read: `hairer_ode1`.
 pub fn step<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
     tableau: &Tableau<S>,
     f: &mut F,
