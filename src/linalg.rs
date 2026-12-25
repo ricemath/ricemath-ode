@@ -112,7 +112,7 @@ fn matrix_len<T: Float>(a: &[T], n: usize) -> Result<usize, Error<T>> {
 /// # References
 ///
 /// - Method: `docs/methods/linalg.md#lu_factor`.
-/// - Golub, G. H.; Van Loan, C. F.. (no year). Matrix Computations. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Golub, G. H.; Van Loan, C. F. (no year). Matrix Computations. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
 /// - Gap: source not read: golub_matrix.
 pub fn lu_factor<T: Float>(a: &mut [T], n: usize, pivots: &mut [usize]) -> Result<(), Error<T>> {
     let size = matrix_len(a, n)?;
@@ -208,7 +208,7 @@ pub fn lu_factor<T: Float>(a: &mut [T], n: usize, pivots: &mut [usize]) -> Resul
 /// # References
 ///
 /// - Method: `docs/methods/linalg.md#lu_solve`.
-/// - Golub, G. H.; Van Loan, C. F.. (no year). Matrix Computations. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Golub, G. H.; Van Loan, C. F. (no year). Matrix Computations. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
 /// - Gap: source not read: golub_matrix.
 pub fn lu_solve<T: Float>(
     a: &[T],
@@ -366,7 +366,7 @@ fn band_shape<T: Float>(
 /// # References
 ///
 /// - Method: `docs/methods/linalg.md#band_lu_factor`.
-/// - Golub, G. H.; Van Loan, C. F.. (no year). Matrix Computations. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Golub, G. H.; Van Loan, C. F. (no year). Matrix Computations. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
 /// - Gap: source not read: golub_matrix.
 pub fn band_lu_factor<T: Float>(
     ab: &mut [T],
@@ -464,7 +464,7 @@ pub fn band_lu_factor<T: Float>(
 /// # References
 ///
 /// - Method: `docs/methods/linalg.md#band_lu_solve`.
-/// - Golub, G. H.; Van Loan, C. F.. (no year). Matrix Computations. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Golub, G. H.; Van Loan, C. F. (no year). Matrix Computations. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
 /// - Gap: source not read: golub_matrix.
 pub fn band_lu_solve<T: Float>(
     ab: &[T],
@@ -733,7 +733,7 @@ pub fn matrix_norm1<T: Float>(a: &[T], n: usize) -> Result<T, Error<T>> {
 /// # References
 ///
 /// - Method: `docs/methods/linalg.md#lu_rcond1`.
-/// - Hager, W. W.. (1984). Condition Estimates. SIAM Journal on Scientific and Statistical Computing, 5, 2, 311-316. doi:10.1137/0905023. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Hager, W. W. (1984). Condition Estimates. SIAM Journal on Scientific and Statistical Computing, 5, 2, 311-316. doi:10.1137/0905023. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
 /// - Gap: source not read: hager1984.
 pub fn lu_rcond1<T: Float>(
     a: &[T],

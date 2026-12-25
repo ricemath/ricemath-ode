@@ -253,7 +253,7 @@ fn advance<
 /// # References
 ///
 /// - Method: `docs/methods/rosenbrock23.md#rosenbrock23_step`.
-/// - Shampine, L. F.; Reichelt, M. W.. (1997). The MATLAB ODE Suite. SIAM Journal on Scientific Computing, 18, 1, 1-22. doi:10.1137/s1064827594276424. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Shampine, L. F.; Reichelt, M. W. (1997). The MATLAB ODE Suite. SIAM Journal on Scientific Computing, 18, 1, 1-22. doi:10.1137/s1064827594276424. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
 /// - Gap: source not read: shampine1997.
 pub fn rosenbrock23_step<
     T: Float,
@@ -354,7 +354,7 @@ fn factor<T: Float>(en: T, accepted: bool, rejected_last: bool) -> T {
 /// # References
 ///
 /// - Method: `docs/methods/rosenbrock23.md#rosenbrock23`.
-/// - Shampine, L. F.; Reichelt, M. W.. (1997). The MATLAB ODE Suite. SIAM Journal on Scientific Computing, 18, 1, 1-22. doi:10.1137/s1064827594276424. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Shampine, L. F.; Reichelt, M. W. (1997). The MATLAB ODE Suite. SIAM Journal on Scientific Computing, 18, 1, 1-22. doi:10.1137/s1064827594276424. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
 /// - Gap: source not read: shampine1997.
 pub fn rosenbrock23<
     T: Float,
@@ -545,7 +545,7 @@ pub const fn rosenbrock23_fd_work_len(n: usize) -> usize {
 /// # References
 ///
 /// - Method: `docs/methods/rosenbrock23.md#rosenbrock23_fd`.
-/// - Shampine, L. F.; Reichelt, M. W.. (1997). The MATLAB ODE Suite. SIAM Journal on Scientific Computing, 18, 1, 1-22. doi:10.1137/s1064827594276424. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Shampine, L. F.; Reichelt, M. W. (1997). The MATLAB ODE Suite. SIAM Journal on Scientific Computing, 18, 1, 1-22. doi:10.1137/s1064827594276424. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
 /// - Gap: source not read: shampine1997.
 pub fn rosenbrock23_fd<T: Float, F: FnMut(T, &[T], &mut [T])>(
     f: F,

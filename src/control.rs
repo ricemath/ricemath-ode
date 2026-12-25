@@ -63,7 +63,7 @@ fn rms_scaled<T: Float>(v: &[T], s: &[T], atol: T, rtol: T) -> T {
 /// # References
 ///
 /// - Method: `docs/methods/control.md#error_norm`.
-/// - Hairer, E.; Norsett, S. P.; Wanner, G.. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: see-also. Read: none, no one has read it for this library yet.
+/// - Hairer, E.; Norsett, S. P.; Wanner, G. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: see-also. Read: none, no one has read it for this library yet.
 #[must_use]
 pub fn error_norm<T: Float>(err: &[T], y0: &[T], y1: &[T], atol: T, rtol: T) -> T {
     if err.is_empty() {
@@ -139,7 +139,7 @@ pub fn error_norm<T: Float>(err: &[T], y0: &[T], y1: &[T], atol: T, rtol: T) -> 
 /// # References
 ///
 /// - Method: `docs/methods/control.md#initial_step`.
-/// - Hairer, E.; Norsett, S. P.; Wanner, G.. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Hairer, E.; Norsett, S. P.; Wanner, G. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
 /// - Gap: source not read: hairer_ode1.
 pub fn initial_step<T: Float, F: FnMut(T, &[T], &mut [T])>(
     f: &mut F,

@@ -58,7 +58,7 @@ use crate::outcome::Accepted;
 /// # References
 ///
 /// - Method: `docs/methods/hermite.md#hermite`.
-/// - Hairer, E.; Norsett, S. P.; Wanner, G.. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: see-also. Read: none, no one has read it for this library yet.
+/// - Hairer, E.; Norsett, S. P.; Wanner, G. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: see-also. Read: none, no one has read it for this library yet.
 pub fn hermite<T: Float>(step: &Accepted<'_, T>, t: T, out: &mut [T]) {
     let h = step.t1 - step.t0;
     let th = (t - step.t0) / h;

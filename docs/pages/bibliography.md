@@ -6,7 +6,7 @@ A work that nobody read is listed, but it does not close a gap.
 
 ## golub_matrix
 
-Golub, G. H.; Van Loan, C. F.. (no year). Matrix Computations. Checked: no.
+Golub, G. H.; Van Loan, C. F. (no year). Matrix Computations. Checked: no.
 
 - `band_lu_factor`: locator missing, no one has read it for this library yet.
 - `band_lu_solve`: locator missing, no one has read it for this library yet.
@@ -15,13 +15,13 @@ Golub, G. H.; Van Loan, C. F.. (no year). Matrix Computations. Checked: no.
 
 ## hager1984
 
-Hager, W. W.. (1984). Condition Estimates. SIAM Journal on Scientific and Statistical Computing, 5, 2, 311-316. doi:10.1137/0905023. Checked: Crossref register, 2026-12-25 (publication data only; not read for this library).
+Hager, W. W. (1984). Condition Estimates. SIAM Journal on Scientific and Statistical Computing, 5, 2, 311-316. doi:10.1137/0905023. Checked: Crossref register, 2026-12-25 (publication data only; not read for this library).
 
 - `lu_rcond1`: locator missing, no one has read it for this library yet.
 
 ## hairer_ode1
 
-Hairer, E.; Norsett, S. P.; Wanner, G.. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Checked: no.
+Hairer, E.; Norsett, S. P.; Wanner, G. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Checked: no.
 
 - `dop853_dense_eval`: locator missing, no one has read it for this library yet.
 - `dop853_dense_prepare`: locator missing, no one has read it for this library yet.
@@ -44,7 +44,7 @@ Hairer, E.; Norsett, S. P.; Wanner, G.. (no year). Solving Ordinary Differential
 
 ## kutta1901
 
-Kutta, W.. (1901). Beitrag zur naeherungsweisen Integration totaler Differentialgleichungen. Zeitschrift fuer Mathematik und Physik. Checked: no.
+Kutta, W. (1901). Beitrag zur naeherungsweisen Integration totaler Differentialgleichungen. Zeitschrift fuer Mathematik und Physik. Checked: no.
 
 - `solve_fixed`: locator missing, no one has read it for this library yet.
 
@@ -60,7 +60,7 @@ SciPy contributors. (no year). scipy/integrate/_ivp/dop853_coefficients.py (BSD-
 
 ## shampine1997
 
-Shampine, L. F.; Reichelt, M. W.. (1997). The MATLAB ODE Suite. SIAM Journal on Scientific Computing, 18, 1, 1-22. doi:10.1137/s1064827594276424. Checked: Crossref register, 2026-12-25 (publication data only; not read for this library).
+Shampine, L. F.; Reichelt, M. W. (1997). The MATLAB ODE Suite. SIAM Journal on Scientific Computing, 18, 1, 1-22. doi:10.1137/s1064827594276424. Checked: Crossref register, 2026-12-25 (publication data only; not read for this library).
 
 - `rosenbrock23`: locator missing, no one has read it for this library yet.
 - `rosenbrock23_fd`: locator missing, no one has read it for this library yet.

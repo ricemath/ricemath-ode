@@ -96,7 +96,7 @@ use crate::tableau::Tableau;
 /// # References
 ///
 /// - Method: `docs/methods/dense.md#solve_dense`.
-/// - Hairer, E.; Norsett, S. P.; Wanner, G.. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Hairer, E.; Norsett, S. P.; Wanner, G. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
 /// - Gap: source not read: hairer_ode1.
 pub fn solve_dense<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
     tableau: &Tableau<S>,
@@ -192,7 +192,7 @@ pub fn solve_dense<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
 /// # References
 ///
 /// - Method: `docs/methods/dense.md#solve_integral`.
-/// - Hairer, E.; Norsett, S. P.; Wanner, G.. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Hairer, E.; Norsett, S. P.; Wanner, G. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
 /// - Gap: source not read: hairer_ode1.
 pub fn solve_integral<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
     tableau: &Tableau<S>,

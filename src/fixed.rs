@@ -214,8 +214,8 @@ pub const RK38: Tableau<4> = Tableau {
 /// # References
 ///
 /// - Method: `docs/methods/fixed.md#solve_fixed`.
-/// - Hairer, E.; Norsett, S. P.; Wanner, G.. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
-/// - Kutta, W.. (1901). Beitrag zur naeherungsweisen Integration totaler Differentialgleichungen. Zeitschrift fuer Mathematik und Physik. Locator: missing. Role: see-also. Read: none, no one has read it for this library yet.
+/// - Hairer, E.; Norsett, S. P.; Wanner, G. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Kutta, W. (1901). Beitrag zur naeherungsweisen Integration totaler Differentialgleichungen. Zeitschrift fuer Mathematik und Physik. Locator: missing. Role: see-also. Read: none, no one has read it for this library yet.
 /// - Gap: source not read: hairer_ode1, kutta1901.
 pub fn solve_fixed<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
     tableau: &Tableau<S>,
@@ -335,7 +335,7 @@ pub const fn richardson_work_len(stages: usize, n: usize) -> usize {
 /// # References
 ///
 /// - Method: `docs/methods/fixed.md#solve_fixed_richardson`.
-/// - Hairer, E.; Norsett, S. P.; Wanner, G.. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Hairer, E.; Norsett, S. P.; Wanner, G. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
 /// - Gap: source not read: hairer_ode1.
 pub fn solve_fixed_richardson<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
     tableau: &Tableau<S>,

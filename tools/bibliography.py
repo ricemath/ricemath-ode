@@ -253,7 +253,7 @@ def work_line(key: str, w: dict) -> str:
     """Return one plain citation line of a work."""
     parts = [author_text(w), f"({w['year']})" if "year" in w else "(no year)", w.get("title", "")]
     tail = [str(w[k]) for k in ("container", "volume", "issue", "pages", "publisher") if k in w]
-    line = ". ".join(p for p in parts if p)
+    line = ". ".join(p.rstrip(".") for p in parts if p)
     if tail:
         line += ". " + ", ".join(tail)
     if "doi" in w:
@@ -384,7 +384,13 @@ def render_functions_page(reg: Register) -> str | None:
     out = [parts[0]]
     for i in range(1, len(parts), 2):
         names = re.findall(r"`?([A-Za-z][A-Za-z0-9_:]*)`?", parts[i][4:])
-        body = [ln for ln in parts[i + 1].split("\n") if not ln.startswith("**Sources:**")]
+        body: list[str] = []
+        for ln in parts[i + 1].split("\n"):
+            if ln.startswith("**Sources:**"):
+                if body and body[-1] == "":
+                    body.pop()
+                continue
+            body.append(ln)
         line = sources_line(reg, names)
         if line:
             at = next((j for j, ln in enumerate(body) if ln.startswith("**Method:**")), None)
