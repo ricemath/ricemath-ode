@@ -417,8 +417,8 @@ func bdfRate[T Float](e T, q int) T {
 	return powf(e, -T(1)/T(q+1))
 }
 
-func (w *bdfWs[T]) selectOrder(cx *bdfCx[T], k int, en T) (int, T) {
-	best, rate := k, bdfRate(en, k)
+func (w *bdfWs[T]) selectOrder(cx *bdfCx[T], k int, en T) (best int, rate T) {
+	best, rate = k, bdfRate(en, k)
 	if k > 1 {
 		if v := bdfRate(w.rowError(cx, k, k-1), k-1); v > rate {
 			best, rate = k-1, v
@@ -508,12 +508,12 @@ func bdfExact[T Float](jac func(T, []T, []T)) bdfJac[T] {
 }
 
 // Bdf integrates y'=f(t,y) with BDF of variable order 1 to 5, simplified Newton and RMS error <=1. t0,t1 and step limits have time units; y has state units; jac writes row-major df/dy. InvalidInputError checks t0,t1,y,options,work,pivots in order; work needs BdfWorkLen(n) and pivots n. Runtime errors are NonFiniteValueError, TooManyStepsError and StepSizeTooSmallError. Accepted states do not remain in y on failure.
-func Bdf[T Float](f func(T, []T, []T), jac func(T, []T, []T), t0, t1 T, y []T, options *Options[T], work []T, pivots []int) (Stats, error) {
+func Bdf[T Float](f, jac func(T, []T, []T), t0, t1 T, y []T, options *Options[T], work []T, pivots []int) (Stats, error) {
 	return bdfDrive(f, bdfExact(jac), nil, bdfShape{}, t0, t1, y, options, work, pivots, 0)
 }
 
 // BdfObserve is Bdf and calls obs(t0, t1, order, d) for each accepted step; d holds order+1 rows of n backward differences at t1 and is valid only during the call. Use BdfInterp for dense output.
-func BdfObserve[T Float](f func(T, []T, []T), jac func(T, []T, []T), obs func(T, T, int, []T), t0, t1 T, y []T, options *Options[T], work []T, pivots []int) (Stats, error) {
+func BdfObserve[T Float](f, jac func(T, []T, []T), obs func(T, T, int, []T), t0, t1 T, y []T, options *Options[T], work []T, pivots []int) (Stats, error) {
 	return bdfDrive(f, bdfExact(jac), obs, bdfShape{}, t0, t1, y, options, work, pivots, 0)
 }
 
@@ -534,12 +534,12 @@ func BdfFd[T Float](f func(T, []T, []T), t0, t1 T, y []T, options *Options[T], w
 }
 
 // BdfBand integrates with Bdf and a banded Jacobian with kl sub-diagonals and ku super-diagonals; jac writes df_i/dy_j at ab[(kl+ku+i-j)+j*(2*kl+ku+1)]. work needs BdfBandWorkLen(n,kl,ku). InvalidInputError also checks kl<n and ku<n after options.
-func BdfBand[T Float](f func(T, []T, []T), jac func(T, []T, []T), kl, ku int, t0, t1 T, y []T, options *Options[T], work []T, pivots []int) (Stats, error) {
+func BdfBand[T Float](f, jac func(T, []T, []T), kl, ku int, t0, t1 T, y []T, options *Options[T], work []T, pivots []int) (Stats, error) {
 	return bdfDrive(f, bdfExact(jac), nil, bdfShape{band: true, kl: kl, ku: ku}, t0, t1, y, options, work, pivots, 0)
 }
 
 // BdfFixed takes steps fixed steps of size h (time units) with fixed order from order+1 states in hist (oldest first, n values each, state units) starting at t0 and writes the final state to y. It is meant for measuring the order. InvalidInputError checks t0, h, order, y, hist, work, pivots in order; a Newton failure returns TooManyStepsError.
-func BdfFixed[T Float](order int, steps uint32, f func(T, []T, []T), jac func(T, []T, []T), t0, h T, hist, y, work []T, pivots []int) error {
+func BdfFixed[T Float](order int, steps uint32, f, jac func(T, []T, []T), t0, h T, hist, y, work []T, pivots []int) error {
 	if e := firstError(checkFinite("t0", t0), checkFinite("h", h)); e != nil {
 		return e
 	}
@@ -586,7 +586,7 @@ func BdfFixed[T Float](order int, steps uint32, f func(T, []T, []T), jac func(T,
 	return nil
 }
 
-func (w *bdfWs[T]) newtonFixed(f func(T, []T, []T), jac func(T, []T, []T), cx *bdfCx[T], tn, h T, order int, tol T) bool {
+func (w *bdfWs[T]) newtonFixed(f, jac func(T, []T, []T), cx *bdfCx[T], tn, h T, order int, tol T) bool {
 	gk := bdfGamma[T](order)
 	clear(w.dc)
 	for range 20 {

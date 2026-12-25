@@ -18,9 +18,7 @@ func radauRows(t *testing.T, problem string) [][3]float64 {
 		if len(p) < 6 || strings.HasPrefix(l, "#") || p[2] != problem {
 			continue
 		}
-		a, _ := strconv.ParseFloat(p[3], 64)
-		b, _ := strconv.ParseFloat(p[4], 64)
-		c, _ := strconv.ParseFloat(p[5], 64)
+		a, b, c := mustFloat(t, p[3]), mustFloat(t, p[4]), mustFloat(t, p[5])
 		out = append(out, [3]float64{a, b, c})
 	}
 	if len(out) == 0 {

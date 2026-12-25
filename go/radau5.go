@@ -19,7 +19,7 @@ func Radau5FdWorkLen(n int) int {
 }
 
 // Radau5Tableau returns the nodes c and the matrix A of Radau IIA with 3 stages, computed from the definition; values are unit-free. There are no errors.
-func Radau5Tableau[T Float]() ([3]T, [3][3]T) {
+func Radau5Tableau[T Float]() (nodes [3]T, a [3][3]T) {
 	k := newRadauCoef[T]()
 	return k.c, [3][3]T(k.a)
 }
@@ -422,17 +422,17 @@ func radauExact[T Float](jac func(T, []T, []T)) radauJac[T] {
 }
 
 // Radau5 integrates M y'=f with RMS error <=1 and step factor clamp(0.9*error^(-1/4),0.2,8). t0,t1 and step limits have time units; y has state units; jac writes row-major df/dy. InvalidInputError checks t0,t1,y,options,work,pivots in order; work needs Radau5WorkLen(n) and pivots 3*n. Runtime errors are NonFiniteValueError, SingularMatrixError, TooManyStepsError and StepSizeTooSmallError. Accepted states remain in y on failure.
-func Radau5[T Float](f func(T, []T, []T), jac func(T, []T, []T), t0, t1 T, y []T, options *Options[T], work []T, pivots []int) (Stats, error) {
+func Radau5[T Float](f, jac func(T, []T, []T), t0, t1 T, y []T, options *Options[T], work []T, pivots []int) (Stats, error) {
 	return radauDrive(f, radauExact(jac), nil, nil, t0, t1, y, options, work, pivots, 0)
 }
 
 // Radau5Observe is Radau5 and calls obs(t0, t1, y0, z) for each accepted step, before y changes; z holds the 3*n stage increments and is valid only during the call. Use Radau5Interp for dense output.
-func Radau5Observe[T Float](f func(T, []T, []T), jac func(T, []T, []T), obs func(T, T, []T, []T), t0, t1 T, y []T, options *Options[T], work []T, pivots []int) (Stats, error) {
+func Radau5Observe[T Float](f, jac func(T, []T, []T), obs func(T, T, []T, []T), t0, t1 T, y []T, options *Options[T], work []T, pivots []int) (Stats, error) {
 	return radauDrive(f, radauExact(jac), obs, nil, t0, t1, y, options, work, pivots, 0)
 }
 
 // Radau5Mass solves M y'=f with the row-major n*n matrix mass; a singular mass gives equations of index 1. Other rules are those of Radau5. InvalidInputError also checks mass length and finiteness after options.
-func Radau5Mass[T Float](f func(T, []T, []T), jac func(T, []T, []T), mass []T, t0, t1 T, y []T, options *Options[T], work []T, pivots []int) (Stats, error) {
+func Radau5Mass[T Float](f, jac func(T, []T, []T), mass []T, t0, t1 T, y []T, options *Options[T], work []T, pivots []int) (Stats, error) {
 	return radauDrive(f, radauExact(jac), nil, mass, t0, t1, y, options, work, pivots, 0)
 }
 
