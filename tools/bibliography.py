@@ -92,6 +92,7 @@ class Register:
     """The two register files, the gap lists and the source scan of one root."""
 
     def __init__(self, root: pathlib.Path) -> None:
+        """Read the register files and scan src/ under `root`."""
         self.root = root
         bib = root / "docs/bibliography"
         self.works = tomllib.loads((bib / "works.toml").read_text())
@@ -116,7 +117,7 @@ class Register:
         if name in self.funcs:
             return self.funcs[name]
         if "::" in name:
-            return self.funcs.get(name.split("::")[0] + "::*")
+            return self.funcs.get(name.split("::", 1)[0] + "::*")
         return None
 
     def headings(self, method: str) -> str | None:
@@ -139,18 +140,25 @@ class Register:
             return "next part"
         kind = e.get("kind")
         if kind == "same-as":
-            target = e.get("of", "")
-            if target in seen or target not in self.funcs:
-                return "same-as target is missing"
-            why = self.reason(target, (*seen, name))
-            return None if why is None else f"same as {target}, which is not complete"
-        text = self.headings(e.get("method", "")) or ""
+            return self.same_as_reason(e, name, seen)
         if kind in ("definition", "derived"):
             word = "Definition" if kind == "definition" else "Derivation"
+            text = self.headings(e.get("method", "")) or ""
             if re.search(rf"\*\*{word}\b", text):
                 return None
             return f"the section has no {word.lower()}"
-        refs = e.get("refs", [])
+        return self.ref_reason(e.get("refs", []), kind)
+
+    def same_as_reason(self, e: dict, name: str, seen: tuple[str, ...]) -> str | None:
+        """Return why a same-as entry is not complete, or None."""
+        target = e.get("of", "")
+        if target in seen or target not in self.funcs:
+            return "same-as target is missing"
+        why = self.reason(target, (*seen, name))
+        return None if why is None else f"same as {target}, which is not complete"
+
+    def ref_reason(self, refs: list[dict], kind: str | None) -> str | None:
+        """Return why the refs do not complete a function of this kind, or None."""
         need = ("constants",) if kind == "constants" else ("formula", "algorithm")
         for r in refs:
             has_loc = r.get("locator") not in ("", "missing", None)
@@ -175,15 +183,23 @@ class Register:
 
 def check(reg: Register) -> list[str]:
     """Return the faults of the register, each with the name and what to write."""
+    errs = [
+        f'{n}: no entry; write ["{n}"] in docs/bibliography/functions.toml '
+        "or add the name to docs/missing-citations.txt"
+        for n in reg.src
+        if reg.entry(n) is None and n not in reg.gaps
+    ]
+    errs += check_entries(reg)
+    errs += check_gaps(reg)
+    errs += check_specs(reg)
+    return errs
+
+
+def check_entries(reg: Register) -> list[str]:
+    """Return the faults of the entries of functions.toml."""
     errs: list[str] = []
-    for name in reg.src:
-        if reg.entry(name) is None and name not in reg.gaps:
-            errs.append(
-                f'{name}: no entry; write ["{name}"] in docs/bibliography/functions.toml '
-                "or add the name to docs/missing-citations.txt"
-            )
     for name, e in reg.funcs.items():
-        base = name.split("::")[0]
+        base = name.split("::", 1)[0]
         exists = name in reg.src or (
             name.endswith("::*") and any(n.startswith(base + "::") for n in reg.src)
         )
@@ -207,9 +223,15 @@ def check(reg: Register) -> list[str]:
             )
         for r in e.get("refs", []):
             check_ref(reg, name, r, errs)
+    return errs
+
+
+def check_gaps(reg: Register) -> list[str]:
+    """Return the faults of the gap list against the entries and first-gaps.txt."""
+    errs: list[str] = []
     for name in reg.gaps:
         if name not in reg.src and not any(
-            k.startswith(name.split("::")[0] + "::") for k in reg.src
+            k.startswith(name.split("::", 1)[0] + "::") for k in reg.src
         ):
             errs.append(f"{name}: gap name does not exist in src/; remove the line")
         if name not in reg.first:
@@ -221,13 +243,11 @@ def check(reg: Register) -> list[str]:
             errs.append(
                 f"{name}: complete but still in docs/missing-citations.txt; remove the line"
             )
-    for name in reg.src:
-        if reg.entry(name) is not None and reg.reason(name) and name not in reg.gaps:
-            errs.append(
-                f"{name}: not complete ({reg.reason(name)}); add `{name}\\t<reason>` "
-                "to docs/missing-citations.txt"
-            )
-    errs += check_specs(reg)
+    errs += [
+        f"{n}: not complete ({reg.reason(n)}); add `{n}\\t<reason>` to docs/missing-citations.txt"
+        for n in reg.src
+        if reg.entry(n) is not None and reg.reason(n) and n not in reg.gaps
+    ]
     return errs
 
 
@@ -253,7 +273,7 @@ def check_ref(reg: Register, name: str, r: dict, errs: list[str]) -> None:
 
 
 def check_specs(reg: Register) -> list[str]:
-    """A spec citation with `work:` may not claim more than the register."""
+    """Check that a spec citation with `work:` claims no more than the register."""
     errs: list[str] = []
     for path in sorted((reg.root / "spec").glob("*.yaml")):
         text = path.read_text()
@@ -278,7 +298,7 @@ def author_text(w: dict) -> str:
     return "; ".join(w.get("authors", []))
 
 
-def work_line(key: str, w: dict) -> str:
+def work_line(w: dict) -> str:
     """Return one plain citation line of a work."""
     parts = [
         author_text(w),
@@ -334,7 +354,7 @@ def ref_words(reg: Register, r: dict) -> str:
     w = reg.works.get(r.get("work"), {})
     via = f" (via {r['via']})" if r.get("via") else ""
     return (
-        f"{work_line(r.get('work', '?'), w)} Locator: {r.get('locator')}. Role: {r.get('role')}. "
+        f"{work_line(w)} Locator: {r.get('locator')}. Role: {r.get('role')}. "
         f"Read: {r.get('read')}{via}, {READ_WORDS.get(r.get('read'), '')}."
     )
 
@@ -351,9 +371,7 @@ def render_page(reg: Register) -> str:
         "A work that nobody read is listed, but it does not close a gap.\n",
     ]
     for key, w in sorted(reg.works.items()):
-        out.append(
-            f"## {key}\n\n{work_line(key, w)} Checked: {w.get('checked', 'no')}.\n"
-        )
+        out.append(f"## {key}\n\n{work_line(w)} Checked: {w.get('checked', 'no')}.\n")
         users = [
             (n, r)
             for n, e in sorted(reg.funcs.items())
@@ -376,8 +394,7 @@ def doc_block(reg: Register, name: str, indent: str) -> list[str]:
         lines.append(f"Same method as `{e.get('of')}`; see its entry.")
     else:
         lines.append(f"- Method: `{e.get('method')}`.")
-        for r in e.get("refs", []):
-            lines.append(f"- {ref_words(reg, r)}")
+        lines.extend(f"- {ref_words(reg, r)}" for r in e.get("refs", []))
         if not e.get("refs"):
             lines.append(
                 "- Defined or derived in the method section; no outside source."
@@ -385,6 +402,27 @@ def doc_block(reg: Register, name: str, indent: str) -> list[str]:
     if reg.reason(name):
         lines.append(f"- Gap: {reg.reason(name)}.")
     return [f"{indent}/// {ln}".rstrip() for ln in lines]
+
+
+def rewrite_doc(reg: Register, lines: list[str], idx: int, name: str) -> None:
+    """Put the `# References` block at the end of the doc comment of the function on line idx."""
+    indent = re.match(r"\s*", lines[idx]).group(0)
+    top = idx
+    while top > 0 and lines[top - 1].strip().startswith("#["):
+        top -= 1
+    start = top
+    while start > 0 and lines[start - 1].strip().startswith("///"):
+        start -= 1
+    doc = lines[start:top]
+    if not doc:
+        return
+    cut = next(
+        (j for j, ln in enumerate(doc) if ln.strip() == "/// # References"), len(doc)
+    )
+    doc = doc[:cut]
+    while doc and doc[-1].strip() == "///":
+        doc.pop()
+    lines[start:top] = [*doc, f"{indent}///", *doc_block(reg, name, indent)]
 
 
 def render_src(reg: Register) -> dict[str, str]:
@@ -397,24 +435,7 @@ def render_src(reg: Register) -> dict[str, str]:
     for rel, items in by_file.items():
         lines = (reg.root / rel).read_text().splitlines()
         for idx, name in sorted(items, reverse=True):
-            indent = re.match(r"\s*", lines[idx]).group(0)
-            top = idx
-            while top > 0 and lines[top - 1].strip().startswith("#["):
-                top -= 1
-            start = top
-            while start > 0 and lines[start - 1].strip().startswith("///"):
-                start -= 1
-            doc = lines[start:top]
-            if not doc:
-                continue
-            for j, ln in enumerate(doc):
-                if ln.strip() == "/// # References":
-                    doc = doc[:j]
-                    break
-            while doc and doc[-1].strip() == "///":
-                doc.pop()
-            doc = [*doc, f"{indent}///", *doc_block(reg, name, indent)]
-            lines[start:top] = doc
+            rewrite_doc(reg, lines, idx, name)
         out[rel] = "\n".join(lines) + "\n"
     return out
 
@@ -495,6 +516,21 @@ def outputs(reg: Register) -> dict[str, str]:
     return out
 
 
+def run_check(reg: Register) -> int:
+    """Print the faults of the register and of the generated files; return the exit code."""
+    errs = check(reg)
+    if not errs:
+        for rel, text in outputs(reg).items():
+            path = reg.root / rel
+            if not path.exists() or path.read_text() != text:
+                errs.append(
+                    f"{rel}: differs from what --write gives; run tools/bibliography.py --write"
+                )
+    for e in errs:
+        print(f"bibliography: {e}", file=sys.stderr)
+    return 1 if errs else 0
+
+
 def main(argv: list[str]) -> int:
     """Run the command line."""
     root = pathlib.Path(__file__).resolve().parent.parent
@@ -512,16 +548,7 @@ def main(argv: list[str]) -> int:
             (root / rel).write_text(text)
         return 0
     if "--check" in argv:
-        errs = check(reg)
-        if not errs:
-            for rel, text in outputs(reg).items():
-                if (root / rel).read_text() != text if (root / rel).exists() else True:
-                    errs.append(
-                        f"{rel}: differs from what --write gives; run tools/bibliography.py --write"
-                    )
-        for e in errs:
-            print(f"bibliography: {e}", file=sys.stderr)
-        return 1 if errs else 0
+        return run_check(reg)
     print(
         "usage: bibliography.py --check | --write | --gaps [--root DIR]",
         file=sys.stderr,
