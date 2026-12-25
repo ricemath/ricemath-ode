@@ -33,6 +33,11 @@ use crate::outcome::Stats;
 ///
 /// # See also
 /// [`rosenbrock23`], [`rosenbrock23_step`].
+///
+/// # References
+///
+/// - Method: `docs/methods/rosenbrock23.md#rosenbrock23_work_len`.
+/// - Defined or derived in the method section; no outside source.
 #[must_use]
 pub const fn rosenbrock23_work_len(n: usize) -> usize {
     n.saturating_mul(n).saturating_add(n.saturating_mul(9))
@@ -76,6 +81,12 @@ pub const fn rosenbrock23_work_len(n: usize) -> usize {
 ///
 /// # See also
 /// [`rosenbrock23_step`], [`rosenbrock23`].
+///
+/// # References
+///
+/// - Method: `docs/methods/rosenbrock23.md#fd_jacobian`.
+/// - Defined or derived in the method section; no outside source.
+/// - Gap: no source named.
 pub fn fd_jacobian<T: Float, F: FnMut(T, &[T], &mut [T])>(
     f: &mut F,
     t: T,
@@ -238,6 +249,12 @@ fn advance<
 /// - [`rosenbrock23`]: the adaptive driver
 /// - [`rosenbrock23_work_len`]: size of `work`
 /// - [`step`](crate::step()): one step of an explicit tableau
+///
+/// # References
+///
+/// - Method: `docs/methods/rosenbrock23.md#rosenbrock23_step`.
+/// - Shampine, L. F.; Reichelt, M. W. (1997). The MATLAB ODE Suite. SIAM Journal on Scientific Computing, 18, 1, 1-22. doi:10.1137/s1064827594276424. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Gap: source not read: shampine1997.
 pub fn rosenbrock23_step<
     T: Float,
     F: FnMut(T, &[T], &mut [T]),
@@ -333,6 +350,12 @@ fn factor<T: Float>(en: T, accepted: bool, rejected_last: bool) -> T {
 /// - [`solve`](crate::solve()): explicit adaptive solver
 /// - [`rosenbrock23_work_len`]: size of `work`
 /// - [`lu_factor`]: the linear algebra it uses
+///
+/// # References
+///
+/// - Method: `docs/methods/rosenbrock23.md#rosenbrock23`.
+/// - Shampine, L. F.; Reichelt, M. W. (1997). The MATLAB ODE Suite. SIAM Journal on Scientific Computing, 18, 1, 1-22. doi:10.1137/s1064827594276424. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Gap: source not read: shampine1997.
 pub fn rosenbrock23<
     T: Float,
     F: FnMut(T, &[T], &mut [T]),
@@ -466,6 +489,11 @@ fn drive<
 ///
 /// # See also
 /// [`rosenbrock23_fd`], [`rosenbrock23_work_len`].
+///
+/// # References
+///
+/// - Method: `docs/methods/rosenbrock23.md#rosenbrock23_fd_work_len`.
+/// - Defined or derived in the method section; no outside source.
 #[must_use]
 pub const fn rosenbrock23_fd_work_len(n: usize) -> usize {
     rosenbrock23_work_len(n).saturating_add(n.saturating_mul(3))
@@ -513,6 +541,12 @@ pub const fn rosenbrock23_fd_work_len(n: usize) -> usize {
 /// - [`rosenbrock23`]: the driver with a caller Jacobian
 /// - [`fd_jacobian`]: the Jacobian it uses
 /// - [`rosenbrock23_fd_work_len`]: size of `work`
+///
+/// # References
+///
+/// - Method: `docs/methods/rosenbrock23.md#rosenbrock23_fd`.
+/// - Shampine, L. F.; Reichelt, M. W. (1997). The MATLAB ODE Suite. SIAM Journal on Scientific Computing, 18, 1, 1-22. doi:10.1137/s1064827594276424. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Gap: source not read: shampine1997.
 pub fn rosenbrock23_fd<T: Float, F: FnMut(T, &[T], &mut [T])>(
     f: F,
     t0: T,

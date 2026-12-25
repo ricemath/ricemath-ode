@@ -44,6 +44,11 @@ const NEWTON_MAX: u32 = 6;
 ///
 /// # See also
 /// [`bdf`], [`bdf_fd_work_len`], [`bdf_band_work_len`].
+///
+/// # References
+///
+/// - Method: `docs/methods/bdf.md#bdf_work_len`.
+/// - Defined or derived in the method section; no outside source.
 #[must_use]
 pub const fn bdf_work_len(n: usize) -> usize {
     n.saturating_mul(n)
@@ -69,6 +74,11 @@ pub const fn bdf_work_len(n: usize) -> usize {
 ///
 /// # See also
 /// [`bdf_fd`], [`bdf_work_len`].
+///
+/// # References
+///
+/// - Method: `docs/methods/bdf.md#bdf_fd_work_len`.
+/// - Defined or derived in the method section; no outside source.
 #[must_use]
 pub const fn bdf_fd_work_len(n: usize) -> usize {
     bdf_work_len(n).saturating_add(n.saturating_mul(3))
@@ -92,6 +102,11 @@ pub const fn bdf_fd_work_len(n: usize) -> usize {
 ///
 /// # See also
 /// [`bdf_band`], [`band_len`].
+///
+/// # References
+///
+/// - Method: `docs/methods/bdf.md#bdf_band_work_len`.
+/// - Defined or derived in the method section; no outside source.
 #[must_use]
 pub const fn bdf_band_work_len(n: usize, kl: usize, ku: usize) -> usize {
     band_len(n, kl, ku)
@@ -164,6 +179,11 @@ fn binom<T: Float>(x: T, j: usize) -> T {
 ///
 /// # See also
 /// [`bdf_observe`].
+///
+/// # References
+///
+/// - Method: `docs/methods/bdf.md#bdf_interp`.
+/// - Defined or derived in the method section; no outside source.
 pub fn bdf_interp<T: Float>(s: T, order: usize, d: &[T], out: &mut [T]) -> Result<(), Error<T>> {
     check_finite("s", s)?;
     if order == 0 || order > MAX_ORDER {
@@ -810,6 +830,12 @@ fn run_jac<
 ///
 /// # See also
 /// [`bdf_fd`], [`bdf_band`], [`bdf_observe`], [`bdf_work_len`].
+///
+/// # References
+///
+/// - Method: `docs/methods/bdf.md#bdf`.
+/// - Defined or derived in the method section; no outside source.
+/// - Gap: no source named.
 pub fn bdf<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T])>(
     f: F,
     jac: J,
@@ -846,6 +872,12 @@ pub fn bdf<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T])>(
 ///
 /// # See also
 /// [`bdf`], [`bdf_interp`].
+///
+/// # References
+///
+/// - Method: `docs/methods/bdf.md#bdf_observe`.
+/// - Defined or derived in the method section; no outside source.
+/// - Gap: no source named.
 pub fn bdf_observe<
     T: Float,
     F: FnMut(T, &[T], &mut [T]),
@@ -885,6 +917,12 @@ pub fn bdf_observe<
 ///
 /// # See also
 /// [`bdf`], [`bdf_fd_work_len`].
+///
+/// # References
+///
+/// - Method: `docs/methods/bdf.md#bdf_fd`.
+/// - Defined or derived in the method section; no outside source.
+/// - Gap: no source named.
 pub fn bdf_fd<T: Float, F: FnMut(T, &[T], &mut [T])>(
     f: F,
     t0: T,
@@ -952,6 +990,12 @@ pub fn bdf_fd<T: Float, F: FnMut(T, &[T], &mut [T])>(
 ///
 /// # See also
 /// [`bdf`], [`bdf_band_work_len`].
+///
+/// # References
+///
+/// - Method: `docs/methods/bdf.md#bdf_band`.
+/// - Defined or derived in the method section; no outside source.
+/// - Gap: no source named.
 pub fn bdf_band<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T])>(
     f: F,
     jac: J,
@@ -1006,6 +1050,12 @@ pub fn bdf_band<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T
 ///
 /// # See also
 /// [`bdf`].
+///
+/// # References
+///
+/// - Method: `docs/methods/bdf.md#bdf_fixed`.
+/// - Defined or derived in the method section; no outside source.
+/// - Gap: no source named.
 pub fn bdf_fixed<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T])>(
     plan: (usize, u32),
     mut f: F,

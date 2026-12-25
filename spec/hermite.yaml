@@ -12,6 +12,7 @@ formula: "th = (t - t0) / h; out = (1 - th) y0 + th y1 + th (th - 1) ((1 - 2 th)
 range_note: "any t (outside the step: extrapolation); t0 = t1 gives NaN"
 citations:
   - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I: Nonstiff Problems (book; not on this machine)"
+    work: hairer_ode1
     locator: "missing"
     read: none
 validation:

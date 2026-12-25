@@ -13,9 +13,11 @@ formula: "h = (t1 - t0) / steps; t_i = t0 + i h; y_{i+1} = y_i + h sum b_j k_j"
 range_note: "t0, t1 finite; steps >= 1 (InvalidInput steps); y; work at least (S + 2) n"
 citations:
   - source: "Kutta, W., Beitrag zur naeherungsweisen Integration totaler Differentialgleichungen, Zeitschrift fuer Mathematik und Physik (1901)"
+    work: kutta1901
     locator: "missing"
     read: none
   - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I: Nonstiff Problems (book; not on this machine)"
+    work: hairer_ode1
     locator: "missing"
     read: none
 validation:

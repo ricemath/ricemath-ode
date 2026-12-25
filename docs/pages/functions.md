@@ -123,6 +123,8 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 
 **Method:** It makes adaptive Runge-Kutta steps with an embedded pair and checks the error of each step against the tolerance.
 
+**Sources:** `solve`: hairer_ode1; not complete yet (source not read: hairer_ode1). See [sources](bibliography.md).
+
 **More detail:** The answer is close to the true one, but not exact: its error stays within a small multiple of `atol + rtol * |y|`. In each step the method computes two answers of different order. The gap between them estimates the error of the step, and [`error_norm`](#error_norm) turns that gap into one number. The step is accepted when that number is at most 1, and a bad step is tried again with a smaller one. The method is an embedded [Runge–Kutta method](https://en.wikipedia.org/wiki/Runge%E2%80%93Kutta_methods) with [adaptive step size](https://en.wikipedia.org/wiki/Adaptive_step_size). Use `f64` for tolerances below about `1e-5`.
 
 **How it fits:** Call [`work_len`](#work_len) first to size `work`. Use [`solve_with`](#solve_with) to see each step, [`solve_dense`](#solve_dense) for values at chosen times, [`solve_event`](#solve_event) to stop at an event and [`solve_fixed`](#solve_fixed) for a fixed number of steps. For a [stiff](https://en.wikipedia.org/wiki/Stiff_equation) problem use [`rosenbrock23`](#rosenbrock23).
@@ -147,6 +149,8 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 
 **Method:** It makes the same steps as `solve` and calls `observe` after each accepted step.
 
+**Sources:** `solve_with`: hairer_ode1; not complete yet (source not read: hairer_ode1). See [sources](bibliography.md).
+
 **More detail:** `observe` gets one `Accepted` value for each accepted step. It holds the times `t0` and `t1`, the states `y0` and `y1`, and the rates of change `f0` and `f1` at both ends. When `observe` returns true, the run stops and `y` holds the state at the end of that step. The step rule is the one of [`solve`](#solve): the error norm must be at most 1 and the new state must be finite. Copy what you need inside `observe`, because the slices are not valid after it returns. The method is an embedded [Runge–Kutta method](https://en.wikipedia.org/wiki/Runge%E2%80%93Kutta_methods).
 
 **How it fits:** [`solve`](#solve) is this function with an observer that never stops the run. Use [`hermite`](#hermite) inside `observe` to read values between the two ends of a step. [`solve_dense`](#solve_dense), [`solve_integral`](#solve_integral) and [`solve_event`](#solve_event) are built on this function.
@@ -165,6 +169,8 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 **It fails when:** It does not fail. Very large inputs can overflow the whole number.
 
 **Method:** It multiplies the number of stages by the size of the state and adds the room for the other arrays.
+
+**Sources:** `work_len`: its own method section; complete. See [sources](bibliography.md).
 
 **More detail:** A solver keeps its stages and two more arrays, each as long as the state. So the length is `(stages + 2) * n`. For `BS23` (4 stages) and a state of 2 values it is 12. When the product does not fit in a whole number, the function gives the largest whole number instead of wrapping around.
 
@@ -213,6 +219,8 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 
 **Method:** It divides each error by `atol + rtol * max(|y0|, |y1|)` and takes the root mean square.
 
+**Sources:** `error_norm`: hairer_ode1; complete. See [sources](bibliography.md).
+
 **More detail:** The result is `sqrt(sum_i (err_i / sc_i)^2 / n)` with the scale `sc_i = atol + rtol * max(|y0_i|, |y1_i|)`. That is the [root mean square](https://en.wikipedia.org/wiki/Root_mean_square) of the errors, each divided by the error that you accept for that value. `atol` has the unit of the state. `rtol` has no unit. An empty `err` gives 0. A ratio above about `1e154` (for `f64`) gives infinity, and a solver rejects that step.
 
 **How it fits:** [`solve_with`](#solve_with) calls it after each step. [`initial_step`](#initial_step) scales its values in the same way. The tolerances come from `Options`. Use [`error_norm_batch`](#error_norm_batch) for many steps at once.
@@ -236,6 +244,8 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 **It fails when:** An input is not valid (`InvalidInput`): `t0` or `t1` is not finite, `t1` equals `t0`, `y0` is empty or not finite, `f0` is too short, an option is wrong or `work` is too short.
 
 **Method:** It uses the usual start step rule: it tries a small test step and scales the size from the size of `y0` and of the rates of change.
+
+**Sources:** `initial_step`: hairer_ode1; not complete yet (source not read: hairer_ode1). See [sources](bibliography.md).
 
 **More detail:** A first step that is too large wastes a rejected step, and one that is too small wastes work. The rule looks at the size of the state and of its rate of change, and it uses a small test step scaled by the tolerances. The size is always positive, and the direction of the step is the sign of `t1 - t0`. The function calls `f` once. It is the usual start rule for embedded [Runge–Kutta methods](https://en.wikipedia.org/wiki/Runge%E2%80%93Kutta_methods).
 
@@ -261,6 +271,8 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 
 **Method:** It runs the adaptive solver and fills each output time with a cubic curve over the step that holds it.
 
+**Sources:** `solve_dense`: hairer_ode1; not complete yet (source not read: hairer_ode1). See [sources](bibliography.md).
+
 **More detail:** The solver chooses its own steps by the error rule, not by your times. This function then fills each output time from the [cubic Hermite curve](https://en.wikipedia.org/wiki/Cubic_Hermite_spline) of the step that holds that time. That curve has local error of order `h^4`, one order below a fifth-order pair. So the values between steps are less exact than the values at the ends of steps. An output time equal to `t0` gets the start state exactly. A time may repeat, but the times must not turn back.
 
 **How it fits:** It is built on [`solve_with`](#solve_with) and [`hermite`](#hermite). Use [`solve`](#solve) when you need only the last state. Use [`solve_event`](#solve_event) to stop at an event and [`solve_integral`](#solve_integral) for the area under the curve.
@@ -280,6 +292,8 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 **It fails when:** It does not return an error. A time outside the step gives a guess that gets worse far from the step. A step of zero length gives values that are not numbers.
 
 **Method:** It fits a cubic curve through the states and the rates of change at both ends of the step.
+
+**Sources:** `hermite`: hairer_ode1; complete. See [sources](bibliography.md).
 
 **More detail:** The cubic matches the state and the rate of change at both ends of the step. With `h = t1 - t0` and `th = (t - t0) / h`, `th = 0` gives `y0` and `th = 1` gives `y1`, exactly. The local error is of order `h^4`. For `y = t^3` on `[0, 1]` (`y0 = 0`, `y1 = 1`, `f0 = 0`, `f1 = 3`) the cubic is exact, and at `t = 0.5` it gives 0.125. A time outside the step extrapolates, and the error grows fast.
 
@@ -301,6 +315,8 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 **It fails when:** An input is not valid (`InvalidInput`), including an `integral` that is too short. The other failures are those of `solve`. When `t0` equals `t1`, the areas are 0 and `f` is not called.
 
 **Method:** It adds the area of the cubic curve of each accepted step.
+
+**Sources:** `solve_integral`: hairer_ode1; not complete yet (source not read: hairer_ode1). See [sources](bibliography.md).
 
 **More detail:** The area comes from the same run as the state, with no extra calls of `f`. For each accepted step the function adds `h*(y0+y1)/2 + h*h*(f0-f1)/12`. This is the exact area under the [cubic Hermite curve](https://en.wikipedia.org/wiki/Cubic_Hermite_spline) of the step. For `y' = 3 t^2` and `y(0) = 0` the state is `y = t^3`, and its area over 0 to 2 is `t^4 / 4 = 4`. The doc test checks this to `1e-4`. When `t0` equals `t1`, the areas are 0 and `f` is not called.
 
@@ -328,6 +344,8 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 
 **Method:** It runs the adaptive solver, then finds the sign change inside the step with a bisection of the cubic curve.
 
+**Sources:** `solve_event`: hairer_ode1; not complete yet (source not read: hairer_ode1). See [sources](bibliography.md).
+
 **More detail:** The event function `g(t, y)` is a number that you design, such as the height of the ball. The solver checks `g` at both ends of each accepted step. When the sign differs, it cuts the step in half again and again, on the [cubic Hermite curve](https://en.wikipedia.org/wiki/Cubic_Hermite_spline), at most 200 times. The event time is the left end of the last small piece, so its accuracy is that of the cubic. A zero of `g` at `t0` is not an event. A `g` that only touches zero without a sign change is not found.
 
 **How it fits:** Use [`solve_event_dir`](#solve_event_dir) to catch only a rising or only a falling crossing. Use [`solve`](#solve) when there is no stop condition and [`solve_dense`](#solve_dense) for output at set times. The work space needs `n` more values than for [`solve`](#solve).
@@ -350,6 +368,8 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 **It fails when:** The direction is not 1, -1 or 0 (`InvalidInput`, name `direction`). The other failures are those of `solve_event`.
 
 **Method:** It does the work of `solve_event`, and it accepts a sign change only in the direction that you ask for.
+
+**Sources:** `solve_event_dir`: hairer_ode1; not complete yet (source not read: hairer_ode1). See [sources](bibliography.md).
 
 **More detail:** Direction 1 accepts only a rising crossing: `g` goes from below 0 to 0 or more. Direction -1 accepts only a falling crossing: `g` goes from above 0 to 0 or less. Direction 0 gives the result of [`solve_event`](#solve_event). The direction follows the order of integration. In a backward run, a rising crossing is one that rises while the time falls. Any other direction value fails before any other check.
 
@@ -378,6 +398,8 @@ These functions use the method DOP853: a Runge-Kutta method of order 8 with an e
 **It fails when:** An input is not valid (`InvalidInput`, with the name of the first wrong input). `f` is not finite at the start (`NonFiniteValue`). The solver makes `max_steps` steps before the end (`TooManySteps`). The step size gets too small (`StepSizeTooSmall`).
 
 **Method:** It makes adaptive steps of DOP853. The error of a step is `e5 / sqrt((e5 + 0.01 * e3) * n)`, where `e5` and `e3` are the scaled squared sizes of the two error estimates and `n` is the number of values.
+
+**Sources:** `dop853_solve`: hairer_ode1, scipy_dop853_coefficients; not complete yet (source not read: scipy_dop853_coefficients, hairer_ode1). See [sources](bibliography.md).
 
 **More detail:** The answer stays within a small multiple of `atol + rtol * |y|`. The step rule is the one of `solve` with the exponent `-1/8`. It makes 12 calls of `f` for each step.
 
@@ -411,6 +433,8 @@ assert!((y[0] - (-1.0_f64).exp()).abs() < 1e-10);
 
 **Method:** 16 stages, the new state, two error vectors and 7 vectors of the dense output, each of `n` values.
 
+**Sources:** `dop853_work_len`: its own method section; complete. See [sources](bibliography.md).
+
 **More detail:** The event function needs the value for `n + 1`.
 
 **How it fits:** Give a slice of this length as `work` to [`dop853_solve`](#dop853_solve).
@@ -439,6 +463,8 @@ assert_eq!(dop853_work_len(2), 52);
 **It fails when:** An input is not valid (`InvalidInput`, with the name of the first wrong input), or for the reasons of `dop853_solve`.
 
 **Method:** It runs `dop853_solve` and fills each output time from the polynomial of order 7 over the step that holds it.
+
+**Sources:** `dop853_solve_dense`: hairer_ode1, scipy_dop853_coefficients; not complete yet (source not read: scipy_dop853_coefficients, hairer_ode1). See [sources](bibliography.md).
 
 **More detail:** A step that holds an output time costs 3 more calls of `f`. A step with no output time costs none.
 
@@ -473,6 +499,8 @@ assert!((y_out[0] - (-0.5_f64).exp()).abs() < 1e-5);
 **It fails when:** An input is not valid (`InvalidInput`), or for the reasons of `dop853_solve`.
 
 **Method:** It checks the sign of `g` at the ends of each accepted step and bisects on the dense output of order 7.
+
+**Sources:** `dop853_solve_event`: hairer_ode1, scipy_dop853_coefficients; not complete yet (source not read: scipy_dop853_coefficients, hairer_ode1). See [sources](bibliography.md).
 
 **More detail:** Two sign changes inside one step can be missed. Use a smaller `max_step`.
 
@@ -511,6 +539,8 @@ assert!(ev.found && (ev.t - 0.5).abs() < 1e-12);
 
 **Method:** 12 stages, then the weights of the method, and the two error vectors from the 13 stages.
 
+**Sources:** `dop853_step`: hairer_ode1, scipy_dop853_coefficients; not complete yet (source not read: scipy_dop853_coefficients, hairer_ode1). See [sources](bibliography.md).
+
 **More detail:** It does not accept or reject the step. Use [`dop853_error_norm`](#dop853_error_norm).
 
 **How it fits:** [`dop853_solve`](#dop853_solve) is a loop of this function.
@@ -543,6 +573,8 @@ assert!((y_new[0] - (-0.1_f64).exp()).abs() < 1e-14);
 
 **Method:** The scale of value `i` is `atol + rtol * max(|y0_i|, |y1_i|)`.
 
+**Sources:** `dop853_error_norm`: hairer_ode1; not complete yet (source not read: hairer_ode1). See [sources](bibliography.md).
+
 **More detail:** This is the rule that makes the error of the two estimates behave like an estimate of order 8 for the step size.
 
 **How it fits:** Use it with [`dop853_step`](#dop853_step).
@@ -571,6 +603,8 @@ assert!(n > 0.0 && n < 1.0);
 **It fails when:** An input is not valid (`InvalidInput`, with the name of the first wrong input).
 
 **Method:** It computes 3 more stages and combines the 16 stages with the weights of the dense output.
+
+**Sources:** `dop853_dense_prepare`: hairer_ode1, scipy_dop853_coefficients; not complete yet (source not read: scipy_dop853_coefficients, hairer_ode1). See [sources](bibliography.md).
 
 **More detail:** Make it only when you need values inside the step.
 
@@ -610,6 +644,8 @@ assert!((out[0] - (-0.1_f64).exp()).abs() < 1e-10);
 
 **Method:** A polynomial of degree 8 in `theta = (t - t0) / h`.
 
+**Sources:** `dop853_dense_eval`: hairer_ode1; not complete yet (source not read: hairer_ode1). See [sources](bibliography.md).
+
 **More detail:** The error inside a step is of order 8 in the step size (the dense output has order 7).
 
 **How it fits:** See the example of [`dop853_dense_prepare`](#dop853_dense_prepare).
@@ -644,6 +680,8 @@ assert_eq!(out[0], 2.0);
 
 **Method:** It takes `steps` steps of the size `(t1 - t0) / steps` with the table that you give.
 
+**Sources:** `solve_fixed`: hairer_ode1, kutta1901; not complete yet (source not read: hairer_ode1, kutta1901). See [sources](bibliography.md).
+
 **More detail:** Every step has the size `h = (t1 - t0) / steps`. In each step the state moves by `h` times a weighted sum of the stages of the table. There is no error control: double `steps` and compare to check the result. The count of calls of `f` is exactly `steps * S`. Pick the table that you want, for example `RK4`, `EULER` ([Euler method](https://en.wikipedia.org/wiki/Euler_method)), `MIDPOINT` ([midpoint method](https://en.wikipedia.org/wiki/Midpoint_method)) or `HEUN` ([Heun's method](https://en.wikipedia.org/wiki/Heun%27s_method)).
 
 **How it fits:** [`solve`](#solve) chooses the step size from a tolerance instead. [`step`](#step) makes one such step. [`solve_fixed_richardson`](#solve_fixed_richardson) adds an error estimate to this function. Size `work` with [`work_len`](#work_len).
@@ -668,6 +706,8 @@ assert_eq!(out[0], 2.0);
 
 **Method:** It runs with `steps` and with `2 * steps` steps and uses the difference of the two results to estimate and remove the error.
 
+**Sources:** `solve_fixed_richardson`: hairer_ode1; not complete yet (source not read: hairer_ode1). See [sources](bibliography.md).
+
 **More detail:** The function runs `steps` steps and then `2 * steps` steps. With `p` the order of the table and `d = 2^p - 1`, the error estimate is `err = (y2 - y1) / d`. The improved state is `y = y2 + err`, which has one order more. `err` estimates the error of `y2`. The cost is three times the calls of `f` of [`solve_fixed`](#solve_fixed) with `steps` steps. With `f32` the estimate cannot fall below the `f32` rounding level.
 
 **How it fits:** Size `work` with [`richardson_work_len`](#richardson_work_len). Use [`solve_fixed`](#solve_fixed) when you do not need the error estimate. [`solve`](#solve) gives error control by tolerance instead.
@@ -686,6 +726,8 @@ assert_eq!(out[0], 2.0);
 **It fails when:** It does not fail. Very large inputs can overflow the whole number.
 
 **Method:** It adds the work space of one run to the room for the extra results.
+
+**Sources:** `richardson_work_len`: its own method section; complete. See [sources](bibliography.md).
 
 **More detail:** The length is `work_len(stages, n) + 2 n`. The extra `2 n` values hold copies of the start state and of the result of the first run. When the result does not fit in a whole number, it saturates at the largest whole number.
 
@@ -713,6 +755,8 @@ assert_eq!(out[0], 2.0);
 
 **Method:** It makes adaptive steps of the Rosenbrock 2(3) method and solves a linear system with LU factorisation in each step.
 
+**Sources:** `rosenbrock23`: shampine1997; not complete yet (source not read: shampine1997). See [sources](bibliography.md).
+
 **More detail:** On a [stiff](https://en.wikipedia.org/wiki/Stiff_equation) problem an ordinary solver must take tiny steps to stay stable, even when the answer is smooth. A [Rosenbrock method](https://en.wikipedia.org/wiki/Rosenbrock_methods) solves a linear system in each step, with the [Jacobian](https://en.wikipedia.org/wiki/Jacobian_matrix_and_determinant), and so takes much larger steps. This one is of order 2 with an order 3 error estimate. Each attempt factors one matrix with [LU factorisation](https://en.wikipedia.org/wiki/LU_decomposition). The step size rule is that of [`solve`](#solve) with order 2, so a tight `rtol` costs many steps. The run fails when the step falls below `16 * EPSILON * |t|`.
 
 **How it fits:** Use [`rosenbrock23_fd`](#rosenbrock23_fd) when you cannot write the Jacobian. Use [`solve`](#solve) first for problems that are not stiff, because it is cheaper per step. [`rosenbrock23_step`](#rosenbrock23_step) makes one step. [`lu_factor`](#lu_factor) and [`lu_solve`](#lu_solve) do the linear algebra inside.
@@ -735,6 +779,8 @@ assert_eq!(out[0], 2.0);
 **It fails when:** As for `rosenbrock23`.
 
 **Method:** It builds the Jacobian with small changes of each value (`fd_jacobian`) and then runs the same method as `rosenbrock23`.
+
+**Sources:** `rosenbrock23_fd`: shampine1997; not complete yet (source not read: shampine1997). See [sources](bibliography.md).
 
 **More detail:** In each attempt the library builds the [Jacobian](https://en.wikipedia.org/wiki/Jacobian_matrix_and_determinant) with [`fd_jacobian`](#fd_jacobian), from `n + 1` calls of `f`. These calls count in `Stats.evaluations`. The [finite difference](https://en.wikipedia.org/wiki/Finite_difference) has a relative error near `sqrt(EPSILON)`. The steps, the step size rule and the errors are those of [`rosenbrock23`](#rosenbrock23).
 
@@ -760,6 +806,8 @@ assert_eq!(out[0], 2.0);
 
 **Method:** It solves one linear system with the matrix `I - h J / (2 + sqrt(2))` and combines the results into a second order answer and an error estimate.
 
+**Sources:** `rosenbrock23_step`: shampine1997; not complete yet (source not read: shampine1997). See [sources](bibliography.md).
+
 **More detail:** The step solves one linear system with the matrix `W = I - h J / (2 + sqrt(2))`, where `J` is the [Jacobian](https://en.wikipedia.org/wiki/Jacobian_matrix_and_determinant). The result is a new state of order 2 and an error estimate of order 3. `out` holds the new state first and then the error, each `n` values long. A Jacobian with the wrong layout or sign gives a poor result and no error.
 
 **How it fits:** [`rosenbrock23`](#rosenbrock23) is the adaptive loop built on it. Size `work` with [`rosenbrock23_work_len`](#rosenbrock23_work_len). [`step`](#step) is the same idea for an ordinary table.
@@ -778,6 +826,8 @@ assert_eq!(out[0], 2.0);
 
 **Method:** It gives a fixed number of arrays of size `n` and one matrix of size `n * n`.
 
+**Sources:** `rosenbrock23_work_len`: its own method section; complete. See [sources](bibliography.md).
+
 **More detail:** The length is `n * n + 9 * n`: `n * n` values for the matrix and `9 * n` values for the other arrays. When the result does not fit in a whole number, it saturates at the largest whole number.
 
 **How it fits:** Call it before [`rosenbrock23`](#rosenbrock23) or [`rosenbrock23_step`](#rosenbrock23_step). [`rosenbrock23_fd_work_len`](#rosenbrock23_fd_work_len) gives the size for the version without a Jacobian.
@@ -795,6 +845,8 @@ assert_eq!(out[0], 2.0);
 **It fails when:** It does not fail. A very large `n` can overflow the whole number.
 
 **Method:** It adds the room for the finite difference Jacobian to the work space of `rosenbrock23`.
+
+**Sources:** `rosenbrock23_fd_work_len`: its own method section; complete. See [sources](bibliography.md).
 
 **More detail:** The length is `rosenbrock23_work_len(n) + 3 n`. The extra `3 n` values are room for the [finite difference](https://en.wikipedia.org/wiki/Finite_difference) Jacobian. When the result does not fit in a whole number, it saturates at the largest whole number.
 
@@ -819,6 +871,8 @@ assert_eq!(out[0], 2.0);
 **It fails when:** An input is not valid (`InvalidInput`): `t` is not finite, `y` is empty or not finite, or `f0`, `jy`, `jt` or `work` is too short.
 
 **Method:** It makes one small change in each value and in time and divides the change of `f` by the size of the change.
+
+**Sources:** `fd_jacobian`: its own method section; not complete yet (no source named). See [sources](bibliography.md).
 
 **More detail:** The [Jacobian](https://en.wikipedia.org/wiki/Jacobian_matrix_and_determinant) is the table of how each part of `f` changes when you change one value of the state. Column `j` uses the small change `h_j = sqrt(eps) * max(|y_j|, 1)` and the quotient `(f_i(t, y + h_j e_j) - f0_i) / h_j`. The time column `jt` uses `sqrt(eps) * max(|t|, 1)` in the same way. In all it makes `n + 1` calls of `f`. This is a forward [finite difference](https://en.wikipedia.org/wiki/Finite_difference), so it is not exact.
 
@@ -851,6 +905,8 @@ These functions use the method Radau IIA with 3 stages (order 5). They are new f
 
 **Method:** One real linear solve of order `n` and one of order `2 n` (the complex pair, stored as a real matrix) for each Newton iteration. A failed Newton iteration halves the step. The Jacobian is reused while Newton needs at most 3 iterations.
 
+**Sources:** `radau5`: its own method section; not complete yet (no source named). See [sources](bibliography.md).
+
 **More detail:** The error estimate has order 3; the step factor is `0.9 * err^(-1/4)`, limited to 0.2 and 8.
 
 **How it fits:** Use [`rosenbrock23`](#rosenbrock23) for loose tolerances. Use [`radau5_fd`](#radau5_fd) without a Jacobian, [`radau5_mass`](#radau5_mass) with a mass matrix and [`radau5_observe`](#radau5_observe) for dense output.
@@ -878,6 +934,8 @@ assert!((y[0] - (-1.0_f64).exp()).abs() < 1e-3);
 
 **Method:** Forward differences with `fd_jacobian`; each Jacobian costs `n + 1` calls of `f`.
 
+**Sources:** `radau5_fd`: its own method section; not complete yet (no source named). See [sources](bibliography.md).
+
 **More detail:** The Jacobian has about `sqrt(EPSILON)` relative error.
 
 **How it fits:** Write `jac` and use [`radau5`](#radau5) for fewer calls of `f`.
@@ -903,6 +961,8 @@ assert!((y[0] - (-1.0_f64).exp()).abs() < 1e-3);
 **It fails when:** As for `radau5`, and `mass` is short or not finite (`InvalidInput`).
 
 **Method:** `M` goes into the Newton matrices and the residual.
+
+**Sources:** `radau5_mass`: its own method section; not complete yet (no source named). See [sources](bibliography.md).
 
 **More detail:** The error estimate of the algebraic rows comes through the Newton matrix.
 
@@ -932,6 +992,8 @@ assert!((y[1] - y[0]).abs() < 1e-6);
 
 **Method:** Forward differences, as in `radau5_fd`.
 
+**Sources:** `radau5_mass_fd`: its own method section; not complete yet (no source named). See [sources](bibliography.md).
+
 **More detail:** None.
 
 **How it fits:** [`radau5_mass`](#radau5_mass) takes your Jacobian.
@@ -958,6 +1020,8 @@ assert!((y[1] - y[0]).abs() < 1e-6);
 **It fails when:** As for `radau5`.
 
 **Method:** Calls `obs` once for each accepted step.
+
+**Sources:** `radau5_observe`: its own method section; not complete yet (no source named). See [sources](bibliography.md).
 
 **More detail:** Give `y0` and `z` to `radau5_interp`.
 
@@ -991,6 +1055,8 @@ assert!(steps > 0);
 
 **Method:** The Lagrange form on the nodes `0, c1, c2, c3`.
 
+**Sources:** `radau5_interp`: its own method section; complete. See [sources](bibliography.md).
+
 **More detail:** The error inside the step is of order 3.
 
 **How it fits:** Call it from the `obs` of [`radau5_observe`](#radau5_observe).
@@ -1015,6 +1081,8 @@ assert_eq!(out[0], 2.0);
 **It fails when:** It does not fail.
 
 **Method:** The nodes are the zeros of the right Radau polynomial; `A` is the integral of the Lagrange basis.
+
+**Sources:** `radau5_tableau`: its own method section; complete. See [sources](bibliography.md).
 
 **More detail:** Values are unit-free.
 
@@ -1041,6 +1109,8 @@ assert!((a[2].iter().sum::<f64>() - 1.0).abs() < 1e-14);
 
 **Method:** Stage vectors, two Newton matrices of order `n` and `2 n`, and the Jacobian.
 
+**Sources:** `radau5_work_len`: its own method section; complete. See [sources](bibliography.md).
+
 **More detail:** None.
 
 **How it fits:** Give a slice of this length as `work` to [`radau5`](#radau5).
@@ -1063,6 +1133,8 @@ assert_eq!(radau5_work_len(2), 56);
 **It fails when:** It does not fail.
 
 **Method:** The work space of `radau5` and the scratch of the difference Jacobian.
+
+**Sources:** `radau5_fd_work_len`: its own method section; complete. See [sources](bibliography.md).
 
 **More detail:** None.
 
@@ -1105,6 +1177,8 @@ The method of order `k` is `sum_{j=1..k} (1/j) nabla^j y_{n+1} = h f(t_{n+1}, y_
 **It fails when:** An input is not valid (`InvalidInput`, with the name of the first wrong input). `f` is not finite at the start (`NonFiniteValue`). The solver makes `max_steps` steps before the end (`TooManySteps`). The step size gets too small (`StepSizeTooSmall`).
 
 **Method:** A simplified Newton iteration with `I - (h / gamma_k) J`, where `gamma_k = 1 + 1/2 + ... + 1/k`. A failed Newton iteration renews an old Jacobian, or halves the step. The factors are reused while the step changes by less than 25 percent.
+
+**Sources:** `bdf`: its own method section; not complete yet (no source named). See [sources](bibliography.md).
 
 **More detail:** The error of order `q` is `nabla^(q+1) y_{n+1} / ((q+1) gamma_q)`. It is computed for the orders `k - 1`, `k` and `k + 1`; the order with the largest step factor `0.9 err^(-1/(q+1))` is used, with the factor limited to 0.2 and 10.
 
@@ -1263,6 +1337,8 @@ assert_eq!(bdf_fd_work_len(2), 60);
 
 **Method:** It does Doolittle elimination in place and swaps rows to take the largest number of each column.
 
+**Sources:** `lu_factor`: golub_matrix; not complete yet (source not read: golub_matrix). See [sources](bibliography.md).
+
 **More detail:** After the row swaps, `A` equals `L * U`, where `L` is lower [triangular](https://en.wikipedia.org/wiki/Triangular_matrix) with ones on its diagonal and `U` is upper [triangular](https://en.wikipedia.org/wiki/Triangular_matrix). The function stores both in the place of `A`. In each column it picks the first row with the largest absolute value as the pivot and swaps that row up, and `pivots` records the swaps. Factor once, then solve for as many right-hand sides as you like. For a matrix with rows of very different size, `f32` can lose accuracy, so use `f64` then.
 
 **How it fits:** Call [`lu_solve`](#lu_solve) or [`lu_solve_transpose`](#lu_solve_transpose) next. [`lu_det`](#lu_det) and [`lu_rcond1`](#lu_rcond1) also read the factors. [`band_lu_factor`](#band_lu_factor) does the same for a [band matrix](https://en.wikipedia.org/wiki/Band_matrix). [`rosenbrock23`](#rosenbrock23) factors a matrix in each step.
@@ -1284,6 +1360,8 @@ assert_eq!(bdf_fd_work_len(2), 60);
 
 **Method:** It applies the row swaps, then solves forward and then backward.
 
+**Sources:** `lu_solve`: golub_matrix; not complete yet (source not read: golub_matrix). See [sources](bibliography.md).
+
 **More detail:** First the function applies the row swaps to `b`. Then it solves forward through `L` and backward through `U`. This costs far less than a new factorisation. You can call it again with a new `b`, as long as `a` and `pivots` stay as [`lu_factor`](#lu_factor) left them. The answer replaces the first `n` values of `b`.
 
 **How it fits:** Call [`lu_factor`](#lu_factor) first. [`lu_solve_transpose`](#lu_solve_transpose) solves with `A^T` instead. [`band_lu_solve`](#band_lu_solve) is the version for a [band matrix](https://en.wikipedia.org/wiki/Band_matrix).
@@ -1301,6 +1379,8 @@ As for `lu_solve`.
 **It fails when:** As for `lu_solve`.
 
 **Method:** It solves with the two parts in the reverse order and then undoes the row swaps.
+
+**Sources:** `lu_solve_transpose`: its own method section; complete. See [sources](bibliography.md).
 
 **More detail:** The [transpose](https://en.wikipedia.org/wiki/Transpose) of `A` swaps rows and columns. You do not need a new factorisation. The function solves with the transpose of `U`, then with the transpose of `L`, and then undoes the row swaps in reverse order. The answer replaces the first `n` values of `b`.
 
@@ -1322,6 +1402,8 @@ As for `lu_solve`.
 
 **Method:** It multiplies the diagonal numbers and changes the sign for each row swap.
 
+**Sources:** `lu_det`: its own method section; complete. See [sources](bibliography.md).
+
 **More detail:** The [determinant](https://en.wikipedia.org/wiki/Determinant) is the product of the diagonal of `U`. Each row swap changes its sign. The function reads the factors, so the cost is only `n` multiplications. Overflow follows the normal rules of the number type.
 
 **How it fits:** Call [`lu_factor`](#lu_factor) first. [`band_lu_det`](#band_lu_det) is the version for a [band matrix](https://en.wikipedia.org/wiki/Band_matrix). [`lu_rcond1`](#lu_rcond1) tells you if the matrix is close to singular.
@@ -1340,6 +1422,8 @@ As for `lu_solve`.
 **It fails when:** `n` is 0, or the storage is too short (`InvalidInput`).
 
 **Method:** It adds the absolute values in each column and takes the largest sum.
+
+**Sources:** `matrix_norm1`: its own method section; complete. See [sources](bibliography.md).
 
 **More detail:** This is the [matrix 1-norm](https://en.wikipedia.org/wiki/Matrix_norm). You compute it for the original matrix, before `lu_factor` replaces it with the factors. Each column is summed in row order. The value is the `anorm` input of [`lu_rcond1`](#lu_rcond1).
 
@@ -1363,6 +1447,8 @@ As for `lu_solve`.
 
 **Method:** It estimates the size of the inverse with at most five rounds of the Hager method.
 
+**Sources:** `lu_rcond1`: hager1984; not complete yet (source not read: hager1984). See [sources](bibliography.md).
+
 **More detail:** The result estimates `1 / (norm(A) * norm(inverse of A))` in the 1-norm. This is the reciprocal of the [condition number](https://en.wikipedia.org/wiki/Condition_number). A value near 1 is safe. A value near 0 means that the matrix is almost singular. The size of the inverse is estimated with at most five rounds of the <abbr title="A method that estimates the 1-norm of an inverse matrix by solving a few linear systems">Hager method</abbr>, so the matrix is never inverted. The reciprocal is an upper estimate.
 
 **How it fits:** Compute `anorm` with [`matrix_norm1`](#matrix_norm1) before [`lu_factor`](#lu_factor). Then pass the factors and `anorm` here. Use [`lu_det`](#lu_det) for the determinant.
@@ -1385,6 +1471,8 @@ As for `lu_solve`.
 
 **Method:** It multiplies `n` by the width `2 * kl + ku + 1` of the band storage.
 
+**Sources:** `band_len`: its own method section; complete. See [sources](bibliography.md).
+
 **More detail:** A [band matrix](https://en.wikipedia.org/wiki/Band_matrix) with `kl` diagonals below and `ku` above the main diagonal needs `(2 * kl + ku + 1) * n` values. The extra `kl` rows per column leave room for the fill that row swaps create. The layout is the LAPACK band layout. When the product does not fit in a whole number, it saturates, and then no slice can hold the matrix.
 
 **How it fits:** Size the `ab` slice of [`band_lu_factor`](#band_lu_factor) and [`band_lu_solve`](#band_lu_solve) with it. [`lu_factor`](#lu_factor) is the version for a full matrix.
@@ -1405,6 +1493,8 @@ As for `lu_solve`.
 **It fails when:** `n` is 0 or a storage is too short (`InvalidInput`). A pivot is 0 (`SingularMatrix`, with the column).
 
 **Method:** It does Gaussian elimination with row swaps, inside the band.
+
+**Sources:** `band_lu_factor`: golub_matrix; not complete yet (source not read: golub_matrix). See [sources](bibliography.md).
 
 **More detail:** It works like [`lu_factor`](#lu_factor), but it keeps only the entries inside the band. With `w = 2 * kl + ku + 1`, the entry `A[i][j]` is at `ab[(kl + ku + i - j) + j * w]`. The first `kl` entries of each column are room for fill, and the function ignores their input. `pivots[j]` is the first row with the largest absolute value in column `j`.
 
@@ -1428,6 +1518,8 @@ As for `lu_solve`.
 
 **Method:** It applies the row swaps and solves forward and then backward inside the band.
 
+**Sources:** `band_lu_solve`: golub_matrix; not complete yet (source not read: golub_matrix). See [sources](bibliography.md).
+
 **More detail:** It applies the row swaps, then solves forward and backward inside the band. Use the same `n`, `kl` and `ku` as for the factorisation, and leave `ab` and `pivots` unchanged. You can call it again with a new `b`. The answer replaces the first `n` values of `b`. On an error `b` does not change.
 
 **How it fits:** Call [`band_lu_factor`](#band_lu_factor) first. [`lu_solve`](#lu_solve) is the version for a full matrix, with a different storage layout.
@@ -1448,6 +1540,8 @@ As for `lu_solve`.
 **It fails when:** `n` is 0, a storage is too short or a pivot is out of its band (`InvalidInput`).
 
 **Method:** It multiplies the diagonal numbers and changes the sign for each row swap.
+
+**Sources:** `band_lu_det`: its own method section; complete. See [sources](bibliography.md).
 
 **More detail:** The [determinant](https://en.wikipedia.org/wiki/Determinant) is the product of the diagonal of `U`. Each row swap changes its sign. Use the same `n`, `kl` and `ku` as for the factorisation. Entries after the band storage are ignored.
 

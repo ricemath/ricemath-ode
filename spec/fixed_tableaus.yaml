@@ -16,6 +16,7 @@ formula: "Explicit Runge-Kutta stages with the rational coefficients documented 
 range_note: "Use solve_fixed or step; error_order is zero and fsal is false"
 citations:
   - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I"
+    work: hairer_ode1
     locator: "missing"
     read: none
 validation:

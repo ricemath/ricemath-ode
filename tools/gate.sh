@@ -193,6 +193,10 @@ step "user pages have plain words, footer and no banned text (standard-library c
 python3 -I tools/check_pages.py --self-test
 python3 -I tools/check_pages.py
 
+step "sources and methods register of the public functions"
+python3 -I tools/bibliography.py --check
+python3 -I tests/bibliography/run.py
+
 step "public functions have required rustdoc sections (standard-library check)"
 python3 -I tools/lint/check_fn_docs.py
 

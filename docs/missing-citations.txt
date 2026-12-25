@@ -1,0 +1,40 @@
+bdf	no source named
+bdf_observe	no source named
+bdf_fd	no source named
+bdf_band	no source named
+bdf_fixed	no source named
+initial_step	source not read: hairer_ode1
+solve_dense	source not read: hairer_ode1
+solve_integral	source not read: hairer_ode1
+dop853_step	source not read: scipy_dop853_coefficients, hairer_ode1
+dop853_error_norm	source not read: hairer_ode1
+dop853_dense_prepare	source not read: scipy_dop853_coefficients, hairer_ode1
+dop853_dense_eval	source not read: hairer_ode1
+dop853_solve	source not read: scipy_dop853_coefficients, hairer_ode1
+dop853_solve_dense	source not read: scipy_dop853_coefficients, hairer_ode1
+dop853_solve_event	source not read: scipy_dop853_coefficients, hairer_ode1
+solve_event	source not read: hairer_ode1
+solve_event_dir	source not read: hairer_ode1
+solve_fixed	source not read: hairer_ode1, kutta1901
+solve_fixed_richardson	source not read: hairer_ode1
+lu_factor	source not read: golub_matrix
+lu_solve	source not read: golub_matrix
+band_lu_factor	source not read: golub_matrix
+band_lu_solve	source not read: golub_matrix
+lu_rcond1	source not read: hager1984
+Event::new	next part
+radau5	no source named
+radau5_observe	no source named
+radau5_mass	no source named
+radau5_fd	no source named
+radau5_mass_fd	no source named
+fd_jacobian	no source named
+rosenbrock23_step	source not read: shampine1997
+rosenbrock23	source not read: shampine1997
+rosenbrock23_fd	source not read: shampine1997
+solve	source not read: hairer_ode1
+solve_with	source not read: hairer_ode1
+step	next part
+Tableau::new	next part
+Tableau::stages	next part
+Tableau::step_order	next part

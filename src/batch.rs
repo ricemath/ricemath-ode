@@ -50,6 +50,11 @@ fn lengths(expected: usize, arguments: &[(&'static str, usize)]) -> Result<(), B
 /// [`hermite_batch`](crate::hermite_batch()).
 /// # See also
 /// [`error_norm_batch`], [`hermite_batch`].
+///
+/// # References
+///
+/// - Method: `docs/methods/batch.md#batch_kernel`.
+/// - Defined or derived in the method section; no outside source.
 #[must_use]
 pub fn batch_kernel() -> &'static str {
     #[cfg(feature = "simd")]
@@ -82,6 +87,10 @@ pub fn batch_kernel() -> &'static str {
 /// [`hermite_batch`](crate::hermite_batch()) is the same idea for [`hermite`](crate::hermite()).
 /// # See also
 /// [`crate::error_norm`], [`batch_kernel`].
+///
+/// # References
+///
+/// Same method as `error_norm`; see its entry.
 pub fn error_norm_batch<T: Float>(
     err: &[&[T]],
     y0: &[&[T]],
@@ -133,6 +142,10 @@ pub fn error_norm_batch<T: Float>(
 /// idea for [`error_norm`](crate::error_norm()).
 /// # See also
 /// [`crate::hermite()`], [`batch_kernel`].
+///
+/// # References
+///
+/// Same method as `hermite`; see its entry.
 pub fn hermite_batch<T: Float>(
     steps: &[Accepted<'_, T>],
     t: &[T],

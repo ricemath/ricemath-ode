@@ -19,6 +19,7 @@ citations:
     locator: "route X: arrays A, B, C, D, E3, E5 (read as data)"
     read: direct
   - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I: Nonstiff Problems (book; not on this machine)"
+    work: hairer_ode1
     locator: "missing"
     read: none
 validation:

@@ -14,6 +14,7 @@ formula: "accept when error_norm <= 1; next h = |h| min(10, max(0.2, 0.9 norm^(-
 range_note: "t0, t1 finite; y not empty and finite; Options::validate; work at least (S + 2) n; TooManySteps, StepSizeTooSmall, NonFiniteValue at t0; t1 = t0 returns y unchanged"
 citations:
   - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I: Nonstiff Problems (book; not on this machine)"
+    work: hairer_ode1
     locator: "missing"
     read: none
   - source: "scipy (BSD-3-Clause), scipy 1.18.1, scipy.integrate.solve_ivp"
