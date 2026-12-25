@@ -34,6 +34,7 @@ FOOTER = (
 BANNED = ("factory-progress", "dev-0", "PLAN.md", "mutants", "lint standard", "fixture")
 BANNED += ("route O", "route X", "not yet published", "names no overlap")
 TECH = "## Technical notes"
+STRICT_PAGES = ("csharp/README.md",)  # pages checked against every function of functions.md
 SOURCE_PAGES = ("functions.md", "under-construction.md")
 HEAD = re.compile(r"^#{2,4}\s+`?([A-Za-z_][A-Za-z0-9_]*)`?(?:\(\))?\s*$")
 
@@ -49,6 +50,14 @@ def crate_functions(lib_text: str) -> set[str]:
     for item in re.findall(r"^pub use [^;]*;", lib_text, re.MULTILINE | re.DOTALL):
         words = re.findall(r"[A-Za-z_][A-Za-z0-9_]*", re.sub(r"\b[a-z_0-9]+::", "", item))
         names.update(w for w in words if w[0].islower() and w not in ("pub", "use", "crate"))
+    return names
+
+
+def heading_functions(text: str) -> set[str]:
+    """Return the function names in the ### headings of functions.md."""
+    names: set[str] = set()
+    for m in re.finditer(r"^###\s+(.+)$", text, re.MULTILINE):
+        names.update(re.findall(r"`?([a-z][a-z0-9_]*)`?", m.group(1)))
     return names
 
 
@@ -107,7 +116,7 @@ def check_functions_on_page(text: str, funcs: set[str], ref: dict[str, str | Non
         k = norm(f)
         if k not in mine and k not in left:
             errs.append(f"function {f} has no section and no 'Not in this language' line")
-        elif k in mine and mine[k] != ref.get(k):
+        elif k in mine and k in ref and mine[k] != ref[k]:
             errs.append(f"the 'In plain words' paragraph of {f} differs from functions.md")
     return errs
 
@@ -133,10 +142,12 @@ def check_page(name: str, text: str, funcs: set[str], ref: dict[str, str | None]
 
 def run(root: Path) -> list[str]:
     """Check functions.md and every user page under root."""
-    funcs = crate_functions((root / "src/lib.rs").read_text())
     ftext = (root / "docs/pages/functions.md").read_text()
+    funcs = crate_functions((root / "src/lib.rs").read_text())
+    every = funcs | heading_functions(ftext)
     errs = [f"docs/pages/functions.md: {e}" for e in check_functions(ftext, funcs)]
     ref = plain_map(ftext, funcs)
+    ref_all = plain_map(ftext, every)
     names = (
         "README.md", "java/README.md", "python/README.md", "wasm/js/README.md",
         "go/README.md", "r/README.md", "csharp/README.md",
@@ -146,7 +157,10 @@ def run(root: Path) -> list[str]:
     pages += sorted((root / "docs").glob("*.md")) + sorted((root / "docs/pages").glob("*.md"))
     for p in pages:
         if p.is_file():
-            found = check_page(p.name, p.read_text(), funcs, ref)
+            strict = p.relative_to(root).as_posix() in STRICT_PAGES
+            names = every if strict else funcs
+            refs = ref_all if strict else ref
+            found = check_page(p.name, p.read_text(), names, refs)
             errs.extend(f"{p.relative_to(root)}: {e}" for e in found)
     return errs
 
@@ -184,6 +198,8 @@ def self_test() -> None:
     assert not bad(page.replace("RafterLength", "NewRafterLength"), "RafterLength")
     lib = "pub mod a;\npub use x::{Foo, bar_baz,\n    qux};\npub use y::run;\npub const V: u8 = 1;"
     assert crate_functions(lib) == {"bar_baz", "qux", "run"}
+    heads = "### a_b\n\n### `c_d`\n\n### e, f_g\n\n## Not\n\n#### H x\n"
+    assert heading_functions(heads) == {"a_b", "c_d", "e", "f_g"}
     print("check_pages self-test: ok")
 
 
