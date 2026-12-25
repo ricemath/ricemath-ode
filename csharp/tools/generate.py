@@ -46,7 +46,8 @@ CB = {
     "rm_ode_observer_f32": ("ObserverF32", "NativeAcceptedF32*, nint, int", "Observer32"),
 }
 STATE = {"Rhs": "OnRhs", "Jac": "OnJac", "EventFn": "OnEvent", "Observer": "OnObserver",
-         "Jacobian": "OnJacobian", "RadauObserver": "OnRadauObserver", "BdfObserver": "OnBdfObserver"}
+         "Jacobian": "OnJacobian", "RadauObserver": "OnRadauObserver",
+         "BdfObserver": "OnBdfObserver"}
 
 
 def camel(s: str) -> str:
