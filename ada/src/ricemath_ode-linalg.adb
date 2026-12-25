@@ -390,9 +390,10 @@ is
    function Band_Lu_Det
      (Ab : Vec; N, Kl, Ku : Natural; P : Pivots) return Result
    is
-      Diag : constant Natural := Kl + Natural'Min (Ku, Natural'Last - Kl);
+      Diag : constant Natural :=
+        Kl + Natural'Min (Ku, Natural'Last - Kl);
       W    : constant Natural :=
-        Diag + Natural'Min (Natural'Min (Kl, Natural'Last - 1) + 1, Natural'Last - Diag);
+        Diag + Natural'Min (Kl, Natural'Last - Diag);
       E    : Result := Band_Shape (Ab, N, Kl, Ku);
       D    : Real := 1.0;
    begin
