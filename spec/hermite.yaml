@@ -11,7 +11,7 @@ fixture: cases.tsv hermite
 formula: "th = (t - t0) / h; out = (1 - th) y0 + th y1 + th (th - 1) ((1 - 2 th) (y1 - y0) + (th - 1) h f0 + th h f1)"
 range_note: "any t (outside the step: extrapolation); t0 = t1 gives NaN"
 citations:
-  - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I: Nonstiff Problems (book; the plan row NUM-4 names the Hairer codes; not on this machine)"
+  - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I: Nonstiff Problems (book; not on this machine)"
     locator: "missing"
     read: none
 validation:

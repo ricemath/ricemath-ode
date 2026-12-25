@@ -1,7 +1,7 @@
 //! The explicit Runge-Kutta method DOP853: order 8, with an error estimate that combines an
 //! order 5 and an order 3 embedded method, and a dense output of order 7.
 //!
-//! Row `ODE-DOP853-RS`. The coefficients are in `dop853_coeffs.rs` (generated from the source
+//! The coefficients are in `dop853_coeffs.rs` (generated from the source
 //! file named in `PROVENANCE.md`). The code is written from the definition of an embedded
 //! Runge-Kutta method: this method has 12 stages for the step, one more stage `f(t + h, y_new)`
 //! that the next step uses as its first stage (first same as last), and 3 more stages that only

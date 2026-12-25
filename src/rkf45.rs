@@ -1,6 +1,6 @@
 //! The Fehlberg 4(5) pair (6 stages), used with the order 5 solution.
 //!
-//! Row `FEHLBERG-4-5`; specification: `spec/rkf45.yaml`; tests: `tests/rkf45.rs`.
+//! The specification is in `spec/rkf45.yaml` and the tests are in `tests/rkf45.rs`.
 //!
 //! Items to write (keep each signature exactly; the spec file holds the formula, the input
 //! rules, the citations and the routes):
