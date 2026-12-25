@@ -76,6 +76,7 @@ const MEMBERS = [
   ['bdf', 'bdf', `f j t0 t1 ${O} n y`, 'solve'],
   ['bdfFd', 'bdf_fd', `f t0 t1 ${O} n y`, 'solve'],
   ['bdfBand', 'bdf_band', `f j t0 t1 ${O} kl ku n y`, 'solve'],
+  ['bdfFixed', 'bdf_fixed', 'f j order steps t0 h n hist y', 'vector'],
 ];
 /** @param {string} reason */
 const bad = (reason) => new OdeError(STATUS.BAD_CALL, 'bad_call', '', reason);

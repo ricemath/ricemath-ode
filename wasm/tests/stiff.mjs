@@ -89,6 +89,16 @@ test('radau5Interp and bdfInterp return the end state at the ends', async () => 
   assert.equal(f.bdfInterp(0, 1, 1, [5, 4])[0], 5);
 });
 
+test('bdfFixed follows exp(-t) from a start history and rejects order 0', async () => {
+  const f = (await load(wasmBytes())).f64;
+  const decay = (_t, io) => { io[2] = -io[1]; };
+  const decayJ = (_t, io) => { io[2] = -1; };
+  const y = f.bdfFixed(decay, decayJ, 1, 9, 0, 0.1, 1, [1, Math.exp(-0.1)], [1]);
+  assert.ok(Math.abs(y[0] - Math.exp(-1)) < 3e-2, `${y[0]}`);
+  assert.throws(() => f.bdfFixed(decay, decayJ, 0, 1, 0, 0.1, 1, [1], [1]),
+    (e) => e instanceof OdeError && e.status === STATUS.INVALID_INPUT);
+});
+
 test('an invalid input is an OdeError and a callback error does not cross the call', async () => {
   const f = (await load(wasmBytes())).f64;
   const bad = (call) => assert.throws(call, (e) => e instanceof OdeError && e.status === STATUS.INVALID_INPUT);
