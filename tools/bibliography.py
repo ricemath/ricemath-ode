@@ -12,7 +12,15 @@ import re
 import sys
 import tomllib
 
-KINDS = ("published", "textbook", "derived", "definition", "algorithm", "constants", "same-as")
+KINDS = (
+    "published",
+    "textbook",
+    "derived",
+    "definition",
+    "algorithm",
+    "constants",
+    "same-as",
+)
 ROLES = ("formula", "algorithm", "constants", "range", "see-also")
 READS = ("direct", "via", "none")
 RANK = {"none": 0, "via": 1, "direct": 2}
@@ -118,7 +126,7 @@ class Register:
         if not file.is_file():
             return None
         text = file.read_text()
-        parts = re.split(r"^(#{1,6} .*)$", text, flags=re.M)
+        parts = re.split(r"^(#{1,6} .*)$", text, flags=re.MULTILINE)
         for i in range(1, len(parts), 2):
             if slug(parts[i].lstrip("# ")) == anchor:
                 return parts[i + 1]
@@ -145,9 +153,9 @@ class Register:
         refs = e.get("refs", [])
         need = ("constants",) if kind == "constants" else ("formula", "algorithm")
         for r in refs:
-            if r.get("read") in ("direct", "via") and r.get("locator") not in ("", "missing", None):
-                if r.get("role") in need:
-                    return None
+            has_loc = r.get("locator") not in ("", "missing", None)
+            if r.get("read") in ("direct", "via") and has_loc and r.get("role") in need:
+                return None
         kinds = [self.works.get(r.get("work"), {}).get("kind") for r in refs]
         if refs and all(k == "standard" for k in kinds):
             return PAID
@@ -170,12 +178,15 @@ def check(reg: Register) -> list[str]:
     errs: list[str] = []
     for name in reg.src:
         if reg.entry(name) is None and name not in reg.gaps:
-            errs.append(f"{name}: no entry; write [\"{name}\"] in docs/bibliography/functions.toml "
-                        "or add the name to docs/missing-citations.txt")
+            errs.append(
+                f'{name}: no entry; write ["{name}"] in docs/bibliography/functions.toml '
+                "or add the name to docs/missing-citations.txt"
+            )
     for name, e in reg.funcs.items():
         base = name.split("::")[0]
-        exists = name in reg.src or (name.endswith("::*") and any(
-            n.startswith(base + "::") for n in reg.src))
+        exists = name in reg.src or (
+            name.endswith("::*") and any(n.startswith(base + "::") for n in reg.src)
+        )
         if not exists:
             errs.append(f"{name}: this name does not exist in src/; remove the entry")
             continue
@@ -184,26 +195,38 @@ def check(reg: Register) -> list[str]:
             errs.append(f"{name}: kind must be one of {', '.join(KINDS)}")
         if kind == "same-as":
             if e.get("of") not in reg.funcs:
-                errs.append(f"{name}: write `of` with the name of the plain function that has an entry")
+                errs.append(
+                    f"{name}: write `of` with the name of the plain function that has an entry"
+                )
             if e.get("refs"):
                 errs.append(f"{name}: a same-as entry has no refs; remove them")
         elif not e.get("method") or reg.headings(e["method"]) is None:
-            errs.append(f"{name}: method heading missing; write the section "
-                        f"{e.get('method', 'docs/methods/<module>.md#<heading>')}")
+            errs.append(
+                f"{name}: method heading missing; write the section "
+                f"{e.get('method', 'docs/methods/<module>.md#<heading>')}"
+            )
         for r in e.get("refs", []):
             check_ref(reg, name, r, errs)
     for name in reg.gaps:
-        if name not in reg.src and not any(k.startswith(name.split("::")[0] + "::") for k in reg.src):
+        if name not in reg.src and not any(
+            k.startswith(name.split("::")[0] + "::") for k in reg.src
+        ):
             errs.append(f"{name}: gap name does not exist in src/; remove the line")
         if name not in reg.first:
-            errs.append(f"{name}: gap name is not in docs/bibliography/first-gaps.txt; "
-                        "the list only gets shorter, write the entry that closes the gap")
+            errs.append(
+                f"{name}: gap name is not in docs/bibliography/first-gaps.txt; "
+                "the list only gets shorter, write the entry that closes the gap"
+            )
         if name in reg.src and reg.reason(name) is None:
-            errs.append(f"{name}: complete but still in docs/missing-citations.txt; remove the line")
+            errs.append(
+                f"{name}: complete but still in docs/missing-citations.txt; remove the line"
+            )
     for name in reg.src:
         if reg.entry(name) is not None and reg.reason(name) and name not in reg.gaps:
-            errs.append(f"{name}: not complete ({reg.reason(name)}); add `{name}\\t<reason>` "
-                        "to docs/missing-citations.txt")
+            errs.append(
+                f"{name}: not complete ({reg.reason(name)}); add `{name}\\t<reason>` "
+                "to docs/missing-citations.txt"
+            )
     errs += check_specs(reg)
     return errs
 
@@ -211,18 +234,22 @@ def check(reg: Register) -> list[str]:
 def check_ref(reg: Register, name: str, r: dict, errs: list[str]) -> None:
     """Check one ref of a function entry."""
     if r.get("work") not in reg.works:
-        errs.append(f"{name}: ref names work {r.get('work')!r} that is not in works.toml")
+        errs.append(
+            f"{name}: ref names work {r.get('work')!r} that is not in works.toml"
+        )
     if r.get("read") not in READS:
         errs.append(f"{name}: ref read must be direct, via or none")
     if r.get("role") not in ROLES:
         errs.append(f"{name}: ref role must be one of {', '.join(ROLES)}")
     if r.get("read") == "via" and r.get("via") not in reg.works:
-        errs.append(f"{name}: read is via; write `via` with the key of the work that was read")
+        errs.append(
+            f"{name}: read is via; write `via` with the key of the work that was read"
+        )
     loc = r.get("locator")
     if r.get("read") in ("direct", "via") and loc in (None, "", "missing"):
         errs.append(f"{name}: a {r.get('read')} ref needs a locator that was read")
     if r.get("read") == "none" and loc != "missing":
-        errs.append(f"{name}: a work that nobody read has locator \"missing\"")
+        errs.append(f'{name}: a work that nobody read has locator "missing"')
 
 
 def check_specs(reg: Register) -> list[str]:
@@ -230,17 +257,19 @@ def check_specs(reg: Register) -> list[str]:
     errs: list[str] = []
     for path in sorted((reg.root / "spec").glob("*.yaml")):
         text = path.read_text()
-        for block in re.split(r"^\s*- source:", text, flags=re.M)[1:]:
-            w = re.search(r"^\s*work:\s*(\S+)", block, re.M)
+        for block in re.split(r"^\s*- source:", text, flags=re.MULTILINE)[1:]:
+            w = re.search(r"^\s*work:\s*(\S+)", block, re.MULTILINE)
             if not w:
                 continue
-            read = re.search(r"^\s*read:\s*(\w+)", block, re.M)
+            read = re.search(r"^\s*read:\s*(\w+)", block, re.MULTILINE)
             key = w.group(1).strip("\"'")
             if key not in reg.works:
                 errs.append(f"{path.name}: citation work {key!r} is not in works.toml")
             elif read and RANK.get(read.group(1), 0) > reg.work_read(key):
-                errs.append(f"{path.name}: citation of {key} says read {read.group(1)}, "
-                            "more than the register")
+                errs.append(
+                    f"{path.name}: citation of {key} says read {read.group(1)}, "
+                    "more than the register"
+                )
     return errs
 
 
@@ -251,8 +280,16 @@ def author_text(w: dict) -> str:
 
 def work_line(key: str, w: dict) -> str:
     """Return one plain citation line of a work."""
-    parts = [author_text(w), f"({w['year']})" if "year" in w else "(no year)", w.get("title", "")]
-    tail = [str(w[k]) for k in ("container", "volume", "issue", "pages", "publisher") if k in w]
+    parts = [
+        author_text(w),
+        f"({w['year']})" if "year" in w else "(no year)",
+        w.get("title", ""),
+    ]
+    tail = [
+        str(w[k])
+        for k in ("container", "volume", "issue", "pages", "publisher")
+        if k in w
+    ]
     line = ". ".join(p.rstrip(".") for p in parts if p)
     if tail:
         line += ". " + ", ".join(tail)
@@ -265,10 +302,18 @@ def render_bib(reg: Register) -> str:
     """Return works.bib."""
     out = []
     for key, w in sorted(reg.works.items()):
-        fields = [("author", " and ".join(w.get("authors", []))), ("title", "{" + w.get("title", "") + "}"),
-                  ("year", w.get("year")), ("journal", w.get("container")), ("volume", w.get("volume")),
-                  ("number", w.get("issue")), ("pages", w.get("pages")),
-                  ("publisher", w.get("publisher")), ("doi", w.get("doi")), ("url", w.get("url"))]
+        fields = [
+            ("author", " and ".join(w.get("authors", []))),
+            ("title", "{" + w.get("title", "") + "}"),
+            ("year", w.get("year")),
+            ("journal", w.get("container")),
+            ("volume", w.get("volume")),
+            ("number", w.get("issue")),
+            ("pages", w.get("pages")),
+            ("publisher", w.get("publisher")),
+            ("doi", w.get("doi")),
+            ("url", w.get("url")),
+        ]
         body = ",\n".join(f"  {k} = {{{v}}}" for k, v in fields if v not in (None, ""))
         out.append(f"@{BIB_TYPE.get(w.get('kind'), 'misc')}{{{key},\n{body}\n}}\n")
     return "\n".join(out)
@@ -277,31 +322,48 @@ def render_bib(reg: Register) -> str:
 def counts(reg: Register) -> tuple[int, int, int]:
     """Return (public functions, complete, with an entry)."""
     names = list(reg.src)
-    return (len(names), sum(1 for n in names if reg.reason(n) is None),
-            sum(1 for n in names if reg.entry(n) is not None))
+    return (
+        len(names),
+        sum(1 for n in names if reg.reason(n) is None),
+        sum(1 for n in names if reg.entry(n) is not None),
+    )
 
 
 def ref_words(reg: Register, r: dict) -> str:
     """Return one ref in plain words."""
     w = reg.works.get(r.get("work"), {})
     via = f" (via {r['via']})" if r.get("via") else ""
-    return (f"{work_line(r.get('work', '?'), w)} Locator: {r.get('locator')}. Role: {r.get('role')}. "
-            f"Read: {r.get('read')}{via}, {READ_WORDS.get(r.get('read'), '')}.")
+    return (
+        f"{work_line(r.get('work', '?'), w)} Locator: {r.get('locator')}. Role: {r.get('role')}. "
+        f"Read: {r.get('read')}{via}, {READ_WORDS.get(r.get('read'), '')}."
+    )
 
 
 def render_page(reg: Register) -> str:
     """Return docs/pages/bibliography.md."""
     total, done, with_entry = counts(reg)
-    out = ["# Sources of the functions\n",
-           f"{total} public functions: {with_entry} have an entry, {done} are complete "
-           "(their method is written out or traced to a source that was read).\n",
-           "A work that nobody read is listed, but it does not close a gap.\n"]
+    out = [
+        "# Sources of the functions\n",
+        (
+            f"{total} public functions: {with_entry} have an entry, {done} are complete "
+            "(their method is written out or traced to a source that was read).\n"
+        ),
+        "A work that nobody read is listed, but it does not close a gap.\n",
+    ]
     for key, w in sorted(reg.works.items()):
-        out.append(f"## {key}\n\n{work_line(key, w)} Checked: {w.get('checked', 'no')}.\n")
-        users = [(n, r) for n, e in sorted(reg.funcs.items()) for r in e.get("refs", [])
-                 if r.get("work") == key]
+        out.append(
+            f"## {key}\n\n{work_line(key, w)} Checked: {w.get('checked', 'no')}.\n"
+        )
+        users = [
+            (n, r)
+            for n, e in sorted(reg.funcs.items())
+            for r in e.get("refs", [])
+            if r.get("work") == key
+        ]
         for n, r in users:
-            out.append(f"- `{n}`: locator {r.get('locator')}, {READ_WORDS.get(r.get('read'), '')}.")
+            out.append(
+                f"- `{n}`: locator {r.get('locator')}, {READ_WORDS.get(r.get('read'), '')}."
+            )
         out.append("")
     return "\n".join(out)
 
@@ -317,7 +379,9 @@ def doc_block(reg: Register, name: str, indent: str) -> list[str]:
         for r in e.get("refs", []):
             lines.append(f"- {ref_words(reg, r)}")
         if not e.get("refs"):
-            lines.append("- Defined or derived in the method section; no outside source.")
+            lines.append(
+                "- Defined or derived in the method section; no outside source."
+            )
     if reg.reason(name):
         lines.append(f"- Gap: {reg.reason(name)}.")
     return [f"{indent}/// {ln}".rstrip() for ln in lines]
@@ -380,7 +444,7 @@ def render_functions_page(reg: Register) -> str | None:
     path = reg.root / "docs/pages/functions.md"
     if not path.exists():
         return None
-    parts = re.split(r"^(### .*)$", path.read_text(), flags=re.M)
+    parts = re.split(r"^(### .*)$", path.read_text(), flags=re.MULTILINE)
     out = [parts[0]]
     for i in range(1, len(parts), 2):
         names = re.findall(r"`?([A-Za-z][A-Za-z0-9_:]*)`?", parts[i][4:])
@@ -393,7 +457,9 @@ def render_functions_page(reg: Register) -> str | None:
             body.append(ln)
         line = sources_line(reg, names)
         if line:
-            at = next((j for j, ln in enumerate(body) if ln.startswith("**Method:**")), None)
+            at = next(
+                (j for j, ln in enumerate(body) if ln.startswith("**Method:**")), None
+            )
             if at is not None:
                 body[at + 1 : at + 1] = ["", line]
         out += [parts[i], "\n".join(body)]
@@ -403,10 +469,12 @@ def render_functions_page(reg: Register) -> str | None:
 def render_readme(reg: Register) -> str:
     """Return README.md with the one counts line."""
     total, done, with_entry = counts(reg)
-    line = (f"Sources: {with_entry} of {total} public functions have a source entry and {done} are "
-            "complete. See [the sources](docs/pages/bibliography.md).")
+    line = (
+        f"Sources: {with_entry} of {total} public functions have a source entry and {done} are "
+        "complete. See [the sources](docs/pages/bibliography.md)."
+    )
     text = (reg.root / "README.md").read_text()
-    mark = re.compile(r"<!-- bibliography -->.*?<!-- /bibliography -->", re.S)
+    mark = re.compile(r"<!-- bibliography -->.*?<!-- /bibliography -->", re.DOTALL)
     block = f"<!-- bibliography -->\n{line}\n<!-- /bibliography -->"
     if mark.search(text):
         return mark.sub(lambda _: block, text)
@@ -415,8 +483,11 @@ def render_readme(reg: Register) -> str:
 
 def outputs(reg: Register) -> dict[str, str]:
     """Return every generated file as path -> text."""
-    out = {"docs/bibliography/works.bib": render_bib(reg), "docs/pages/bibliography.md": render_page(reg),
-           "README.md": render_readme(reg)}
+    out = {
+        "docs/bibliography/works.bib": render_bib(reg),
+        "docs/pages/bibliography.md": render_page(reg),
+        "README.md": render_readme(reg),
+    }
     page = render_functions_page(reg)
     if page is not None:
         out["docs/pages/functions.md"] = page
@@ -445,11 +516,16 @@ def main(argv: list[str]) -> int:
         if not errs:
             for rel, text in outputs(reg).items():
                 if (root / rel).read_text() != text if (root / rel).exists() else True:
-                    errs.append(f"{rel}: differs from what --write gives; run tools/bibliography.py --write")
+                    errs.append(
+                        f"{rel}: differs from what --write gives; run tools/bibliography.py --write"
+                    )
         for e in errs:
             print(f"bibliography: {e}", file=sys.stderr)
         return 1 if errs else 0
-    print("usage: bibliography.py --check | --write | --gaps [--root DIR]", file=sys.stderr)
+    print(
+        "usage: bibliography.py --check | --write | --gaps [--root DIR]",
+        file=sys.stderr,
+    )
     return 2
 
 
