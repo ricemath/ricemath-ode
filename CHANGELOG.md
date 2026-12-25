@@ -35,7 +35,15 @@ Changes after the last release. You can use them today when you build from a che
 
 - C library `capi/`: static, shared and no_std static library with a header file `capi/include/ricemath_ode.h`. It gives every solver in `f64` and `f32` with C callbacks, and it gives error details. It is in no package registry. See `docs/c-api.md`.
 - Bindings for Go, Perl, MATLAB and Octave, and Excel are in the repository. They are in no package registry. Build them from a checkout. See `docs/go.md`, `docs/perl.md`, `docs/matlab.md` and `docs/excel.md`.
-- Plain-language page for every function: `docs/pages/functions.md`.
+
+## 0.1.2 for Rust and Python (2026-12-14)
+
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
+- No change to the functions or their results.
+- JavaScript and TypeScript (npm) 0.1.2: 2026-12-24
+- Go 0.1.2: 2026-12-17
+- Perl (CPAN) 0.1.2: 2026-12-17
+- C library archives 0.1.2: 2026-12-17
 
 ## 0.1.1 for Python and JavaScript (2026-12-11)
 
