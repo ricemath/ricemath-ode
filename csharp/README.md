@@ -920,22 +920,37 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
-## Dormand-Prince 8(5,3) functions (not in C# yet)
+## Dormand-Prince 8(5,3) functions
 
-C# does not offer the DOP853 functions yet. The C library has them. A C# method is planned for a later release.
+C# has all eight DOP853 functions as methods of `Ode`. Each has a `double` form and a `float` form (the `float` form takes `RhsF32`, `OptionsF32`, `EventFnF32` and returns `EventF32`); `Dop853WorkLen` has one form. Times and states have the unit of your problem. A callback that throws does not cross the C call: the exception is stored and thrown again from the method. An invalid input throws `OdeException` with kind `InvalidInput` and the name of the field.
 
-- `rm_ode_dop853_work_len`: not offered in C# yet.
-- `rm_ode_dop853_step`: not offered in C# yet.
-- `rm_ode_dop853_step_f32`: not offered in C# yet.
-- `rm_ode_dop853_error_norm`: not offered in C# yet.
-- `rm_ode_dop853_error_norm_f32`: not offered in C# yet.
-- `rm_ode_dop853_dense_prepare`: not offered in C# yet.
-- `rm_ode_dop853_dense_prepare_f32`: not offered in C# yet.
-- `rm_ode_dop853_dense_eval`: not offered in C# yet.
-- `rm_ode_dop853_dense_eval_f32`: not offered in C# yet.
-- `rm_ode_dop853_solve`: not offered in C# yet.
-- `rm_ode_dop853_solve_f32`: not offered in C# yet.
-- `rm_ode_dop853_solve_dense`: not offered in C# yet.
-- `rm_ode_dop853_solve_dense_f32`: not offered in C# yet.
-- `rm_ode_dop853_solve_event`: not offered in C# yet.
-- `rm_ode_dop853_solve_event_f32`: not offered in C# yet.
+The method is order 8 with an error estimate that combines order 5 and order 3, and a dense output of order 7. Work space for `Dop853Solve` and `Dop853SolveDense`: at least `Dop853WorkLen(n)` values (26 per state value). `Dop853SolveEvent` needs 39 per state value.
+
+Example (decay `y' = -y`, tolerance `1e-12`):
+
+```csharp
+var y = new[] { 1.0 };
+var stats = Ode.Dop853Solve((t, yy, dy) => dy[0] = -yy[0], 0.0, 1.0, y,
+    new Options(1e-12, 1e-14, 0.0, double.PositiveInfinity, 100000), new double[(int)Ode.Dop853WorkLen(1)]);
+Console.WriteLine($"{y[0]:F12} {Math.Exp(-1):F12} {stats.Accepted}");
+```
+
+Output: `0.367879441171 0.367879441171 7` (result, exact value, accepted steps).
+
+Signatures:
+
+- `rm_ode_dop853_work_len`: `long Dop853WorkLen(int n)`
+- `rm_ode_dop853_step`: `void Dop853Step(Rhs f, double t, double h, ReadOnlySpan<double> y, Span<double> k, Span<double> yNew, Span<double> err5, Span<double> err3)`
+- `rm_ode_dop853_step_f32`: `void Dop853Step(RhsF32 f, float t, float h, ReadOnlySpan<float> y, Span<float> k, Span<float> yNew, Span<float> err5, Span<float> err3)`
+- `rm_ode_dop853_error_norm`: `double Dop853ErrorNorm(ReadOnlySpan<double> err5, ReadOnlySpan<double> err3, ReadOnlySpan<double> y0, ReadOnlySpan<double> y1, double atol, double rtol)`
+- `rm_ode_dop853_error_norm_f32`: `float Dop853ErrorNorm(ReadOnlySpan<float> err5, ReadOnlySpan<float> err3, ReadOnlySpan<float> y0, ReadOnlySpan<float> y1, float atol, float rtol)`
+- `rm_ode_dop853_dense_prepare`: `void Dop853DensePrepare(Rhs f, double t, double h, ReadOnlySpan<double> y, ReadOnlySpan<double> yNew, Span<double> k, Span<double> rc)`
+- `rm_ode_dop853_dense_prepare_f32`: `void Dop853DensePrepare(RhsF32 f, float t, float h, ReadOnlySpan<float> y, ReadOnlySpan<float> yNew, Span<float> k, Span<float> rc)`
+- `rm_ode_dop853_dense_eval`: `void Dop853DenseEval(double t0, double h, ReadOnlySpan<double> y0, ReadOnlySpan<double> rc, double t, Span<double> output)`
+- `rm_ode_dop853_dense_eval_f32`: `void Dop853DenseEval(float t0, float h, ReadOnlySpan<float> y0, ReadOnlySpan<float> rc, float t, Span<float> output)`
+- `rm_ode_dop853_solve`: `Stats Dop853Solve(Rhs f, double t0, double t1, Span<double> y, Options options, Span<double> work)`
+- `rm_ode_dop853_solve_f32`: `Stats Dop853Solve(RhsF32 f, float t0, float t1, Span<float> y, OptionsF32 options, Span<float> work)`
+- `rm_ode_dop853_solve_dense`: `Stats Dop853SolveDense(Rhs f, double t0, Span<double> y, ReadOnlySpan<double> tOut, Span<double> yOut, Options options, Span<double> work)`
+- `rm_ode_dop853_solve_dense_f32`: `Stats Dop853SolveDense(RhsF32 f, float t0, Span<float> y, ReadOnlySpan<float> tOut, Span<float> yOut, OptionsF32 options, Span<float> work)`
+- `rm_ode_dop853_solve_event`: `Event Dop853SolveEvent(Rhs f, EventFn g, double t0, double t1, Span<double> y, Options options, Span<double> work)`
+- `rm_ode_dop853_solve_event_f32`: `EventF32 Dop853SolveEvent(RhsF32 f, EventFnF32 g, float t0, float t1, Span<float> y, OptionsF32 options, Span<float> work)`

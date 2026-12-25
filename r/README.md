@@ -157,6 +157,27 @@ Call: `ode_solve_fixed_richardson(f, t0, t1, y, steps, method)`. Result: `y`, `s
 
 Call: `ode_richardson_work_len(stages, n)`. Result: a count of numbers.
 
+## Order 8 with DOP853
+
+New: the method DOP853 (order 8, error estimate of order 5 and 3, dense output of order 7). The R functions are named `ode_` plus the C name without the prefix.
+Units: time in the unit of `t`, state in the unit of the state; `rtol` has no unit and `atol` has the unit of the state. A wrong input or a size that is too small gives the error `InvalidInput` (see Errors). An error in your callback stops the call and is returned as an error; it does not cross the C call.
+
+- `ode_dop853_step(f, t, h, y)` gives `y`, `err5`, `err3` and `k`; `ode_dop853_error_norm(err5, err3, y0, y1, atol, rtol)`; `ode_dop853_dense_prepare(f, t, h, y, y_new, k)` gives the 7 * n coefficients; `ode_dop853_dense_eval(t0, h, y0, rc, t)`; `ode_dop853_solve(f, t0, t1, y, options)`; `ode_dop853_solve_dense(f, t0, y, t_out, options)`; `ode_dop853_solve_event(f, g, t0, t1, y, options)`. Each has the argument `single = TRUE` for single precision. The work space is made for you, so there is no `work_len` argument.
+
+Example (a decay `y' = -y`, `rtol` 1e-10, `atol` 1e-12, from 0 to 1):
+
+```r
+library(ricemathode)
+out <- ode_dop853_solve(function(t, y) -y, 0, 1, 1, ode_options(rtol = 1e-10, atol = 1e-12))
+print(round(out$y, 6))
+```
+
+```text
+[1] 0.367879
+```
+
+The exact value is exp(-1) = 0.367879441171. The values come from the C library and the reference file `tests/data/dop853.tsv` (tolerance 1e-11, as the Rust test).
+
 ## Stiff problems
 
 For these, `jac(t, y)` returns `list(J, dfdt)`: the matrix of rates of `f` with respect to `y`, and the rate of `f` with respect to time.

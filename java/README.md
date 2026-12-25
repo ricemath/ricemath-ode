@@ -783,21 +783,21 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 Java does not offer the DOP853 functions yet. The C library has them. A Java call is planned for a later release.
 
-- `rm_ode_dop853_work_len`: not offered in Java yet.
-- `rm_ode_dop853_step`: not offered in Java yet.
-- `rm_ode_dop853_step_f32`: not offered in Java yet.
-- `rm_ode_dop853_error_norm`: not offered in Java yet.
-- `rm_ode_dop853_error_norm_f32`: not offered in Java yet.
-- `rm_ode_dop853_dense_prepare`: not offered in Java yet.
-- `rm_ode_dop853_dense_prepare_f32`: not offered in Java yet.
-- `rm_ode_dop853_dense_eval`: not offered in Java yet.
-- `rm_ode_dop853_dense_eval_f32`: not offered in Java yet.
-- `rm_ode_dop853_solve`: not offered in Java yet.
-- `rm_ode_dop853_solve_f32`: not offered in Java yet.
-- `rm_ode_dop853_solve_dense`: not offered in Java yet.
-- `rm_ode_dop853_solve_dense_f32`: not offered in Java yet.
-- `rm_ode_dop853_solve_event`: not offered in Java yet.
-- `rm_ode_dop853_solve_event_f32`: not offered in Java yet.
+- `rm_ode_dop853_work_len` → `long dop853WorkLen(long n)`.
+- `rm_ode_dop853_step` → `void dop853Step(Rhs f, double t, double h, double[] y, long n, double[] k, double[] yNew, double[] err5, double[] err3)` or `void dop853Step(RhsFloat f, float t, float h, float[] y, long n, float[] k, float[] yNew, float[] err5, float[] err3)`.
+- `rm_ode_dop853_step_f32` → `void dop853Step(Rhs f, double t, double h, double[] y, long n, double[] k, double[] yNew, double[] err5, double[] err3)` or `void dop853Step(RhsFloat f, float t, float h, float[] y, long n, float[] k, float[] yNew, float[] err5, float[] err3)`.
+- `rm_ode_dop853_error_norm` → `double dop853ErrorNorm(double[] err5, double[] err3, double[] y0, double[] y1, long n, double atol, double rtol)` or `float dop853ErrorNorm(float[] err5, float[] err3, float[] y0, float[] y1, long n, float atol, float rtol)`.
+- `rm_ode_dop853_error_norm_f32` → `double dop853ErrorNorm(double[] err5, double[] err3, double[] y0, double[] y1, long n, double atol, double rtol)` or `float dop853ErrorNorm(float[] err5, float[] err3, float[] y0, float[] y1, long n, float atol, float rtol)`.
+- `rm_ode_dop853_dense_prepare` → `void dop853DensePrepare(Rhs f, double t, double h, double[] y, long n, double[] yNew, double[] k, double[] rc)` or `void dop853DensePrepare(RhsFloat f, float t, float h, float[] y, long n, float[] yNew, float[] k, float[] rc)`.
+- `rm_ode_dop853_dense_prepare_f32` → `void dop853DensePrepare(Rhs f, double t, double h, double[] y, long n, double[] yNew, double[] k, double[] rc)` or `void dop853DensePrepare(RhsFloat f, float t, float h, float[] y, long n, float[] yNew, float[] k, float[] rc)`.
+- `rm_ode_dop853_dense_eval` → `void dop853DenseEval(double t0, double h, double[] y0, long n, double[] rc, double t, double[] out)` or `void dop853DenseEval(float t0, float h, float[] y0, long n, float[] rc, float t, float[] out)`.
+- `rm_ode_dop853_dense_eval_f32` → `void dop853DenseEval(double t0, double h, double[] y0, long n, double[] rc, double t, double[] out)` or `void dop853DenseEval(float t0, float h, float[] y0, long n, float[] rc, float t, float[] out)`.
+- `rm_ode_dop853_solve` → `Stats dop853Solve(Rhs f, double t0, double t1, double[] y, long n, Options options, double[] work)` or `Stats dop853Solve(RhsFloat f, float t0, float t1, float[] y, long n, OptionsFloat options, float[] work)`.
+- `rm_ode_dop853_solve_f32` → `Stats dop853Solve(Rhs f, double t0, double t1, double[] y, long n, Options options, double[] work)` or `Stats dop853Solve(RhsFloat f, float t0, float t1, float[] y, long n, OptionsFloat options, float[] work)`.
+- `rm_ode_dop853_solve_dense` → `Stats dop853SolveDense(Rhs f, double t0, double[] y, long n, double[] tOut, double[] yOut, Options options, double[] work)` or `Stats dop853SolveDense(RhsFloat f, float t0, float[] y, long n, float[] tOut, float[] yOut, OptionsFloat options, float[] work)`.
+- `rm_ode_dop853_solve_dense_f32` → `Stats dop853SolveDense(Rhs f, double t0, double[] y, long n, double[] tOut, double[] yOut, Options options, double[] work)` or `Stats dop853SolveDense(RhsFloat f, float t0, float[] y, long n, float[] tOut, float[] yOut, OptionsFloat options, float[] work)`.
+- `rm_ode_dop853_solve_event` → `Event dop853SolveEvent(Rhs f, EventFn g, double t0, double t1, double[] y, long n, Options options, double[] work)` or `EventFloat dop853SolveEvent(RhsFloat f, EventFnFloat g, float t0, float t1, float[] y, long n, OptionsFloat options, float[] work)`.
+- `rm_ode_dop853_solve_event_f32` → `Event dop853SolveEvent(Rhs f, EventFn g, double t0, double t1, double[] y, long n, Options options, double[] work)` or `EventFloat dop853SolveEvent(RhsFloat f, EventFnFloat g, float t0, float t1, float[] y, long n, OptionsFloat options, float[] work)`.
 
 ## Radau IIA and BDF functions (not in Java yet)
 

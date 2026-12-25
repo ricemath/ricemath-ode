@@ -208,6 +208,94 @@ Callbacks: `f(t,y)` returns an n-vector. `jac(t,y)` returns `[J(:) in row-major 
 - **Example:** the call has the form shown under **Call**. A checked run is in [Quick start](#quick-start).
 - **Method:** It calls the function of the same name in the C library.
 
+### `dop853_dense_eval`
+
+- **In plain words:** Reads the dense output of a DOP853 step at one time.
+
+- **Call:** `ricemath.ode.dop853_dense_eval(t0, h, y0, n, rc, t)`
+- **Inputs:** `t0`, `h` time; `y0` state at `t0`; `n` count; `rc` the 14 coefficient rows from `dop853_dense_prepare`; `t` time inside the step. A wrong input gives `ricemath:ode:invalid_input`.
+- **Result:** A struct of the C outputs, or a number. Units follow the inputs.
+- **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error and does not cross the C call. Use the two-output form to get `err`; see [Errors](#errors).
+- **Example:** see [DOP853, order 8](#dop853-order-8) for a checked run.
+- **Method:** It evaluates the dense polynomial of order 7.
+
+### `dop853_dense_prepare`
+
+- **In plain words:** Builds the dense output coefficients of one DOP853 step.
+
+- **Call:** `ricemath.ode.dop853_dense_prepare(f, t, h, y, n, y_new, k)`
+- **Inputs:** `f(t,y)` callback; `t`, `h` time; `y`, `y_new` state; `n` count; `k` stage buffer of the step. A wrong input gives `ricemath:ode:invalid_input`.
+- **Result:** A struct of the C outputs, or a number. Units follow the inputs.
+- **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error and does not cross the C call. Use the two-output form to get `err`; see [Errors](#errors).
+- **Example:** see [DOP853, order 8](#dop853-order-8) for a checked run.
+- **Method:** It computes the extra stages and the coefficients of the order 7 polynomial.
+
+### `dop853_error_norm`
+
+- **In plain words:** Gives the scaled error number of a DOP853 step.
+
+- **Call:** `ricemath.ode.dop853_error_norm(err5, err3, y0, y1, n, atol, rtol)`
+- **Inputs:** `err5`, `err3` error vectors in state units; `y0`, `y1` state; `n` count; `atol` in state units; `rtol` no unit. A wrong input gives `ricemath:ode:invalid_input`.
+- **Result:** A struct of the C outputs, or a number. Units follow the inputs.
+- **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error and does not cross the C call. Use the two-output form to get `err`; see [Errors](#errors).
+- **Example:** see [DOP853, order 8](#dop853-order-8) for a checked run.
+- **Method:** It combines the order 5 and order 3 estimates with the scale atol + rtol * max(|y0|, |y1|).
+
+### `dop853_solve`
+
+- **In plain words:** Solves an equation from `t0` to `t1` with DOP853.
+
+- **Call:** `ricemath.ode.dop853_solve(f, t0, t1, y, n, options)`
+- **Inputs:** `f(t,y)` callback; `t0`, `t1` time; `y` start state; `n` count; `options` struct with `rtol`, `atol`. A wrong input gives `ricemath:ode:invalid_input`.
+- **Result:** A struct of the C outputs, or a number. Units follow the inputs.
+- **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error and does not cross the C call. Use the two-output form to get `err`; see [Errors](#errors).
+- **Example:** see [DOP853, order 8](#dop853-order-8) for a checked run.
+- **Method:** It uses adaptive steps of order 8.
+
+### `dop853_solve_dense`
+
+- **In plain words:** Solves with DOP853 and gives the state at chosen times.
+
+- **Call:** `ricemath.ode.dop853_solve_dense(f, t0, y, n, t_out, options)`
+- **Inputs:** `f(t,y)` callback; `t0` time; `y` start state; `n` count; `t_out` increasing times; `options` struct. A wrong input gives `ricemath:ode:invalid_input`.
+- **Result:** A struct of the C outputs, or a number. Units follow the inputs.
+- **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error and does not cross the C call. Use the two-output form to get `err`; see [Errors](#errors).
+- **Example:** see [DOP853, order 8](#dop853-order-8) for a checked run.
+- **Method:** It uses the dense output of order 7 between steps.
+
+### `dop853_solve_event`
+
+- **In plain words:** Solves with DOP853 until an event function crosses zero.
+
+- **Call:** `ricemath.ode.dop853_solve_event(f, g, t0, t1, y, n, options)`
+- **Inputs:** `f(t,y)` callback; `g(t,y)` event callback; `t0`, `t1` time; `y` start state; `n` count; `options` struct. A wrong input gives `ricemath:ode:invalid_input`.
+- **Result:** A struct of the C outputs, or a number. Units follow the inputs.
+- **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error and does not cross the C call. Use the two-output form to get `err`; see [Errors](#errors).
+- **Example:** see [DOP853, order 8](#dop853-order-8) for a checked run.
+- **Method:** It finds the crossing in the dense output of each step.
+
+### `dop853_step`
+
+- **In plain words:** Makes one DOP853 step.
+
+- **Call:** `ricemath.ode.dop853_step(f, t, h, y, n, k)`
+- **Inputs:** `f(t,y)` callback; `t`, `h` time; `y` state; `n` count; `k` stage buffer. A wrong input gives `ricemath:ode:invalid_input`.
+- **Result:** A struct of the C outputs, or a number. Units follow the inputs.
+- **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error and does not cross the C call. Use the two-output form to get `err`; see [Errors](#errors).
+- **Example:** see [DOP853, order 8](#dop853-order-8) for a checked run.
+- **Method:** It uses the 12 stages of the Dormand-Prince order 8 method.
+
+### `dop853_work_len`
+
+- **In plain words:** Tells you how big the work space must be for DOP853.
+
+- **Call:** `ricemath.ode.dop853_work_len(n)`
+- **Inputs:** `n` whole number, at least 1. A wrong input gives `ricemath:ode:invalid_input`.
+- **Result:** A struct of the C outputs, or a number. Units follow the inputs.
+- **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error and does not cross the C call. Use the two-output form to get `err`; see [Errors](#errors).
+- **Example:** see [DOP853, order 8](#dop853-order-8) for a checked run.
+- **Method:** It gives the number of reals the solver needs for `n` states.
+
 ### `error_kind`
 
 - **In plain words:** Calls the function of the same name in the C library. It is a helper for the solvers.
@@ -809,6 +897,27 @@ Callbacks: `f(t,y)` returns an n-vector. `jac(t,y)` returns `[J(:) in row-major 
 - **Errors:** It does not fail. Very large inputs can overflow the whole number. In MATLAB each of these is `ricemath:ode:<kind>` (for example `ricemath:ode:invalid_input`). Use the two-output form to get the error in `err`; see [Errors](#errors).
 - **Example:** the call has the form shown under **Call**. A checked run is in [Quick start](#quick-start).
 - **Method:** It multiplies the number of stages by the size of the state and adds the room for the other arrays.
+
+## DOP853, order 8
+
+New: the method DOP853 (order 8, error estimate of order 5 and 3, dense output of order 7). The MATLAB functions have the names of the C library without the prefix.
+Units: time in the unit of `t`, state in the unit of the state; `rtol` has no unit and `atol` has the unit of the state. A wrong input or a size that is too small gives the error `InvalidInput` (see Errors). An error in your callback stops the call and is returned as an error; it does not cross the C call.
+
+- `ricemath.ode.dop853_step(f, t, h, y, n, k)`, `dop853_error_norm(err5, err3, y0, y1, n, atol, rtol)`, `dop853_dense_prepare(f, t, h, y, n, y_new, k)`, `dop853_dense_eval(t0, h, y0, n, rc, t)`, `dop853_solve(f, t0, t1, y, n, options)`, `dop853_solve_dense(...)`, `dop853_solve_event(...)` and `dop853_work_len(n)`. Results are structs, as for the other functions; the arguments are as for the matching C function. Octave runs the same files.
+
+Example (a decay `y' = -y`, `rtol` 1e-10, `atol` 1e-12, from 0 to 1):
+
+```matlab
+opts = struct('rtol', 1e-10, 'atol', 1e-12);
+r = ricemath.ode.dop853_solve(@(t, y) -y, 0, 1, 1, 1, opts);
+printf('%.6f\n', r.y);
+```
+
+```text
+0.367879
+```
+
+The exact value is exp(-1) = 0.367879441171. The values come from the C library and the reference file `tests/data/dop853.tsv` (tolerance 1e-11, as the Rust test).
 
 ## Errors
 

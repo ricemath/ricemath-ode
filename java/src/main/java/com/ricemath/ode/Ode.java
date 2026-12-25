@@ -1317,4 +1317,310 @@ public final class Ode {
             return Native.size(out, 0);
         }
     }
+
+    /** Calls rm_ode_dop853_work_len. See the user page for units and array dimensions.
+     * @param n the n input or output
+     * @return the C result as a Java value
+     */
+    public static long dop853WorkLen(long n) {
+        try (var c = new Native.Call()) {
+            var out = c.allocate(Native.Z);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dop853_work_len", Native.I, new java.lang.foreign.MemoryLayout[]{Native.Z, Native.P, Native.P}, Native.sizeArg(n), out, detail);
+            c.check(status, detail);
+            return Native.size(out, 0);
+        }
+    }
+    /** Calls rm_ode_dop853_step. See the user page for units and array dimensions.
+     * @param f the f input or output
+     * @param t the t input or output
+     * @param h the h input or output
+     * @param y the y input or output
+     * @param n the n input or output
+     * @param k the k input or output
+     * @param yNew the yNew input or output
+     * @param err5 the err5 input or output
+     * @param err3 the err3 input or output
+     */
+    public static void dop853Step(Rhs f, double t, double h, double[] y, long n, double[] k, double[] yNew, double[] err5, double[] err3) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            Native.requireLength(yNew.length, n);
+            Native.requireLength(err5.length, n);
+            Native.requireLength(err3.length, n);
+
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dop853_step", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.D, Native.D, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P, Native.P, Native.P}, c.callbackRhs(f), java.lang.foreign.MemorySegment.NULL, t, h, c.buffer(y), Native.sizeArg(n), c.buffer(k), Native.sizeArg(k.length), c.buffer(yNew), c.buffer(err5), c.buffer(err3), detail);
+            c.check(status, detail);
+        }
+    }
+    /** Calls rm_ode_dop853_error_norm. See the user page for units and array dimensions.
+     * @param err5 the err5 input or output
+     * @param err3 the err3 input or output
+     * @param y0 the y0 input or output
+     * @param y1 the y1 input or output
+     * @param n the n input or output
+     * @param atol the atol input or output
+     * @param rtol the rtol input or output
+     * @return the C result as a Java value
+     */
+    public static double dop853ErrorNorm(double[] err5, double[] err3, double[] y0, double[] y1, long n, double atol, double rtol) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(err5.length, n);
+            Native.requireLength(err3.length, n);
+            Native.requireLength(y0.length, n);
+            Native.requireLength(y1.length, n);
+            var out = c.allocate(Native.D);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dop853_error_norm", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.P, Native.Z, Native.D, Native.D, Native.P, Native.P}, c.buffer(err5), c.buffer(err3), c.buffer(y0), c.buffer(y1), Native.sizeArg(n), atol, rtol, out, detail);
+            c.check(status, detail);
+            return out.get(Native.D, 0);
+        }
+    }
+    /** Calls rm_ode_dop853_dense_prepare. See the user page for units and array dimensions.
+     * @param f the f input or output
+     * @param t the t input or output
+     * @param h the h input or output
+     * @param y the y input or output
+     * @param n the n input or output
+     * @param yNew the yNew input or output
+     * @param k the k input or output
+     * @param rc the rc input or output
+     */
+    public static void dop853DensePrepare(Rhs f, double t, double h, double[] y, long n, double[] yNew, double[] k, double[] rc) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            Native.requireLength(yNew.length, n);
+
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dop853_dense_prepare", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.D, Native.D, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P}, c.callbackRhs(f), java.lang.foreign.MemorySegment.NULL, t, h, c.buffer(y), Native.sizeArg(n), c.buffer(yNew), c.buffer(k), Native.sizeArg(k.length), c.buffer(rc), Native.sizeArg(rc.length), detail);
+            c.check(status, detail);
+        }
+    }
+    /** Calls rm_ode_dop853_dense_eval. See the user page for units and array dimensions.
+     * @param t0 the t0 input or output
+     * @param h the h input or output
+     * @param y0 the y0 input or output
+     * @param n the n input or output
+     * @param rc the rc input or output
+     * @param t the t input or output
+     * @param out the out input or output
+     */
+    public static void dop853DenseEval(double t0, double h, double[] y0, long n, double[] rc, double t, double[] out) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y0.length, n);
+
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dop853_dense_eval", Native.I, new java.lang.foreign.MemoryLayout[]{Native.D, Native.D, Native.P, Native.Z, Native.P, Native.Z, Native.D, Native.P, Native.Z, Native.P}, t0, h, c.buffer(y0), Native.sizeArg(n), c.buffer(rc), Native.sizeArg(rc.length), t, c.buffer(out), Native.sizeArg(out.length), detail);
+            c.check(status, detail);
+        }
+    }
+    /** Calls rm_ode_dop853_solve. See the user page for units and array dimensions.
+     * @param f the f input or output
+     * @param t0 the t0 input or output
+     * @param t1 the t1 input or output
+     * @param y the y input or output
+     * @param n the n input or output
+     * @param options the options input or output
+     * @param work the work input or output
+     * @return the C result as a Java value
+     */
+    public static Stats dop853Solve(Rhs f, double t0, double t1, double[] y, long n, Options options, double[] work) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            var out = c.allocate(Native.S_rm_ode_stats);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dop853_solve", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.D, Native.D, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.P}, c.callbackRhs(f), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
+            c.check(status, detail);
+            return Native.readStats(out);
+        }
+    }
+    /** Calls rm_ode_dop853_solve_dense. See the user page for units and array dimensions.
+     * @param f the f input or output
+     * @param t0 the t0 input or output
+     * @param y the y input or output
+     * @param n the n input or output
+     * @param tOut the tOut input or output
+     * @param yOut the yOut input or output
+     * @param options the options input or output
+     * @param work the work input or output
+     * @return the C result as a Java value
+     */
+    public static Stats dop853SolveDense(Rhs f, double t0, double[] y, long n, double[] tOut, double[] yOut, Options options, double[] work) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            var out = c.allocate(Native.S_rm_ode_stats);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dop853_solve_dense", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.D, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.P}, c.callbackRhs(f), java.lang.foreign.MemorySegment.NULL, t0, c.buffer(y), Native.sizeArg(n), c.buffer(tOut), Native.sizeArg(tOut.length), c.buffer(yOut), Native.sizeArg(yOut.length), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
+            c.check(status, detail);
+            return Native.readStats(out);
+        }
+    }
+    /** Calls rm_ode_dop853_solve_event. See the user page for units and array dimensions.
+     * @param f the f input or output
+     * @param g the g input or output
+     * @param t0 the t0 input or output
+     * @param t1 the t1 input or output
+     * @param y the y input or output
+     * @param n the n input or output
+     * @param options the options input or output
+     * @param work the work input or output
+     * @return the C result as a Java value
+     */
+    public static Event dop853SolveEvent(Rhs f, EventFn g, double t0, double t1, double[] y, long n, Options options, double[] work) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            var out = c.allocate(Native.S_rm_ode_event);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dop853_solve_event", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.D, Native.D, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.P}, c.callbackRhs(f), c.callbackEventFn(g), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
+            c.check(status, detail);
+            return Native.readEvent(out);
+        }
+    }
+    /** Calls rm_ode_dop853_step_f32. See the user page for units and array dimensions.
+     * @param f the f input or output
+     * @param t the t input or output
+     * @param h the h input or output
+     * @param y the y input or output
+     * @param n the n input or output
+     * @param k the k input or output
+     * @param yNew the yNew input or output
+     * @param err5 the err5 input or output
+     * @param err3 the err3 input or output
+     */
+    public static void dop853Step(RhsFloat f, float t, float h, float[] y, long n, float[] k, float[] yNew, float[] err5, float[] err3) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            Native.requireLength(yNew.length, n);
+            Native.requireLength(err5.length, n);
+            Native.requireLength(err3.length, n);
+
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dop853_step_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P, Native.P, Native.P}, c.callbackRhsFloat(f), java.lang.foreign.MemorySegment.NULL, t, h, c.buffer(y), Native.sizeArg(n), c.buffer(k), Native.sizeArg(k.length), c.buffer(yNew), c.buffer(err5), c.buffer(err3), detail);
+            c.check(status, detail);
+        }
+    }
+    /** Calls rm_ode_dop853_error_norm_f32. See the user page for units and array dimensions.
+     * @param err5 the err5 input or output
+     * @param err3 the err3 input or output
+     * @param y0 the y0 input or output
+     * @param y1 the y1 input or output
+     * @param n the n input or output
+     * @param atol the atol input or output
+     * @param rtol the rtol input or output
+     * @return the C result as a Java value
+     */
+    public static float dop853ErrorNorm(float[] err5, float[] err3, float[] y0, float[] y1, long n, float atol, float rtol) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(err5.length, n);
+            Native.requireLength(err3.length, n);
+            Native.requireLength(y0.length, n);
+            Native.requireLength(y1.length, n);
+            var out = c.allocate(Native.F);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dop853_error_norm_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.P, Native.Z, Native.F, Native.F, Native.P, Native.P}, c.buffer(err5), c.buffer(err3), c.buffer(y0), c.buffer(y1), Native.sizeArg(n), atol, rtol, out, detail);
+            c.check(status, detail);
+            return out.get(Native.F, 0);
+        }
+    }
+    /** Calls rm_ode_dop853_dense_prepare_f32. See the user page for units and array dimensions.
+     * @param f the f input or output
+     * @param t the t input or output
+     * @param h the h input or output
+     * @param y the y input or output
+     * @param n the n input or output
+     * @param yNew the yNew input or output
+     * @param k the k input or output
+     * @param rc the rc input or output
+     */
+    public static void dop853DensePrepare(RhsFloat f, float t, float h, float[] y, long n, float[] yNew, float[] k, float[] rc) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            Native.requireLength(yNew.length, n);
+
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dop853_dense_prepare_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P}, c.callbackRhsFloat(f), java.lang.foreign.MemorySegment.NULL, t, h, c.buffer(y), Native.sizeArg(n), c.buffer(yNew), c.buffer(k), Native.sizeArg(k.length), c.buffer(rc), Native.sizeArg(rc.length), detail);
+            c.check(status, detail);
+        }
+    }
+    /** Calls rm_ode_dop853_dense_eval_f32. See the user page for units and array dimensions.
+     * @param t0 the t0 input or output
+     * @param h the h input or output
+     * @param y0 the y0 input or output
+     * @param n the n input or output
+     * @param rc the rc input or output
+     * @param t the t input or output
+     * @param out the out input or output
+     */
+    public static void dop853DenseEval(float t0, float h, float[] y0, long n, float[] rc, float t, float[] out) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y0.length, n);
+
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dop853_dense_eval_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.F, Native.F, Native.P, Native.Z, Native.P, Native.Z, Native.F, Native.P, Native.Z, Native.P}, t0, h, c.buffer(y0), Native.sizeArg(n), c.buffer(rc), Native.sizeArg(rc.length), t, c.buffer(out), Native.sizeArg(out.length), detail);
+            c.check(status, detail);
+        }
+    }
+    /** Calls rm_ode_dop853_solve_f32. See the user page for units and array dimensions.
+     * @param f the f input or output
+     * @param t0 the t0 input or output
+     * @param t1 the t1 input or output
+     * @param y the y input or output
+     * @param n the n input or output
+     * @param options the options input or output
+     * @param work the work input or output
+     * @return the C result as a Java value
+     */
+    public static Stats dop853Solve(RhsFloat f, float t0, float t1, float[] y, long n, OptionsFloat options, float[] work) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            var out = c.allocate(Native.S_rm_ode_stats);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dop853_solve_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.P}, c.callbackRhsFloat(f), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
+            c.check(status, detail);
+            return Native.readStats(out);
+        }
+    }
+    /** Calls rm_ode_dop853_solve_dense_f32. See the user page for units and array dimensions.
+     * @param f the f input or output
+     * @param t0 the t0 input or output
+     * @param y the y input or output
+     * @param n the n input or output
+     * @param tOut the tOut input or output
+     * @param yOut the yOut input or output
+     * @param options the options input or output
+     * @param work the work input or output
+     * @return the C result as a Java value
+     */
+    public static Stats dop853SolveDense(RhsFloat f, float t0, float[] y, long n, float[] tOut, float[] yOut, OptionsFloat options, float[] work) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            var out = c.allocate(Native.S_rm_ode_stats);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dop853_solve_dense_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.F, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.P}, c.callbackRhsFloat(f), java.lang.foreign.MemorySegment.NULL, t0, c.buffer(y), Native.sizeArg(n), c.buffer(tOut), Native.sizeArg(tOut.length), c.buffer(yOut), Native.sizeArg(yOut.length), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
+            c.check(status, detail);
+            return Native.readStats(out);
+        }
+    }
+    /** Calls rm_ode_dop853_solve_event_f32. See the user page for units and array dimensions.
+     * @param f the f input or output
+     * @param g the g input or output
+     * @param t0 the t0 input or output
+     * @param t1 the t1 input or output
+     * @param y the y input or output
+     * @param n the n input or output
+     * @param options the options input or output
+     * @param work the work input or output
+     * @return the C result as a Java value
+     */
+    public static EventFloat dop853SolveEvent(RhsFloat f, EventFnFloat g, float t0, float t1, float[] y, long n, OptionsFloat options, float[] work) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            var out = c.allocate(Native.S_rm_ode_event_f32);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dop853_solve_event_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.F, Native.F, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.P}, c.callbackRhsFloat(f), c.callbackEventFnFloat(g), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), out, detail);
+            c.check(status, detail);
+            return Native.readEventFloat(out);
+        }
+    }
 }

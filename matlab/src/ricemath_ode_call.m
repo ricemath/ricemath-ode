@@ -12,7 +12,7 @@ function [result, err] = ricemath_ode_call(name, outputs, varargin)
     scalar_names = {'default_options', 'validate_options', 'error_kind', ...
                     'error_kind_name', 'version', 'work_len', 'method_stages', ...
                     'richardson_work_len', 'rosenbrock23_work_len', 'band_len', ...
-                    'rosenbrock23_fd_work_len'};
+                    'rosenbrock23_fd_work_len', 'dop853_work_len'};
     if ~any(strcmp(name, scalar_names))
         [result, err] = slice_call(name, varargin);
         err = finish_error(err, outputs);
@@ -43,7 +43,7 @@ function [result, err] = slice_call(name, args)
     use_single = false;
     failures = {};
     kinds = {'f', 'jac'};
-    if any(strcmp(name, {'solve_event', 'solve_event_dir'}))
+    if any(strcmp(name, {'solve_event', 'solve_event_dir', 'dop853_solve_event'}))
         kinds = {'f', 'g'};
     elseif strcmp(name, 'solve_with')
         kinds = {'f', 'observe'};
