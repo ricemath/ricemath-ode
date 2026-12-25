@@ -117,7 +117,8 @@ The Dormand-Prince continuous extension, Verner pairs, NDF,
 a sparse linear solve. (Radau IIA 5 with a mass matrix, index 1 and a
 finite-difference Jacobian is in `src/radau5.rs`; see `docs/expansion/radau-iia-rs.md`. BDF of
 variable order 1 to 5, with dense, finite-difference and banded Jacobians, is in `src/bdf.rs`; see
-`docs/expansion/bdf-rs.md`.)
+`docs/expansion/bdf-rs.md`. Implicit equations `F(t, y, y') = 0` of index 1 are in `src/dae.rs`; see
+`docs/expansion/implicit-equations-with-constraints.md`.)
 
 ## Not measured or not done in the seed
 

@@ -4,6 +4,7 @@ This file lists what is new in each release of `ricemath-ode`, newest first.
 
 ## Unreleased
 
+- Rust: new module `ricemath_ode::dae` for implicit equations `F(t, y, y') = 0` of index 1 with algebraic constraints: `dae`, `dae_fd`, `dae_band`, `dae_observe`, `dae_differential`, `dae_consistent_start`, `dae_consistent_start_fd` and five work length functions. No present function changed.
 - Python: `wheels.yml` builds a source package that needs no built C library, and wheels for free-threaded Python 3.14t (the artifacts are named `extra-...`; they are not on PyPI).
 - C library and C#: the Radau IIA and BDF stiff solvers are now exported in `double` and `float` (`rm_ode_radau5*` and `rm_ode_bdf*`). The Java, Python, Perl, MATLAB and Octave, R and Fortran pages name them as not offered there yet.
 

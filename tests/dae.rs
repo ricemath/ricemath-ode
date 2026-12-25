@@ -77,6 +77,7 @@ fn robertson_agrees_with_the_reference() {
         let y = rob_at(t, &opts(1e-8, 1e-12));
         for (k, v) in y.iter().enumerate() {
             let r = value("robertson", text, k);
+            eprintln!("robertson t = {text}, y{k}: relative error {:.2e}", rel(*v, r));
             assert!(rel(*v, r) < 1e-5, "t = {text}, k = {k}: {v} against {r}");
         }
     }
