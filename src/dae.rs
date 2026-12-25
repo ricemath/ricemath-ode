@@ -252,46 +252,6 @@ fn predict<T: Float>(ws: &mut Ws<'_, T>, n: usize, order: usize) {
     }
 }
 
-/// Builds the iteration matrix in `lu` (the caller's `dF/dy + c dF/dy'`) and factors it.
-fn factor<T: Float, J>(
-    jac: &mut J,
-    ws: &mut Ws<'_, T>,
-    cx: &Cx<'_, T>,
-    tn: T,
-    c: T,
-    stats: &mut Stats,
-) -> Result<(), Error<T>>
-where
-    J: FnMut(T, &[T], &[T], T, &mut [T]) -> Result<(), Error<T>>,
-{
-    for (a, (p, s)) in ws
-        .yn
-        .iter_mut()
-        .zip(ws.ypd.iter().zip(ws.psi.iter()))
-    {
-        *a = *p;
-        let _ = s;
-    }
-    for (a, (s, b)) in ws.ypr.iter_mut().zip(ws.psi.iter().zip(ws.ypd.iter())) {
-        let _ = b;
-        *a = *s / (gamma_over(c));
-    }
-    jac(tn, ws.yn, ws.ypr, c, ws.lu)?;
-    stats.jacobians += 1;
-    if !ws.lu.iter().all(|v| v.is_finite()) {
-        return Err(Error::NonFiniteValue { t: tn });
-    }
-    match cx.shape {
-        Shape::Dense => lu_factor(ws.lu, cx.n, ws.pr),
-        Shape::Band(kl, ku) => band_lu_factor(ws.lu, cx.n, kl, ku, ws.pr),
-    }
-}
-
-/// Placeholder divisor: `psi / h` at the predictor equals `psi * c / gamma_k`; see `correct`.
-fn gamma_over<T: Float>(c: T) -> T {
-    T::ONE / c
-}
-
 /// The observer that does nothing.
 fn silent<T>(_: T, _: T, _: usize, _: &[T]) {}
 
@@ -1382,7 +1342,7 @@ fn start_checks<T: Float>(
 /// # See also
 /// [`dae_consistent_start`].
 pub fn dae_consistent_start_fd<T, F>(
-    mut residual: F,
+    residual: F,
     t0: T,
     state: (&mut [T], &mut [T]),
     differential: &[bool],
@@ -1398,17 +1358,15 @@ where
     let n = state.0.len();
     let keep = dae_consistent_start_work_len(n);
     let (base, fd) = work.split_at_mut(keep);
-    let mut res2 = |t: T, y: &[T], yp: &[T], out: &mut [T]| residual(t, y, yp, out);
-    let cell = core::cell::RefCell::new(&mut residual);
-    let _ = &mut res2;
+    let cell = core::cell::RefCell::new(residual);
     let mut jac = |t: T, y: &[T], yp: &[T], c: T, j: &mut [T]| {
         if let Ok(mut r) = cell.try_borrow_mut() {
-            fd_dae_jacobian(&mut **r, (t, y, yp, c), j, fd);
+            fd_dae_jacobian(&mut *r, (t, y, yp, c), j, fd);
         }
     };
     let mut res3 = |t: T, y: &[T], yp: &[T], out: &mut [T]| {
         if let Ok(mut r) = cell.try_borrow_mut() {
-            (**r)(t, y, yp, out);
+            (*r)(t, y, yp, out);
         }
     };
     start_core(

@@ -91,6 +91,7 @@ pub mod solve;
 pub mod step;
 
 pub mod bdf;
+pub mod dae;
 pub mod cash_karp;
 pub mod dense;
 pub mod dop853;
