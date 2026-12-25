@@ -105,6 +105,7 @@ static XLOPER12 *array_result(const double *values, size_t n, const size_t *pivo
 }
 /* Interpolation helpers: each returns the n state values of the interpolant as one row. */
 static XLOPER12 *interp_done(const double *values, size_t n, int32_t status) {
+    if (status == 0) { for (size_t i = 0; i < n; ++i) { if (!finite_number(values[i])) { return error(RM_ODE_NON_FINITE_VALUE); } } }
     return status == 0 ? array_result(values, n, NULL, 0) : error(status);
 }
 static XLOPER12 *bdf_interp_call(double s, double order, XLOPER12 *d, double n) {
