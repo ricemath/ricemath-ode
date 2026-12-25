@@ -76,3 +76,7 @@ is used where the argument count would pass 8 (clippy limit).
   as in the specialised codes).
 - Newton step-size prediction from the iteration count and a Gustafsson step controller: not added; the
   plain factor above is used.
+
+## Languages that have the functions now
+
+- Rust and Go: all Radau IIA functions. WebAssembly/JavaScript: the solvers, interpolators and work lengths. Excel: the work lengths and interpolators (the solvers need callbacks). Ada: the work lengths and the interpolation function (the solvers need an Ada solver base that does not exist yet).

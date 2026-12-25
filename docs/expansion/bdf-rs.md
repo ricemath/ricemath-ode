@@ -74,3 +74,7 @@ steps of a fixed order from `order + 1` given states; the tests use it for the m
 - NDF (the Klopfenstein-Shampine variant) and a sparse solve: not in this task.
 - Error control of the Newton rate by iteration counts and a Gustafsson-type controller: the plain factor is used.
 - Other languages (`capi/`, Java, Python, ...): later tasks.
+
+## Languages that have the functions now
+
+- Rust and Go: all BDF functions. WebAssembly/JavaScript: the solvers, interpolators and work lengths. Excel: the work lengths and interpolators (the solvers need callbacks). Ada: the work lengths and the interpolation function (the solvers need an Ada solver base that does not exist yet).
