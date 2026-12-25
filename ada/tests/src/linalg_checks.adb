@@ -57,6 +57,8 @@ package body Linalg_Checks is
          E    : Result;
          Det  : constant Boolean :=
            not Core and then S ("function") = "lu_det";
+         Tr   : constant Boolean :=
+           not Core and then S ("function") = "lu_solve_transpose";
          Want : constant String := (if Core then S ("error") else S ("o"));
          Idx  : constant Natural :=
            Natural'Value (S ((if Core then "index" else "i")));
@@ -66,6 +68,8 @@ package body Linalg_Checks is
          if E.Success then
             if Det then
                E := Lu_Det (A, N, P);
+            elsif Tr then
+               Lu_Solve_Transpose (A, N, P, B, E);
             else
                Lu_Solve (A, N, P, B, E);
             end if;
@@ -106,6 +110,55 @@ package body Linalg_Checks is
          end loop;
          Assert (Count = Expected, "fixture count " & Path);
       end Replay;
+      --  Given rcond rows, when replayed, then estimates meet the bound.
+      procedure Rcond_Replay (Path : String);
+      procedure Rcond_Replay (Path : String) is
+         Count : Natural := 0;
+      begin
+         T := Read (Path);
+         for Row of T.Rows loop
+            Current := Row;
+            declare
+               N    : constant Natural := Natural'Value (S ("n"));
+               A    : Vec := Parse (S ("A"));
+               Norm : constant Real := Real (Number (S ("anorm")));
+               P    : Pivots (0 .. N - 1) := [others => 0];
+               W    : constant Vec (0 .. 2 * N - 1) := [others => 0.0];
+               R    : Result;
+            begin
+               if S ("x") = "-" then
+                  if S ("case") = "pivots" then
+                     P := [others => N];
+                  end if;
+                  R :=
+                    Lu_Rcond1
+                      (A,
+                       N,
+                       P,
+                       Norm,
+                       (if S ("case") = "work" then W (1 .. 0) else W));
+                  Assert (Input_Name (R) = S ("o"), "rcond input " & S ("o"));
+               else
+                  R := Matrix_Norm1 (A, N);
+                  Assert (R.Success, "rcond norm");
+                  Lu_Factor (A, N, P, R);
+                  Assert (R.Success, "rcond factor");
+                  R := Lu_Rcond1 (A, N, P, Norm, W);
+                  Assert
+                    (R.Success
+                     and then Within
+                                (Long_Float (R.Value),
+                                 Number (S ("o")),
+                                 Long_Float (Real'Model_Epsilon),
+                                 Number (S ("scale")),
+                                 Number (S ("k"))),
+                     "rcond bound " & S ("case"));
+                  Count := Count + 1;
+               end if;
+            end;
+         end loop;
+         Assert (Count = 30, "rcond count");
+      end Rcond_Replay;
       --  Given edge inputs, when called, then errors and results match Rust.
       procedure Edges;
       procedure Edges is
@@ -140,6 +193,9 @@ package body Linalg_Checks is
       Edges;
       Replay ("tests/fixtures/cases" & Suffix & ".tsv", "lu_solve", 17);
       Replay ("tests/data/lu_extras" & Suffix & ".tsv", "lu_det", 14);
+      Replay
+        ("tests/data/lu_extras" & Suffix & ".tsv", "lu_solve_transpose", 68);
+      Rcond_Replay ("tests/data/lu_rcond" & Suffix & ".tsv");
    end Check;
    procedure Single is new Check (Float);
    procedure Double is new Check (Long_Float);

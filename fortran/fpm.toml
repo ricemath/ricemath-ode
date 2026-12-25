@@ -20,3 +20,8 @@ main = "test_ode.f90"
 name = "example"
 source-dir = "examples"
 main = "example.f90"
+
+[[test]]
+name = "test_linalg"
+source-dir = "test"
+main = "test_linalg.f90"

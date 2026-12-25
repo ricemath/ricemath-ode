@@ -29,4 +29,15 @@ is
    --  max_j sum_i abs(Aij), in matrix units, rows summed in order.
    --  Invalid_Input: n,a, including matrix size overflow.
    function Matrix_Norm1 (A : Vec; N : Natural) return Result;
+   --  A^T x=b from Lu_Factor output: U^T, L^T, then reversed swaps.
+   --  Invalid_Input: n,a,pivots,b; Singular_Matrix: zero U diagonal.
+   procedure Lu_Solve_Transpose
+     (A : Vec; N : Natural; P : Pivots; B : in out Vec; E : out Result);
+   --  Reciprocal 1-norm condition estimate, at most five Hager rounds.
+   --  Anorm is Matrix_Norm1 of the original matrix, in matrix units.
+   --  Work needs 2*n entries and is validated only; the estimate is
+   --  unitless. Invalid_Input: n,a,pivots,anorm,work; Singular_Matrix.
+   function Lu_Rcond1
+     (A : Vec; N : Natural; P : Pivots; Anorm : Real; Work : Vec)
+      return Result;
 end Ricemath_Ode.Linalg;
