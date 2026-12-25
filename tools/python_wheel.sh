@@ -12,8 +12,8 @@ fail() {
 }
 command -v maturin >/dev/null 2>&1 || fail "required tool maturin is missing (wheel step)"
 test -s target/python/fixture_results.tsv || fail "target/python/fixture_results.tsv is missing"
-cmp LICENSE-MIT python/LICENSE-MIT
-cmp LICENSE-APACHE python/LICENSE-APACHE
+cmp LICENSE-MIT python/licenses/LICENSE-MIT
+cmp LICENSE-APACHE python/licenses/LICENSE-APACHE
 
 case "$(uname -s)" in
   Darwin) LIB=libricemath_ode_capi.dylib ;;
