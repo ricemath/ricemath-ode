@@ -1507,10 +1507,10 @@ is
          function Fixed_Error (Per_Unit : Positive) return Real;
          function Fixed_Error (Per_Unit : Positive) return Real is
             Hs : constant Real := 1.0 / Real (Per_Unit);
-            Hi : Vec (1 .. 3) :=
+            Hi : constant Vec (1 .. 3) :=
               [M.Exp (0.0), M.Exp (-Hs), M.Exp (-2.0 * Hs)];
             Yo : Vec (1 .. 1) := [1 => 0.0];
-            Wk : Vec (1 .. Bd.Bdf_Work_Len (1)) := [others => 0.0];
+            Wk : constant Vec (1 .. Bd.Bdf_Work_Len (1)) := [others => 0.0];
             Pv : Bd.Linear.Pivots (1 .. 1) := [others => 0];
             Ef : Bd.Result;
          begin
@@ -1521,6 +1521,7 @@ is
             Assert (Ef.Success, "bdf_fixed runs");
             return abs (Yo (1) - M.Exp (-1.0));
          end Fixed_Error;
+      begin
          Assert
            (Rad.Radau5_Work_Len (0) = 0
             and then Rad.Radau5_Work_Len (2) = 56
@@ -1534,7 +1535,7 @@ is
          declare
             E8  : constant Real := Fixed_Error (8);
             E16 : constant Real := Fixed_Error (16);
-            Wk  : Vec (1 .. 2) := [others => 0.0];
+            Wk  : constant Vec (1 .. 2) := [others => 0.0];
             Pv  : Bd.Linear.Pivots (1 .. 1) := [others => 0];
          begin
             Assert
