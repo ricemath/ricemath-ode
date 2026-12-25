@@ -4,6 +4,8 @@ This file lists what is new in each release of `ricemath-ode`, newest first.
 
 ## Unreleased
 
+- Ada: `Dop853_Step`, `Dop853_Dense_Prepare` and `Dop853_Dense_Eval` in `Ricemath_Ode.Dop853`, tested against `tests/data/dop853.tsv`; `bdf_fixed`, `radau5_mass` and `radau5_mass_fd` stay open until the Ada stiff solvers exist
+
 - Fortran and Ada: Fortran has `fd_jacobian`, `hermite`, `rosenbrock23_step`, `rosenbrock23_fd`, `solve_event` and `solve_fixed_richardson`; Ada has `band_lu_factor`, `band_lu_solve` and `band_lu_det`. Each has replay tests of the reference data. Ada still lacks `bdf_fixed`, `dop853_step`, `dop853_dense_prepare`, `dop853_dense_eval`, `radau5_mass` and `radau5_mass_fd`.
 
 - Fortran, MATLAB and Excel XLL: the Radau IIA and BDF functions are now in Fortran (`radau5`, `radau5_fd`, `radau5_mass`, `radau5_mass_fd`, `radau5_interp`, `bdf`, `bdf_fd`, `bdf_band`, `bdf_fixed`, `bdf_interp`, `dop853_solve_dense`, `dop853_solve_event`) and in MATLAB (the same, except `dop853_solve_*`). The Excel XLL has `ODE.BDF_INTERP`, `ODE.RADAU5_INTERP` and `ODE.DOP853_DENSE_EVAL`. Each folder has replay tests and a test that reads the C header and names a missing function.

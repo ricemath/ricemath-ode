@@ -680,9 +680,21 @@ Not in this language: radau5 radau5_fd radau5_mass radau5_mass_fd radau5_observe
 
 **Example:** For `F = 3 * y`, `T = 0.0`, `Y = [2.0]`, `F0 = [6.0]`, the call gives `JY (1)` within `1.0e-6` of 3.0 and `JT (1)` within `1.0e-6` of 0.0. The AUnit test replays the 433 rows of `tests/data/fd_jacobian.tsv` and the 217 rows of `tests/data/fd_jacobian_f32.tsv` at the bound of the Rust test.
 
-Not in this language:  batch_kernel dop853_dense_eval dop853_dense_prepare dop853_error_norm dop853_solve dop853_solve_dense dop853_solve_event dop853_step dop853_work_len error_norm_batch hermite_batch rosenbrock23 rosenbrock23_fd
+### Dop853_Step, Dop853_Dense_Prepare, Dop853_Dense_Eval
 
-Reason: the Ada library has no Dormand-Prince 8(5,3) (DOP853) tableau and no banded matrix storage. So `dop853_*` and `band_*` have no Ada name or type that holds them under another name. `dop853_dense_prepare` and `dop853_dense_eval` need the DOP853 stages. They are open work, not a language limit.
+The package `Ricemath_Ode.Dop853` (generic over `Real`, `Types` and `Vec`) has the step of the method DOP853 (order 8, with two error estimates) and its dense output of order 7. The coefficients are in `Ricemath_Ode.Dop853_Coeffs`; the script `tools/ada/gen_dop853_coeffs.py` writes that file from `src/dop853_coeffs.rs`.
+
+**Inputs and units:** `F`: your rate function. `T` and `H`: time and step size, finite, in time units. `Y`: the state, at least one value. `K`: the stages, `13 * n` values for `Dop853_Step` and `16 * n` for `Dop853_Dense_Prepare`; `K (0 .. n - 1)` must hold `F (T, Y)` before the step. `Y_New`, `Err5`, `Err3`: `n` values each. `Rc`: `7 * n` values. For `Dop853_Dense_Eval`: `T0`, `H`, `Y0`, `Rc` and the time `T` inside the step.
+
+**Result:** `Dop853_Step` gives the new state, the two error vectors and the 13 stages with 12 calls of `F`. `Dop853_Dense_Prepare` makes 3 more calls of `F` and fills `Rc`. `Dop853_Dense_Eval` gives the state at `T` and makes no call of `F`.
+
+**It fails when:** `T` or `H` is not finite, `Y` is empty, or an array is too short (`Invalid_Input`; `Dop853_Step` names `t`, `h`, `y`, `k`, `y_new`, `err5`, `err3` in that order; `Dop853_Dense_Prepare` names `t`, `h`, `y`, `y_new`, `k`, `rc`). `Dop853_Dense_Eval` has no error.
+
+**Example:** For `y' = -y`, `y (0) = 1`, fixed steps of at most 0.025 reach the 20 rows of `tests/data/dop853.tsv` within `1.0e-10`. The AUnit test `Dop853_Checks` replays them and also checks the dense value at the end of the last step and the error names.
+
+Not in this language:  batch_kernel dop853_error_norm dop853_solve dop853_solve_dense dop853_solve_event dop853_work_len error_norm_batch hermite_batch rosenbrock23 rosenbrock23_fd
+
+Reason: the Ada library has no adaptive solver loop for DOP853 yet, so `dop853_solve*`, `dop853_error_norm` and `dop853_work_len` are open work, not a language limit. The functions `bdf_fixed`, `radau5_mass` and `radau5_mass_fd` need the Ada stiff solver base, which is not written (see the list of stiff solvers above).
 
 ## Example
 
