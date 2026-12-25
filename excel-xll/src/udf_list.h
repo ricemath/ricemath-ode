@@ -15,3 +15,6 @@ UDF(matrix_norm1, MATRIX_NORM1, matrixnorm, "Return matrix 1-norm in matrix unit
 UDF(lu_rcond1, LU_RCOND1, rcond, "Return dimensionless reciprocal condition estimate; factors a, anorm in matrix units; work at least 2*n values.")
 UDF(rosenbrock23_work_len, ROSENBROCK23_WORK_LEN, onelength, "Return Rosenbrock workspace count; n dimensionless integer.")
 UDF(rosenbrock23_fd_work_len, ROSENBROCK23_FD_WORK_LEN, onelength, "Return finite-difference Rosenbrock workspace count; n dimensionless integer.")
+UDF(bdf_interp, BDF_INTERP, bdfinterp, "Evaluate the BDF interpolant from a difference table; s dimensionless; d and result in state units; order 1 to 5; n state dimension.")
+UDF(radau5_interp, RADAU5_INTERP, radauinterp, "Evaluate the Radau IIA 5 interpolant of a step; theta dimensionless; y0, z and result in state units.")
+UDF(dop853_dense_eval, DOP853_DENSE_EVAL, denseeval, "Evaluate the DOP853 dense output; t0,h,t in time units; y0, rc and result in state units.")
