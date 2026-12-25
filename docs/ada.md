@@ -634,6 +634,27 @@ Each call below uses the package names of the example. The full parameter types 
 
 **Example:** `Stiff.Bdf_Interp (S, Order, D, Out_Y, E);` with the argument names of `ada/src/ricemath_ode-bdf.ads`. The checked program below uses `Solve_Fixed` and `Bdf_Work_Len` and `Bdf_Interp`.
 
+### Bdf_Fixed
+
+**In plain words:** Takes steps of one size with one order, to check the order of the method.
+
+**Ada call:** `Stiff.Bdf_Fixed (Order, Steps, F, Jac, T0, H, Hist, Y, Work, P, E)`, in the package `Ricemath_Ode.Bdf`.
+
+**Inputs and units:**
+
+- `Order`: the order of the method, 1 to 5. `Steps`: the number of steps.
+- `F`: the right side. `Jac`: writes the matrix of `df/dy`, row by row, in 1/time.
+- `T0`, `H`: the first time and the step, time units. `H` is not 0.
+- `Hist`: the `Order+1` states at `T0`, `T0+H`, and so on, state units.
+- `Y`: the result at `T0 + (Order+Steps)*H`, state units.
+- `Work`: at least `Bdf_Work_Len (n)` values. `P`: at least `n` values.
+
+**Result:** `Y` holds the end state.
+
+**It fails when:** An input is not valid (`Invalid_Input`: `T0`, `H`, `Order`, `Y`, `Hist`, `Work`, `P`), or the corrector does not converge (`Too_Many_Steps`).
+
+**Example:** `Stiff.Bdf_Fixed (2, 6, F'Access, Jac'Access, 0.0, 0.125, Hist, Y, Work, P, E);` with the argument names of `ada/src/ricemath_ode-bdf.ads`. The checked program below uses `Solve_Fixed` and `Bdf_Work_Len` and `Bdf_Interp`.
+
 The solvers `radau5`, `radau5_fd`, `radau5_mass`, `radau5_mass_fd`, `radau5_observe`, `radau5_tableau`, `bdf`, `bdf_fd`, `bdf_band`, and `bdf_observe` are not in the Ada package of this release: the Ada package has no adaptive solver for any stiff method (it has the step `Rosenbrock23_Step`), and a port of the stiff solvers needs the Ada solver base first.
 
 Not in this language: radau5 radau5_fd radau5_mass radau5_mass_fd radau5_observe radau5_tableau bdf bdf_fd bdf_band bdf_observe batch_kernel error_norm_batch fd_jacobian hermite_batch lu_rcond1 lu_solve_transpose rosenbrock23 rosenbrock23_fd

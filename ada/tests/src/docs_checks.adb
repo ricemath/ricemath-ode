@@ -101,7 +101,7 @@ is
          new String'("Radau5_Work_Len"), new String'("Radau5_Fd_Work_Len"),
          new String'("Radau5_Interp"), new String'("Bdf_Work_Len"),
          new String'("Bdf_Fd_Work_Len"), new String'("Bdf_Band_Work_Len"),
-         new String'("Bdf_Interp"),
+         new String'("Bdf_Interp"), new String'("Bdf_Fixed"),
          new String'("Lu_Solve_Transpose"), new String'("Lu_Rcond1"),
          new String'("Fd_Jacobian"), new String'("Band_Len"),
          new String'("Band_Lu_Factor"),
