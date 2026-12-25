@@ -13,7 +13,7 @@ repository = "https://github.com/ricemath/ricemath-ode"
 # The "!" entries leave out tests that check the repository, not the crate
 # (docs/release-checklist-0.1.md, section "crates.io package").
 include = [
-    "/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
+    "/src/**", "/tests/**", "/examples/**", "/benches/**", "/README.md", "/LICENSE-MIT",
     "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
     "/CITATION.cff", "/Cargo.toml",
     "!/tests/doc_examples.rs", "!/tests/fn_docs.rs", "!/tests/sverif.rs",

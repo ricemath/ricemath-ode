@@ -1,9 +1,10 @@
 """Check .github/workflows/wheels.yml with plain text rules (standard library only).
 
 The workflow cannot run in the factory, so the gate checks its structure offline:
-the py-v* trigger, the job order (publish needs wheels), the id-token permission only on
-publish, the version check before the upload, and a 40-hex commit pin with a version
-comment on every uses: line. It also checks that python/pyproject.toml has the version of the
+the py-v* trigger, the job order (publish needs wheels; sdist and freethreaded upload extra-* only),
+the id-token permission only on publish, the version check before the upload, and a
+40-hex commit pin with a version comment on every uses: line. It also checks that
+python/pyproject.toml has the version of the
 root Cargo.toml. Run with --self-test to check that each rule rejects a bad file.
 """
 
@@ -88,17 +89,32 @@ def check_trigger(top: list[str], errors: list[str]) -> None:
 def check_jobs(jobs: Jobs, errors: list[str]) -> None:
     """Check the job order and the settings of the publish job."""
     names = [name for name, _ in jobs]
-    if names != ["wheels", "publish"]:
-        errors.append(f"jobs must be wheels then publish, found {names}")
+    if names != ["wheels", "sdist", "freethreaded", "publish"]:
+        errors.append(f"jobs must be wheels, sdist, freethreaded, publish; found {names}")
         return
-    if "id-token" in "\n".join(jobs[0][1]):
+    if "id-token" in "\n".join("\n".join(lines) for _, lines in jobs[:-1]):
         errors.append("id-token permission must be only on publish")
-    publish_lines = jobs[1][1]
+    check_extra_jobs(jobs, errors)
+    publish_lines = jobs[-1][1]
     publish = "\n".join(publish_lines) + "\n"
     errors.extend(message for rule, message in PUBLISH_RULES if not re.search(rule, publish, ML))
     if re.search(r"secrets\.|password:|api-token", publish):
         errors.append("publish must not use a token or a secret")
     check_publish_steps(publish_lines, errors)
+
+
+def check_extra_jobs(jobs: Jobs, errors: list[str]) -> None:
+    """Check that sdist and freethreaded upload only artifacts named extra-*.
+
+    The publish job takes wheels-* only, so it needs the wheels job and no other build job.
+    """
+    for name, lines in jobs[1:3]:
+        text = "\n".join(lines)
+        names = re.findall(r"^          name:\s*(.+?)\s*$", text, ML)
+        if not names or not all(n.startswith("extra-") for n in names):
+            errors.append(f"job {name} must upload artifacts named extra-*, found {names}")
+    if "extra-" in "\n".join(jobs[-1][1]):
+        errors.append("publish must not take the extra-* artifacts")
 
 
 def step_lines(lines: list[str], number: int) -> list[str]:
@@ -226,6 +242,9 @@ MUTATIONS = (
     ("os: macos-15-intel,", "os: macos-13,"),
     (" # v7.0.2", ""),
     ("  publish:\n", "  upload:\n"),
+    ("name: extra-sdist", "name: wheels-sdist"),
+    ("name: extra-freethreaded-", "name: freethreaded-"),
+    ("  sdist:\n", "  source:\n"),
 )
 
 

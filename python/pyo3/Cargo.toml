@@ -16,7 +16,14 @@ crate-type = ["cdylib"]
 [dependencies]
 ricemath-ode = { path = "../.." }
 ricemath-ode-capi = { path = "../../capi" }
-pyo3 = { version = "=0.30.1", features = ["abi3-py311", "extension-module"] }
+pyo3 = { version = "=0.30.1", features = ["extension-module"] }
+
+# abi3 is the normal build (one wheel for Python 3.11 and later). The free-threaded build of
+# Python 3.14t cannot use abi3: build it with --no-default-features --features free-threaded.
+[features]
+default = ["abi3"]
+abi3 = ["pyo3/abi3-py311"]
+free-threaded = []
 
 [lints]
 workspace = true

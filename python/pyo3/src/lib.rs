@@ -7,6 +7,7 @@
 //! fields are the ones that a C call gives. The public functions are in `functions.rs`.
 
 mod functions;
+mod keep;
 
 use core::ffi::c_char;
 
@@ -248,8 +249,11 @@ fn raise_status(py: Python<'_>, code: i32, field: &str, reason: &str) -> PyResul
 
 /// The module: `OdeError`, the eight subclasses, `NAMES`, `ERRORS`, the test hooks and the
 /// public functions of the ctypes layer.
-#[pymodule]
-#[pyo3(name = "_native_pyo3")]
+#[cfg_attr(not(feature = "free-threaded"), pymodule(name = "_native_pyo3"))]
+#[cfg_attr(
+    feature = "free-threaded",
+    pymodule(name = "_native_pyo3", gil_used = false)
+)]
 fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = module.py();
     let errors = PyList::empty(py);

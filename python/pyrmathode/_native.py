@@ -1,6 +1,7 @@
 """C ABI mirrors and loader; no package installation or compiler required."""
 
 import ctypes as c
+import importlib.util
 import os
 import sys
 from pathlib import Path
@@ -12,7 +13,7 @@ class LibraryNotFoundError(OSError):
 
 
 def load() -> c.CDLL:
-    """Load the explicit override, the wheel library, or the repository release library."""
+    """Load the override, the wheel library, the repository library or the pyo3 module file."""
     if sys.platform == "win32":
         name = "ricemath_ode_capi.dll"
     else:
@@ -21,10 +22,17 @@ def load() -> c.CDLL:
     bundled = here / "_lib" / name
     fallback = here.parents[1] / "target/release" / name
     override = os.environ.get("RICEMATH_ODE_LIB")
+    module_file = None
     if override is not None:
         candidates = [override]
     else:
         candidates = [str(p) for p in (bundled, fallback) if p.is_file()] or [str(fallback)]
+        # Last place: the file of the pyo3 module (found without an import). A source package
+        # builds no separate C library; the module file exports the C functions.
+        spec = importlib.util.find_spec(f"{__package__}._native_pyo3")
+        if spec is not None and spec.origin:
+            module_file = spec.origin
+            candidates.append(module_file)
     errors = []
     for path in candidates:
         try:
@@ -33,7 +41,7 @@ def load() -> c.CDLL:
             errors.append(f"{path}: {exc}")
     message = (
         f"RICEMATH_ODE_LIB={override!r}; wheel library={bundled}; "
-        f"repository library={fallback}: {'; '.join(errors)}"
+        f"repository library={fallback}; pyo3 module file={module_file}: {'; '.join(errors)}"
     )
     raise LibraryNotFoundError(message)
 

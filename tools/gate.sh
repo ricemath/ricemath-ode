@@ -156,7 +156,7 @@ if run.returncode != 0:
     fail(f"cargo package --list failed (exit {run.returncode}): {run.stderr.strip()}")
 paths = [line.strip() for line in run.stdout.splitlines() if line.strip()]
 for path in paths:
-    allowed = (path in FILES or path.startswith(("src/", "tests/", "examples/"))
+    allowed = (path in FILES or path.startswith(("src/", "tests/", "examples/", "benches/"))
                or any(fnmatch.fnmatchcase(path, pattern) for pattern in EXTRA))
     if not allowed:
         fail(f"path {path} is not allowed in the package")
@@ -500,6 +500,31 @@ PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_ODE_LIB="$PWD/target/releas
 
 step "Python: maturin wheel (pyo3 module and ctypes layer), install and replay through pyo3"
 bash tools/python_wheel.sh
+
+step "Python: keep.rs lists every C function; free-threaded build check; source package install without a C library"
+python3 -I tools/gen_keep.py --check
+cargo check --offline --locked $J --manifest-path python/pyo3/Cargo.toml --target-dir target/pyo3 --no-default-features --features free-threaded
+python3 -I -c 'import pathlib, shutil; p = pathlib.Path("target/sdist"); shutil.rmtree(p, ignore_errors=True); p.mkdir(parents=True)'
+(cd python && maturin sdist --out ../target/sdist)
+python3 -I - target/sdist <<'PY'
+import pathlib
+import sys
+import tarfile
+
+(archive,) = pathlib.Path(sys.argv[1]).glob("pyrmathode-*.tar.gz")
+with tarfile.open(archive) as tar:
+    names = [name.split("/", 1)[1] for name in tar.getnames() if "/" in name]
+for forbidden in (".so", ".dylib", ".dll", ".a", ".lib", ".pyd"):
+    assert not [n for n in names if n.endswith(forbidden)], (forbidden, names)
+for crate in ("src", "capi/src", "python/pyo3/src"):
+    assert any(n.startswith(crate + "/") and n.endswith(".rs") for n in names), crate
+for need in ("Cargo.lock", "python/pyo3/Cargo.lock", "LICENSE-MIT", "LICENSE-APACHE",
+             "licenses/LICENSE-MIT", "licenses/LICENSE-APACHE", "python/pyo3/src/keep.rs"):
+    assert need in names, need
+PY
+SDIST_START=$SECONDS
+bash tools/python/sdist_install_check.sh target/sdist target/python/fixture_results.tsv
+test $((SECONDS - SDIST_START)) -lt 120 || fail "the source package check took 2 minutes or more"
 
 PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) | sort)
 

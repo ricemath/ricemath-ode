@@ -165,3 +165,9 @@ It prints `pyrmathode._errors` for the ctypes layer.
   In the compiled module, the result is a `SimpleNamespace` with these fields.
 - The public functions cover the LU and Rosenbrock 2(3) functions.
   The other C solvers are available through the ctypes bindings in `pyrmathode._native`.
+
+## How the packages are built
+
+- The wheels are abi3 wheels from `maturin build`; the free-threaded wheels for Python 3.14t use `--no-default-features --features free-threaded`, because PyO3 does not support the free-threaded build below 3.14 and the abi3 wheels cannot be used there.
+- The source package comes from `maturin sdist` and holds no built C library: the pyo3 module file exports the C functions (`python/pyo3/src/keep.rs`, made by `tools/gen_keep.py`), and the ctypes layer loads them from that file when it finds no other library.
+- The workflow `wheels.yml` uploads both as artifacts named `extra-...`, so the job `publish` does not take them.
