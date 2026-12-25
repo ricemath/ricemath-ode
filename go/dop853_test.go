@@ -31,9 +31,18 @@ func dopRows(t *testing.T) (rows []struct {
 		t.Fatal(e)
 	}
 	for _, r := range table.Rows {
-		tv, _ := strconv.ParseFloat(r[3], 64)
-		ix, _ := strconv.Atoi(r[4])
-		v, _ := strconv.ParseFloat(r[5], 64)
+		tv, e := strconv.ParseFloat(r[3], 64)
+		if e != nil {
+			t.Fatal(e)
+		}
+		ix, e := strconv.Atoi(r[4])
+		if e != nil {
+			t.Fatal(e)
+		}
+		v, e := strconv.ParseFloat(r[5], 64)
+		if e != nil {
+			t.Fatal(e)
+		}
 		rows = append(rows, struct {
 			problem string
 			t       float64
