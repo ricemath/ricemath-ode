@@ -101,7 +101,9 @@ is
          new String'("Radau5_Work_Len"), new String'("Radau5_Fd_Work_Len"),
          new String'("Radau5_Interp"), new String'("Bdf_Work_Len"),
          new String'("Bdf_Fd_Work_Len"), new String'("Bdf_Band_Work_Len"),
-         new String'("Bdf_Interp")];
+         new String'("Bdf_Interp"),
+         new String'("Lu_Solve_Transpose"), new String'("Lu_Rcond1"),
+         new String'("Fd_Jacobian")];
    begin
       for Name of Names loop
          AUnit.Assertions.Assert
