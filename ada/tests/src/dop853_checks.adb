@@ -126,12 +126,11 @@ package body Dop853_Checks is
       Rc       : Vec (0 .. 6) := [others => 0.0];
       Short_Rc : Vec (0 .. 2) := [others => 0.0];
       E        : Result;
-      Nan      : constant Long_Float := Number ("nan");
       Empty    : constant Vec (1 .. 0) := [others => 0.0];
    begin
-      Dop853_Step (Decay'Access, Nan, 0.1, Y, K, Yn, E5, E3, E);
+      Dop853_Step (Decay'Access, Number ("nan"), 0.1, Y, K, Yn, E5, E3, E);
       Assert (Input_Name (E) = "t", "step t");
-      Dop853_Step (Decay'Access, 0.0, Nan, Y, K, Yn, E5, E3, E);
+      Dop853_Step (Decay'Access, 0.0, Number ("nan"), Y, K, Yn, E5, E3, E);
       Assert (Input_Name (E) = "h", "step h");
       Dop853_Step (Decay'Access, 0.0, 0.1, Empty, K, Yn, E5, E3, E);
       Assert (Input_Name (E) = "y", "step y");
@@ -147,7 +146,7 @@ package body Dop853_Checks is
          Dop853_Step (Decay'Access, 0.0, 0.1, Y, K, Yn, E5, Short_Y, E);
          Assert (Input_Name (E) = "err3", "step err3");
       end;
-      Dop853_Dense_Prepare (Decay'Access, Nan, 0.1, Y, Yn, K, Rc, E);
+      Dop853_Dense_Prepare (Decay'Access, Number ("nan"), 0.1, Y, Yn, K, Rc, E);
       Assert (Input_Name (E) = "t", "prepare t");
       Dop853_Dense_Prepare (Decay'Access, 0.0, 0.1, Y, Yn, Short_K, Rc, E);
       Assert (Input_Name (E) = "k", "prepare k");
