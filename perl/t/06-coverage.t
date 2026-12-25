@@ -9,7 +9,8 @@ require Test2::V0;
 Test2::V0->import;
 
 # Reads the C header and fails when a C function is not in Perl.
-my $header = File::Spec->catfile( $Bin, ( File::Spec->updir ) x 2, 'capi', 'include', 'ricemath_ode.h' );
+my $header
+    = File::Spec->catfile( $Bin, ( File::Spec->updir ) x 2, 'capi', 'include', 'ricemath_ode.h' );
 plan( skip_all => 'repository checkout required (capi/include/ricemath_ode.h)' ) if !-e $header;
 open my $fh, '<', $header or croak "Cannot read $header: $!";
 my $text = do { local $/ = undef; <$fh> };
