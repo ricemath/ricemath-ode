@@ -23,6 +23,8 @@ is
 
    --  Out_V = sum over the first Count stages of A(Row,j)*stage j.
    procedure Combine_A
+     (Row : Natural; K : Vec; N, Count : Natural; Out_V : out Vec);
+   procedure Combine_A
      (Row : Natural; K : Vec; N, Count : Natural; Out_V : out Vec) is
    begin
       for M in 0 .. N - 1 loop
@@ -40,6 +42,8 @@ is
       end loop;
    end Combine_A;
 
+   procedure Combine_E
+     (W : C.Vec13; K : Vec; N : Natural; Out_V : out Vec);
    procedure Combine_E
      (W : C.Vec13; K : Vec; N : Natural; Out_V : out Vec) is
    begin
