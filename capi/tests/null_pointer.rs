@@ -80,6 +80,24 @@ fn call_all() -> Vec<String> {
     both!(s, rm_ode_dop853_solve, rm_ode_dop853_solve_f32, |d| (None, null_mut(), 0.0, 1.0, null_mut(), 1, null(), null_mut(), 1, null_mut(), d));
     both!(s, rm_ode_dop853_solve_dense, rm_ode_dop853_solve_dense_f32, |d| (None, null_mut(), 0.0, null_mut(), 1, null(), 1, null_mut(), 1, null(), null_mut(), 1, null_mut(), d));
     both!(s, rm_ode_dop853_solve_event, rm_ode_dop853_solve_event_f32, |d| (None, None, null_mut(), 0.0, 1.0, null_mut(), 1, null(), null_mut(), 1, null_mut(), d));
+    both!(s, rm_ode_radau5_work_len, rm_ode_radau5_work_len_f32, |d| (1, null_mut(), d));
+    both!(s, rm_ode_radau5_fd_work_len, rm_ode_radau5_fd_work_len_f32, |d| (1, null_mut(), d));
+    both!(s, rm_ode_radau5_tableau, rm_ode_radau5_tableau_f32, |d| (null_mut(), null_mut(), d));
+    both!(s, rm_ode_radau5_interp, rm_ode_radau5_interp_f32, |d| (0.5, null(), 1, null(), 3, null_mut(), 1, d));
+    both!(s, rm_ode_radau5, rm_ode_radau5_f32, |d| (None, None, null_mut(), 0.0, 1.0, null_mut(), 1, null(), null_mut(), 1, null_mut(), 1, null_mut(), d));
+    both!(s, rm_ode_radau5_observe, rm_ode_radau5_observe_f32, |d| (None, None, None, null_mut(), 0.0, 1.0, null_mut(), 1, null(), null_mut(), 1, null_mut(), 1, null_mut(), d));
+    both!(s, rm_ode_radau5_mass, rm_ode_radau5_mass_f32, |d| (None, None, null(), 1, null_mut(), 0.0, 1.0, null_mut(), 1, null(), null_mut(), 1, null_mut(), 1, null_mut(), d));
+    both!(s, rm_ode_radau5_fd, rm_ode_radau5_fd_f32, |d| (None, null_mut(), 0.0, 1.0, null_mut(), 1, null(), null_mut(), 1, null_mut(), 1, null_mut(), d));
+    both!(s, rm_ode_radau5_mass_fd, rm_ode_radau5_mass_fd_f32, |d| (None, null(), 1, null_mut(), 0.0, 1.0, null_mut(), 1, null(), null_mut(), 1, null_mut(), 1, null_mut(), d));
+    both!(s, rm_ode_bdf_work_len, rm_ode_bdf_work_len_f32, |d| (1, null_mut(), d));
+    both!(s, rm_ode_bdf_fd_work_len, rm_ode_bdf_fd_work_len_f32, |d| (1, null_mut(), d));
+    both!(s, rm_ode_bdf_band_work_len, rm_ode_bdf_band_work_len_f32, |d| (1, 0, 0, null_mut(), d));
+    both!(s, rm_ode_bdf_interp, rm_ode_bdf_interp_f32, |d| (0.5, 1, null(), 1, null_mut(), 1, d));
+    both!(s, rm_ode_bdf, rm_ode_bdf_f32, |d| (None, None, null_mut(), 0.0, 1.0, null_mut(), 1, null(), null_mut(), 1, null_mut(), 1, null_mut(), d));
+    both!(s, rm_ode_bdf_observe, rm_ode_bdf_observe_f32, |d| (None, None, None, null_mut(), 0.0, 1.0, null_mut(), 1, null(), null_mut(), 1, null_mut(), 1, null_mut(), d));
+    both!(s, rm_ode_bdf_fd, rm_ode_bdf_fd_f32, |d| (None, null_mut(), 0.0, 1.0, null_mut(), 1, null(), null_mut(), 1, null_mut(), 1, null_mut(), d));
+    both!(s, rm_ode_bdf_band, rm_ode_bdf_band_f32, |d| (None, None, null_mut(), 0, 0, 0.0, 1.0, null_mut(), 1, null(), null_mut(), 1, null_mut(), 1, null_mut(), d));
+    both!(s, rm_ode_bdf_fixed, rm_ode_bdf_fixed_f32, |d| (1, 1, None, None, null_mut(), 0.0, 0.1, null(), 1, null_mut(), 1, null_mut(), 1, null_mut(), 1, d));
     s
 }
 
@@ -95,7 +113,7 @@ fn d5_5_every_c_function_returns_null_pointer_without_abort() {
         if args.contains('*') && !seen.contains(&format!("rm_ode_{name}")) { missing.push(name); }
     }
     assert!(missing.is_empty(), "no null-pointer check for: {missing:?}");
-    assert_eq!(seen.len(), 78, "null-pointer matrix size changed");
+    assert_eq!(seen.len(), 114, "null-pointer matrix size changed");
 }
 
 #[test]

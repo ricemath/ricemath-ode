@@ -40,6 +40,26 @@ public delegate void RhsF32(float t, ReadOnlySpan<float> y, Span<float> dy);
 /// <param name="dfdt">Time derivative to write.</param>
 public delegate void JacF32(float t, ReadOnlySpan<float> y, Span<float> dfdy, Span<float> dfdt);
 
+/// <summary>Jacobian of a stiff solver: write the row-major matrix dfdy (n*n entries; the band layout for the band solver).</summary>
+/// <param name="t">Time.</param>
+/// <param name="y">State.</param>
+/// <param name="dfdy">Matrix to write.</param>
+public delegate void JacobianF32(float t, ReadOnlySpan<float> y, Span<float> dfdy);
+
+/// <summary>Called after each accepted Radau IIA step with the start state and the 3*n stage increments.</summary>
+/// <param name="t0">Start time.</param>
+/// <param name="t1">End time.</param>
+/// <param name="y0">State at the start.</param>
+/// <param name="z">Stage increments, 3*n values.</param>
+public delegate void RadauObserverF32(float t0, float t1, ReadOnlySpan<float> y0, ReadOnlySpan<float> z);
+
+/// <summary>Called after each accepted BDF step with the order and order+1 rows of n backward differences.</summary>
+/// <param name="t0">Start time.</param>
+/// <param name="t1">End time.</param>
+/// <param name="order">Order used.</param>
+/// <param name="d">Backward differences, order+1 rows of n values.</param>
+public delegate void BdfObserverF32(float t0, float t1, int order, ReadOnlySpan<float> d);
+
 /// <summary>EventF32 function: the event is where it crosses zero.</summary>
 /// <param name="t">Time.</param>
 /// <param name="y">State.</param>
@@ -88,6 +108,9 @@ internal sealed class State32
     internal JacF32? OnJac;
     internal EventFnF32? OnEvent;
     internal ObserverF32? OnObserver;
+    internal JacobianF32? OnJacobian;
+    internal RadauObserverF32? OnRadauObserver;
+    internal BdfObserverF32? OnBdfObserver;
     internal Exception? Error;
 
     internal void Rethrow()

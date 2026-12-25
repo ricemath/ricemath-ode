@@ -826,6 +826,8 @@ assert_eq!(out[0], 2.0);
 
 ## Stiff problems with Radau IIA (order 5)
 
+**Other languages:** The C library has all `rm_ode_radau5*` functions in `double` and `float`, and C# has all of them (`Radau5` and the others, see the C# page). Java, Python, Perl, MATLAB and Octave, R and Fortran do not offer them yet; the Java page names each one. Call the C library from those languages until then.
+
 These functions use the method Radau IIA with 3 stages (order 5). They are new functions in the module `ricemath_ode::radau5`; the functions above are unchanged. Use them for stiff problems at strict tolerances. They also solve `M y' = f(t, y)` with a mass matrix `M`; a singular `M` gives equations of index 1. The Jacobian is dense (a banded form is not in this release). Time and state are in the units of your problem.
 
 **Other languages:** Go has all nine functions (`Radau5`, `Radau5Fd`, `Radau5Mass`, `Radau5MassFd`, `Radau5Observe`, `Radau5Interp`, `Radau5Tableau`, `Radau5WorkLen`, `Radau5FdWorkLen`; see the Go page). JavaScript and WebAssembly have seven of the nine: `radau5`, `radau5Fd`, `radau5Mass`, `radau5MassFd`, `radau5Interp`, `radau5WorkLen`, `radau5FdWorkLen`; `radau5_observe` and `radau5_tableau` are named on the JavaScript page as not offered. The Excel add-in has `RADAU5_WORK_LEN`, `RADAU5_FD_WORK_LEN` and `RADAU5_INTERP`; a cell cannot give the callbacks that the solvers need, so they are named on the Excel page with this reason. Ada has `Radau5_Work_Len`, `Radau5_Fd_Work_Len` and `Radau5_Interp`; the Ada package has no adaptive solver for stiff methods, so the other functions are named on the Ada page with this reason.
@@ -1074,6 +1076,8 @@ assert_eq!(radau5_fd_work_len(2), 62);
 ```
 
 ## Stiff problems with BDF (order 1 to 5)
+
+**Other languages:** The C library has all `rm_ode_bdf*` functions in `double` and `float`, and C# has all of them (`Bdf` and the others, see the C# page). Java, Python, Perl, MATLAB and Octave, R and Fortran do not offer them yet; the Java page names each one. Call the C library from those languages until then.
 
 These functions use backward differentiation formulas with variable step and variable order. They are new functions in the module `ricemath_ode::bdf`; the functions above are unchanged. Time and state are in the units of your problem.
 
