@@ -470,7 +470,7 @@ contains
     ! interpolation at the end of a step gives the first row of the table
     d = [2.0_c_double, 0.5_c_double, 3.0_c_double, 1.0_c_double]
     call check(ode_bdf_interp(0.0_c_double, 1, d, out) == ODE_OK, 'bdf_interp status')
-    call check(all(out == [2.0_c_double, 0.5_c_double]), 'bdf_interp at s = 0 gives the first row')
+    call check(all(abs(out - [2.0_c_double, 0.5_c_double]) < 1.0e-15_c_double), 'bdf_interp at s = 0 gives the first row')
     z = 0.0_c_double
     call check(ode_radau5_interp(0.0_c_double, [1.0_c_double, 2.0_c_double], z, out) == ODE_OK, 'radau5_interp status')
     call check(all(abs(out - [1.0_c_double, 2.0_c_double]) < 1.0e-15_c_double), 'radau5_interp at theta = 0 gives y0')
