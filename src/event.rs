@@ -1,7 +1,6 @@
 //! Event location: the first sign change of `g(t, y)` along the solution, found on the cubic Hermite form.
 //!
-//! Status: implemented. Row `EVENT-LOCATION` wrote this module and its test file `tests/event.rs`,
-//! and `spec/event.yaml` has `status: implemented`.
+//! The specification is in `spec/event.yaml` and the tests are in `tests/event.rs`.
 //!
 //! Signature (keep it exactly; the spec file holds the formula, the input rules, the citations
 //! and the routes):

@@ -1,0 +1,1 @@
+- 1st min: plan = scrub task/plan words from 12 spec/src citation lines, add tools/check_user_text.py + gate step, run only its self-test and the spec checks (not full gate).
