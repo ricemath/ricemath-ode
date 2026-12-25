@@ -22,7 +22,7 @@ def test_four_threads_equal_one_thread() -> None:
 
 
 def test_gil_state_is_kept_by_the_import() -> None:
-    """Given a GIL that is off before the import, when pyrmathode loads, then it is still off."""
+    """Given a GIL that is off (or no probe) before the import, when pyrmathode loads, then it is still off."""
     probe = (
         "import sys\n"
         "probe = getattr(sys, '_is_gil_enabled', None)\n"
@@ -32,6 +32,6 @@ def test_gil_state_is_kept_by_the_import() -> None:
         "assert not sys._is_gil_enabled(), 'the import turned the GIL on'\n"
     )
     result = subprocess.run(  # noqa: S603
-        [sys.executable, "-X", "gil=0", "-c", probe], capture_output=True, text=True, check=False
+        [sys.executable, "-c", probe], capture_output=True, text=True, check=False
     )
     assert result.returncode == 0, result.stderr
