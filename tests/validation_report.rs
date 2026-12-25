@@ -1106,7 +1106,8 @@ mod extra {
     }
 
     fn replay_radau5_family(text: &str) -> (Report, Report, Report, Report) {
-        let (mut r5, mut r5_fd, mut r5_m, mut r5_mfd) = Default::default();
+        let (mut r5, mut r5_fd, mut r5_m, mut r5_mfd): (Report, Report, Report, Report) =
+            Default::default();
         let stiff = |_t: f64, y: &[f64], dy: &mut [f64]| {
             dy[0] = -1000.0 * y[0] + y[1];
             dy[1] = y[0] - 2.0 * y[1];
@@ -1179,7 +1180,7 @@ mod extra {
     }
 
     fn replay_bdf_family(text: &str) -> (Report, Report, Report) {
-        let (mut rb, mut rb_fd, mut rb_band) = Default::default();
+        let (mut rb, mut rb_fd, mut rb_band): (Report, Report, Report) = Default::default();
         let lin = |_t: f64, y: &[f64], dy: &mut [f64]| {
             dy[0] = -y[0] + y[1];
             dy[1] = 0.5 * y[0] - 2.0 * y[1];
