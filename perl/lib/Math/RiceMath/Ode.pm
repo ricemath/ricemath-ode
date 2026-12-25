@@ -72,6 +72,7 @@ my @TABLE = (
     @LINALG,
     @STIFF,
 );
+
 for my $line (@TABLE) {
     my ( $name, $perl, $c ) = split /\|/msx, $line;
     my @perl = split q{ }, $perl;
