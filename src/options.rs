@@ -74,6 +74,11 @@ impl<T: Float> Options<T> {
     ///
     /// - [`solve`](crate::solve()): the driver that checks the options
     /// - [`initial_step`](crate::initial_step): also checks the options
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/options.md#optionsvalidate`.
+    /// - Defined or derived in the method section; no outside source.
     pub fn validate(&self) -> Result<(), Error<T>> {
         let non_negative = |v: T| v.is_finite() && v >= T::ZERO;
         if !non_negative(self.rtol) {

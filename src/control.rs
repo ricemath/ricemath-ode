@@ -59,6 +59,11 @@ fn rms_scaled<T: Float>(v: &[T], s: &[T], atol: T, rtol: T) -> T {
 /// - [`initial_step`]: the first step size from the same scale
 /// - [`solve`](crate::solve()): the driver that applies this norm
 /// - [`Options`]: where `atol` and `rtol` are set
+///
+/// # References
+///
+/// - Method: `docs/methods/control.md#error_norm`.
+/// - Hairer, E.; Norsett, S. P.; Wanner, G.. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: see-also. Read: none, no one has read it for this library yet.
 #[must_use]
 pub fn error_norm<T: Float>(err: &[T], y0: &[T], y1: &[T], atol: T, rtol: T) -> T {
     if err.is_empty() {
@@ -130,6 +135,12 @@ pub fn error_norm<T: Float>(err: &[T], y0: &[T], y1: &[T], atol: T, rtol: T) -> 
 /// - [`error_norm`]: the norm that scales the same way
 /// - [`solve`](crate::solve()): uses this rule when `first_step` is 0
 /// - [`Options`]: set `first_step` to skip the rule
+///
+/// # References
+///
+/// - Method: `docs/methods/control.md#initial_step`.
+/// - Hairer, E.; Norsett, S. P.; Wanner, G.. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Gap: source not read: hairer_ode1.
 pub fn initial_step<T: Float, F: FnMut(T, &[T], &mut [T])>(
     f: &mut F,
     t0: T,

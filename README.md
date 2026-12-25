@@ -1762,3 +1762,7 @@ Ask a question or report a problem on the [issues page](https://github.com/ricem
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-ode/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-ode/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+<!-- bibliography -->
+Sources: 61 of 66 public functions have a source entry and 26 are complete. See [the sources](docs/pages/bibliography.md).
+<!-- /bibliography -->

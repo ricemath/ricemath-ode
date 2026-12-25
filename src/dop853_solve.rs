@@ -212,6 +212,13 @@ where
 /// - [`dop853_solve_dense`]: values at chosen times
 /// - [`dop853_solve_event`]: stop at a zero of a function
 /// - [`solve`](crate::solve()): the other explicit methods
+///
+/// # References
+///
+/// - Method: `docs/methods/dop853_solve.md#dop853_solve`.
+/// - SciPy contributors. (no year). scipy/integrate/_ivp/dop853_coefficients.py (BSD-3-Clause), numbers only. scipy v1.16.0. Locator: route X: arrays A, B, C, D, E3, E5. Role: constants. Read: direct, read by the authors of this library.
+/// - Hairer, E.; Norsett, S. P.; Wanner, G.. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Gap: source not read: scipy_dop853_coefficients, hairer_ode1.
 pub fn dop853_solve<T, F>(
     f: F,
     t0: T,
@@ -267,6 +274,13 @@ where
 /// # See also
 ///
 /// [`dop853_solve`], [`solve_dense`](crate::solve_dense()).
+///
+/// # References
+///
+/// - Method: `docs/methods/dop853_solve.md#dop853_solve_dense`.
+/// - SciPy contributors. (no year). scipy/integrate/_ivp/dop853_coefficients.py (BSD-3-Clause), numbers only. scipy v1.16.0. Locator: route X: arrays A, B, C, D, E3, E5. Role: constants. Read: direct, read by the authors of this library.
+/// - Hairer, E.; Norsett, S. P.; Wanner, G.. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Gap: source not read: scipy_dop853_coefficients, hairer_ode1.
 pub fn dop853_solve_dense<T, F>(
     f: F,
     t0: T,
@@ -364,6 +378,13 @@ where
 /// # See also
 ///
 /// [`dop853_solve`], [`solve_event`](crate::solve_event()).
+///
+/// # References
+///
+/// - Method: `docs/methods/dop853_solve.md#dop853_solve_event`.
+/// - SciPy contributors. (no year). scipy/integrate/_ivp/dop853_coefficients.py (BSD-3-Clause), numbers only. scipy v1.16.0. Locator: route X: arrays A, B, C, D, E3, E5. Role: constants. Read: direct, read by the authors of this library.
+/// - Hairer, E.; Norsett, S. P.; Wanner, G.. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Gap: source not read: scipy_dop853_coefficients, hairer_ode1.
 pub fn dop853_solve_event<T, F, G>(
     f: F,
     mut g: G,

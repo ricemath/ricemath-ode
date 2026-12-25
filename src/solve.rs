@@ -39,6 +39,11 @@ const FAC_MAX: f64 = 10.0;
 ///
 /// # See also
 /// [`solve`], [`solve_with`], [`Tableau::stages`].
+///
+/// # References
+///
+/// - Method: `docs/methods/solve.md#work_len`.
+/// - Defined or derived in the method section; no outside source.
 #[must_use]
 pub const fn work_len(stages: usize, n: usize) -> usize {
     (stages.saturating_add(2)).saturating_mul(n)
@@ -153,6 +158,12 @@ fn start_step<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
 /// - [`solve_event`](crate::solve_event): stop at an event
 /// - [`solve_fixed`](crate::solve_fixed): fixed step
 /// - [`rosenbrock23`](crate::rosenbrock23()): for stiff problems
+///
+/// # References
+///
+/// - Method: `docs/methods/solve.md#solve`.
+/// - Hairer, E.; Norsett, S. P.; Wanner, G.. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Gap: source not read: hairer_ode1.
 pub fn solve<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
     tableau: &Tableau<S>,
     f: F,
@@ -233,6 +244,12 @@ pub fn solve<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
 /// - [`solve`]: no observer
 /// - [`solve_dense`](crate::solve_dense): dense output on top of this function
 /// - [`hermite`](crate::hermite()): interpolate inside an observed step
+///
+/// # References
+///
+/// - Method: `docs/methods/solve.md#solve_with`.
+/// - Hairer, E.; Norsett, S. P.; Wanner, G.. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Gap: source not read: hairer_ode1.
 pub fn solve_with<T, F, O, const S: usize>(
     tableau: &Tableau<S>,
     mut f: F,

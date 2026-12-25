@@ -54,6 +54,11 @@ use crate::outcome::Accepted;
 /// - [`solve_dense`](crate::solve_dense): output at chosen times, built on this function
 /// - [`solve_event`](crate::solve_event): finds a zero on this cubic
 /// - [`solve_with`](crate::solve_with): gives the accepted steps
+///
+/// # References
+///
+/// - Method: `docs/methods/hermite.md#hermite`.
+/// - Hairer, E.; Norsett, S. P.; Wanner, G.. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: see-also. Read: none, no one has read it for this library yet.
 pub fn hermite<T: Float>(step: &Accepted<'_, T>, t: T, out: &mut [T]) {
     let h = step.t1 - step.t0;
     let th = (t - step.t0) / h;

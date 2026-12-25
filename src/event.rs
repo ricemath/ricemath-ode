@@ -71,6 +71,11 @@ impl<'a, T> EventOptions<'a, T> {
     ///
     /// - [`EventOptions::with_direction`]: select one crossing direction
     /// - [`solve_event_dir`]: the solver that reads these options
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/event.md#eventoptionsnew`.
+    /// - Defined or derived in the method section; no outside source.
     #[must_use]
     pub const fn new(solve: &'a Options<T>) -> Self {
         Self {
@@ -101,6 +106,11 @@ impl<'a, T> EventOptions<'a, T> {
     ///
     /// - [`EventOptions::new`]: the options with direction `0`
     /// - [`solve_event_dir`]: the solver that checks and uses the direction
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/event.md#eventoptionswith_direction`.
+    /// - Defined or derived in the method section; no outside source.
     #[must_use]
     pub const fn with_direction(mut self, direction: i8) -> Self {
         self.direction = direction;
@@ -236,6 +246,12 @@ where
 /// - [`solve_dense`](crate::solve_dense): output at chosen times
 /// - [`hermite`]: the interpolant used to find the zero
 /// - [`solve_with`]: the observer form
+///
+/// # References
+///
+/// - Method: `docs/methods/event.md#solve_event`.
+/// - Hairer, E.; Norsett, S. P.; Wanner, G.. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Gap: source not read: hairer_ode1.
 pub fn solve_event<T, F, G, const S: usize>(
     tableau: &Tableau<S>,
     f: F,
@@ -304,6 +320,12 @@ where
 /// - [`solve_event`]: the same search with either crossing direction
 /// - [`EventOptions`]: the options and the direction
 /// - [`solve_with`]: the observer form
+///
+/// # References
+///
+/// - Method: `docs/methods/event.md#solve_event_dir`.
+/// - Hairer, E.; Norsett, S. P.; Wanner, G.. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Gap: source not read: hairer_ode1.
 pub fn solve_event_dir<T, F, G, const S: usize>(
     tableau: &Tableau<S>,
     f: F,
