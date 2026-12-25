@@ -1263,7 +1263,7 @@ These functions are in the package `ricemath.ode`. Each one has a test in `matla
   options = ricemath.ode.default_options();
   options.rtol = 1e-8;
   options.atol = 1e-10;
-  r = ricemath.ode.radau5_mass(f, jac, mass, 0, 1, [1; 0.5], 2, options);
+  r = ricemath.ode.radau5_mass(f, jac, mass, 0, 1, [1; 1], 2, options);
   disp(r.y)
   ```
 
@@ -1284,7 +1284,7 @@ These functions are in the package `ricemath.ode`. Each one has a test in `matla
   options = ricemath.ode.default_options();
   options.rtol = 1e-8;
   options.atol = 1e-10;
-  r = ricemath.ode.radau5_mass_fd(f, mass, 0, 1, [1; 0.5], 2, options);
+  r = ricemath.ode.radau5_mass_fd(f, mass, 0, 1, [1; 1], 2, options);
   disp(r.y)
   ```
 
