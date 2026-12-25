@@ -20,7 +20,7 @@ require_target() {
 
 for tool in qemu-aarch64 aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint \
   mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove \
-  python3 ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc eslint prettier R Rscript fpm; do
+  python3 ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc eslint prettier R Rscript fpm cobc; do
   require_tool "$tool"
 done
 command -v gfortran >/dev/null 2>&1 || command -v x86_64-conda-linux-gnu-gfortran >/dev/null 2>&1 || fail "required tool gfortran is not installed"
@@ -274,6 +274,9 @@ bash tools/r_check.sh
 
 step "Fortran: fpm build and test (fortran/), fixture replay, error tests, example"
 bash tools/fortran_check.sh
+
+step "COBOL: build and run all tests of cobol/ (cobc against the C library)"
+bash tools/cobol_check.sh
 
 step "C library: no_std static library for thumbv7em-none-eabihf"
 cargo rustc --offline --locked $J --release -p ricemath-ode-capi --lib --crate-type staticlib --no-default-features --target thumbv7em-none-eabihf -- -D warnings
