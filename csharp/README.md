@@ -8,7 +8,16 @@ integrates the state, solves stiff equations, and solves small linear systems.
 
 ## Install
 
-Add the package. It holds the C library, so there is nothing else to install:
+The package is not on NuGet yet. Until then, build it from the source. Run these commands in a copy of this repository. Step 1 builds the C library. Step 2 builds the assembly. Step 3 adds it to your project. Step 4 tells the loader where the C library is.
+
+```sh
+cargo build --release -p ricemath-ode-capi
+dotnet build csharp/src/RiceMath.Ode.csproj -c Release
+dotnet add reference csharp/src/RiceMath.Ode.csproj
+export RICEMATH_ODE_LIB=$PWD/target/release/libricemath_ode_capi.so
+```
+
+When the package is on NuGet, this command installs it:
 
 ```sh
 dotnet add package RiceMath.Ode
@@ -20,13 +29,6 @@ in `runtimes/<rid>/native/` for these platforms: `linux-x64`, `linux-arm64`, `os
 and `win-x64`. The platform `win-arm64` is not built (`.github/workflows/c-release.yml` has no
 target for it), so the package has no library for it. On `win-arm64` set `RICEMATH_ODE_LIB` to a
 library that you build.
-
-To use the source instead, build the assembly and add it to your project:
-
-```sh
-dotnet build csharp/src/RiceMath.Ode.csproj -c Release
-dotnet add reference csharp/src/RiceMath.Ode.csproj
-```
 
 The loader looks for the C library in this order: the file named by the environment variable
 `RICEMATH_ODE_LIB`, the library of the package (under `runtimes/<rid>/native` or next to the
