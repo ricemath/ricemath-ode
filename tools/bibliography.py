@@ -353,7 +353,7 @@ def ref_words(reg: Register, r: dict) -> str:
     via = f" (via {r['via']})" if r.get("via") else ""
     return (
         f"{work_line(w)} Locator: {r.get('locator')}. Role: {r.get('role')}. "
-        f"Read: {r.get('read')}{via}, {READ_WORDS.get(r.get('read'), '')}."
+        f"Read: {r.get('read')}{via}, {READ_WORDS.get(str(r.get('read')), '')}."
     )
 
 
@@ -378,13 +378,13 @@ def render_page(reg: Register) -> str:
         ]
         for n, r in users:
             out.append(
-                f"- `{n}`: locator {r.get('locator')}, {READ_WORDS.get(r.get('read'), '')}."
+                f"- `{n}`: locator {r.get('locator')}, {READ_WORDS.get(str(r.get('read')), '')}."
             )
         out.append("")
     return "\n".join(out)
 
 
-UNDERSCORE_RE = re.compile(r"[\w/]*_[\w/]*(?:\.\w+)*")
+UNDERSCORE_RE = re.compile(r"[\w/]*_[\w/]*(?:\.\w+)*|\b[A-Z][a-z]+[A-Z]\w*")
 
 
 def tick(line: str) -> str:

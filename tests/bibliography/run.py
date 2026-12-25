@@ -109,7 +109,7 @@ def test_generated_file_differs() -> None:
     """The generated files are part of the output that --check compares."""
     with tempfile.TemporaryDirectory() as tmp:
         root = pathlib.Path(tmp)
-        for rel, text in FILES | {"README.md": "x\n"}.items():
+        for rel, text in (FILES | {"README.md": "x\n"}).items():
             (root / rel).parent.mkdir(parents=True, exist_ok=True)
             (root / rel).write_text(text)
         assert "docs/pages/bibliography.md" in bib.outputs(bib.Register(root))
