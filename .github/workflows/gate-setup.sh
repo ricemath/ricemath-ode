@@ -5,7 +5,7 @@ cd "$(dirname "$0")/../.."
 sudo apt-get update
 sudo apt-get install -y qemu-user gcc-aarch64-linux-gnu libc6-dev-arm64-cross build-essential clang-tidy cppcheck gcc-mingw-w64-x86-64 \
   libffi-platypus-perl octave-dev libperl-critic-perl libtest2-suite-perl \
-  octave perltidy wine wine64 python3-venv
+  octave perltidy wine wine64 python3-venv gnucobol
 rustup target add aarch64-unknown-linux-gnu thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu
 sudo npm install --global typescript@5.9.3
 python3 -m pip install --user --break-system-packages \

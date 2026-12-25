@@ -33,6 +33,7 @@ program test_ode
   call check_linear()
   call check_misc()
   call check_rejects()
+  call check_dop853()
 
   print '(a,i0,a,i0,a)', 'fixture rows replayed: ', replayed, ', rejected inputs checked: ', rejected, '.'
   if (failures /= 0) then
@@ -216,5 +217,79 @@ contains
                               1.0_c_double, b(1)) /= ODE_OK, 'sizes that differ give a status')
     rejected = rejected + 5
   end subroutine check_rejects
+
+  !> The DOP853 calls: the solve rows replay tests/data/dop853.tsv (decay), the step and dense
+  !> calls are compared with exp(-t), and bad input gives a status.
+  subroutine check_dop853()
+    character(len=1024) :: path, line
+    character(len=64) :: f(6)
+    integer :: unit, ios, status, i, j, n, rows
+    real(c_double) :: y(1), yn(1), e5(1), e3(1), k(16), rc(7), out(1), norm, want, t
+    type(ode_options) :: opts
+    type(ode_stats) :: stats
+    call get_environment_variable('RICEMATH_ODE_FIXTURES', path, status=ios)
+    if (ios /= 0) path = '../tests/fixtures/cases.tsv'
+    i = index(path, 'fixtures/cases.tsv')
+    if (i > 0) path = path(1:i - 1)//'data/dop853.tsv'
+    open (newunit=unit, file=trim(path), status='old', action='read', iostat=ios)
+    call check(ios == 0, 'the dop853 reference file opens')
+    rows = 0
+    call check(ode_default_options(opts) == ODE_OK, 'dop853 default options')
+    opts%rtol = 1.0e-13_c_double
+    opts%atol = 1.0e-15_c_double
+    do while (ios == 0)
+      read (unit, '(a)', iostat=ios) line
+      if (ios /= 0) exit
+      if (line(1:1) == '#' .or. line(1:8) == 'function') cycle
+      n = 1
+      do j = 1, 6
+        i = index(line(n:), char(9))
+        if (i == 0) then
+          f(j) = line(n:)
+        else
+          f(j) = line(n:n + i - 2)
+          n = n + i
+        end if
+      end do
+      if (trim(f(3)) /= 'decay') cycle
+      y(1) = 1.0_c_double
+      status = ode_dop853_solve(decay, c_null_ptr, 0.0_c_double, number(f(4)), y, opts, stats)
+      call check(status == ODE_OK, 'dop853_solve status on a reference row')
+      want = number(f(6))
+      call check(abs(y(1) - want) <= 1.0e-10_c_double * max(abs(want), 1.0e-3_c_double), &
+                 'dop853_solve matches the reference value')
+      rows = rows + 1
+      replayed = replayed + 1
+    end do
+    close (unit)
+    call check(rows == 6, 'six dop853 decay rows were replayed')
+    ! one step of size 0.1 and its error norm
+    y(1) = 1.0_c_double
+    k = 0.0_c_double
+    k(1) = -1.0_c_double
+    call check(ode_dop853_step(decay, c_null_ptr, 0.0_c_double, 0.1_c_double, y, k, yn, e5, e3) == ODE_OK, &
+               'dop853_step status')
+    call check(abs(yn(1) - exp(-0.1_c_double)) < 1.0e-10_c_double, 'dop853_step gives exp(-0.1)')
+    call check(ode_dop853_error_norm(e5, e3, y, yn, 1.0e-6_c_double, 1.0e-6_c_double, norm) == ODE_OK, &
+               'dop853_error_norm status')
+    call check(norm >= 0.0_c_double .and. norm < 1.0_c_double, 'dop853_error_norm is small for an accepted step')
+    call check(ode_dop853_dense_prepare(decay, c_null_ptr, 0.0_c_double, 0.1_c_double, y, yn, k, rc) == ODE_OK, &
+               'dop853_dense_prepare status')
+    t = 0.05_c_double
+    call check(ode_dop853_dense_eval(0.0_c_double, 0.1_c_double, y, rc, t, out) == ODE_OK, 'dop853_dense_eval status')
+    call check(abs(out(1) - exp(-t)) < 1.0e-10_c_double, 'dop853_dense_eval gives exp(-0.05)')
+    ! invalid input
+    k = 0.0_c_double
+    k(1) = -1.0_c_double
+    call check(ode_dop853_step(decay, c_null_ptr, 0.0_c_double, ieee_value(1.0_c_double, ieee_quiet_nan), y, k, yn, e5, &
+                               e3) /= ODE_OK, 'dop853_step with a NaN h is rejected')
+    call check(ode_dop853_error_norm([1.0_c_double, 2.0_c_double], e3, y, yn, 1.0_c_double, 1.0_c_double, norm) &
+               == ODE_INVALID_INPUT, 'dop853_error_norm with sizes that differ is rejected')
+    y(1) = 1.0_c_double
+    opts%rtol = -1.0_c_double
+    call check(ode_dop853_solve(decay, c_null_ptr, 0.0_c_double, 1.0_c_double, y, opts, stats) /= ODE_OK, &
+               'dop853_solve with a negative rtol is rejected')
+    rejected = rejected + 3
+  end subroutine check_dop853
 
 end program test_ode
