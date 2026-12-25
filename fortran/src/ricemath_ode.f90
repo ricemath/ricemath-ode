@@ -884,7 +884,7 @@ contains
     integer(c_size_t), allocatable :: pivots(:)
     status = int(c_radau5_work_len(int(size(y), c_size_t), wlen, c_null_ptr))
     if (status /= ODE_OK) return
-    allocate (work(max(int(wlen), 1)), pivots(max(size(y), 1)))
+    allocate (work(max(int(wlen), 1)), pivots(max(3 * size(y), 1)))
     status = int(c_radau5(c_funloc(f), c_funloc(jac), ctx, t0, t1, y, int(size(y), c_size_t), &
                   options, work, int(size(work), c_size_t), pivots, int(size(pivots), c_size_t), &
                   stats, c_null_ptr))
@@ -904,7 +904,7 @@ contains
     integer(c_size_t), allocatable :: pivots(:)
     status = int(c_radau5_fd_work_len(int(size(y), c_size_t), wlen, c_null_ptr))
     if (status /= ODE_OK) return
-    allocate (work(max(int(wlen), 1)), pivots(max(size(y), 1)))
+    allocate (work(max(int(wlen), 1)), pivots(max(3 * size(y), 1)))
     status = int(c_radau5_fd(c_funloc(f), ctx, t0, t1, y, int(size(y), c_size_t), options, work, &
                   int(size(work), c_size_t), pivots, int(size(pivots), c_size_t), stats, c_null_ptr))
   end function ode_radau5_fd
@@ -925,7 +925,7 @@ contains
     integer(c_size_t), allocatable :: pivots(:)
     status = int(c_radau5_work_len(int(size(y), c_size_t), wlen, c_null_ptr))
     if (status /= ODE_OK) return
-    allocate (work(max(int(wlen), 1)), pivots(max(size(y), 1)))
+    allocate (work(max(int(wlen), 1)), pivots(max(3 * size(y), 1)))
     status = int(c_radau5_mass(c_funloc(f), c_funloc(jac), mass, int(size(mass), c_size_t), &
                   ctx, t0, t1, y, int(size(y), c_size_t), options, work, int(size(work), c_size_t), &
                   pivots, int(size(pivots), c_size_t), stats, c_null_ptr))
@@ -946,7 +946,7 @@ contains
     integer(c_size_t), allocatable :: pivots(:)
     status = int(c_radau5_fd_work_len(int(size(y), c_size_t), wlen, c_null_ptr))
     if (status /= ODE_OK) return
-    allocate (work(max(int(wlen), 1)), pivots(max(size(y), 1)))
+    allocate (work(max(int(wlen), 1)), pivots(max(3 * size(y), 1)))
     status = int(c_radau5_mass_fd(c_funloc(f), mass, int(size(mass), c_size_t), ctx, t0, t1, &
                   y, int(size(y), c_size_t), options, work, int(size(work), c_size_t), pivots, &
                   int(size(pivots), c_size_t), stats, c_null_ptr))
