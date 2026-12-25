@@ -109,6 +109,78 @@ jobs:
           name: wheels-${{ matrix.name }}
           path: wheelhouse/*.whl
 
+  # The source package serves every platform that has Rust and no finished wheel. It holds no built
+  # C library: the pyo3 module file exports the C functions. Its artifact is named extra-sdist, so
+  # the publish job (which takes wheels-* only) does not upload it.
+  sdist:
+    name: source package
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with:
+          toolchain: stable
+      - name: Build the source package
+        shell: bash
+        run: |
+          python -m pip install "maturin>=1.7,<2" pytest
+          cmp LICENSE-MIT python/licenses/LICENSE-MIT
+          cmp LICENSE-APACHE python/licenses/LICENSE-APACHE
+          (cd python && python -m maturin sdist --out ../sdist-out)
+      - name: Install the source package and run the fixture replay
+        shell: bash
+        run: |
+          cargo run --locked --release -p "$LIB_WASM_PACKAGE" --example "$LIB_REPLAY_EXAMPLE" > fixture_results.tsv
+          CARGO_NET_OFFLINE=false bash tools/python/sdist_install_check.sh sdist-out fixture_results.tsv
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: extra-sdist
+          path: sdist-out/*.tar.gz
+
+  # Free-threaded Python cannot use the abi3 wheels (PyO3 supports the free-threaded build from 3.14).
+  freethreaded:
+    name: free-threaded ${{ matrix.python }} ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    if: github.event_name == 'workflow_dispatch' || (startsWith(github.ref, 'refs/tags/') && endsWith(github.ref_name, '.0.0'))
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.14t"]
+        os: [ubuntu-24.04, macos-15, windows-2025]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with:
+          toolchain: stable
+      - name: Build the free-threaded wheel
+        shell: bash
+        env:
+          RUSTUP_TOOLCHAIN: stable
+        run: |
+          python -m pip install "maturin>=1.7,<2" pytest
+          (cd python && python -m maturin build --release --locked --no-default-features --features free-threaded -i python --out ../wheelhouse)
+      - name: Test the wheel
+        shell: bash
+        env:
+          RUSTUP_TOOLCHAIN: stable
+        run: |
+          python -m pip install --no-deps --no-index --find-links wheelhouse "$LIB_PYTHON_PACKAGE"
+          cargo run --locked --release -p "$LIB_WASM_PACKAGE" --example "$LIB_REPLAY_EXAMPLE" > fixture_results.tsv
+          mkdir -p wheel-run && cd wheel-run
+          python -c "import sys, pyrmathode; assert not sys._is_gil_enabled()"
+          RICEMATH_ODE_EXPECT_PYO3=1 RICEMATH_ODE_RESULTS="$GITHUB_WORKSPACE/fixture_results.tsv" \
+            python -m pytest -q -p no:cacheprovider --rootdir=. "$GITHUB_WORKSPACE/python/tests/test_replay.py" "$GITHUB_WORKSPACE/python/tests/test_threads_four.py"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: extra-freethreaded-${{ matrix.python }}-${{ matrix.os }}
+          path: wheelhouse/*.whl
+
   publish:
     name: publish to PyPI
     needs: wheels
