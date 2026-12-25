@@ -334,11 +334,12 @@ static int excused(const char *name) {
 /* Coverage: each double-precision function of the C header is an export "xll_<name>", or is excused with a reason. */
 /* One call-name candidate: the text after "rm_ode_" in a header line. Returns 1 when it is a name, 0 otherwise. */
 static size_t header_name(const char *line, const char *at, char name[64]) {
-    const char *start = at + 7; size_t len = strspn(start, "abcdefghijklmnopqrstuvwxyz0123456789_");
-    if (len == 0 || len > 60 || start + len >= line + 8191) { return 0; }
-    if (start[len] != '(' || (at > line && at[-1] == '*')) { return 0; }
-    if (len >= 4 && strncmp(start + len - 4, "_f32", 4) == 0) { return 0; }
-    memcpy(name, start, len); name[len] = '\0'; return len;
+    char window[64] = {0};
+    (void)strncpy(window, at + 7, sizeof window - 1);
+    size_t len = strspn(window, "abcdefghijklmnopqrstuvwxyz0123456789_");
+    if (len == 0 || len > 60 || window[len] != '(' || (at > line && at[-1] == '*')) { return 0; }
+    if (len >= 4 && strncmp(window + len - 4, "_f32", 4) == 0) { return 0; }
+    memcpy(name, window, len); name[len] = '\0'; return len;
 }
 static int coverage_check(HMODULE dll, const char *path) {
     FILE *file = fopen(path, "r");
