@@ -271,6 +271,10 @@ static int register_udf(const XLOPER12 *module, const char *fn, const char *type
     int status = Excel12v(xlfRegister, &response, (int)(10 + count), args); XLOPER12 *free_args[] = {&response};
     int ok = status == xlretSuccess && response.xltype == xltypeNum; (void)Excel12v(xlFree, NULL, 1, free_args); return ok; }
 
+static void register_into(int *ok, const XLOPER12 *module, const char *symbol, const char *type, const char *name, const char *arg_names, const char *help, const char *const *helps, size_t count) {
+    if (!register_udf(module, symbol, type, name, arg_names, help, helps, count)) { *ok = 0; }
+}
+
 __declspec(dllexport) int WINAPI xlAutoOpen(void);
 int WINAPI xlAutoOpen(void) {
     FARPROC address = GetProcAddress(GetModuleHandleW(NULL), "MdCallBack12");
@@ -279,7 +283,7 @@ int WINAPI xlAutoOpen(void) {
     XLOPER12 module = {0}; if (Excel12v(xlGetName, &module, 0, NULL) != xlretSuccess) { return 0; }
 
     int ok = 1;
-#define UDF(name, id, shape, help) ok = register_udf(&module, "xll_" #name, TYPE_##shape, "ODE." #id, ARGS_##shape, help, (const char *const[]){HELP_##shape}, COUNT_##shape) && ok;
+#define UDF(name, id, shape, help) register_into(&ok, &module, "xll_" #name, TYPE_##shape, "ODE." #id, ARGS_##shape, help, (const char *const[]){HELP_##shape}, COUNT_##shape);
 #include "udf_list.h"
 #undef UDF
     XLOPER12 *args[] = {&module}; (void)Excel12v(xlFree, NULL, 1, args); return ok; }

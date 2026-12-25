@@ -339,7 +339,8 @@ static int coverage_check(HMODULE dll, const char *path) {
     while (fgets(line, sizeof line, file) != NULL) {
         for (const char *at = strstr(line, "rm_ode_"); at != NULL; at = strstr(at + 1, "rm_ode_")) {
             const char *start = at + 7; size_t len = strspn(start, "abcdefghijklmnopqrstuvwxyz0123456789_");
-            if (start[len] != '(' || len == 0 || len > 60 || (at > line && at[-1] == '*')) { continue; }
+            if (len == 0 || len > 60) { continue; }
+            if (start[len] != '(' || (at > line && at[-1] == '*')) { continue; }
             if (len >= 4 && strncmp(start + len - 4, "_f32", 4) == 0) { continue; }
             char name[64]; memcpy(name, start, len); name[len] = '\0'; ++seen_names;
             char symbol[80]; (void)snprintf(symbol, sizeof symbol, "xll_%s", name);
