@@ -1,0 +1,124 @@
+V "GNAT Lib v14"
+A -O1
+A -gnatA
+A -gnat2022
+A -gnatwa
+A -gnatwe
+A -gnata
+A -gnatVa
+A -gnatVF
+A -ffp-contract=off
+A -gnaty
+A -mtune=generic
+A -march=x86-64
+P SS ZX
+
+RN
+RV NO_FLOATING_POINT
+RV NO_DYNAMIC_SIZED_OBJECTS
+RV NO_IMPLEMENTATION_PRAGMAS
+
+U ricemath_ode.bdf%b	ricemath_ode-bdf.adb	f7a2777e NE OO PK GE
+W ada%s			ada.ads			ada.ali
+W ada.strings%s		a-string.ads		a-string.ali
+Z ada.strings.text_buffers%s  a-sttebu.adb	a-sttebu.ali
+W ada.strings.unbounded%s  a-strunb.adb		a-strunb.ali
+W ricemath_ode%s	ricemath_ode.adb	ricemath_ode.ali
+
+U ricemath_ode.bdf%s	ricemath_ode-bdf.ads	446857ef BN EE NE OO PK GE
+W ada%s			ada.ads			ada.ali
+W ada.strings%s		a-string.ads		a-string.ali
+Z ada.strings.text_buffers%s  a-sttebu.adb	a-sttebu.ali
+Z ada.strings.unbounded%s  a-strunb.adb		a-strunb.ali
+W ricemath_ode%s	ricemath_ode.adb	ricemath_ode.ali
+W ricemath_ode.linalg%s	ricemath_ode-linalg.adb	ricemath_ode-linalg.ali
+
+D ada.ads		20250523110204 76789da1 ada%s
+D a-charac.ads		20250523110204 2d3ec45b ada.characters%s
+D a-chlat1.ads		20250523110204 e0d72e76 ada.characters.latin_1%s
+D a-except.ads		20250523110204 e7970cd9 ada.exceptions%s
+D a-finali.ads		20250523110204 bf4f806b ada.finalization%s
+D a-stream.ads		20250523110204 119b8fb3 ada.streams%s
+D a-string.ads		20250523110204 90ac6797 ada.strings%s
+D a-strmap.ads		20250523110204 1f91ebb6 ada.strings.maps%s
+D a-sttebu.ads		20250523110204 f1ad67a2 ada.strings.text_buffers%s
+D a-strunb.ads		20250523110204 98c60381 ada.strings.unbounded%s
+D a-stuten.ads		20250523110204 c6ced0ae ada.strings.utf_encoding%s
+D a-tags.ads		20250523110204 9eaa38c6 ada.tags%s
+D a-unccon.ads		20250523110204 0e9b276f ada.unchecked_conversion%s
+D interfac.ads		20250523110204 9111f9c1 interfaces%s
+D ricemath_ode.ads	20261225184108 e489a64b ricemath_ode%s
+D ricemath_ode-bdf.ads	20261225184108 2f284b9c ricemath_ode.bdf%s
+D ricemath_ode-bdf.adb	20261225184108 404c3f63 ricemath_ode.bdf%b
+D ricemath_ode-linalg.ads  20261225184820 8fc9ba38 ricemath_ode.linalg%s
+D ricemath_ode-linalg.adb  20261225184541 287cac5e ricemath_ode.linalg%b
+D system.ads		20250523110204 14286b0f system%s
+D s-atocou.ads		20250523110204 dc18efc3 system.atomic_counters%s
+D s-exctab.ads		20250523110204 91bef6ef system.exception_table%s
+D s-finroo.ads		20250523110204 4ff27390 system.finalization_root%s
+D s-parame.ads		20261209135821 a1aeab5c system.parameters%s
+D s-putima.ads		20250523110204 17291fe4 system.put_images%s
+D s-retsta.ads		20250523110204 0f6b06cb system.return_stack%s
+D s-secsta.ads		20250523110204 578279f5 system.secondary_stack%s
+D s-soflin.ads		20250523110204 df77073e system.soft_links%s
+D s-stache.ads		20250523110204 0b81c1fe system.stack_checking%s
+D s-stalib.ads		20250523110204 1c9580f6 system.standard_library%s
+D s-stoele.ads		20250523110204 ccded4e8 system.storage_elements%s
+D s-stratt.ads		20250523110204 a1861007 system.stream_attributes%s
+D s-traent.ads		20250523110204 c81cbf8c system.traceback_entries%s
+D s-unstyp.ads		20250523110204 fa2a7f59 system.unsigned_types%s
+G a e
+G c Z s b [bdf ricemath_ode 7 22 none]
+X 1 ada.ads
+16K9*Ada 20e8 17|1r6 1r33
+X 7 a-string.ads
+16K13*Strings 35e16 17|1r10 1r37
+X 10 a-strunb.ads
+85K21*Unbounded 772e26 17|1w18 1r45
+108V13*To_Unbounded_String{91R9} 17|23s9 24s9
+X 15 ricemath_ode.ads
+3K9*Ricemath_Ode 60e17 16|1r6 5r30 7r9 10r26 24r5 17|3r14 53r5
+8n7*Invalid_Input{7E9} 17|22r9
+26k12*Generic_Types 59e21 16|5r43
+X 16 ricemath_ode-bdf.ads
+4F9 Real 5r58 6r44 10r47 23r11 17|18r25 19r14 19r38 26r11 29r11 43r30 43r46
+5K17 Types[15|26] 10r53
+6A9 Vec(4F9)<integer> 10r60 23r38 23r58 17|26r38 26r58
+7k22*Bdf 15|3k9 16|4z9 5z17 6z9 24l18 24e21 17|3b27 53l18 53t21
+10K12*Linear[18|5] 11r22
+11R12*Result{18|9R9[10]} 23r71 17|20r52 26r71
+13V13*Bdf_Work_Len{natural} 13>27 17|10b13 13s13
+13i27 N{natural} 17|11r31 11r34 11r51
+15V13*Bdf_Fd_Work_Len{natural} 15>30 17|12b13
+15i30 N{natural} 17|13r27 13r40
+17V13*Bdf_Band_Work_Len{natural} 17>32 17>35 17>39 17|14b13
+17i32 N{natural} 17|16r65 17r20
+17i35 Kl{natural} 17|16r48
+17i39 Ku{natural} 17|16r56
+22U14*Bdf_Interp 23>7 23>17 23>34 23=43 23<63 17|25b14 52l8 52t18
+23*7 S{4F9} 17|26b7 31r22 43r26
+23i17 Order{natural} 17|26b17 33r13 33r31 37r36 41r24
+23*34 D{6A9} 17|26b34 37r13 47r48 47r51
+23*43 Out_Y{6A9} 17|26b43 28r31 40m10 46m16 46r23 47r18 47r25
+23r63 E{11R12} 17|26b63 32m10 34m10 36m10 38m10 50m10
+X 17 ricemath_ode-bdf.adb
+6V13 Product{natural} 6>22 6>25 11s13 11s22 11s42 13s31 16s11 16s20 16s39
+. 17s11 37s24
+6i22 A{natural} 7r27 7r71
+6i25 B{natural} 7r11 7r46 7r75
+8V13 Sum{natural} 8>18 8>21 11s8 13s8 15s8 16s29 16s34
+8i18 A{natural} 9r8 9r43
+8i21 B{natural} 9r25
+18V13 Finite{boolean} 18>21 31s14
+18*21 X{16|4F9} 19r8 19r33
+20V13 Invalid{16|11R12} 20>22 20>28 32s15 34s15 36s15 38s15
+20a22 Name{string} 23r30
+20a28 Reason{string} 24r30
+28i7 N{natural} 35r13 37r33 45r27 47r65
+29*7 W{16|4F9} 43m16 43r21 47r44
+41i14 J{integer} 42r16 43r36 43r52 47r61
+45i17 K{integer} 46r37 47r39 47r69
+X 18 ricemath_ode-linalg.ads
+5k22*Linalg 16|1w19 10r39 18|60e24
+9R9 Result 16|11r29[10]
+

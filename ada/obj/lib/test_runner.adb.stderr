@@ -1,0 +1,6 @@
+test_runner.adb:3:06: error: file "aunit.ads" not found
+test_runner.adb:4:06: error: file "aunit.ads" not found
+test_runner.adb:5:06: error: file "aunit.ads" not found
+test_runner.adb:6:06: error: file "aunit.ads" not found
+test_runner.adb:7:06: error: file "aunit.ads" not found
+test_runner.adb:8:06: error: file "aunit.ads" not found

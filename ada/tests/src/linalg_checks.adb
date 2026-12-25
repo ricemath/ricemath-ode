@@ -213,7 +213,9 @@ package body Linalg_Checks is
                   Got   : Real := 0.0;
                begin
                   for R in 0 .. N - 1 loop
-                     for C in Natural'Max (R, Kl) - Kl .. Natural'Min (N - 1, R + Ku) loop
+                     for C in
+                       Natural'Max (R, Kl) - Kl .. Natural'Min (N - 1, R + Ku)
+                     loop
                         Ab ((Kl + Ku + R - C) + C * Width) := A (R * N + C);
                      end loop;
                   end loop;
@@ -272,7 +274,8 @@ package body Linalg_Checks is
    begin
       Edges;
       Band_Edges;
-      Band_Replay ("tests/data/band_lu" & Suffix & ".tsv", "band_lu_solve", 414);
+      Band_Replay
+        ("tests/data/band_lu" & Suffix & ".tsv", "band_lu_solve", 414);
       Band_Replay ("tests/data/lu_extras" & Suffix & ".tsv", "band_lu_det", 2);
       Replay ("tests/fixtures/cases" & Suffix & ".tsv", "lu_solve", 17);
       Replay ("tests/data/lu_extras" & Suffix & ".tsv", "lu_det", 14);
