@@ -758,6 +758,41 @@ mod extra {
         r
     }
 
+    fn richardson_error<T: Float, const S: usize>(tab: &Tableau<S>, what: &str) -> &'static str {
+        let mut y = [T::ONE];
+        let mut err = vec![T::ZERO; usize::from(what != "err")];
+        let steps = if what == "steps" { u32::MAX } else { 4 };
+        let res = if what == "tableau" {
+            let bad = Tableau::new("bad", [[0.0]], [1.0], [0.0], [0.0], 0, 0, false);
+            solve_fixed_richardson(
+                &bad,
+                |_, y: &[T], dy: &mut [T]| dy[0] = -y[0],
+                T::ZERO,
+                T::ONE,
+                steps,
+                &mut y,
+                &mut err,
+                &mut vec![T::ZERO; richardson_work_len(1, 1)],
+            )
+        } else {
+            let len = richardson_work_len(S, 1) - usize::from(what == "work");
+            solve_fixed_richardson(
+                tab,
+                |_, y: &[T], dy: &mut [T]| dy[0] = -y[0],
+                T::ZERO,
+                T::ONE,
+                steps,
+                &mut y,
+                &mut err,
+                &mut vec![T::ZERO; len],
+            )
+        };
+        match res {
+            Err(Error::InvalidInput { name, .. }) => name,
+            _ => "none",
+        }
+    }
+
     fn replay_richardson<T: Float, const S: usize>(tab: &Tableau<S>, data: &str) -> Report {
         let mut r = Report::default();
         for line in data.lines().filter(|s| !s.starts_with('#')).skip(1) {
@@ -767,38 +802,7 @@ mod extra {
             }
             r.rows += 1;
             if f[9] == "error" {
-                let bad_tab = Tableau::new("bad", [[0.0]], [1.0], [0.0], [0.0], 0, 0, false);
-                let mut y = [T::ONE];
-                let mut err = vec![T::ZERO; usize::from(f[5] != "err")];
-                let steps = if f[5] == "steps" { u32::MAX } else { 4 };
-                let res = if f[5] == "tableau" {
-                    solve_fixed_richardson(
-                        &bad_tab,
-                        |_, y: &[T], dy: &mut [T]| dy[0] = -y[0],
-                        T::ZERO,
-                        T::ONE,
-                        steps,
-                        &mut y,
-                        &mut err,
-                        &mut vec![T::ZERO; richardson_work_len(1, 1)],
-                    )
-                } else {
-                    let len = richardson_work_len(S, 1) - usize::from(f[5] == "work");
-                    solve_fixed_richardson(
-                        tab,
-                        |_, y: &[T], dy: &mut [T]| dy[0] = -y[0],
-                        T::ZERO,
-                        T::ONE,
-                        steps,
-                        &mut y,
-                        &mut err,
-                        &mut vec![T::ZERO; len],
-                    )
-                };
-                assert!(
-                    matches!(res, Err(Error::InvalidInput { name, .. }) if name == f[5]),
-                    "{line}"
-                );
+                assert_eq!(richardson_error::<T, S>(tab, f[5]), f[5], "{line}");
                 r.error_rows += 1;
                 continue;
             }
@@ -845,6 +849,79 @@ mod extra {
         r
     }
 
+    fn integral_run<T: Float, const S: usize>(c: &[&str], tab: &Tableau<S>, r: &mut Report) {
+        let num = |i: usize| T::from_f64(c[i].parse().unwrap());
+        let mut y = match c[2] {
+            "oscillator" => vec![T::ONE, T::ZERO],
+            "cubic" => vec![T::ZERO],
+            "logistic" => vec![T::from_f64(0.1)],
+            _ => vec![T::ONE],
+        };
+        let mut integral = vec![T::ZERO; y.len()];
+        let mut work = vec![T::ZERO; work_len(S, y.len())];
+        let mut o = Options::default();
+        (o.rtol, o.atol) = (num(5), num(6));
+        let (mut t0, mut t1) = (T::ZERO, num(4));
+        match c[3] {
+            "t0" => t0 = T::from_f64(f64::NAN),
+            "t1" => t1 = T::from_f64(f64::INFINITY),
+            "empty" => y.clear(),
+            "nonfinite" => y[0] = T::from_f64(f64::NAN),
+            "integral" => integral.clear(),
+            "rtol" => o.rtol = -T::ONE,
+            "work" => work.clear(),
+            "steps" => o.max_steps = 1,
+            _ => (),
+        }
+        let res = solve_integral(
+            tab,
+            |t, y, dy| match c[2] {
+                "decay" => dy[0] = -y[0],
+                "oscillator" => {
+                    dy[0] = y[1];
+                    dy[1] = -y[0];
+                }
+                "cubic" => dy[0] = T::from_f64(3.0) * t * t,
+                _ => dy[0] = y[0] * (T::ONE - y[0]),
+            },
+            t0,
+            t1,
+            &mut y,
+            &mut integral,
+            &o,
+            &mut work,
+        );
+        r.rows += 1;
+        if c[3] != "-" {
+            let name = if matches!(c[3], "empty" | "nonfinite") {
+                "y"
+            } else {
+                c[3]
+            };
+            assert!(
+                matches!(res, Err(Error::InvalidInput { name: got, .. }) if got == name)
+                    || (name == "steps" && matches!(res, Err(Error::TooManySteps { .. })))
+            );
+            r.error_rows += 1;
+            return;
+        }
+        let stats = res.unwrap();
+        let nums = |i: usize| c[i].split(',').map(|v| v.parse::<f64>().unwrap());
+        for (((v, ov), k), x) in integral.iter().zip(nums(7)).zip(nums(8)).zip(nums(9)) {
+            let unit = o.atol.to_f64() + o.rtol.to_f64() * ov.abs();
+            let err = (v.to_f64() - ov).abs();
+            assert!(err <= k * unit);
+            assert!((x - ov).abs() <= 100.0 * k * unit);
+            if unit > 0.0 {
+                r.worst = r.worst.max(err / unit);
+            }
+        }
+        let steps: u32 = c[10].parse().unwrap();
+        assert!(stats.steps.abs_diff(steps) <= 3.max(steps / 5));
+        r.x_rows += 1;
+        r.step_rows += 1;
+    }
+
     fn replay_solve_integral<T: Float, const S: usize>(
         text: &str,
         tab: &Tableau<S>,
@@ -862,77 +939,7 @@ mod extra {
                     .enumerate()
                     .map(|(j, v)| v[if j < 3 { 0 } else { idx }])
                     .collect();
-                let num = |i: usize| T::from_f64(c[i].parse().unwrap());
-                let mut y = match c[2] {
-                    "oscillator" => vec![T::ONE, T::ZERO],
-                    "cubic" => vec![T::ZERO],
-                    "logistic" => vec![T::from_f64(0.1)],
-                    _ => vec![T::ONE],
-                };
-                let mut integral = vec![T::ZERO; y.len()];
-                let mut work = vec![T::ZERO; work_len(S, y.len())];
-                let mut o = Options::default();
-                o.rtol = num(5);
-                o.atol = num(6);
-                let (mut t0, mut t1) = (T::ZERO, num(4));
-                match c[3] {
-                    "t0" => t0 = T::from_f64(f64::NAN),
-                    "t1" => t1 = T::from_f64(f64::INFINITY),
-                    "empty" => y.clear(),
-                    "nonfinite" => y[0] = T::from_f64(f64::NAN),
-                    "integral" => integral.clear(),
-                    "rtol" => o.rtol = -T::ONE,
-                    "work" => work.clear(),
-                    "steps" => o.max_steps = 1,
-                    _ => (),
-                }
-                let res = solve_integral(
-                    tab,
-                    |t, y, dy| match c[2] {
-                        "decay" => dy[0] = -y[0],
-                        "oscillator" => {
-                            dy[0] = y[1];
-                            dy[1] = -y[0];
-                        }
-                        "cubic" => dy[0] = T::from_f64(3.0) * t * t,
-                        _ => dy[0] = y[0] * (T::ONE - y[0]),
-                    },
-                    t0,
-                    t1,
-                    &mut y,
-                    &mut integral,
-                    &o,
-                    &mut work,
-                );
-                r.rows += 1;
-                if c[3] != "-" {
-                    let name = if matches!(c[3], "empty" | "nonfinite") {
-                        "y"
-                    } else {
-                        c[3]
-                    };
-                    assert!(
-                        matches!(res, Err(Error::InvalidInput { name: got, .. }) if got == name)
-                            || (name == "steps" && matches!(res, Err(Error::TooManySteps { .. })))
-                    );
-                    r.error_rows += 1;
-                    continue;
-                }
-                let stats = res.unwrap();
-                let nums = |i: usize| c[i].split(',').map(|v| v.parse::<f64>().unwrap());
-                for (((v, ov), k), x) in integral.iter().zip(nums(7)).zip(nums(8)).zip(nums(9)) {
-                    let unit = o.atol.to_f64() + o.rtol.to_f64() * ov.abs();
-                    let err = (v.to_f64() - ov).abs();
-                    assert!(err <= k * unit);
-                    assert!((x - ov).abs() <= 100.0 * k * unit);
-                    if unit > 0.0 {
-                        r.worst = r.worst.max(err / unit);
-                    }
-                }
-                let steps: u32 = c[10].parse().unwrap();
-                assert!(stats.steps.abs_diff(steps) <= 3.max(steps / 5));
-                r.x_rows += 1;
-                r.step_rows += 1;
+                integral_run(&c, tab, &mut r);
             }
         }
         r
@@ -1022,7 +1029,7 @@ mod extra {
         r
     }
 
-    fn tab_rows<'a>(text: &'a str, problem: &str) -> Vec<(f64, usize, f64)> {
+    fn tab_rows(text: &str, problem: &str) -> Vec<(f64, usize, f64)> {
         text.lines()
             .filter(|l| !l.starts_with('#') && !l.starts_with("function"))
             .filter_map(|l| {
@@ -1108,7 +1115,7 @@ mod extra {
     }
 
     fn replay_radau5_family(text: &str) -> (Report, Report, Report, Report) {
-        let (mut r5, mut r5_fd, mut r5_m, mut r5_mfd): (Report, Report, Report, Report) =
+        let (mut rad, mut fd_rep, mut mass_rep, mut mass_fd_rep): (Report, Report, Report, Report) =
             Default::default();
         let stiff = |_t: f64, y: &[f64], dy: &mut [f64]| {
             dy[0] = -1000.0 * y[0] + y[1];
@@ -1121,15 +1128,15 @@ mod extra {
             radau5(stiff, stiff_j, 0.0, t, &mut y, &o_stiff, &mut vec![0.0; radau5_work_len(2)], &mut [0; 6]).unwrap();
             let err = (y[idx] - v).abs();
             assert!(err <= 1e-7 * v.abs() + 1e-9);
-            r5.rows += 1;
-            r5.worst = r5.worst.max(err / (o_stiff.atol + o_stiff.rtol * v.abs()));
+            rad.rows += 1;
+            rad.worst = rad.worst.max(err / (o_stiff.atol + o_stiff.rtol * v.abs()));
 
             let mut y = vec![1.0, 1.0];
             radau5_fd(stiff, 0.0, t, &mut y, &o_stiff, &mut vec![0.0; radau5_fd_work_len(2)], &mut [0; 6]).unwrap();
             let err = (y[idx] - v).abs();
             assert!(err <= 1e-6 * v.abs() + 1e-8);
-            r5_fd.rows += 1;
-            r5_fd.worst = r5_fd.worst.max(err / (o_stiff.atol + o_stiff.rtol * v.abs()));
+            fd_rep.rows += 1;
+            fd_rep.worst = fd_rep.worst.max(err / (o_stiff.atol + o_stiff.rtol * v.abs()));
         }
         let o_rob = opts64(1e-10, 1e-14);
         for (t, idx, v) in tab_rows(text, "robertson") {
@@ -1137,24 +1144,24 @@ mod extra {
             radau5(rob, rob_jac, 0.0, t, &mut y, &o_rob, &mut vec![0.0; radau5_work_len(3)], &mut [0; 9]).unwrap();
             let err = (y[idx] - v).abs();
             assert!(err <= 1e-6 * v.abs() + 1e-12);
-            r5.rows += 1;
-            r5.worst = r5.worst.max(err / (o_rob.atol + o_rob.rtol * v.abs()));
+            rad.rows += 1;
+            rad.worst = rad.worst.max(err / (o_rob.atol + o_rob.rtol * v.abs()));
         }
         let o_rob_x = opts64(1e-9, 1e-13);
         for (t, idx, v) in tab_rows(text, "robertson_x") {
             let mut y = vec![1.0, 0.0, 0.0];
             radau5(rob, rob_jac, 0.0, t, &mut y, &o_rob_x, &mut vec![0.0; radau5_work_len(3)], &mut [0; 9]).unwrap();
             assert!((y[idx] - v).abs() <= 1e-5 * v.abs() + 1e-11);
-            r5.rows += 1;
-            r5.x_rows += 1;
+            rad.rows += 1;
+            rad.x_rows += 1;
         }
         let o_vdp = opts64(1e-9, 1e-11);
         for (t, idx, v) in tab_rows(text, "vdp1000_x") {
             let mut y = vec![2.0, 0.0];
             radau5(vdp, vdp_jac, 0.0, t, &mut y, &o_vdp, &mut vec![0.0; radau5_work_len(2)], &mut [0; 6]).unwrap();
             assert!((y[idx] - v).abs() <= 1e-4 * v.abs() + 1e-6);
-            r5.rows += 1;
-            r5.x_rows += 1;
+            rad.rows += 1;
+            rad.x_rows += 1;
         }
         let idx1_f = |_t: f64, y: &[f64], dy: &mut [f64]| {
             dy[0] = -y[0] + y[1];
@@ -1168,42 +1175,20 @@ mod extra {
             radau5_mass(idx1_f, idx1_j, &mass, (0.0, t), &mut y, &o_m, &mut vec![0.0; radau5_fd_work_len(2)], &mut [0; 6]).unwrap();
             let err = (y[idx] - v).abs();
             assert!(err <= 1e-7 * v.abs() + 1e-9);
-            r5_m.rows += 1;
-            r5_m.worst = r5_m.worst.max(err / (o_m.atol + o_m.rtol * v.abs()));
+            mass_rep.rows += 1;
+            mass_rep.worst = mass_rep.worst.max(err / (o_m.atol + o_m.rtol * v.abs()));
 
             let mut y = vec![1.0, -0.5];
             radau5_mass_fd(idx1_f, &mass, (0.0, t), &mut y, &o_m, &mut vec![0.0; radau5_fd_work_len(2)], &mut [0; 6]).unwrap();
             let err = (y[idx] - v).abs();
             assert!(err <= 1e-6 * v.abs() + 1e-8);
-            r5_mfd.rows += 1;
-            r5_mfd.worst = r5_mfd.worst.max(err / (o_m.atol + o_m.rtol * v.abs()));
+            mass_fd_rep.rows += 1;
+            mass_fd_rep.worst = mass_fd_rep.worst.max(err / (o_m.atol + o_m.rtol * v.abs()));
         }
-        (r5, r5_fd, r5_m, r5_mfd)
+        (rad, fd_rep, mass_rep, mass_fd_rep)
     }
 
-    fn replay_bdf_family(text: &str) -> (Report, Report, Report) {
-        let (mut rb, mut rb_fd, mut rb_band): (Report, Report, Report) = Default::default();
-        let lin = |_t: f64, y: &[f64], dy: &mut [f64]| {
-            dy[0] = -y[0] + y[1];
-            dy[1] = 0.5 * y[0] - 2.0 * y[1];
-        };
-        let lin_j = |_t: f64, _: &[f64], j: &mut [f64]| j.copy_from_slice(&[-1.0, 1.0, 0.5, -2.0]);
-        let o_lin = opts64(1e-8, 1e-12);
-        let (mut a, mut b) = ([1.0, 2.0], [1.0, 2.0]);
-        bdf(lin, lin_j, 0.0, 1.0, &mut a, &o_lin, &mut vec![0.0; bdf_work_len(2)], &mut [0; 2]).unwrap();
-        bdf_fd(lin, 0.0, 1.0, &mut b, &o_lin, &mut vec![0.0; bdf_fd_work_len(2)], &mut [0; 2]).unwrap();
-        for (t, idx, v) in tab_rows(text, "linear") {
-            if (t - 1.0).abs() > 1e-9 {
-                continue;
-            }
-            let unit = o_lin.atol + o_lin.rtol * v.abs();
-            let (ea, eb) = ((a[idx] - v).abs(), (b[idx] - v).abs());
-            assert!(ea < 1e-6 && eb < 1e-6);
-            rb.rows += 1;
-            rb.worst = rb.worst.max(ea / unit);
-            rb_fd.rows += 1;
-            rb_fd.worst = rb_fd.worst.max(eb / unit);
-        }
+    fn bdf_heat(text: &str, dense_rep: &mut Report, band_rep: &mut Report) {
         let n = 20;
         let dx = 1.0 / 21.0;
         let c = 1.0 / (dx * dx);
@@ -1266,35 +1251,61 @@ mod extra {
             let unit = o_heat.atol + o_heat.rtol * v.abs();
             let (eb, ed) = ((yb[idx] - v).abs(), (yd[idx] - v).abs());
             assert!(eb < 1e-6 && ed < 1e-6);
-            rb.rows += 1;
-            rb.worst = rb.worst.max(ed / unit);
-            rb_band.rows += 1;
-            rb_band.worst = rb_band.worst.max(eb / unit);
+            dense_rep.rows += 1;
+            dense_rep.worst = dense_rep.worst.max(ed / unit);
+            band_rep.rows += 1;
+            band_rep.worst = band_rep.worst.max(eb / unit);
         }
+    }
+
+    fn replay_bdf_family(text: &str) -> (Report, Report, Report) {
+        let (mut bdf_rep, mut fd_rep, mut band_rep): (Report, Report, Report) = Default::default();
+        let lin = |_t: f64, y: &[f64], dy: &mut [f64]| {
+            dy[0] = -y[0] + y[1];
+            dy[1] = 0.5 * y[0] - 2.0 * y[1];
+        };
+        let lin_j = |_t: f64, _: &[f64], j: &mut [f64]| j.copy_from_slice(&[-1.0, 1.0, 0.5, -2.0]);
+        let o_lin = opts64(1e-8, 1e-12);
+        let (mut a, mut b) = ([1.0, 2.0], [1.0, 2.0]);
+        bdf(lin, lin_j, 0.0, 1.0, &mut a, &o_lin, &mut vec![0.0; bdf_work_len(2)], &mut [0; 2]).unwrap();
+        bdf_fd(lin, 0.0, 1.0, &mut b, &o_lin, &mut vec![0.0; bdf_fd_work_len(2)], &mut [0; 2]).unwrap();
+        for (t, idx, v) in tab_rows(text, "linear") {
+            if (t - 1.0).abs() > 1e-9 {
+                continue;
+            }
+            let unit = o_lin.atol + o_lin.rtol * v.abs();
+            let (ea, eb) = ((a[idx] - v).abs(), (b[idx] - v).abs());
+            assert!(ea < 1e-6 && eb < 1e-6);
+            bdf_rep.rows += 1;
+            bdf_rep.worst = bdf_rep.worst.max(ea / unit);
+            fd_rep.rows += 1;
+            fd_rep.worst = fd_rep.worst.max(eb / unit);
+        }
+        bdf_heat(text, &mut bdf_rep, &mut band_rep);
         let o_rob = opts64(1e-8, 1e-12);
         let mut yr = [1.0, 0.0, 0.0];
         bdf(rob, rob_jac, 0.0, 0.4, &mut yr, &o_rob, &mut vec![0.0; bdf_work_len(3)], &mut [0; 3]).unwrap();
         for (_, idx, v) in tab_rows(text, "robertson") {
             let err = (yr[idx] - v).abs();
             assert!(err <= 1e-5 * v.abs() + 1e-10);
-            rb.rows += 1;
-            rb.worst = rb.worst.max(err / (o_rob.atol + o_rob.rtol * v.abs()));
+            bdf_rep.rows += 1;
+            bdf_rep.worst = bdf_rep.worst.max(err / (o_rob.atol + o_rob.rtol * v.abs()));
         }
         let mut yrl = [1.0, 0.0, 0.0];
         bdf(rob, rob_jac, 0.0, 40.0, &mut yrl, &o_rob, &mut vec![0.0; bdf_work_len(3)], &mut [0; 3]).unwrap();
         for (_, idx, v) in tab_rows(text, "robertson_x") {
             assert!((yrl[idx] - v).abs() <= 1e-4 * v.abs() + 1e-9);
-            rb.rows += 1;
-            rb.x_rows += 1;
+            bdf_rep.rows += 1;
+            bdf_rep.x_rows += 1;
         }
         let mut yv = [2.0, 0.0];
         bdf(vdp, vdp_jac, 0.0, 500.0, &mut yv, &opts64(1e-9, 1e-10), &mut vec![0.0; bdf_work_len(2)], &mut [0; 2]).unwrap();
         for (_, idx, v) in tab_rows(text, "vdp1000_x") {
             assert!((yv[idx] - v).abs() <= 1e-3 * v.abs().max(1e-2));
-            rb.rows += 1;
-            rb.x_rows += 1;
+            bdf_rep.rows += 1;
+            bdf_rep.x_rows += 1;
         }
-        (rb, rb_fd, rb_band)
+        (bdf_rep, fd_rep, band_rep)
     }
 
     pub(super) fn append(text: &mut String) {
@@ -1357,15 +1368,15 @@ mod extra {
         let rad = include_str!("data/radau5.tsv");
         push(text, "radau5_tableau", "radau5", "f64", replay_radau5_tableau::<f64>(rad));
         push(text, "radau5_tableau", "radau5", "f32", replay_radau5_tableau::<f32>(rad));
-        let (r5, r5_fd, r5_m, r5_mfd) = replay_radau5_family(rad);
-        push(text, "radau5", "radau5", "f64", r5);
-        push(text, "radau5_fd", "radau5", "f64", r5_fd);
-        push(text, "radau5_mass", "radau5", "f64", r5_m);
-        push(text, "radau5_mass_fd", "radau5", "f64", r5_mfd);
+        let (rad_rep, rad_fd, mass_rep, mass_fd) = replay_radau5_family(rad);
+        push(text, "radau5", "radau5", "f64", rad_rep);
+        push(text, "radau5_fd", "radau5", "f64", rad_fd);
+        push(text, "radau5_mass", "radau5", "f64", mass_rep);
+        push(text, "radau5_mass_fd", "radau5", "f64", mass_fd);
 
-        let (rb, rb_fd, rb_band) = replay_bdf_family(include_str!("data/bdf_reference.tab"));
-        push(text, "bdf", "bdf", "f64", rb);
-        push(text, "bdf_fd", "bdf", "f64", rb_fd);
-        push(text, "bdf_band", "bdf", "f64", rb_band);
+        let (bdf_rep, bdf_fd_rep, band_rep) = replay_bdf_family(include_str!("data/bdf_reference.tab"));
+        push(text, "bdf", "bdf", "f64", bdf_rep);
+        push(text, "bdf_fd", "bdf", "f64", bdf_fd_rep);
+        push(text, "bdf_band", "bdf", "f64", band_rep);
     }
 }
