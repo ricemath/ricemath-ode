@@ -32,7 +32,11 @@ def lit(s: str) -> str:
 
 def vec(name: str, v: list[str], n: int) -> str:
     """Return the Ada text of a constant vector."""
-    return f"   {name:<2} : constant Vec{n} :=\n     [" + ",\n      ".join(lit(x) for x in v) + "];\n"
+    return (
+        f"   {name:<2} : constant Vec{n} :=\n     ["
+        + ",\n      ".join(lit(x) for x in v)
+        + "];\n"
+    )
 
 
 def mat(name: str, m: list[list[str]], rows: int) -> str:
@@ -62,7 +66,13 @@ def main() -> None:
         "   type Matrix16 is array (0 .. 15, 0 .. 15) of Long_Float;\n"
         "   type Matrix4 is array (0 .. 3, 0 .. 15) of Long_Float;\n"
     )
-    s += vec("C", c, 16) + mat("A", a, 16) + vec("E5", e5, 13) + vec("E3", e3, 13) + mat("D", d, 4)
+    s += (
+        vec("C", c, 16)
+        + mat("A", a, 16)
+        + vec("E5", e5, 13)
+        + vec("E3", e3, 13)
+        + mat("D", d, 4)
+    )
     s += "end Ricemath_Ode.Dop853_Coeffs;\n"
     if "--check" in sys.argv:
         sys.exit(0 if OUT.read_text() == s else 1)
