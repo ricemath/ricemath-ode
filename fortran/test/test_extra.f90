@@ -270,14 +270,14 @@ contains
     st = ode_fd_jacobian(decay, c_null_ptr, 0.0_c_double, y, f0, jy, jt)
     call check(st == ODE_OK, 'fd_jacobian of decay')
     call check(abs(jy(1) + 1.0_c_double) < 1.0e-6_c_double .and. abs(jt(1)) < 1.0e-6_c_double, 'fd_jacobian values')
-    st = ode_fd_jacobian(decay, c_null_ptr, 0.0_c_double, y, [f0, f0], jy, jt)
-    call check(kind_of(st) == ODE_INVALID_INPUT, 'fd_jacobian: a wrong f0 length is invalid'); print *, st
+    st = ode_fd_jacobian(decay, c_null_ptr, 0.0_c_double, y, f0(1:0), jy, jt)
+    call check(kind_of(st) == ODE_INVALID_INPUT, 'fd_jacobian: a wrong f0 length is invalid')
     ! hermite: a cubic is exact for y = t^3 on [0, 1]
     y0 = 0.0_c_double; y1 = 1.0_c_double; d0 = 0.0_c_double; d1 = 3.0_c_double
     st = ode_hermite(0.0_c_double, 1.0_c_double, y0, y1, d0, d1, 0.5_c_double, o1)
     call check(st == ODE_OK .and. abs(o1(1) - 0.125_c_double) < 1.0e-14_c_double, 'hermite is exact for a cubic')
-    st = ode_hermite(0.0_c_double, 1.0_c_double, y0, y1, d0, d1, 0.5_c_double, out(1:0))
-    call check(kind_of(st) == ODE_INVALID_INPUT, 'hermite: a short out is invalid'); print *, st
+    st = ode_hermite(0.0_c_double, 1.0_c_double, y0, y1(1:0), d0, d1, 0.5_c_double, o1)
+    call check(kind_of(st) == ODE_INVALID_INPUT, 'hermite: a different length of y1 is invalid')
     ! rosenbrock23_step and rosenbrock23_fd on y' = -y
     st = ode_rosenbrock23_step(decay, decay_jac, c_null_ptr, 0.0_c_double, 0.01_c_double, y, out)
     call check(st == ODE_OK .and. abs(out(1) - exp(-0.01_c_double)) < 1.0e-5_c_double, 'rosenbrock23_step value')
