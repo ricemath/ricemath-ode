@@ -628,6 +628,29 @@ detail are not parameters: closures carry the context and `OdeException` carries
 
 **How it fits:** Use [`Rosenbrock23`](#rosenbrock23) for loose tolerances. Use [`Radau5Fd`](#radau5fd) without a Jacobian, [`Radau5Mass`](#radau5mass) with a mass matrix and [`Radau5Observe`](#radau5observe) for dense output.
 
+**Example:** The stiff solvers `Radau5` and `Bdf` take the Jacobian. Both follow `y' = -y` from 0 to 1.
+
+```csharp
+using RiceMath.Ode;
+
+var options = Ode.DefaultOptions();
+var y = new[] { 1.0 };
+Ode.Radau5((t, s, rate) => rate[0] = -s[0], (t, s, jac) => jac[0] = -1.0, 0.0, 1.0, y, options,
+    new double[Ode.Radau5WorkLen(1)], new nuint[3]);
+var z = new[] { 1.0 };
+Ode.Bdf((t, s, rate) => rate[0] = -s[0], (t, s, jac) => jac[0] = -1.0, 0.0, 1.0, z, options,
+    new double[Ode.BdfWorkLen(1)], new nuint[1]);
+Console.WriteLine($"{Math.Abs(y[0] - Math.Exp(-1)) < 1e-3} {Math.Abs(z[0] - Math.Exp(-1)) < 1e-2}");
+Console.WriteLine($"{Ode.Radau5WorkLen(2)} {Ode.Radau5FdWorkLen(2)} {Ode.BdfWorkLen(2)} {Ode.BdfFdWorkLen(2)}");
+```
+
+Output:
+
+```text
+True True
+56 62 54 60
+```
+
 ### Radau5Fd
 
 
@@ -863,11 +886,11 @@ detail are not parameters: closures carry the context and `OdeException` carries
 
 **Call:** `public static void BdfInterp(double s, int order, ReadOnlySpan<double> d, Span<double> output)`
 
-**Inputs:** `s`: finite, `(t - t1) / (t1 - t0)`, normally in -1 to 0. `order`: 1 to 5. `d`: the differences from the observer, at least `(order + 1) * out.len()` values. `out`: the state, at least one value.
+**Inputs:** `s`: finite, `(t - t1) / (t1 - t0)`, normally in -1 to 0. `order`: 1 to 5. `d`: the differences from the observer, at least `(order + 1) * output.Length` values. `output`: the state, at least one value.
 
-**Result:** `out` holds the state at that time. The error inside the step is of order `order + 1`.
+**Result:** `output` holds the state at that time. The error inside the step is of order `order + 1`.
 
-**It fails when:** `s` is not finite, `order` is not 1 to 5, `out` is empty or `d` is short (`InvalidInput`).
+**It fails when:** `s` is not finite, `order` is not 1 to 5, `output` is empty or `d` is short (`InvalidInput`).
 
 **How it fits:** The observer of [`BdfObserve`](#bdfobserve) gives `order` and `d`.
 
