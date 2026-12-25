@@ -40,4 +40,20 @@ is
    function Lu_Rcond1
      (A : Vec; N : Natural; P : Pivots; Anorm : Real; Work : Vec)
       return Result;
+   --  (2*kl+ku+1)*n entries of the band storage, saturating; no errors.
+   function Band_Len (N, Kl, Ku : Natural) return Natural;
+   --  PA=LU of a band matrix (kl lower, ku upper bands). Ab is column by
+   --  column, each column 2*kl+ku+1 entries (LAPACK layout); the first kl
+   --  entries of a column are free space. P gets the pivot row of each column.
+   --  Invalid_Input: n,ab,pivots; Singular_Matrix: zero pivot column.
+   procedure Band_Lu_Factor
+     (Ab : in out Vec; N, Kl, Ku : Natural; P : in out Pivots; E : out Result);
+   --  Ax=b from Band_Lu_Factor output; x has b/A units.
+   --  Invalid_Input: n,ab,pivots,b, then Singular_Matrix for a zero U diagonal.
+   procedure Band_Lu_Solve
+     (Ab : Vec; N, Kl, Ku : Natural; P : Pivots; B : in out Vec;
+      E  : out Result);
+   --  det(A)=product(Uii)*swap signs. Invalid_Input: n,ab,pivots.
+   function Band_Lu_Det
+     (Ab : Vec; N, Kl, Ku : Natural; P : Pivots) return Result;
 end Ricemath_Ode.Linalg;

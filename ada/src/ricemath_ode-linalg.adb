@@ -257,4 +257,156 @@ is
       end;
       return (True, (if Est = 0.0 then 0.0 else 1.0 / (Anorm * Est)));
    end Lu_Rcond1;
+   function Band_Len (N, Kl, Ku : Natural) return Natural is
+      W : constant Long_Long_Integer :=
+        2 * Long_Long_Integer (Kl) + Long_Long_Integer (Ku) + 1;
+   begin
+      if N /= 0
+        and then W > Long_Long_Integer (Natural'Last) / Long_Long_Integer (N)
+      then
+         return Natural'Last;
+      end if;
+      return Natural (W * Long_Long_Integer (N));
+   end Band_Len;
+   function Band_Shape (Ab : Vec; N, Kl, Ku : Natural) return Result
+   is (if N = 0
+       then Invalid ("n", "must be positive")
+       else Length_Check ("ab", Ab'Length, Band_Len (N, Kl, Ku)));
+   --  Each pivot must be in its column band: j <= p <= n-1 and p-j <= kl.
+   function Band_Pivots (P : Pivots; N, Kl : Natural) return Result;
+   function Band_Pivots (P : Pivots; N, Kl : Natural) return Result is
+      L : constant Result := Length_Check ("pivots", P'Length, N);
+   begin
+      if not L.Success then
+         return L;
+      end if;
+      for J in 0 .. N - 1 loop
+         declare
+            V : constant Natural := P (P'First + J);
+         begin
+            if V < J or else V >= N or else V - J > Kl then
+               return
+                 Invalid ("pivots", "each pivot must be in its column band");
+            end if;
+         end;
+      end loop;
+      return (Success => True, Value => 0.0);
+   end Band_Pivots;
+   procedure Band_Lu_Factor
+     (Ab : in out Vec; N, Kl, Ku : Natural; P : in out Pivots; E : out Result)
+   is
+      Diag : constant Natural := Kl + Ku;
+      W    : constant Natural := Diag + Kl + 1;
+      function Col (J : Natural) return Integer
+      is (Ab'First + J * W);
+      Below, Off, Pos, Other : Natural;
+      Big, Upper             : Real;
+   begin
+      E := Band_Shape (Ab, N, Kl, Ku);
+      if E.Success then
+         E := Length_Check ("pivots", P'Length, N);
+      end if;
+      if not E.Success then
+         return;
+      end if;
+      for J in 0 .. N - 1 loop
+         for R in 0 .. Kl - 1 loop
+            Ab (Col (J) + R) := 0.0;
+         end loop;
+      end loop;
+      for J in 0 .. N - 1 loop
+         Below := Natural'Min (Kl, N - 1 - J);
+         Pos := Col (J) + Diag;
+         Big := 0.0;
+         Off := 0;
+         for R in 0 .. Below loop
+            if abs Ab (Pos + R) > Big then
+               Big := abs Ab (Pos + R);
+               Off := R;
+            end if;
+         end loop;
+         P (P'First + J) := J + Off;
+         if Big = 0.0 then
+            E := (False, (Singular_Matrix, J));
+            return;
+         end if;
+         Swap (Ab, Pos, Pos + Off);
+         for R in 1 .. Below loop
+            Ab (Pos + R) := Ab (Pos + R) / Ab (Pos);
+         end loop;
+         for S in 1 .. Natural'Min (Diag, N - 1 - J) loop
+            Other := Col (J + S) + Diag - S;
+            Swap (Ab, Other, Other + Off);
+            Upper := Ab (Other);
+            for R in 1 .. Below loop
+               Ab (Other + R) := Ab (Other + R) - Ab (Pos + R) * Upper;
+            end loop;
+         end loop;
+      end loop;
+   end Band_Lu_Factor;
+   procedure Band_Lu_Solve
+     (Ab : Vec; N, Kl, Ku : Natural; P : Pivots; B : in out Vec;
+      E  : out Result)
+   is
+      Diag : constant Natural := Kl + Ku;
+      W    : constant Natural := Diag + Kl + 1;
+      function Col (J : Natural) return Integer
+      is (Ab'First + J * W);
+      S : Real;
+      X : Real;
+   begin
+      E := Band_Shape (Ab, N, Kl, Ku);
+      if E.Success then
+         E := Band_Pivots (P, N, Kl);
+      end if;
+      if E.Success then
+         E := Length_Check ("b", B'Length, N);
+      end if;
+      if not E.Success then
+         return;
+      end if;
+      for J in 0 .. N - 1 loop
+         if Ab (Col (J) + Diag) = 0.0 then
+            E := (False, (Singular_Matrix, J));
+            return;
+         end if;
+      end loop;
+      for J in 0 .. N - 1 loop
+         Swap (B, B'First + J, B'First + P (P'First + J));
+         X := B (B'First + J);
+         for R in 1 .. Natural'Min (Kl, N - 1 - J) loop
+            B (B'First + J + R) :=
+              B (B'First + J + R) - Ab (Col (J) + Diag + R) * X;
+         end loop;
+      end loop;
+      for I in reverse 0 .. N - 1 loop
+         S := B (B'First + I);
+         for K in 1 .. Natural'Min (Diag, N - 1 - I) loop
+            S := S - Ab (Col (I + K) + Diag - K) * B (B'First + I + K);
+         end loop;
+         B (B'First + I) := S / Ab (Col (I) + Diag);
+      end loop;
+   end Band_Lu_Solve;
+   function Band_Lu_Det
+     (Ab : Vec; N, Kl, Ku : Natural; P : Pivots) return Result
+   is
+      Diag : constant Natural := Kl + Ku;
+      W    : constant Natural := Diag + Kl + 1;
+      E    : Result := Band_Shape (Ab, N, Kl, Ku);
+      D    : Real := 1.0;
+   begin
+      if E.Success then
+         E := Band_Pivots (P, N, Kl);
+      end if;
+      if not E.Success then
+         return E;
+      end if;
+      for J in 0 .. N - 1 loop
+         D := D * Ab (Ab'First + J * W + Diag);
+         if P (P'First + J) /= J then
+            D := -D;
+         end if;
+      end loop;
+      return (True, D);
+   end Band_Lu_Det;
 end Ricemath_Ode.Linalg;
