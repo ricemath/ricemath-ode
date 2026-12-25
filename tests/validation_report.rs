@@ -1492,9 +1492,21 @@ mod extra {
             include_str!("data/fd_jacobian.tsv"),
             include_str!("data/fd_jacobian_f32.tsv"),
         );
-        push(text, "fd_jacobian", "-", "f64", replay_fd_jacobian::<f64>(fj64));
-        push(text, "fd_jacobian", "-", "f32", replay_fd_jacobian::<f32>(fj32));
-        let (rf64, rf32) = (
+        push(
+            text,
+            "fd_jacobian",
+            "-",
+            "f64",
+            replay_fd_jacobian::<f64>(fj64),
+        );
+        push(
+            text,
+            "fd_jacobian",
+            "-",
+            "f32",
+            replay_fd_jacobian::<f32>(fj32),
+        );
+        let (ros_fd64, ros_fd32) = (
             include_str!("data/rosenbrock23_fd.tsv"),
             include_str!("data/rosenbrock23_fd_f32.tsv"),
         );
@@ -1503,41 +1515,127 @@ mod extra {
             "rosenbrock23_fd",
             "rosenbrock23",
             "f64",
-            replay_rosenbrock23_fd::<f64>(rf64),
+            replay_rosenbrock23_fd::<f64>(ros_fd64),
         );
         push(
             text,
             "rosenbrock23_fd",
             "rosenbrock23",
             "f32",
-            replay_rosenbrock23_fd::<f32>(rf32),
+            replay_rosenbrock23_fd::<f32>(ros_fd32),
         );
     }
 
-    fn append_event_and_richardson(text: &mut String) {
+    fn append_event_dir(text: &mut String) {
         let (ev64, ev32) = (
             include_str!("data/event_dir.tsv"),
             include_str!("data/event_dir_f32.tsv"),
         );
-        push(text, "solve_event_dir", "bs23", "f64", replay_event_dir::<f64, 4>(ev64, &BS23, "bs23"));
-        push(text, "solve_event_dir", "bs23", "f32", replay_event_dir::<f32, 4>(ev32, &BS23, "bs23"));
-        push(text, "solve_event_dir", "dopri5", "f64", replay_event_dir::<f64, 7>(ev64, &DOPRI5, "dopri5"));
-        push(text, "solve_event_dir", "dopri5", "f32", replay_event_dir::<f32, 7>(ev32, &DOPRI5, "dopri5"));
+        push(
+            text,
+            "solve_event_dir",
+            "bs23",
+            "f64",
+            replay_event_dir::<f64, 4>(ev64, &BS23, "bs23"),
+        );
+        push(
+            text,
+            "solve_event_dir",
+            "bs23",
+            "f32",
+            replay_event_dir::<f32, 4>(ev32, &BS23, "bs23"),
+        );
+        push(
+            text,
+            "solve_event_dir",
+            "dopri5",
+            "f64",
+            replay_event_dir::<f64, 7>(ev64, &DOPRI5, "dopri5"),
+        );
+        push(
+            text,
+            "solve_event_dir",
+            "dopri5",
+            "f32",
+            replay_event_dir::<f32, 7>(ev32, &DOPRI5, "dopri5"),
+        );
+    }
 
+    fn append_richardson(text: &mut String) {
         let (fr64, fr32) = (
             include_str!("data/fixed_richardson.tsv"),
             include_str!("data/fixed_richardson_f32.tsv"),
         );
-        push(text, "solve_fixed_richardson", "bs23", "f64", replay_richardson::<f64, 4>(&BS23, fr64));
-        push(text, "solve_fixed_richardson", "bs23", "f32", replay_richardson::<f32, 4>(&BS23, fr32));
-        push(text, "solve_fixed_richardson", "euler", "f64", replay_richardson::<f64, 1>(&EULER, fr64));
-        push(text, "solve_fixed_richardson", "euler", "f32", replay_richardson::<f32, 1>(&EULER, fr32));
-        push(text, "solve_fixed_richardson", "heun", "f64", replay_richardson::<f64, 2>(&HEUN, fr64));
-        push(text, "solve_fixed_richardson", "heun", "f32", replay_richardson::<f32, 2>(&HEUN, fr32));
-        push(text, "solve_fixed_richardson", "rk38", "f64", replay_richardson::<f64, 4>(&RK38, fr64));
-        push(text, "solve_fixed_richardson", "rk38", "f32", replay_richardson::<f32, 4>(&RK38, fr32));
-        push(text, "solve_fixed_richardson", "rk4", "f64", replay_richardson::<f64, 4>(&RK4, fr64));
-        push(text, "solve_fixed_richardson", "rk4", "f32", replay_richardson::<f32, 4>(&RK4, fr32));
+        push(
+            text,
+            "solve_fixed_richardson",
+            "bs23",
+            "f64",
+            replay_richardson::<f64, 4>(&BS23, fr64),
+        );
+        push(
+            text,
+            "solve_fixed_richardson",
+            "bs23",
+            "f32",
+            replay_richardson::<f32, 4>(&BS23, fr32),
+        );
+        push(
+            text,
+            "solve_fixed_richardson",
+            "euler",
+            "f64",
+            replay_richardson::<f64, 1>(&EULER, fr64),
+        );
+        push(
+            text,
+            "solve_fixed_richardson",
+            "euler",
+            "f32",
+            replay_richardson::<f32, 1>(&EULER, fr32),
+        );
+        push(
+            text,
+            "solve_fixed_richardson",
+            "heun",
+            "f64",
+            replay_richardson::<f64, 2>(&HEUN, fr64),
+        );
+        push(
+            text,
+            "solve_fixed_richardson",
+            "heun",
+            "f32",
+            replay_richardson::<f32, 2>(&HEUN, fr32),
+        );
+        push(
+            text,
+            "solve_fixed_richardson",
+            "rk38",
+            "f64",
+            replay_richardson::<f64, 4>(&RK38, fr64),
+        );
+        push(
+            text,
+            "solve_fixed_richardson",
+            "rk38",
+            "f32",
+            replay_richardson::<f32, 4>(&RK38, fr32),
+        );
+        push(
+            text,
+            "solve_fixed_richardson",
+            "rk4",
+            "f64",
+            replay_richardson::<f64, 4>(&RK4, fr64),
+        );
+        push(
+            text,
+            "solve_fixed_richardson",
+            "rk4",
+            "f32",
+            replay_richardson::<f32, 4>(&RK4, fr32),
+        );
     }
 
     fn append_integral_and_stiff(text: &mut String) {
@@ -1545,18 +1643,66 @@ mod extra {
             include_str!("data/solve_integral.tsv"),
             include_str!("data/solve_integral_f32.tsv"),
         );
-        push(text, "solve_integral", "bs23", "f64", replay_solve_integral::<f64, 4>(si64, &BS23, "bs23"));
-        push(text, "solve_integral", "bs23", "f32", replay_solve_integral::<f32, 4>(si32, &BS23, "bs23"));
-        push(text, "solve_integral", "dopri5", "f64", replay_solve_integral::<f64, 7>(si64, &DOPRI5, "dopri5"));
-        push(text, "solve_integral", "dopri5", "f32", replay_solve_integral::<f32, 7>(si32, &DOPRI5, "dopri5"));
+        push(
+            text,
+            "solve_integral",
+            "bs23",
+            "f64",
+            replay_solve_integral::<f64, 4>(si64, &BS23, "bs23"),
+        );
+        push(
+            text,
+            "solve_integral",
+            "bs23",
+            "f32",
+            replay_solve_integral::<f32, 4>(si32, &BS23, "bs23"),
+        );
+        push(
+            text,
+            "solve_integral",
+            "dopri5",
+            "f64",
+            replay_solve_integral::<f64, 7>(si64, &DOPRI5, "dopri5"),
+        );
+        push(
+            text,
+            "solve_integral",
+            "dopri5",
+            "f32",
+            replay_solve_integral::<f32, 7>(si32, &DOPRI5, "dopri5"),
+        );
 
         let d853 = include_str!("data/dop853.tsv");
-        push(text, "dop853_solve", "dop853", "f64", replay_dop853_solve(d853));
-        push(text, "dop853_solve_dense", "dop853", "f64", replay_dop853_solve_dense(d853));
+        push(
+            text,
+            "dop853_solve",
+            "dop853",
+            "f64",
+            replay_dop853_solve(d853),
+        );
+        push(
+            text,
+            "dop853_solve_dense",
+            "dop853",
+            "f64",
+            replay_dop853_solve_dense(d853),
+        );
 
         let rad = include_str!("data/radau5.tsv");
-        push(text, "radau5_tableau", "radau5", "f64", replay_radau5_tableau::<f64>(rad));
-        push(text, "radau5_tableau", "radau5", "f32", replay_radau5_tableau::<f32>(rad));
+        push(
+            text,
+            "radau5_tableau",
+            "radau5",
+            "f64",
+            replay_radau5_tableau::<f64>(rad),
+        );
+        push(
+            text,
+            "radau5_tableau",
+            "radau5",
+            "f32",
+            replay_radau5_tableau::<f32>(rad),
+        );
         let (rad_rep, rad_fd, mass_rep, mass_fd) = replay_radau5_family(rad);
         push(text, "radau5", "radau5", "f64", rad_rep);
         push(text, "radau5_fd", "radau5", "f64", rad_fd);
@@ -1572,7 +1718,8 @@ mod extra {
 
     pub(super) fn append(text: &mut String) {
         append_linalg_and_rosenbrock(text);
-        append_event_and_richardson(text);
+        append_event_dir(text);
+        append_richardson(text);
         append_integral_and_stiff(text);
     }
 }
