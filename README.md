@@ -11,7 +11,7 @@ You select the units of time and state.
 
 - `no_std`: set `default-features = false` to use the crate without the standard library.
 - No allocation: all work memory comes from slices that you supply.
-- No unsafe code in the Rust crate.
+- No unsafe code in the default build. The optional feature `simd` uses unsafe code for the processor instructions, in `src/simd/` only. Without `simd`, the crate forbids unsafe code (`forbid(unsafe_code)`); with `simd`, it denies unsafe code (`deny(unsafe_code)`) and allows it only in `src/simd/`.
 - `f32` and `f64`.
 - Transcendental operations use `libm` through `Float`.
 

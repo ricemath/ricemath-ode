@@ -8,13 +8,15 @@
 
 ## Install
 
-With Alire:
+The crate is not in the Alire index yet. Plans put all Ada libraries into one crate named `ricemath`. Until then, use a copy of this repository.
+
+With Alire, add the crate of `ada/alire.toml` from your copy of the repository:
 
 ```sh
-alr with ricemath_ode
+alr with ricemath_ode --use=path/to/ricemath-ode/ada
 ```
 
-From a clone of the repository, add the project file to your own project:
+Without Alire, add the project file to your own project and build it with `gprbuild`:
 
 ```ada
 with "path/to/ricemath-ode/ada/ricemath_ode.gpr";
