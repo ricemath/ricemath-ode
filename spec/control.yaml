@@ -12,7 +12,7 @@ fixture: cases.tsv initial_step
 formula: "norm = sqrt(sum (err_i / (atol + rtol max(|y0_i|, |y1_i|)))^2 / n); start step: d0, d1, h0 = 0.01 d0 / d1, d2, h1 = (0.01 / max(d1, d2))^(1/(q+1)), h = min(100 h0, h1, |t1 - t0|)"
 range_note: "error_norm has no error; initial_step: t0, t1 finite, t1 != t0, y, f0, options, work at least 2 n"
 citations:
-  - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I: Nonstiff Problems (book; the plan row NUM-4 names the Hairer codes; not on this machine)"
+  - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I: Nonstiff Problems (book; not on this machine)"
     locator: "missing"
     read: none
 validation:

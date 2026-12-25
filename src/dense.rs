@@ -1,6 +1,6 @@
 //! Dense output: the solution at the caller's output times, from the cubic Hermite form of each accepted step.
 //!
-//! Row `HERMITE-DENSE-OUTPUT`; replay and property tests are in `tests/dense.rs`,
+//! The replay and property tests are in `tests/dense.rs`,
 //! and the method specification is in `spec/dense.yaml`.
 //!
 //! Public signature (the spec file holds the formula, the input

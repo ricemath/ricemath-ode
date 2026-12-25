@@ -434,6 +434,14 @@ internal static class Program
         var page = File.ReadAllText(readme);
         Check(page.Contains(Example(), StringComparison.Ordinal), "README shows the output of the example");
         Check(page.Contains("OdeException", StringComparison.Ordinal) && page.Contains("<!-- user-page -->", StringComparison.Ordinal), "README has an error example and the page mark");
+        var options = Ode.DefaultOptions();
+        var y = new[] { 1.0 };
+        Ode.Radau5((t, s, rate) => rate[0] = -s[0], (t, s, jac) => jac[0] = -1.0, 0.0, 1.0, y, options, new double[Ode.Radau5WorkLen(1)], new nuint[3]);
+        var z = new[] { 1.0 };
+        Ode.Bdf((t, s, rate) => rate[0] = -s[0], (t, s, jac) => jac[0] = -1.0, 0.0, 1.0, z, options, new double[Ode.BdfWorkLen(1)], new nuint[1]);
+        var line1 = string.Create(CultureInfo.InvariantCulture, $"{Math.Abs(y[0] - Math.Exp(-1)) < 1e-3} {Math.Abs(z[0] - Math.Exp(-1)) < 1e-2}");
+        var line2 = string.Create(CultureInfo.InvariantCulture, $"{Ode.Radau5WorkLen(2)} {Ode.Radau5FdWorkLen(2)} {Ode.BdfWorkLen(2)} {Ode.BdfFdWorkLen(2)}");
+        Check(page.Contains("```text\n" + line1 + "\n" + line2 + "\n```", StringComparison.Ordinal), "README shows the output of the stiff example");
     }
 
     private static double[] Decode(string s) =>

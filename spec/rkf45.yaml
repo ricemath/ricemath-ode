@@ -14,7 +14,7 @@ citations:
   - source: "Fehlberg, E., Low-order classical Runge-Kutta formulas with stepsize control and their application to some heat transfer problems, NASA Technical Report R-315 (1969)"
     locator: "missing"
     read: none
-  - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I: Nonstiff Problems (book; the plan row NUM-4 names the Hairer codes; not on this machine)"
+  - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I: Nonstiff Problems (book; not on this machine)"
     locator: "missing"
     read: none
   - source: "scipy (BSD-3-Clause), scipy 1.18.1, scipy.integrate.solve_ivp"

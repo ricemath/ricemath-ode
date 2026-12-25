@@ -11,7 +11,7 @@ fixture: cases.tsv solve_dense bs23
 formula: "y_out[j] = hermite(step that holds t_out[j], t_out[j])"
 range_note: "t0 finite; y; t_out not empty, finite, monotone in one direction from t0 (InvalidInput t_out); y_out at least n len(t_out); options; work"
 citations:
-  - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I: Nonstiff Problems (book; the plan row NUM-4 names the Hairer codes; not on this machine)"
+  - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I: Nonstiff Problems (book; not on this machine)"
     locator: "missing"
     read: none
   - source: "scipy (BSD-3-Clause), scipy 1.18.1, scipy.integrate.solve_ivp"
