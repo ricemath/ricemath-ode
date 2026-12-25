@@ -1,6 +1,6 @@
 """Four threads replay the fixture rows with the same bits as one thread."""
 
-import subprocess
+import importlib
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -23,21 +23,8 @@ def test_four_threads_equal_one_thread() -> None:
 
 def test_gil_state_is_kept_by_the_import() -> None:
     """Given a GIL that is off before the import, when pyrmathode loads, it stays off."""
-    result = subprocess.run(
-        [
-            sys.executable,
-            "-c",
-            (
-                "import sys\n"
-                "probe = getattr(sys, '_is_gil_enabled', None)\n"
-                "if probe is None or probe():\n"
-                "    sys.exit(0)\n"
-                "import pyrmathode\n"
-                "assert not sys._is_gil_enabled(), 'the import turned the GIL on'\n"
-            ),
-        ],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert result.returncode == 0, result.stderr
+    probe = getattr(sys, "_is_gil_enabled", None)
+    if probe is None or probe():
+        return
+    importlib.import_module("pyrmathode")
+    assert not sys._is_gil_enabled(), "the import turned the GIL on"
