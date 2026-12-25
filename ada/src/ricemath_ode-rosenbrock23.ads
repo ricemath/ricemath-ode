@@ -29,4 +29,16 @@ is
       Out_Y, Work : in out Vec;
       P           : in out Pivots;
       E           : out Result);
+   --  Forward-difference Jacobian with n+1 calls of F. F0=F(t,y).
+   --  Column j: h=sqrt(eps)*max(|yj|,1), h=(yj+h)-yj. JT: same step in t.
+   --  JY is row-major df/dy (1/time); JT is df/dt (state/time**2).
+   --  Work (2*n entries) is validated only. F cannot report errors.
+   --  Invalid_Input: t,y,f0,jy,jt,work, in that order.
+   procedure Fd_Jacobian
+     (F      : not null access procedure (T : Real; Y : Vec; DY : out Vec);
+      T      : Real;
+      Y, F0  : Vec;
+      JY, JT : in out Vec;
+      Work   : Vec;
+      E      : out Result);
 end Ricemath_Ode.Rosenbrock23;

@@ -129,11 +129,76 @@ Call: `status = ode_lu_solve(a, n, pivots, b)`. `b` holds the right side, and th
 
 Call: `status = ode_lu_det(a, n, pivots, det)`. Result: `det`, one number.
 
+### matrix_norm1
+
+**In plain words:** Gives the size of a matrix as the largest sum of the absolute values of one column. Use it before `lu_rcond1`.
+
+Call: `status = ode_matrix_norm1(a, n, norm)`. `a` holds the n by n table row by row, in any unit. Result: `norm`, in the unit of `a`. Error: `ODE_INVALID_INPUT` when `n` is 0 or `a` is too short.
+
+### lu_rcond1
+
+**In plain words:** Tells you how safe it is to solve with a matrix. A value near 0 means that small errors in the data can give large errors in the answer.
+
+Call: `status = ode_lu_rcond1(a, n, pivots, anorm, rcond)`. `a` and `pivots` come from `lu_factor`. `anorm` is the result of `matrix_norm1` for the original matrix (not negative, not infinite). Result: `rcond`, one number with no unit, from 0 to 1. Errors: `ODE_INVALID_INPUT` (for example a negative `anorm`) and `ODE_SINGULAR_MATRIX`.
+
+### lu_solve_transpose
+
+**In plain words:** Finds the unknown values `x` of the equations with the matrix turned on its diagonal (`A^T x = b`). Use it with the factors of `lu_factor`.
+
+Call: `status = ode_lu_solve_transpose(a, n, pivots, b)`. `b` holds the right side and the call replaces it with `x`. Errors: `ODE_INVALID_INPUT` and `ODE_SINGULAR_MATRIX`.
+
+### band_lu_factor
+
+**In plain words:** Splits a band matrix in two parts, so that you can solve equations with it fast and with little storage.
+
+Call: `status = ode_band_lu_factor(ab, n, kl, ku, pivots)`. `kl` and `ku` are the numbers of lower and upper diagonals. `ab` has `n * (2 kl + ku + 1)` numbers: the entry of row `i` and column `j` (counted from 1) is at `ab(kl + ku + i - j + (j - 1) * (2 kl + ku + 1) + 1)`. `pivots` holds n counts. Errors: `ODE_INVALID_INPUT` and `ODE_SINGULAR_MATRIX`.
+
+### band_lu_solve
+
+**In plain words:** Finds the unknown values `x` of `A x = b` for a band matrix. Use it after `band_lu_factor`.
+
+Call: `status = ode_band_lu_solve(ab, n, kl, ku, pivots, b)`. `b` holds the right side and the call replaces it with `x`.
+
+### band_lu_det
+
+**In plain words:** Gives the determinant of a band matrix. Use it after `band_lu_factor`.
+
+Call: `status = ode_band_lu_det(ab, n, kl, ku, pivots, det)`. Result: `det`, one number.
+
+Example for the new linear algebra calls (`A = [4 1; 2 3]`, `b = [1 2]`; the output is real):
+
+```fortran
+status = ode_matrix_norm1(a, 2, norm)             ! norm 6.0
+status = ode_lu_factor(a, 2, piv)
+status = ode_lu_rcond1(a, 2, piv, norm, rc)       ! rcond 0.3333
+status = ode_lu_solve_transpose(a, 2, piv, b)     ! x = -0.1 and 0.7
+```
+
+```text
+status 0 norm 6.0
+status 0
+status 0 rcond .3333
+status 0 x -.1000 .7000
+```
+
+### dop853 calls
+
+New: `ode_dop853_solve`, `ode_dop853_step`, `ode_dop853_error_norm`, `ode_dop853_dense_prepare`, `ode_dop853_dense_eval`. The first argument of the calls with a rule is the rule `f(t, y, dy, n, ctx)` (as for `ode_solve`); each gives a status (0 is good). No state is global; an error in a call comes back as a status.
+
+- `status = ode_dop853_solve(f, ctx, t0, t1, y, options, stats)`: `y` holds the start and gets the end; the work space (26 times `n`) is made in the call. `stats` is the record of counts.
+- `status = ode_dop853_step(f, ctx, t, h, y, k, y_new, err5, err3)`: `k` has 16 times `n` numbers and `k(1:n)` holds `f(t, y)` on entry. Result: `y_new`, `err5`, `err3`.
+- `status = ode_dop853_error_norm(err5, err3, y0, y1, atol, rtol, norm)`: `norm` below 1 means the step is accepted. Sizes that differ give `ODE_INVALID_INPUT`.
+- `status = ode_dop853_dense_prepare(f, ctx, t, h, y, y_new, k, rc)` and `status = ode_dop853_dense_eval(t0, h, y0, rc, t, out)`: `rc` has 7 times `n` numbers; `out` gets the state at `t` in the step.
+
+Checked in `fortran/test/test_ode.f90`: `ode_dop853_solve` on `y' = -y` agrees with the six decay rows of `tests/data/dop853.tsv` within `1e-10` (options `rtol = 1e-13`, `atol = 1e-15`); one step of 0.1 gives `exp(-0.1)` and the dense value at 0.05 gives `exp(-0.05)` within `1e-10`. A NaN step, a negative `rtol` and sizes that differ give a status other than 0.
+
+Not in this language: `dop853_solve_dense` and `dop853_solve_event` (open; not yet written).
+
 ### Other calls
 
 `ode_default_options` gives the default options. `ode_validate_options` checks them. `ode_version` gives the version of the C library as text.
 
-Not in this language: solve_fixed_richardson, solve_integral, solve_with, step, band_len, band_lu_det, band_lu_factor, band_lu_solve, batch_kernel, error_norm_batch, fd_jacobian, hermite, hermite_batch, initial_step, lu_rcond1, lu_solve_transpose, matrix_norm1, richardson_work_len, rosenbrock23, rosenbrock23_fd, rosenbrock23_fd_work_len, rosenbrock23_step, rosenbrock23_work_len, solve_dense, solve_event, solve_event_dir
+Not in this language: solve_fixed_richardson, solve_integral, solve_with, step, band_len, batch_kernel, error_norm_batch, fd_jacobian, hermite, hermite_batch, initial_step, richardson_work_len, rosenbrock23, rosenbrock23_fd, rosenbrock23_fd_work_len, rosenbrock23_step, rosenbrock23_work_len, solve_dense, solve_event, solve_event_dir
 
 ## Release notes
 

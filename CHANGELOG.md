@@ -5,6 +5,14 @@ This file lists what is new in each release of `ricemath-ode`, newest first.
 ## Unreleased
 
 - C library and C#: the Radau IIA and BDF stiff solvers are now exported in `double` and `float` (`rm_ode_radau5*` and `rm_ode_bdf*`). The Java, Python, Perl, MATLAB and Octave, R and Fortran pages name them as not offered there yet.
+
+- Fortran and COBOL: Fortran has `ode_dop853_solve`, `ode_dop853_step`, `ode_dop853_error_norm`, `ode_dop853_dense_prepare` and `ode_dop853_dense_eval`; COBOL tests cover the seven DOP853 calls against `tests/data/dop853.tsv`.
+
+- Fortran and COBOL: Fortran has `ode_matrix_norm1`, `ode_lu_rcond1`, `ode_lu_solve_transpose`, `ode_band_lu_factor`, `ode_band_lu_solve` and `ode_band_lu_det`, tested against `tests/data/`. `tools/gate.sh` now builds and runs all tests of `cobol/` through `tools/cobol_check.sh`, and fails when `cobc` is missing.
+
+- Ada: `Lu_Solve_Transpose`, `Lu_Rcond1` and `Fd_Jacobian`, tested against the reference files. The `dop853_*` functions and the `band_lu_*` functions are not in Ada yet.
+- C: the release has archives for Windows on ARM64 (`aarch64-pc-windows-msvc`) and for x86-64-v3 and x86-64-v4 on Linux and Windows. The normal archives are unchanged.
+
 - Rust: new module `ricemath_ode::bdf` with backward differentiation formulas of variable order 1 to 5 for stiff problems: `bdf`, `bdf_fd`, `bdf_band`, `bdf_observe`, `bdf_interp`, `bdf_fixed`, `bdf_work_len`, `bdf_fd_work_len`, `bdf_band_work_len`. No present function changed.
 
 - Rust: new module `ricemath_ode::radau5` with Radau IIA of order 5 for stiff problems and `M y' = f` (index 1): `radau5`, `radau5_fd`, `radau5_mass`, `radau5_mass_fd`, `radau5_observe`, `radau5_interp`, `radau5_tableau`, `radau5_work_len`, `radau5_fd_work_len`. Existing functions are unchanged.

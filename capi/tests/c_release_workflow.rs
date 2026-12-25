@@ -128,3 +128,59 @@ fn nuget_workflow_passes_checks() {
         assert!(text.contains(rid), "missing {rid}");
     }
 }
+
+#[test]
+fn matrix_has_ten_entries_with_levels() {
+    let text = workflow();
+    let build = text.split("\n  release:\n").next().unwrap_or("");
+    let entries: Vec<&str> = build.split("          - target: ").skip(1).collect();
+    assert_eq!(entries.len(), 10);
+    let count = |level: &str| {
+        entries
+            .iter()
+            .filter(|e| e.contains(&format!("level: {level}\n")))
+            .count()
+    };
+    assert_eq!(count("baseline"), 6);
+    assert_eq!(count("x86-64-v3"), 2);
+    assert_eq!(count("x86-64-v4"), 2);
+    assert!(entries.iter().any(|e| e.starts_with("aarch64-pc-windows-msvc\n") && e.contains("os: windows-11-arm")));
+    for level in ["x86-64-v3", "x86-64-v4"] {
+        for target in ["x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc"] {
+            assert!(entries.iter().any(|e| e.starts_with(&format!("{target}\n"))
+                && e.contains(&format!("level: {level}\n"))));
+        }
+    }
+}
+
+#[test]
+fn level_builds_have_fixed_flags_and_replay() {
+    let text = workflow();
+    assert!(text.contains("RUSTFLAGS=-C target-cpu=$LEVEL -C target-feature=-fma"));
+    assert!(!text.contains("target-cpu=native"));
+    assert!(text.contains("RICEMATH_ODE_LIB="));
+    assert!(text.contains("RICEMATH_ODE_RESULTS="));
+    assert!(text.contains("built and not run"));
+    assert!(text.contains("-arch=$arch -host_arch=$arch"));
+    assert!(text.contains("Microsoft.VisualStudio.Component.VC.Tools.ARM64"));
+}
+
+#[test]
+fn release_counts_ten_archives() {
+    let text = workflow();
+    assert!(text.contains("-eq 10"));
+    assert!(!text.contains("-eq 5"));
+    assert!(text.contains("archives=(*.tar.gz *.zip)"));
+}
+
+#[test]
+fn guide_lists_archives_normal_first() {
+    let doc = read("docs/c-api.md");
+    let normal = doc
+        .find("| `ricemath-ode-capi-<version>-<target>` ")
+        .expect("normal row");
+    let v3 = doc.find("-<level>` |").expect("level row");
+    assert!(normal < v3);
+    assert!(doc.contains("/lib64/ld-linux-x86-64.so.2 --help"));
+    assert!(doc.contains("aarch64-pc-windows-msvc"));
+}
