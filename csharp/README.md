@@ -602,6 +602,335 @@ detail are not parameters: closures carry the context and `OdeException` carries
 
 **How it fits:** [`Rosenbrock23Fd`](#rosenbrock23fd) calls it in each attempt. You may use it to make the `jac` input of [`Rosenbrock23Step`](#rosenbrock23step) or [`Rosenbrock23`](#rosenbrock23).
 
+### Radau5
+
+
+**In plain words:** Gives you the state of a stiff system at a later time with a method of order 5. You give the Jacobian.
+
+**Call:** `public static Stats Radau5(Rhs f, Jacobian jac, double t0, double t1, Span<double> y, Options options, Span<double> work, Span<nuint> pivots)`
+
+**Inputs:**
+
+- `f`: your function. It writes the rate of change of the state into its last argument.
+- `jac`: your Jacobian `df/dy`. It writes `n * n` values, row by row, into its last argument.
+- `t0`, `t1`: start time and end time. Both finite. `t1` may be less than `t0`.
+- `y`: the state. It holds the start state when you call, and the end state when the function returns. At least one value, all finite.
+- `options`: the tolerances, as for `Solve`.
+- `work`: at least `Radau5WorkLen(y.Length)` values. `pivots`: at least `3 * y.Length` values.
+
+**Result:** The statistics of the run.
+
+**It fails when:** An input is not valid (`InvalidInput`, with the name of the first wrong input). `f` is not finite at the start (`NonFiniteValue`). The solver makes `MaxSteps` steps before the end (`TooManySteps`); this is also the outcome when Newton fails again and again. The step size gets too small (`StepSizeTooSmall`).
+
+**Method:** One real linear solve of order `n` and one of order `2 n` (the complex pair, stored as a real matrix) for each Newton iteration. A failed Newton iteration halves the step. The Jacobian is reused while Newton needs at most 3 iterations.
+
+**More detail:** The error estimate has order 3; the step factor is `0.9 * err^(-1/4)`, limited to 0.2 and 8.
+
+**How it fits:** Use [`Rosenbrock23`](#rosenbrock23) for loose tolerances. Use [`Radau5Fd`](#radau5fd) without a Jacobian, [`Radau5Mass`](#radau5mass) with a mass matrix and [`Radau5Observe`](#radau5observe) for dense output.
+
+### Radau5Fd
+
+
+**In plain words:** The same as `radau5`, but without a Jacobian: the Jacobian is estimated by small changes of each value.
+
+**Call:** `public static Stats Radau5Fd(Rhs f, double t0, double t1, Span<double> y, Options options, Span<double> work, Span<nuint> pivots)`
+
+**Inputs:** As for `Radau5`, without `jac`. `work`: at least `Radau5FdWorkLen(y.Length)` values.
+
+**Result:** The statistics of the run.
+
+**It fails when:** As for `Radau5`.
+
+**Method:** Forward differences with `FdJacobian`; each Jacobian costs `n + 1` calls of `f`.
+
+**More detail:** The Jacobian has about `sqrt(EPSILON)` relative error.
+
+**How it fits:** Write `jac` and use [`Radau5`](#radau5) for fewer calls of `f`.
+
+### Radau5Mass
+
+
+**In plain words:** Solves `M y' = f(t, y)` with a mass matrix `M`, also a singular one (equations of index 1).
+
+**Call:** `public static Stats Radau5Mass(Rhs f, Jacobian jac, ReadOnlySpan<double> mass, double t0, double t1, Span<double> y, Options options, Span<double> work, Span<nuint> pivots)`
+
+**Inputs:** As for `Radau5`, with `mass` (`n * n` finite values, row by row) after `jac`. The start state must satisfy the algebraic rows.
+
+**Result:** The statistics of the run.
+
+**It fails when:** As for `Radau5`, and `mass` is short or not finite (`InvalidInput`).
+
+**Method:** `M` goes into the Newton matrices and the residual.
+
+**More detail:** The error estimate of the algebraic rows comes through the Newton matrix.
+
+**How it fits:** [`Radau5MassFd`](#radau5massfd) estimates the Jacobian.
+
+### Radau5MassFd
+
+
+**In plain words:** `radau5_mass` without a Jacobian.
+
+**Call:** `public static Stats Radau5MassFd(Rhs f, ReadOnlySpan<double> mass, double t0, double t1, Span<double> y, Options options, Span<double> work, Span<nuint> pivots)`
+
+**Inputs:** As for `Radau5Mass`, without `jac`; `work`: at least `Radau5FdWorkLen(y.Length)` values.
+
+**Result:** The statistics of the run.
+
+**It fails when:** As for `Radau5Mass`.
+
+**Method:** Forward differences, as in `Radau5Fd`.
+
+**More detail:** None.
+
+**How it fits:** [`Radau5Mass`](#radau5mass) takes your Jacobian.
+
+### Radau5Observe
+
+
+**In plain words:** Like `radau5`, and tells your function about each accepted step so that you can read the solution between the steps.
+
+**Call:** `public static Stats Radau5Observe(Rhs f, Jacobian jac, RadauObserver observe, double t0, double t1, Span<double> y, Options options, Span<double> work, Span<nuint> pivots)`
+
+**Inputs:** As for `Radau5`, with `observe(t0, t1, y0, z)` after `jac`. `y0` is the state at the start of the step and `z` the `3 n` stage increments.
+
+**Result:** The statistics of the run.
+
+**It fails when:** As for `Radau5`.
+
+**Method:** Calls `obs` once for each accepted step.
+
+**More detail:** Give `y0` and `z` to `Radau5Interp`.
+
+**How it fits:** [`Radau5Interp`](#radau5interp) evaluates the polynomial.
+
+### Radau5Interp
+
+
+**In plain words:** Gives the state inside one accepted step from the polynomial of the method.
+
+**Call:** `public static void Radau5Interp(double theta, ReadOnlySpan<double> y0, ReadOnlySpan<double> z, Span<double> output)`
+
+**Inputs:**
+
+- `theta`: `(t - t0) / (t1 - t0)`, finite, normally between 0 and 1.
+- `y0`: the state at the start of the step. At least one value, all finite.
+- `z`: the `3 * y.Length` stage increments of the step.
+- `output`: the result, `y0.Length` values.
+
+**Result:** `output` holds `y0 + sum_j L_j(theta) z_j`.
+
+**It fails when:** `theta` is not finite, `y0` is empty or not finite, or `z` or `output` is too short (`InvalidInput`).
+
+**Method:** The Lagrange form on the nodes `0, c1, c2, c3`.
+
+**More detail:** The error inside the step is of order 3.
+
+**How it fits:** Call it from the `observe` of [`Radau5Observe`](#radau5observe).
+
+### Radau5Tableau
+
+
+**In plain words:** Gives the nodes and the matrix of the method, derived from the definition.
+
+**Call:** `public static void Radau5Tableau(Span<double> c, Span<double> a)`
+
+**Inputs:** None.
+
+**Result:** The nodes `c` and the matrix `A` (3 by 3). The last row of `A` holds the weights.
+
+**It fails when:** It does not fail.
+
+**Method:** The nodes are the zeros of the right Radau polynomial; `A` is the integral of the Lagrange basis.
+
+**More detail:** Values are unit-free.
+
+**How it fits:** The solvers derive the same values.
+
+### Radau5WorkLen
+
+
+**In plain words:** Tells you how much work space `radau5`, `radau5_mass` and `radau5_observe` need.
+
+**Call:** `public static long Radau5WorkLen(int n)`
+
+**Inputs:** `n`: the number of values of the state.
+
+**Result:** `6 * n * n + 16 * n` values. The pivots need `3 * n`.
+
+**It fails when:** It does not fail.
+
+**Method:** Stage vectors, two Newton matrices of order `n` and `2 n`, and the Jacobian.
+
+**More detail:** None.
+
+**How it fits:** Give a slice of this length as `work` to [`Radau5`](#radau5).
+
+### Radau5FdWorkLen
+
+
+**In plain words:** Tells you how much work space `radau5_fd` and `radau5_mass_fd` need.
+
+**Call:** `public static long Radau5FdWorkLen(int n)`
+
+**Inputs:** `n`: the number of values of the state.
+
+**Result:** `Radau5WorkLen(n) + 3 * n` values.
+
+**It fails when:** It does not fail.
+
+**Method:** The work space of `Radau5` and the scratch of the difference Jacobian.
+
+**More detail:** None.
+
+**How it fits:** Give a slice of this length as `work` to [`Radau5Fd`](#radau5fd).
+
+### Bdf
+
+
+**In plain words:** Gives you the state of a stiff system at a later time. You give the Jacobian.
+
+**Call:** `public static Stats Bdf(Rhs f, Jacobian jac, double t0, double t1, Span<double> y, Options options, Span<double> work, Span<nuint> pivots)`
+
+**Inputs:**
+
+- `f`: your function. It writes the rate of change of the state into its last argument.
+- `jac`: your Jacobian `df/dy`. It writes `n * n` values, row by row, into its last argument.
+- `t0`, `t1`: start time and end time. Both finite. `t1` may be less than `t0`.
+- `y`: the state. It holds the start state when you call, and the end state when the function returns. At least one value, all finite.
+- `options`: the tolerances, as for `Solve`.
+- `work`: at least `BdfWorkLen(y.Length)` values. `pivots`: at least `y.Length` values.
+
+**Result:** The statistics of the run.
+
+**It fails when:** An input is not valid (`InvalidInput`, with the name of the first wrong input). `f` is not finite at the start (`NonFiniteValue`). The solver makes `MaxSteps` steps before the end (`TooManySteps`). The step size gets too small (`StepSizeTooSmall`).
+
+**Method:** A simplified Newton iteration with `I - (h / gamma_k) J`, where `gamma_k = 1 + 1/2 + ... + 1/k`. A failed Newton iteration renews an old Jacobian, or halves the step. The factors are reused while the step changes by less than 25 percent.
+
+**More detail:** The error of order `q` is `nabla^(q+1) y_{n+1} / ((q+1) gamma_q)`. It is computed for the orders `k - 1`, `k` and `k + 1`; the order with the largest step factor `0.9 err^(-1/(q+1))` is used, with the factor limited to 0.2 and 10.
+
+**How it fits:** Use [`BdfFd`](#bdffd) without a Jacobian, [`BdfBand`](#bdfband) for a banded Jacobian and [`BdfObserve`](#bdfobserve) for dense output.
+
+### BdfFd
+
+
+**In plain words:** The same as `bdf`, but without a Jacobian: the Jacobian is estimated by small changes of each value.
+
+**Call:** `public static Stats BdfFd(Rhs f, double t0, double t1, Span<double> y, Options options, Span<double> work, Span<nuint> pivots)`
+
+**Inputs:** As for `Bdf`, without `jac`. `work`: at least `BdfFdWorkLen(y.Length)` values.
+
+**Result:** The statistics of the run.
+
+**It fails when:** As for `Bdf`.
+
+**How it fits:** Write `jac` and use [`Bdf`](#bdf) for fewer calls of `f`.
+
+### BdfBand
+
+
+**In plain words:** The same as `bdf` for a Jacobian that has only a few diagonals.
+
+**Call:** `public static Stats BdfBand(Rhs f, Jacobian jac, int kl, int ku, double t0, double t1, Span<double> y, Options options, Span<double> work, Span<nuint> pivots)`
+
+**Inputs:** As for `Bdf`, with `kl` and `ku` (the numbers of lower and upper diagonals, each less than `y.Length`) after `jac`. `jac` writes the band layout of `BandLuFactor`: `df_i/dy_j` at `ab[(kl + ku + i - j) + j * (2 kl + ku + 1)]`. `work`: at least `BdfBandWorkLen(y.Length, kl, ku)` values.
+
+**Result:** The statistics of the run.
+
+**It fails when:** As for `Bdf`; `kl` or `ku` too large gives `InvalidInput` with that name.
+
+**How it fits:** The Newton matrix is factored with `BandLuFactor` and solved with `BandLuSolve`.
+
+### BdfObserve
+
+
+**In plain words:** The same as `bdf`, and it tells you about each accepted step so that you can sample the path.
+
+**Call:** `public static Stats BdfObserve(Rhs f, Jacobian jac, BdfObserver observe, double t0, double t1, Span<double> y, Options options, Span<double> work, Span<nuint> pivots)`
+
+**Inputs:** As for `Bdf`, with `obs(t0, t1, order, d)` after `jac` and `(t0, t1)` as one pair. `d` holds `(order + 1) * n` backward differences at `t1`.
+
+**Result:** The statistics of the run.
+
+**It fails when:** As for `Bdf`.
+
+**How it fits:** Pass `s = (t - t1) / (t1 - t0)`, `order` and `d` to [`BdfInterp`](#bdfinterp).
+
+### BdfInterp
+
+
+**In plain words:** Gives you the state inside an accepted step.
+
+**Call:** `public static void BdfInterp(double s, int order, ReadOnlySpan<double> d, Span<double> output)`
+
+**Inputs:** `s`: finite, `(t - t1) / (t1 - t0)`, normally in -1 to 0. `order`: 1 to 5. `d`: the differences from the observer, at least `(order + 1) * out.len()` values. `out`: the state, at least one value.
+
+**Result:** `out` holds the state at that time. The error inside the step is of order `order + 1`.
+
+**It fails when:** `s` is not finite, `order` is not 1 to 5, `out` is empty or `d` is short (`InvalidInput`).
+
+**How it fits:** The observer of [`BdfObserve`](#bdfobserve) gives `order` and `d`.
+
+### BdfFixed
+
+
+**In plain words:** Takes steps of one size with one order, to check the order of the method.
+
+**Call:** `public static void BdfFixed(int order, uint steps, Rhs f, Jacobian jac, double t0, double h, ReadOnlySpan<double> hist, Span<double> y, Span<double> work, Span<nuint> pivots)`
+
+**Inputs:** `order`, `steps`, `f`, `jac`, `t0` and `h` (finite, `h` not 0), `hist` (the `order + 1` states at `t0, t0 + h, ...`, `n` values each), `y` (the result at `t0 + (order + steps) h`), `work` (at least `BdfWorkLen(n)`) and `pivots` (at least `n`).
+
+**Result:** `y` holds the end state.
+
+**It fails when:** An input is not valid (`InvalidInput`: `t0`, `h`, `order`, `y`, `hist`, `work`, `pivots`), or the corrector does not converge (`TooManySteps`).
+
+**How it fits:** The global error falls as `h^order`; the tests use it to measure the order 1 to 5.
+
+### BdfWorkLen
+
+
+**In plain words:** Tells you how many values `work` must hold for `Bdf`, `BdfObserve` and `BdfFixed`.
+
+**Call:** `public static long BdfWorkLen(int n)`
+
+**Inputs:**
+
+- `n`: the number of values in the state.
+
+**Result:** The number of values: `2 n^2 + 23 n`.
+
+**It fails when:** It does not fail. It saturates at the largest whole number on overflow.
+
+### BdfFdWorkLen
+
+
+**In plain words:** Tells you how many values `work` must hold for `BdfFd`.
+
+**Call:** `public static long BdfFdWorkLen(int n)`
+
+**Inputs:**
+
+- `n`: the number of values in the state.
+
+**Result:** The number of values: `2 n^2 + 26 n`.
+
+**It fails when:** It does not fail. It saturates at the largest whole number on overflow.
+
+### BdfBandWorkLen
+
+
+**In plain words:** Tells you how many values `work` must hold for `BdfBand`.
+
+**Call:** `public static long BdfBandWorkLen(int n, int kl, int ku)`
+
+**Inputs:**
+
+- `n`: the number of values in the state. `kl`, `ku`: the number of lower and upper bands.
+
+**Result:** The number of values: `2 BandLen(n, kl, ku) + 23 n`.
+
+**It fails when:** It does not fail. It saturates at the largest whole number on overflow.
+
 ### LuFactor
 
 
