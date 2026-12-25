@@ -80,6 +80,7 @@ is
       Tn    : Real;
       Ok    : Boolean;
       R     : Result;
+      function Check return Result;
       function Check return Result is
       begin
          if not Finite (T0) then
@@ -95,14 +96,15 @@ is
          elsif (for some V of Y => not Finite (V)) then
             return Invalid ("y", "each value must be finite");
          elsif Hist'Length < Product (N, Order + 1) then
-            return Invalid ("hist", "is shorter than the length that is needed");
+            return Invalid ("hist", "is shorter than the length it needs");
          elsif Work'Length < Bdf_Work_Len (N) then
-            return Invalid ("work", "is shorter than the length that is needed");
+            return Invalid ("work", "is shorter than the length it needs");
          elsif P'Length < N then
-            return Invalid ("pivots", "is shorter than the length that is needed");
+            return Invalid ("pivots", "is shorter than the length it needs");
          end if;
          return (True, 0.0);
       end Check;
+      procedure Newton (Order_K : Natural; Ok : out Boolean);
       procedure Newton (Order_K : Natural; Ok : out Boolean) is
          Gk   : constant Real := Gam (Order_K);
          Size : Real;
@@ -137,7 +139,8 @@ is
             Size := 0.0;
             for K in 0 .. N - 1 loop
                Dc (K) := Dc (K) + Dl (K);
-               Size := Real'Max (Size, abs Dl (K) / Real'Max (abs Yp (K), 1.0));
+               Size :=
+                 Real'Max (Size, abs Dl (K) / Real'Max (abs Yp (K), 1.0));
             end loop;
             if Size <= Tol then
                Ok := True;
