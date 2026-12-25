@@ -194,6 +194,20 @@ Call: `ode_rosenbrock23(f, jac, t0, t1, y)`. Result: `y` and `stats`.
 
 Call: `ode_rosenbrock23_fd(f, t0, t1, y)`. Result: `y` and `stats`.
 
+### radau5, radau5_fd, radau5_mass and radau5_mass_fd
+
+**In plain words:** Follow a stiff system with the Radau IIA method of order 5. Use them for strict tolerances. `radau5` needs the Jacobian: `jac(t, y)` returns the n by n matrix. `radau5_fd` estimates the Jacobian. `radau5_mass` and `radau5_mass_fd` solve `M y' = f(t, y)` with a mass matrix `M`.
+
+Calls: `ode_radau5(f, jac, t0, t1, y)`, `ode_radau5_fd(f, t0, t1, y)`, `ode_radau5_mass(f, jac, mass, t0, t1, y)`, `ode_radau5_mass_fd(f, mass, t0, t1, y)`. Result: `y` and `stats`. `ode_radau5_interp(theta, y0, z)` gives the value inside a step. `ode_radau5_work_len(n)` and `ode_radau5_fd_work_len(n)` give the work size; the R functions make the work space for you.
+
+### bdf, bdf_fd, bdf_band and bdf_fixed
+
+**In plain words:** Follow a stiff system with a BDF method of order 1 to 5. `bdf` needs the Jacobian. `bdf_fd` estimates it. `bdf_band` takes the number of lower and upper diagonals `kl` and `ku` of the Jacobian. `bdf_fixed` makes fixed steps from a history of `order + 1` values (a diagnostic).
+
+Calls: `ode_bdf(f, jac, t0, t1, y)`, `ode_bdf_fd(f, t0, t1, y)`, `ode_bdf_band(f, jac, kl, ku, t0, t1, y)`, `ode_bdf_fixed(f, jac, order, steps, t0, h, hist, y)`. `ode_bdf_interp(s, order, d, n)` gives the value inside a step. `ode_bdf_work_len(n)`, `ode_bdf_fd_work_len(n)` and `ode_bdf_band_work_len(n, kl, ku)` give the work size.
+
+R does not offer `radau5_tableau`, `radau5_observe`, `bdf_observe` (constants and per-step callbacks with native arrays; use the C library) and `dop853_work_len` (the DOP853 functions make the work space). The tests `r/tests/testthat/test-stiff.R` replay `tests/data/radau5.tsv` and `tests/data/bdf_reference.tab`.
+
 ### rosenbrock23_step
 
 **In plain words:** Makes one step of the stiff method. Use it when you write your own loop for a stiff problem.

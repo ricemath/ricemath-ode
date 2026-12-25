@@ -34,6 +34,21 @@
 \alias{ode_work_len}
 \alias{ode_richardson_work_len}
 \alias{ode_rosenbrock23_work_len}
+\alias{ode_radau5}
+\alias{ode_radau5_fd}
+\alias{ode_radau5_mass}
+\alias{ode_radau5_mass_fd}
+\alias{ode_radau5_interp}
+\alias{ode_radau5_work_len}
+\alias{ode_radau5_fd_work_len}
+\alias{ode_bdf}
+\alias{ode_bdf_fd}
+\alias{ode_bdf_band}
+\alias{ode_bdf_interp}
+\alias{ode_bdf_fixed}
+\alias{ode_bdf_work_len}
+\alias{ode_bdf_fd_work_len}
+\alias{ode_bdf_band_work_len}
 \alias{ode_rosenbrock23_fd_work_len}
 \alias{ode_error_kind}
 \alias{ode_error_kind_name}
@@ -81,6 +96,21 @@ ode_work_len(stages, n)
 ode_richardson_work_len(stages, n)
 ode_rosenbrock23_work_len(n, single = FALSE)
 ode_rosenbrock23_fd_work_len(n, single = FALSE)
+ode_radau5(f, jac, t0, t1, y, options = ode_options(), single = FALSE)
+ode_radau5_fd(f, t0, t1, y, options = ode_options(), single = FALSE)
+ode_radau5_mass(f, jac, mass, t0, t1, y, options = ode_options(), single = FALSE)
+ode_radau5_mass_fd(f, mass, t0, t1, y, options = ode_options(), single = FALSE)
+ode_radau5_interp(theta, y0, z, single = FALSE)
+ode_radau5_work_len(n, single = FALSE)
+ode_radau5_fd_work_len(n, single = FALSE)
+ode_bdf(f, jac, t0, t1, y, options = ode_options(), single = FALSE)
+ode_bdf_fd(f, t0, t1, y, options = ode_options(), single = FALSE)
+ode_bdf_band(f, jac, kl, ku, t0, t1, y, options = ode_options(), single = FALSE)
+ode_bdf_interp(s, order, d, n, single = FALSE)
+ode_bdf_fixed(f, jac, order, steps, t0, h, hist, y, single = FALSE)
+ode_bdf_work_len(n, single = FALSE)
+ode_bdf_fd_work_len(n, single = FALSE)
+ode_bdf_band_work_len(n, kl, ku, single = FALSE)
 ode_error_kind(code)
 ode_error_kind_name(code)
 ode_version()
@@ -92,6 +122,7 @@ ode_version()
   \item{method, stages, q, direction, steps}{The method and its counts.}
   \item{options, rtol, atol, ...}{Tolerances and limits, from \code{ode_options}.}
   \item{a, ab, b, pivots, anorm, n, kl, ku}{Matrices and their sizes.}
+  \item{mass, theta, z, s, order, d, hist}{Inputs of the stiff functions: the mass matrix, the position in a step, the stage values, the history.}
   \item{step}{An accepted step, as \code{observe} gets it.}
   \item{code}{An error code of the C library.}
   \item{single}{Compute in single precision.}
