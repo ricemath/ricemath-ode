@@ -7,6 +7,8 @@ import tempfile
 
 TOOL = pathlib.Path(__file__).resolve().parent.parent.parent / "tools/bibliography.py"
 SPEC = importlib.util.spec_from_file_location("bibliography", TOOL)
+assert SPEC is not None
+assert SPEC.loader is not None
 bib = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(bib)
 
@@ -73,14 +75,14 @@ def test_ref_names_no_work() -> None:
     """A ref that names no work fails."""
     ref = REF.replace("w1", "nope")
     assert "not in works.toml" in faults(
-        {**BOTH, "docs/bibliography/functions.toml": ALGO + ref}
+        BOTH | {"docs/bibliography/functions.toml": ALGO + ref}
     )
 
 
 def test_via_and_locator() -> None:
     """A via ref with no via key and no locator fails twice."""
     ref = REF.replace("none", "via")
-    out = faults({**BOTH, "docs/bibliography/functions.toml": ALGO + ref})
+    out = faults(BOTH | {"docs/bibliography/functions.toml": ALGO + ref})
     assert "write `via`" in out
     assert "needs a locator" in out
 
@@ -107,7 +109,7 @@ def test_generated_file_differs() -> None:
     """The generated files are part of the output that --check compares."""
     with tempfile.TemporaryDirectory() as tmp:
         root = pathlib.Path(tmp)
-        for rel, text in {**FILES, "README.md": "x\n"}.items():
+        for rel, text in FILES | {"README.md": "x\n"}.items():
             (root / rel).parent.mkdir(parents=True, exist_ok=True)
             (root / rel).write_text(text)
         assert "docs/pages/bibliography.md" in bib.outputs(bib.Register(root))

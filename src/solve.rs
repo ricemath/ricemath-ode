@@ -163,7 +163,7 @@ fn start_step<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
 ///
 /// - Method: `docs/methods/solve.md#solve`.
 /// - Hairer, E.; Norsett, S. P.; Wanner, G. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
-/// - Gap: source not read: hairer_ode1.
+/// - Gap: source not read: `hairer_ode1`.
 pub fn solve<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
     tableau: &Tableau<S>,
     f: F,
@@ -249,7 +249,7 @@ pub fn solve<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
 ///
 /// - Method: `docs/methods/solve.md#solve_with`.
 /// - Hairer, E.; Norsett, S. P.; Wanner, G. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
-/// - Gap: source not read: hairer_ode1.
+/// - Gap: source not read: `hairer_ode1`.
 pub fn solve_with<T, F, O, const S: usize>(
     tableau: &Tableau<S>,
     mut f: F,

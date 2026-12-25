@@ -140,7 +140,7 @@ pub fn error_norm<T: Float>(err: &[T], y0: &[T], y1: &[T], atol: T, rtol: T) -> 
 ///
 /// - Method: `docs/methods/control.md#initial_step`.
 /// - Hairer, E.; Norsett, S. P.; Wanner, G. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
-/// - Gap: source not read: hairer_ode1.
+/// - Gap: source not read: `hairer_ode1`.
 pub fn initial_step<T: Float, F: FnMut(T, &[T], &mut [T])>(
     f: &mut F,
     t0: T,

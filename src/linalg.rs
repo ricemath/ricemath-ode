@@ -113,7 +113,7 @@ fn matrix_len<T: Float>(a: &[T], n: usize) -> Result<usize, Error<T>> {
 ///
 /// - Method: `docs/methods/linalg.md#lu_factor`.
 /// - Golub, G. H.; Van Loan, C. F. (no year). Matrix Computations. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
-/// - Gap: source not read: golub_matrix.
+/// - Gap: source not read: `golub_matrix`.
 pub fn lu_factor<T: Float>(a: &mut [T], n: usize, pivots: &mut [usize]) -> Result<(), Error<T>> {
     let size = matrix_len(a, n)?;
     check_len("pivots", pivots, n)?;
@@ -209,7 +209,7 @@ pub fn lu_factor<T: Float>(a: &mut [T], n: usize, pivots: &mut [usize]) -> Resul
 ///
 /// - Method: `docs/methods/linalg.md#lu_solve`.
 /// - Golub, G. H.; Van Loan, C. F. (no year). Matrix Computations. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
-/// - Gap: source not read: golub_matrix.
+/// - Gap: source not read: `golub_matrix`.
 pub fn lu_solve<T: Float>(
     a: &[T],
     n: usize,
@@ -367,7 +367,7 @@ fn band_shape<T: Float>(
 ///
 /// - Method: `docs/methods/linalg.md#band_lu_factor`.
 /// - Golub, G. H.; Van Loan, C. F. (no year). Matrix Computations. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
-/// - Gap: source not read: golub_matrix.
+/// - Gap: source not read: `golub_matrix`.
 pub fn band_lu_factor<T: Float>(
     ab: &mut [T],
     n: usize,
@@ -465,7 +465,7 @@ pub fn band_lu_factor<T: Float>(
 ///
 /// - Method: `docs/methods/linalg.md#band_lu_solve`.
 /// - Golub, G. H.; Van Loan, C. F. (no year). Matrix Computations. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
-/// - Gap: source not read: golub_matrix.
+/// - Gap: source not read: `golub_matrix`.
 pub fn band_lu_solve<T: Float>(
     ab: &[T],
     n: usize,

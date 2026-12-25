@@ -24,7 +24,6 @@ KINDS = (
 ROLES = ("formula", "algorithm", "constants", "range", "see-also")
 READS = ("direct", "via", "none")
 RANK = {"none": 0, "via": 1, "direct": 2}
-WORK_KINDS = ("paper", "book", "standard", "report", "dataset", "web", "code")
 PAID = "only a paid standard; closed by the owner's decision of 2026-12-25"
 BIB_TYPE = {"paper": "article", "book": "book", "report": "techreport"}
 READ_WORDS = {
@@ -38,8 +37,7 @@ TYPE_RE = re.compile(r"^pub (?:struct|enum|trait) (\w+)")
 
 def slug(heading: str) -> str:
     """Return the anchor of a heading in the form of GitHub pages."""
-    text = re.sub(r"[^\w\- ]", "", heading.strip().lower())
-    return text.replace(" ", "-")
+    return re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-")
 
 
 def impl_type(line: str) -> str | None:
@@ -164,7 +162,7 @@ class Register:
             has_loc = r.get("locator") not in ("", "missing", None)
             if r.get("read") in ("direct", "via") and has_loc and r.get("role") in need:
                 return None
-        kinds = [self.works.get(r.get("work"), {}).get("kind") for r in refs]
+        kinds = [self.works.get(str(r.get("work")), {}).get("kind") for r in refs]
         if refs and all(k == "standard" for k in kinds):
             return PAID
         if not refs:
@@ -351,7 +349,7 @@ def counts(reg: Register) -> tuple[int, int, int]:
 
 def ref_words(reg: Register, r: dict) -> str:
     """Return one ref in plain words."""
-    w = reg.works.get(r.get("work"), {})
+    w = reg.works.get(str(r.get("work")), {})
     via = f" (via {r['via']})" if r.get("via") else ""
     return (
         f"{work_line(w)} Locator: {r.get('locator')}. Role: {r.get('role')}. "
@@ -386,9 +384,20 @@ def render_page(reg: Register) -> str:
     return "\n".join(out)
 
 
+UNDERSCORE_RE = re.compile(r"[\w/]*_[\w/]*(?:\.\w+)*")
+
+
+def tick(line: str) -> str:
+    """Put backticks round each name with an underscore, outside existing code spans."""
+    parts = line.split("`")
+    for i in range(0, len(parts), 2):
+        parts[i] = UNDERSCORE_RE.sub(lambda m: f"`{m.group(0)}`", parts[i])
+    return "`".join(parts)
+
+
 def doc_block(reg: Register, name: str, indent: str) -> list[str]:
     """Return the `# References` doc lines of a function."""
-    e = reg.entry(name)
+    e = reg.entry(name) or {}
     lines = ["# References", ""]
     if e.get("kind") == "same-as":
         lines.append(f"Same method as `{e.get('of')}`; see its entry.")
@@ -401,12 +410,12 @@ def doc_block(reg: Register, name: str, indent: str) -> list[str]:
             )
     if reg.reason(name):
         lines.append(f"- Gap: {reg.reason(name)}.")
-    return [f"{indent}/// {ln}".rstrip() for ln in lines]
+    return [f"{indent}/// {tick(ln)}".rstrip() for ln in lines]
 
 
 def rewrite_doc(reg: Register, lines: list[str], idx: int, name: str) -> None:
     """Put the `# References` block at the end of the doc comment of the function on line idx."""
-    indent = re.match(r"\s*", lines[idx]).group(0)
+    indent = lines[idx][: len(lines[idx]) - len(lines[idx].lstrip())]
     top = idx
     while top > 0 and lines[top - 1].strip().startswith("#["):
         top -= 1
