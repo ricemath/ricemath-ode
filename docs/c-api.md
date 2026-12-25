@@ -2704,6 +2704,16 @@ These targets are supported:
 - `x86_64-apple-darwin`
 - `aarch64-apple-darwin`
 - `x86_64-pc-windows-msvc`
+- `aarch64-pc-windows-msvc`
+
+Each release has these archives. Use the normal archive unless you need a fixed processor level.
+
+| Archive | Targets | Processor |
+| --- | --- | --- |
+| `ricemath-ode-capi-<version>-<target>` (normal, recommended) | all 6 targets | any processor of the target |
+| `ricemath-ode-capi-<version>-<target>-<level>` | `x86_64-unknown-linux-gnu`, `x86_64-pc-windows-msvc` | `<level>` is `x86-64-v3` or `x86-64-v4` |
+
+The level archives are built without fused multiply-add, so the results have the same bits as the normal archive. A program stops on a processor below the level of its archive. To see the level of a Linux processor, run `/lib64/ld-linux-x86-64.so.2 --help`: the list at the end shows lines such as `x86-64-v3 (supported, searched)`. If the release text says "built and not run" for a level, that archive was built but no runner had the level to test it.
 
 Each archive holds `include/ricemath_ode.h`, the shared and static libraries in `lib/`, and the license files.
 
