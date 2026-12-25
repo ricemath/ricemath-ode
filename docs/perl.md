@@ -1243,25 +1243,20 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
-## Radau IIA and BDF functions (not in Perl yet)
+## Radau IIA and BDF functions
 
-Perl does not offer the Radau IIA and BDF functions yet. The C library has them, for `double` and `float`. A Perl call is planned for a later release.
+These functions solve stiff problems, with very fast and very slow changes together. `radau5` uses the Radau IIA method of order 5 and `bdf` uses a BDF method of order 1 to 5. The `_fd` forms estimate the Jacobian. Each function has a single-precision twin with the suffix `_f32`. The callback `$jac` gets `( $t, $y )` and returns an array reference of the n by n Jacobian by rows. `$y` changes in place.
 
-- `rm_ode_bdf` and its `_f32` form: not offered in Perl yet.
-- `rm_ode_bdf_band` and its `_f32` form: not offered in Perl yet.
-- `rm_ode_bdf_band_work_len` and its `_f32` form: not offered in Perl yet.
-- `rm_ode_bdf_fd` and its `_f32` form: not offered in Perl yet.
-- `rm_ode_bdf_fd_work_len` and its `_f32` form: not offered in Perl yet.
-- `rm_ode_bdf_fixed` and its `_f32` form: not offered in Perl yet.
-- `rm_ode_bdf_interp` and its `_f32` form: not offered in Perl yet.
-- `rm_ode_bdf_observe` and its `_f32` form: not offered in Perl yet.
-- `rm_ode_bdf_work_len` and its `_f32` form: not offered in Perl yet.
-- `rm_ode_radau5` and its `_f32` form: not offered in Perl yet.
-- `rm_ode_radau5_fd` and its `_f32` form: not offered in Perl yet.
-- `rm_ode_radau5_fd_work_len` and its `_f32` form: not offered in Perl yet.
-- `rm_ode_radau5_interp` and its `_f32` form: not offered in Perl yet.
-- `rm_ode_radau5_mass` and its `_f32` form: not offered in Perl yet.
-- `rm_ode_radau5_mass_fd` and its `_f32` form: not offered in Perl yet.
-- `rm_ode_radau5_observe` and its `_f32` form: not offered in Perl yet.
-- `rm_ode_radau5_tableau` and its `_f32` form: not offered in Perl yet.
-- `rm_ode_radau5_work_len` and its `_f32` form: not offered in Perl yet.
+- `radau5( $f, $jac, $t0, $t1, $y, $options, $work, $pivots )`, `radau5_fd`, `radau5_mass( $f, $jac, $mass, ... )`, `radau5_mass_fd`: `$work` has at least `radau5_fd_work_len(n)` values and `$pivots` has 3 * n values. `$mass` is the n by n mass matrix by rows.
+- `bdf( $f, $jac, $t0, $t1, $y, $options, $work, $pivots )`, `bdf_fd`: `$work` has at least `bdf_fd_work_len(n)` values and `$pivots` has n values.
+- `bdf_band( $f, $jac, $kl, $ku, $t0, $t1, $y, $options, $work, $pivots )`: `$work` has at least `bdf_band_work_len(n, kl, ku)` values.
+- `bdf_fixed( $order, $steps, $f, $jac, $t0, $h, $hist, $y, $work, $pivots )`: fixed steps from the history `$hist`, a diagnostic.
+- `radau5_interp( $theta, $y0, $z, $out )` and `bdf_interp( $s, $order, $d, $out )`: the value inside a step.
+- `radau5_work_len`, `radau5_fd_work_len`, `bdf_work_len`, `bdf_fd_work_len`, `bdf_band_work_len`: the work sizes.
+- `radau5_f32`, `radau5_fd_f32`, `radau5_mass_f32`, `radau5_mass_fd_f32`, `radau5_interp_f32`, `radau5_work_len_f32`, `radau5_fd_work_len_f32`, `bdf_f32`, `bdf_fd_f32`, `bdf_band_f32`, `bdf_interp_f32`, `bdf_fixed_f32`, `bdf_work_len_f32`, `bdf_fd_work_len_f32`, `bdf_band_work_len_f32`: the single-precision twins.
+
+Perl does not offer these functions, for the reason given:
+
+- `rm_ode_radau5_tableau` and its `_f32` form: the constants of the method; read them from the C library.
+- `rm_ode_radau5_observe` and its `_f32` form: a per-step callback with native stage arrays; call the C library.
+- `rm_ode_bdf_observe` and its `_f32` form: a per-step callback with native history arrays; call the C library.
