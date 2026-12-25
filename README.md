@@ -1702,16 +1702,15 @@ All transcendental operations go through `libm`, so the results are bit-identica
 
 ## Accuracy
 
-The [validation report](https://github.com/ricemath/ricemath-ode/blob/main/docs/validation-report.json) has 44 records for `f32` and `f64`.
-It has 3,062 comparison rows, and 90 of them are rows that expect an error.
+The [validation report](https://github.com/ricemath/ricemath-ode/blob/main/docs/validation-report.json) lists the measured records for `f32` and `f64` for every function that has reference data, with its comparison row count, error row count, and largest normalized error.
 
-- Reference values from the mpmath library at 70 digits.
+- Reference values from the mpmath library.
 - Independent formulas, where they are available.
-- 1,672 comparisons with scipy and numpy. Adaptive scipy values are coarse checks, not identical solver paths.
-- Checks of properties and input errors, with 396 step-count rows from a float mirror of the methods.
+- Comparisons with scipy and numpy. Adaptive scipy values are coarse checks, not identical solver paths.
+- Checks of properties, input errors, and step-count rows from a float mirror of the methods.
 
 These counts are rows, not unique problems.
-The `worst` value of each record is its largest normalized error against the mpmath values. The largest `worst` value in the report is 1286, for `rosenbrock23` in `f64`.
+The `worst` value of each record is its largest normalized error against the reference values.
 A normalized value is not an absolute error and it is not a global accuracy guarantee. Each comparison row has its own bound.
 
 ## Sources

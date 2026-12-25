@@ -1183,8 +1183,8 @@ print $error->kind_name, "\n" if !$ok && ref $error && $error->isa('Math::RiceMa
 
 The Perl tests run the same cases as the Rust tests, through the C library. The results have the same bits as the Rust results, for `f64` and for `f32`.
 
-- What was compared: the [validation report](https://github.com/ricemath/ricemath-ode/blob/main/docs/validation-report.json) has 44 records for `f32` and `f64`, with 3062 test cases. The Rust results were compared with reference values that mpmath computed with 70 digits, with independent formulas, and with scipy and numpy.
-- The largest error: the `worst` value of a record is its largest normalised error. The largest `worst` value is 1.286e+03, for `rosenbrock23` in `f64`.
+- What was compared: the [validation report](https://github.com/ricemath/ricemath-ode/blob/main/docs/validation-report.json) lists the measured records for `f32` and `f64` for every function that has reference data. The Rust results were compared with reference values from mpmath, with independent formulas, and with scipy and numpy.
+- The largest error: the `worst` value of a record is its largest normalised error against the reference values.
 - This is not an absolute error. It is not a promise for every problem.
 
 Not in this language: error_norm_batch, hermite_batch, batch_kernel (the batch functions are in the Rust library only).
