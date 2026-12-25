@@ -78,3 +78,8 @@ steps of a fixed order from `order + 1` given states; the tests use it for the m
 ## Languages that have the functions now
 
 - Rust and Go: all BDF functions. WebAssembly/JavaScript: the solvers, interpolators and work lengths. Excel: the work lengths and interpolators (the solvers need callbacks). Ada: the work lengths and the interpolation function (the solvers need an Ada solver base that does not exist yet).
+- C (`capi/`, `docs/c-api.md`): all functions, `double` and `float`.
+- C#: all functions, `double` and `float` (`csharp/src/Ode.g.cs`).
+- Java: not yet. The page `java/README.md` names each function and says it is not offered.
+- Python: not yet. The C names are listed as an open gap in `python/tests/test_inventory.py`.
+- Perl (`docs/perl.md`), MATLAB and Octave (`docs/matlab.md`), R (`r/README.md`), Fortran (`fortran/README.md`): not yet. Each page names the functions. COBOL and the Excel XLL have no code folder for these.

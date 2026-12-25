@@ -101,4 +101,60 @@ internal static unsafe partial class Trampolines
 
         return 1;
     }
+
+    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static void Jacobian32(float t, float* y, float* dfdy, nuint n, nint ctx)
+    {
+        var state = Of32(ctx);
+        var m = new Span<float>(dfdy, checked((int)(n * n)));
+        m.Clear();
+        if (state.Error is null)
+        {
+            try
+            {
+                state.OnJacobian!(t, new ReadOnlySpan<float>(y, (int)n), m);
+                return;
+            }
+            catch (Exception e)
+            {
+                state.Error = e;
+            }
+        }
+
+        m.Fill(float.NaN);
+    }
+
+    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static void RadauObserver32(float t0, float t1, float* y0, float* z, nuint n, nint ctx)
+    {
+        var state = Of32(ctx);
+        if (state.Error is null)
+        {
+            try
+            {
+                state.OnRadauObserver!(t0, t1, new ReadOnlySpan<float>(y0, (int)n).ToArray(), new ReadOnlySpan<float>(z, checked((int)(3 * n))).ToArray());
+            }
+            catch (Exception e)
+            {
+                state.Error = e;
+            }
+        }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static void BdfObserver32(float t0, float t1, nuint order, float* d, nuint n, nint ctx)
+    {
+        var state = Of32(ctx);
+        if (state.Error is null)
+        {
+            try
+            {
+                state.OnBdfObserver!(t0, t1, (int)order, new ReadOnlySpan<float>(d, checked((int)((order + 1) * n))).ToArray());
+            }
+            catch (Exception e)
+            {
+                state.Error = e;
+            }
+        }
+    }
 }
