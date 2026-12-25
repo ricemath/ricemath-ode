@@ -54,7 +54,7 @@ def crate_functions(lib_text: str) -> set[str]:
 
 
 def heading_functions(text: str) -> set[str]:
-    """Return the function names in the ### headings of functions.md (a heading may list several)."""
+    """Return the function names in the ### headings of functions.md."""
     names: set[str] = set()
     for m in re.finditer(r"^###\s+(.+)$", text, re.MULTILINE):
         names.update(re.findall(r"`?([a-z][a-z0-9_]*)`?", m.group(1)))
@@ -158,7 +158,9 @@ def run(root: Path) -> list[str]:
     for p in pages:
         if p.is_file():
             strict = p.relative_to(root).as_posix() in STRICT_PAGES
-            found = check_page(p.name, p.read_text(), every if strict else funcs, ref_all if strict else ref)
+            names = every if strict else funcs
+            refs = ref_all if strict else ref
+            found = check_page(p.name, p.read_text(), names, refs)
             errs.extend(f"{p.relative_to(root)}: {e}" for e in found)
     return errs
 
