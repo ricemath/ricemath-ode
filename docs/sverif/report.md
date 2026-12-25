@@ -175,6 +175,7 @@ route-P error check; for these the input rows come only through the shared repla
 | tests/bdf.rs | 1 |
 | tests/cash_karp.rs | 0 |
 | tests/control.rs | 1 |
+| tests/dae.rs | 4 |
 | tests/dense.rs | 2 |
 | tests/dop853.rs | 1 |
 | tests/dop853_solve.rs | no file |
