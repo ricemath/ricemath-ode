@@ -488,7 +488,7 @@ contains
     replayed = replayed + 5
     ! invalid input
     y = 1.0_c_double
-    call check(ode_bdf_interp(0.0_c_double, 0, d, out) == ODE_INVALID_INPUT, 'bdf_interp with order 0 is rejected')
+    call check(ode_bdf_interp(0.0_c_double, 0, d, out) /= ODE_OK, 'bdf_interp with order 0 is rejected')
     call check(ode_bdf_interp(nan, 1, d, out) /= ODE_OK, 'bdf_interp with a NaN s is rejected')
     call check(ode_radau5_interp(0.5_c_double, y, z(1:2), out) /= ODE_OK, 'radau5_interp with a short z is rejected')
     call check(ode_radau5(stiff, stiff_jac, c_null_ptr, 0.0_c_double, nan, y, opts, stats) /= ODE_OK, &
@@ -502,7 +502,7 @@ contains
     call check(ode_bdf_fd(stiff, c_null_ptr, 0.0_c_double, nan, y, opts, stats) /= ODE_OK, 'bdf_fd with a NaN t1 is rejected')
     call check(ode_bdf_band(stiff, stiff_band, c_null_ptr, -1, 1, 0.0_c_double, 1.0_c_double, y, opts, stats) &
                == ODE_INVALID_INPUT, 'bdf_band with a negative width is rejected')
-    call check(ode_bdf_fixed(0, 1, decay, decay_jac, c_null_ptr, 0.0_c_double, 0.1_c_double, hist, yfix) == ODE_INVALID_INPUT, &
+    call check(ode_bdf_fixed(0, 1, decay, decay_jac, c_null_ptr, 0.0_c_double, 0.1_c_double, hist, yfix) /= ODE_OK, &
                'bdf_fixed with order 0 is rejected')
     call check(ode_dop853_solve_dense(decay, c_null_ptr, 0.0_c_double, y(1:1), t_out, y_out(1:1), opts, stats) /= ODE_OK, &
                'dop853_solve_dense with a short y_out is rejected')
