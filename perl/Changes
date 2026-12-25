@@ -1,6 +1,7 @@
 Revision history for Math-RiceMath-Ode
 
 v0.1.2
+    - Add the Radau IIA and BDF functions (radau5, bdf and their forms) with single-precision twins.
     - The version follows the Rust crate 0.1.2. No change to the functions.
 
 v0.1.1
