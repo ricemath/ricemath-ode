@@ -627,7 +627,9 @@ fn validate<T: Float>(
     check_finite("t0", span.0)?;
     check_finite("t1", span.1)?;
     check_state(y)?;
-    check_len("yp", yp, y.len())?;
+    if yp.len() != y.len() {
+        return Err(invalid("yp", "must have the length of y"));
+    }
     if !yp.iter().all(|v| v.is_finite()) {
         return Err(invalid("yp", "must be finite"));
     }
@@ -946,13 +948,8 @@ fn fd_dae_jacobian<T: Float, F: FnMut(T, &[T], &[T], &mut [T])>(
     for j in 0..n {
         let yj = y.get(j).copied().unwrap_or(T::ZERO);
         let pj = yp.get(j).copied().unwrap_or(T::ZERO);
-        let scale = yj.abs()
-            + if c == T::ZERO {
-                T::ZERO
-            } else {
-                (pj / c).abs()
-            };
-        let e = root * if scale > T::ZERO { scale } else { T::ONE };
+        let slope = if c == T::ZERO { T::ZERO } else { (pj / c).abs() };
+        let e = root * yj.abs().max(slope).max(T::from_f64(1e-3));
         if let (Some(a), Some(b)) = (ya.get_mut(j), ypa.get_mut(j)) {
             *a = yj + e;
             *b = pj + c * e;
@@ -1300,7 +1297,9 @@ fn start_checks<T: Float>(
     check_finite("t0", t0)?;
     check_state(state.0)?;
     let n = state.0.len();
-    check_len("yp", state.1, n)?;
+    if state.1.len() != n {
+        return Err(invalid("yp", "must have the length of y"));
+    }
     if !state.1.iter().all(|v| v.is_finite()) {
         return Err(invalid("yp", "must be finite"));
     }
