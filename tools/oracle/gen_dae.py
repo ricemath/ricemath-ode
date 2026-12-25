@@ -8,8 +8,8 @@ Robertson kinetics: the three differential equations are solved at 30 digits wit
 Radau IIA collocation method (order 5, coefficients from the collocation integrals of the Lagrange
 basis at the Radau nodes), on geometric step grids, Newton with the exact Jacobian. The result is
 checked against a second grid with half the step ratio; the generator stops when they differ by
-more than 1e-9 relative. The other rows are closed forms: y1 = exp(-t), y2 = sin(t); y = sqrt(1 + t^2);
-the repaired start values of a Robertson start with a wrong algebraic value.
+more than 1e-9 relative. The other rows are closed forms: y1 = exp(-t), y2 = sin(t);
+y = sqrt(1 + t^2); the repaired start values of a Robertson start with a wrong algebraic value.
 """
 
 from __future__ import annotations
@@ -57,7 +57,8 @@ def radau_tableau(mp: ModuleType) -> tuple[list, list]:
 
 def rob(mp: ModuleType, y: list) -> list:
     """Right side of the three Robertson equations."""
-    r1, r2, r3 = mp.mpf("0.04") * y[0], mp.mpf(10) ** 4 * y[1] * y[2], 3 * mp.mpf(10) ** 7 * y[1] ** 2
+    k2, k3 = mp.mpf(10) ** 4, 3 * mp.mpf(10) ** 7
+    r1, r2, r3 = mp.mpf("0.04") * y[0], k2 * y[1] * y[2], k3 * y[1] ** 2
     return [-r1 + r2, r1 - r2 - r3, r3]
 
 
@@ -73,25 +74,30 @@ def rob_jac(mp: ModuleType, y: list) -> object:
     )
 
 
+def stage_system(mp: ModuleType, a: list, y: list, z: list, h: object) -> tuple:
+    """Residual and Jacobian of the nine stage equations."""
+    res = mp.matrix(9, 1)
+    jac = mp.matrix(9, 9)
+    fs = [rob(mp, [y[k] + z[i][k] for k in range(3)]) for i in range(3)]
+    for i in range(3):
+        for k in range(3):
+            res[3 * i + k] = z[i][k] - h * sum(a[i][j] * fs[j][k] for j in range(3))
+        jm = rob_jac(mp, [y[k] + z[i][k] for k in range(3)])
+        for j in range(3):
+            for k in range(3):
+                for m in range(3):
+                    jac[3 * j + k, 3 * i + m] -= h * a[j][i] * jm[k, m]
+    for q in range(9):
+        jac[q, q] += 1
+    return res, jac
+
+
 def radau_step(mp: ModuleType, tab: tuple, y: list, h: object) -> list:
-    """One step of Radau IIA (stiffly accurate: the last stage is the new value)."""
-    _nodes, a = tab
+    """Take one step of Radau IIA (stiffly accurate: the last stage is the new value)."""
+    a = tab[1]
     z = [[mp.mpf(0)] * 3 for _ in range(3)]
     for _ in range(30):
-        res = mp.matrix(9, 1)
-        jac = mp.matrix(9, 9)
-        fs = [rob(mp, [y[k] + z[i][k] for k in range(3)]) for i in range(3)]
-        for i in range(3):
-            for k in range(3):
-                res[3 * i + k] = z[i][k] - h * sum(a[i][j] * fs[j][k] for j in range(3))
-        for i in range(3):
-            jm = rob_jac(mp, [y[k] + z[i][k] for k in range(3)])
-            for j in range(3):
-                for k in range(3):
-                    for m in range(3):
-                        jac[3 * j + k, 3 * i + m] -= h * a[j][i] * jm[k, m]
-        for q in range(9):
-            jac[q, q] += 1
+        res, jac = stage_system(mp, a, y, z, h)
         dz = mp.lu_solve(jac, -res)
         for i in range(3):
             for k in range(3):
@@ -102,7 +108,7 @@ def radau_step(mp: ModuleType, tab: tuple, y: list, h: object) -> list:
 
 
 def robertson(mp: ModuleType, ratio: float) -> dict:
-    """The three states at the output times for a geometric grid of the given ratio."""
+    """Return the three states at the output times for a geometric grid of the given ratio."""
     tab = radau_tableau(mp)
     y = [mp.mpf(1), mp.mpf(0), mp.mpf(0)]
     t = mp.mpf(0)
@@ -134,7 +140,7 @@ def rows_robertson(mp: ModuleType, rows: list) -> None:
 
 
 def rows_closed(mp: ModuleType, rows: list) -> None:
-    """Closed forms."""
+    """Add the closed forms."""
     for text in ("0.5", "1", "2"):
         t = mp.mpf(text)
         rows.append(("known", text, 0, mp.exp(-t)))
