@@ -91,6 +91,16 @@ Calls use the `ricemath.ode` namespace. Each name links to its section.
 | [`ricemath.ode.lu_solve_transpose(a, n, pivots, b)`](#lu_solve_transpose) | Numeric column vector |
 | [`ricemath.ode.matrix_norm1(a, n)`](#matrix_norm1) | Numeric scalar (broadcast array for scalar helpers) |
 | [`ricemath.ode.method_stages(method)`](#method_stages) | Numeric scalar (broadcast array for scalar helpers) |
+| [`ricemath.ode.bdf(f, jac, t0, t1, y, n, options)`](#bdf) | Struct: y, pivots, out |
+| [`ricemath.ode.bdf_band(f, jac, kl, ku, t0, t1, y, n, options)`](#bdf_band) | Struct: y, pivots, out |
+| [`ricemath.ode.bdf_fd(f, t0, t1, y, n, options)`](#bdf_fd) | Struct: y, pivots, out |
+| [`ricemath.ode.bdf_fixed(order, steps, f, jac, t0, h, hist, y, n)`](#bdf_fixed) | Struct: y, pivots, out |
+| [`ricemath.ode.bdf_interp(s, order, d)`](#bdf_interp) | Struct: y, pivots, out |
+| [`ricemath.ode.radau5(f, jac, t0, t1, y, n, options)`](#radau5) | Struct: y, pivots, out |
+| [`ricemath.ode.radau5_fd(f, t0, t1, y, n, options)`](#radau5_fd) | Struct: y, pivots, out |
+| [`ricemath.ode.radau5_interp(theta, y0, z)`](#radau5_interp) | Struct: y, pivots, out |
+| [`ricemath.ode.radau5_mass(f, jac, mass, t0, t1, y, n, options)`](#radau5_mass) | Struct: y, pivots, out |
+| [`ricemath.ode.radau5_mass_fd(f, mass, t0, t1, y, n, options)`](#radau5_mass_fd) | Struct: y, pivots, out |
 | [`ricemath.ode.richardson_work_len(stages, n)`](#richardson_work_len) | Numeric scalar (broadcast array for scalar helpers) |
 | [`ricemath.ode.rosenbrock23(f, jac, t0, t1, y, n, options)`](#rosenbrock23) | Struct: y, pivots, out |
 | [`ricemath.ode.rosenbrock23_fd(f, t0, t1, y, n, options)`](#rosenbrock23_fd) | Struct: y, pivots, out |
@@ -1075,25 +1085,94 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
-## Radau IIA and BDF functions (not in MATLAB and Octave yet)
+## Radau IIA and BDF functions
 
-MATLAB and Octave does not offer the Radau IIA and BDF functions yet. The C library has them, for `double` and `float`. A MATLAB and Octave call is planned for a later release.
+These functions are in the package `ricemath.ode`. Each one has a test in `matlab/tests/test_stiff.m` that compares it with the reference data in `tests/data/radau5.tsv` or `tests/data/bdf_reference.tab`, and one invalid input.
 
-- `rm_ode_bdf` and its `_f32` form: not offered in MATLAB and Octave yet.
-- `rm_ode_bdf_band` and its `_f32` form: not offered in MATLAB and Octave yet.
-- `rm_ode_bdf_band_work_len` and its `_f32` form: not offered in MATLAB and Octave yet.
-- `rm_ode_bdf_fd` and its `_f32` form: not offered in MATLAB and Octave yet.
-- `rm_ode_bdf_fd_work_len` and its `_f32` form: not offered in MATLAB and Octave yet.
-- `rm_ode_bdf_fixed` and its `_f32` form: not offered in MATLAB and Octave yet.
-- `rm_ode_bdf_interp` and its `_f32` form: not offered in MATLAB and Octave yet.
-- `rm_ode_bdf_observe` and its `_f32` form: not offered in MATLAB and Octave yet.
-- `rm_ode_bdf_work_len` and its `_f32` form: not offered in MATLAB and Octave yet.
-- `rm_ode_radau5` and its `_f32` form: not offered in MATLAB and Octave yet.
-- `rm_ode_radau5_fd` and its `_f32` form: not offered in MATLAB and Octave yet.
-- `rm_ode_radau5_fd_work_len` and its `_f32` form: not offered in MATLAB and Octave yet.
-- `rm_ode_radau5_interp` and its `_f32` form: not offered in MATLAB and Octave yet.
-- `rm_ode_radau5_mass` and its `_f32` form: not offered in MATLAB and Octave yet.
-- `rm_ode_radau5_mass_fd` and its `_f32` form: not offered in MATLAB and Octave yet.
-- `rm_ode_radau5_observe` and its `_f32` form: not offered in MATLAB and Octave yet.
-- `rm_ode_radau5_tableau` and its `_f32` form: not offered in MATLAB and Octave yet.
-- `rm_ode_radau5_work_len` and its `_f32` form: not offered in MATLAB and Octave yet.
+### `bdf`
+
+- **In plain words:** Solves y' = f(t, y) with the BDF method of variable order (1 to 5). `jac(t,y)` returns the n by n Jacobian, row by row.
+
+- **Call:** `ricemath.ode.bdf(f, jac, t0, t1, y, n, options)`
+- **Result:** A struct with `y` (the end state), `pivots` and `out` (the counts), or a column vector for the interpolation functions.
+- **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error. See [Errors](#errors).
+
+### `bdf_band`
+
+- **In plain words:** Solves like `bdf` for a banded Jacobian. `kl` and `ku` are the lower and upper band widths. `jac(t,y)` returns the band storage of `band_lu_factor`.
+
+- **Call:** `ricemath.ode.bdf_band(f, jac, kl, ku, t0, t1, y, n, options)`
+- **Result:** A struct with `y` (the end state), `pivots` and `out` (the counts), or a column vector for the interpolation functions.
+- **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error. See [Errors](#errors).
+
+### `bdf_fd`
+
+- **In plain words:** Solves like `bdf` with a Jacobian that the library finds by finite differences. There is no `jac`.
+
+- **Call:** `ricemath.ode.bdf_fd(f, t0, t1, y, n, options)`
+- **Result:** A struct with `y` (the end state), `pivots` and `out` (the counts), or a column vector for the interpolation functions.
+- **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error. See [Errors](#errors).
+
+### `bdf_fixed`
+
+- **In plain words:** Takes `steps` steps of the fixed size `h` and the fixed order `order`. `hist` holds the `order + 1` start states, oldest first. It is for tests of the order.
+
+- **Call:** `ricemath.ode.bdf_fixed(order, steps, f, jac, t0, h, hist, y, n)`
+- **Result:** A struct with `y` (the end state), `pivots` and `out` (the counts), or a column vector for the interpolation functions.
+- **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error. See [Errors](#errors).
+
+### `bdf_interp`
+
+- **In plain words:** Gives the state at the step fraction `s` from the difference table `d` (`order + 1` rows of `n` values). `s` = 0 is the end of the last step.
+
+- **Call:** `ricemath.ode.bdf_interp(s, order, d)`
+- **Result:** A struct with `y` (the end state), `pivots` and `out` (the counts), or a column vector for the interpolation functions.
+- **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error. See [Errors](#errors).
+
+### `radau5`
+
+- **In plain words:** Solves y' = f(t, y) with Radau IIA of order 5. `jac(t,y)` returns the n by n Jacobian, row by row.
+
+- **Call:** `ricemath.ode.radau5(f, jac, t0, t1, y, n, options)`
+- **Result:** A struct with `y` (the end state), `pivots` and `out` (the counts), or a column vector for the interpolation functions.
+- **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error. See [Errors](#errors).
+
+### `radau5_fd`
+
+- **In plain words:** Solves like `radau5` with a Jacobian from finite differences. There is no `jac`.
+
+- **Call:** `ricemath.ode.radau5_fd(f, t0, t1, y, n, options)`
+- **Result:** A struct with `y` (the end state), `pivots` and `out` (the counts), or a column vector for the interpolation functions.
+- **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error. See [Errors](#errors).
+
+### `radau5_interp`
+
+- **In plain words:** Gives the state at the step fraction `theta` of a Radau IIA step from the start state `y0` and the stage increments `z` (3 rows of `n` values).
+
+- **Call:** `ricemath.ode.radau5_interp(theta, y0, z)`
+- **Result:** A struct with `y` (the end state), `pivots` and `out` (the counts), or a column vector for the interpolation functions.
+- **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error. See [Errors](#errors).
+
+### `radau5_mass`
+
+- **In plain words:** Solves M y' = f(t, y). `mass` is the n by n matrix M, row by row; it can be singular (index 1).
+
+- **Call:** `ricemath.ode.radau5_mass(f, jac, mass, t0, t1, y, n, options)`
+- **Result:** A struct with `y` (the end state), `pivots` and `out` (the counts), or a column vector for the interpolation functions.
+- **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error. See [Errors](#errors).
+
+### `radau5_mass_fd`
+
+- **In plain words:** Solves like `radau5_mass` with a Jacobian from finite differences.
+
+- **Call:** `ricemath.ode.radau5_mass_fd(f, mass, t0, t1, y, n, options)`
+- **Result:** A struct with `y` (the end state), `pivots` and `out` (the counts), or a column vector for the interpolation functions.
+- **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error. See [Errors](#errors).
+
+### Functions that MATLAB and Octave do not offer, with the reason
+
+- `rm_ode_radau5_observe` and `rm_ode_bdf_observe`: the observer gets the step tables of the method, and the callback guard of this package does not pass them to MATLAB.
+- `rm_ode_radau5_work_len`, `rm_ode_radau5_fd_work_len`, `rm_ode_bdf_work_len`, `rm_ode_bdf_fd_work_len` and `rm_ode_bdf_band_work_len`: the package makes the work memory itself, so the caller does not need the length.
+- `rm_ode_radau5_tableau`: it gives two fixed tables of constants, which the method page prints.
+
+The `_f32` form of each function is used when an input is of class `single`.
