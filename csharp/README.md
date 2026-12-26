@@ -1214,6 +1214,71 @@ True True
 
 **How it fits:** Use it for a discretised line, where each equation sees only its neighbours.
 
+### DaeWorkLen
+
+
+**In plain words:** Tells you how many values `work` must hold for `Dae`, `DaeObserve` and `DaeDifferential`.
+
+**Call:** `public static long DaeWorkLen(int n)`
+
+**Inputs:** The sizes of the problem: `n` is the number of variables.
+
+**Result:** The number of values: `n^2 + 24 n`. The `F32` form gives the same count for `float`.
+
+**It fails when:** It does not fail. It saturates at the largest whole number on overflow.
+
+### DaeFdWorkLen
+
+
+**In plain words:** Tells you how many values `work` must hold for `DaeFd`.
+
+**Call:** `public static long DaeFdWorkLen(int n)`
+
+**Inputs:** The sizes of the problem: `n` is the number of variables.
+
+**Result:** The number of values: `DaeWorkLen(n) + 4 n`. The `F32` form gives the same count for `float`.
+
+**It fails when:** It does not fail. It saturates at the largest whole number on overflow.
+
+### DaeBandWorkLen
+
+
+**In plain words:** Tells you how many values `work` must hold for `DaeBand`.
+
+**Call:** `public static long DaeBandWorkLen(int n, int kl, int ku)`
+
+**Inputs:** The sizes of the problem: `n` is the number of variables, and `kl` and `ku` are the band widths.
+
+**Result:** The number of values: `BandLen(n, kl, ku) + 24 n`. The `F32` form gives the same count for `float`.
+
+**It fails when:** It does not fail. It saturates at the largest whole number on overflow.
+
+### DaeConsistentStartWorkLen
+
+
+**In plain words:** Tells you how many values `work` must hold for `DaeConsistentStart`.
+
+**Call:** `public static long DaeConsistentStartWorkLen(int n)`
+
+**Inputs:** The sizes of the problem: `n` is the number of variables.
+
+**Result:** The number of values: `2 n^2 + 6 n`. The `F32` form gives the same count for `float`.
+
+**It fails when:** It does not fail. It saturates at the largest whole number on overflow.
+
+### DaeConsistentStartFdWorkLen
+
+
+**In plain words:** Tells you how many values `work` must hold for `DaeConsistentStartFd`.
+
+**Call:** `public static long DaeConsistentStartFdWorkLen(int n)`
+
+**Inputs:** The sizes of the problem: `n` is the number of variables.
+
+**Result:** The number of values: `DaeConsistentStartWorkLen(n) + 4 n`. The `F32` form gives the same count for `float`.
+
+**It fails when:** It does not fail. It saturates at the largest whole number on overflow.
+
 ### DaeObserve
 
 
