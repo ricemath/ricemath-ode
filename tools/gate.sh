@@ -420,6 +420,8 @@ step() { printf '\n== %s\n' "$*"; }
 fail() { printf 'gate: ERROR: %s\n' "$*" >&2; exit 1; }
 ada_skip() { printf '%s: %s\n' SKIPPED "$1"; }
 export RICEMATH_ODE_ADA_OBJ="$PWD/target/ada"
+GNATCHECK_BIN="${HOME:-/nonexistent}/.local/opt/gnatcheck/gate-bin"
+if [ -d "$GNATCHECK_BIN" ]; then PATH="$GNATCHECK_BIN:$PATH"; export PATH; fi
 step "Ada: build with warnings as errors (ada/)"
 if command -v gprbuild >/dev/null 2>&1; then
   gprbuild -j2 -P ada/ricemath_ode.gpr -p -q
@@ -430,7 +432,14 @@ if command -v gprbuild >/dev/null 2>&1 && command -v gnatformat >/dev/null 2>&1;
 else ada_skip gnatformat; fi
 step "Ada: gnatcheck"
 if command -v gprbuild >/dev/null 2>&1 && command -v gnatcheck >/dev/null 2>&1; then
-  gnatcheck -P ada/ricemath_ode.gpr -rules -from=ada/gnatcheck.rules
+  gnatcheck_status=0
+  gnatcheck -P ada/ricemath_ode.gpr -rules -from="$PWD/ada/gnatcheck.rules" || gnatcheck_status=$?
+  if [ "$gnatcheck_status" -ne 0 ]; then
+    for gnatcheck_out in "$RICEMATH_ODE_ADA_OBJ"/lib/gnatcheck.out "$RICEMATH_ODE_ADA_OBJ"/gnatcheck.out; do
+      if [ -f "$gnatcheck_out" ]; then cat "$gnatcheck_out"; fi
+    done
+    fail "gnatcheck exited with status $gnatcheck_status"
+  fi
 else ada_skip gnatcheck; fi
 step "Ada: gnatprove level 2, silver, on the SPARK units"
 if command -v gprbuild >/dev/null 2>&1 && command -v gnatprove >/dev/null 2>&1; then

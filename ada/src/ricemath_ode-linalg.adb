@@ -190,14 +190,10 @@ is
          Swap (B, F + I, F + P (P'First + I));
       end loop;
    end Lu_Solve_Transpose;
-   function Lu_Rcond1
+   function Rcond1_Check
      (A : Vec; N : Natural; P : Pivots; Anorm : Real; Work : Vec) return Result
    is
-      E        : Result := Factors (A, N, P);
-      Previous : Natural := N;
-      Est      : Real := 0.0;
-      J        : Natural;
-      Largest  : Real;
+      E : Result := Factors (A, N, P);
    begin
       if not E.Success then
          return E;
@@ -210,6 +206,28 @@ is
           ("work",
            Work'Length,
            (if N > Natural'Last / 2 then Natural'Last else 2 * N));
+      return E;
+   end Rcond1_Check;
+   procedure Largest_Entry (Z : Vec; J : out Natural; Largest : out Real) is
+   begin
+      J := 0;
+      Largest := 0.0;
+      for I in Z'Range loop
+         if abs Z (I) > Largest then
+            J := I;
+            Largest := abs Z (I);
+         end if;
+      end loop;
+   end Largest_Entry;
+   function Lu_Rcond1
+     (A : Vec; N : Natural; P : Pivots; Anorm : Real; Work : Vec) return Result
+   is
+      E        : Result := Rcond1_Check (A, N, P, Anorm, Work);
+      Previous : Natural := N;
+      Est      : Real := 0.0;
+      J        : Natural;
+      Largest  : Real;
+   begin
       if not E.Success then
          return E;
       end if;
@@ -240,14 +258,7 @@ is
             if not E.Success then
                return E;
             end if;
-            J := 0;
-            Largest := 0.0;
-            for I in Z'Range loop
-               if abs Z (I) > Largest then
-                  J := I;
-                  Largest := abs Z (I);
-               end if;
-            end loop;
+            Largest_Entry (Z, J, Largest);
             if Round > 0 and then Previous < N and then Largest <= Z (Previous)
             then
                exit;
