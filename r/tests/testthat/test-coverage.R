@@ -10,6 +10,7 @@ not_offered <- c(
   radau5_tableau = "constants of the method; read them from the C library",
   radau5_observe = "per-step observer with native stage values",
   bdf_observe = "per-step observer with native history arrays",
+  dae_observe = "per-step observer with native history arrays, as bdf_observe",
   dop853_work_len = "the R solvers of DOP853 allocate their own work memory")
 
 test_that("Given the C header, when R is read, then each C function is in R", {
