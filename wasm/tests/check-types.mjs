@@ -36,8 +36,12 @@ const cOnly = { default_options: 'positional option arguments', validate_options
 // dop853 is in the C header and in wasm: both lists must agree on all eight names.
 // The solve entry points of the stiff solvers (radau5, bdf) are in both lists; the three native
 // entry points are declared in cOnly above, so any new C name without a wasm name still fails here.
-same('C header functions (less C-only helpers) against functionNames',
-  [...new Set(cNames)].filter((n) => !(n in cOnly)), module.functionNames);
+// The dae functions are in the module and not yet in the C header: the C library is a later task.
+const wasmOnly = ['dae_work_len', 'dae_fd_work_len', 'dae_band_work_len', 'dae_consistent_start_work_len',
+  'dae_consistent_start_fd_work_len', 'dae', 'dae_fd', 'dae_band', 'dae_differential', 'dae_consistent_start',
+  'dae_consistent_start_fd'];
+same('C header functions (less C-only helpers, plus wasm-only) against functionNames',
+  [...new Set(cNames)].filter((n) => !(n in cOnly)).concat(wasmOnly), module.functionNames);
 const camel = (n) => n.replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase()).replace(/(\d)([a-z])/g, (_, d, c) => d + c.toUpperCase());
 for (const n of module.functionNames) {
   if (!members.includes(camel(n))) failures.push(`functionNames: ${n} has no ${camel(n)} declaration in ode.d.ts`);
