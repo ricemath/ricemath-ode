@@ -5,7 +5,7 @@ the tests in `tests/dae.rs`, the reference values in `tests/data/dae_reference.t
 `tools/oracle/gen_dae.py`). Item S7 of `docs/sverif/expansion.md` waited for this design. No present
 function changed; `src/bdf.rs` only made six private helpers visible inside the crate
 (`pub(crate)`: `gamma`, `from_usize`, `binom`, `MAX_ORDER`, `ROWS`, `Shape`), so every result of `bdf` is
-bit for bit the same. `capi/` and the other language folders are not changed: the next tasks add them.
+bit for bit the same. `capi/` and the other language folders are not changed by that row: the task `ODE-IMPLICIT-EQUATIONS-WITH-CONSTRAINTS-C-BINDINGS` adds them.
 
 ## Scope
 
@@ -100,4 +100,16 @@ The error at `t = 40` falls when `rtol` goes from `1e-4` to `1e-6` to `1e-8`.
 - A banded finite-difference Jacobian: the band form needs a Jacobian from the caller, as `bdf_band`.
 - Index 2 and 3 and a mass matrix with variable structure: out of scope; use the index reduction above.
 - A Jacobian-free Newton-Krylov solve and a sparse solve: not in the crate.
-- The C library, WebAssembly and the language folders: the next tasks.
+- WebAssembly and the other language folders: the next tasks.
+
+## Languages that have the functions now
+
+- C library (`capi/`): all twelve functions, in `double` and in `float` (`rm_ode_dae`, `rm_ode_dae_observe`,
+  `rm_ode_dae_differential`, `rm_ode_dae_fd`, `rm_ode_dae_band`, `rm_ode_dae_consistent_start`,
+  `rm_ode_dae_consistent_start_fd` and the five `rm_ode_dae_*work_len` functions, each with the suffix `_f32`
+  for `float`). The residual callback is `rm_ode_residual`, the Jacobian callback is `rm_ode_dae_jacobian`;
+  the flags `differential` are one byte per variable. The test is `capi/tests/dae.rs`.
+- Python: the ctypes layer declares the C prototypes; the Python names are not offered yet (the same open gap
+  as `bdf`, see `PYTHON_GAP` in `python/tests/test_inventory.py`).
+- C#, Java, Perl, MATLAB and Octave, R, Fortran, COBOL and the Excel XLL: not yet; they stay open for the
+  next run of this task.
