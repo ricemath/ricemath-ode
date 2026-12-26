@@ -515,10 +515,15 @@ final class Native {
         // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
         @SuppressWarnings("restricted")
         MemorySegment callbackDaeJacobian(Ode.DaeJacobian callback) {
+            return callbackDaeJacobian(callback, -1);
+        }
+        // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
+        @SuppressWarnings("restricted")
+        MemorySegment callbackDaeJacobian(Ode.DaeJacobian callback, long length) {
             Objects.requireNonNull(callback);
             try {
-                var type = MethodType.methodType(void.class, Ode.DaeJacobian.class, double.class, MemorySegment.class, MemorySegment.class, double.class, MemorySegment.class, long.class, MemorySegment.class);
-                var handle = MethodHandles.lookup().findVirtual(Call.class, "callDaeJacobian", type).bindTo(this).bindTo(callback);
+                var type = MethodType.methodType(void.class, Ode.DaeJacobian.class, long.class, double.class, MemorySegment.class, MemorySegment.class, double.class, MemorySegment.class, long.class, MemorySegment.class);
+                var handle = MethodHandles.lookup().findVirtual(Call.class, "callDaeJacobian", type).bindTo(this).bindTo(callback).bindTo(length);
                 var descriptor = FunctionDescriptor.ofVoid(D, P, P, D, P, Z, P);
                 handle = handle.asType(descriptor.toMethodType());
                 return LINKER.upcallStub(handle, descriptor, arena);
@@ -526,17 +531,17 @@ final class Native {
         }
         // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
         @SuppressWarnings("restricted")
-        void callDaeJacobian(Ode.DaeJacobian callback, double t, MemorySegment y, MemorySegment yp, double c, MemorySegment out, long n, MemorySegment ctx) {
+        void callDaeJacobian(Ode.DaeJacobian callback, long length, double t, MemorySegment y, MemorySegment yp, double c, MemorySegment out, long n, MemorySegment ctx) {
             try {
                 if (failure != null) throw failure;
                 var input = arrayDouble(y, n);
                 var slope = arrayDouble(yp, n);
-                var matrix = new double[Math.toIntExact(Math.multiplyExact(n, n))];
+                var matrix = new double[Math.toIntExact(length < 0 ? Math.multiplyExact(n, n) : length)];
                 callback.apply(t, input, slope, c, matrix);
                 write(out, matrix);
             } catch (Throwable e) {
                 if (failure == null) failure = e;
-                out.reinterpret(n * n * 8L).fill((byte)0xff);
+                out.reinterpret((length < 0 ? n * n : length) * 8L).fill((byte)0xff);
             }
         }
         // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
@@ -569,10 +574,15 @@ final class Native {
         // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
         @SuppressWarnings("restricted")
         MemorySegment callbackDaeJacobianFloat(Ode.DaeJacobianFloat callback) {
+            return callbackDaeJacobianFloat(callback, -1);
+        }
+        // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
+        @SuppressWarnings("restricted")
+        MemorySegment callbackDaeJacobianFloat(Ode.DaeJacobianFloat callback, long length) {
             Objects.requireNonNull(callback);
             try {
-                var type = MethodType.methodType(void.class, Ode.DaeJacobianFloat.class, float.class, MemorySegment.class, MemorySegment.class, float.class, MemorySegment.class, long.class, MemorySegment.class);
-                var handle = MethodHandles.lookup().findVirtual(Call.class, "callDaeJacobianFloat", type).bindTo(this).bindTo(callback);
+                var type = MethodType.methodType(void.class, Ode.DaeJacobianFloat.class, long.class, float.class, MemorySegment.class, MemorySegment.class, float.class, MemorySegment.class, long.class, MemorySegment.class);
+                var handle = MethodHandles.lookup().findVirtual(Call.class, "callDaeJacobianFloat", type).bindTo(this).bindTo(callback).bindTo(length);
                 var descriptor = FunctionDescriptor.ofVoid(F, P, P, F, P, Z, P);
                 handle = handle.asType(descriptor.toMethodType());
                 return LINKER.upcallStub(handle, descriptor, arena);
@@ -580,17 +590,17 @@ final class Native {
         }
         // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
         @SuppressWarnings("restricted")
-        void callDaeJacobianFloat(Ode.DaeJacobianFloat callback, float t, MemorySegment y, MemorySegment yp, float c, MemorySegment out, long n, MemorySegment ctx) {
+        void callDaeJacobianFloat(Ode.DaeJacobianFloat callback, long length, float t, MemorySegment y, MemorySegment yp, float c, MemorySegment out, long n, MemorySegment ctx) {
             try {
                 if (failure != null) throw failure;
                 var input = arrayFloat(y, n);
                 var slope = arrayFloat(yp, n);
-                var matrix = new float[Math.toIntExact(Math.multiplyExact(n, n))];
+                var matrix = new float[Math.toIntExact(length < 0 ? Math.multiplyExact(n, n) : length)];
                 callback.apply(t, input, slope, c, matrix);
                 write(out, matrix);
             } catch (Throwable e) {
                 if (failure == null) failure = e;
-                out.reinterpret(n * n * 4L).fill((byte)0xff);
+                out.reinterpret((length < 0 ? n * n : length) * 4L).fill((byte)0xff);
             }
         }
         // FFM boundary: descriptors, lengths, and arena lifetime are checked here.

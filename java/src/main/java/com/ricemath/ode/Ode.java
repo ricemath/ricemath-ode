@@ -2389,11 +2389,12 @@ public final class Ode {
      */
     public static Stats daeBand(Residual f, DaeJacobian jac, long kl, long ku, double t0, double t1, double[] y, double[] yp, long n, Options options, double[] work, long[] pivots) {
         try (var c = new Native.Call()) {
+            long bandSize = bandLen(n, kl, ku);
             Native.requireLength(y.length, n);
             Native.requireLength(yp.length, n);
             var out = c.allocate(Native.S_rm_ode_stats);
             var detail = c.allocate(Native.S_rm_ode_error_detail);
-            int status = (int)c.invoke("rm_ode_dae_band", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.Z, Native.Z, Native.D, Native.D, Native.P, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackResidual(f), c.callbackDaeJacobian(jac), java.lang.foreign.MemorySegment.NULL, Native.sizeArg(kl), Native.sizeArg(ku), t0, t1, c.buffer(y), c.buffer(yp), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            int status = (int)c.invoke("rm_ode_dae_band", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.Z, Native.Z, Native.D, Native.D, Native.P, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackResidual(f), c.callbackDaeJacobian(jac, bandSize), java.lang.foreign.MemorySegment.NULL, Native.sizeArg(kl), Native.sizeArg(ku), t0, t1, c.buffer(y), c.buffer(yp), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
             c.check(status, detail);
             return Native.readStats(out);
         }
@@ -2601,11 +2602,12 @@ public final class Ode {
      */
     public static Stats daeBand(ResidualFloat f, DaeJacobianFloat jac, long kl, long ku, float t0, float t1, float[] y, float[] yp, long n, OptionsFloat options, float[] work, long[] pivots) {
         try (var c = new Native.Call()) {
+            long bandSize = bandLenFloat(n, kl, ku);
             Native.requireLength(y.length, n);
             Native.requireLength(yp.length, n);
             var out = c.allocate(Native.S_rm_ode_stats);
             var detail = c.allocate(Native.S_rm_ode_error_detail);
-            int status = (int)c.invoke("rm_ode_dae_band_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.Z, Native.Z, Native.F, Native.F, Native.P, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackResidualFloat(f), c.callbackDaeJacobianFloat(jac), java.lang.foreign.MemorySegment.NULL, Native.sizeArg(kl), Native.sizeArg(ku), t0, t1, c.buffer(y), c.buffer(yp), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            int status = (int)c.invoke("rm_ode_dae_band_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.Z, Native.Z, Native.F, Native.F, Native.P, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackResidualFloat(f), c.callbackDaeJacobianFloat(jac, bandSize), java.lang.foreign.MemorySegment.NULL, Native.sizeArg(kl), Native.sizeArg(ku), t0, t1, c.buffer(y), c.buffer(yp), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
             c.check(status, detail);
             return Native.readStats(out);
         }
