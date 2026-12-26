@@ -161,7 +161,7 @@ fn dae_consistent_start_repairs_yp() {
 
 #[test]
 fn dae_invalid_input_gives_a_status() {
-    let (mut y, mut yp) = ([1.0, 0.0, 0.0], [-0.04, 0.04, 0.0]);
+    let mut yp = [-0.04, 0.04, 0.0];
     let (mut work, mut piv) = (vec![0.0; 100], [0usize; 3]);
     let (o, mut st) = (options(), RmOdeStats::default());
     // SAFETY: the null `y` is the invalid input; the other pointers are live.
