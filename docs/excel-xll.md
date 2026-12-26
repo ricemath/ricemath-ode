@@ -168,3 +168,10 @@ The Excel XLL offers the interpolation functions `ODE.RADAU5_INTERP` and `ODE.BD
 
 - `rm_ode_radau5`, `rm_ode_radau5_fd`, `rm_ode_radau5_mass`, `rm_ode_radau5_mass_fd`, `rm_ode_radau5_observe`, `rm_ode_radau5_tableau`, `rm_ode_radau5_work_len` and `rm_ode_radau5_fd_work_len`, each with its `_f32` form: not offered in the Excel XLL yet.
 - `rm_ode_bdf`, `rm_ode_bdf_band`, `rm_ode_bdf_fd`, `rm_ode_bdf_fixed`, `rm_ode_bdf_observe`, `rm_ode_bdf_work_len`, `rm_ode_bdf_band_work_len` and `rm_ode_bdf_fd_work_len`, each with its `_f32` form: not offered in the Excel XLL yet.
+
+## Implicit equations with algebraic constraints (not in the Excel XLL)
+
+The Excel XLL does not offer the functions for `F(t, y, y') = 0` of index 1. They need function pointers for the residual and the Jacobian, and a worksheet cell cannot pass a function pointer. The C library has them, for `double` and `float`. The test `excel-xll/tests/harness.c` lists each of them with its reason.
+
+- `rm_ode_dae`, `rm_ode_dae_band`, `rm_ode_dae_consistent_start`, `rm_ode_dae_consistent_start_fd`, `rm_ode_dae_differential`, `rm_ode_dae_fd` and `rm_ode_dae_observe`, each with its `_f32` form: not offered in the Excel XLL (they take a function pointer).
+- `rm_ode_dae_work_len`, `rm_ode_dae_fd_work_len`, `rm_ode_dae_band_work_len`, `rm_ode_dae_consistent_start_work_len` and `rm_ode_dae_consistent_start_fd_work_len`, each with its `_f32` form: not offered (they give the work length of a solver that takes a function pointer).
