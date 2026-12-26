@@ -325,13 +325,6 @@ Not in this language: error_norm_batch, hermite_batch, batch_kernel
 
 - 0.1.1: first version of the R package.
 
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-ode/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-ode/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
-
 ## Radau IIA and BDF functions (not in R yet)
 
 R does not offer the Radau IIA and BDF functions yet. The C library has them, for `double` and `float`. A R call is planned for a later release.
@@ -354,3 +347,10 @@ R does not offer the Radau IIA and BDF functions yet. The C library has them, fo
 - `rm_ode_radau5_observe` and its `_f32` form: not offered in R yet.
 - `rm_ode_radau5_tableau` and its `_f32` form: not offered in R yet.
 - `rm_ode_radau5_work_len` and its `_f32` form: not offered in R yet.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-ode/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-ode/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

@@ -778,13 +778,6 @@ callback support, structured errors, and independent concurrent calls.
 
 [Java source and downloads](https://github.com/ricemath/ricemath-ode/tree/main/java)
 
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-ode/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-ode/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
-
 ## Dormand-Prince 8(5,3) functions (not in Java yet)
 
 Java does not offer the DOP853 functions yet. The C library has them. A Java call is planned for a later release.
@@ -909,3 +902,9 @@ These are not offered:
 - `rm_ode_dae_observe`: a per-step callback that gets native history arrays; call the C library.
 - `rm_ode_dae_observe_f32`: a per-step callback that gets native history arrays; call the C library.
 
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-ode/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-ode/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
