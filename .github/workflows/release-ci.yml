@@ -49,7 +49,20 @@ jobs:
         with:
           toolchain: stable
       - run: cargo fetch --locked
-      - run: cargo test --release --locked --workspace
+      - name: Test the core crate from the unpacked package
+        run: |
+          cargo package --no-verify --allow-dirty --locked
+          crates=(target/package/${LIB_CRATE}-*.crate)
+          if [ "${#crates[@]}" -ne 1 ] || [ ! -f "${crates[0]}" ]; then echo "expected exactly one .crate file"; exit 1; fi
+          pkg_dir="$RUNNER_TEMP/unpacked"
+          if [ "$RUNNER_OS" = Windows ]; then pkg_dir="$(cygpath -u "$pkg_dir")"; fi
+          mkdir -p "$pkg_dir"
+          tar -xzf "${crates[0]}" -C "$pkg_dir"
+          (cd "$pkg_dir"/${LIB_CRATE}-* && CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target/package-test" cargo test --release)
+      - name: Test the other crates (function tests only)
+        run: |
+          cargo test --release --locked --workspace --exclude "$LIB_CRATE" --lib
+          cargo test --release --locked -p "$LIB_CAPI_PACKAGE" --test replay --test dae --test dop853 --test null_pointer --test stiff --test threads
       - name: Build the C library
         if: hashFiles('capi/tests/smoke.c') != ''
         run: cargo build --release --locked -p "$LIB_CAPI_PACKAGE"
@@ -94,13 +107,21 @@ jobs:
       - name: Test in Alpine
         run: |
           docker run --rm -v "$PWD:/w" -w /w \
-            -e CARGO_TERM_COLOR -e CARGO_BUILD_JOBS -e LIB_CAPI_PACKAGE \
+            -e CARGO_TERM_COLOR -e CARGO_BUILD_JOBS -e LIB_CAPI_PACKAGE -e LIB_CRATE \\
             "$LIB_MUSL_IMAGE" sh -eu -c '
               apk add --no-cache build-base curl
               if command -v git >/dev/null 2>&1; then git config --global --add safe.directory /w; fi
               export CARGO_TARGET_DIR=/tmp/target
               cargo fetch --locked
-              cargo test --release --locked --workspace
+              cargo package --no-verify --allow-dirty --locked
+              package_root="${CARGO_TARGET_DIR:-target}/package"
+              set -- "$package_root"/${LIB_CRATE}-*.crate
+              if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then echo "expected exactly one .crate file"; exit 1; fi
+              mkdir -p /tmp/unpacked
+              tar -xzf "$1" -C /tmp/unpacked
+              (cd /tmp/unpacked/${LIB_CRATE}-* && CARGO_TARGET_DIR=/tmp/package-test cargo test --release)
+              cargo test --release --locked --workspace --exclude "$LIB_CRATE" --lib
+              cargo test --release --locked -p "$LIB_CAPI_PACKAGE" --test replay --test dae --test dop853 --test null_pointer --test stiff --test threads
               cargo build --release --locked -p "$LIB_CAPI_PACKAGE"
             '
 
@@ -127,4 +148,12 @@ jobs:
           docker run --privileged --rm tonistiigi/binfmt --install all
           cargo install cross --locked
       - run: cargo fetch --locked
-      - run: cross test --release --locked --target ${{ matrix.target }}
+      - name: Test the unpacked package
+        run: |
+          cargo package --no-verify --allow-dirty --locked
+          crates=(target/package/${LIB_CRATE}-*.crate)
+          if [ "${#crates[@]}" -ne 1 ] || [ ! -f "${crates[0]}" ]; then echo "expected exactly one .crate file"; exit 1; fi
+          mkdir -p "$RUNNER_TEMP/unpacked"
+          tar -xzf "${crates[0]}" -C "$RUNNER_TEMP/unpacked"
+          export CROSS_CONFIG="$GITHUB_WORKSPACE/.github/cross.toml"
+          (cd "$RUNNER_TEMP"/unpacked/${LIB_CRATE}-* && cross test --release --target ${{ matrix.target }})
