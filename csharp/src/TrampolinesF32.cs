@@ -157,4 +157,47 @@ internal static unsafe partial class Trampolines
             }
         }
     }
+
+    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static void Residual32(float t, float* y, float* yp, float* output, nuint n, nint ctx)
+    {
+        var state = Of32(ctx);
+        var m = new Span<float>(output, (int)n);
+        if (state.Error is null)
+        {
+            try
+            {
+                state.OnResidual!(t, new ReadOnlySpan<float>(y, (int)n), new ReadOnlySpan<float>(yp, (int)n), m);
+                return;
+            }
+            catch (Exception e)
+            {
+                state.Error = e;
+            }
+        }
+
+        m.Fill(float.NaN);
+    }
+
+    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static void DaeJacobian32(float t, float* y, float* yp, float c, float* output, nuint n, nint ctx)
+    {
+        var state = Of32(ctx);
+        var m = new Span<float>(output, checked((int)(n * n)));
+        m.Clear();
+        if (state.Error is null)
+        {
+            try
+            {
+                state.OnDaeJacobian!(t, new ReadOnlySpan<float>(y, (int)n), new ReadOnlySpan<float>(yp, (int)n), c, m);
+                return;
+            }
+            catch (Exception e)
+            {
+                state.Error = e;
+            }
+        }
+
+        m.Fill(float.NaN);
+    }
 }

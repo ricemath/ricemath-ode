@@ -40,6 +40,26 @@ CB = {
         "float, float, nuint, float*, nuint, nint, void",
         "BdfObserver32",
     ),
+    "rm_ode_residual": (
+        "Residual",
+        "double, double*, double*, double*, nuint, nint, void",
+        "Residual64",
+    ),
+    "rm_ode_residual_f32": (
+        "ResidualF32",
+        "float, float*, float*, float*, nuint, nint, void",
+        "Residual32",
+    ),
+    "rm_ode_dae_jacobian": (
+        "DaeJacobian",
+        "double, double*, double*, double, double*, nuint, nint, void",
+        "DaeJacobian64",
+    ),
+    "rm_ode_dae_jacobian_f32": (
+        "DaeJacobianF32",
+        "float, float*, float*, float, float*, nuint, nint, void",
+        "DaeJacobian32",
+    ),
     "rm_ode_event_fn": ("EventFn", "double, double*, nuint, nint, double", "Event64"),
     "rm_ode_event_fn_f32": ("EventFnF32", "float, float*, nuint, nint, float", "Event32"),
     "rm_ode_observer": ("Observer", "NativeAccepted*, nint, int", "Observer64"),
@@ -47,7 +67,7 @@ CB = {
 }
 STATE = {"Rhs": "OnRhs", "Jac": "OnJac", "EventFn": "OnEvent", "Observer": "OnObserver",
          "Jacobian": "OnJacobian", "RadauObserver": "OnRadauObserver",
-         "BdfObserver": "OnBdfObserver"}
+         "BdfObserver": "OnBdfObserver", "Residual": "OnResidual", "DaeJacobian": "OnDaeJacobian"}
 
 
 def camel(s: str) -> str:
@@ -81,7 +101,7 @@ def parse() -> list[tuple[str, str, list[tuple[str, str]]]]:
 def elem(ctype: str) -> str:
     """Element type of a pointer parameter."""
     base = ctype.replace("const ", "").replace("*", "").strip()
-    return {"double": "double", "float": "float", "size_t": "nuint"}.get(base, base)
+    return {"double": "double", "float": "float", "size_t": "nuint", "uint8_t": "byte"}.get(base, base)
 
 
 _STRUCT_TYPES = (
