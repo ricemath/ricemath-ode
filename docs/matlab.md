@@ -34,7 +34,7 @@ mex('-R2018a', '-Icapi/include', '-Imatlab/src', '-Imatlab/generated', ...
 addpath('matlab/src', 'matlab/generated', 'target/matlab');
 ```
 
-MATLAB build and `checkcode` checks are owner steps: the gate has no MATLAB licence. To install an Octave package, see [Technical notes](#technical-notes).
+The MATLAB build and `checkcode` checks are not run for this library. You can run them by hand on your computer. To install an Octave package, see [Technical notes](#technical-notes).
 
 ## Quick start
 
@@ -948,7 +948,7 @@ What differs between MATLAB and Octave:
 
 - Octave can install the build as a package (`pkg install`, `pkg load ricemath-ode`). MATLAB uses the checkout paths.
 - Octave builds with `mkoctfile --mex`. MATLAB builds with `mex -R2018a`.
-- The gate runs the Octave build and tests. It does not run MATLAB.
+- The Octave build and tests are run. MATLAB is not tested.
 
 ## Accuracy
 
@@ -1018,8 +1018,7 @@ mex('-R2018a', '-Icapi/include', '-Imatlab/src', '-Imatlab/generated', ...
 addpath('matlab/src', 'matlab/generated', 'target/matlab');
 ```
 
-Adjust platform libraries for other systems. MATLAB compilation and `checkcode` are owner steps (D54): the gate has no MATLAB
-licence and does not run them. The Octave package builder is for Octave; MATLAB uses the checkout paths above.
+Adjust platform libraries for other systems. MATLAB compilation and `checkcode` are checks that you can run by hand. The Octave package builder is for Octave; MATLAB uses the checkout paths above.
 
 ### API
 

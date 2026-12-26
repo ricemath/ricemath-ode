@@ -18,7 +18,7 @@ go get ricemath.com/ode@latest
 
 - Go version: 1.24 or newer (the `go` line of `go.mod`).
 - No cgo, no C compiler and no other module is needed.
-- Platforms: the gate builds the package for linux/amd64, linux/arm64, darwin/arm64, windows/amd64, js/wasm and linux/s390x.
+- Platforms: the package is built for linux/amd64, linux/arm64, darwin/arm64, windows/amd64, js/wasm and linux/s390x.
 - The package uses only the Go standard library.
 - To work from a clone, see [INSTALL.md](INSTALL.md).
 
