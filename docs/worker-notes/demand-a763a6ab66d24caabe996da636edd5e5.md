@@ -3,3 +3,4 @@ go dae.go + dae_test.go done, tests pass; next: ada
 ada done (work lens only; solvers named on page). lib compiles; AUnit absent offline. next: wasm
 wasm rust side done (fn 53-63); next JS members, d.ts, tests, docs, changelog
 wasm JS done+tested; next: excel, docs/pages/functions.md, go.md, wasm.md, README, CHANGELOG, note in expansion doc
+excel done; next docs/pages/functions.md, go.md, wasm.md README, CHANGELOG, expansion note
