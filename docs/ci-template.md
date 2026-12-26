@@ -28,6 +28,7 @@ Change its package name and URL by hand.
 
 ## Fixed rules
 
+- Each job of `release-ci.yml` tests the unpacked crate package (`cargo package`, then `tar -xzf`, then `cargo test` there). `.github/cross.toml` configures `cross` for the emulated job.
 - Pin each action to a full commit id.
 - Do not use `-march=native` or `target-cpu=native`.
 - Do not use `macos-13` or `macos-14`.

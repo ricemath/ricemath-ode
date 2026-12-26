@@ -3,13 +3,18 @@
 use std::fs;
 
 fn workflow() -> String {
-    let path = format!("{}/../.github/workflows/release-ci.yml", env!("CARGO_MANIFEST_DIR"));
+    let path = format!(
+        "{}/../.github/workflows/release-ci.yml",
+        env!("CARGO_MANIFEST_DIR")
+    );
     fs::read_to_string(path).expect("release-ci.yml")
 }
 
 /// Returns the text of one job: from its `  name:` line to the next job line.
 fn job<'a>(text: &'a str, name: &str) -> &'a str {
-    let start = text.find(&format!("\n  {name}:\n")).unwrap_or_else(|| panic!("no job {name}"));
+    let start = text
+        .find(&format!("\n  {name}:\n"))
+        .unwrap_or_else(|| panic!("no job {name}"));
     let rest = &text[start + 1..];
     let end = rest[1..]
         .find("\n  ")
@@ -35,7 +40,10 @@ fn each_job_tests_the_unpacked_package() {
     let text = workflow();
     for name in ["native", "musl", "emulated"] {
         let body = job(&text, name);
-        assert!(body.contains("cargo package --no-verify --allow-dirty --locked"), "{name}: pack");
+        assert!(
+            body.contains("cargo package --no-verify --allow-dirty --locked"),
+            "{name}: pack"
+        );
         assert!(body.contains("tar -xzf"), "{name}: unpack");
         assert!(body.contains("unpacked"), "{name}: unpacked folder");
     }
@@ -51,7 +59,10 @@ fn each_job_tests_the_unpacked_package() {
 fn native_and_alpine_check_one_crate_file() {
     let text = workflow();
     for name in ["native", "musl"] {
-        assert!(job(&text, name).contains("expected exactly one .crate file"), "{name}");
+        assert!(
+            job(&text, name).contains("expected exactly one .crate file"),
+            "{name}"
+        );
     }
     assert!(job(&text, "native").contains("cygpath -u"));
 }
@@ -62,7 +73,10 @@ fn cross_config_has_native_runner_for_s390x_and_ppc() {
     let path = format!("{}/../.github/cross.toml", env!("CARGO_MANIFEST_DIR"));
     let text = fs::read_to_string(path).expect("cross.toml");
     for target in ["s390x-unknown-linux-gnu", "powerpc64le-unknown-linux-gnu"] {
-        let table = text.split("[target.").find(|t| t.starts_with(target)).expect(target);
+        let table = text
+            .split("[target.")
+            .find(|t| t.starts_with(target))
+            .expect(target);
         assert!(table.contains("runner = \"native\""), "{target}");
     }
 }
