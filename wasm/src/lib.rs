@@ -691,7 +691,11 @@ fn dae_call<T: Float>(function: u32, a: &mut Args<'_>, out: &mut Vec<f64>) -> Re
         (0, 0)
     };
     let n = a.count()?;
-    let mask = if function == 61 { flags(a, n)? } else { Vec::new() };
+    let mask = if function == 61 {
+        flags(a, n)?
+    } else {
+        Vec::new()
+    };
     let (mut y, mut yp) = (a.floats::<T>(n)?, a.floats::<T>(n)?);
     let len = match function {
         60 => da::dae_band_work_len(n, band.0, band.1),
@@ -702,7 +706,16 @@ fn dae_call<T: Float>(function: u32, a: &mut Args<'_>, out: &mut Vec<f64>) -> Re
     let state = (&mut y[..], &mut yp[..]);
     let mem = (&mut work[..], &mut pivots[..]);
     let stats = match function {
-        58 => da::dae(dae_res(f), dae_jac(j), (t0, t1), state.0, state.1, &o, mem.0, mem.1),
+        58 => da::dae(
+            dae_res(f),
+            dae_jac(j),
+            (t0, t1),
+            state.0,
+            state.1,
+            &o,
+            mem.0,
+            mem.1,
+        ),
         59 => da::dae_fd(dae_res(f), (t0, t1), state, &o, mem),
         60 => da::dae_band(dae_res(f), dae_jac(j), band, (t0, t1), state, &o, mem),
         _ => da::dae_differential(dae_res(f), dae_jac(j), &mask, (t0, t1), state, &o, mem),
