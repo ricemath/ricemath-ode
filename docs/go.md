@@ -80,6 +80,18 @@ The type set `Float` is `~float32 | ~float64`, so named types with either underl
 | `bdf_fd` | `BdfFd` | `Bdf` with finite differences |
 | `bdf_band` | `BdfBand` | `Bdf` with a banded Jacobian |
 | `bdf_fixed` | `BdfFixed` | Fixed steps of fixed order, to measure the order |
+| `dae_work_len` | `DaeWorkLen` | `n*n+24*n` scalar entries |
+| `dae_fd_work_len` | `DaeFdWorkLen` | `DaeWorkLen+4*n` scalar entries |
+| `dae_band_work_len` | `DaeBandWorkLen` | `BandLen+24*n` scalar entries |
+| `dae_consistent_start_work_len` | `DaeConsistentStartWorkLen` | `2*n*n+6*n` scalar entries |
+| `dae_consistent_start_fd_work_len` | `DaeConsistentStartFdWorkLen` | `DaeConsistentStartWorkLen+4*n` scalar entries |
+| `dae` | `Dae` | Implicit equations `F(t, y, y') = 0` of index 1 |
+| `dae_observe` | `DaeObserve` | `Dae` with a call for each accepted step |
+| `dae_differential` | `DaeDifferential` | `Dae` that leaves the algebraic variables out of the error test |
+| `dae_fd` | `DaeFd` | `Dae` with finite differences |
+| `dae_band` | `DaeBand` | `Dae` with a banded Jacobian |
+| `dae_consistent_start` | `DaeConsistentStart` | Repairs start values so that `F(t0, y, yp)` is small |
+| `dae_consistent_start_fd` | `DaeConsistentStartFd` | `DaeConsistentStart` with finite differences |
 | `dop853_work_len` | `Dop853WorkLen` | `26*n` scalar entries |
 | `dop853_step` | `Dop853Step` | One step of order 8 with two error vectors |
 | `dop853_error_norm` | `Dop853ErrorNorm` | Scaled size of the two error vectors |
@@ -246,6 +258,24 @@ fmt.Printf("y(1) = %.6f, error: %v\n", y[0], err)
 <!-- expected output of ExampleBdf -->
 ```output
 y(1) = 0.367879, error: <nil>
+```
+
+## Implicit equations with constraints (index 1)
+
+`Dae` solves `F(t, y, y') = 0` of index 1, where some lines can have no `y'` (algebraic constraints). It uses BDF of order 1 to 5, as `Bdf` does. Give `residual(t, y, yp, out)` and `jac(t, y, yp, c, out)`, which writes `dF/dy + c*dF/dy'` row-major (the band layout of `BandLuFactor` for `DaeBand`). `y` and `yp` hold the start values and become the values at `t1`. At the start `F(t0, y, yp)` must be small; if it is not, `Dae` gives an `InvalidInputError` for `y` that names `DaeConsistentStart`, which repairs the start values. `work` needs `DaeWorkLen(n)` values and `pivots` `n` values. Time and state are in the units of your problem. The result is `Stats` and an error. Errors are those of `Bdf`; a problem of index above 1 ends in `StepSizeTooSmallError` or `TooManyStepsError`, not in a wrong result. A panic in a callback is not caught by the package.
+
+```go
+y, yp := []float64{1, 2}, []float64{-1, -2}
+o := ode.Options[float64]{Rtol: 1e-9, Atol: 1e-12, MaxStep: math.Inf(1), MaxSteps: 100000}
+res := func(_ float64, y, yp, f []float64) { f[0], f[1] = yp[0]+y[0], y[1]-2*y[0] }
+jac := func(_ float64, _, _ []float64, c float64, j []float64) { copy(j, []float64{1 + c, 0, -2, 1}) }
+_, err := ode.Dae(res, jac, 0, 1, y, yp, &o, make([]float64, ode.DaeWorkLen(2)), make([]int, 2))
+fmt.Printf("y(1) = %.6f %.6f, error: %v\n", y[0], y[1], err)
+```
+
+<!-- expected output of ExampleDae -->
+```output
+y(1) = 0.367879 0.735759, error: <nil>
 ```
 
 ## cgo package

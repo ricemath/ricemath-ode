@@ -53,7 +53,7 @@ func DaeConsistentStartFdWorkLen(n int) int {
 
 type daeWs[T Float] struct {
 	d, tmp, ypd, psi, dc, fv, dl, er, yn, ypr, lu []T
-	pr                                             []int
+	pr                                            []int
 }
 
 func newDaeWs[T Float](n, jl int, work []T, piv []int) *daeWs[T] {
