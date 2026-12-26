@@ -78,10 +78,8 @@ fn options() -> RmOdeOptions<f64> {
         max_steps: 0,
     };
     // SAFETY: `o` is writable and aligned; the null detail is allowed.
-    assert_eq!(
-        unsafe { rm_ode_default_options(&raw mut o, ptr::null_mut()) },
-        0
-    );
+    let code = unsafe { rm_ode_default_options(&raw mut o, ptr::null_mut()) };
+    assert_eq!(code, 0);
     o.rtol = 1e-8;
     o.atol = 1e-12;
     o
@@ -111,122 +109,168 @@ enum Kind {
     Differential,
 }
 
-fn run(kind: Kind, t1: f64) -> ([f64; 3], u32) {
-    let (mut y, mut yp) = ([1.0, 0.0, 0.0], [-0.04, 0.04, 0.0]);
-    let (mut work, mut piv) = (vec![0.0; 3 * 3 + 24 * 3 + 12], [0usize; 3]);
-    let (o, mut st, mut count_n) = (options(), RmOdeStats::default(), 0u32);
-    let ctx = (&raw mut count_n).cast::<c_void>();
-    let flags = [1u8, 1, 0];
-    let wl = work.len();
+struct Bufs {
+    y: [f64; 3],
+    yp: [f64; 3],
+    work: Vec<f64>,
+    piv: [usize; 3],
+    o: RmOdeOptions<f64>,
+    st: RmOdeStats,
+    count_n: u32,
+    t1: f64,
+}
+
+fn plain(b: &mut Bufs) -> i32 {
+    let wl = b.work.len();
     // SAFETY: every pointer is live for its stated length; the callbacks follow the contract.
-    let code = unsafe {
-        match kind {
-            Kind::Plain => rm_ode_dae(
-                Some(res),
-                Some(jac),
-                ptr::null_mut(),
-                0.0,
-                t1,
-                y.as_mut_ptr(),
-                yp.as_mut_ptr(),
-                3,
-                &raw const o,
-                work.as_mut_ptr(),
-                wl,
-                piv.as_mut_ptr(),
-                3,
-                &raw mut st,
-                ptr::null_mut(),
-            ),
-            Kind::Fd => rm_ode_dae_fd(
-                Some(res),
-                ptr::null_mut(),
-                0.0,
-                t1,
-                y.as_mut_ptr(),
-                yp.as_mut_ptr(),
-                3,
-                &raw const o,
-                work.as_mut_ptr(),
-                wl,
-                piv.as_mut_ptr(),
-                3,
-                &raw mut st,
-                ptr::null_mut(),
-            ),
-            Kind::Observe => rm_ode_dae_observe(
-                Some(res),
-                Some(jac),
-                Some(count),
-                ctx,
-                0.0,
-                t1,
-                y.as_mut_ptr(),
-                yp.as_mut_ptr(),
-                3,
-                &raw const o,
-                work.as_mut_ptr(),
-                wl,
-                piv.as_mut_ptr(),
-                3,
-                &raw mut st,
-                ptr::null_mut(),
-            ),
-            Kind::Differential => rm_ode_dae_differential(
-                Some(res),
-                Some(jac),
-                ptr::null_mut(),
-                flags.as_ptr(),
-                3,
-                0.0,
-                t1,
-                y.as_mut_ptr(),
-                yp.as_mut_ptr(),
-                3,
-                &raw const o,
-                work.as_mut_ptr(),
-                wl,
-                piv.as_mut_ptr(),
-                3,
-                &raw mut st,
-                ptr::null_mut(),
-            ),
-        }
+    unsafe {
+        rm_ode_dae(
+            Some(res),
+            Some(jac),
+            ptr::null_mut(),
+            0.0,
+            b.t1,
+            b.y.as_mut_ptr(),
+            b.yp.as_mut_ptr(),
+            3,
+            &raw const b.o,
+            b.work.as_mut_ptr(),
+            wl,
+            b.piv.as_mut_ptr(),
+            3,
+            &raw mut b.st,
+            ptr::null_mut(),
+        )
+    }
+}
+
+fn fd(b: &mut Bufs) -> i32 {
+    let wl = b.work.len();
+    // SAFETY: every pointer is live for its stated length; the callbacks follow the contract.
+    unsafe {
+        rm_ode_dae_fd(
+            Some(res),
+            ptr::null_mut(),
+            0.0,
+            b.t1,
+            b.y.as_mut_ptr(),
+            b.yp.as_mut_ptr(),
+            3,
+            &raw const b.o,
+            b.work.as_mut_ptr(),
+            wl,
+            b.piv.as_mut_ptr(),
+            3,
+            &raw mut b.st,
+            ptr::null_mut(),
+        )
+    }
+}
+
+fn observe(b: &mut Bufs) -> i32 {
+    let wl = b.work.len();
+    let ctx = (&raw mut b.count_n).cast::<c_void>();
+    // SAFETY: every pointer is live for its stated length; the callbacks follow the contract.
+    unsafe {
+        rm_ode_dae_observe(
+            Some(res),
+            Some(jac),
+            Some(count),
+            ctx,
+            0.0,
+            b.t1,
+            b.y.as_mut_ptr(),
+            b.yp.as_mut_ptr(),
+            3,
+            &raw const b.o,
+            b.work.as_mut_ptr(),
+            wl,
+            b.piv.as_mut_ptr(),
+            3,
+            &raw mut b.st,
+            ptr::null_mut(),
+        )
+    }
+}
+
+fn differential(b: &mut Bufs) -> i32 {
+    let wl = b.work.len();
+    let flags = [1u8, 1, 0];
+    // SAFETY: every pointer is live for its stated length; the callbacks follow the contract.
+    unsafe {
+        rm_ode_dae_differential(
+            Some(res),
+            Some(jac),
+            ptr::null_mut(),
+            flags.as_ptr(),
+            3,
+            0.0,
+            b.t1,
+            b.y.as_mut_ptr(),
+            b.yp.as_mut_ptr(),
+            3,
+            &raw const b.o,
+            b.work.as_mut_ptr(),
+            wl,
+            b.piv.as_mut_ptr(),
+            3,
+            &raw mut b.st,
+            ptr::null_mut(),
+        )
+    }
+}
+
+fn run(kind: Kind, t1: f64) -> ([f64; 3], u32) {
+    let mut b = Bufs {
+        y: [1.0, 0.0, 0.0],
+        yp: [-0.04, 0.04, 0.0],
+        work: vec![0.0; 3 * 3 + 24 * 3 + 12],
+        piv: [0usize; 3],
+        o: options(),
+        st: RmOdeStats::default(),
+        count_n: 0,
+        t1,
+    };
+    let code = match kind {
+        Kind::Plain => plain(&mut b),
+        Kind::Fd => fd(&mut b),
+        Kind::Observe => observe(&mut b),
+        Kind::Differential => differential(&mut b),
     };
     assert_eq!(code, 0);
-    assert!(st.steps > 0);
-    (y, count_n)
+    assert!(b.st.steps > 0);
+    (b.y, b.count_n)
+}
+
+fn work_len(which: usize) -> usize {
+    let mut len = 0usize;
+    let p = &raw mut len;
+    let d = ptr::null_mut();
+    let code = match which {
+        // SAFETY: the output is a live `usize`; the null detail is allowed.
+        0 => unsafe { rm_ode_dae_work_len(3, p, d) },
+        // SAFETY: the output is a live `usize`; the null detail is allowed.
+        1 => unsafe { rm_ode_dae_fd_work_len(3, p, d) },
+        // SAFETY: the output is a live `usize`; the null detail is allowed.
+        2 => unsafe { rm_ode_dae_band_work_len(3, 1, 1, p, d) },
+        // SAFETY: the output is a live `usize`; the null detail is allowed.
+        3 => unsafe { rm_ode_dae_consistent_start_work_len(3, p, d) },
+        // SAFETY: the output is a live `usize`; the null detail is allowed.
+        _ => unsafe { rm_ode_dae_consistent_start_fd_work_len(3, p, d) },
+    };
+    assert_eq!(code, 0);
+    len
 }
 
 #[test]
 fn dae_replays_reference_values() {
-    let mut lens = [0usize; 5];
-    // SAFETY: each output is a live `usize`; the null detail is allowed.
-    unsafe {
-        assert_eq!(rm_ode_dae_work_len(3, &raw mut lens[0], ptr::null_mut()), 0);
-        assert_eq!(
-            rm_ode_dae_fd_work_len(3, &raw mut lens[1], ptr::null_mut()),
-            0
-        );
-        assert_eq!(
-            rm_ode_dae_band_work_len(3, 1, 1, &raw mut lens[2], ptr::null_mut()),
-            0
-        );
-        assert_eq!(
-            rm_ode_dae_consistent_start_work_len(3, &raw mut lens[3], ptr::null_mut()),
-            0
-        );
-        assert_eq!(
-            rm_ode_dae_consistent_start_fd_work_len(3, &raw mut lens[4], ptr::null_mut()),
-            0
-        );
-    }
+    let lens: Vec<usize> = (0..5).map(work_len).collect();
     assert_eq!(
         (lens[0], lens[1], lens[3], lens[4]),
         (9 + 72, 9 + 72 + 12, 18 + 18, 18 + 18 + 12)
     );
     let rows = reference();
-    assert!(!rows.is_empty());
+    assert!(rows.len() > 1);
     for kind in [Kind::Plain, Kind::Fd, Kind::Observe, Kind::Differential] {
         for &(t, i, v) in &rows {
             let (y, steps_seen) = run(kind, t);
