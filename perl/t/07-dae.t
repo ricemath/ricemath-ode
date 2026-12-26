@@ -43,8 +43,12 @@ sub res {
 sub jac {
     my ( $t, $y, $yp, $c ) = @_;
     return [
-        0.04 + $c, -1e4 * $y->[2], -1e4 * $y->[1],
-        -0.04, 1e4 * $y->[2] + 6e7 * $y->[1] + $c, 1e4 * $y->[1],
+        0.04 + $c,
+        -1e4 * $y->[2],
+        -1e4 * $y->[1],
+        -0.04,
+        1e4 * $y->[2] + 6e7 * $y->[1] + $c,
+        1e4 * $y->[1],
         1, 1, 1
     ];
 }
@@ -53,16 +57,33 @@ ok( scalar @rows, 'the reference file has Robertson rows' );
 for my $row (@rows) {
     my ( $t, $i, $want ) = @{$row}[ 3, 4, 5 ];
     my ( $y, $z ) = ( [ 1, 0, 0 ], [ 1, 0, 0 ] );
-    dae( \&res, \&jac, 0, $t, $y, [ -0.04, 0.04, 0 ], $options, zeros( dae_work_len(3) ), [ 0, 0, 0 ] );
+    dae(\&res, \&jac, 0, $t, $y, [ -0.04, 0.04, 0 ],
+        $options,
+        zeros( dae_work_len(3) ),
+        [ 0, 0, 0 ]
+    );
     ok( close_to( $y->[$i], $want, 1e-5, 1e-9 ), "dae t=$t i=$i" );
-    dae_fd( \&res, 0, $t, $z, [ -0.04, 0.04, 0 ], $options, zeros( dae_fd_work_len(3) ), [ 0, 0, 0 ] );
+    dae_fd(
+        \&res, 0, $t, $z, [ -0.04, 0.04, 0 ],
+        $options,
+        zeros( dae_fd_work_len(3) ),
+        [ 0, 0, 0 ]
+    );
     ok( close_to( $z->[$i], $want, 1e-5, 1e-9 ), "dae_fd t=$t i=$i" );
 }
 my $flags = [ 1, 1, 0 ];
 my ( $y1, $y2 ) = ( [ 1, 0, 0 ], [ 1, 0, 0 ] );
-dae_differential( \&res, \&jac, $flags, 0, 0.4, $y1, [ -0.04, 0.04, 0 ], $options,
-    zeros( dae_work_len(3) ), [ 0, 0, 0 ] );
-dae( \&res, \&jac, 0, 0.4, $y2, [ -0.04, 0.04, 0 ], $options, zeros( dae_work_len(3) ), [ 0, 0, 0 ] );
+dae_differential(
+    \&res, \&jac, $flags, 0, 0.4, $y1, [ -0.04, 0.04, 0 ],
+    $options,
+    zeros( dae_work_len(3) ),
+    [ 0, 0, 0 ]
+);
+dae(\&res, \&jac, 0, 0.4, $y2, [ -0.04, 0.04, 0 ],
+    $options,
+    zeros( dae_work_len(3) ),
+    [ 0, 0, 0 ]
+);
 ok( close_to( $y1->[0], $y2->[0], 1e-6, 1e-9 ), 'dae_differential agrees with dae' );
 
 # A diagonal problem has the band layout of kl = ku = 0.
@@ -75,25 +96,48 @@ dae_band(
 ok( close_to( $yb->[0], exp(-1), 0, 1e-6 ), 'dae_band' );
 
 my ( $ys, $yps ) = ( [ 1, 0, 0 ], [ 0, 0, 0 ] );
-dae_consistent_start( \&res, \&jac, 0, $ys, $yps, $flags, $options,
-    zeros( dae_consistent_start_work_len(3) ), [ 0, 0, 0 ] );
+dae_consistent_start(
+    \&res, \&jac, 0, $ys, $yps, $flags, $options,
+    zeros( dae_consistent_start_work_len(3) ),
+    [ 0, 0, 0 ]
+);
 ok( close_to( $yps->[0], -0.04, 1e-6, 1e-9 ), 'dae_consistent_start' );
 $yps = [ 0, 0, 0 ];
-dae_consistent_start_fd( \&res, 0, $ys, $yps, $flags, $options,
-    zeros( dae_consistent_start_fd_work_len(3) ), [ 0, 0, 0 ] );
+dae_consistent_start_fd(
+    \&res, 0, $ys, $yps, $flags, $options,
+    zeros( dae_consistent_start_fd_work_len(3) ),
+    [ 0, 0, 0 ]
+);
 ok( close_to( $yps->[0], -0.04, 1e-6, 1e-9 ), 'dae_consistent_start_fd' );
 
 # One invalid input: a negative rtol.
-my $err = dies {
-    dae( \&res, \&jac, 0, 1, [ 1, 0, 0 ], [ -0.04, 0.04, 0 ], { rtol => -1 }, zeros( dae_work_len(3) ), [ 0, 0, 0 ] );
-};
-isa_ok( $err, ['Math::RiceMath::Ode::Error'], 'a negative rtol throws' );
+my $err = dies(
+    sub {
+        dae(\&res, \&jac, 0, 1,
+            [  1,    0,    0 ],
+            [ -0.04, 0.04, 0 ],
+            { rtol => -1 },
+            zeros( dae_work_len(3) ),
+            [ 0, 0, 0 ]
+        );
+    }
+);
+ok( ref $err && $err->isa('Math::RiceMath::Ode::Error'), 'a negative rtol throws' );
 
 # An exception in a callback does not cross the C call; it is thrown again after it.
 like(
-    dies {
-        dae( sub { die "res boom\n" }, \&jac, 0, 1, [ 1, 0, 0 ], [ -0.04, 0.04, 0 ], $options, zeros( dae_work_len(3) ), [ 0, 0, 0 ] );
-    },
+    dies(
+        sub {
+            dae(sub { die "res boom\n" },
+                \&jac, 0, 1,
+                [  1,    0,    0 ],
+                [ -0.04, 0.04, 0 ],
+                $options,
+                zeros( dae_work_len(3) ),
+                [ 0, 0, 0 ]
+            );
+        }
+    ),
     qr/res boom/msx,
     'a residual exception is thrown again'
 );
@@ -101,7 +145,13 @@ my $f = [ 1, 0 ];
 dae_f32(
     sub { my ( $t, $y, $yp ) = @_; return [ $yp->[0] + $y->[0], $y->[1] ] },
     sub { my ( $t, $y, $yp, $c ) = @_; return [ 1 + $c, 0, 0, 1 ] },
-    0, 1, $f, [ -1, 0 ], { rtol => 1e-5, atol => 1e-8 }, zeros( dae_work_len_f32(2) ), [ 0, 0 ]
+    0,
+    1,
+    $f,
+    [ -1, 0 ],
+    { rtol => 1e-5, atol => 1e-8 },
+    zeros( dae_work_len_f32(2) ),
+    [ 0, 0 ]
 );
 ok( close_to( $f->[0], exp(-1), 0, 1e-3 ), 'dae_f32' );
 done_testing();

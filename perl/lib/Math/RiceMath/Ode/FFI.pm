@@ -117,10 +117,10 @@ sub platypus {
     my $ffi = FFI::Platypus->new( api => 2, lib => [ library_path() ] );
     for my $f32 ( q{}, '_f32' ) {
         my $real = $f32 ? 'float' : 'double';
-        $ffi->type( "($real,opaque,opaque,size_t,opaque)->void"        => "rm_rhs$f32" );
-        $ffi->type( "($real,opaque,size_t,opaque)->$real"              => "rm_event$f32" );
-        $ffi->type( "($real,opaque,opaque,opaque,size_t,opaque)->void" => "rm_jac$f32" );
-        $ffi->type( "($real,opaque,opaque,opaque,size_t,opaque)->void" => "rm_residual$f32" );
+        $ffi->type( "($real,opaque,opaque,size_t,opaque)->void"              => "rm_rhs$f32" );
+        $ffi->type( "($real,opaque,size_t,opaque)->$real"                    => "rm_event$f32" );
+        $ffi->type( "($real,opaque,opaque,opaque,size_t,opaque)->void"       => "rm_jac$f32" );
+        $ffi->type( "($real,opaque,opaque,opaque,size_t,opaque)->void"       => "rm_residual$f32" );
         $ffi->type( "($real,opaque,opaque,$real,opaque,size_t,opaque)->void" => "rm_dae_jac$f32" );
     }
     $ffi->type( '(opaque,opaque)->int' => 'rm_observe' );
@@ -242,8 +242,11 @@ sub dae_jac_closure {
             }
         );
         $out = pack "$fmt*", ($NAN) x $count if !defined $out || length $out != $count * $size;
-        FFI::Platypus::Memory::memcpy( $op, ( FFI::Platypus::Buffer::scalar_to_buffer($out) )[0],
-            $count * $size );
+        FFI::Platypus::Memory::memcpy(
+            $op,
+            ( FFI::Platypus::Buffer::scalar_to_buffer($out) )[0],
+            $count * $size
+        );
         return;
     };
 }
@@ -252,13 +255,18 @@ sub dae_callback {
     my ( $st, $name, $val, $code ) = @_;
     my $len;
     if ( $name eq 'daejac' && defined $val->{kl} ) {
-        $len = invoke( 'band_len', 0, [qw(n kl ku)], [qw(n kl ku =size)], scalar @{ $val->{y} },
-            @{$val}{qw(kl ku)} );
+        $len = invoke(
+            'band_len', 0, [qw(n kl ku)], [qw(n kl ku =size)],
+            scalar @{ $val->{y} },
+            @{$val}{qw(kl ku)}
+        );
     }
-    my $make = $name eq 'daejac' ? dae_jac_closure( $st, $code, $len ) : residual_closure( $st, $code );
-    my $cb   = platypus()->closure($make);
+    my $make
+        = $name eq 'daejac' ? dae_jac_closure( $st, $code, $len ) : residual_closure( $st, $code );
+    my $cb = platypus()->closure($make);
     push @{ $st->{keep} }, $cb;
-    return ( ( $name eq 'daejac' ? 'rm_dae_jac' : 'rm_residual' ) . ( $st->{f32} ? '_f32' : q{} ), $cb );
+    return ( ( $name eq 'daejac' ? 'rm_dae_jac' : 'rm_residual' ) . ( $st->{f32} ? '_f32' : q{} ),
+        $cb );
 }
 
 sub buffer_arg {
