@@ -174,8 +174,8 @@ def typed_helpers() -> str:
             "    mxFree(both);", "    const double *values = mxGetPr(result);",
             f"    for (size_t i = 0; i < n; ++i) {{ out[i] = ({ty})values[i]; }}",
             "    mxDestroyArray(result);", "}" ]
-        code += [ (f"static void callback_dae_jacobian{suffix}({ty} t, const {ty} *y, const {ty} *yp, "
-                 f"{ty} c, {ty} *out, size_t n, void *ctx) {{"),
+        code += [ (f"static void callback_dae_jacobian{suffix}({ty} t, const {ty} *y, "
+                 f"const {ty} *yp, {ty} c, {ty} *out, size_t n, void *ctx) {{"),
             "    callback_context *context = ctx;",
             f"    {ty} *both = mxCalloc(2 * n + 1, sizeof({ty}));",
             "    for (size_t i = 0; i < n; ++i) { both[i] = y[i]; both[n + i] = yp[i]; }",
@@ -302,7 +302,8 @@ class SliceBinding:
         elif key.endswith("_len"):
             self.values.append(key)
         elif ctype.startswith("rm_ode_") and "*" not in ctype:
-            slot, name = CALLBACKS.get(ctype) or ({"f": 0, "jac": 1, "g": 2, "observe": 3}[key], key)
+            default_slots = {"f": 0, "jac": 1, "g": 2, "observe": 3}
+            slot, name = CALLBACKS.get(ctype) or (default_slots[key], key)
             self.body += [ f'require(mxIsClass({source}, "function_handle"));',
                 f"context.handles[{slot}] = {source};" ]
             self.values.append(f"callback_{name}{self.suffix}")
