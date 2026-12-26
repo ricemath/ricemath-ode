@@ -12,6 +12,54 @@ const GO_README_MD: &str = include_str!("../go/README.md");
 /// Documented functions that have no reference rows (property-only checks or helpers).
 const NOT_IN_REPORT: &[(&str, &str)] = &[
     (
+        "dae",
+        "checked by reference tests in tests/dae.rs against independent generator values; no per-row report table",
+    ),
+    (
+        "dae_band",
+        "checked by reference tests in tests/dae.rs against independent generator values; no per-row report table",
+    ),
+    (
+        "dae_band_work_len",
+        "buffer-length helper checked by solver tests; no reference rows",
+    ),
+    (
+        "dae_consistent_start",
+        "checked by reference tests in tests/dae.rs against independent generator values; no per-row report table",
+    ),
+    (
+        "dae_consistent_start_fd",
+        "checked by reference tests in tests/dae.rs against independent generator values; no per-row report table",
+    ),
+    (
+        "dae_consistent_start_fd_work_len",
+        "buffer-length helper checked by solver tests; no reference rows",
+    ),
+    (
+        "dae_consistent_start_work_len",
+        "buffer-length helper checked by solver tests; no reference rows",
+    ),
+    (
+        "dae_differential",
+        "checked by reference tests in tests/dae.rs against independent generator values; no per-row report table",
+    ),
+    (
+        "dae_fd",
+        "checked by reference tests in tests/dae.rs against independent generator values; no per-row report table",
+    ),
+    (
+        "dae_fd_work_len",
+        "buffer-length helper checked by solver tests; no reference rows",
+    ),
+    (
+        "dae_observe",
+        "checked by reference tests in tests/dae.rs against independent generator values; no per-row report table",
+    ),
+    (
+        "dae_work_len",
+        "buffer-length helper checked by solver tests; no reference rows",
+    ),
+    (
         "band_len",
         "buffer-length helper checked by exact formula and band_lu tests; no reference rows",
     ),
