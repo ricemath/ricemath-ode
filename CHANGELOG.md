@@ -4,6 +4,7 @@ This file lists what is new in each release of `ricemath-ode`, newest first.
 
 ## Unreleased
 
+- CI: the GitHub gate runs for pushes to `main`, `dev-*` and `release/**` and for tags and pull requests, not for each `task/...` branch push; a newer run cancels an older one except on tags and release branches.
 - Java: `Ode.dae`, `daeFd`, `daeBand`, `daeDifferential`, `daeConsistentStart`, `daeConsistentStartFd` and the work length methods, in both precisions; Perl: the same functions as `dae`, `dae_fd` and so on with `_f32` twins.
 - COBOL and Excel XLL: the `rm_ode_dae*` functions are named as not offered, with the reason (they need a function pointer).
 - Fortran: `ode_dae`, `ode_dae_fd`, `ode_dae_band`, `ode_dae_differential`, `ode_dae_consistent_start` and `ode_dae_consistent_start_fd`, in double.
