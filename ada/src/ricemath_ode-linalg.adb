@@ -191,6 +191,9 @@ is
       end loop;
    end Lu_Solve_Transpose;
    function Rcond1_Check
+     (A : Vec; N : Natural; P : Pivots; Anorm : Real; Work : Vec)
+      return Result;
+   function Rcond1_Check
      (A : Vec; N : Natural; P : Pivots; Anorm : Real; Work : Vec) return Result
    is
       E : Result := Factors (A, N, P);
@@ -208,6 +211,7 @@ is
            (if N > Natural'Last / 2 then Natural'Last else 2 * N));
       return E;
    end Rcond1_Check;
+   procedure Largest_Entry (Z : Vec; J : out Natural; Largest : out Real);
    procedure Largest_Entry (Z : Vec; J : out Natural; Largest : out Real) is
    begin
       J := 0;
