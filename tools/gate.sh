@@ -372,7 +372,7 @@ function run({ missing = [], failure = "", artifact = false, noAunit = false } =
     }
     mkdirSync(join(root, "target/ada"), { recursive: true });
     if (!missing.includes("gprbuild")) {
-      writeFileSync(join(bin, "gprbuild"), `#!/bin/bash\necho "RUN: gprbuild $*"\n[ "gprbuild" != "$FAILURE" ] || exit 1\nif [ "$RICEMATH_ODE_ADA_TESTS" = true ]; then mkdir -p "$RICEMATH_ODE_ADA_OBJ/bin"; printf '#!/bin/bash\\necho "RUN: AUnit"\\necho "Total Tests Run:   3"\\n[ "$FAILURE" != AUnit ]\\n' > "$RICEMATH_ODE_ADA_OBJ/bin/test_runner"; chmod +x "$RICEMATH_ODE_ADA_OBJ/bin/test_runner"; fi\n`, { mode: 0o755 });
+      writeFileSync(join(bin, "gprbuild"), `#!/bin/bash\necho "RUN: gprbuild $*"\n[ "gprbuild" != "$FAILURE" ] || exit 1\nif [ "$RICEMATH_ODE_ADA_TESTS" = true ]; then printf '#!/bin/bash\\necho "RUN: AUnit"\\necho "Total Tests Run:   3"\\n[ "$FAILURE" != AUnit ]\\n' > "$RICEMATH_ODE_ADA_OBJ/test_runner"; chmod +x "$RICEMATH_ODE_ADA_OBJ/test_runner"; fi\n`, { mode: 0o755 });
     }
     if (noAunit) writeFileSync(join(bin, "gprls"), "#!/bin/bash\nexit 1\n", { mode: 0o755 });
     for (const name of ["rm", "mkdir", "tee", "grep", "chmod"]) symlinkSync(`/usr/bin/${name}`, join(bin, name));
@@ -440,7 +440,7 @@ step "Ada: AUnit tests for Float and Long_Float"
 command -v gprbuild >/dev/null 2>&1 || fail "the Ada tests need gprbuild, which is not installed"
 TESTS_OBJ="$PWD/target/ada-tests"
 rm -rf "$TESTS_OBJ"
-mkdir -p "$TESTS_OBJ"
+mkdir -p "$TESTS_OBJ" "$RICEMATH_ODE_ADA_OBJ"
 cat > "$TESTS_OBJ/tests.gpr" <<'ADA_PROJECT'
 with "aunit";
 project Tests extends "../../ada/ricemath_ode.gpr" is
@@ -448,7 +448,7 @@ end Tests;
 ADA_PROJECT
 RICEMATH_ODE_ADA_OBJ="$TESTS_OBJ" RICEMATH_ODE_ADA_TESTS=true gprls -P "$TESTS_OBJ/tests.gpr" >/dev/null 2>&1 || fail "the Ada tests need AUnit (aunit.gpr was not found on GPR_PROJECT_PATH)"
 RICEMATH_ODE_ADA_OBJ="$TESTS_OBJ" RICEMATH_ODE_ADA_TESTS=true gprbuild -j2 -P "$TESTS_OBJ/tests.gpr" -p -q
-"$TESTS_OBJ/bin/test_runner" | tee "$TESTS_OBJ/run.txt"
+"$TESTS_OBJ/test_runner" | tee "$TESTS_OBJ/run.txt"
 grep -Eq 'Total Tests Run: *[1-9]' "$TESTS_OBJ/run.txt" || fail "the Ada test run did not report a count of tests"
 step "Ada: the build left no file under ada/"
 test -z "$(find ada -type f \( -name '*.o' -o -name '*.ali' -o -name '*.bexch' -o -name '*.a' -o -name 'b__*' \) -print -quit)" || fail "the Ada build left a file under ada/"
