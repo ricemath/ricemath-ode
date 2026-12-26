@@ -1375,7 +1375,7 @@ Takes a `Method`. Returns its number of stages as a `long`, without unit. Use it
 
 Takes no input. Returns the version text of the C library as a string. The C# method is `Ode.Version()`.
 
-Not in this language: error_norm_batch, hermite_batch, batch_kernel
+Not in this language: error_norm_batch, hermite_batch, batch_kernel, dae, dae_band, dae_band_work_len, dae_consistent_start, dae_consistent_start_fd, dae_consistent_start_fd_work_len, dae_consistent_start_work_len, dae_differential, dae_fd, dae_fd_work_len, dae_observe, dae_work_len
 
 These SIMD helpers have no entry in the C library.
 

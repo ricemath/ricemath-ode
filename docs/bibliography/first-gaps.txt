@@ -38,3 +38,10 @@ step
 Tableau::new
 Tableau::stages
 Tableau::step_order
+dae
+dae_observe
+dae_differential
+dae_fd
+dae_band
+dae_consistent_start
+dae_consistent_start_fd

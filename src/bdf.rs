@@ -18,9 +18,9 @@ use crate::outcome::Stats;
 use crate::rosenbrock23::fd_jacobian;
 
 /// The highest order.
-const MAX_ORDER: usize = 5;
+pub(crate) const MAX_ORDER: usize = 5;
 /// Rows of differences held: `nabla^0` to `nabla^7` (the order plus 2, at most).
-const ROWS: usize = MAX_ORDER + 3;
+pub(crate) const ROWS: usize = MAX_ORDER + 3;
 /// Newton stops when the estimated remaining error is below this part of the error tolerance.
 const NEWTON_TOL: f64 = 0.01;
 /// Newton gives up after this many iterations.
@@ -116,13 +116,13 @@ pub const fn bdf_band_work_len(n: usize, kl: usize, ku: usize) -> usize {
 
 /// The storage of the Jacobian and of the Newton matrix.
 #[derive(Clone, Copy)]
-enum Shape {
+pub(crate) enum Shape {
     Dense,
     Band(usize, usize),
 }
 
 impl Shape {
-    fn len(self, n: usize) -> usize {
+    pub(crate) fn len(self, n: usize) -> usize {
         match self {
             Self::Dense => n.saturating_mul(n),
             Self::Band(kl, ku) => band_len(n, kl, ku),
@@ -139,16 +139,16 @@ impl Shape {
 }
 
 /// `gamma_q = 1 + 1/2 + ... + 1/q`.
-fn gamma<T: Float>(q: usize) -> T {
+pub(crate) fn gamma<T: Float>(q: usize) -> T {
     (1..=q).fold(T::ZERO, |s, j| s + T::ONE / from_usize::<T>(j))
 }
 
-fn from_usize<T: Float>(v: usize) -> T {
+pub(crate) fn from_usize<T: Float>(v: usize) -> T {
     T::from_u32(u32::try_from(v).unwrap_or(u32::MAX))
 }
 
 /// The generalised binomial coefficient `x (x - 1) ... (x - j + 1) / j!`.
-fn binom<T: Float>(x: T, j: usize) -> T {
+pub(crate) fn binom<T: Float>(x: T, j: usize) -> T {
     (0..j).fold(T::ONE, |p, l| {
         p * (x - from_usize::<T>(l)) / from_usize::<T>(l + 1)
     })

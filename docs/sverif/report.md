@@ -175,6 +175,7 @@ route-P error check; for these the input rows come only through the shared repla
 | tests/bdf.rs | 1 |
 | tests/cash_karp.rs | 0 |
 | tests/control.rs | 1 |
+| tests/dae.rs | 4 |
 | tests/dense.rs | 2 |
 | tests/dop853.rs | 1 |
 | tests/dop853_solve.rs | no file |
@@ -212,6 +213,13 @@ functions below have no fixture replay. Each has a measured test file that calls
 
 | Function | Measured by |
 |---|---|
+| dae | tests/dae.rs |
+| dae_band | tests/dae.rs |
+| dae_consistent_start | tests/dae.rs |
+| dae_consistent_start_fd | tests/dae.rs |
+| dae_differential | tests/dae.rs |
+| dae_fd | tests/dae.rs |
+| dae_observe | tests/dae.rs |
 | band_lu_det | tests/lu_extras.rs |
 | band_lu_factor | tests/band_lu.rs |
 | band_lu_solve | tests/band_lu.rs |

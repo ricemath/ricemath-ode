@@ -4,6 +4,8 @@ This file lists what is new in each release of `ricemath-ode`, newest first.
 
 ## Unreleased
 
+- Rust: new module `ricemath_ode::dae` for implicit equations `F(t, y, y') = 0` of index 1 with algebraic constraints: `dae`, `dae_fd`, `dae_band`, `dae_observe`, `dae_differential`, `dae_consistent_start`, `dae_consistent_start_fd` and five work length functions. No present function changed.
+
 - Ada: `Bdf_Fixed` in `Ricemath_Ode.Bdf`, with tests of the order and of invalid input.
 
 - Ada: `Dop853_Step`, `Dop853_Dense_Prepare` and `Dop853_Dense_Eval` in `Ricemath_Ode.Dop853`, tested against `tests/data/dop853.tsv`; `radau5_mass` and `radau5_mass_fd` stay open until the Ada stiff solvers exist

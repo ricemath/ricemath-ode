@@ -92,6 +92,7 @@ pub mod step;
 
 pub mod bdf;
 pub mod cash_karp;
+pub mod dae;
 pub mod dense;
 pub mod dop853;
 pub mod dopri5;
