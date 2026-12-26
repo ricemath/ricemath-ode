@@ -254,6 +254,27 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
+## Implicit equations with algebraic constraints
+
+Fortran has these calls for `double`: `ode_dae`, `ode_dae_fd`, `ode_dae_band`, `ode_dae_differential`, `ode_dae_consistent_start` and `ode_dae_consistent_start_fd`. They solve `F(t, y, y') = 0` of index 1. Each gives a status (0 is good). The module makes the work memory in the call.
+
+- `status = ode_dae(f, jac, ctx, t0, t1, y, yp, options, stats)`: `f(t, y, yp, out, n, ctx)` writes `F`. `jac(t, y, yp, c, out, n, ctx)` writes `dF/dy + c dF/dyp`, row by row. `y` and `yp` hold the start values, which must satisfy `F = 0`, and get the values at `t1`. `ode_dae_fd` has no `jac`.
+- `status = ode_dae_band(f, jac, ctx, kl, ku, t0, t1, y, yp, options, stats)`: `jac` writes the band layout of `ode_band_lu_factor`.
+- `status = ode_dae_differential(f, jac, differential, ctx, t0, t1, y, yp, options, stats)`: `differential` is a `logical` array; the error test leaves out the variables with `.false.`.
+- `status = ode_dae_consistent_start(f, jac, differential, ctx, t0, y, yp, options, stats)` and `ode_dae_consistent_start_fd(f, differential, ctx, t0, y, yp, options, stats)` repair `y` and `yp` at `t0`.
+
+The residual and the Jacobian procedures use the interfaces `ode_residual` and `ode_dae_jacobian` with `bind(c)`. A Fortran procedure has no exception: a residual that writes a NaN gives the status `ODE_NON_FINITE_VALUE`. A wrong length, a negative band width or a negative tolerance gives `ODE_INVALID_INPUT`.
+
+Example: the call `status = ode_dae(diagonal, diagonal_jac, c_null_ptr, 0.0_c_double, 1.0_c_double, y, yp, opts, stats)` with `yp + y = 0`, `y = 1` and `yp = -1` gives `y = exp(-1)`. The test `fortran/test/test_dae.f90` checks it.
+
+Checked in `fortran/test/test_dae.f90`: `ode_dae` and `ode_dae_fd` replay the Robertson rows of `tests/data/dae_reference.tab` (read in place) at the tolerance of the Rust test, and each call has one invalid input.
+
+Not in this language, with the reason:
+
+- `rm_ode_dae_observe`: the observer gets the step tables of the method, and the module has no type for them.
+- The `rm_ode_dae_*work_len` functions are bound but not exported: the module makes the work memory itself.
+- The `_f32` forms: this module has `double` only, as for `bdf`.
+
 ## Radau IIA and BDF functions
 
 Fortran has these calls for `double`: `ode_radau5`, `ode_radau5_fd`, `ode_radau5_mass`, `ode_radau5_mass_fd`, `ode_radau5_interp`, `ode_bdf`, `ode_bdf_fd`, `ode_bdf_band`, `ode_bdf_fixed` and `ode_bdf_interp`. Each gives a status (0 is good). The module makes the work memory in the call.

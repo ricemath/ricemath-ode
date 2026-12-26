@@ -121,4 +121,5 @@ The error at `t = 40` falls when `rtol` goes from `1e-4` to `1e-6` to `1e-8`.
   is named on the page with the reason.
 - MATLAB and Octave (`matlab/`): six functions (`dae`, `dae_fd`, `dae_band`, `dae_differential`, `dae_consistent_start`, `dae_consistent_start_fd`), each in `double` and `single`; the test is `matlab/tests/test_dae.m`. `dae_observe` and the work-length functions are named on `docs/matlab.md` with the reason.
 - R (`r/`): eleven of the twelve functions (the six solvers and the five `ode_dae_*work_len` functions), with `single = TRUE` for `float`; the test is `r/tests/testthat/test-dae.R`. `dae_observe` is named on `r/README.md` with the reason.
-- Fortran, COBOL and the Excel XLL: not yet; they stay open for the next run of this task.
+- Fortran (`fortran/`): the six solvers, in `double` only (as `bdf`); the test is `fortran/test/test_dae.f90`. `dae_observe` and the `_f32` forms are named on `fortran/README.md` with the reason.
+- COBOL and the Excel XLL: not yet; they stay open for the next run of this task.

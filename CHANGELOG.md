@@ -5,6 +5,7 @@ This file lists what is new in each release of `ricemath-ode`, newest first.
 ## Unreleased
 
 - Java: `Ode.dae`, `daeFd`, `daeBand`, `daeDifferential`, `daeConsistentStart`, `daeConsistentStartFd` and the work length methods, in both precisions; Perl: the same functions as `dae`, `dae_fd` and so on with `_f32` twins.
+- Fortran: `ode_dae`, `ode_dae_fd`, `ode_dae_band`, `ode_dae_differential`, `ode_dae_consistent_start` and `ode_dae_consistent_start_fd`, in double.
 - R: `ode_dae`, `ode_dae_fd`, `ode_dae_band`, `ode_dae_differential`, `ode_dae_consistent_start`, `ode_dae_consistent_start_fd` and the work length functions, with `single = TRUE` for float.
 - MATLAB and Octave: `ricemath.ode.dae`, `dae_fd`, `dae_band`, `dae_differential`, `dae_consistent_start` and `dae_consistent_start_fd`, in double and single.
 - C#: `Ode.Dae`, `DaeFd`, `DaeBand`, `DaeObserve`, `DaeDifferential`, `DaeConsistentStart`, `DaeConsistentStartFd` and the work length methods, in both precisions.
