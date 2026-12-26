@@ -357,7 +357,7 @@ const gate = readFileSync("tools/gate.sh", "utf8");
 const checks = gate.split("# BEGIN ADA CHECKS\n")[1].split("# END ADA CHECKS")[0];
 const skipped = "SKIPPED" + ": ";
 const tools = ["gprbuild", "gnatformat", "gnatcheck", "gnatprove", "gprls"];
-function run({ missing = [], failure = "", artifact = false } = {}) {
+function run({ missing = [], failure = "", artifact = false, noAunit = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), "ode-ada-gate-"));
   try {
     const bin = join(root, "bin");
@@ -371,7 +371,11 @@ function run({ missing = [], failure = "", artifact = false } = {}) {
       }
     }
     mkdirSync(join(root, "target/ada"), { recursive: true });
-    writeFileSync(join(root, "target/ada/test_runner"), '#!/bin/bash\necho "RUN: AUnit"\n[ "$FAILURE" != AUnit ]\n', { mode: 0o755 });
+    if (!missing.includes("gprbuild")) {
+      writeFileSync(join(bin, "gprbuild"), `#!/bin/bash\necho "RUN: gprbuild $*"\n[ "gprbuild" != "$FAILURE" ] || exit 1\nif [ "$RICEMATH_ODE_ADA_TESTS" = true ]; then printf '#!/bin/bash\\necho "RUN: AUnit"\\necho "Total Tests Run:   3"\\n[ "$FAILURE" != AUnit ]\\n' > "$RICEMATH_ODE_ADA_OBJ/test_runner"; chmod +x "$RICEMATH_ODE_ADA_OBJ/test_runner"; fi\n`, { mode: 0o755 });
+    }
+    if (noAunit) writeFileSync(join(bin, "gprls"), "#!/bin/bash\nexit 1\n", { mode: 0o755 });
+    for (const name of ["rm", "mkdir", "tee", "grep", "chmod"]) symlinkSync(`/usr/bin/${name}`, join(bin, name));
     return spawnSync("/bin/bash", ["-c", checks], {
       cwd: root,
       env: { PATH: bin, FAILURE: failure },
@@ -382,10 +386,11 @@ function run({ missing = [], failure = "", artifact = false } = {}) {
     rmSync(root, { recursive: true, force: true });
   }
 }
-for (const [label, options, skips, fails] of [
-  ["no tools", { missing: tools }, tools.slice(0, 4).concat("AUnit"), false],
+for (const [label, options, skips, fails, message] of [
+  ["no tools", { missing: tools }, [], true, /the Ada tests need gprbuild/],
+  ["no AUnit project", { noAunit: true }, [], true, /the Ada tests need AUnit/],
   ["all tools", {}, [], false],
-  ["no gprbuild", { missing: ["gprbuild"] }, tools.slice(0, 4).concat("AUnit"), false],
+  ["no gprbuild", { missing: ["gprbuild"] }, [], true, /the Ada tests need gprbuild/],
   ["artifact", { artifact: true }, [], true],
   ...[...tools.slice(0, 4), "AUnit"].map((failure) => [failure, { failure }, [], true]),
 ]) {
@@ -394,10 +399,12 @@ for (const [label, options, skips, fails] of [
     assert.ifError(result.error);
     assert.equal(result.status !== 0, fails, result.stdout + result.stderr);
     if (options.artifact) assert.match(result.stderr, /the Ada build left a file under ada/);
+    else if (message) assert.match(result.stderr, message);
     else if (fails) assert.ok(result.stdout.includes(`RUN: ${options.failure}`));
     else {
       assert.deepEqual(result.stdout.match(new RegExp(skipped + ".+", "g")) ?? [], skips.map((name) => skipped + name));
       for (const tool of [...tools.slice(0, 4), "AUnit"].filter((name) => !skips.includes(name))) assert.ok(result.stdout.includes(`RUN: ${tool}`));
+      assert.match(result.stdout, /Total Tests Run: +3/);
     }
   });
 }
@@ -405,6 +412,10 @@ ADA_TESTS
 (
 # BEGIN ADA CHECKS
 set -euo pipefail
+for gpr_dir in /usr/share/gpr /usr/local/share/gpr "${HOME:-/nonexistent}/.local/share/gpr"; do
+  GPR_PROJECT_PATH="${GPR_PROJECT_PATH:+$GPR_PROJECT_PATH:}$gpr_dir"
+done
+export GPR_PROJECT_PATH
 step() { printf '\n== %s\n' "$*"; }
 fail() { printf 'gate: ERROR: %s\n' "$*" >&2; exit 1; }
 ada_skip() { printf '%s: %s\n' SKIPPED "$1"; }
@@ -426,17 +437,19 @@ if command -v gprbuild >/dev/null 2>&1 && command -v gnatprove >/dev/null 2>&1; 
   gnatprove -P ada/ricemath_ode.gpr --level=2 --mode=silver --warnings=error -q
 else ada_skip gnatprove; fi
 step "Ada: AUnit tests for Float and Long_Float"
-if command -v gprbuild >/dev/null 2>&1; then
-  cat > "$RICEMATH_ODE_ADA_OBJ/tests.gpr" <<'ADA_PROJECT'
+command -v gprbuild >/dev/null 2>&1 || fail "the Ada tests need gprbuild, which is not installed"
+TESTS_OBJ="$PWD/target/ada-tests"
+rm -rf "$TESTS_OBJ"
+mkdir -p "$TESTS_OBJ" "$TESTS_OBJ/bin" "$TESTS_OBJ/lib" "$RICEMATH_ODE_ADA_OBJ"
+cat > "$TESTS_OBJ/tests.gpr" <<'ADA_PROJECT'
 with "aunit";
 project Tests extends "../../ada/ricemath_ode.gpr" is
 end Tests;
 ADA_PROJECT
-  if RICEMATH_ODE_ADA_TESTS=true gprls -P "$RICEMATH_ODE_ADA_OBJ/tests.gpr" >/dev/null 2>&1; then
-    RICEMATH_ODE_ADA_TESTS=true gprbuild -j2 -P "$RICEMATH_ODE_ADA_OBJ/tests.gpr" -p -q
-    "$RICEMATH_ODE_ADA_OBJ/test_runner"
-  else ada_skip AUnit; fi
-else ada_skip AUnit; fi
+RICEMATH_ODE_ADA_OBJ="$TESTS_OBJ" RICEMATH_ODE_ADA_TESTS=true gprls -P "$TESTS_OBJ/tests.gpr" >/dev/null 2>&1 || fail "the Ada tests need AUnit (aunit.gpr was not found on GPR_PROJECT_PATH)"
+RICEMATH_ODE_ADA_OBJ="$TESTS_OBJ" RICEMATH_ODE_ADA_TESTS=true gprbuild -j2 -P "$TESTS_OBJ/tests.gpr" -p -q
+"$TESTS_OBJ/test_runner" | tee "$TESTS_OBJ/run.txt"
+grep -Eq 'Total Tests Run: *[1-9]' "$TESTS_OBJ/run.txt" || fail "the Ada test run did not report a count of tests"
 step "Ada: the build left no file under ada/"
 test -z "$(find ada -type f \( -name '*.o' -o -name '*.ali' -o -name '*.bexch' -o -name '*.a' -o -name 'b__*' \) -print -quit)" || fail "the Ada build left a file under ada/"
 # END ADA CHECKS
