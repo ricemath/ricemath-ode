@@ -22,7 +22,6 @@ lu_solve	source not read: golub_matrix
 band_lu_factor	source not read: golub_matrix
 band_lu_solve	source not read: golub_matrix
 lu_rcond1	source not read: hager1984
-Event::new	next part
 radau5	no source named
 radau5_observe	no source named
 radau5_mass	no source named
@@ -34,11 +33,8 @@ rosenbrock23	source not read: shampine1997
 rosenbrock23_fd	source not read: shampine1997
 solve	source not read: hairer_ode1
 solve_with	source not read: hairer_ode1
-step	next part
-Tableau::new	next part
-Tableau::stages	next part
-Tableau::step_order	next part
-dae	no source named
+step	source not read: hairer_ode1
+daeno source named
 dae_observe	no source named
 dae_differential	no source named
 dae_fd	no source named

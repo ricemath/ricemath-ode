@@ -41,6 +41,7 @@ Hairer, E.; Norsett, S. P.; Wanner, G. (no year). Solving Ordinary Differential 
 - `solve_fixed_richardson`: locator missing, no one has read it for this library yet.
 - `solve_integral`: locator missing, no one has read it for this library yet.
 - `solve_with`: locator missing, no one has read it for this library yet.
+- `step`: locator missing, no one has read it for this library yet.
 
 ## kutta1901
 
