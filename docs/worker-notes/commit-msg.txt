@@ -1,7 +1,0 @@
-ODE-FOOTER-IS-THE-END-OF-EACH-LANGUAGE-PAGE: the footer is the last text of each language page
-
-Move the text that followed the footer on six pages above the footer, with
-no change of its words. Perl and MATLAB keep the Technical notes section
-last before the footer; the user sections now come before it.
-
-Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
