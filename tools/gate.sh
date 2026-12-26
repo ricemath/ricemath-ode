@@ -440,7 +440,7 @@ step "Ada: AUnit tests for Float and Long_Float"
 command -v gprbuild >/dev/null 2>&1 || fail "the Ada tests need gprbuild, which is not installed"
 TESTS_OBJ="$PWD/target/ada-tests"
 rm -rf "$TESTS_OBJ"
-mkdir -p "$TESTS_OBJ" "$RICEMATH_ODE_ADA_OBJ"
+mkdir -p "$TESTS_OBJ" "$TESTS_OBJ/bin" "$TESTS_OBJ/lib" "$RICEMATH_ODE_ADA_OBJ"
 cat > "$TESTS_OBJ/tests.gpr" <<'ADA_PROJECT'
 with "aunit";
 project Tests extends "../../ada/ricemath_ode.gpr" is
