@@ -7,6 +7,8 @@ export type Argument = number | InputVector | Callback;
 export type Stats = Readonly<{ steps: number; accepted: number; rejected: number; evaluations: number; jacobians: number }>;
 export type Event = Readonly<{ found: boolean; t: number; stats: Stats }>;
 export type SolveResult = Readonly<{ y: Vector; stats: Stats }>;
+/** The result of the DAE functions: the state `y`, its derivative `yp` and the counters. */
+export type DaeResult = Readonly<{ y: Vector; yp: Vector; stats: Stats }>;
 export type StepResult = Readonly<{ y_new: Vector; err: Vector }>;
 export type Dop853StepResult = Readonly<{ y_new: Vector; err5: Vector; err3: Vector; k: Vector }>;
 export type DenseResult = Readonly<{ y_out: Vector; y: Vector; stats: Stats }>;
@@ -84,6 +86,17 @@ export interface Functions {
   bdfFd(f: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y: InputVector): SolveResult;
   bdfBand(f: Callback, j: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, kl: number, ku: number, n: number, y: InputVector): SolveResult;
   bdfFixed(f: Callback, j: Callback, order: number, steps: number, t0: number, h: number, n: number, hist: InputVector, y: InputVector): Vector;
+  daeWorkLen(n: number): number;
+  daeFdWorkLen(n: number): number;
+  daeBandWorkLen(n: number, kl: number, ku: number): number;
+  daeConsistentStartWorkLen(n: number): number;
+  daeConsistentStartFdWorkLen(n: number): number;
+  dae(f: Callback, j: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y: InputVector, yp: InputVector): DaeResult;
+  daeFd(f: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y: InputVector, yp: InputVector): DaeResult;
+  daeBand(f: Callback, j: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, kl: number, ku: number, n: number, y: InputVector, yp: InputVector): DaeResult;
+  daeDifferential(f: Callback, j: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, differential: InputVector, y: InputVector, yp: InputVector): DaeResult;
+  daeConsistentStart(f: Callback, j: Callback, t0: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, differential: InputVector, y: InputVector, yp: InputVector): DaeResult;
+  daeConsistentStartFd(f: Callback, t0: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, differential: InputVector, y: InputVector, yp: InputVector): DaeResult;
 }
 export interface OdeModule {
   readonly version: string;

@@ -8,11 +8,12 @@ import java.util.regex.Pattern;
 /** Executable checks for header coverage and the Java binding. */
 public final class BindingTest {
     private BindingTest() {}
-    private static final java.util.Set<String> DISTINCT_NAMES = java.util.Set.of("defaultOptions", "bandLen", "rosenbrock23WorkLen", "rosenbrock23FdWorkLen", "radau5WorkLen", "radau5FdWorkLen", "bdfWorkLen", "bdfFdWorkLen", "bdfBandWorkLen");
+    private static final java.util.Set<String> DISTINCT_NAMES = java.util.Set.of("defaultOptions", "bandLen", "rosenbrock23WorkLen", "rosenbrock23FdWorkLen", "radau5WorkLen", "radau5FdWorkLen", "bdfWorkLen", "bdfFdWorkLen", "bdfBandWorkLen", "daeWorkLen", "daeFdWorkLen", "daeBandWorkLen", "daeConsistentStartWorkLen", "daeConsistentStartFdWorkLen");
     /** Functions that Java does not offer, each with its reason. */
     private static final java.util.Map<String, String> NOT_OFFERED = java.util.Map.of(
         "rm_ode_radau5_tableau", "constants of the method", "rm_ode_radau5_observe", "per-step callback with native arrays",
-        "rm_ode_bdf_observe", "per-step callback with native arrays");
+        "rm_ode_bdf_observe", "per-step callback with native arrays",
+        "rm_ode_dae_observe", "per-step callback with native arrays");
     /** Runs the checks from the repository root.
      * @param args unused
      * @throws Exception if a check fails

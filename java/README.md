@@ -878,3 +878,34 @@ true
 ```
 
 Java does not offer `rm_ode_dae_observe` and `rm_ode_dae_observe_f32`: a per-step callback that gets native history arrays; call the C library (the same reason as `bdfObserve`).
+
+The C names map to Java names as follows.
+
+- `rm_ode_dae` → `Ode.dae`.
+- `rm_ode_dae_f32` → `Ode.dae`.
+- `rm_ode_dae_fd` → `Ode.daeFd`.
+- `rm_ode_dae_fd_f32` → `Ode.daeFd`.
+- `rm_ode_dae_band` → `Ode.daeBand`.
+- `rm_ode_dae_band_f32` → `Ode.daeBand`.
+- `rm_ode_dae_differential` → `Ode.daeDifferential`.
+- `rm_ode_dae_differential_f32` → `Ode.daeDifferential`.
+- `rm_ode_dae_consistent_start` → `Ode.daeConsistentStart`.
+- `rm_ode_dae_consistent_start_f32` → `Ode.daeConsistentStart`.
+- `rm_ode_dae_consistent_start_fd` → `Ode.daeConsistentStartFd`.
+- `rm_ode_dae_consistent_start_fd_f32` → `Ode.daeConsistentStartFd`.
+- `rm_ode_dae_work_len` → `Ode.daeWorkLen`.
+- `rm_ode_dae_work_len_f32` → `Ode.daeWorkLenFloat`.
+- `rm_ode_dae_fd_work_len` → `Ode.daeFdWorkLen`.
+- `rm_ode_dae_fd_work_len_f32` → `Ode.daeFdWorkLenFloat`.
+- `rm_ode_dae_band_work_len` → `Ode.daeBandWorkLen`.
+- `rm_ode_dae_band_work_len_f32` → `Ode.daeBandWorkLenFloat`.
+- `rm_ode_dae_consistent_start_work_len` → `Ode.daeConsistentStartWorkLen`.
+- `rm_ode_dae_consistent_start_work_len_f32` → `Ode.daeConsistentStartWorkLenFloat`.
+- `rm_ode_dae_consistent_start_fd_work_len` → `Ode.daeConsistentStartFdWorkLen`.
+- `rm_ode_dae_consistent_start_fd_work_len_f32` → `Ode.daeConsistentStartFdWorkLenFloat`.
+
+These are not offered:
+
+- `rm_ode_dae_observe`: a per-step callback that gets native history arrays; call the C library.
+- `rm_ode_dae_observe_f32`: a per-step callback that gets native history arrays; call the C library.
+

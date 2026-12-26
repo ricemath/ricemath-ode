@@ -703,6 +703,103 @@
       }
     },
     {
+      "id": "DAE_WORK_LEN",
+      "name": "DAE_WORK_LEN",
+      "description": "Return DAE work length n*n+24*n, saturating on overflow.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "State dimension, integer, 0 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "DAE_FD_WORK_LEN",
+      "name": "DAE_FD_WORK_LEN",
+      "description": "Return finite-difference DAE work length, saturating on overflow.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "State dimension, integer, 0 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "DAE_BAND_WORK_LEN",
+      "name": "DAE_BAND_WORK_LEN",
+      "description": "Return banded DAE work length, saturating on overflow.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "State dimension, integer, 0 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "kl",
+          "description": "Lower band width, integer, 0 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "ku",
+          "description": "Upper band width, integer, 0 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "DAE_CONSISTENT_START_WORK_LEN",
+      "name": "DAE_CONSISTENT_START_WORK_LEN",
+      "description": "Return work length of the DAE start repair, saturating on overflow.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "State dimension, integer, 0 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "DAE_CONSISTENT_START_FD_WORK_LEN",
+      "name": "DAE_CONSISTENT_START_FD_WORK_LEN",
+      "description": "Return finite-difference work length of the DAE start repair, saturating on overflow.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "State dimension, integer, 0 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
       "id": "RADAU5_INTERP",
       "name": "RADAU5_INTERP",
       "description": "Evaluate the Radau IIA collocation polynomial inside a step.",

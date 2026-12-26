@@ -339,6 +339,45 @@ export function bdf_band_work_len(n: number, kl: number, ku: number): number {
     engine().f64.bdfBandWorkLen(integer(n, "n"), integer(kl, "kl"), integer(ku, "ku")),
   );
 }
+/** Return DAE work length n*n+24*n, saturating on overflow.
+ * @customfunction DAE_WORK_LEN
+ * @param n State dimension, integer, 0 to 16777216.
+ * @returns Number of work values, dimensionless. */
+export function dae_work_len(n: number): number {
+  return call(() => engine().f64.daeWorkLen(integer(n, "n")));
+}
+/** Return finite-difference DAE work length, saturating on overflow.
+ * @customfunction DAE_FD_WORK_LEN
+ * @param n State dimension, integer, 0 to 16777216.
+ * @returns Number of work values, dimensionless. */
+export function dae_fd_work_len(n: number): number {
+  return call(() => engine().f64.daeFdWorkLen(integer(n, "n")));
+}
+/** Return banded DAE work length, saturating on overflow.
+ * @customfunction DAE_BAND_WORK_LEN
+ * @param n State dimension, integer, 0 to 16777216.
+ * @param kl Lower band width, integer, 0 to 16777216.
+ * @param ku Upper band width, integer, 0 to 16777216.
+ * @returns Number of work values, dimensionless. */
+export function dae_band_work_len(n: number, kl: number, ku: number): number {
+  return call(() =>
+    engine().f64.daeBandWorkLen(integer(n, "n"), integer(kl, "kl"), integer(ku, "ku")),
+  );
+}
+/** Return work length of the DAE start repair, saturating on overflow.
+ * @customfunction DAE_CONSISTENT_START_WORK_LEN
+ * @param n State dimension, integer, 0 to 16777216.
+ * @returns Number of work values, dimensionless. */
+export function dae_consistent_start_work_len(n: number): number {
+  return call(() => engine().f64.daeConsistentStartWorkLen(integer(n, "n")));
+}
+/** Return finite-difference work length of the DAE start repair, saturating on overflow.
+ * @customfunction DAE_CONSISTENT_START_FD_WORK_LEN
+ * @param n State dimension, integer, 0 to 16777216.
+ * @returns Number of work values, dimensionless. */
+export function dae_consistent_start_fd_work_len(n: number): number {
+  return call(() => engine().f64.daeConsistentStartFdWorkLen(integer(n, "n")));
+}
 /** Evaluate the Radau IIA collocation polynomial inside a step.
  * @customfunction RADAU5_INTERP
  * @param theta Position in the step, dimensionless, 0 at the start and 1 at the end.
