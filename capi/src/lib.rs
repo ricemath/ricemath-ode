@@ -79,7 +79,15 @@ pub type RmOdeResidual<T> = Option<
 /// DAE Jacobian callback: writes dF/dy + c dF/dyp (row-major `n*n`, band layout for the band solver) into `out`.
 /// Must not unwind or keep pointers. `ctx` passes unchanged and may be null.
 pub type RmOdeDaeJacobian<T> = Option<
-    unsafe extern "C" fn(t: T, y: *const T, yp: *const T, c: T, out: *mut T, n: usize, ctx: *mut c_void),
+    unsafe extern "C" fn(
+        t: T,
+        y: *const T,
+        yp: *const T,
+        c: T,
+        out: *mut T,
+        n: usize,
+        ctx: *mut c_void,
+    ),
 >;
 /// Event callback: must not unwind or keep pointers. `ctx` passes unchanged and may be null.
 pub type RmOdeEventFn<T> =
@@ -443,13 +451,24 @@ fn dae_jacobian<T>(
         if let Some(jac) = jac {
             // SAFETY: the checked callback receives live slices and a writable Jacobian slice.
             unsafe {
-                jac(t, y.as_ptr(), yp.as_ptr(), c, out.as_mut_ptr(), y.len(), ctx);
+                jac(
+                    t,
+                    y.as_ptr(),
+                    yp.as_ptr(),
+                    c,
+                    out.as_mut_ptr(),
+                    y.len(),
+                    ctx,
+                );
             }
         }
     }
 }
 fn flags(differential: *const u8, len: usize) -> Vec<bool> {
-    slice(differential, len).iter().map(|&flag| flag != 0).collect()
+    slice(differential, len)
+        .iter()
+        .map(|&flag| flag != 0)
+        .collect()
 }
 fn radau_observer<T: Copy>(
     observe: RmOdeRadauObserver<T>,

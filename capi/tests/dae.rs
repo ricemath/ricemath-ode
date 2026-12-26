@@ -25,7 +25,11 @@ unsafe extern "C" fn res(
 ) {
     let (y0, y1, y2) = (get(y, 0), get(y, 1), get(y, 2));
     put(out, 0, get(yp, 0) + 0.04 * y0 - 1e4 * y1 * y2);
-    put(out, 1, get(yp, 1) - 0.04 * y0 + 1e4 * y1 * y2 + 3e7 * y1 * y1);
+    put(
+        out,
+        1,
+        get(yp, 1) - 0.04 * y0 + 1e4 * y1 * y2 + 3e7 * y1 * y1,
+    );
     put(out, 2, y0 + y1 + y2 - 1.0);
 }
 unsafe extern "C" fn jac(
@@ -74,7 +78,10 @@ fn options() -> RmOdeOptions<f64> {
         max_steps: 0,
     };
     // SAFETY: `o` is writable and aligned; the null detail is allowed.
-    assert_eq!(unsafe { rm_ode_default_options(&raw mut o, ptr::null_mut()) }, 0);
+    assert_eq!(
+        unsafe { rm_ode_default_options(&raw mut o, ptr::null_mut()) },
+        0
+    );
     o.rtol = 1e-8;
     o.atol = 1e-12;
     o
@@ -85,8 +92,13 @@ fn reference() -> Vec<(f64, usize, f64)> {
         .filter(|l| !l.starts_with('#'))
         .filter_map(|l| {
             let p: Vec<&str> = l.split('\t').collect();
-            (p.len() == 6 && p[2] == "robertson")
-                .then(|| (p[3].parse().unwrap(), p[4].parse().unwrap(), p[5].parse().unwrap()))
+            (p.len() == 6 && p[2] == "robertson").then(|| {
+                (
+                    p[3].parse().unwrap(),
+                    p[4].parse().unwrap(),
+                    p[5].parse().unwrap(),
+                )
+            })
         })
         .collect()
 }
@@ -109,10 +121,76 @@ fn run(kind: Kind, t1: f64) -> ([f64; 3], u32) {
     // SAFETY: every pointer is live for its stated length; the callbacks follow the contract.
     let code = unsafe {
         match kind {
-            Kind::Plain => rm_ode_dae(Some(res), Some(jac), ptr::null_mut(), 0.0, t1, y.as_mut_ptr(), yp.as_mut_ptr(), 3, &raw const o, work.as_mut_ptr(), wl, piv.as_mut_ptr(), 3, &raw mut st, ptr::null_mut()),
-            Kind::Fd => rm_ode_dae_fd(Some(res), ptr::null_mut(), 0.0, t1, y.as_mut_ptr(), yp.as_mut_ptr(), 3, &raw const o, work.as_mut_ptr(), wl, piv.as_mut_ptr(), 3, &raw mut st, ptr::null_mut()),
-            Kind::Observe => rm_ode_dae_observe(Some(res), Some(jac), Some(count), ctx, 0.0, t1, y.as_mut_ptr(), yp.as_mut_ptr(), 3, &raw const o, work.as_mut_ptr(), wl, piv.as_mut_ptr(), 3, &raw mut st, ptr::null_mut()),
-            Kind::Differential => rm_ode_dae_differential(Some(res), Some(jac), ptr::null_mut(), flags.as_ptr(), 3, 0.0, t1, y.as_mut_ptr(), yp.as_mut_ptr(), 3, &raw const o, work.as_mut_ptr(), wl, piv.as_mut_ptr(), 3, &raw mut st, ptr::null_mut()),
+            Kind::Plain => rm_ode_dae(
+                Some(res),
+                Some(jac),
+                ptr::null_mut(),
+                0.0,
+                t1,
+                y.as_mut_ptr(),
+                yp.as_mut_ptr(),
+                3,
+                &raw const o,
+                work.as_mut_ptr(),
+                wl,
+                piv.as_mut_ptr(),
+                3,
+                &raw mut st,
+                ptr::null_mut(),
+            ),
+            Kind::Fd => rm_ode_dae_fd(
+                Some(res),
+                ptr::null_mut(),
+                0.0,
+                t1,
+                y.as_mut_ptr(),
+                yp.as_mut_ptr(),
+                3,
+                &raw const o,
+                work.as_mut_ptr(),
+                wl,
+                piv.as_mut_ptr(),
+                3,
+                &raw mut st,
+                ptr::null_mut(),
+            ),
+            Kind::Observe => rm_ode_dae_observe(
+                Some(res),
+                Some(jac),
+                Some(count),
+                ctx,
+                0.0,
+                t1,
+                y.as_mut_ptr(),
+                yp.as_mut_ptr(),
+                3,
+                &raw const o,
+                work.as_mut_ptr(),
+                wl,
+                piv.as_mut_ptr(),
+                3,
+                &raw mut st,
+                ptr::null_mut(),
+            ),
+            Kind::Differential => rm_ode_dae_differential(
+                Some(res),
+                Some(jac),
+                ptr::null_mut(),
+                flags.as_ptr(),
+                3,
+                0.0,
+                t1,
+                y.as_mut_ptr(),
+                yp.as_mut_ptr(),
+                3,
+                &raw const o,
+                work.as_mut_ptr(),
+                wl,
+                piv.as_mut_ptr(),
+                3,
+                &raw mut st,
+                ptr::null_mut(),
+            ),
         }
     };
     assert_eq!(code, 0);
@@ -126,12 +204,27 @@ fn dae_replays_reference_values() {
     // SAFETY: each output is a live `usize`; the null detail is allowed.
     unsafe {
         assert_eq!(rm_ode_dae_work_len(3, &raw mut lens[0], ptr::null_mut()), 0);
-        assert_eq!(rm_ode_dae_fd_work_len(3, &raw mut lens[1], ptr::null_mut()), 0);
-        assert_eq!(rm_ode_dae_band_work_len(3, 1, 1, &raw mut lens[2], ptr::null_mut()), 0);
-        assert_eq!(rm_ode_dae_consistent_start_work_len(3, &raw mut lens[3], ptr::null_mut()), 0);
-        assert_eq!(rm_ode_dae_consistent_start_fd_work_len(3, &raw mut lens[4], ptr::null_mut()), 0);
+        assert_eq!(
+            rm_ode_dae_fd_work_len(3, &raw mut lens[1], ptr::null_mut()),
+            0
+        );
+        assert_eq!(
+            rm_ode_dae_band_work_len(3, 1, 1, &raw mut lens[2], ptr::null_mut()),
+            0
+        );
+        assert_eq!(
+            rm_ode_dae_consistent_start_work_len(3, &raw mut lens[3], ptr::null_mut()),
+            0
+        );
+        assert_eq!(
+            rm_ode_dae_consistent_start_fd_work_len(3, &raw mut lens[4], ptr::null_mut()),
+            0
+        );
     }
-    assert_eq!((lens[0], lens[1], lens[3], lens[4]), (9 + 72, 9 + 72 + 12, 18 + 18, 18 + 18 + 12));
+    assert_eq!(
+        (lens[0], lens[1], lens[3], lens[4]),
+        (9 + 72, 9 + 72 + 12, 18 + 18, 18 + 18 + 12)
+    );
     let rows = reference();
     assert!(!rows.is_empty());
     for kind in [Kind::Plain, Kind::Fd, Kind::Observe, Kind::Differential] {
@@ -140,7 +233,11 @@ fn dae_replays_reference_values() {
             if matches!(kind, Kind::Observe) {
                 assert!(steps_seen > 0);
             }
-            assert!((y[i] - v).abs() / v.abs() < 1e-5, "t = {t}, i = {i}: {} vs {v}", y[i]);
+            assert!(
+                (y[i] - v).abs() / v.abs() < 1e-5,
+                "t = {t}, i = {i}: {} vs {v}",
+                y[i]
+            );
         }
     }
 }
@@ -153,7 +250,24 @@ fn dae_consistent_start_repairs_yp() {
     let flags = [1u8, 1, 0];
     // SAFETY: every pointer is live for its stated length; the callbacks follow the contract.
     let code = unsafe {
-        rm_ode_dae_consistent_start(Some(res), Some(jac), ptr::null_mut(), 0.0, y.as_mut_ptr(), yp.as_mut_ptr(), 3, flags.as_ptr(), 3, &raw const o, work.as_mut_ptr(), work.len(), piv.as_mut_ptr(), 3, &raw mut st, ptr::null_mut())
+        rm_ode_dae_consistent_start(
+            Some(res),
+            Some(jac),
+            ptr::null_mut(),
+            0.0,
+            y.as_mut_ptr(),
+            yp.as_mut_ptr(),
+            3,
+            flags.as_ptr(),
+            3,
+            &raw const o,
+            work.as_mut_ptr(),
+            work.len(),
+            piv.as_mut_ptr(),
+            3,
+            &raw mut st,
+            ptr::null_mut(),
+        )
     };
     assert_eq!(code, 0);
     assert!((yp[0] + 0.04).abs() < 1e-8 && (yp[1] - 0.04).abs() < 1e-8);
@@ -166,7 +280,23 @@ fn dae_invalid_input_gives_a_status() {
     let (o, mut st) = (options(), RmOdeStats::default());
     // SAFETY: the null `y` is the invalid input; the other pointers are live.
     let code = unsafe {
-        rm_ode_dae(Some(res), Some(jac), ptr::null_mut(), 0.0, 1.0, ptr::null_mut(), yp.as_mut_ptr(), 3, &raw const o, work.as_mut_ptr(), 100, piv.as_mut_ptr(), 3, &raw mut st, ptr::null_mut())
+        rm_ode_dae(
+            Some(res),
+            Some(jac),
+            ptr::null_mut(),
+            0.0,
+            1.0,
+            ptr::null_mut(),
+            yp.as_mut_ptr(),
+            3,
+            &raw const o,
+            work.as_mut_ptr(),
+            100,
+            piv.as_mut_ptr(),
+            3,
+            &raw mut st,
+            ptr::null_mut(),
+        )
     };
     assert_eq!(code & 255, 6);
     assert_eq!(code >> 8, 6);
