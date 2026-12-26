@@ -13,7 +13,7 @@ type radauCoef[T Float] struct {
 	l0    [3]T
 }
 
-func radauOthers[T Float](c [3]T, j int) (T, T) {
+func radauOthers[T Float](c [3]T, j int) (first, second T) {
 	switch j {
 	case 0:
 		return c[1], c[2]
@@ -77,7 +77,7 @@ func radauRealRoot[T Float](p, q, r T) T {
 	return x
 }
 
-func radauPickPair[T Float](w [3][3]T) (int, int) {
+func radauPickPair[T Float](w [3][3]T) (lo, hi int) {
 	size := func(a, b int) T {
 		c := radauCross(w[a], w[b])
 		return radauDot(c, c)

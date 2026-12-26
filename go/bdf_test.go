@@ -9,6 +9,15 @@ import (
 )
 
 // bdfRows reads the shared reference file in place; it returns t, index, value for one problem.
+func mustFloat(t *testing.T, s string) float64 {
+	t.Helper()
+	v, err := strconv.ParseFloat(s, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return v
+}
+
 func bdfRefRows(t *testing.T, problem string) [][3]float64 {
 	t.Helper()
 	raw := repoFile(t, "tests/data/bdf_reference.tab")
@@ -18,9 +27,7 @@ func bdfRefRows(t *testing.T, problem string) [][3]float64 {
 		if len(p) < 6 || strings.HasPrefix(l, "#") || p[2] != problem {
 			continue
 		}
-		a, _ := strconv.ParseFloat(p[3], 64)
-		b, _ := strconv.ParseFloat(p[4], 64)
-		c, _ := strconv.ParseFloat(p[5], 64)
+		a, b, c := mustFloat(t, p[3]), mustFloat(t, p[4]), mustFloat(t, p[5])
 		out = append(out, [3]float64{a, b, c})
 	}
 	if len(out) == 0 {
@@ -48,7 +55,7 @@ func bdfLin(_ float64, y, d []float64)  { d[0], d[1] = -y[0]+y[1], 0.5*y[0]-2*y[
 func bdfLinJ(_ float64, _, j []float64) { copy(j, []float64{-1, 1, 0.5, -2}) }
 func bdfRob(_ float64, y, d []float64)  { radauRobertson(0, y, d) }
 func bdfRobJ(_ float64, y, j []float64) { radauRobertsonJ(0, y, j) }
-func bdfRun(f func(float64, []float64, []float64), j func(float64, []float64, []float64), t1 float64, y []float64, o *Options[float64]) (Stats, error) {
+func bdfRun(f, j func(float64, []float64, []float64), t1 float64, y []float64, o *Options[float64]) (Stats, error) {
 	n := len(y)
 	return Bdf(f, j, 0, t1, y, o, make([]float64, BdfWorkLen(n)), make([]int, n))
 }
