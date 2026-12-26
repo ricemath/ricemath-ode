@@ -49,6 +49,17 @@
 \alias{ode_bdf_work_len}
 \alias{ode_bdf_fd_work_len}
 \alias{ode_bdf_band_work_len}
+\alias{ode_dae}
+\alias{ode_dae_fd}
+\alias{ode_dae_band}
+\alias{ode_dae_differential}
+\alias{ode_dae_consistent_start}
+\alias{ode_dae_consistent_start_fd}
+\alias{ode_dae_work_len}
+\alias{ode_dae_fd_work_len}
+\alias{ode_dae_band_work_len}
+\alias{ode_dae_consistent_start_work_len}
+\alias{ode_dae_consistent_start_fd_work_len}
 \alias{ode_rosenbrock23_fd_work_len}
 \alias{ode_error_kind}
 \alias{ode_error_kind_name}
@@ -111,6 +122,17 @@ ode_bdf_fixed(f, jac, order, steps, t0, h, hist, y, single = FALSE)
 ode_bdf_work_len(n, single = FALSE)
 ode_bdf_fd_work_len(n, single = FALSE)
 ode_bdf_band_work_len(n, kl, ku, single = FALSE)
+ode_dae(residual, jac, t0, t1, y, yp, options = ode_options(), single = FALSE)
+ode_dae_fd(residual, t0, t1, y, yp, options = ode_options(), single = FALSE)
+ode_dae_band(residual, jac, kl, ku, t0, t1, y, yp, options = ode_options(), single = FALSE)
+ode_dae_differential(residual, jac, differential, t0, t1, y, yp, options = ode_options(), single = FALSE)
+ode_dae_consistent_start(residual, jac, t0, y, yp, differential, options = ode_options(), single = FALSE)
+ode_dae_consistent_start_fd(residual, t0, y, yp, differential, options = ode_options(), single = FALSE)
+ode_dae_work_len(n, single = FALSE)
+ode_dae_fd_work_len(n, single = FALSE)
+ode_dae_band_work_len(n, kl, ku, single = FALSE)
+ode_dae_consistent_start_work_len(n, single = FALSE)
+ode_dae_consistent_start_fd_work_len(n, single = FALSE)
 ode_error_kind(code)
 ode_error_kind_name(code)
 ode_version()
