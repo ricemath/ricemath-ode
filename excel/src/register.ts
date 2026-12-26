@@ -32,6 +32,11 @@ const registrations = {
   BDF_WORK_LEN: functions.bdf_work_len,
   BDF_FD_WORK_LEN: functions.bdf_fd_work_len,
   BDF_BAND_WORK_LEN: functions.bdf_band_work_len,
+  DAE_WORK_LEN: functions.dae_work_len,
+  DAE_FD_WORK_LEN: functions.dae_fd_work_len,
+  DAE_BAND_WORK_LEN: functions.dae_band_work_len,
+  DAE_CONSISTENT_START_WORK_LEN: functions.dae_consistent_start_work_len,
+  DAE_CONSISTENT_START_FD_WORK_LEN: functions.dae_consistent_start_fd_work_len,
   RADAU5_INTERP: functions.radau5_interp,
   BDF_INTERP: functions.bdf_interp,
 };
