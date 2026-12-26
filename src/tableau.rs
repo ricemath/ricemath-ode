@@ -47,6 +47,11 @@ impl<const S: usize> Tableau<S> {
     ///
     /// # See also
     /// [`Self::stages`], [`Self::step_order`], [`BS23`].
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/tableau.md#tableaunew`.
+    /// - Defined or derived in the method section; no outside source.
     #[must_use]
     pub const fn new(
         name: &'static str,
@@ -83,6 +88,11 @@ impl<const S: usize> Tableau<S> {
     ///
     /// # See also
     /// [`crate::work_len`], [`Self::step_order`].
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/tableau.md#tableaustages`.
+    /// - Defined or derived in the method section; no outside source.
     #[must_use]
     pub const fn stages(&self) -> usize {
         S
@@ -101,6 +111,11 @@ impl<const S: usize> Tableau<S> {
     ///
     /// # See also
     /// [`Self::stages`], [`crate::solve()`].
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/tableau.md#tableaustep_order`.
+    /// - Defined or derived in the method section; no outside source.
     #[must_use]
     pub const fn step_order(&self) -> u32 {
         if self.error_order < self.order {

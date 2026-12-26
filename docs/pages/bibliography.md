@@ -1,6 +1,6 @@
 # Sources of the functions
 
-78 public functions: 73 have an entry, 31 are complete (their method is written out or traced to a source that was read).
+78 public functions: 78 have an entry, 35 are complete (their method is written out or traced to a source that was read).
 
 A work that nobody read is listed, but it does not close a gap.
 
@@ -41,6 +41,7 @@ Hairer, E.; Norsett, S. P.; Wanner, G. (no year). Solving Ordinary Differential 
 - `solve_fixed_richardson`: locator missing, no one has read it for this library yet.
 - `solve_integral`: locator missing, no one has read it for this library yet.
 - `solve_with`: locator missing, no one has read it for this library yet.
+- `step`: locator missing, no one has read it for this library yet.
 
 ## kutta1901
 
