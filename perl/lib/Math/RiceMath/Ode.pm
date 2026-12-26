@@ -1616,7 +1616,7 @@ See L</Radau IIA and BDF functions>.
 
 Single-precision twin of L</bdf_band_work_len>.
 
-=head1 IMPLICIT EQUATIONS WITH ALGEBRAIC CONSTRAINTS
+=head2 IMPLICIT EQUATIONS WITH ALGEBRAIC CONSTRAINTS
 
 In plain words: These functions solve C<F(t, y, y') = 0>, where some equations have no derivative (algebraic constraints), for problems of index 1. C<dae> is the plain call. Give start values C<$y> and C<$yp> that satisfy C<F(t0, y, yp) = 0>, or the call throws C<InvalidInput>. Repair them first with C<dae_consistent_start>. C<dae_fd> estimates the Jacobian. C<dae_differential> leaves the algebraic variables out of the error test (C<$differential> holds one flag per variable, true for a variable with a derivative). C<dae_band> takes C<$kl> and C<$ku> and a Jacobian in the band layout of C<band_lu_factor>. Time and state are in the units of your problem.
 
