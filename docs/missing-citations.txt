@@ -34,7 +34,7 @@ rosenbrock23_fd	source not read: shampine1997
 solve	source not read: hairer_ode1
 solve_with	source not read: hairer_ode1
 step	source not read: hairer_ode1
-daeno source named
+dae	no source named
 dae_observe	no source named
 dae_differential	no source named
 dae_fd	no source named
