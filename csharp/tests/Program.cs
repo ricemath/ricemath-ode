@@ -84,6 +84,7 @@ internal static class Program
         Errors();
         Callbacks();
         Stiff(args[1]);
+        Dae(args[1]);
         Dop853();
         Threads();
         Loader();
@@ -214,6 +215,80 @@ internal static class Program
         {
             Check(e.Message == "jac", "jacobian exception does not cross the C call");
         }
+    }
+
+    private static void DaeRes(double t, ReadOnlySpan<double> y, ReadOnlySpan<double> yp, Span<double> r)
+    {
+        r[0] = yp[0] + (0.04 * y[0]) - (1e4 * y[1] * y[2]);
+        r[1] = yp[1] - (0.04 * y[0]) + (1e4 * y[1] * y[2]) + (3e7 * y[1] * y[1]);
+        r[2] = y[0] + y[1] + y[2] - 1.0;
+    }
+
+    private static void DaeJac(double t, ReadOnlySpan<double> y, ReadOnlySpan<double> yp, double c, Span<double> m)
+    {
+        double[] v = { 0.04 + c, -1e4 * y[2], -1e4 * y[1], -0.04, (1e4 * y[2]) + (6e7 * y[1]) + c, 1e4 * y[1], 1.0, 1.0, 1.0 };
+        v.CopyTo(m);
+    }
+
+    // Replays tests/data/dae_reference.tab (Robertson, relative error 1e-5 as in tests/dae.rs) and checks invalid input and callback errors.
+    private static void Dae(string header)
+    {
+        var file = Path.Combine(Path.GetDirectoryName(header)!, "..", "..", "tests", "data", "dae_reference.tab");
+        var work = new double[(int)Ode.DaeWorkLen(3)];
+        var fdWork = new double[(int)Ode.DaeFdWorkLen(3)];
+        var piv = new nuint[3];
+        var opt = new Options(1e-8, 1e-12, 0.0, double.PositiveInfinity, 100000);
+        var flags = new byte[] { 1, 1, 0 };
+        foreach (var (t, i, v) in Rows(file, "robertson"))
+        {
+            var y = new[] { 1.0, 0.0, 0.0 };
+            var yp = new[] { -0.04, 0.04, 0.0 };
+            Ode.Dae(DaeRes, DaeJac, 0.0, t, y, yp, opt, work, piv);
+            Check(Near(y[i], v, 1e-5, 1e-9), "dae robertson " + t + " " + i);
+            var y2 = new[] { 1.0, 0.0, 0.0 };
+            Ode.DaeFd(DaeRes, 0.0, t, y2, new[] { -0.04, 0.04, 0.0 }, opt, fdWork, piv);
+            Check(Near(y2[i], v, 1e-5, 1e-9), "dae_fd robertson " + t + " " + i);
+        }
+
+        var steps = 0;
+        var y3 = new[] { 1.0, 0.0, 0.0 };
+        var st = Ode.DaeObserve(DaeRes, DaeJac, (t0, t1, order, d) => steps += order >= 1 && d.Length == (order + 1) * 3 ? 1 : 0, 0.0, 0.4, y3, new[] { -0.04, 0.04, 0.0 }, opt, work, piv);
+        Check(steps == st.Accepted && steps > 0, "dae_observe counts steps");
+        var y4 = new[] { 1.0, 0.0, 0.0 };
+        Ode.DaeDifferential(DaeRes, DaeJac, flags, 0.0, 0.4, y4, new[] { -0.04, 0.04, 0.0 }, opt, work, piv);
+        Check(Near(y4[0], y3[0], 1e-6, 1e-9), "dae_differential agrees with dae_observe");
+        var ys = new[] { 1.0, 0.0, 0.0 };
+        var yps = new[] { 0.0, 0.0, 0.0 };
+        Ode.DaeConsistentStart(DaeRes, DaeJac, 0.0, ys, yps, flags, opt, new double[(int)Ode.DaeConsistentStartWorkLen(3)], piv);
+        Check(Near(yps[0], -0.04, 1e-6, 1e-9) && Near(yps[1], 0.04, 1e-6, 1e-9), "dae_consistent_start");
+        Ode.DaeConsistentStartFd(DaeRes, 0.0, ys, yps, flags, opt, new double[(int)Ode.DaeConsistentStartFdWorkLen(3)], piv);
+        Check(Near(yps[0], -0.04, 1e-6, 1e-9), "dae_consistent_start_fd");
+        Check(Ode.DaeBandWorkLen(3, 2, 2) > 0, "dae_band work length");
+
+        try
+        {
+            Ode.Dae(DaeRes, DaeJac, 0.0, 1.0, new[] { 1.0, 0.0, 0.0 }, new[] { -0.04, 0.04, 0.0 }, new Options(-1.0, 1e-12, 0.0, double.PositiveInfinity, 1000), work, piv);
+            Check(false, "negative rtol must be rejected by dae");
+        }
+        catch (OdeException e)
+        {
+            Check(e.Kind == OdeErrorKind.InvalidInput, "dae error kind " + e.Kind);
+        }
+
+        try
+        {
+            Ode.Dae((t, y, yp, r) => throw new InvalidOperationException("res"), DaeJac, 0.0, 1.0, new[] { 1.0, 0.0, 0.0 }, new[] { -0.04, 0.04, 0.0 }, opt, work, piv);
+            Check(false, "residual exception must be thrown again");
+        }
+        catch (InvalidOperationException e)
+        {
+            Check(e.Message == "res", "residual exception does not cross the C call");
+        }
+
+        var f32 = new float[] { 1f, 0f };
+        var w32 = new float[(int)Ode.DaeWorkLenF32(2)];
+        Ode.Dae((float t, ReadOnlySpan<float> y, ReadOnlySpan<float> yp, Span<float> r) => { r[0] = yp[0] + y[0]; r[1] = y[1]; }, (float t, ReadOnlySpan<float> y, ReadOnlySpan<float> yp, float c, Span<float> m) => { m[0] = 1f + c; m[1] = 0f; m[2] = 0f; m[3] = 1f; }, 0f, 1f, f32, new float[] { -1f, 0f }, new OptionsF32(1e-5f, 1e-8f, 0f, float.PositiveInfinity, 10000), w32, new nuint[2]);
+        Check(Math.Abs(f32[0] - Math.Exp(-1)) < 1e-3, "dae f32");
     }
 
     private static void Errors()
