@@ -451,7 +451,8 @@ module ricemath_ode
       type(c_ptr), value :: detail
       integer(c_int32_t) :: c_radau5_fd
     end function c_radau5_fd
-    function c_radau5_mass(f, jac, mass, mass_len, ctx, t0, t1, y, n, options, work, work_len, pivots, pivots_len, out, detail) &
+    function c_radau5_mass(f, jac, mass, mass_len, ctx, t0, t1, y, n, options, work, work_len, pivots, &
+                  pivots_len, out, detail) &
         bind(c, name="rm_ode_radau5_mass")
       import :: c_int32_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_stats
       type(c_funptr), value :: f
@@ -661,7 +662,8 @@ module ricemath_ode
       type(c_ptr), value :: detail
       integer(c_int32_t) :: c_dae_band
     end function c_dae_band
-    function c_dae_differential(f, jac, ctx, differential, differential_len, t0, t1, y, yp, n, options, work, work_len, pivots, pivots_len, out, detail) &
+    function c_dae_differential(f, jac, ctx, differential, differential_len, t0, t1, y, yp, n, options, work, &
+                  work_len, pivots, pivots_len, out, detail) &
         bind(c, name="rm_ode_dae_differential")
       import :: c_int32_t, c_int8_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_stats
       type(c_funptr), value :: f
@@ -681,7 +683,8 @@ module ricemath_ode
       type(c_ptr), value :: detail
       integer(c_int32_t) :: c_dae_differential
     end function c_dae_differential
-    function c_dae_consistent_start(f, jac, ctx, t0, y, yp, n, differential, differential_len, options, work, work_len, pivots, pivots_len, out, detail) &
+    function c_dae_consistent_start(f, jac, ctx, t0, y, yp, n, differential, differential_len, options, work, &
+                  work_len, pivots, pivots_len, out, detail) &
         bind(c, name="rm_ode_dae_consistent_start")
       import :: c_int32_t, c_int8_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_stats
       type(c_funptr), value :: f
@@ -701,7 +704,8 @@ module ricemath_ode
       type(c_ptr), value :: detail
       integer(c_int32_t) :: c_dae_consistent_start
     end function c_dae_consistent_start
-    function c_dae_consistent_start_fd(f, ctx, t0, y, yp, n, differential, differential_len, options, work, work_len, pivots, pivots_len, out, detail) &
+    function c_dae_consistent_start_fd(f, ctx, t0, y, yp, n, differential, differential_len, options, work, &
+                  work_len, pivots, pivots_len, out, detail) &
         bind(c, name="rm_ode_dae_consistent_start_fd")
       import :: c_int32_t, c_int8_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_stats
       type(c_funptr), value :: f
@@ -1396,7 +1400,8 @@ contains
     status = int(c_dae_band_work_len(int(size(y), c_size_t), int(kl, c_size_t), int(ku, c_size_t), wlen, c_null_ptr))
     if (status /= ODE_OK) return
     allocate (work(max(int(wlen), 1)), pivots(max(size(y), 1)))
-    status = int(c_dae_band(c_funloc(f), c_funloc(jac), ctx, int(kl, c_size_t), int(ku, c_size_t), t0, t1, y, yp, int(size(y), c_size_t), &
+    status = int(c_dae_band(c_funloc(f), c_funloc(jac), ctx, int(kl, c_size_t), int(ku, c_size_t), t0, t1, y, &
+                  yp, int(size(y), c_size_t), &
                   options, work, int(size(work), c_size_t), pivots, int(size(pivots), c_size_t), stats, c_null_ptr))
   end function ode_dae_band
 
@@ -1424,7 +1429,8 @@ contains
     status = int(c_dae_work_len(int(size(y), c_size_t), wlen, c_null_ptr))
     if (status /= ODE_OK) return
     allocate (work(max(int(wlen), 1)), pivots(max(size(y), 1)))
-    status = int(c_dae_differential(c_funloc(f), c_funloc(jac), ctx, flags, int(size(flags), c_size_t), t0, t1, y, yp, int(size(y), c_size_t), &
+    status = int(c_dae_differential(c_funloc(f), c_funloc(jac), ctx, flags, int(size(flags), c_size_t), t0, &
+                  t1, y, yp, int(size(y), c_size_t), &
                   options, work, int(size(work), c_size_t), pivots, int(size(pivots), c_size_t), stats, c_null_ptr))
   end function ode_dae_differential
 
@@ -1452,7 +1458,8 @@ contains
     status = int(c_dae_consistent_start_work_len(int(size(y), c_size_t), wlen, c_null_ptr))
     if (status /= ODE_OK) return
     allocate (work(max(int(wlen), 1)), pivots(max(size(y), 1)))
-    status = int(c_dae_consistent_start(c_funloc(f), c_funloc(jac), ctx, t0, y, yp, int(size(y), c_size_t), flags, int(size(flags), c_size_t), &
+    status = int(c_dae_consistent_start(c_funloc(f), c_funloc(jac), ctx, t0, y, yp, int(size(y), c_size_t), &
+                  flags, int(size(flags), c_size_t), &
                   options, work, int(size(work), c_size_t), pivots, int(size(pivots), c_size_t), stats, c_null_ptr))
   end function ode_dae_consistent_start
 
@@ -1479,7 +1486,8 @@ contains
     status = int(c_dae_consistent_start_fd_work_len(int(size(y), c_size_t), wlen, c_null_ptr))
     if (status /= ODE_OK) return
     allocate (work(max(int(wlen), 1)), pivots(max(size(y), 1)))
-    status = int(c_dae_consistent_start_fd(c_funloc(f), ctx, t0, y, yp, int(size(y), c_size_t), flags, int(size(flags), c_size_t), &
+    status = int(c_dae_consistent_start_fd(c_funloc(f), ctx, t0, y, yp, int(size(y), c_size_t), flags, &
+                  int(size(flags), c_size_t), &
                   options, work, int(size(work), c_size_t), pivots, int(size(pivots), c_size_t), stats, c_null_ptr))
   end function ode_dae_consistent_start_fd
 
