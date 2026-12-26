@@ -327,3 +327,26 @@ refs = [
   { work = "scipy_dop853_coefficients", role = "constants", read = "direct", locator = "route X: arrays A, B, C, D, E3, E5" },
   { work = "hairer_ode1", role = "algorithm", read = "none", locator = "missing" },
 ]
+
+["step"]
+kind = "algorithm"
+method = "docs/methods/step.md#step"
+refs = [
+  { work = "hairer_ode1", role = "algorithm", read = "none", locator = "missing" },
+]
+
+["Tableau::new"]
+kind = "definition"
+method = "docs/methods/tableau.md#tableaunew"
+
+["Tableau::stages"]
+kind = "definition"
+method = "docs/methods/tableau.md#tableaustages"
+
+["Tableau::step_order"]
+kind = "definition"
+method = "docs/methods/tableau.md#tableaustep_order"
+
+["Event::new"]
+kind = "definition"
+method = "docs/methods/outcome.md#eventnew"

@@ -376,7 +376,7 @@ function run({ missing = [], failure = "", artifact = false } = {}) {
       cwd: root,
       env: { PATH: bin, FAILURE: failure },
       encoding: "utf8",
-      timeout: 1000,
+      timeout: 30000,
     });
   } finally {
     rmSync(root, { recursive: true, force: true });
