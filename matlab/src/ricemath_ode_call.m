@@ -153,30 +153,11 @@ function [guarded, failure] = callback_guard(callback, kind)
 
     function result = Invoke(time, state)
         % Validate callback output before the native gateway copies it.
-        count = numel(state);
-        if residual
-            count = count / 2;
-        elseif daejac
-            count = ((count - 1) / 2)^2;
-        elseif jacobian
-            count = count * count + count;
-        elseif scalar_output
-            count = 1;
-        elseif square
-            count = count * count;
-        end
+        count = output_count(state, residual, daejac, jacobian, scalar_output, square);
         if isempty(saved)
             try
-                if residual
-                    value = callback(time, state(1:count), state(count + 1:2 * count));
-                elseif daejac
-                    order = (numel(state) - 1) / 2;
-                    value = callback(time, state(1:order), state(order + 1:2 * order), state(end));
-                else
-                    value = callback(time, state);
-                end
-                if ~(isnumeric(value) && isreal(value) && ~issparse(value) && ...
-                     isvector(value) && (numel(value) == count || (banded && numel(value) > 0)))
+                value = call_user(callback, time, state, count, residual, daejac);
+                if ~valid_value(value, count, banded)
                     error('ricemath:ode:callback', 'Invalid callback result shape or type');
                 end
                 result = double(value(:));
@@ -188,4 +169,38 @@ function [guarded, failure] = callback_guard(callback, kind)
         result = NaN(count, 1);
     end
 
+end
+
+function count = output_count(state, residual, daejac, jacobian, scalar_output, square)
+    % Number of values the callback must return for this state vector.
+    count = numel(state);
+    if residual
+        count = count / 2;
+    elseif daejac
+        count = ((count - 1) / 2)^2;
+    elseif jacobian
+        count = count * count + count;
+    elseif scalar_output
+        count = 1;
+    elseif square
+        count = count * count;
+    end
+end
+
+function value = call_user(callback, time, state, count, residual, daejac)
+    % Split the packed state and call the user function.
+    if residual
+        value = callback(time, state(1:count), state(count + 1:2 * count));
+    elseif daejac
+        order = (numel(state) - 1) / 2;
+        value = callback(time, state(1:order), state(order + 1:2 * order), state(end));
+    else
+        value = callback(time, state);
+    end
+end
+
+function ok = valid_value(value, count, banded)
+    % True when the callback result is a real dense numeric vector of the right size.
+    ok = isnumeric(value) && isreal(value) && ~issparse(value) && isvector(value) && ...
+        (numel(value) == count || (banded && numel(value) > 0));
 end
