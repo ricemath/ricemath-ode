@@ -216,6 +216,10 @@ def slice_inputs(name: str, args: str) -> list[str]:
     return [key for _, key in parameters(args) if key not in hidden and not key.endswith("_len")]
 
 
+CALLBACKS = {"rm_ode_residual": (0, "residual"), "rm_ode_dae_jacobian": (1, "dae_jacobian"),
+    "rm_ode_jacobian": (1, "jacobian")}
+
+
 class SliceBinding:
     """Generate one precision of a slice call, keeping buffer ownership local."""
 
@@ -297,23 +301,11 @@ class SliceBinding:
             self.values.append("&detail" if key == "detail" else "&context")
         elif key.endswith("_len"):
             self.values.append(key)
-        elif ctype == "rm_ode_residual":
-            self.body += [ f'require(mxIsClass({source}, "function_handle"));',
-                "context.handles[0] = " + source + ";" ]
-            self.values.append(f"callback_residual{self.suffix}")
-        elif ctype == "rm_ode_dae_jacobian":
-            self.body += [ f'require(mxIsClass({source}, "function_handle"));',
-                "context.handles[1] = " + source + ";" ]
-            self.values.append(f"callback_dae_jacobian{self.suffix}")
-        elif ctype == "rm_ode_jacobian":
-            self.body += [ f'require(mxIsClass({source}, "function_handle"));',
-                "context.handles[1] = " + source + ";" ]
-            self.values.append(f"callback_jacobian{self.suffix}")
         elif ctype.startswith("rm_ode_") and "*" not in ctype:
-            slot = {"f": 0, "jac": 1, "g": 2, "observe": 3}[key]
+            slot, name = CALLBACKS.get(ctype) or ({"f": 0, "jac": 1, "g": 2, "observe": 3}[key], key)
             self.body += [ f'require(mxIsClass({source}, "function_handle"));',
                 f"context.handles[{slot}] = {source};" ]
-            self.values.append(f"callback_{key}{self.suffix}")
+            self.values.append(f"callback_{name}{self.suffix}")
         elif "*" not in ctype:
             bounds = {"int32_t": "-2147483648.0, 2147483648.0", "uint32_t": "0, 4294967296.0"}.get(
                 ctype, "0, (double)SIZE_MAX" )
