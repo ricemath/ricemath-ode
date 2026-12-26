@@ -17,7 +17,10 @@ include = [
     "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
     "/CITATION.cff", "/Cargo.toml",
     "!/tests/doc_examples.rs", "!/tests/fn_docs.rs", "!/tests/sverif.rs",
-    "!/tests/validation_report.rs",
+    "!/tests/validation_report.rs", "!/tests/ada_coverage.rs", "!/tests/benchmarks_doc.rs",
+    "!/tests/project_progress.rs", "!/tests/readme_for_users.rs",
+    "!/tests/validation_report_coverage.rs", "!/tests/sverif/**", "!/tests/tool_present/**",
+    "!/tests/bibliography/**",
 ]
 
 [lib]
