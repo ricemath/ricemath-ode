@@ -307,8 +307,19 @@ func (r *daeRun[T]) attempt(w *daeWs[T], st *daeCtl[T], stats *Stats, t0, t1 T) 
 	if !good {
 		return false, nil
 	}
-	k := st.order
 	stats.Accepted++
+	r.accept(w, st, tn)
+	st.equal++
+	if last {
+		return true, nil
+	}
+	r.nextStep(w, st, en)
+	return false, nil
+}
+
+// accept stores the derivative, updates the differences and reports the step.
+func (r *daeRun[T]) accept(w *daeWs[T], st *daeCtl[T], tn T) {
+	n, k := r.n, st.order
 	gk := bdfGamma[T](k)
 	for i := range n {
 		w.ypr[i] = T(w.psi[i]+T(gk*w.dc[i])) / st.h
@@ -317,13 +328,6 @@ func (r *daeRun[T]) attempt(w *daeWs[T], st *daeCtl[T], stats *Stats, t0, t1 T) 
 	if r.obs != nil {
 		r.obs(st.t, tn, k, w.d[:(k+1)*n])
 	}
-	st.t = tn
-	st.equal++
-	if last {
-		return true, nil
-	}
-	r.nextStep(w, st, en)
-	return false, nil
 }
 
 // errorTest checks the local error of the corrected step; on failure it shrinks the step.
@@ -583,6 +587,18 @@ func daeStartResid[T Float](res DaeResidual[T], t0 T, y, yp, out []T, stats *Sta
 	return maxAbs(out), nil
 }
 
+// daeStartMatrix turns the two Jacobian parts into the start matrix.
+func daeStartMatrix[T Float](m, a []T, differential []bool) {
+	n := len(differential)
+	for idx := range m {
+		if differential[idx%n] {
+			m[idx] -= a[idx]
+		} else {
+			m[idx] = a[idx]
+		}
+	}
+}
+
 // daeStartSearch halves the Newton step until the residual norm does not grow.
 func daeStartSearch[T Float](res DaeResidual[T], t0 T, cur, tr [2][]T, dl []T, differential []bool, ft []T, norm T, stats *Stats) (T, T, error) {
 	lam := T(1)
@@ -630,13 +646,7 @@ func daeStartCore[T Float](res DaeResidual[T], jac DaeJacobian[T], t0 T, y, yp [
 		}
 		jac(t0, y, yp, 0, a)
 		jac(t0, y, yp, 1, m)
-		for idx := range m {
-			if differential[idx%n] {
-				m[idx] -= a[idx]
-			} else {
-				m[idx] = a[idx]
-			}
-		}
+		daeStartMatrix(m, a, differential)
 		if !allFinite(m) {
 			return stats, &NonFiniteValueError[T]{T: t0}
 		}
