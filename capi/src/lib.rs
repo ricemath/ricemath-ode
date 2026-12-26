@@ -464,11 +464,15 @@ fn dae_jacobian<T>(
         }
     }
 }
-fn flags(differential: *const u8, len: usize) -> Vec<bool> {
-    slice(differential, len)
-        .iter()
-        .map(|&flag| flag != 0)
-        .collect()
+fn flags<'a, T: Float>(pointer: *const u8, len: usize) -> Result<&'a [bool], Error<T>> {
+    if slice(pointer, len).iter().any(|&flag| flag > 1) {
+        return Err(Error::InvalidInput {
+            name: "differential",
+            reason: "each flag must be 0 or 1",
+        });
+    }
+    // SAFETY: every byte is 0 or 1, so each is a valid `bool`; the slice is readable and has the same size.
+    Ok(unsafe { core::slice::from_raw_parts(pointer.cast::<bool>(), len) })
 }
 fn radau_observer<T: Copy>(
     observe: RmOdeRadauObserver<T>,
@@ -765,10 +769,10 @@ macro_rules! dae_exports {
             (f: RmOdeResidual<$t>, jac: RmOdeDaeJacobian<$t>, observe: RmOdeBdfObserver<$t>, ctx: *mut c_void, t0: $t, t1: $t, y: *mut $t, yp: *mut $t, n: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, pivots: *mut usize, pivots_len: usize, out: *mut RmOdeStats),
             [f.is_none() => 0 => "f", jac.is_none() => 1 => "jac", observe.is_none() => 2 => "observe", y.is_null() => 6 => "y", yp.is_null() => 7 => "yp", options.is_null() => 9 => "options", work.is_null() => 10 => "work", pivots.is_null() => 12 => "pivots", out.is_null() => 14 => "out"], |fault|
             output(out, || ricemath_ode::dae::dae_observe(dae_residual(f, ctx), dae_jacobian(jac, ctx), &mut bdf_observer(observe, ctx), (t0, t1), (slice_mut(y, n), slice_mut(yp, n)), &options_of(&read(options)), (slice_mut(work, work_len), slice_mut(pivots, pivots_len))).map(|stats| stats_to(&stats)).map_err(fault)));
-        solver_export!("Like DAE solve, and the error test skips the variables whose differential flag (one byte each, `differential_len` entries, nonzero is differential) is zero.", $d_diff,
+        solver_export!("Like DAE solve, and the error test skips the variables whose differential flag (one byte each, `differential_len` entries, 1 is differential, 0 is algebraic; other values are an error) is zero.", $d_diff,
             (f: RmOdeResidual<$t>, jac: RmOdeDaeJacobian<$t>, ctx: *mut c_void, differential: *const u8, differential_len: usize, t0: $t, t1: $t, y: *mut $t, yp: *mut $t, n: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, pivots: *mut usize, pivots_len: usize, out: *mut RmOdeStats),
             [f.is_none() => 0 => "f", jac.is_none() => 1 => "jac", differential.is_null() => 3 => "differential", y.is_null() => 7 => "y", yp.is_null() => 8 => "yp", options.is_null() => 10 => "options", work.is_null() => 11 => "work", pivots.is_null() => 13 => "pivots", out.is_null() => 15 => "out"], |fault|
-            output(out, || ricemath_ode::dae::dae_differential(dae_residual(f, ctx), dae_jacobian(jac, ctx), &flags(differential, differential_len), (t0, t1), (slice_mut(y, n), slice_mut(yp, n)), &options_of(&read(options)), (slice_mut(work, work_len), slice_mut(pivots, pivots_len))).map(|stats| stats_to(&stats)).map_err(fault)));
+            output(out, || ricemath_ode::dae::dae_differential(dae_residual(f, ctx), dae_jacobian(jac, ctx), flags::<$t>(differential, differential_len).map_err(fault)?, (t0, t1), (slice_mut(y, n), slice_mut(yp, n)), &options_of(&read(options)), (slice_mut(work, work_len), slice_mut(pivots, pivots_len))).map(|stats| stats_to(&stats)).map_err(fault)));
         solver_export!("Like DAE solve but estimates the Jacobian by finite differences. work needs the dae fd work length.", $d_fd,
             (f: RmOdeResidual<$t>, ctx: *mut c_void, t0: $t, t1: $t, y: *mut $t, yp: *mut $t, n: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, pivots: *mut usize, pivots_len: usize, out: *mut RmOdeStats),
             [f.is_none() => 0 => "f", y.is_null() => 4 => "y", yp.is_null() => 5 => "yp", options.is_null() => 7 => "options", work.is_null() => 8 => "work", pivots.is_null() => 10 => "pivots", out.is_null() => 12 => "out"], |fault|
@@ -780,11 +784,11 @@ macro_rules! dae_exports {
         solver_export!("Finds consistent y and yp at t0: keeps y of each differential variable (flag nonzero) and solves for its yp and for y of each algebraic variable. work needs the consistent start work length, pivots n.", $d_cs,
             (f: RmOdeResidual<$t>, jac: RmOdeDaeJacobian<$t>, ctx: *mut c_void, t0: $t, y: *mut $t, yp: *mut $t, n: usize, differential: *const u8, differential_len: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, pivots: *mut usize, pivots_len: usize, out: *mut RmOdeStats),
             [f.is_none() => 0 => "f", jac.is_none() => 1 => "jac", y.is_null() => 4 => "y", yp.is_null() => 5 => "yp", differential.is_null() => 7 => "differential", options.is_null() => 9 => "options", work.is_null() => 10 => "work", pivots.is_null() => 12 => "pivots", out.is_null() => 14 => "out"], |fault|
-            output(out, || ricemath_ode::dae::dae_consistent_start(dae_residual(f, ctx), dae_jacobian(jac, ctx), t0, (slice_mut(y, n), slice_mut(yp, n)), &flags(differential, differential_len), &options_of(&read(options)), (slice_mut(work, work_len), slice_mut(pivots, pivots_len))).map(|stats| stats_to(&stats)).map_err(fault)));
+            output(out, || ricemath_ode::dae::dae_consistent_start(dae_residual(f, ctx), dae_jacobian(jac, ctx), t0, (slice_mut(y, n), slice_mut(yp, n)), flags::<$t>(differential, differential_len).map_err(fault)?, &options_of(&read(options)), (slice_mut(work, work_len), slice_mut(pivots, pivots_len))).map(|stats| stats_to(&stats)).map_err(fault)));
         solver_export!("Like the consistent start but estimates the Jacobian by finite differences. work needs the consistent start fd work length.", $d_csfd,
             (f: RmOdeResidual<$t>, ctx: *mut c_void, t0: $t, y: *mut $t, yp: *mut $t, n: usize, differential: *const u8, differential_len: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, pivots: *mut usize, pivots_len: usize, out: *mut RmOdeStats),
             [f.is_none() => 0 => "f", y.is_null() => 3 => "y", yp.is_null() => 4 => "yp", differential.is_null() => 6 => "differential", options.is_null() => 8 => "options", work.is_null() => 9 => "work", pivots.is_null() => 11 => "pivots", out.is_null() => 13 => "out"], |fault|
-            output(out, || ricemath_ode::dae::dae_consistent_start_fd(dae_residual(f, ctx), t0, (slice_mut(y, n), slice_mut(yp, n)), &flags(differential, differential_len), &options_of(&read(options)), (slice_mut(work, work_len), slice_mut(pivots, pivots_len))).map(|stats| stats_to(&stats)).map_err(fault)));
+            output(out, || ricemath_ode::dae::dae_consistent_start_fd(dae_residual(f, ctx), t0, (slice_mut(y, n), slice_mut(yp, n)), flags::<$t>(differential, differential_len).map_err(fault)?, &options_of(&read(options)), (slice_mut(work, work_len), slice_mut(pivots, pivots_len))).map(|stats| stats_to(&stats)).map_err(fault)));
     };
 }
 #[rustfmt::skip]
