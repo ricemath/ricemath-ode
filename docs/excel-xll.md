@@ -1,9 +1,19 @@
 # Excel XLL
 
-## Status
+## Install
 
-This private add-in supports **64-bit Excel for Windows desktop only**. It is not published. The XLL is never code-signed (owner
-decision D55); the build has no signing step, certificate requirement or certificate placeholder.
+This private add-in supports **64-bit Excel for Windows desktop only**. It is not published. The XLL is never code-signed; the build has no signing step, certificate requirement or certificate placeholder.
+
+1. Copy `ricemath_ode.xll` to a trusted folder on Windows.
+2. For a downloaded file, right-click the copied XLL, choose **Properties**, tick
+   **Unblock** on the General tab, then select **Apply** and **OK**. If Unblock
+   is absent, the file has no download block to clear.
+3. In 64-bit Excel, select **File > Options > Add-ins**. Choose **Excel Add-ins**
+   in Manage, select **Go**, then **Browse** to the XLL. Enable its checkbox.
+4. Load only one of the XLL and Office.js routes, then enter an `ODE.` formula.
+
+The add-in is never code-signed. Windows SmartScreen or Excel may warn about an unsigned add-in. You must decide whether to
+trust this local build and follow the organization's Excel policy; unblocking does not provide a signature.
 
 ## Which route
 
@@ -72,7 +82,45 @@ cell or invalid tolerance. `#VALUE!` represents other C errors, including a sing
 storage. Excel can also reject an argument before calling the XLL. The worksheet interface does not expose the C error-detail
 struct.
 
-## Build
+## The declarations
+
+`excel-xll/src/xll_abi.h` contains this project's own declarations for the public Excel C interface, in its own text from the
+public reference. No Microsoft SDK file is in the tree or fetched by the build. These declarations use the project's `MIT OR
+Apache-2.0` licence, not an imported SDK licence. No SDK implementation is included. Compile-time size checks pin Win64 `XLOPER12`
+to 32 bytes with its type tag at byte offset 24; the harness checks registration and callback use.
+
+## Example
+
+The harness uses error estimate 0.2, both states 2, `atol=0.1`, `rtol=0.01`; the row-major matrix `[1,2;3,4]`; and state dimension
+2. Equivalent worksheet calls are `ODE.ERROR_NORM(E1,F1,F1,0.1,0.01)` with E1 = 0.2 and F1 = 2, `ODE.MATRIX_NORM1(A1:B2,2)` with
+that matrix in A1:B2, `ODE.ROSENBROCK23_WORK_LEN(2)`, and `ODE.WORK_LEN(-1,2)`. The harness prints three modules' scalar results
+using 12 significant digits (`%.12g`, so trailing zeroes are omitted), then the invalid-count error:
+
+<!-- expected output of the XLL harness example -->
+```text
+ODE.ERROR_NORM: 1.66666666667
+ODE.MATRIX_NORM1: 6
+ODE.ROSENBROCK23_WORK_LEN: 22
+ODE.WORK_LEN: #NUM!
+```
+
+## Radau IIA and BDF functions (not in the Excel XLL yet)
+
+The Excel XLL offers the interpolation functions `ODE.RADAU5_INTERP` and `ODE.BDF_INTERP`, and the DOP853 dense output function `ODE.DOP853_DENSE_EVAL`: they take no callback. It does not offer the other Radau IIA and BDF functions. They need a function pointer for the right-hand side and the Jacobian, and a worksheet cell cannot pass a function pointer. The C library has them, for `double` and `float`.
+
+- `rm_ode_radau5`, `rm_ode_radau5_fd`, `rm_ode_radau5_mass`, `rm_ode_radau5_mass_fd`, `rm_ode_radau5_observe`, `rm_ode_radau5_tableau`, `rm_ode_radau5_work_len` and `rm_ode_radau5_fd_work_len`, each with its `_f32` form: not offered in the Excel XLL yet.
+- `rm_ode_bdf`, `rm_ode_bdf_band`, `rm_ode_bdf_fd`, `rm_ode_bdf_fixed`, `rm_ode_bdf_observe`, `rm_ode_bdf_work_len`, `rm_ode_bdf_band_work_len` and `rm_ode_bdf_fd_work_len`, each with its `_f32` form: not offered in the Excel XLL yet.
+
+## Implicit equations with algebraic constraints (not in the Excel XLL)
+
+The Excel XLL does not offer the functions for `F(t, y, y') = 0` of index 1. They need function pointers for the residual and the Jacobian, and a worksheet cell cannot pass a function pointer. The C library has them, for `double` and `float`. The test `excel-xll/tests/harness.c` lists each of them with its reason.
+
+- `rm_ode_dae`, `rm_ode_dae_band`, `rm_ode_dae_consistent_start`, `rm_ode_dae_consistent_start_fd`, `rm_ode_dae_differential`, `rm_ode_dae_fd` and `rm_ode_dae_observe`, each with its `_f32` form: not offered in the Excel XLL (they take a function pointer).
+- `rm_ode_dae_work_len`, `rm_ode_dae_fd_work_len`, `rm_ode_dae_band_work_len`, `rm_ode_dae_consistent_start_work_len` and `rm_ode_dae_consistent_start_fd_work_len`, each with its `_f32` form: not offered (they give the work length of a solver that takes a function pointer).
+
+## Technical notes
+
+### Build
 
 Run from the repository root:
 
@@ -93,27 +141,7 @@ a shared library linked to the C static library. Output is **`target/xll/ricemat
 `target/xll/harness.exe`. Missing cross-build prerequisites skip the XLL steps; a complete Windows validation requires all
 prerequisites. A successful gate ends with `GATE GREEN`.
 
-## Install and unblock (owner steps)
-
-1. Copy `ricemath_ode.xll` to an owner-selected trusted folder on Windows.
-2. For a downloaded file, right-click the copied XLL, choose **Properties**, tick
-   **Unblock** on the General tab, then select **Apply** and **OK**. If Unblock
-   is absent, the file has no download block to clear.
-3. In 64-bit Excel, select **File > Options > Add-ins**. Choose **Excel Add-ins**
-   in Manage, select **Go**, then **Browse** to the XLL. Enable its checkbox.
-4. Load only one of the XLL and Office.js routes, then enter an `ODE.` formula.
-
-The add-in is never signed (D55). Windows SmartScreen or Excel may warn about an unsigned add-in. The owner must decide whether to
-trust this local build and follow the organization's Excel policy; unblocking does not provide a signature.
-
-## The declarations
-
-`excel-xll/src/xll_abi.h` contains this project's own declarations for the public Excel C interface, in its own text from the
-public reference. No Microsoft SDK file is in the tree or fetched by the build. These declarations use the project's `MIT OR
-Apache-2.0` licence, not an imported SDK licence. No SDK implementation is included. Compile-time size checks pin Win64 `XLOPER12`
-to 32 bytes with its type tag at byte offset 24; the harness checks registration and callback use.
-
-## Lint and tests
+### Lint and tests
 
 The gate compiles the XLL and harness with GCC's static analyzer and these flags:
 
@@ -146,32 +174,3 @@ so documentation and fixture paths resolve. `excel-xll/tests/docs.c` checks that
 row and compares the example below with exported UDF results. It reports the first differing line and exits unsuccessfully through
 the harness. For a focused check without fixture replay, replace the results-file argument with `--docs-only`; an optional
 following path selects a copy of this guide for negative tests, such as a changed example line or missing function row.
-
-## Example
-
-The harness uses error estimate 0.2, both states 2, `atol=0.1`, `rtol=0.01`; the row-major matrix `[1,2;3,4]`; and state dimension
-2. Equivalent worksheet calls are `ODE.ERROR_NORM(E1,F1,F1,0.1,0.01)` with E1 = 0.2 and F1 = 2, `ODE.MATRIX_NORM1(A1:B2,2)` with
-that matrix in A1:B2, `ODE.ROSENBROCK23_WORK_LEN(2)`, and `ODE.WORK_LEN(-1,2)`. The harness prints three modules' scalar results
-using 12 significant digits (`%.12g`, so trailing zeroes are omitted), then the invalid-count error:
-
-<!-- expected output of the XLL harness example -->
-```text
-ODE.ERROR_NORM: 1.66666666667
-ODE.MATRIX_NORM1: 6
-ODE.ROSENBROCK23_WORK_LEN: 22
-ODE.WORK_LEN: #NUM!
-```
-
-## Radau IIA and BDF functions (not in the Excel XLL yet)
-
-The Excel XLL offers the interpolation functions `ODE.RADAU5_INTERP` and `ODE.BDF_INTERP`, and the DOP853 dense output function `ODE.DOP853_DENSE_EVAL`: they take no callback. It does not offer the other Radau IIA and BDF functions. They need a function pointer for the right-hand side and the Jacobian, and a worksheet cell cannot pass a function pointer. The C library has them, for `double` and `float`.
-
-- `rm_ode_radau5`, `rm_ode_radau5_fd`, `rm_ode_radau5_mass`, `rm_ode_radau5_mass_fd`, `rm_ode_radau5_observe`, `rm_ode_radau5_tableau`, `rm_ode_radau5_work_len` and `rm_ode_radau5_fd_work_len`, each with its `_f32` form: not offered in the Excel XLL yet.
-- `rm_ode_bdf`, `rm_ode_bdf_band`, `rm_ode_bdf_fd`, `rm_ode_bdf_fixed`, `rm_ode_bdf_observe`, `rm_ode_bdf_work_len`, `rm_ode_bdf_band_work_len` and `rm_ode_bdf_fd_work_len`, each with its `_f32` form: not offered in the Excel XLL yet.
-
-## Implicit equations with algebraic constraints (not in the Excel XLL)
-
-The Excel XLL does not offer the functions for `F(t, y, y') = 0` of index 1. They need function pointers for the residual and the Jacobian, and a worksheet cell cannot pass a function pointer. The C library has them, for `double` and `float`. The test `excel-xll/tests/harness.c` lists each of them with its reason.
-
-- `rm_ode_dae`, `rm_ode_dae_band`, `rm_ode_dae_consistent_start`, `rm_ode_dae_consistent_start_fd`, `rm_ode_dae_differential`, `rm_ode_dae_fd` and `rm_ode_dae_observe`, each with its `_f32` form: not offered in the Excel XLL (they take a function pointer).
-- `rm_ode_dae_work_len`, `rm_ode_dae_fd_work_len`, `rm_ode_dae_band_work_len`, `rm_ode_dae_consistent_start_work_len` and `rm_ode_dae_consistent_start_fd_work_len`, each with its `_f32` form: not offered (they give the work length of a solver that takes a function pointer).
