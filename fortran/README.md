@@ -247,13 +247,6 @@ Not in this language: solve_integral, solve_with, step, band_len, batch_kernel, 
 
 - 0.1.1: first version of the Fortran module.
 
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-ode/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-ode/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
-
 ## Implicit equations with algebraic constraints
 
 Fortran has these calls for `double`: `ode_dae`, `ode_dae_fd`, `ode_dae_band`, `ode_dae_differential`, `ode_dae_consistent_start` and `ode_dae_consistent_start_fd`. They solve `F(t, y, y') = 0` of index 1. Each gives a status (0 is good). The module makes the work memory in the call.
@@ -293,3 +286,10 @@ Not in this language, with the reason:
 - The functions `rm_ode_*_work_len`: the module makes the work memory itself.
 
 The test `fortran/test/test_coverage.f90` reads the C header and fails, with the name, when a function has no binding and is not in its list of exceptions.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-ode/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-ode/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

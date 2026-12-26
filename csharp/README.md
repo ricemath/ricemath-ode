@@ -1676,13 +1676,6 @@ structured errors, and independent concurrent calls.
 
 [C# source](https://github.com/ricemath/ricemath-ode/tree/main/csharp)
 
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-ode/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-ode/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
-
 ## Dormand-Prince 8(5,3) functions
 
 C# has all eight DOP853 functions as methods of `Ode`. Each has a `double` form and a `float` form (the `float` form takes `RhsF32`, `OptionsF32`, `EventFnF32` and returns `EventF32`); `Dop853WorkLen` has one form. Times and states have the unit of your problem. A callback that throws does not cross the C call: the exception is stored and thrown again from the method. An invalid input throws `OdeException` with kind `InvalidInput` and the name of the field.
@@ -1717,3 +1710,10 @@ Signatures:
 - `rm_ode_dop853_solve_dense_f32`: `Stats Dop853SolveDense(RhsF32 f, float t0, Span<float> y, ReadOnlySpan<float> tOut, Span<float> yOut, OptionsF32 options, Span<float> work)`
 - `rm_ode_dop853_solve_event`: `Event Dop853SolveEvent(Rhs f, EventFn g, double t0, double t1, Span<double> y, Options options, Span<double> work)`
 - `rm_ode_dop853_solve_event_f32`: `EventF32 Dop853SolveEvent(RhsF32 f, EventFnF32 g, float t0, float t1, Span<float> y, OptionsF32 options, Span<float> work)`
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-ode/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-ode/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
