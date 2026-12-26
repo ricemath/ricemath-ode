@@ -22,7 +22,7 @@ fixture: ../data/dae_reference.tab dae dae
 formula: "derived for the task text from sum_j (1/j) nabla^j y = h y': y_pred = sum_{j=0..k} D_j; psi = sum_{j=1..k} gamma_j D_j; y = y_pred + d; y' = (psi + gamma_k d) / h; solve F(t + h, y_pred + d, (psi + gamma_k d) / h) = 0 for d by Newton with dF/dy + c dF/dy', c = gamma_k / h; error of order k = d / ((k + 1) gamma_k); start order 1, D_0 = y0, D_1 = h yp0; kept factors with c changed to c' scale the Newton step by 2 / (1 + c' / c); consistent start: column j of the matrix is dF/dy'_j (differential) or dF/dy_j (algebraic)"
 range_note: "t0, t1 finite; y non-empty and finite; yp finite with the length of y; work n^2 + 24 n values (plus 4 n without a Jacobian; band_len + 24 n for the band form; 2 n^2 + 6 n for the consistent start, plus 4 n without a Jacobian); pivots n; kl, ku less than n; F(t0, y, yp) small against the tolerance; index 1 only"
 citations:
-  - source: "Task text ODE-IMPLICIT-EQUATIONS-WITH-CONSTRAINTS-RS (the equations are derived there from the backward-difference rule; no code of another library was read)"
+  - source: "Task text of the dae row (the equations are derived there from the backward-difference rule; no code of another library was read)"
     locator: "missing"
     read: via
     via: "the task text of this row"
