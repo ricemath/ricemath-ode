@@ -43,7 +43,7 @@ The locator is `missing` for every paper and book, because no locator was read.
 | Cash and Karp, *A variable order Runge-Kutta method for initial value problems with rapidly varying right-hand sides* (1990) | `CASH_KARP` | none |
 | Radau IIA collocation method with 3 stages (method name only; every equation was derived from the definition of collocation) | `radau5` | none |
 | Backward differentiation formulas (method name only; every equation was derived from the definition of the backward difference and the interpolation polynomial) | `bdf` | none |
-| Task text ODE-IMPLICIT-EQUATIONS-WITH-CONSTRAINTS-RS (the equations are derived there from the backward-difference rule; read: via the task text; no code of another library was read) | `dae` | via |
+| Task text of the dae row (the equations are derived there from the backward-difference rule; read: via the task text; no code of another library was read) | `dae` | via |
 | Kutta, *Beitrag zur naeherungsweisen Integration totaler Differentialgleichungen* (1901) | classical `RK4` | none |
 | Shampine and Reichelt, *The MATLAB ODE Suite* (1997) | Rosenbrock 2(3) | none |
 | Hairer, Norsett and Wanner, *Solving Ordinary Differential Equations I: Nonstiff Problems* | explicit steps, step control and Hermite interpolation | none |
