@@ -46,6 +46,21 @@ public delegate void JacF32(float t, ReadOnlySpan<float> y, Span<float> dfdy, Sp
 /// <param name="dfdy">Matrix to write.</param>
 public delegate void JacobianF32(float t, ReadOnlySpan<float> y, Span<float> dfdy);
 
+/// <summary>Residual F(t, y, y') of an implicit equation: write F into out.</summary>
+/// <param name="t">Time.</param>
+/// <param name="y">State.</param>
+/// <param name="yp">Derivative of the state.</param>
+/// <param name="output">Residual to write.</param>
+public delegate void ResidualF32(float t, ReadOnlySpan<float> y, ReadOnlySpan<float> yp, Span<float> output);
+
+/// <summary>Jacobian of an implicit equation: write dF/dy + c dF/dy' (row-major; the band layout for the band solver).</summary>
+/// <param name="t">Time.</param>
+/// <param name="y">State.</param>
+/// <param name="yp">Derivative of the state.</param>
+/// <param name="c">Weight of dF/dy'.</param>
+/// <param name="output">Matrix to write.</param>
+public delegate void DaeJacobianF32(float t, ReadOnlySpan<float> y, ReadOnlySpan<float> yp, float c, Span<float> output);
+
 /// <summary>Called after each accepted Radau IIA step with the start state and the 3*n stage increments.</summary>
 /// <param name="t0">Start time.</param>
 /// <param name="t1">End time.</param>
@@ -111,6 +126,8 @@ internal sealed class State32
     internal JacobianF32? OnJacobian;
     internal RadauObserverF32? OnRadauObserver;
     internal BdfObserverF32? OnBdfObserver;
+    internal ResidualF32? OnResidual;
+    internal DaeJacobianF32? OnDaeJacobian;
     internal Exception? Error;
 
     internal void Rethrow()

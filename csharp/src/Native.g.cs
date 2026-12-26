@@ -367,6 +367,102 @@ internal static unsafe partial class Native
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
     internal static partial int BdfFixedF32(nuint order, uint steps, delegate* unmanaged[Cdecl]<float, float*, float*, nuint, nint, void> f, delegate* unmanaged[Cdecl]<float, float*, float*, nuint, nint, void> jac, nint ctx, float t0, float h, ReadOnlySpan<float> hist, nuint histLen, Span<float> y, nuint n, Span<float> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Detail detail);
 
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dae_work_len")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int DaeWorkLen(nuint n, out nuint output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dae_fd_work_len")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int DaeFdWorkLen(nuint n, out nuint output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dae_band_work_len")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int DaeBandWorkLen(nuint n, nuint kl, nuint ku, out nuint output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dae_consistent_start_work_len")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int DaeConsistentStartWorkLen(nuint n, out nuint output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dae_consistent_start_fd_work_len")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int DaeConsistentStartFdWorkLen(nuint n, out nuint output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dae")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Dae(delegate* unmanaged[Cdecl]<double, double*, double*, double*, nuint, nint, void> f, delegate* unmanaged[Cdecl]<double, double*, double*, double, double*, nuint, nint, void> jac, nint ctx, double t0, double t1, Span<double> y, Span<double> yp, nuint n, in Options options, Span<double> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dae_observe")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int DaeObserve(delegate* unmanaged[Cdecl]<double, double*, double*, double*, nuint, nint, void> f, delegate* unmanaged[Cdecl]<double, double*, double*, double, double*, nuint, nint, void> jac, delegate* unmanaged[Cdecl]<double, double, nuint, double*, nuint, nint, void> observe, nint ctx, double t0, double t1, Span<double> y, Span<double> yp, nuint n, in Options options, Span<double> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dae_differential")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int DaeDifferential(delegate* unmanaged[Cdecl]<double, double*, double*, double*, nuint, nint, void> f, delegate* unmanaged[Cdecl]<double, double*, double*, double, double*, nuint, nint, void> jac, nint ctx, ReadOnlySpan<byte> differential, nuint differentialLen, double t0, double t1, Span<double> y, Span<double> yp, nuint n, in Options options, Span<double> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dae_fd")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int DaeFd(delegate* unmanaged[Cdecl]<double, double*, double*, double*, nuint, nint, void> f, nint ctx, double t0, double t1, Span<double> y, Span<double> yp, nuint n, in Options options, Span<double> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dae_band")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int DaeBand(delegate* unmanaged[Cdecl]<double, double*, double*, double*, nuint, nint, void> f, delegate* unmanaged[Cdecl]<double, double*, double*, double, double*, nuint, nint, void> jac, nint ctx, nuint kl, nuint ku, double t0, double t1, Span<double> y, Span<double> yp, nuint n, in Options options, Span<double> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dae_consistent_start")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int DaeConsistentStart(delegate* unmanaged[Cdecl]<double, double*, double*, double*, nuint, nint, void> f, delegate* unmanaged[Cdecl]<double, double*, double*, double, double*, nuint, nint, void> jac, nint ctx, double t0, Span<double> y, Span<double> yp, nuint n, ReadOnlySpan<byte> differential, nuint differentialLen, in Options options, Span<double> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dae_consistent_start_fd")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int DaeConsistentStartFd(delegate* unmanaged[Cdecl]<double, double*, double*, double*, nuint, nint, void> f, nint ctx, double t0, Span<double> y, Span<double> yp, nuint n, ReadOnlySpan<byte> differential, nuint differentialLen, in Options options, Span<double> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dae_work_len_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int DaeWorkLenF32(nuint n, out nuint output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dae_fd_work_len_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int DaeFdWorkLenF32(nuint n, out nuint output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dae_band_work_len_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int DaeBandWorkLenF32(nuint n, nuint kl, nuint ku, out nuint output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dae_consistent_start_work_len_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int DaeConsistentStartWorkLenF32(nuint n, out nuint output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dae_consistent_start_fd_work_len_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int DaeConsistentStartFdWorkLenF32(nuint n, out nuint output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dae_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int DaeF32(delegate* unmanaged[Cdecl]<float, float*, float*, float*, nuint, nint, void> f, delegate* unmanaged[Cdecl]<float, float*, float*, float, float*, nuint, nint, void> jac, nint ctx, float t0, float t1, Span<float> y, Span<float> yp, nuint n, in OptionsF32 options, Span<float> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dae_observe_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int DaeObserveF32(delegate* unmanaged[Cdecl]<float, float*, float*, float*, nuint, nint, void> f, delegate* unmanaged[Cdecl]<float, float*, float*, float, float*, nuint, nint, void> jac, delegate* unmanaged[Cdecl]<float, float, nuint, float*, nuint, nint, void> observe, nint ctx, float t0, float t1, Span<float> y, Span<float> yp, nuint n, in OptionsF32 options, Span<float> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dae_differential_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int DaeDifferentialF32(delegate* unmanaged[Cdecl]<float, float*, float*, float*, nuint, nint, void> f, delegate* unmanaged[Cdecl]<float, float*, float*, float, float*, nuint, nint, void> jac, nint ctx, ReadOnlySpan<byte> differential, nuint differentialLen, float t0, float t1, Span<float> y, Span<float> yp, nuint n, in OptionsF32 options, Span<float> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dae_fd_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int DaeFdF32(delegate* unmanaged[Cdecl]<float, float*, float*, float*, nuint, nint, void> f, nint ctx, float t0, float t1, Span<float> y, Span<float> yp, nuint n, in OptionsF32 options, Span<float> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dae_band_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int DaeBandF32(delegate* unmanaged[Cdecl]<float, float*, float*, float*, nuint, nint, void> f, delegate* unmanaged[Cdecl]<float, float*, float*, float, float*, nuint, nint, void> jac, nint ctx, nuint kl, nuint ku, float t0, float t1, Span<float> y, Span<float> yp, nuint n, in OptionsF32 options, Span<float> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dae_consistent_start_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int DaeConsistentStartF32(delegate* unmanaged[Cdecl]<float, float*, float*, float*, nuint, nint, void> f, delegate* unmanaged[Cdecl]<float, float*, float*, float, float*, nuint, nint, void> jac, nint ctx, float t0, Span<float> y, Span<float> yp, nuint n, ReadOnlySpan<byte> differential, nuint differentialLen, in OptionsF32 options, Span<float> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_ode_dae_consistent_start_fd_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int DaeConsistentStartFdF32(delegate* unmanaged[Cdecl]<float, float*, float*, float*, nuint, nint, void> f, nint ctx, float t0, Span<float> y, Span<float> yp, nuint n, ReadOnlySpan<byte> differential, nuint differentialLen, in OptionsF32 options, Span<float> work, nuint workLen, Span<nuint> pivots, nuint pivotsLen, out Stats output, out Detail detail);
+
     [LibraryImport(Lib, EntryPoint = "rm_ode_richardson_work_len")]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
     internal static partial int RichardsonWorkLen(nuint stages, nuint n, out nuint output, out Detail detail);

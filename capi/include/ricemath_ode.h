@@ -60,6 +60,10 @@ typedef void (*rm_ode_radau_observer)(double t0, double t1, const double *y0, co
 typedef void (*rm_ode_radau_observer_f32)(float t0, float t1, const float *y0, const float *z, size_t n, void *ctx);
 typedef void (*rm_ode_bdf_observer)(double t0, double t1, size_t order, const double *d, size_t n, void *ctx);
 typedef void (*rm_ode_bdf_observer_f32)(float t0, float t1, size_t order, const float *d, size_t n, void *ctx);
+typedef void (*rm_ode_residual)(double t, const double *y, const double *yp, double *out, size_t n, void *ctx);
+typedef void (*rm_ode_residual_f32)(float t, const float *y, const float *yp, float *out, size_t n, void *ctx);
+typedef void (*rm_ode_dae_jacobian)(double t, const double *y, const double *yp, double c, double *out, size_t n, void *ctx);
+typedef void (*rm_ode_dae_jacobian_f32)(float t, const float *y, const float *yp, float c, float *out, size_t n, void *ctx);
 typedef double (*rm_ode_event_fn)(double t, const double *y, size_t n, void *ctx);
 typedef float (*rm_ode_event_fn_f32)(float t, const float *y, size_t n, void *ctx);
 typedef int32_t (*rm_ode_observer)(const rm_ode_accepted *step, void *ctx);
@@ -178,6 +182,31 @@ int32_t rm_ode_bdf_observe_f32(rm_ode_rhs_f32 f, rm_ode_jacobian_f32 jac, rm_ode
 int32_t rm_ode_bdf_fd_f32(rm_ode_rhs_f32 f, void *ctx, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
 int32_t rm_ode_bdf_band_f32(rm_ode_rhs_f32 f, rm_ode_jacobian_f32 jac, void *ctx, size_t kl, size_t ku, float t0, float t1, float *y, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
 int32_t rm_ode_bdf_fixed_f32(size_t order, uint32_t steps, rm_ode_rhs_f32 f, rm_ode_jacobian_f32 jac, void *ctx, float t0, float h, const float *hist, size_t hist_len, float *y, size_t n, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_error_detail *detail);
+/* DAE */
+int32_t rm_ode_dae_work_len(size_t n, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_fd_work_len(size_t n, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_band_work_len(size_t n, size_t kl, size_t ku, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_consistent_start_work_len(size_t n, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_consistent_start_fd_work_len(size_t n, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae(rm_ode_residual f, rm_ode_dae_jacobian jac, void *ctx, double t0, double t1, double *y, double *yp, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_observe(rm_ode_residual f, rm_ode_dae_jacobian jac, rm_ode_bdf_observer observe, void *ctx, double t0, double t1, double *y, double *yp, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_differential(rm_ode_residual f, rm_ode_dae_jacobian jac, void *ctx, const uint8_t *differential, size_t differential_len, double t0, double t1, double *y, double *yp, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_fd(rm_ode_residual f, void *ctx, double t0, double t1, double *y, double *yp, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_band(rm_ode_residual f, rm_ode_dae_jacobian jac, void *ctx, size_t kl, size_t ku, double t0, double t1, double *y, double *yp, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_consistent_start(rm_ode_residual f, rm_ode_dae_jacobian jac, void *ctx, double t0, double *y, double *yp, size_t n, const uint8_t *differential, size_t differential_len, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_consistent_start_fd(rm_ode_residual f, void *ctx, double t0, double *y, double *yp, size_t n, const uint8_t *differential, size_t differential_len, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_work_len_f32(size_t n, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_fd_work_len_f32(size_t n, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_band_work_len_f32(size_t n, size_t kl, size_t ku, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_consistent_start_work_len_f32(size_t n, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_consistent_start_fd_work_len_f32(size_t n, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_f32(rm_ode_residual_f32 f, rm_ode_dae_jacobian_f32 jac, void *ctx, float t0, float t1, float *y, float *yp, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_observe_f32(rm_ode_residual_f32 f, rm_ode_dae_jacobian_f32 jac, rm_ode_bdf_observer_f32 observe, void *ctx, float t0, float t1, float *y, float *yp, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_differential_f32(rm_ode_residual_f32 f, rm_ode_dae_jacobian_f32 jac, void *ctx, const uint8_t *differential, size_t differential_len, float t0, float t1, float *y, float *yp, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_fd_f32(rm_ode_residual_f32 f, void *ctx, float t0, float t1, float *y, float *yp, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_band_f32(rm_ode_residual_f32 f, rm_ode_dae_jacobian_f32 jac, void *ctx, size_t kl, size_t ku, float t0, float t1, float *y, float *yp, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_consistent_start_f32(rm_ode_residual_f32 f, rm_ode_dae_jacobian_f32 jac, void *ctx, float t0, float *y, float *yp, size_t n, const uint8_t *differential, size_t differential_len, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_consistent_start_fd_f32(rm_ode_residual_f32 f, void *ctx, float t0, float *y, float *yp, size_t n, const uint8_t *differential, size_t differential_len, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
 /* fixed step */
 int32_t rm_ode_richardson_work_len(size_t stages, size_t n, size_t *out, rm_ode_error_detail *detail);
 /* fixed functions */

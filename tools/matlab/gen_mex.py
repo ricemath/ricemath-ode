@@ -25,6 +25,10 @@ BASE |= DOP853
 STIFF = {"radau5", "radau5_fd", "radau5_interp", "radau5_mass", "radau5_mass_fd", "bdf",
     "bdf_band", "bdf_fd", "bdf_fixed", "bdf_interp"}
 BASE |= STIFF
+DAE = {"dae", "dae_differential", "dae_fd", "dae_band", "dae_consistent_start",
+    "dae_consistent_start_fd"}
+STIFF |= DAE
+BASE |= DAE
 
 
 def binding(name: str, args: str) -> str:
@@ -161,6 +165,29 @@ def typed_helpers() -> str:
                     ]
                 code += ["    mxDestroyArray(result);"]
             code += ["}"]
+        code += [ (f"static void callback_residual{suffix}({ty} t, const {ty} *y, const {ty} *yp, "
+                 f"{ty} *out, size_t n, void *ctx) {{"),
+            f"    {ty} *both = mxCalloc(2 * n + 1, sizeof({ty}));",
+            "    for (size_t i = 0; i < n; ++i) { both[i] = y[i]; both[n + i] = yp[i]; }",
+            (f"    mxArray *result = callback_call(ctx, 0, mxCreateDoubleScalar((double)t), "
+             f"pack_vector(both, 2 * n, false, {single}));"),
+            "    mxFree(both);", "    const double *values = mxGetPr(result);",
+            f"    for (size_t i = 0; i < n; ++i) {{ out[i] = ({ty})values[i]; }}",
+            "    mxDestroyArray(result);", "}" ]
+        code += [ (f"static void callback_dae_jacobian{suffix}({ty} t, const {ty} *y, "
+                 f"const {ty} *yp, {ty} c, {ty} *out, size_t n, void *ctx) {{"),
+            "    callback_context *context = ctx;",
+            f"    {ty} *both = mxCalloc(2 * n + 1, sizeof({ty}));",
+            "    for (size_t i = 0; i < n; ++i) { both[i] = y[i]; both[n + i] = yp[i]; }",
+            "    both[2 * n] = c;",
+            (f"    mxArray *result = callback_call(ctx, 1, mxCreateDoubleScalar((double)t), "
+             f"pack_vector(both, 2 * n + 1, false, {single}));"),
+            "    mxFree(both);", "    const double *values = mxGetPr(result);",
+            "    const size_t count = context->jac_len != 0 ? context->jac_len : n * n;",
+            "    const size_t given = mxGetNumberOfElements(result);",
+            (f"    for (size_t i = 0; i < count; ++i) {{ out[i] = i < given ? ({ty})values[i] : "
+             f"({ty})0; }}"),
+            "    mxDestroyArray(result);", "}" ]
         code += [ (f"static int32_t callback_observe{suffix}("
              f"const rm_ode_accepted{suffix} *step, void *ctx) {{"),
             (f"    mxArray *result = callback_call(ctx, 3, "
@@ -189,6 +216,10 @@ def slice_inputs(name: str, args: str) -> list[str]:
     return [key for _, key in parameters(args) if key not in hidden and not key.endswith("_len")]
 
 
+CALLBACKS = {"rm_ode_residual": (0, "residual"), "rm_ode_dae_jacobian": (1, "dae_jacobian"),
+    "rm_ode_jacobian": (1, "jacobian")}
+
+
 class SliceBinding:
     """Generate one precision of a slice call, keeping buffer ownership local."""
 
@@ -211,19 +242,24 @@ class SliceBinding:
             helper = "rm_ode_" + {"radau5_fd": "radau5_fd_work_len",
                 "radau5_mass_fd": "radau5_fd_work_len", "bdf_fd": "bdf_fd_work_len",
                 "bdf_band": "bdf_band_work_len", "bdf": "bdf_work_len",
-                "bdf_fixed": "bdf_work_len"}.get(self.name, "radau5_work_len")
+                "bdf_fixed": "bdf_work_len", "dae": "dae_work_len",
+                "dae_differential": "dae_work_len", "dae_fd": "dae_fd_work_len",
+                "dae_band": "dae_band_work_len",
+                "dae_consistent_start": "dae_consistent_start_work_len",
+                "dae_consistent_start_fd": "dae_consistent_start_fd_work_len"}.get(
+                self.name, "radau5_work_len")
         else:
             helper = "rm_ode_" + { "rosenbrock23_fd": "rosenbrock23_fd_work_len",
             "rosenbrock23": "rosenbrock23_work_len", "rosenbrock23_step": "rosenbrock23_work_len",
             "solve_fixed_richardson": "richardson_work_len" }.get(self.name, "work_len")
-        args = "n, kl, ku" if self.name == "bdf_band" else "n"
+        args = "n, kl, ku" if self.name in {"bdf_band", "dae_band"} else "n"
         if helper in {"rm_ode_work_len", "rm_ode_richardson_work_len"}:
             self.body += [ "size_t stages = 0;",
                 "check_status(rm_ode_method_stages(method, &stages, &detail), &detail);" ]
             args = "stages, n"
         self.body += [ "size_t work_count = 0;",
             f"check_status({helper}({args}, &work_count, &detail), &detail);" ]
-        if self.name == "bdf_band":
+        if self.name in {"bdf_band", "dae_band"}:
             self.body += [ "size_t band_count = 0;",
                 "check_status(rm_ode_band_len(n, kl, ku, &band_count, &detail), &detail);",
                 "context.jac_len = band_count;" ]
@@ -232,7 +268,8 @@ class SliceBinding:
     def buffer(self, ctype: str, key: str, source: str, *, provided: bool) -> None:
         """Allocate a non-null pointer even for an empty slice."""
         integer = str("size_t" in ctype).lower()
-        elem = "size_t" if integer == "true" else self.ty
+        flags = "uint8_t" in ctype
+        elem = "uint8_t" if flags else "size_t" if integer == "true" else self.ty
         count = { "y_out": "product(n, t_out_len)", "jy": "product(n, n)", "rc": "product(7, n)",
             "out": {"hermite": "accepted.n", "rosenbrock23_step": "product(2, n)",
                 "dop853_dense_eval": "n", "radau5_interp": "y0_len",
@@ -246,7 +283,9 @@ class SliceBinding:
         allocation = "1" if length == "1" else f"{key}_len == 0 ? 1 : {key}_len"
         self.body += [ f"const size_t {key}_len = {length};",
             f"{elem} *{key} = mxCalloc({allocation}, sizeof({elem}));" ]
-        if provided:
+        if provided and flags:
+            self.body += [f"copy_flags({source}, {key}, {key}_len);"]
+        elif provided:
             self.body += [f"copy_in({source}, {key}, {key}_len, {integer}, single_precision);"]
         if key != "work" and "const" not in ctype:
             self.outputs.append(
@@ -262,15 +301,12 @@ class SliceBinding:
             self.values.append("&detail" if key == "detail" else "&context")
         elif key.endswith("_len"):
             self.values.append(key)
-        elif ctype == "rm_ode_jacobian":
-            self.body += [ f'require(mxIsClass({source}, "function_handle"));',
-                "context.handles[1] = " + source + ";" ]
-            self.values.append(f"callback_jacobian{self.suffix}")
         elif ctype.startswith("rm_ode_") and "*" not in ctype:
-            slot = {"f": 0, "jac": 1, "g": 2, "observe": 3}[key]
+            default_slots = {"f": 0, "jac": 1, "g": 2, "observe": 3}
+            slot, name = CALLBACKS.get(ctype) or (default_slots[key], key)
             self.body += [ f'require(mxIsClass({source}, "function_handle"));',
                 f"context.handles[{slot}] = {source};" ]
-            self.values.append(f"callback_{key}{self.suffix}")
+            self.values.append(f"callback_{name}{self.suffix}")
         elif "*" not in ctype:
             bounds = {"int32_t": "-2147483648.0, 2147483648.0", "uint32_t": "0, 4294967296.0"}.get(
                 ctype, "0, (double)SIZE_MAX" )
@@ -302,7 +338,7 @@ class SliceBinding:
             self.parameter(ctype, key)
         has_n = any(key == "n" for _, key in parameters(self.args))
         self.body += [ f"require_length({key}_len, n);" for key in self.inputs
-            if has_n and key in {"y", "err", "y0", "y1", "f0", "f1"} ]
+            if has_n and key in {"y", "yp", "err", "y0", "y1", "f0", "f1"} ]
         self.body += [
             f"const int32_t status = rm_ode_{self.name}{self.suffix}({', '.join(self.values)});" ]
         if len(self.outputs) == 1:
@@ -361,6 +397,8 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
             "% Options: rtol dimensionless, atol in state units, step sizes in time units.\n"
             f"% Outputs: {output}; single input selects single output.\n"
             "% Errors: ricemath:ode:<kind name>, with C field and reason.\n"
+            + ("% residual(t,y,yp): n values; jac(t,y,yp,c): dF/dy + c dF/dyp, row-major.\n"
+               if name.startswith("dae") and is_slice else "")
             + ("% f(t,y): n derivatives; jac(t,y): [row-major J; dfdt].\n"
                "% g(t,y), observe(t,y): real scalar; nonzero observe stops.\n"
                if is_slice else "") + COPYRIGHT

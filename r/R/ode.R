@@ -335,3 +335,59 @@ ode_bdf_band <- function(f, jac, kl, ku, t0, t1, y, options = ode_options(), sin
 ode_bdf_fixed <- function(f, jac, order, steps, t0, h, hist, y, single = FALSE) {
   .run("bdf_fixed", single, list(order, steps, f, .jac(jac), t0, h, hist, y))
 }
+
+# The implicit equations F(t, y, yp) = 0 of index 1. `residual(t, y, yp)` returns n values and
+# `jac(t, y, yp, c)` returns dF/dy + c dF/dyp: a matrix, or a row-major vector (band layout for band).
+.djac <- function(jac) {
+  force(jac)
+  function(t, y, yp, c) {
+    v <- jac(t, y, yp, c)
+    as.double(if (is.matrix(v)) t(v) else v)
+  }
+}
+
+.flags <- function(x) as.double(as.logical(x))
+
+ode_dae_work_len <- function(n, single = FALSE) .run("dae_work_len", single, list(n))
+ode_dae_fd_work_len <- function(n, single = FALSE) .run("dae_fd_work_len", single, list(n))
+ode_dae_band_work_len <- function(n, kl, ku, single = FALSE) {
+  .run("dae_band_work_len", single, list(n, kl, ku))
+}
+ode_dae_consistent_start_work_len <- function(n, single = FALSE) {
+  .run("dae_consistent_start_work_len", single, list(n))
+}
+ode_dae_consistent_start_fd_work_len <- function(n, single = FALSE) {
+  .run("dae_consistent_start_fd_work_len", single, list(n))
+}
+
+ode_dae <- function(residual, jac, t0, t1, y, yp, options = ode_options(), single = FALSE) {
+  .run("dae", single, list(residual, .djac(jac), t0, t1, y, yp, .options(options)))
+}
+
+ode_dae_fd <- function(residual, t0, t1, y, yp, options = ode_options(), single = FALSE) {
+  .run("dae_fd", single, list(residual, NULL, t0, t1, y, yp, .options(options)))
+}
+
+ode_dae_band <- function(residual, jac, kl, ku, t0, t1, y, yp, options = ode_options(),
+                         single = FALSE) {
+  .run("dae_band", single,
+       list(residual, .djac(jac), t0, t1, y, yp, .options(options), kl, ku))
+}
+
+ode_dae_differential <- function(residual, jac, differential, t0, t1, y, yp,
+                                 options = ode_options(), single = FALSE) {
+  .run("dae_differential", single,
+       list(residual, .djac(jac), t0, t1, y, yp, .options(options), .flags(differential)))
+}
+
+ode_dae_consistent_start <- function(residual, jac, t0, y, yp, differential,
+                                     options = ode_options(), single = FALSE) {
+  .run("dae_consistent_start", single,
+       list(residual, .djac(jac), t0, y, yp, .options(options), .flags(differential)))
+}
+
+ode_dae_consistent_start_fd <- function(residual, t0, y, yp, differential,
+                                        options = ode_options(), single = FALSE) {
+  .run("dae_consistent_start_fd", single,
+       list(residual, NULL, t0, y, yp, .options(options), .flags(differential)))
+}

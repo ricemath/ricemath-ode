@@ -1256,6 +1256,17 @@ These functions solve stiff problems, with very fast and very slow changes toget
 - `radau5_work_len`, `radau5_fd_work_len`, `bdf_work_len`, `bdf_fd_work_len`, `bdf_band_work_len`: the work sizes.
 - `radau5_f32`, `radau5_fd_f32`, `radau5_mass_f32`, `radau5_mass_fd_f32`, `radau5_interp_f32`, `radau5_work_len_f32`, `radau5_fd_work_len_f32`, `bdf_f32`, `bdf_fd_f32`, `bdf_band_f32`, `bdf_interp_f32`, `bdf_fixed_f32`, `bdf_work_len_f32`, `bdf_fd_work_len_f32`, `bdf_band_work_len_f32`: the single-precision twins.
 
+### Implicit equations with algebraic constraints (index 1)
+
+These functions solve `F(t, y, y') = 0` where some equations have no derivative. Give start values that satisfy `F(t0, y, yp) = 0`; repair them with `dae_consistent_start` when they do not.
+
+- Names: `dae`, `dae_fd`, `dae_band`, `dae_differential`, `dae_consistent_start`, `dae_consistent_start_fd`.
+- `dae( $f, $jac, $t0, $t1, $y, $yp, $options, $work, $pivots )`: `$f` gets `( $t, $y, $yp )` and returns the residual; `$jac` gets `( $t, $y, $yp, $c )` and returns `dF/dy + c dF/dy'` by rows. `$y` and `$yp` change in place.
+- `dae_work_len`, `dae_fd_work_len`, `dae_band_work_len`, `dae_consistent_start_work_len`, `dae_consistent_start_fd_work_len`: the work sizes; `$pivots` has n values.
+- `dae_f32`, `dae_fd_f32`, `dae_band_f32`, `dae_differential_f32`, `dae_consistent_start_f32`, `dae_consistent_start_fd_f32`, `dae_work_len_f32`, `dae_fd_work_len_f32`, `dae_band_work_len_f32`, `dae_consistent_start_work_len_f32`, `dae_consistent_start_fd_work_len_f32`: the single-precision twins.
+- `dae_observe` is not in Perl: it needs a per-step callback with native history arrays; call the C library.
+- A bad input throws an exception object. An exception in a callback is thrown again after the call.
+
 Perl does not offer these functions, for the reason given:
 
 - `rm_ode_radau5_tableau` and its `_f32` form: the constants of the method; read them from the C library.

@@ -21,6 +21,7 @@ my %not_offered = (
     radau5_tableau   => 'constants of the method; read them from the C library',
     radau5_observe   => 'per-step callback with native stage arrays',
     bdf_observe      => 'per-step callback with native history arrays',
+    dae_observe      => 'per-step callback with native history arrays',
     default_options  => 'the defaults are built into the options hash of each call',
     validate_options => 'each solver call checks its options and throws the error',
     method_stages    => 'the method is given by name and the stage count is not needed',

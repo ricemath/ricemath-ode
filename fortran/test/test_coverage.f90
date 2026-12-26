@@ -2,14 +2,14 @@
 !> fortran/src/ricemath_ode.f90, or the list of exceptions gives the reason.
 module coverage_check
   implicit none
-  integer, parameter :: n_excused = 16
+  integer, parameter :: n_excused = 17
   !> Exceptions. Reasons:
   !> observe functions call back with the step tables of the method (no Fortran callback type);
   !> work_len and tableau functions give sizes or constants that the module does not need
   !> (the module makes the work memory itself); the other names are methods and helpers
   !> that this module does not wrap and that the page of this language names one by one.
   character(len=32), parameter :: excused(n_excused) = [character(len=32) :: &
-    'bdf_observe', 'radau5_observe', 'radau5_tableau', 'dop853_work_len', &
+    'bdf_observe', 'dae_observe', 'radau5_observe', 'radau5_tableau', 'dop853_work_len', &
     'richardson_work_len', 'rosenbrock23_work_len', 'rosenbrock23_fd_work_len', &
     'band_len', 'error_kind', 'initial_step', &
     'rosenbrock23', 'solve_dense', &

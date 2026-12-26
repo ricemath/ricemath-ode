@@ -9,11 +9,25 @@
 
 /* The R functions of one call. A callback never jumps through the library: an R error is
  * caught here, the flag is set, and R/ raises the error after the library has returned. */
-typedef struct { SEXP f, g, jac, observe; int failed; } ctx;
+typedef struct { SEXP f, g, jac, observe; int failed; size_t jac_len; } ctx;
 
 static SEXP eval_cb(ctx *c, SEXP fn, SEXP x, SEXP y) {
   if (c->failed) return R_NilValue;
   SEXP call = PROTECT(y == NULL ? lang2(fn, x) : lang3(fn, x, y));
+  int error = 0;
+  SEXP out = R_tryEvalSilent(call, R_GlobalEnv, &error);
+  UNPROTECT(1);
+  if (error) {
+    c->failed = 1;
+    return R_NilValue;
+  }
+  return out;
+}
+
+/* The callbacks of the implicit solvers: fn(t, y, yp) or, when c_value is not NULL, fn(t, y, yp, c). */
+static SEXP eval_dae(ctx *c, SEXP fn, SEXP t, SEXP y, SEXP yp, SEXP c_value) {
+  if (c->failed) return R_NilValue;
+  SEXP call = PROTECT(c_value == NULL ? lang4(fn, t, y, yp) : lang5(fn, t, y, yp, c_value));
   int error = 0;
   SEXP out = R_tryEvalSilent(call, R_GlobalEnv, &error);
   UNPROTECT(1);
@@ -73,7 +87,7 @@ static SEXP solved(SEXP y, const rm_ode_stats *s, const char *name, SEXP extra) 
 
 static SEXP rm_call(SEXP what, SEXP single, SEXP args) {
   const char *name = CHAR(STRING_ELT(what, 0));
-  ctx c = {R_NilValue, R_NilValue, R_NilValue, R_NilValue, 0};
+  ctx c = {R_NilValue, R_NilValue, R_NilValue, R_NilValue, 0, 0};
   SEXP out = PROTECT(asLogical(single) == 1 ? call_f32(name, args, &c) : call(name, args, &c));
   const char *names[] = {"value", "callback_failed", ""};
   SEXP r = PROTECT(mkNamed(VECSXP, names));

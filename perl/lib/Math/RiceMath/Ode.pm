@@ -46,6 +46,19 @@ my @STIFF = (
     "bdf_band|f jac kl ku t0 t1 y options work pivots|f jacobian:jac ctx kl ku t0 t1 y n:y options $W $P $S",
     "bdf_fixed|order steps f jac t0 h hist y work pivots|order steps f jacobian:jac ctx t0 h hist hist_len:hist y n:y $W $P",
 );
+my @DAE = (
+    "dae_work_len|n|n =size",
+    "dae_fd_work_len|n|n =size",
+    "dae_band_work_len|n kl ku|n kl ku =size",
+    "dae_consistent_start_work_len|n|n =size",
+    "dae_consistent_start_fd_work_len|n|n =size",
+    "dae|f jac t0 t1 y yp options work pivots|residual:f daejac:jac ctx t0 t1 y yp n:y options $W $P $S",
+    "dae_fd|f t0 t1 y yp options work pivots|residual:f ctx t0 t1 y yp n:y options $W $P $S",
+    "dae_band|f jac kl ku t0 t1 y yp options work pivots|residual:f daejac:jac ctx kl ku t0 t1 y yp n:y options $W $P $S",
+    "dae_differential|f jac differential t0 t1 y yp options work pivots|residual:f daejac:jac ctx differential differential_len:differential t0 t1 y yp n:y options $W $P $S",
+    "dae_consistent_start|f jac t0 y yp differential options work pivots|residual:f daejac:jac ctx t0 y yp n:y differential differential_len:differential options $W $P $S",
+    "dae_consistent_start_fd|f t0 y yp differential options work pivots|residual:f ctx t0 y yp n:y differential differential_len:differential options $W $P $S",
+);
 my @TABLE = (
     "error_norm|err y0 y1 atol rtol|err y0 y1 n:err atol rtol =real",
     "initial_step|f t0 t1 y0 f0 q options work|f ctx t0 t1 y:y0 f0 n:y0 q options $W =real",
@@ -71,6 +84,7 @@ my @TABLE = (
     "solve_fixed_richardson|tableau f t0 t1 steps y err work|$M ctx t0 t1 steps y n:y err err_len:err $W $S",
     @LINALG,
     @STIFF,
+    @DAE,
 );
 
 for my $line (@TABLE) {
@@ -1601,6 +1615,115 @@ See L</Radau IIA and BDF functions>.
 =head2 bdf_band_work_len_f32
 
 Single-precision twin of L</bdf_band_work_len>.
+
+=head2 IMPLICIT EQUATIONS WITH ALGEBRAIC CONSTRAINTS
+
+In plain words: These functions solve C<F(t, y, y') = 0>, where some equations have no derivative (algebraic constraints), for problems of index 1. C<dae> is the plain call. Give start values C<$y> and C<$yp> that satisfy C<F(t0, y, yp) = 0>, or the call throws C<InvalidInput>. Repair them first with C<dae_consistent_start>. C<dae_fd> estimates the Jacobian. C<dae_differential> leaves the algebraic variables out of the error test (C<$differential> holds one flag per variable, true for a variable with a derivative). C<dae_band> takes C<$kl> and C<$ku> and a Jacobian in the band layout of C<band_lu_factor>. Time and state are in the units of your problem.
+
+Calls: C<dae( $f, $jac, $t0, $t1, $y, $yp, $options, $work, $pivots )>, C<dae_fd( $f, $t0, $t1, $y, $yp, $options, $work, $pivots )>, C<dae_band( $f, $jac, $kl, $ku, $t0, $t1, $y, $yp, $options, $work, $pivots )>, C<dae_differential( $f, $jac, $differential, $t0, $t1, $y, $yp, $options, $work, $pivots )>, C<dae_consistent_start( $f, $jac, $t0, $y, $yp, $differential, $options, $work, $pivots )> and C<dae_consistent_start_fd( $f, $t0, $y, $yp, $differential, $options, $work, $pivots )>. The callback C<$f> gets C<( $t, $y, $yp )> and returns an array reference of the n values of C<F>. The callback C<$jac> gets C<( $t, $y, $yp, $c )> and returns C<dF/dy + c dF/dy'> by rows. Work lengths: C<dae_work_len( $n )>, C<dae_fd_work_len( $n )>, C<dae_band_work_len( $n, $kl, $ku )>, C<dae_consistent_start_work_len( $n )> and C<dae_consistent_start_fd_work_len( $n )>. C<$pivots> has n values. C<$y> and C<$yp> change in place. The solvers return the status record, as in L</solve>. A bad input throws an exception object. An exception in a callback stops the solver and is thrown again after the call. C<dae_observe> is not in Perl: it needs a per-step callback with native history arrays; call the C library.
+
+Example:
+
+    use Math::RiceMath::Ode qw(dae dae_work_len);
+    my ( $y, $yp ) = ( [ 1, 2 ], [ -1, -2 ] );
+    dae(
+        sub { my ( $t, $y, $yp ) = @_; return [ $yp->[0] + $y->[0], $y->[1] - 2 * $y->[0] ] },
+        sub { my ( $t, $y, $yp, $c ) = @_; return [ 1 + $c, 0, -2, 1 ] },
+        0, 1, $y, $yp, {}, [ (0) x dae_work_len(2) ], [ 0, 0 ]
+    );
+    printf "%s\n", abs( $y->[0] - exp(-1) ) < 1e-2 ? 'true' : 'false';
+
+Output:
+
+    true
+
+=head2 dae
+
+See L</IMPLICIT EQUATIONS WITH ALGEBRAIC CONSTRAINTS>.
+
+=head2 dae_f32
+
+Single-precision twin of L</dae>.
+
+=head2 dae_fd
+
+See L</IMPLICIT EQUATIONS WITH ALGEBRAIC CONSTRAINTS>.
+
+=head2 dae_fd_f32
+
+Single-precision twin of L</dae_fd>.
+
+=head2 dae_band
+
+See L</IMPLICIT EQUATIONS WITH ALGEBRAIC CONSTRAINTS>.
+
+=head2 dae_band_f32
+
+Single-precision twin of L</dae_band>.
+
+=head2 dae_differential
+
+See L</IMPLICIT EQUATIONS WITH ALGEBRAIC CONSTRAINTS>.
+
+=head2 dae_differential_f32
+
+Single-precision twin of L</dae_differential>.
+
+=head2 dae_consistent_start
+
+See L</IMPLICIT EQUATIONS WITH ALGEBRAIC CONSTRAINTS>.
+
+=head2 dae_consistent_start_f32
+
+Single-precision twin of L</dae_consistent_start>.
+
+=head2 dae_consistent_start_fd
+
+See L</IMPLICIT EQUATIONS WITH ALGEBRAIC CONSTRAINTS>.
+
+=head2 dae_consistent_start_fd_f32
+
+Single-precision twin of L</dae_consistent_start_fd>.
+
+=head2 dae_work_len
+
+See L</IMPLICIT EQUATIONS WITH ALGEBRAIC CONSTRAINTS>.
+
+=head2 dae_work_len_f32
+
+Single-precision twin of L</dae_work_len>.
+
+=head2 dae_fd_work_len
+
+See L</IMPLICIT EQUATIONS WITH ALGEBRAIC CONSTRAINTS>.
+
+=head2 dae_fd_work_len_f32
+
+Single-precision twin of L</dae_fd_work_len>.
+
+=head2 dae_band_work_len
+
+See L</IMPLICIT EQUATIONS WITH ALGEBRAIC CONSTRAINTS>.
+
+=head2 dae_band_work_len_f32
+
+Single-precision twin of L</dae_band_work_len>.
+
+=head2 dae_consistent_start_work_len
+
+See L</IMPLICIT EQUATIONS WITH ALGEBRAIC CONSTRAINTS>.
+
+=head2 dae_consistent_start_work_len_f32
+
+Single-precision twin of L</dae_consistent_start_work_len>.
+
+=head2 dae_consistent_start_fd_work_len
+
+See L</IMPLICIT EQUATIONS WITH ALGEBRAIC CONSTRAINTS>.
+
+=head2 dae_consistent_start_fd_work_len_f32
+
+Single-precision twin of L</dae_consistent_start_fd_work_len>.
 
 =head1 ERRORS
 

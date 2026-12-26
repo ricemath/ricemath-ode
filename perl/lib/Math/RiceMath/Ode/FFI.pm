@@ -23,7 +23,7 @@ my %METHOD = (
     rk38      => 10
 );
 my %WRITTEN
-    = map { $_ => 1 } qw(y k y_new work y_out integral out err err5 err3 rc a ab b jy jt pivots);
+    = map { $_ => 1 } qw(y yp k y_new work y_out integral out err err5 err3 rc a ab b jy jt pivots);
 my $PLATYPUS;
 
 my $RELEASES = 'https://github.com/ricemath/ricemath-ode/releases';
@@ -117,9 +117,11 @@ sub platypus {
     my $ffi = FFI::Platypus->new( api => 2, lib => [ library_path() ] );
     for my $f32 ( q{}, '_f32' ) {
         my $real = $f32 ? 'float' : 'double';
-        $ffi->type( "($real,opaque,opaque,size_t,opaque)->void"        => "rm_rhs$f32" );
-        $ffi->type( "($real,opaque,size_t,opaque)->$real"              => "rm_event$f32" );
-        $ffi->type( "($real,opaque,opaque,opaque,size_t,opaque)->void" => "rm_jac$f32" );
+        $ffi->type( "($real,opaque,opaque,size_t,opaque)->void"              => "rm_rhs$f32" );
+        $ffi->type( "($real,opaque,size_t,opaque)->$real"                    => "rm_event$f32" );
+        $ffi->type( "($real,opaque,opaque,opaque,size_t,opaque)->void"       => "rm_jac$f32" );
+        $ffi->type( "($real,opaque,opaque,opaque,size_t,opaque)->void"       => "rm_residual$f32" );
+        $ffi->type( "($real,opaque,opaque,$real,opaque,size_t,opaque)->void" => "rm_dae_jac$f32" );
     }
     $ffi->type( '(opaque,opaque)->int' => 'rm_observe' );
     return $PLATYPUS = $ffi;
@@ -205,6 +207,75 @@ sub jacobian_closure {
     };
 }
 
+# The residual callback F(t, y, y') of the dae functions: n values.
+sub residual_closure {
+    my ( $st,  $code ) = @_;
+    my ( $fmt, $size ) = @{ $st->{real} }{qw(fmt size)};
+    return sub {
+        my ( $t, $yp, $dp, $op, $n ) = @_;
+        my $out = guarded(
+            $st,
+            sub {
+                pack "$fmt*",
+                    @{ $code->( $t, read_reals( $st, $yp, $n ), read_reals( $st, $dp, $n ) ) };
+            }
+        );
+        $out = pack "$fmt*", ($NAN) x $n if !defined $out || length $out != $n * $size;
+        FFI::Platypus::Memory::memcpy( $op, ( FFI::Platypus::Buffer::scalar_to_buffer($out) )[0],
+            $n * $size );
+        return;
+    };
+}
+
+# The Jacobian callback dF/dy + c dF/dy' of the dae functions: $len values (n * n, or the band length).
+sub dae_jac_closure {
+    my ( $st, $code, $len ) = @_;
+    my ( $fmt, $size ) = @{ $st->{real} }{qw(fmt size)};
+    return sub {
+        my ( $t, $yp, $dp, $c, $op, $n ) = @_;
+        my $count = $len // $n * $n;
+        my $out   = guarded(
+            $st,
+            sub {
+                pack "$fmt*",
+                    @{ $code->( $t, read_reals( $st, $yp, $n ), read_reals( $st, $dp, $n ), $c ) };
+            }
+        );
+        $out = pack "$fmt*", ($NAN) x $count if !defined $out || length $out != $count * $size;
+        FFI::Platypus::Memory::memcpy(
+            $op,
+            ( FFI::Platypus::Buffer::scalar_to_buffer($out) )[0],
+            $count * $size
+        );
+        return;
+    };
+}
+
+# The dae arguments: the two callbacks and the flags of the differential variables.
+sub dae_arg {
+    my ( $st, $name, $val, $v ) = @_;
+    return buffer_arg( $st, $name, pack 'C*', map { $_ ? 1 : 0 } @{$v} ) if $name eq 'differential';
+    return dae_callback( $st, $name, $val, $v );
+}
+
+sub dae_callback {
+    my ( $st, $name, $val, $code ) = @_;
+    my $len;
+    if ( $name eq 'daejac' && defined $val->{kl} ) {
+        $len = invoke(
+            'band_len', 0, [qw(n kl ku)], [qw(n kl ku =size)],
+            scalar @{ $val->{y} },
+            @{$val}{qw(kl ku)}
+        );
+    }
+    my $make
+        = $name eq 'daejac' ? dae_jac_closure( $st, $code, $len ) : residual_closure( $st, $code );
+    my $cb = platypus()->closure($make);
+    push @{ $st->{keep} }, $cb;
+    return ( ( $name eq 'daejac' ? 'rm_dae_jac' : 'rm_residual' ) . ( $st->{f32} ? '_f32' : q{} ),
+        $cb );
+}
+
 sub buffer_arg {
     my ( $st, $name, $bytes ) = @_;
     $st->{bufs}{$name} = $bytes . "\0" x 8;
@@ -260,6 +331,7 @@ sub marshal {
         if $name eq 'method';
     return buffer_arg( $st, $key, pack 'J*', @{$v} ) if $name eq 'pivots';
 
+    return dae_arg( $st, $name, $val, $v )   if $name =~ /\A(?:residual|daejac|differential)\z/msx;
     return matrix_callback( $st, $name, $v ) if $name =~ /\A(?:jac|jacobian)\z/msx;
     return options_arg( $st, $key, $v )      if $name eq 'options';
     return accepted_arg( $st, $key, $v )     if $name eq 'step';

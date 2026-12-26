@@ -1682,6 +1682,474 @@ public static unsafe partial class Ode
         }
     }
 
+    /// <summary>Calls rm_ode_dae_work_len.</summary>
+    public static long DaeWorkLen(int n)
+    {
+        var status = Native.DaeWorkLen(Check.Size(n, "n"), out var result, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+
+        return (long)result;
+    }
+
+    /// <summary>Calls rm_ode_dae_fd_work_len.</summary>
+    public static long DaeFdWorkLen(int n)
+    {
+        var status = Native.DaeFdWorkLen(Check.Size(n, "n"), out var result, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+
+        return (long)result;
+    }
+
+    /// <summary>Calls rm_ode_dae_band_work_len.</summary>
+    public static long DaeBandWorkLen(int n, int kl, int ku)
+    {
+        var status = Native.DaeBandWorkLen(Check.Size(n, "n"), Check.Size(kl, "kl"), Check.Size(ku, "ku"), out var result, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+
+        return (long)result;
+    }
+
+    /// <summary>Calls rm_ode_dae_consistent_start_work_len.</summary>
+    public static long DaeConsistentStartWorkLen(int n)
+    {
+        var status = Native.DaeConsistentStartWorkLen(Check.Size(n, "n"), out var result, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+
+        return (long)result;
+    }
+
+    /// <summary>Calls rm_ode_dae_consistent_start_fd_work_len.</summary>
+    public static long DaeConsistentStartFdWorkLen(int n)
+    {
+        var status = Native.DaeConsistentStartFdWorkLen(Check.Size(n, "n"), out var result, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+
+        return (long)result;
+    }
+
+    /// <summary>Calls rm_ode_dae.</summary>
+    public static Stats Dae(Residual f, DaeJacobian jac, double t0, double t1, Span<double> y, Span<double> yp, Options options, Span<double> work, Span<nuint> pivots)
+    {
+        Check.AtLeast(yp.Length, y.Length, "yp");
+        var state = new State64();
+        var handle = GCHandle.Alloc(state);
+        state.OnResidual = f;
+        state.OnDaeJacobian = jac;
+        try
+        {
+            var status = Native.Dae(&Trampolines.Residual64, &Trampolines.DaeJacobian64, GCHandle.ToIntPtr(handle), t0, t1, y, yp, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dae_observe.</summary>
+    public static Stats DaeObserve(Residual f, DaeJacobian jac, BdfObserver observe, double t0, double t1, Span<double> y, Span<double> yp, Options options, Span<double> work, Span<nuint> pivots)
+    {
+        Check.AtLeast(yp.Length, y.Length, "yp");
+        var state = new State64();
+        var handle = GCHandle.Alloc(state);
+        state.OnResidual = f;
+        state.OnDaeJacobian = jac;
+        state.OnBdfObserver = observe;
+        try
+        {
+            var status = Native.DaeObserve(&Trampolines.Residual64, &Trampolines.DaeJacobian64, &Trampolines.BdfObserver64, GCHandle.ToIntPtr(handle), t0, t1, y, yp, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dae_differential.</summary>
+    public static Stats DaeDifferential(Residual f, DaeJacobian jac, ReadOnlySpan<byte> differential, double t0, double t1, Span<double> y, Span<double> yp, Options options, Span<double> work, Span<nuint> pivots)
+    {
+        Check.AtLeast(yp.Length, y.Length, "yp");
+        var state = new State64();
+        var handle = GCHandle.Alloc(state);
+        state.OnResidual = f;
+        state.OnDaeJacobian = jac;
+        try
+        {
+            var status = Native.DaeDifferential(&Trampolines.Residual64, &Trampolines.DaeJacobian64, GCHandle.ToIntPtr(handle), differential, (nuint)differential.Length, t0, t1, y, yp, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dae_fd.</summary>
+    public static Stats DaeFd(Residual f, double t0, double t1, Span<double> y, Span<double> yp, Options options, Span<double> work, Span<nuint> pivots)
+    {
+        Check.AtLeast(yp.Length, y.Length, "yp");
+        var state = new State64();
+        var handle = GCHandle.Alloc(state);
+        state.OnResidual = f;
+        try
+        {
+            var status = Native.DaeFd(&Trampolines.Residual64, GCHandle.ToIntPtr(handle), t0, t1, y, yp, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dae_band.</summary>
+    public static Stats DaeBand(Residual f, DaeJacobian jac, int kl, int ku, double t0, double t1, Span<double> y, Span<double> yp, Options options, Span<double> work, Span<nuint> pivots)
+    {
+        Check.AtLeast(yp.Length, y.Length, "yp");
+        var state = new State64();
+        var handle = GCHandle.Alloc(state);
+        state.OnResidual = f;
+        state.OnDaeJacobian = jac;
+        try
+        {
+            var status = Native.DaeBand(&Trampolines.Residual64, &Trampolines.DaeJacobian64, GCHandle.ToIntPtr(handle), Check.Size(kl, "kl"), Check.Size(ku, "ku"), t0, t1, y, yp, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dae_consistent_start.</summary>
+    public static Stats DaeConsistentStart(Residual f, DaeJacobian jac, double t0, Span<double> y, Span<double> yp, ReadOnlySpan<byte> differential, Options options, Span<double> work, Span<nuint> pivots)
+    {
+        Check.AtLeast(yp.Length, y.Length, "yp");
+        var state = new State64();
+        var handle = GCHandle.Alloc(state);
+        state.OnResidual = f;
+        state.OnDaeJacobian = jac;
+        try
+        {
+            var status = Native.DaeConsistentStart(&Trampolines.Residual64, &Trampolines.DaeJacobian64, GCHandle.ToIntPtr(handle), t0, y, yp, (nuint)y.Length, differential, (nuint)differential.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dae_consistent_start_fd.</summary>
+    public static Stats DaeConsistentStartFd(Residual f, double t0, Span<double> y, Span<double> yp, ReadOnlySpan<byte> differential, Options options, Span<double> work, Span<nuint> pivots)
+    {
+        Check.AtLeast(yp.Length, y.Length, "yp");
+        var state = new State64();
+        var handle = GCHandle.Alloc(state);
+        state.OnResidual = f;
+        try
+        {
+            var status = Native.DaeConsistentStartFd(&Trampolines.Residual64, GCHandle.ToIntPtr(handle), t0, y, yp, (nuint)y.Length, differential, (nuint)differential.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dae_work_len_f32.</summary>
+    public static long DaeWorkLenF32(int n)
+    {
+        var status = Native.DaeWorkLenF32(Check.Size(n, "n"), out var result, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+
+        return (long)result;
+    }
+
+    /// <summary>Calls rm_ode_dae_fd_work_len_f32.</summary>
+    public static long DaeFdWorkLenF32(int n)
+    {
+        var status = Native.DaeFdWorkLenF32(Check.Size(n, "n"), out var result, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+
+        return (long)result;
+    }
+
+    /// <summary>Calls rm_ode_dae_band_work_len_f32.</summary>
+    public static long DaeBandWorkLenF32(int n, int kl, int ku)
+    {
+        var status = Native.DaeBandWorkLenF32(Check.Size(n, "n"), Check.Size(kl, "kl"), Check.Size(ku, "ku"), out var result, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+
+        return (long)result;
+    }
+
+    /// <summary>Calls rm_ode_dae_consistent_start_work_len_f32.</summary>
+    public static long DaeConsistentStartWorkLenF32(int n)
+    {
+        var status = Native.DaeConsistentStartWorkLenF32(Check.Size(n, "n"), out var result, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+
+        return (long)result;
+    }
+
+    /// <summary>Calls rm_ode_dae_consistent_start_fd_work_len_f32.</summary>
+    public static long DaeConsistentStartFdWorkLenF32(int n)
+    {
+        var status = Native.DaeConsistentStartFdWorkLenF32(Check.Size(n, "n"), out var result, out var detail);
+        if (status != 0)
+        {
+            throw OdeException.Create(status, detail);
+        }
+
+        return (long)result;
+    }
+
+    /// <summary>Calls rm_ode_dae_f32.</summary>
+    public static Stats Dae(ResidualF32 f, DaeJacobianF32 jac, float t0, float t1, Span<float> y, Span<float> yp, OptionsF32 options, Span<float> work, Span<nuint> pivots)
+    {
+        Check.AtLeast(yp.Length, y.Length, "yp");
+        var state = new State32();
+        var handle = GCHandle.Alloc(state);
+        state.OnResidual = f;
+        state.OnDaeJacobian = jac;
+        try
+        {
+            var status = Native.DaeF32(&Trampolines.Residual32, &Trampolines.DaeJacobian32, GCHandle.ToIntPtr(handle), t0, t1, y, yp, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dae_observe_f32.</summary>
+    public static Stats DaeObserve(ResidualF32 f, DaeJacobianF32 jac, BdfObserverF32 observe, float t0, float t1, Span<float> y, Span<float> yp, OptionsF32 options, Span<float> work, Span<nuint> pivots)
+    {
+        Check.AtLeast(yp.Length, y.Length, "yp");
+        var state = new State32();
+        var handle = GCHandle.Alloc(state);
+        state.OnResidual = f;
+        state.OnDaeJacobian = jac;
+        state.OnBdfObserver = observe;
+        try
+        {
+            var status = Native.DaeObserveF32(&Trampolines.Residual32, &Trampolines.DaeJacobian32, &Trampolines.BdfObserver32, GCHandle.ToIntPtr(handle), t0, t1, y, yp, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dae_differential_f32.</summary>
+    public static Stats DaeDifferential(ResidualF32 f, DaeJacobianF32 jac, ReadOnlySpan<byte> differential, float t0, float t1, Span<float> y, Span<float> yp, OptionsF32 options, Span<float> work, Span<nuint> pivots)
+    {
+        Check.AtLeast(yp.Length, y.Length, "yp");
+        var state = new State32();
+        var handle = GCHandle.Alloc(state);
+        state.OnResidual = f;
+        state.OnDaeJacobian = jac;
+        try
+        {
+            var status = Native.DaeDifferentialF32(&Trampolines.Residual32, &Trampolines.DaeJacobian32, GCHandle.ToIntPtr(handle), differential, (nuint)differential.Length, t0, t1, y, yp, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dae_fd_f32.</summary>
+    public static Stats DaeFd(ResidualF32 f, float t0, float t1, Span<float> y, Span<float> yp, OptionsF32 options, Span<float> work, Span<nuint> pivots)
+    {
+        Check.AtLeast(yp.Length, y.Length, "yp");
+        var state = new State32();
+        var handle = GCHandle.Alloc(state);
+        state.OnResidual = f;
+        try
+        {
+            var status = Native.DaeFdF32(&Trampolines.Residual32, GCHandle.ToIntPtr(handle), t0, t1, y, yp, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dae_band_f32.</summary>
+    public static Stats DaeBand(ResidualF32 f, DaeJacobianF32 jac, int kl, int ku, float t0, float t1, Span<float> y, Span<float> yp, OptionsF32 options, Span<float> work, Span<nuint> pivots)
+    {
+        Check.AtLeast(yp.Length, y.Length, "yp");
+        var state = new State32();
+        var handle = GCHandle.Alloc(state);
+        state.OnResidual = f;
+        state.OnDaeJacobian = jac;
+        try
+        {
+            var status = Native.DaeBandF32(&Trampolines.Residual32, &Trampolines.DaeJacobian32, GCHandle.ToIntPtr(handle), Check.Size(kl, "kl"), Check.Size(ku, "ku"), t0, t1, y, yp, (nuint)y.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dae_consistent_start_f32.</summary>
+    public static Stats DaeConsistentStart(ResidualF32 f, DaeJacobianF32 jac, float t0, Span<float> y, Span<float> yp, ReadOnlySpan<byte> differential, OptionsF32 options, Span<float> work, Span<nuint> pivots)
+    {
+        Check.AtLeast(yp.Length, y.Length, "yp");
+        var state = new State32();
+        var handle = GCHandle.Alloc(state);
+        state.OnResidual = f;
+        state.OnDaeJacobian = jac;
+        try
+        {
+            var status = Native.DaeConsistentStartF32(&Trampolines.Residual32, &Trampolines.DaeJacobian32, GCHandle.ToIntPtr(handle), t0, y, yp, (nuint)y.Length, differential, (nuint)differential.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
+    /// <summary>Calls rm_ode_dae_consistent_start_fd_f32.</summary>
+    public static Stats DaeConsistentStartFd(ResidualF32 f, float t0, Span<float> y, Span<float> yp, ReadOnlySpan<byte> differential, OptionsF32 options, Span<float> work, Span<nuint> pivots)
+    {
+        Check.AtLeast(yp.Length, y.Length, "yp");
+        var state = new State32();
+        var handle = GCHandle.Alloc(state);
+        state.OnResidual = f;
+        try
+        {
+            var status = Native.DaeConsistentStartFdF32(&Trampolines.Residual32, GCHandle.ToIntPtr(handle), t0, y, yp, (nuint)y.Length, differential, (nuint)differential.Length, in options, work, (nuint)work.Length, pivots, (nuint)pivots.Length, out var result, out var detail);
+            state.Rethrow();
+            if (status != 0)
+            {
+                throw OdeException.Create(status, detail);
+            }
+
+            return result;
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
     /// <summary>Calls rm_ode_richardson_work_len.</summary>
     public static long RichardsonWorkLen(int stages, int n)
     {

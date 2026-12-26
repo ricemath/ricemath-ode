@@ -637,7 +637,8 @@ fn d5_9_go_cgo_has_every_c_function() {
         }
         // The stiff solvers (Radau IIA, BDF) have no Go package yet; the text that asked for this work did not
         // list Go, so these C names are an open gap, not a silent omission.
-        if name.starts_with("radau5") || name.starts_with("bdf") {
+        // The implicit DAE solvers go to Go in the native-ports row; they are an open gap here.
+        if name.starts_with("radau5") || name.starts_with("bdf") || name.starts_with("dae") {
             continue;
         }
         let go = camel(&name);

@@ -4,6 +4,13 @@ This file lists what is new in each release of `ricemath-ode`, newest first.
 
 ## Unreleased
 
+- Java: `Ode.dae`, `daeFd`, `daeBand`, `daeDifferential`, `daeConsistentStart`, `daeConsistentStartFd` and the work length methods, in both precisions; Perl: the same functions as `dae`, `dae_fd` and so on with `_f32` twins.
+- COBOL and Excel XLL: the `rm_ode_dae*` functions are named as not offered, with the reason (they need a function pointer).
+- Fortran: `ode_dae`, `ode_dae_fd`, `ode_dae_band`, `ode_dae_differential`, `ode_dae_consistent_start` and `ode_dae_consistent_start_fd`, in double.
+- R: `ode_dae`, `ode_dae_fd`, `ode_dae_band`, `ode_dae_differential`, `ode_dae_consistent_start`, `ode_dae_consistent_start_fd` and the work length functions, with `single = TRUE` for float.
+- MATLAB and Octave: `ricemath.ode.dae`, `dae_fd`, `dae_band`, `dae_differential`, `dae_consistent_start` and `dae_consistent_start_fd`, in double and single.
+- C#: `Ode.Dae`, `DaeFd`, `DaeBand`, `DaeObserve`, `DaeDifferential`, `DaeConsistentStart`, `DaeConsistentStartFd` and the work length methods, in both precisions.
+- C library: new exports `rm_ode_dae*` (and `_f32`) for implicit equations F(t, y, y') = 0 of index 1.
 - Go, Ada, JavaScript and Excel: the DAE functions of `ricemath_ode::dae` (Go: all, JavaScript and WebAssembly: all but `dae_observe`, Ada and Excel: the work length functions; the pages name the others with the reason).
 
 - Rust: new module `ricemath_ode::dae` for implicit equations `F(t, y, y') = 0` of index 1 with algebraic constraints: `dae`, `dae_fd`, `dae_band`, `dae_observe`, `dae_differential`, `dae_consistent_start`, `dae_consistent_start_fd` and five work length functions. No present function changed.

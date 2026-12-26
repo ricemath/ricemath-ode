@@ -46,6 +46,21 @@ public delegate void Jac(double t, ReadOnlySpan<double> y, Span<double> dfdy, Sp
 /// <param name="dfdy">Matrix to write.</param>
 public delegate void Jacobian(double t, ReadOnlySpan<double> y, Span<double> dfdy);
 
+/// <summary>Residual F(t, y, y') of an implicit equation: write F into out.</summary>
+/// <param name="t">Time.</param>
+/// <param name="y">State.</param>
+/// <param name="yp">Derivative of the state.</param>
+/// <param name="output">Residual to write.</param>
+public delegate void Residual(double t, ReadOnlySpan<double> y, ReadOnlySpan<double> yp, Span<double> output);
+
+/// <summary>Jacobian of an implicit equation: write dF/dy + c dF/dy' (row-major; the band layout for the band solver).</summary>
+/// <param name="t">Time.</param>
+/// <param name="y">State.</param>
+/// <param name="yp">Derivative of the state.</param>
+/// <param name="c">Weight of dF/dy'.</param>
+/// <param name="output">Matrix to write.</param>
+public delegate void DaeJacobian(double t, ReadOnlySpan<double> y, ReadOnlySpan<double> yp, double c, Span<double> output);
+
 /// <summary>Called after each accepted Radau IIA step with the start state and the 3*n stage increments.</summary>
 /// <param name="t0">Start time.</param>
 /// <param name="t1">End time.</param>
@@ -111,6 +126,8 @@ internal sealed class State64
     internal Jacobian? OnJacobian;
     internal RadauObserver? OnRadauObserver;
     internal BdfObserver? OnBdfObserver;
+    internal Residual? OnResidual;
+    internal DaeJacobian? OnDaeJacobian;
     internal Exception? Error;
 
     internal void Rethrow()

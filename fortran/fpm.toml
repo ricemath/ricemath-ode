@@ -35,3 +35,8 @@ main = "test_coverage.f90"
 name = "test_extra"
 source-dir = "test"
 main = "test_extra.f90"
+
+[[test]]
+name = "test_dae"
+source-dir = "test"
+main = "test_dae.f90"

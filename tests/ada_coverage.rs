@@ -79,6 +79,48 @@ const EXCEPTIONS: &[(&str, &str)] = &[
         "bdf_observe",
         "the Ada library has no adaptive stiff solver base",
     ),
+    (
+        "dae_work_len",
+        "the Ada library has no implicit DAE solver base",
+    ),
+    (
+        "dae_fd_work_len",
+        "the Ada library has no implicit DAE solver base",
+    ),
+    (
+        "dae_band_work_len",
+        "the Ada library has no implicit DAE solver base",
+    ),
+    (
+        "dae_consistent_start_work_len",
+        "the Ada library has no implicit DAE solver base",
+    ),
+    (
+        "dae_consistent_start_fd_work_len",
+        "the Ada library has no implicit DAE solver base",
+    ),
+    ("dae", "the Ada library has no implicit DAE solver base"),
+    (
+        "dae_observe",
+        "the Ada library has no implicit DAE solver base",
+    ),
+    (
+        "dae_differential",
+        "the Ada library has no implicit DAE solver base",
+    ),
+    ("dae_fd", "the Ada library has no implicit DAE solver base"),
+    (
+        "dae_band",
+        "the Ada library has no implicit DAE solver base",
+    ),
+    (
+        "dae_consistent_start",
+        "the Ada library has no implicit DAE solver base",
+    ),
+    (
+        "dae_consistent_start_fd",
+        "the Ada library has no implicit DAE solver base",
+    ),
 ];
 
 fn c_names(header: &str) -> Vec<String> {

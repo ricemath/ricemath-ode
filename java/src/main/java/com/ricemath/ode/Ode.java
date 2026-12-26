@@ -2183,4 +2183,480 @@ public final class Ode {
             c.check(status, detail);
         }
     }
+    /** Callback for rm_ode_residual. Arrays are Java copies; write every output entry.
+     */
+    @FunctionalInterface
+    public interface Residual {
+    /** Evaluates the residual F(t, y, y') into out.
+     * @param t the time
+     * @param y the state
+     * @param yp the derivative
+     * @param out the residual, one entry per variable
+     */
+        void apply(double t, double[] y, double[] yp, double[] out);
+    }
+    /** Callback for rm_ode_dae_jacobian. Arrays are Java copies; write every output entry.
+     */
+    @FunctionalInterface
+    public interface DaeJacobian {
+    /** Evaluates dF/dy + c dF/dy' into out (row-major).
+     * @param t the time
+     * @param y the state
+     * @param yp the derivative
+     * @param c the scale of dF/dy'
+     * @param out the matrix, row-major
+     */
+        void apply(double t, double[] y, double[] yp, double c, double[] out);
+    }
+    /** Callback for rm_ode_residual_f32. Arrays are Java copies; write every output entry.
+     */
+    @FunctionalInterface
+    public interface ResidualFloat {
+    /** Evaluates the residual F(t, y, y') into out.
+     * @param t the time
+     * @param y the state
+     * @param yp the derivative
+     * @param out the residual, one entry per variable
+     */
+        void apply(float t, float[] y, float[] yp, float[] out);
+    }
+    /** Callback for rm_ode_dae_jacobian_f32. Arrays are Java copies; write every output entry.
+     */
+    @FunctionalInterface
+    public interface DaeJacobianFloat {
+    /** Evaluates dF/dy + c dF/dy' into out (row-major).
+     * @param t the time
+     * @param y the state
+     * @param yp the derivative
+     * @param c the scale of dF/dy'
+     * @param out the matrix, row-major
+     */
+        void apply(float t, float[] y, float[] yp, float c, float[] out);
+    }
+    /** Calls rm_ode_dae_work_len. See the user page for units and array dimensions.
+     * @param n the n size
+     * @return the number of elements the work array needs
+     */
+    public static long daeWorkLen(long n) {
+        try (var c = new Native.Call()) {
+            var out = c.allocate(Native.Z);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dae_work_len", Native.I, new java.lang.foreign.MemoryLayout[]{Native.Z, Native.P, Native.P}, Native.sizeArg(n), out, detail);
+            c.check(status, detail);
+            return Native.size(out, 0);
+        }
+    }
+    /** Calls rm_ode_dae_fd_work_len. See the user page for units and array dimensions.
+     * @param n the n size
+     * @return the number of elements the work array needs
+     */
+    public static long daeFdWorkLen(long n) {
+        try (var c = new Native.Call()) {
+            var out = c.allocate(Native.Z);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dae_fd_work_len", Native.I, new java.lang.foreign.MemoryLayout[]{Native.Z, Native.P, Native.P}, Native.sizeArg(n), out, detail);
+            c.check(status, detail);
+            return Native.size(out, 0);
+        }
+    }
+    /** Calls rm_ode_dae_band_work_len. See the user page for units and array dimensions.
+     * @param n the n size
+     * @param kl the kl size
+     * @param ku the ku size
+     * @return the number of elements the work array needs
+     */
+    public static long daeBandWorkLen(long n, long kl, long ku) {
+        try (var c = new Native.Call()) {
+            var out = c.allocate(Native.Z);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dae_band_work_len", Native.I, new java.lang.foreign.MemoryLayout[]{Native.Z, Native.Z, Native.Z, Native.P, Native.P}, Native.sizeArg(n), Native.sizeArg(kl), Native.sizeArg(ku), out, detail);
+            c.check(status, detail);
+            return Native.size(out, 0);
+        }
+    }
+    /** Calls rm_ode_dae_consistent_start_work_len. See the user page for units and array dimensions.
+     * @param n the n size
+     * @return the number of elements the work array needs
+     */
+    public static long daeConsistentStartWorkLen(long n) {
+        try (var c = new Native.Call()) {
+            var out = c.allocate(Native.Z);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dae_consistent_start_work_len", Native.I, new java.lang.foreign.MemoryLayout[]{Native.Z, Native.P, Native.P}, Native.sizeArg(n), out, detail);
+            c.check(status, detail);
+            return Native.size(out, 0);
+        }
+    }
+    /** Calls rm_ode_dae_consistent_start_fd_work_len. See the user page for units and array dimensions.
+     * @param n the n size
+     * @return the number of elements the work array needs
+     */
+    public static long daeConsistentStartFdWorkLen(long n) {
+        try (var c = new Native.Call()) {
+            var out = c.allocate(Native.Z);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dae_consistent_start_fd_work_len", Native.I, new java.lang.foreign.MemoryLayout[]{Native.Z, Native.P, Native.P}, Native.sizeArg(n), out, detail);
+            c.check(status, detail);
+            return Native.size(out, 0);
+        }
+    }
+    /** Calls rm_ode_dae. See the user page for units and array dimensions.
+     * @param f the residual F(t, y, y')
+     * @param jac the matrix dF/dy + c dF/dy'
+     * @param t0 start time
+     * @param t1 end time
+     * @param y state, read and written
+     * @param yp derivative, read and written
+     * @param n number of variables
+     * @param options solver options
+     * @param work work array
+     * @param pivots pivot array
+     * @return the step counts of the run
+     */
+    public static Stats dae(Residual f, DaeJacobian jac, double t0, double t1, double[] y, double[] yp, long n, Options options, double[] work, long[] pivots) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            Native.requireLength(yp.length, n);
+            var out = c.allocate(Native.S_rm_ode_stats);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dae", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.D, Native.D, Native.P, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackResidual(f), c.callbackDaeJacobian(jac), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), c.buffer(yp), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            c.check(status, detail);
+            return Native.readStats(out);
+        }
+    }
+    /** Calls rm_ode_dae_differential. See the user page for units and array dimensions.
+     * @param f the residual F(t, y, y')
+     * @param jac the matrix dF/dy + c dF/dy'
+     * @param differential one flag per variable, true when y' is differential
+     * @param t0 start time
+     * @param t1 end time
+     * @param y state, read and written
+     * @param yp derivative, read and written
+     * @param n number of variables
+     * @param options solver options
+     * @param work work array
+     * @param pivots pivot array
+     * @return the step counts of the run
+     */
+    public static Stats daeDifferential(Residual f, DaeJacobian jac, boolean[] differential, double t0, double t1, double[] y, double[] yp, long n, Options options, double[] work, long[] pivots) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            Native.requireLength(yp.length, n);
+            var out = c.allocate(Native.S_rm_ode_stats);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dae_differential", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.P, Native.Z, Native.D, Native.D, Native.P, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackResidual(f), c.callbackDaeJacobian(jac), java.lang.foreign.MemorySegment.NULL, c.buffer(differential), Native.sizeArg(differential.length), t0, t1, c.buffer(y), c.buffer(yp), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            c.check(status, detail);
+            return Native.readStats(out);
+        }
+    }
+    /** Calls rm_ode_dae_fd. See the user page for units and array dimensions.
+     * @param f the residual F(t, y, y')
+     * @param t0 start time
+     * @param t1 end time
+     * @param y state, read and written
+     * @param yp derivative, read and written
+     * @param n number of variables
+     * @param options solver options
+     * @param work work array
+     * @param pivots pivot array
+     * @return the step counts of the run
+     */
+    public static Stats daeFd(Residual f, double t0, double t1, double[] y, double[] yp, long n, Options options, double[] work, long[] pivots) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            Native.requireLength(yp.length, n);
+            var out = c.allocate(Native.S_rm_ode_stats);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dae_fd", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.D, Native.D, Native.P, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackResidual(f), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), c.buffer(yp), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            c.check(status, detail);
+            return Native.readStats(out);
+        }
+    }
+    /** Calls rm_ode_dae_band. See the user page for units and array dimensions.
+     * @param f the residual F(t, y, y')
+     * @param jac the matrix dF/dy + c dF/dy'
+     * @param kl lower band width
+     * @param ku upper band width
+     * @param t0 start time
+     * @param t1 end time
+     * @param y state, read and written
+     * @param yp derivative, read and written
+     * @param n number of variables
+     * @param options solver options
+     * @param work work array
+     * @param pivots pivot array
+     * @return the step counts of the run
+     */
+    public static Stats daeBand(Residual f, DaeJacobian jac, long kl, long ku, double t0, double t1, double[] y, double[] yp, long n, Options options, double[] work, long[] pivots) {
+        try (var c = new Native.Call()) {
+            long bandSize = bandLen(n, kl, ku);
+            Native.requireLength(y.length, n);
+            Native.requireLength(yp.length, n);
+            var out = c.allocate(Native.S_rm_ode_stats);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dae_band", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.Z, Native.Z, Native.D, Native.D, Native.P, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackResidual(f), c.callbackDaeJacobian(jac, bandSize), java.lang.foreign.MemorySegment.NULL, Native.sizeArg(kl), Native.sizeArg(ku), t0, t1, c.buffer(y), c.buffer(yp), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            c.check(status, detail);
+            return Native.readStats(out);
+        }
+    }
+    /** Calls rm_ode_dae_consistent_start. See the user page for units and array dimensions.
+     * @param f the residual F(t, y, y')
+     * @param jac the matrix dF/dy + c dF/dy'
+     * @param differential one flag per variable, true when y' is differential
+     * @param t0 start time
+     * @param y state, read and written
+     * @param yp derivative, read and written
+     * @param n number of variables
+     * @param options solver options
+     * @param work work array
+     * @param pivots pivot array
+     * @return the step counts of the run
+     */
+    public static Stats daeConsistentStart(Residual f, DaeJacobian jac, boolean[] differential, double t0, double[] y, double[] yp, long n, Options options, double[] work, long[] pivots) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            Native.requireLength(yp.length, n);
+            var out = c.allocate(Native.S_rm_ode_stats);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dae_consistent_start", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.D, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackResidual(f), c.callbackDaeJacobian(jac), java.lang.foreign.MemorySegment.NULL, t0, c.buffer(y), c.buffer(yp), Native.sizeArg(n), c.buffer(differential), Native.sizeArg(differential.length), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            c.check(status, detail);
+            return Native.readStats(out);
+        }
+    }
+    /** Calls rm_ode_dae_consistent_start_fd. See the user page for units and array dimensions.
+     * @param f the residual F(t, y, y')
+     * @param differential one flag per variable, true when y' is differential
+     * @param t0 start time
+     * @param y state, read and written
+     * @param yp derivative, read and written
+     * @param n number of variables
+     * @param options solver options
+     * @param work work array
+     * @param pivots pivot array
+     * @return the step counts of the run
+     */
+    public static Stats daeConsistentStartFd(Residual f, boolean[] differential, double t0, double[] y, double[] yp, long n, Options options, double[] work, long[] pivots) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            Native.requireLength(yp.length, n);
+            var out = c.allocate(Native.S_rm_ode_stats);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dae_consistent_start_fd", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.D, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackResidual(f), java.lang.foreign.MemorySegment.NULL, t0, c.buffer(y), c.buffer(yp), Native.sizeArg(n), c.buffer(differential), Native.sizeArg(differential.length), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            c.check(status, detail);
+            return Native.readStats(out);
+        }
+    }
+    /** Calls rm_ode_dae_work_len_f32. See the user page for units and array dimensions.
+     * @param n the n size
+     * @return the number of elements the work array needs
+     */
+    public static long daeWorkLenFloat(long n) {
+        try (var c = new Native.Call()) {
+            var out = c.allocate(Native.Z);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dae_work_len_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.Z, Native.P, Native.P}, Native.sizeArg(n), out, detail);
+            c.check(status, detail);
+            return Native.size(out, 0);
+        }
+    }
+    /** Calls rm_ode_dae_fd_work_len_f32. See the user page for units and array dimensions.
+     * @param n the n size
+     * @return the number of elements the work array needs
+     */
+    public static long daeFdWorkLenFloat(long n) {
+        try (var c = new Native.Call()) {
+            var out = c.allocate(Native.Z);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dae_fd_work_len_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.Z, Native.P, Native.P}, Native.sizeArg(n), out, detail);
+            c.check(status, detail);
+            return Native.size(out, 0);
+        }
+    }
+    /** Calls rm_ode_dae_band_work_len_f32. See the user page for units and array dimensions.
+     * @param n the n size
+     * @param kl the kl size
+     * @param ku the ku size
+     * @return the number of elements the work array needs
+     */
+    public static long daeBandWorkLenFloat(long n, long kl, long ku) {
+        try (var c = new Native.Call()) {
+            var out = c.allocate(Native.Z);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dae_band_work_len_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.Z, Native.Z, Native.Z, Native.P, Native.P}, Native.sizeArg(n), Native.sizeArg(kl), Native.sizeArg(ku), out, detail);
+            c.check(status, detail);
+            return Native.size(out, 0);
+        }
+    }
+    /** Calls rm_ode_dae_consistent_start_work_len_f32. See the user page for units and array dimensions.
+     * @param n the n size
+     * @return the number of elements the work array needs
+     */
+    public static long daeConsistentStartWorkLenFloat(long n) {
+        try (var c = new Native.Call()) {
+            var out = c.allocate(Native.Z);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dae_consistent_start_work_len_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.Z, Native.P, Native.P}, Native.sizeArg(n), out, detail);
+            c.check(status, detail);
+            return Native.size(out, 0);
+        }
+    }
+    /** Calls rm_ode_dae_consistent_start_fd_work_len_f32. See the user page for units and array dimensions.
+     * @param n the n size
+     * @return the number of elements the work array needs
+     */
+    public static long daeConsistentStartFdWorkLenFloat(long n) {
+        try (var c = new Native.Call()) {
+            var out = c.allocate(Native.Z);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dae_consistent_start_fd_work_len_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.Z, Native.P, Native.P}, Native.sizeArg(n), out, detail);
+            c.check(status, detail);
+            return Native.size(out, 0);
+        }
+    }
+    /** Calls rm_ode_dae_f32. See the user page for units and array dimensions.
+     * @param f the residual F(t, y, y')
+     * @param jac the matrix dF/dy + c dF/dy'
+     * @param t0 start time
+     * @param t1 end time
+     * @param y state, read and written
+     * @param yp derivative, read and written
+     * @param n number of variables
+     * @param options solver options
+     * @param work work array
+     * @param pivots pivot array
+     * @return the step counts of the run
+     */
+    public static Stats dae(ResidualFloat f, DaeJacobianFloat jac, float t0, float t1, float[] y, float[] yp, long n, OptionsFloat options, float[] work, long[] pivots) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            Native.requireLength(yp.length, n);
+            var out = c.allocate(Native.S_rm_ode_stats);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dae_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.F, Native.F, Native.P, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackResidualFloat(f), c.callbackDaeJacobianFloat(jac), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), c.buffer(yp), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            c.check(status, detail);
+            return Native.readStats(out);
+        }
+    }
+    /** Calls rm_ode_dae_differential_f32. See the user page for units and array dimensions.
+     * @param f the residual F(t, y, y')
+     * @param jac the matrix dF/dy + c dF/dy'
+     * @param differential one flag per variable, true when y' is differential
+     * @param t0 start time
+     * @param t1 end time
+     * @param y state, read and written
+     * @param yp derivative, read and written
+     * @param n number of variables
+     * @param options solver options
+     * @param work work array
+     * @param pivots pivot array
+     * @return the step counts of the run
+     */
+    public static Stats daeDifferential(ResidualFloat f, DaeJacobianFloat jac, boolean[] differential, float t0, float t1, float[] y, float[] yp, long n, OptionsFloat options, float[] work, long[] pivots) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            Native.requireLength(yp.length, n);
+            var out = c.allocate(Native.S_rm_ode_stats);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dae_differential_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.P, Native.Z, Native.F, Native.F, Native.P, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackResidualFloat(f), c.callbackDaeJacobianFloat(jac), java.lang.foreign.MemorySegment.NULL, c.buffer(differential), Native.sizeArg(differential.length), t0, t1, c.buffer(y), c.buffer(yp), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            c.check(status, detail);
+            return Native.readStats(out);
+        }
+    }
+    /** Calls rm_ode_dae_fd_f32. See the user page for units and array dimensions.
+     * @param f the residual F(t, y, y')
+     * @param t0 start time
+     * @param t1 end time
+     * @param y state, read and written
+     * @param yp derivative, read and written
+     * @param n number of variables
+     * @param options solver options
+     * @param work work array
+     * @param pivots pivot array
+     * @return the step counts of the run
+     */
+    public static Stats daeFd(ResidualFloat f, float t0, float t1, float[] y, float[] yp, long n, OptionsFloat options, float[] work, long[] pivots) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            Native.requireLength(yp.length, n);
+            var out = c.allocate(Native.S_rm_ode_stats);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dae_fd_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.F, Native.F, Native.P, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackResidualFloat(f), java.lang.foreign.MemorySegment.NULL, t0, t1, c.buffer(y), c.buffer(yp), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            c.check(status, detail);
+            return Native.readStats(out);
+        }
+    }
+    /** Calls rm_ode_dae_band_f32. See the user page for units and array dimensions.
+     * @param f the residual F(t, y, y')
+     * @param jac the matrix dF/dy + c dF/dy'
+     * @param kl lower band width
+     * @param ku upper band width
+     * @param t0 start time
+     * @param t1 end time
+     * @param y state, read and written
+     * @param yp derivative, read and written
+     * @param n number of variables
+     * @param options solver options
+     * @param work work array
+     * @param pivots pivot array
+     * @return the step counts of the run
+     */
+    public static Stats daeBand(ResidualFloat f, DaeJacobianFloat jac, long kl, long ku, float t0, float t1, float[] y, float[] yp, long n, OptionsFloat options, float[] work, long[] pivots) {
+        try (var c = new Native.Call()) {
+            long bandSize = bandLenFloat(n, kl, ku);
+            Native.requireLength(y.length, n);
+            Native.requireLength(yp.length, n);
+            var out = c.allocate(Native.S_rm_ode_stats);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dae_band_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.Z, Native.Z, Native.F, Native.F, Native.P, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackResidualFloat(f), c.callbackDaeJacobianFloat(jac, bandSize), java.lang.foreign.MemorySegment.NULL, Native.sizeArg(kl), Native.sizeArg(ku), t0, t1, c.buffer(y), c.buffer(yp), Native.sizeArg(n), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            c.check(status, detail);
+            return Native.readStats(out);
+        }
+    }
+    /** Calls rm_ode_dae_consistent_start_f32. See the user page for units and array dimensions.
+     * @param f the residual F(t, y, y')
+     * @param jac the matrix dF/dy + c dF/dy'
+     * @param differential one flag per variable, true when y' is differential
+     * @param t0 start time
+     * @param y state, read and written
+     * @param yp derivative, read and written
+     * @param n number of variables
+     * @param options solver options
+     * @param work work array
+     * @param pivots pivot array
+     * @return the step counts of the run
+     */
+    public static Stats daeConsistentStart(ResidualFloat f, DaeJacobianFloat jac, boolean[] differential, float t0, float[] y, float[] yp, long n, OptionsFloat options, float[] work, long[] pivots) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            Native.requireLength(yp.length, n);
+            var out = c.allocate(Native.S_rm_ode_stats);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dae_consistent_start_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.P, Native.F, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackResidualFloat(f), c.callbackDaeJacobianFloat(jac), java.lang.foreign.MemorySegment.NULL, t0, c.buffer(y), c.buffer(yp), Native.sizeArg(n), c.buffer(differential), Native.sizeArg(differential.length), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            c.check(status, detail);
+            return Native.readStats(out);
+        }
+    }
+    /** Calls rm_ode_dae_consistent_start_fd_f32. See the user page for units and array dimensions.
+     * @param f the residual F(t, y, y')
+     * @param differential one flag per variable, true when y' is differential
+     * @param t0 start time
+     * @param y state, read and written
+     * @param yp derivative, read and written
+     * @param n number of variables
+     * @param options solver options
+     * @param work work array
+     * @param pivots pivot array
+     * @return the step counts of the run
+     */
+    public static Stats daeConsistentStartFd(ResidualFloat f, boolean[] differential, float t0, float[] y, float[] yp, long n, OptionsFloat options, float[] work, long[] pivots) {
+        try (var c = new Native.Call()) {
+            Native.requireLength(y.length, n);
+            Native.requireLength(yp.length, n);
+            var out = c.allocate(Native.S_rm_ode_stats);
+            var detail = c.allocate(Native.S_rm_ode_error_detail);
+            int status = (int)c.invoke("rm_ode_dae_consistent_start_fd_f32", Native.I, new java.lang.foreign.MemoryLayout[]{Native.P, Native.P, Native.F, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P, Native.Z, Native.P, Native.Z, Native.P, Native.P}, c.callbackResidualFloat(f), java.lang.foreign.MemorySegment.NULL, t0, c.buffer(y), c.buffer(yp), Native.sizeArg(n), c.buffer(differential), Native.sizeArg(differential.length), Native.pack(c, options), c.buffer(work), Native.sizeArg(work.length), c.buffer(pivots), Native.sizeArg(pivots.length), out, detail);
+            c.check(status, detail);
+            return Native.readStats(out);
+        }
+    }
 }

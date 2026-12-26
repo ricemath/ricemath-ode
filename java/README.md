@@ -850,3 +850,62 @@ Java does not offer these functions, for the reason given:
 - `rm_ode_radau5_observe_f32`: a per-step callback that gets native stage arrays; call the C library.
 - `rm_ode_bdf_observe`: a per-step callback that gets native history arrays; call the C library.
 - `rm_ode_bdf_observe_f32`: a per-step callback that gets native history arrays; call the C library.
+
+## Implicit equations with algebraic constraints (index 1)
+
+These functions solve `F(t, y, y') = 0` where some equations have no derivative (algebraic constraints), for problems of index 1. `dae` is the plain call. Give the start values `y` and `yp`; they must satisfy `F(t0, y, yp) = 0`, or the call fails with `INVALID_INPUT`. `daeFd` estimates the Jacobian. `daeDifferential` leaves the algebraic variables out of the error test (`differential[i]` is true for a variable with a derivative). `daeBand` takes `kl` and `ku` and a Jacobian in the band layout of `bandLen`. `daeConsistentStart` and `daeConsistentStartFd` repair `yp` and the algebraic part of `y` at `t0`.
+
+A `Residual` is `(t, y, yp, out) -> ...`. Write `F` into `out`. A `DaeJacobian` is `(t, y, yp, c, out) -> ...`. Write `dF/dy + c dF/dy'` into `out` by rows. Get the length of `work` from `daeWorkLen`, `daeFdWorkLen` (for `daeFd` and `daeDifferential` with a Jacobian use `daeWorkLen`), `daeBandWorkLen`, `daeConsistentStartWorkLen` or `daeConsistentStartFdWorkLen`. `pivots` holds `n` values. `y` and `yp` change in place; the result is the `Stats` of the run. Time and state use the units of your problem. Each function has a `float` form (`ResidualFloat`, `DaeJacobianFloat`, `OptionsFloat`); the work length functions of the `float` form end in `Float`. An invalid input throws `OdeException` with the status `INVALID_INPUT`. An exception in a callback stops the solver and is thrown again after the call; it does not cross the C call.
+
+```java
+import com.ricemath.ode.Ode;
+
+public final class DaeExample {
+    private DaeExample() {}
+    public static void main(String[] args) {
+        double[] y = {1.0, 2.0};
+        double[] yp = {-1.0, -2.0};
+        Ode.dae((t, yy, yyp, r) -> { r[0] = yyp[0] + yy[0]; r[1] = yy[1] - 2 * yy[0]; },
+            (t, yy, yyp, c, m) -> { m[0] = 1 + c; m[1] = 0; m[2] = -2; m[3] = 1; },
+            0.0, 1.0, y, yp, 2, Ode.defaultOptions(), new double[(int) Ode.daeWorkLen(2)], new long[2]);
+        System.out.println(Math.abs(y[0] - Math.exp(-1)) < 1e-2 && Math.abs(y[1] - 2 * y[0]) < 1e-6);
+    }
+}
+```
+
+```text
+true
+```
+
+Java does not offer `rm_ode_dae_observe` and `rm_ode_dae_observe_f32`: a per-step callback that gets native history arrays; call the C library (the same reason as `bdfObserve`).
+
+The C names map to Java names as follows.
+
+- `rm_ode_dae` → `Ode.dae`.
+- `rm_ode_dae_f32` → `Ode.dae`.
+- `rm_ode_dae_fd` → `Ode.daeFd`.
+- `rm_ode_dae_fd_f32` → `Ode.daeFd`.
+- `rm_ode_dae_band` → `Ode.daeBand`.
+- `rm_ode_dae_band_f32` → `Ode.daeBand`.
+- `rm_ode_dae_differential` → `Ode.daeDifferential`.
+- `rm_ode_dae_differential_f32` → `Ode.daeDifferential`.
+- `rm_ode_dae_consistent_start` → `Ode.daeConsistentStart`.
+- `rm_ode_dae_consistent_start_f32` → `Ode.daeConsistentStart`.
+- `rm_ode_dae_consistent_start_fd` → `Ode.daeConsistentStartFd`.
+- `rm_ode_dae_consistent_start_fd_f32` → `Ode.daeConsistentStartFd`.
+- `rm_ode_dae_work_len` → `Ode.daeWorkLen`.
+- `rm_ode_dae_work_len_f32` → `Ode.daeWorkLenFloat`.
+- `rm_ode_dae_fd_work_len` → `Ode.daeFdWorkLen`.
+- `rm_ode_dae_fd_work_len_f32` → `Ode.daeFdWorkLenFloat`.
+- `rm_ode_dae_band_work_len` → `Ode.daeBandWorkLen`.
+- `rm_ode_dae_band_work_len_f32` → `Ode.daeBandWorkLenFloat`.
+- `rm_ode_dae_consistent_start_work_len` → `Ode.daeConsistentStartWorkLen`.
+- `rm_ode_dae_consistent_start_work_len_f32` → `Ode.daeConsistentStartWorkLenFloat`.
+- `rm_ode_dae_consistent_start_fd_work_len` → `Ode.daeConsistentStartFdWorkLen`.
+- `rm_ode_dae_consistent_start_fd_work_len_f32` → `Ode.daeConsistentStartFdWorkLenFloat`.
+
+These are not offered:
+
+- `rm_ode_dae_observe`: a per-step callback that gets native history arrays; call the C library.
+- `rm_ode_dae_observe_f32`: a per-step callback that gets native history arrays; call the C library.
+

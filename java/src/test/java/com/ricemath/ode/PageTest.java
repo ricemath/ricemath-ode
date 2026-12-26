@@ -37,6 +37,11 @@ public final class PageTest {
         process(List.of("javac","--release","22","-Xlint:all","-Werror","-cp",cp,"ErrorExample.java"),path);
         result=process(List.of("java","-XX:-UsePerfData","--enable-native-access=ALL-UNNAMED","-Dricemath.ode.lib="+lib,"-cp",cp+java.io.File.pathSeparator+path,"ErrorExample"),path);
         BindingTest.check(result.strip().equals("INVALID_INPUT rtol"),"error output "+result);
+        BindingTest.check(blocks.find()&&blocks.group(1).contains("DaeExample"),"dae example");source=blocks.group(1);
+        Files.writeString(path.resolve("DaeExample.java"),source);
+        process(List.of("javac","--release","22","-Xlint:all","-Werror","-cp",cp,"DaeExample.java"),path);
+        result=process(List.of("java","-XX:-UsePerfData","--enable-native-access=ALL-UNNAMED","-Dricemath.ode.lib="+lib,"-cp",cp+java.io.File.pathSeparator+path,"DaeExample"),path);
+        BindingTest.check(result.strip().equals("true")&&text.contains("```text\ntrue\n```"),"dae output "+result);
         BindingTest.check(text.contains("## Release notes")&&text.contains("<!-- user-page -->"),"page structure");
         System.out.println("Java user page: both examples compile and print the documented output");
     }

@@ -208,6 +208,25 @@ Calls: `ode_bdf(f, jac, t0, t1, y)`, `ode_bdf_fd(f, t0, t1, y)`, `ode_bdf_band(f
 
 R does not offer `radau5_tableau`, `radau5_observe`, `bdf_observe` (constants and per-step callbacks with native arrays; use the C library) and `dop853_work_len` (the DOP853 functions make the work space). The tests `r/tests/testthat/test-stiff.R` replay `tests/data/radau5.tsv` and `tests/data/bdf_reference.tab`.
 
+### dae, dae_fd, dae_band, dae_differential and the consistent start
+
+**In plain words:** Follow an implicit equation `F(t, y, y') = 0` of index 1 from `t0` to `t1`. Algebraic constraints are allowed. `dae` needs the Jacobian. `dae_fd` estimates it. `dae_band` takes the diagonals `kl` and `ku`. `dae_differential` leaves the algebraic variables out of the error test: `differential` has one flag per variable. `dae_consistent_start` and `dae_consistent_start_fd` repair the start values `y` and `yp` first.
+
+Calls: `ode_dae(residual, jac, t0, t1, y, yp)`, `ode_dae_fd(residual, t0, t1, y, yp)`, `ode_dae_band(residual, jac, kl, ku, t0, t1, y, yp)`, `ode_dae_differential(residual, jac, differential, t0, t1, y, yp)`, `ode_dae_consistent_start(residual, jac, t0, y, yp, differential)` and `ode_dae_consistent_start_fd(residual, t0, y, yp, differential)`. Each takes `options` and `single` at the end. `ode_dae_work_len(n)`, `ode_dae_fd_work_len(n)`, `ode_dae_band_work_len(n, kl, ku)`, `ode_dae_consistent_start_work_len(n)` and `ode_dae_consistent_start_fd_work_len(n)` give the work size.
+
+Inputs: `residual(t, y, yp)` returns `n` values of `F`. `jac(t, y, yp, c)` returns `dF/dy + c dF/dyp`: a matrix, or a vector row by row (band layout for `dae_band`). `y` and `yp` hold the start values, and they must satisfy `F = 0`. Result: a list with `y` and `yp` at `t1` (the repaired values for the start functions) and `stats`. Errors: a bad input, a singular start matrix or a step that gets too small is an R error; an R error in a callback is raised again after the C call.
+
+Example (the output is `0.3678794` `0.7357589`; the test `r/tests/testthat/test-dae.R` checks this kind of call):
+
+```r
+res <- function(t, y, yp) c(yp[1] + y[1], y[2] - 2 * y[1])
+jac <- function(t, y, yp, cc) c(1 + cc, 0, -2, 1)
+r <- ode_dae(res, jac, 0, 1, c(1, 2), c(-1, -2), ode_options(rtol = 1e-8, atol = 1e-10))
+print(r$y)
+```
+
+R does not offer `dae_observe` (a per-step callback with native history arrays; use the C library). The test replays `tests/data/dae_reference.tab`.
+
 ### rosenbrock23_step
 
 **In plain words:** Makes one step of the stiff method. Use it when you write your own loop for a stiff problem.

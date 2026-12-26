@@ -1145,6 +1145,200 @@ True True
 
 **It fails when:** It does not fail. It saturates at the largest whole number on overflow.
 
+### Dae
+
+
+**In plain words:** Follows `F(t, y, y') = 0` from `t0` to `t1` and gives `y` and `y'` at `t1`.
+
+**Call:** `public static Stats Dae(Residual f, DaeJacobian jac, double t0, double t1, Span<double> y, Span<double> yp, Options options, Span<double> work, Span<nuint> pivots)`
+
+**Inputs:** `residual(t, y, yp, out)` writes `F`. `jacobian(t, y, yp, c, out)` writes `dF/dy + c dF/dy'` (dense, row-major). `span = (t0, t1)`, finite. `y` and `yp` (the same length, finite) hold the start values and then the end values. `options` sets `Rtol`, `Atol`, `FirstStep`, `MaxStep` and `MaxSteps`. `work`: at least `dae_work_len(y.Length)` values. `pivots`: at least `y.Length` values.
+
+**Result:** The statistics of the run.
+
+**It fails when:** An input is not valid (`InvalidInput`, with the name of the first wrong input). `F(t0, y, yp)` is not small against the tolerance: the error is an `InvalidInput` of `y` and its text names `DaeConsistentStart`. `F` is not finite (`NonFiniteValue`). The solver makes `MaxSteps` steps (`TooManySteps`), or the step gets too small (`StepSizeTooSmall`); an equation of index above 1 ends this way and never gives a wrong result.
+
+**Method:** The new point is `y_pred + d` with `y' = (psi + gamma_k d) / h`. A simplified Newton iteration solves for `d` with the matrix `dF/dy + c dF/dy'`, `c = gamma_k / h`. The error of order `k` is `d / ((k + 1) gamma_k)`.
+
+**How it fits:** Use [`DaeFd`](#daefd) without a Jacobian, [`DaeBand`](#daeband) for a banded one, [`DaeObserve`](#daeobserve) for dense output, [`DaeDifferential`](#daedifferential) to leave the algebraic variables out of the error test and [`DaeConsistentStart`](#daeconsistentstart) to repair the start values.
+
+**Example:** `y1' = -y1` with the constraint `0 = y2 - 2 y1`. The start values are consistent.
+
+```csharp
+using RiceMath.Ode;
+
+var y = new[] { 1.0, 2.0 };
+var yp = new[] { -1.0, -2.0 };
+Ode.Dae(
+    (t, y, yp, r) => { r[0] = yp[0] + y[0]; r[1] = y[1] - (2 * y[0]); },
+    (t, y, yp, c, m) => { m[0] = 1.0 + c; m[1] = 0.0; m[2] = -2.0; m[3] = 1.0; },
+    0.0, 1.0, y, yp, Ode.DefaultOptions(), new double[Ode.DaeWorkLen(2)], new nuint[2]);
+Console.WriteLine($"{Math.Abs(y[0] - Math.Exp(-1)) < 1e-2} {Math.Abs(y[1] - (2 * y[0])) < 1e-6}");
+Console.WriteLine(Ode.DaeWorkLen(2));
+```
+
+Output:
+
+```text
+True True
+52
+```
+
+### DaeFd
+
+
+**In plain words:** The same as `dae`, but without a Jacobian: each column is estimated by one change of `y_j` by `e` and of `yp_j` by `c e` together.
+
+**Call:** `public static Stats DaeFd(Residual f, double t0, double t1, Span<double> y, Span<double> yp, Options options, Span<double> work, Span<nuint> pivots)`
+
+**Inputs:** As for `Dae`, without `jacobian`. `work`: at least `dae_fd_work_len(y.Length)` values.
+
+**Result:** The statistics of the run.
+
+**It fails when:** As for `Dae`.
+
+**How it fits:** Write the Jacobian and use [`Dae`](#dae) for fewer calls of `residual`.
+
+### DaeBand
+
+
+**In plain words:** The same as `dae` for a banded Jacobian.
+
+**Call:** `public static Stats DaeBand(Residual f, DaeJacobian jac, int kl, int ku, double t0, double t1, Span<double> y, Span<double> yp, Options options, Span<double> work, Span<nuint> pivots)`
+
+**Inputs:** As for `Dae`, and `band = (kl, ku)`, both below `n`. `jacobian` writes the band layout of `BandLuFactor`. `work`: at least `dae_band_work_len(n, kl, ku)` values.
+
+**Result:** The statistics of the run.
+
+**It fails when:** As for `Dae`, with `kl` and `ku` checked before the work.
+
+**How it fits:** Use it for a discretised line, where each equation sees only its neighbours.
+
+### DaeWorkLen
+
+
+**In plain words:** Tells you how many values `work` must hold for `Dae`, `DaeObserve` and `DaeDifferential`.
+
+**Call:** `public static long DaeWorkLen(int n)`
+
+**Inputs:** The sizes of the problem: `n` is the number of variables.
+
+**Result:** The number of values: `n^2 + 24 n`. The `F32` form gives the same count for `float`.
+
+**It fails when:** It does not fail. It saturates at the largest whole number on overflow.
+
+### DaeFdWorkLen
+
+
+**In plain words:** Tells you how many values `work` must hold for `DaeFd`.
+
+**Call:** `public static long DaeFdWorkLen(int n)`
+
+**Inputs:** The sizes of the problem: `n` is the number of variables.
+
+**Result:** The number of values: `DaeWorkLen(n) + 4 n`. The `F32` form gives the same count for `float`.
+
+**It fails when:** It does not fail. It saturates at the largest whole number on overflow.
+
+### DaeBandWorkLen
+
+
+**In plain words:** Tells you how many values `work` must hold for `DaeBand`.
+
+**Call:** `public static long DaeBandWorkLen(int n, int kl, int ku)`
+
+**Inputs:** The sizes of the problem: `n` is the number of variables, and `kl` and `ku` are the band widths.
+
+**Result:** The number of values: `BandLen(n, kl, ku) + 24 n`. The `F32` form gives the same count for `float`.
+
+**It fails when:** It does not fail. It saturates at the largest whole number on overflow.
+
+### DaeConsistentStartWorkLen
+
+
+**In plain words:** Tells you how many values `work` must hold for `DaeConsistentStart`.
+
+**Call:** `public static long DaeConsistentStartWorkLen(int n)`
+
+**Inputs:** The sizes of the problem: `n` is the number of variables.
+
+**Result:** The number of values: `2 n^2 + 6 n`. The `F32` form gives the same count for `float`.
+
+**It fails when:** It does not fail. It saturates at the largest whole number on overflow.
+
+### DaeConsistentStartFdWorkLen
+
+
+**In plain words:** Tells you how many values `work` must hold for `DaeConsistentStartFd`.
+
+**Call:** `public static long DaeConsistentStartFdWorkLen(int n)`
+
+**Inputs:** The sizes of the problem: `n` is the number of variables.
+
+**Result:** The number of values: `DaeConsistentStartWorkLen(n) + 4 n`. The `F32` form gives the same count for `float`.
+
+**It fails when:** It does not fail. It saturates at the largest whole number on overflow.
+
+### DaeObserve
+
+
+**In plain words:** The same as `dae`, and calls `obs(t0, t1, order, d)` for each accepted step.
+
+**Call:** `public static Stats DaeObserve(Residual f, DaeJacobian jac, BdfObserver observe, double t0, double t1, Span<double> y, Span<double> yp, Options options, Span<double> work, Span<nuint> pivots)`
+
+**Inputs:** As for `Dae`, with `obs`, and `state = (y, yp)`, `mem = (work, pivots)`.
+
+**Result:** The statistics of the run. `d` holds the `order + 1` rows of backward differences; give `s = (t - t1) / (t1 - t0)`, `order` and `d` to `BdfInterp` for dense output.
+
+**It fails when:** As for `Dae`.
+
+**How it fits:** Use it to sample the solution at chosen times.
+
+### DaeDifferential
+
+
+**In plain words:** The same as `dae`, and leaves the algebraic variables out of the error test.
+
+**Call:** `public static Stats DaeDifferential(Residual f, DaeJacobian jac, ReadOnlySpan<byte> differential, double t0, double t1, Span<double> y, Span<double> yp, Options options, Span<double> work, Span<nuint> pivots)`
+
+**Inputs:** As for `DaeObserve` without `obs`, and `differential` (`true` for a variable whose error counts, the length of `y`).
+
+**Result:** The statistics of the run.
+
+**It fails when:** As for `Dae`, and `differential` has another length than `y` (`InvalidInput` of `differential`).
+
+**How it fits:** Use it when the algebraic variables follow the differential ones and need no accuracy of their own.
+
+### DaeConsistentStart
+
+
+**In plain words:** Repairs start values that do not satisfy `F(t0, y, yp) = 0`.
+
+**Call:** `public static Stats DaeConsistentStart(Residual f, DaeJacobian jac, double t0, Span<double> y, Span<double> yp, ReadOnlySpan<byte> differential, Options options, Span<double> work, Span<nuint> pivots)`
+
+**Inputs:** `residual`, `jacobian` (as for `Dae`), `t0`, `state = (y, yp)`, `differential` (`true` for a differential variable), `options` and `mem = (work, pivots)` with `work` of at least `dae_consistent_start_work_len(n)` values.
+
+**Result:** The statistics. `y_j` of each differential variable stays; its `yp_j` and `y_j` of each algebraic variable change by Newton. The step halves while the residual norm grows, at most 50 iterations.
+
+**It fails when:** An input is not valid (`InvalidInput`). The matrix is singular: the error says that the problem may have an index above 1 (`InvalidInput` of `jacobian`). `TooManySteps` after 50 iterations; `StepSizeTooSmall` when the residual does not fall.
+
+**How it fits:** Call it before [`Dae`](#dae) when the start does not satisfy `F = 0`. [`DaeConsistentStartFd`](#daeconsistentstartfd) needs no Jacobian.
+
+### DaeConsistentStartFd
+
+
+**In plain words:** The same as `dae_consistent_start`, but without a Jacobian.
+
+**Call:** `public static Stats DaeConsistentStartFd(Residual f, double t0, Span<double> y, Span<double> yp, ReadOnlySpan<byte> differential, Options options, Span<double> work, Span<nuint> pivots)`
+
+**Inputs:** As for `DaeConsistentStart`, without `jacobian`. `work`: at least `dae_consistent_start_fd_work_len(n)` values.
+
+**Result:** The statistics.
+
+**It fails when:** As for `DaeConsistentStart`.
+
+**How it fits:** Write the Jacobian and use [`DaeConsistentStart`](#daeconsistentstart) for fewer calls of `residual`.
+
 ### LuFactor
 
 
@@ -1375,7 +1569,7 @@ Takes a `Method`. Returns its number of stages as a `long`, without unit. Use it
 
 Takes no input. Returns the version text of the C library as a string. The C# method is `Ode.Version()`.
 
-Not in this language: error_norm_batch, hermite_batch, batch_kernel, dae, dae_band, dae_band_work_len, dae_consistent_start, dae_consistent_start_fd, dae_consistent_start_fd_work_len, dae_consistent_start_work_len, dae_differential, dae_fd, dae_fd_work_len, dae_observe, dae_work_len
+Not in this language: error_norm_batch, hermite_batch, batch_kernel
 
 These SIMD helpers have no entry in the C library.
 
@@ -1450,6 +1644,30 @@ These SIMD helpers have no entry in the C library.
 - `rm_ode_rosenbrock23_fd_f32`: `Stats Rosenbrock23Fd(RhsF32 f, float t0, float t1, Span<float> y, OptionsF32 options, Span<float> work, Span<nuint> pivots)`
 - `rm_ode_rosenbrock23_work_len_f32`: `long Rosenbrock23WorkLenF32(int n)`
 - `rm_ode_version`: `string Version()`
+- `rm_ode_dae_work_len`: `long DaeWorkLen(int n)`
+- `rm_ode_dae_fd_work_len`: `long DaeFdWorkLen(int n)`
+- `rm_ode_dae_band_work_len`: `long DaeBandWorkLen(int n, int kl, int ku)`
+- `rm_ode_dae_consistent_start_work_len`: `long DaeConsistentStartWorkLen(int n)`
+- `rm_ode_dae_consistent_start_fd_work_len`: `long DaeConsistentStartFdWorkLen(int n)`
+- `rm_ode_dae`: `Stats Dae(Residual f, DaeJacobian jac, double t0, double t1, Span<double> y, Span<double> yp, Options options, Span<double> work, Span<nuint> pivots)`
+- `rm_ode_dae_observe`: `Stats DaeObserve(Residual f, DaeJacobian jac, BdfObserver observe, double t0, double t1, Span<double> y, Span<double> yp, Options options, Span<double> work, Span<nuint> pivots)`
+- `rm_ode_dae_differential`: `Stats DaeDifferential(Residual f, DaeJacobian jac, ReadOnlySpan<byte> differential, double t0, double t1, Span<double> y, Span<double> yp, Options options, Span<double> work, Span<nuint> pivots)`
+- `rm_ode_dae_fd`: `Stats DaeFd(Residual f, double t0, double t1, Span<double> y, Span<double> yp, Options options, Span<double> work, Span<nuint> pivots)`
+- `rm_ode_dae_band`: `Stats DaeBand(Residual f, DaeJacobian jac, int kl, int ku, double t0, double t1, Span<double> y, Span<double> yp, Options options, Span<double> work, Span<nuint> pivots)`
+- `rm_ode_dae_consistent_start`: `Stats DaeConsistentStart(Residual f, DaeJacobian jac, double t0, Span<double> y, Span<double> yp, ReadOnlySpan<byte> differential, Options options, Span<double> work, Span<nuint> pivots)`
+- `rm_ode_dae_consistent_start_fd`: `Stats DaeConsistentStartFd(Residual f, double t0, Span<double> y, Span<double> yp, ReadOnlySpan<byte> differential, Options options, Span<double> work, Span<nuint> pivots)`
+- `rm_ode_dae_work_len_f32`: `long DaeWorkLenF32(int n)`
+- `rm_ode_dae_fd_work_len_f32`: `long DaeFdWorkLenF32(int n)`
+- `rm_ode_dae_band_work_len_f32`: `long DaeBandWorkLenF32(int n, int kl, int ku)`
+- `rm_ode_dae_consistent_start_work_len_f32`: `long DaeConsistentStartWorkLenF32(int n)`
+- `rm_ode_dae_consistent_start_fd_work_len_f32`: `long DaeConsistentStartFdWorkLenF32(int n)`
+- `rm_ode_dae_f32`: `Stats Dae(ResidualF32 f, DaeJacobianF32 jac, float t0, float t1, Span<float> y, Span<float> yp, OptionsF32 options, Span<float> work, Span<nuint> pivots)`
+- `rm_ode_dae_observe_f32`: `Stats DaeObserve(ResidualF32 f, DaeJacobianF32 jac, BdfObserverF32 observe, float t0, float t1, Span<float> y, Span<float> yp, OptionsF32 options, Span<float> work, Span<nuint> pivots)`
+- `rm_ode_dae_differential_f32`: `Stats DaeDifferential(ResidualF32 f, DaeJacobianF32 jac, ReadOnlySpan<byte> differential, float t0, float t1, Span<float> y, Span<float> yp, OptionsF32 options, Span<float> work, Span<nuint> pivots)`
+- `rm_ode_dae_fd_f32`: `Stats DaeFd(ResidualF32 f, float t0, float t1, Span<float> y, Span<float> yp, OptionsF32 options, Span<float> work, Span<nuint> pivots)`
+- `rm_ode_dae_band_f32`: `Stats DaeBand(ResidualF32 f, DaeJacobianF32 jac, int kl, int ku, float t0, float t1, Span<float> y, Span<float> yp, OptionsF32 options, Span<float> work, Span<nuint> pivots)`
+- `rm_ode_dae_consistent_start_f32`: `Stats DaeConsistentStart(ResidualF32 f, DaeJacobianF32 jac, float t0, Span<float> y, Span<float> yp, ReadOnlySpan<byte> differential, OptionsF32 options, Span<float> work, Span<nuint> pivots)`
+- `rm_ode_dae_consistent_start_fd_f32`: `Stats DaeConsistentStartFd(ResidualF32 f, float t0, Span<float> y, Span<float> yp, ReadOnlySpan<byte> differential, OptionsF32 options, Span<float> work, Span<nuint> pivots)`
 
 ## Release notes
 

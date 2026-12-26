@@ -89,7 +89,36 @@ static void F(jac1)(T t, const T *y, T *dfdy, size_t n, void *p) {
   UNPROTECT(3);
 }
 
+/* The residual of the implicit solvers: the R function returns n values of F(t, y, yp). */
+static void F(residual)(T t, const T *y, const T *yp, T *out, size_t n, void *p) {
+  ctx *c = (ctx *)p;
+  SEXP ts = PROTECT(ScalarReal((double)t));
+  SEXP ys = PROTECT(F(num)(y, n));
+  SEXP yps = PROTECT(F(num)(yp, n));
+  SEXP v = PROTECT(eval_dae(c, c->f, ts, ys, yps, NULL));
+  int ok = !c->failed && isReal(v) && (size_t)XLENGTH(v) == n;
+  if (!ok) c->failed = 1;
+  for (size_t i = 0; i < n; i++) out[i] = ok ? (T)REAL(v)[i] : (T)R_NaN;
+  UNPROTECT(4);
+}
+
+/* The R function returns dF/dy + c dF/dyp: n * n values, or the band layout when jac_len is set. */
+static void F(dae_jacobian)(T t, const T *y, const T *yp, T cc, T *out, size_t n, void *p) {
+  ctx *c = (ctx *)p;
+  size_t count_out = c->jac_len != 0 ? c->jac_len : n * n;
+  SEXP ts = PROTECT(ScalarReal((double)t));
+  SEXP ys = PROTECT(F(num)(y, n));
+  SEXP yps = PROTECT(F(num)(yp, n));
+  SEXP cs = PROTECT(ScalarReal((double)cc));
+  SEXP v = PROTECT(eval_dae(c, c->jac, ts, ys, yps, cs));
+  int ok = !c->failed && isReal(v) && (size_t)XLENGTH(v) == count_out;
+  if (!ok) c->failed = 1;
+  for (size_t i = 0; i < count_out; i++) out[i] = ok ? (T)REAL(v)[i] : (T)R_NaN;
+  UNPROTECT(5);
+}
+
 static SEXP F(stiff)(const char *what, SEXP a, ctx *c, rm_ode_error_detail *d);
+static SEXP F(dae_call)(const char *what, SEXP a, ctx *c, rm_ode_error_detail *d);
 
 static F(rm_ode_options) F(options)(SEXP x) {
   F(rm_ode_options) o;
@@ -336,6 +365,7 @@ static SEXP F(call)(const char *what, SEXP a, ctx *c) {
   }
   if (strncmp(what, "radau5", 6) == 0 || strncmp(what, "bdf", 3) == 0)
     return F(stiff)(what, a, c, &d);
+  if (strncmp(what, "dae", 3) == 0) return F(dae_call)(what, a, c, &d);
   /* The solvers: method, f, t0, t1, y, options or steps, then one extra value. */
   size_t n = LEN(4);
   int method = asInteger(A(0));
@@ -500,6 +530,84 @@ static SEXP F(stiff)(const char *what, SEXP a, ctx *c, rm_ode_error_detail *d) {
                            piv, np, &stats, d));
   }
   return solved(F(num)(y, n), &stats, NULL, R_NilValue);
+#undef A
+#undef IS
+#undef LEN
+#undef TRY
+}
+
+/* The implicit solvers. Arguments: f, jac, t0, t1, y, yp, options, then flags, or kl and ku; for
+ * the consistent start: f, jac, t0, y, yp, options, flags. The flags are numbers, 0 or not 0. */
+static SEXP F(dae_call)(const char *what, SEXP a, ctx *c, rm_ode_error_detail *d) {
+#define A(i) VECTOR_ELT(a, i)
+#define IS(s) (strcmp(what, s) == 0)
+#define LEN(i) ((size_t)XLENGTH(A(i)))
+#define TRY(e) do { if ((e) != 0) return failure(d); } while (0)
+  size_t out_len = 0;
+  if (IS("dae_work_len")) TRY(F(rm_ode_dae_work_len)(count(A(0)), &out_len, d));
+  else if (IS("dae_fd_work_len")) TRY(F(rm_ode_dae_fd_work_len)(count(A(0)), &out_len, d));
+  else if (IS("dae_band_work_len")) {
+    TRY(F(rm_ode_dae_band_work_len)(count(A(0)), count(A(1)), count(A(2)), &out_len, d));
+  } else if (IS("dae_consistent_start_work_len")) {
+    TRY(F(rm_ode_dae_consistent_start_work_len)(count(A(0)), &out_len, d));
+  } else if (IS("dae_consistent_start_fd_work_len")) {
+    TRY(F(rm_ode_dae_consistent_start_fd_work_len)(count(A(0)), &out_len, d));
+  } else out_len = SIZE_MAX;
+  if (out_len != SIZE_MAX) return ScalarReal((double)out_len);
+  int start = strncmp(what, "dae_consistent_start", 20) == 0;
+  size_t n = LEN(start ? 3 : 4), nw = 0;
+  size_t flags_at = start ? 6 : 7;
+  T *y = F(vec)(A(start ? 3 : 4), n), *yp = F(vec)(A(start ? 4 : 5), n);
+  F(rm_ode_options) o = F(options)(A(start ? 5 : 6));
+  T t0 = (T)asReal(A(2)), t1 = start ? (T)0 : (T)asReal(A(3));
+  uint8_t *flags = (uint8_t *)R_alloc(n + 1, sizeof(uint8_t));
+  if (start || IS("dae_differential")) {
+    size_t have = LEN(flags_at);
+    for (size_t i = 0; i < n; i++) flags[i] = i < have && REAL(A(flags_at))[i] != 0 ? 1 : 0;
+  }
+  c->f = A(0);
+  c->jac = A(1);
+  c->jac_len = 0;
+  if (IS("dae_band")) {
+    TRY(F(rm_ode_band_len)(n, count(A(7)), count(A(8)), &c->jac_len, d));
+    TRY(F(rm_ode_dae_band_work_len)(n, count(A(7)), count(A(8)), &nw, d));
+  } else if (IS("dae_fd")) {
+    TRY(F(rm_ode_dae_fd_work_len)(n, &nw, d));
+  } else if (IS("dae_consistent_start")) {
+    TRY(F(rm_ode_dae_consistent_start_work_len)(n, &nw, d));
+  } else if (IS("dae_consistent_start_fd")) {
+    TRY(F(rm_ode_dae_consistent_start_fd_work_len)(n, &nw, d));
+  } else {
+    TRY(F(rm_ode_dae_work_len)(n, &nw, d));
+  }
+  T *work = (T *)R_alloc(nw + 1, sizeof(T));
+  size_t *piv = (size_t *)R_alloc(n + 1, sizeof(size_t));
+  rm_ode_stats stats;
+  memset(&stats, 0, sizeof stats);
+  if (IS("dae")) {
+    TRY(F(rm_ode_dae)(F(residual), F(dae_jacobian), c, t0, t1, y, yp, n, &o, work, nw, piv, n,
+                      &stats, d));
+  } else if (IS("dae_fd")) {
+    TRY(F(rm_ode_dae_fd)(F(residual), c, t0, t1, y, yp, n, &o, work, nw, piv, n, &stats, d));
+  } else if (IS("dae_band")) {
+    TRY(F(rm_ode_dae_band)(F(residual), F(dae_jacobian), c, count(A(7)), count(A(8)), t0, t1, y, yp,
+                           n, &o, work, nw, piv, n, &stats, d));
+  } else if (IS("dae_differential")) {
+    TRY(F(rm_ode_dae_differential)(F(residual), F(dae_jacobian), c, flags, n, t0, t1, y, yp, n, &o,
+                                   work, nw, piv, n, &stats, d));
+  } else if (IS("dae_consistent_start")) {
+    TRY(F(rm_ode_dae_consistent_start)(F(residual), F(dae_jacobian), c, t0, y, yp, n, flags, n, &o,
+                                       work, nw, piv, n, &stats, d));
+  } else if (IS("dae_consistent_start_fd")) {
+    TRY(F(rm_ode_dae_consistent_start_fd)(F(residual), c, t0, y, yp, n, flags, n, &o, work, nw, piv,
+                                          n, &stats, d));
+  } else {
+    return failure(d);
+  }
+  SEXP ypv = PROTECT(F(num)(yp, n));
+  SEXP r = solved(F(num)(y, n), &stats, "yp", ypv);
+  UNPROTECT(1);
+  return r;
 #undef A
 #undef IS
 #undef LEN

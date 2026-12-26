@@ -98,6 +98,18 @@ fn call_all() -> Vec<String> {
     both!(s, rm_ode_bdf_fd, rm_ode_bdf_fd_f32, |d| (None, null_mut(), 0.0, 1.0, null_mut(), 1, null(), null_mut(), 1, null_mut(), 1, null_mut(), d));
     both!(s, rm_ode_bdf_band, rm_ode_bdf_band_f32, |d| (None, None, null_mut(), 0, 0, 0.0, 1.0, null_mut(), 1, null(), null_mut(), 1, null_mut(), 1, null_mut(), d));
     both!(s, rm_ode_bdf_fixed, rm_ode_bdf_fixed_f32, |d| (1, 1, None, None, null_mut(), 0.0, 0.1, null(), 1, null_mut(), 1, null_mut(), 1, null_mut(), 1, d));
+    both!(s, rm_ode_dae_work_len, rm_ode_dae_work_len_f32, |d| (1, null_mut(), d));
+    both!(s, rm_ode_dae_fd_work_len, rm_ode_dae_fd_work_len_f32, |d| (1, null_mut(), d));
+    both!(s, rm_ode_dae_band_work_len, rm_ode_dae_band_work_len_f32, |d| (1, 0, 0, null_mut(), d));
+    both!(s, rm_ode_dae_consistent_start_work_len, rm_ode_dae_consistent_start_work_len_f32, |d| (1, null_mut(), d));
+    both!(s, rm_ode_dae_consistent_start_fd_work_len, rm_ode_dae_consistent_start_fd_work_len_f32, |d| (1, null_mut(), d));
+    both!(s, rm_ode_dae, rm_ode_dae_f32, |d| (None, None, null_mut(), 0.0, 1.0, null_mut(), null_mut(), 1, null(), null_mut(), 1, null_mut(), 1, null_mut(), d));
+    both!(s, rm_ode_dae_observe, rm_ode_dae_observe_f32, |d| (None, None, None, null_mut(), 0.0, 1.0, null_mut(), null_mut(), 1, null(), null_mut(), 1, null_mut(), 1, null_mut(), d));
+    both!(s, rm_ode_dae_differential, rm_ode_dae_differential_f32, |d| (None, None, null_mut(), null(), 1, 0.0, 1.0, null_mut(), null_mut(), 1, null(), null_mut(), 1, null_mut(), 1, null_mut(), d));
+    both!(s, rm_ode_dae_fd, rm_ode_dae_fd_f32, |d| (None, null_mut(), 0.0, 1.0, null_mut(), null_mut(), 1, null(), null_mut(), 1, null_mut(), 1, null_mut(), d));
+    both!(s, rm_ode_dae_band, rm_ode_dae_band_f32, |d| (None, None, null_mut(), 0, 0, 0.0, 1.0, null_mut(), null_mut(), 1, null(), null_mut(), 1, null_mut(), 1, null_mut(), d));
+    both!(s, rm_ode_dae_consistent_start, rm_ode_dae_consistent_start_f32, |d| (None, None, null_mut(), 0.0, null_mut(), null_mut(), 1, null(), 1, null(), null_mut(), 1, null_mut(), 1, null_mut(), d));
+    both!(s, rm_ode_dae_consistent_start_fd, rm_ode_dae_consistent_start_fd_f32, |d| (None, null_mut(), 0.0, null_mut(), null_mut(), 1, null(), 1, null(), null_mut(), 1, null_mut(), 1, null_mut(), d));
     s
 }
 
@@ -113,7 +125,7 @@ fn d5_5_every_c_function_returns_null_pointer_without_abort() {
         if args.contains('*') && !seen.contains(&format!("rm_ode_{name}")) { missing.push(name); }
     }
     assert!(missing.is_empty(), "no null-pointer check for: {missing:?}");
-    assert_eq!(seen.len(), 114, "null-pointer matrix size changed");
+    assert_eq!(seen.len(), 138, "null-pointer matrix size changed");
 }
 
 #[test]
