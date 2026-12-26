@@ -197,6 +197,8 @@ Add the library to your Rust program with `cargo add ricemath-ode`. You write th
 
 **Method:** It computes each stage of the tableau, then adds the weighted stages to the state.
 
+**Sources:** `step`: hairer_ode1; not complete yet (source not read: hairer_ode1). See [sources](bibliography.md).
+
 **More detail:** A [Runge–Kutta method](https://en.wikipedia.org/wiki/Runge%E2%80%93Kutta_methods) step computes several slopes of `y`, called stages, at points inside the step. The first stage is `f(t, y)`, which you must put in `k` before the call. The new state is `y + h * (b_1 k_1 + b_2 k_2 + ...)`, where the weights `b_j` come from the [tableau](https://en.wikipedia.org/wiki/Butcher_tableau). The error estimate uses a second set of weights `e_j` in the same way. It is zero for a table without an error estimate, such as `RK4`. The function calls `f` `S - 1` times and never accepts or rejects the step.
 
 **How it fits:** [`solve`](#solve) and [`solve_fixed`](#solve_fixed) call it in a loop. Use [`error_norm`](#error_norm) to judge its `err` result. For a [stiff](https://en.wikipedia.org/wiki/Stiff_equation) problem use [`rosenbrock23_step`](#rosenbrock23_step) instead.

@@ -64,6 +64,11 @@ impl<T> Event<T> {
     ///
     /// # See also
     /// [`Stats`], [`solve_event`](crate::solve_event).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/outcome.md#eventnew`.
+    /// - Defined or derived in the method section; no outside source.
     pub const fn new(found: bool, t: T, stats: Stats) -> Self {
         Self { found, t, stats }
     }
