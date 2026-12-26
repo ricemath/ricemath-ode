@@ -12,7 +12,9 @@ function [result, err] = ricemath_ode_call(name, outputs, varargin)
     scalar_names = {'default_options', 'validate_options', 'error_kind', ...
                     'error_kind_name', 'version', 'work_len', 'method_stages', ...
                     'richardson_work_len', 'rosenbrock23_work_len', 'band_len', ...
-                    'rosenbrock23_fd_work_len', 'dop853_work_len'};
+                    'rosenbrock23_fd_work_len', 'dop853_work_len', 'dae_work_len', ...
+                    'dae_fd_work_len', 'dae_band_work_len', 'dae_consistent_start_work_len', ...
+                    'dae_consistent_start_fd_work_len'};
     if ~any(strcmp(name, scalar_names))
         [result, err] = slice_call(name, varargin);
         err = finish_error(err, outputs);
@@ -47,6 +49,11 @@ function [result, err] = slice_call(name, args)
         kinds = {'f', 'g'};
     elseif strcmp(name, 'solve_with')
         kinds = {'f', 'observe'};
+    elseif strncmp(name, 'dae', 3)
+        kinds = {'residual', 'daejac'};
+        if strcmp(name, 'dae_band')
+            kinds = {'residual', 'daeband'};
+        end
     elseif strcmp(name, 'bdf_band')
         kinds = {'f', 'band'};
     elseif ~isempty(regexp(name, '^(radau5|bdf)', 'once')) && isempty(strfind(name, 'interp'))
@@ -135,7 +142,9 @@ function [guarded, failure] = callback_guard(callback, kind)
     jacobian = strcmp(kind, 'jac');
     scalar_output = any(strcmp(kind, {'g', 'observe'}));
     square = strcmp(kind, 'jacobian');
-    banded = strcmp(kind, 'band');
+    banded = any(strcmp(kind, {'band', 'daeband'}));
+    residual = strcmp(kind, 'residual');
+    daejac = any(strcmp(kind, {'daejac', 'daeband'}));
     guarded = @Invoke;
     failure = @Failure;
 
@@ -147,7 +156,11 @@ function [guarded, failure] = callback_guard(callback, kind)
     function result = Invoke(time, state)
         % Validate callback output before the native gateway copies it.
         count = numel(state);
-        if jacobian
+        if residual
+            count = count / 2;
+        elseif daejac
+            count = ((count - 1) / 2) ^ 2;
+        elseif jacobian
             count = count * count + count;
         elseif scalar_output
             count = 1;
@@ -156,7 +169,14 @@ function [guarded, failure] = callback_guard(callback, kind)
         end
         if isempty(saved)
             try
-                value = callback(time, state);
+                if residual
+                    value = callback(time, state(1:count), state(count + 1:2 * count));
+                elseif daejac
+                    order = (numel(state) - 1) / 2;
+                    value = callback(time, state(1:order), state(order + 1:2 * order), state(end));
+                else
+                    value = callback(time, state);
+                end
                 if ~(isnumeric(value) && isreal(value) && ~issparse(value) && ...
                      isvector(value) && (numel(value) == count || (banded && numel(value) > 0)))
                     error('ricemath:ode:callback', 'Invalid callback result shape or type');
