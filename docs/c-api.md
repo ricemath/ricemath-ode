@@ -3616,6 +3616,688 @@ Output:
 
 - **Method:** Each step solves the BDF equation with a Newton iteration. Order 1 is the implicit Euler method.
 
+### `dae_work_len`
+
+- **In plain words:** Tells how many numbers of scratch space the DAE solvers with a Jacobian callback need for `n` states. It is `n` squared plus 24 times `n`. The pivot space needs `n` entries.
+
+- **Call:**
+
+```c
+int32_t rm_ode_dae_work_len(size_t n, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_work_len_f32(size_t n, size_t *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `size_t` | count | State size. | At least 1. |
+| `out` | `size_t *` | count | Receives the length. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `out` receives the number of elements (`size_t`, count).
+- **Errors:** `out` is NULL (`null_pointer`).
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+
+int main(void)
+{
+    size_t len;
+    if (rm_ode_dae_work_len(3, &len, NULL) != 0) return 1;
+    printf("%zu\n", len);
+    return 0;
+}
+```
+
+Output:
+
+```text
+81
+```
+
+- **Method:** The scratch space holds the Newton matrix and its factors, and the backward differences up to order 5.
+
+### `dae_fd_work_len`
+
+- **In plain words:** Tells how many numbers of scratch space `dae_fd` needs for `n` states. It is the length of `dae_work_len` plus 4 times `n`.
+
+- **Call:**
+
+```c
+int32_t rm_ode_dae_fd_work_len(size_t n, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_fd_work_len_f32(size_t n, size_t *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `size_t` | count | State size. | At least 1. |
+| `out` | `size_t *` | count | Receives the length. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `out` receives the number of elements (`size_t`, count).
+- **Errors:** `out` is NULL (`null_pointer`).
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+
+int main(void)
+{
+    size_t len;
+    if (rm_ode_dae_fd_work_len(3, &len, NULL) != 0) return 1;
+    printf("%zu\n", len);
+    return 0;
+}
+```
+
+Output:
+
+```text
+93
+```
+
+- **Method:** The extra space holds the vectors of the finite differences.
+
+### `dae_band_work_len`
+
+- **In plain words:** Tells how many numbers of scratch space `dae_band` needs for `n` states and a Jacobian with `kl` lower and `ku` upper diagonals.
+
+- **Call:**
+
+```c
+int32_t rm_ode_dae_band_work_len(size_t n, size_t kl, size_t ku, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_band_work_len_f32(size_t n, size_t kl, size_t ku, size_t *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `size_t` | count | State size. | At least 1. |
+| `kl` | `size_t` | count | Lower diagonals of the Jacobian band. | Less than n. |
+| `ku` | `size_t` | count | Upper diagonals of the Jacobian band. | Less than n. |
+| `out` | `size_t *` | count | Receives the length. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `out` receives the number of elements (`size_t`, count).
+- **Errors:** `out` is NULL (`null_pointer`).
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+
+int main(void)
+{
+    size_t len;
+    if (rm_ode_dae_band_work_len(3, 1, 1, &len, NULL) != 0) return 1;
+    printf("%zu\n", len);
+    return 0;
+}
+```
+
+Output:
+
+```text
+84
+```
+
+- **Method:** The band matrix and its factors replace the full matrix.
+
+### `dae_consistent_start_work_len`
+
+- **In plain words:** Tells how many numbers of scratch space `dae_consistent_start` needs for `n` states. It is 2 times `n` squared plus 6 times `n`. The pivot space needs `n` entries.
+
+- **Call:**
+
+```c
+int32_t rm_ode_dae_consistent_start_work_len(size_t n, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_consistent_start_work_len_f32(size_t n, size_t *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `size_t` | count | State size. | At least 1. |
+| `out` | `size_t *` | count | Receives the length. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `out` receives the number of elements (`size_t`, count).
+- **Errors:** `out` is NULL (`null_pointer`).
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+
+int main(void)
+{
+    size_t len;
+    if (rm_ode_dae_consistent_start_work_len(3, &len, NULL) != 0) return 1;
+    printf("%zu\n", len);
+    return 0;
+}
+```
+
+Output:
+
+```text
+36
+```
+
+- **Method:** The scratch space holds the matrix of the Newton step and its factors.
+
+### `dae_consistent_start_fd_work_len`
+
+- **In plain words:** Tells how many numbers of scratch space `dae_consistent_start_fd` needs for `n` states. It is the length of `dae_consistent_start_work_len` plus 4 times `n`.
+
+- **Call:**
+
+```c
+int32_t rm_ode_dae_consistent_start_fd_work_len(size_t n, size_t *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_consistent_start_fd_work_len_f32(size_t n, size_t *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `size_t` | count | State size. | At least 1. |
+| `out` | `size_t *` | count | Receives the length. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `out` receives the number of elements (`size_t`, count).
+- **Errors:** `out` is NULL (`null_pointer`).
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+
+int main(void)
+{
+    size_t len;
+    if (rm_ode_dae_consistent_start_fd_work_len(3, &len, NULL) != 0) return 1;
+    printf("%zu\n", len);
+    return 0;
+}
+```
+
+Output:
+
+```text
+48
+```
+
+- **Method:** The extra space holds the vectors of the finite differences.
+
+### `dae`
+
+- **In plain words:** Solves F(t, y, yp) = 0 from `t0` to `t1`, where some variables have no derivative in F (index 1). `y` and `yp` hold a consistent start and the final values. Give a Jacobian callback.
+
+- **Call:**
+
+```c
+int32_t rm_ode_dae(rm_ode_residual f, rm_ode_dae_jacobian jac, void *ctx, double t0, double t1, double *y, double *yp, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_f32(rm_ode_residual_f32 f, rm_ode_dae_jacobian_f32 jac, void *ctx, float t0, float t1, float *y, float *yp, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_ode_residual` | residual | Callback that writes F(t, y, yp) into `out`. | Non-null; write n values. |
+| `jac` | `rm_ode_dae_jacobian` | mixed | Callback that writes dF/dy + c dF/dyp, row-major n by n (band layout for `dae_band`). | Non-null; write the whole matrix. |
+| `ctx` | `void *` | none | Your callback context. | May be NULL; you own its memory. |
+| `t0` | `double` | time | Start time. | Finite. |
+| `t1` | `double` | time | End time. | Finite. |
+| `y` | `double *` | state | Caller-owned state. The solver replaces it with the final state. | Non-null; n finite values; consistent with `yp` at `t0`. |
+| `yp` | `double *` | state/time | Caller-owned rate of change. The solver replaces it with the final rate. | Non-null; n finite values. |
+| `n` | `size_t` | count | State size. | At least 1. |
+| `options` | `const rm_ode_options *` | mixed | Tolerances and limits. | Non-null; must pass validate_options. |
+| `work` | `double *` | none | Caller-owned scratch space. | Non-null; at least the length that the matching work length function gives. |
+| `work_len` | `size_t` | count | Number of elements in `work`. | At least the work length. |
+| `pivots` | `size_t *` | none | Caller-owned pivot space. | Non-null; at least n values. |
+| `pivots_len` | `size_t` | count | Number of elements in `pivots`. | At least n. |
+| `out` | `rm_ode_stats *` | count | Caller-owned counters. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `y` and `yp` have the final state and `out` the counters.
+- **Errors:** A null pointer (`null_pointer`); an invalid option or a start that does not satisfy F(t0, y, yp) = 0 (`invalid_input`, field `y`); a step size that falls too small (`step_size_too_small`); too many steps (`too_many_steps`); a non-finite value (`non_finite_value`); a singular matrix (`singular_matrix`). A callback must not unwind across the call.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+
+static void res_dae(double t, const double *y, const double *yp, double *out, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; out[0] = yp[0] + y[0]; out[1] = y[1] - 2.0 * y[0]; }
+static void jac_dae(double t, const double *y, const double *yp, double c, double *out, size_t n, void *ctx)
+{ (void)t; (void)y; (void)yp; (void)n; (void)ctx; out[0] = 1.0 + c; out[1] = 0.0; out[2] = -2.0; out[3] = 1.0; }
+int main(void)
+{
+    double y[] = {1, 2}, yp[] = {-1, -2}, w[80];
+    size_t p[2];
+    rm_ode_options o = {1e-8, 1e-10, 0, INFINITY, 100000};
+    rm_ode_stats s;
+    if (rm_ode_dae(res_dae, jac_dae, NULL, 0, 1, y, yp, 2, &o, w, 80, p, 2, &s, NULL) != 0) return 1;
+    printf("%.3f %.3f\n", y[0], y[1]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.368 0.736
+```
+
+- **Method:** Variable-order BDF (orders 1 to 5) with a Newton iteration on the matrix dF/dy + c dF/dyp. The start is checked against the residual first.
+
+### `dae_observe`
+
+- **In plain words:** Does the same as `dae` and calls `observe` after each accepted step. Use it to record the steps.
+
+- **Call:**
+
+```c
+int32_t rm_ode_dae_observe(rm_ode_residual f, rm_ode_dae_jacobian jac, rm_ode_bdf_observer observe, void *ctx, double t0, double t1, double *y, double *yp, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_observe_f32(rm_ode_residual_f32 f, rm_ode_dae_jacobian_f32 jac, rm_ode_bdf_observer_f32 observe, void *ctx, float t0, float t1, float *y, float *yp, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_ode_residual` | residual | Callback that writes F(t, y, yp) into `out`. | Non-null; write n values. |
+| `jac` | `rm_ode_dae_jacobian` | mixed | Callback that writes dF/dy + c dF/dyp, row-major n by n (band layout for `dae_band`). | Non-null; write the whole matrix. |
+| `observe` | `rm_ode_bdf_observer` | mixed | Callback called after each accepted step. | Non-null. |
+| `ctx` | `void *` | none | Your callback context. | May be NULL; you own its memory. |
+| `t0` | `double` | time | Start time. | Finite. |
+| `t1` | `double` | time | End time. | Finite. |
+| `y` | `double *` | state | Caller-owned state. The solver replaces it with the final state. | Non-null; n finite values; consistent with `yp` at `t0`. |
+| `yp` | `double *` | state/time | Caller-owned rate of change. The solver replaces it with the final rate. | Non-null; n finite values. |
+| `n` | `size_t` | count | State size. | At least 1. |
+| `options` | `const rm_ode_options *` | mixed | Tolerances and limits. | Non-null; must pass validate_options. |
+| `work` | `double *` | none | Caller-owned scratch space. | Non-null; at least the length that the matching work length function gives. |
+| `work_len` | `size_t` | count | Number of elements in `work`. | At least the work length. |
+| `pivots` | `size_t *` | none | Caller-owned pivot space. | Non-null; at least n values. |
+| `pivots_len` | `size_t` | count | Number of elements in `pivots`. | At least n. |
+| `out` | `rm_ode_stats *` | count | Caller-owned counters. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `y` and `yp` have the final state and `out` the counters.
+- **Errors:** A null pointer (`null_pointer`); an invalid option or a start that does not satisfy F(t0, y, yp) = 0 (`invalid_input`, field `y`); a step size that falls too small (`step_size_too_small`); too many steps (`too_many_steps`); a non-finite value (`non_finite_value`); a singular matrix (`singular_matrix`). A callback must not unwind across the call.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+
+static void res_dae_observe(double t, const double *y, const double *yp, double *out, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; out[0] = yp[0] + y[0]; out[1] = y[1] - 2.0 * y[0]; }
+static void jac_dae_observe(double t, const double *y, const double *yp, double c, double *out, size_t n, void *ctx)
+{ (void)t; (void)y; (void)yp; (void)n; (void)ctx; out[0] = 1.0 + c; out[1] = 0.0; out[2] = -2.0; out[3] = 1.0; }
+static void obs_dae_observe(double t0, double t1, size_t order, const double *d, size_t n, void *ctx)
+{ (void)t0; (void)t1; (void)order; (void)d; (void)n; ++*(int *)ctx; }
+int main(void)
+{
+    double y[] = {1, 2}, yp[] = {-1, -2}, w[80];
+    size_t p[2];
+    rm_ode_options o = {1e-8, 1e-10, 0, INFINITY, 100000};
+    rm_ode_stats s;
+    int count = 0;
+    if (rm_ode_dae_observe(res_dae_observe, jac_dae_observe, obs_dae_observe, &count, 0, 1, y, yp, 2, &o, w, 80, p, 2, &s, NULL) != 0) return 1;
+    printf("%.3f %.3f %d\n", y[0], y[1], count > 0);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.368 0.736 1
+```
+
+- **Method:** The same as `dae`. `d` holds order + 1 rows of `n` backward differences.
+
+### `dae_differential`
+
+- **In plain words:** Does the same as `dae`, and the error test skips the variables whose flag is 0 (algebraic).
+
+- **Call:**
+
+```c
+int32_t rm_ode_dae_differential(rm_ode_residual f, rm_ode_dae_jacobian jac, void *ctx, const uint8_t *differential, size_t differential_len, double t0, double t1, double *y, double *yp, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_differential_f32(rm_ode_residual_f32 f, rm_ode_dae_jacobian_f32 jac, void *ctx, const uint8_t *differential, size_t differential_len, float t0, float t1, float *y, float *yp, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_ode_residual` | residual | Callback that writes F(t, y, yp) into `out`. | Non-null; write n values. |
+| `jac` | `rm_ode_dae_jacobian` | mixed | Callback that writes dF/dy + c dF/dyp, row-major n by n (band layout for `dae_band`). | Non-null; write the whole matrix. |
+| `ctx` | `void *` | none | Your callback context. | May be NULL; you own its memory. |
+| `differential` | `const uint8_t *` | none | One flag per variable: 1 is differential, 0 is algebraic. | Non-null; each value 0 or 1. |
+| `differential_len` | `size_t` | count | Number of flags. | Equal to n. |
+| `t0` | `double` | time | Start time. | Finite. |
+| `t1` | `double` | time | End time. | Finite. |
+| `y` | `double *` | state | Caller-owned state. The solver replaces it with the final state. | Non-null; n finite values; consistent with `yp` at `t0`. |
+| `yp` | `double *` | state/time | Caller-owned rate of change. The solver replaces it with the final rate. | Non-null; n finite values. |
+| `n` | `size_t` | count | State size. | At least 1. |
+| `options` | `const rm_ode_options *` | mixed | Tolerances and limits. | Non-null; must pass validate_options. |
+| `work` | `double *` | none | Caller-owned scratch space. | Non-null; at least the length that the matching work length function gives. |
+| `work_len` | `size_t` | count | Number of elements in `work`. | At least the work length. |
+| `pivots` | `size_t *` | none | Caller-owned pivot space. | Non-null; at least n values. |
+| `pivots_len` | `size_t` | count | Number of elements in `pivots`. | At least n. |
+| `out` | `rm_ode_stats *` | count | Caller-owned counters. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `y` and `yp` have the final state and `out` the counters.
+- **Errors:** A null pointer (`null_pointer`); an invalid option or a start that does not satisfy F(t0, y, yp) = 0 (`invalid_input`, field `y`); a step size that falls too small (`step_size_too_small`); too many steps (`too_many_steps`); a non-finite value (`non_finite_value`); a singular matrix (`singular_matrix`). A callback must not unwind across the call.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+
+static void res_dae_differential(double t, const double *y, const double *yp, double *out, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; out[0] = yp[0] + y[0]; out[1] = y[1] - 2.0 * y[0]; }
+static void jac_dae_differential(double t, const double *y, const double *yp, double c, double *out, size_t n, void *ctx)
+{ (void)t; (void)y; (void)yp; (void)n; (void)ctx; out[0] = 1.0 + c; out[1] = 0.0; out[2] = -2.0; out[3] = 1.0; }
+int main(void)
+{
+    double y[] = {1, 2}, yp[] = {-1, -2}, w[80];
+    size_t p[2];
+    rm_ode_options o = {1e-8, 1e-10, 0, INFINITY, 100000};
+    rm_ode_stats s;
+    const uint8_t flags[] = {1, 0};
+    if (rm_ode_dae_differential(res_dae_differential, jac_dae_differential, NULL, flags, 2, 0, 1, y, yp, 2, &o, w, 80, p, 2, &s, NULL) != 0) return 1;
+    printf("%.3f %.3f\n", y[0], y[1]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.368 0.736
+```
+
+- **Method:** The same as `dae`. The flags only change the error test.
+
+### `dae_fd`
+
+- **In plain words:** Does the same as `dae` but makes the Jacobian itself by finite differences. Use it when you have no formula for the Jacobian.
+
+- **Call:**
+
+```c
+int32_t rm_ode_dae_fd(rm_ode_residual f, void *ctx, double t0, double t1, double *y, double *yp, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_fd_f32(rm_ode_residual_f32 f, void *ctx, float t0, float t1, float *y, float *yp, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_ode_residual` | residual | Callback that writes F(t, y, yp) into `out`. | Non-null; write n values. |
+| `ctx` | `void *` | none | Your callback context. | May be NULL; you own its memory. |
+| `t0` | `double` | time | Start time. | Finite. |
+| `t1` | `double` | time | End time. | Finite. |
+| `y` | `double *` | state | Caller-owned state. The solver replaces it with the final state. | Non-null; n finite values; consistent with `yp` at `t0`. |
+| `yp` | `double *` | state/time | Caller-owned rate of change. The solver replaces it with the final rate. | Non-null; n finite values. |
+| `n` | `size_t` | count | State size. | At least 1. |
+| `options` | `const rm_ode_options *` | mixed | Tolerances and limits. | Non-null; must pass validate_options. |
+| `work` | `double *` | none | Caller-owned scratch space. | Non-null; at least the length that the matching work length function gives. |
+| `work_len` | `size_t` | count | Number of elements in `work`. | At least the work length. |
+| `pivots` | `size_t *` | none | Caller-owned pivot space. | Non-null; at least n values. |
+| `pivots_len` | `size_t` | count | Number of elements in `pivots`. | At least n. |
+| `out` | `rm_ode_stats *` | count | Caller-owned counters. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `y` and `yp` have the final state and `out` the counters.
+- **Errors:** A null pointer (`null_pointer`); an invalid option or a start that does not satisfy F(t0, y, yp) = 0 (`invalid_input`, field `y`); a step size that falls too small (`step_size_too_small`); too many steps (`too_many_steps`); a non-finite value (`non_finite_value`); a singular matrix (`singular_matrix`). A callback must not unwind across the call.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+
+static void res_dae_fd(double t, const double *y, const double *yp, double *out, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; out[0] = yp[0] + y[0]; out[1] = y[1] - 2.0 * y[0]; }
+int main(void)
+{
+    double y[] = {1, 2}, yp[] = {-1, -2}, w[80];
+    size_t p[2];
+    rm_ode_options o = {1e-8, 1e-10, 0, INFINITY, 100000};
+    rm_ode_stats s;
+    if (rm_ode_dae_fd(res_dae_fd, NULL, 0, 1, y, yp, 2, &o, w, 80, p, 2, &s, NULL) != 0) return 1;
+    printf("%.3f %.3f\n", y[0], y[1]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.368 0.736
+```
+
+- **Method:** The same as `dae`. The Jacobian comes from forward differences of `f`.
+
+### `dae_band`
+
+- **In plain words:** Does the same as `dae` but the Jacobian has `kl` lower and `ku` upper diagonals. The callback writes the band layout of the band LU. Use it for large states with a narrow Jacobian.
+
+- **Call:**
+
+```c
+int32_t rm_ode_dae_band(rm_ode_residual f, rm_ode_dae_jacobian jac, void *ctx, size_t kl, size_t ku, double t0, double t1, double *y, double *yp, size_t n, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_band_f32(rm_ode_residual_f32 f, rm_ode_dae_jacobian_f32 jac, void *ctx, size_t kl, size_t ku, float t0, float t1, float *y, float *yp, size_t n, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_ode_residual` | residual | Callback that writes F(t, y, yp) into `out`. | Non-null; write n values. |
+| `jac` | `rm_ode_dae_jacobian` | mixed | Callback that writes dF/dy + c dF/dyp, row-major n by n (band layout for `dae_band`). | Non-null; write the whole matrix. |
+| `ctx` | `void *` | none | Your callback context. | May be NULL; you own its memory. |
+| `kl` | `size_t` | count | Lower diagonals of the Jacobian band. | Less than n. |
+| `ku` | `size_t` | count | Upper diagonals of the Jacobian band. | Less than n. |
+| `t0` | `double` | time | Start time. | Finite. |
+| `t1` | `double` | time | End time. | Finite. |
+| `y` | `double *` | state | Caller-owned state. The solver replaces it with the final state. | Non-null; n finite values; consistent with `yp` at `t0`. |
+| `yp` | `double *` | state/time | Caller-owned rate of change. The solver replaces it with the final rate. | Non-null; n finite values. |
+| `n` | `size_t` | count | State size. | At least 1. |
+| `options` | `const rm_ode_options *` | mixed | Tolerances and limits. | Non-null; must pass validate_options. |
+| `work` | `double *` | none | Caller-owned scratch space. | Non-null; at least the length that the matching work length function gives. |
+| `work_len` | `size_t` | count | Number of elements in `work`. | At least the work length. |
+| `pivots` | `size_t *` | none | Caller-owned pivot space. | Non-null; at least n values. |
+| `pivots_len` | `size_t` | count | Number of elements in `pivots`. | At least n. |
+| `out` | `rm_ode_stats *` | count | Caller-owned counters. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `y` and `yp` have the final state and `out` the counters.
+- **Errors:** A null pointer (`null_pointer`); an invalid option or a start that does not satisfy F(t0, y, yp) = 0 (`invalid_input`, field `y`); a step size that falls too small (`step_size_too_small`); too many steps (`too_many_steps`); a non-finite value (`non_finite_value`); a singular matrix (`singular_matrix`). A callback must not unwind across the call.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+
+static void res_dae_band(double t, const double *y, const double *yp, double *out, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; out[0] = yp[0] + y[0]; }
+static void jac_dae_band(double t, const double *y, const double *yp, double c, double *out, size_t n, void *ctx)
+{ (void)t; (void)y; (void)yp; (void)n; (void)ctx; out[0] = 1.0 + c; }
+int main(void)
+{
+    double y[] = {1}, yp[] = {-1}, w[40];
+    size_t p[1];
+    rm_ode_options o = {1e-8, 1e-10, 0, INFINITY, 100000};
+    rm_ode_stats s;
+    if (rm_ode_dae_band(res_dae_band, jac_dae_band, NULL, 0, 0, 0, 1, y, yp, 1, &o, w, 40, p, 1, &s, NULL) != 0) return 1;
+    printf("%.3f\n", y[0]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+0.368
+```
+
+- **Method:** The same as `dae`, with the band LU of the Newton matrix.
+
+### `dae_consistent_start`
+
+- **In plain words:** Finds `y` and `yp` that satisfy F(t0, y, yp) = 0. It keeps `y` of each differential variable and solves for its `yp` and for `y` of each algebraic variable.
+
+- **Call:**
+
+```c
+int32_t rm_ode_dae_consistent_start(rm_ode_residual f, rm_ode_dae_jacobian jac, void *ctx, double t0, double *y, double *yp, size_t n, const uint8_t *differential, size_t differential_len, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_consistent_start_f32(rm_ode_residual_f32 f, rm_ode_dae_jacobian_f32 jac, void *ctx, float t0, float *y, float *yp, size_t n, const uint8_t *differential, size_t differential_len, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_ode_residual` | residual | Callback that writes F(t, y, yp) into `out`. | Non-null; write n values. |
+| `jac` | `rm_ode_dae_jacobian` | mixed | Callback that writes dF/dy + c dF/dyp, row-major n by n (band layout for `dae_band`). | Non-null; write the whole matrix. |
+| `ctx` | `void *` | none | Your callback context. | May be NULL; you own its memory. |
+| `t0` | `double` | time | Start time. | Finite. |
+| `y` | `double *` | state | Caller-owned state. The solver replaces it with the final state. | Non-null; n finite values; consistent with `yp` at `t0`. |
+| `yp` | `double *` | state/time | Caller-owned rate of change. The solver replaces it with the final rate. | Non-null; n finite values. |
+| `n` | `size_t` | count | State size. | At least 1. |
+| `differential` | `const uint8_t *` | none | One flag per variable: 1 is differential, 0 is algebraic. | Non-null; each value 0 or 1. |
+| `differential_len` | `size_t` | count | Number of flags. | Equal to n. |
+| `options` | `const rm_ode_options *` | mixed | Tolerances and limits. | Non-null; must pass validate_options. |
+| `work` | `double *` | none | Caller-owned scratch space. | Non-null; at least the length that the matching work length function gives. |
+| `work_len` | `size_t` | count | Number of elements in `work`. | At least the work length. |
+| `pivots` | `size_t *` | none | Caller-owned pivot space. | Non-null; at least n values. |
+| `pivots_len` | `size_t` | count | Number of elements in `pivots`. | At least n. |
+| `out` | `rm_ode_stats *` | count | Caller-owned counters. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `y` and `yp` hold the consistent start and `out` the counters.
+- **Errors:** A null pointer (`null_pointer`); an invalid option (`invalid_input`); a singular matrix, which may mean that the index is above 1 (`singular_matrix`). A callback must not unwind across the call.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+
+static void res_dae_consistent_start(double t, const double *y, const double *yp, double *out, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; out[0] = yp[0] + y[0]; out[1] = y[1] - 2.0 * y[0]; }
+static void jac_dae_consistent_start(double t, const double *y, const double *yp, double c, double *out, size_t n, void *ctx)
+{ (void)t; (void)y; (void)yp; (void)n; (void)ctx; out[0] = 1.0 + c; out[1] = 0.0; out[2] = -2.0; out[3] = 1.0; }
+int main(void)
+{
+    double y[] = {1, 0}, yp[] = {0, 0}, w[40];
+    const uint8_t flags[] = {1, 0};
+    size_t p[2];
+    rm_ode_options o = {1e-8, 1e-10, 0, INFINITY, 100000};
+    rm_ode_stats s;
+    if (rm_ode_dae_consistent_start(res_dae_consistent_start, jac_dae_consistent_start, NULL, 0, y, yp, 2, flags, 2, &o, w, 40, p, 2, &s, NULL) != 0) return 1;
+    printf("%.3f %.3f\n", y[1], yp[0]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+2.000 -1.000
+```
+
+- **Method:** Newton iteration on the matrix with column j equal to dF/dyp_j (differential) or dF/dy_j (algebraic). The step halves while the residual grows.
+
+### `dae_consistent_start_fd`
+
+- **In plain words:** Does the same as `dae_consistent_start` but makes the Jacobian itself by finite differences.
+
+- **Call:**
+
+```c
+int32_t rm_ode_dae_consistent_start_fd(rm_ode_residual f, void *ctx, double t0, double *y, double *yp, size_t n, const uint8_t *differential, size_t differential_len, const rm_ode_options *options, double *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+int32_t rm_ode_dae_consistent_start_fd_f32(rm_ode_residual_f32 f, void *ctx, float t0, float *y, float *yp, size_t n, const uint8_t *differential, size_t differential_len, const rm_ode_options_f32 *options, float *work, size_t work_len, size_t *pivots, size_t pivots_len, rm_ode_stats *out, rm_ode_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | C type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_ode_residual` | residual | Callback that writes F(t, y, yp) into `out`. | Non-null; write n values. |
+| `ctx` | `void *` | none | Your callback context. | May be NULL; you own its memory. |
+| `t0` | `double` | time | Start time. | Finite. |
+| `y` | `double *` | state | Caller-owned state. The solver replaces it with the final state. | Non-null; n finite values; consistent with `yp` at `t0`. |
+| `yp` | `double *` | state/time | Caller-owned rate of change. The solver replaces it with the final rate. | Non-null; n finite values. |
+| `n` | `size_t` | count | State size. | At least 1. |
+| `differential` | `const uint8_t *` | none | One flag per variable: 1 is differential, 0 is algebraic. | Non-null; each value 0 or 1. |
+| `differential_len` | `size_t` | count | Number of flags. | Equal to n. |
+| `options` | `const rm_ode_options *` | mixed | Tolerances and limits. | Non-null; must pass validate_options. |
+| `work` | `double *` | none | Caller-owned scratch space. | Non-null; at least the length that the matching work length function gives. |
+| `work_len` | `size_t` | count | Number of elements in `work`. | At least the work length. |
+| `pivots` | `size_t *` | none | Caller-owned pivot space. | Non-null; at least n values. |
+| `pivots_len` | `size_t` | count | Number of elements in `pivots`. | At least n. |
+| `out` | `rm_ode_stats *` | count | Caller-owned counters. | Non-null; writable. |
+| `detail` | `rm_ode_error_detail *` | none | Caller-owned error record. | May be NULL; otherwise writable and disjoint. |
+
+- **Result:** The return type is `int32_t`: 0 means success. `y` and `yp` hold the consistent start and `out` the counters.
+- **Errors:** A null pointer (`null_pointer`); an invalid option (`invalid_input`); a singular matrix, which may mean that the index is above 1 (`singular_matrix`). A callback must not unwind across the call.
+- **Example:**
+
+```c
+#include <stdio.h>
+#include <math.h>
+#include "ricemath_ode.h"
+
+static void res_dae_consistent_start_fd(double t, const double *y, const double *yp, double *out, size_t n, void *ctx)
+{ (void)t; (void)n; (void)ctx; out[0] = yp[0] + y[0]; out[1] = y[1] - 2.0 * y[0]; }
+int main(void)
+{
+    double y[] = {1, 0}, yp[] = {0, 0}, w[40];
+    const uint8_t flags[] = {1, 0};
+    size_t p[2];
+    rm_ode_options o = {1e-8, 1e-10, 0, INFINITY, 100000};
+    rm_ode_stats s;
+    if (rm_ode_dae_consistent_start_fd(res_dae_consistent_start_fd, NULL, 0, y, yp, 2, flags, 2, &o, w, 40, p, 2, &s, NULL) != 0) return 1;
+    printf("%.3f %.3f\n", y[1], yp[0]);
+    return 0;
+}
+```
+
+Output:
+
+```text
+2.000 -1.000
+```
+
+- **Method:** Newton iteration on the matrix with column j equal to dF/dyp_j (differential) or dF/dy_j (algebraic). The step halves while the residual grows.
+
 ## Errors
 
 
