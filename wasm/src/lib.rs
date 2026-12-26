@@ -703,22 +703,22 @@ fn dae_call<T: Float>(function: u32, a: &mut Args<'_>, out: &mut Vec<f64>) -> Re
         _ => da::dae_work_len(n),
     };
     let (mut work, mut pivots) = (zeros::<T>(len)?, index_zeros(n)?);
-    let state = (&mut y[..], &mut yp[..]);
+    let vecs = (&mut y[..], &mut yp[..]);
     let mem = (&mut work[..], &mut pivots[..]);
     let stats = match function {
         58 => da::dae(
             dae_res(f),
             dae_jac(j),
             (t0, t1),
-            state.0,
-            state.1,
+            vecs.0,
+            vecs.1,
             &o,
             mem.0,
             mem.1,
         ),
-        59 => da::dae_fd(dae_res(f), (t0, t1), state, &o, mem),
-        60 => da::dae_band(dae_res(f), dae_jac(j), band, (t0, t1), state, &o, mem),
-        _ => da::dae_differential(dae_res(f), dae_jac(j), &mask, (t0, t1), state, &o, mem),
+        59 => da::dae_fd(dae_res(f), (t0, t1), vecs, &o, mem),
+        60 => da::dae_band(dae_res(f), dae_jac(j), band, (t0, t1), vecs, &o, mem),
+        _ => da::dae_differential(dae_res(f), dae_jac(j), &mask, (t0, t1), vecs, &o, mem),
     }?;
     emit(out, &y);
     emit(out, &yp);
@@ -738,12 +738,12 @@ fn dae_start_call<T: Float>(function: u32, a: &mut Args<'_>, out: &mut Vec<f64>)
         da::dae_consistent_start_fd_work_len(n)
     };
     let (mut work, mut pivots) = (zeros::<T>(len)?, index_zeros(n)?);
-    let state = (&mut y[..], &mut yp[..]);
+    let vecs = (&mut y[..], &mut yp[..]);
     let mem = (&mut work[..], &mut pivots[..]);
     let stats = if function == 62 {
-        da::dae_consistent_start(dae_res(f), dae_jac(j), t0, state, &mask, &o, mem)
+        da::dae_consistent_start(dae_res(f), dae_jac(j), t0, vecs, &mask, &o, mem)
     } else {
-        da::dae_consistent_start_fd(dae_res(f), t0, state, &mask, &o, mem)
+        da::dae_consistent_start_fd(dae_res(f), t0, vecs, &mask, &o, mem)
     }?;
     emit(out, &y);
     emit(out, &yp);
