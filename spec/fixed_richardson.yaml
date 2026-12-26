@@ -12,6 +12,7 @@ formula: "err = (y_2h - y_h) / (2^p - 1); y = y_2h + err"
 range_note: "Order p of the tableau at least one; 2 * steps must fit u32"
 citations:
   - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I"
+    work: hairer_ode1
     locator: "missing"
     read: none
 validation:

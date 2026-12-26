@@ -73,6 +73,24 @@ static int32_t F(observer)(const F(rm_ode_accepted) *s, void *p) {
   return stop;
 }
 
+/* The R function of the stiff solvers returns the n by n Jacobian: a matrix is column-major, a
+ * vector is row-major. */
+static void F(jac1)(T t, const T *y, T *dfdy, size_t n, void *p) {
+  ctx *c = (ctx *)p;
+  SEXP ts = PROTECT(ScalarReal((double)t));
+  SEXP ys = PROTECT(F(num)(y, n));
+  SEXP v = PROTECT(eval_cb(c, c->jac, ts, ys));
+  int ok = !c->failed && isReal(v) && (size_t)XLENGTH(v) == n * n;
+  if (!ok) c->failed = 1;
+  int matrix = ok && isMatrix(v);
+  for (size_t i = 0; i < n; i++)
+    for (size_t j = 0; j < n; j++)
+      dfdy[i * n + j] = ok ? (T)REAL(v)[matrix ? i + j * n : i * n + j] : (T)R_NaN;
+  UNPROTECT(3);
+}
+
+static SEXP F(stiff)(const char *what, SEXP a, ctx *c, rm_ode_error_detail *d);
+
 static F(rm_ode_options) F(options)(SEXP x) {
   F(rm_ode_options) o;
   o.rtol = (T)REAL(x)[0];
@@ -316,6 +334,8 @@ static SEXP F(call)(const char *what, SEXP a, ctx *c) {
     UNPROTECT(1);
     return r;
   }
+  if (strncmp(what, "radau5", 6) == 0 || strncmp(what, "bdf", 3) == 0)
+    return F(stiff)(what, a, c, &d);
   /* The solvers: method, f, t0, t1, y, options or steps, then one extra value. */
   size_t n = LEN(4);
   int method = asInteger(A(0));
@@ -391,6 +411,93 @@ static SEXP F(call)(const char *what, SEXP a, ctx *c) {
     } else {
       TRY(F(rm_ode_rosenbrock23_fd)(F(rhs), c, t0, t1, y, n, &o, work, nw, piv, n, &stats, &d));
     }
+  }
+  return solved(F(num)(y, n), &stats, NULL, R_NilValue);
+#undef A
+#undef IS
+#undef LEN
+#undef TRY
+}
+
+/* The Radau IIA and BDF functions. The argument lists are fixed by R/ode.R. */
+static SEXP F(stiff)(const char *what, SEXP a, ctx *c, rm_ode_error_detail *d) {
+#define A(i) VECTOR_ELT(a, i)
+#define IS(s) (strcmp(what, s) == 0)
+#define LEN(i) ((size_t)XLENGTH(A(i)))
+#define TRY(e) do { if ((e) != 0) return failure(d); } while (0)
+  size_t out_len = 0;
+  if (IS("radau5_work_len") || IS("radau5_fd_work_len") || IS("bdf_work_len") ||
+      IS("bdf_fd_work_len") || IS("bdf_band_work_len")) {
+    if (IS("radau5_work_len")) TRY(F(rm_ode_radau5_work_len)(count(A(0)), &out_len, d));
+    else if (IS("radau5_fd_work_len")) TRY(F(rm_ode_radau5_fd_work_len)(count(A(0)), &out_len, d));
+    else if (IS("bdf_work_len")) TRY(F(rm_ode_bdf_work_len)(count(A(0)), &out_len, d));
+    else if (IS("bdf_fd_work_len")) TRY(F(rm_ode_bdf_fd_work_len)(count(A(0)), &out_len, d));
+    else TRY(F(rm_ode_bdf_band_work_len)(count(A(0)), count(A(1)), count(A(2)), &out_len, d));
+    return ScalarReal((double)out_len);
+  }
+  if (IS("radau5_interp")) { /* theta, y0, z */
+    size_t n = LEN(1), nz = LEN(2);
+    T *o = (T *)R_alloc(n + 1, sizeof(T));
+    TRY(F(rm_ode_radau5_interp)((T)asReal(A(0)), F(vec)(A(1), n), n, F(vec)(A(2), nz), nz, o, n, d));
+    return F(num)(o, n);
+  }
+  if (IS("bdf_interp")) { /* s, order, d, n */
+    size_t nd = LEN(2), n = count(A(3));
+    T *o = (T *)R_alloc(n + 1, sizeof(T));
+    TRY(F(rm_ode_bdf_interp)((T)asReal(A(0)), count(A(1)), F(vec)(A(2), nd), nd, o, n, d));
+    return F(num)(o, n);
+  }
+  if (IS("bdf_fixed")) { /* order, steps, f, jac, t0, h, hist, y */
+    size_t n = LEN(7), nh = LEN(6), nw = 0, np = n;
+    TRY(F(rm_ode_bdf_work_len)(n, &nw, d));
+    T *work = (T *)R_alloc(nw + 1, sizeof(T)), *y = F(vec)(A(7), n);
+    size_t *piv = (size_t *)R_alloc(np + 1, sizeof(size_t));
+    c->f = A(2);
+    c->jac = A(3);
+    TRY(F(rm_ode_bdf_fixed)(count(A(0)), (uint32_t)asReal(A(1)), F(rhs), F(jac1), c,
+                            (T)asReal(A(4)), (T)asReal(A(5)), F(vec)(A(6), nh), nh, y, n, work, nw,
+                            piv, np, d));
+    return F(num)(y, n);
+  }
+  /* The solvers: f, jac, t0, t1, y, options, then kl and ku or the mass matrix. */
+  size_t n = LEN(4), nw = 0, np = n;
+  int radau = strncmp(what, "radau5", 6) == 0;
+  c->f = A(0);
+  c->jac = A(1);
+  if (radau) {
+    TRY(F(rm_ode_radau5_fd_work_len)(n, &nw, d));
+    np = n * 3;
+  } else if (IS("bdf_band")) {
+    TRY(F(rm_ode_bdf_band_work_len)(n, count(A(6)), count(A(7)), &nw, d));
+  } else {
+    TRY(F(rm_ode_bdf_fd_work_len)(n, &nw, d));
+  }
+  T *work = (T *)R_alloc(nw + 1, sizeof(T)), *y = F(vec)(A(4), n);
+  size_t *piv = (size_t *)R_alloc(np + 1, sizeof(size_t));
+  F(rm_ode_options) o = F(options)(A(5));
+  T t0 = (T)asReal(A(2)), t1 = (T)asReal(A(3));
+  rm_ode_stats stats;
+  memset(&stats, 0, sizeof stats);
+  if (IS("radau5")) {
+    TRY(F(rm_ode_radau5)(F(rhs), F(jac1), c, t0, t1, y, n, &o, work, nw, piv, np, &stats, d));
+  } else if (IS("radau5_fd")) {
+    TRY(F(rm_ode_radau5_fd)(F(rhs), c, t0, t1, y, n, &o, work, nw, piv, np, &stats, d));
+  } else if (IS("radau5_mass") || IS("radau5_mass_fd")) {
+    size_t nm = LEN(6);
+    T *mass = F(vec)(A(6), nm);
+    if (IS("radau5_mass"))
+      TRY(F(rm_ode_radau5_mass)(F(rhs), F(jac1), mass, nm, c, t0, t1, y, n, &o, work, nw, piv, np,
+                                &stats, d));
+    else
+      TRY(F(rm_ode_radau5_mass_fd)(F(rhs), mass, nm, c, t0, t1, y, n, &o, work, nw, piv, np, &stats,
+                                   d));
+  } else if (IS("bdf")) {
+    TRY(F(rm_ode_bdf)(F(rhs), F(jac1), c, t0, t1, y, n, &o, work, nw, piv, np, &stats, d));
+  } else if (IS("bdf_fd")) {
+    TRY(F(rm_ode_bdf_fd)(F(rhs), c, t0, t1, y, n, &o, work, nw, piv, np, &stats, d));
+  } else {
+    TRY(F(rm_ode_bdf_band)(F(rhs), F(jac1), c, count(A(6)), count(A(7)), t0, t1, y, n, &o, work, nw,
+                           piv, np, &stats, d));
   }
   return solved(F(num)(y, n), &stats, NULL, R_NilValue);
 #undef A

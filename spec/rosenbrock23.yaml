@@ -14,6 +14,7 @@ formula: "d = 1/(2 + sqrt 2), e32 = 6 + sqrt 2, W = I - h d J; k1 = W^-1 (F0 + h
 range_note: "t0, t1 finite; y; options; work at least n n + 9 n; pivots at least n; SingularMatrix for a singular W"
 citations:
   - source: "Shampine, L. F. and Reichelt, M. W., The MATLAB ODE Suite, SIAM Journal on Scientific Computing (1997)"
+    work: shampine1997
     locator: "missing"
     read: none
   - source: "scipy (BSD-3-Clause), scipy 1.18.1, scipy.integrate.solve_ivp"

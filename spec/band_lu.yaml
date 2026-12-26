@@ -13,6 +13,7 @@ formula: "PA = LU in LAPACK band storage, A[i][j] at ab[(kl + ku + i - j) + j (2
 range_note: "n >= 1, any kl and ku; ab at least (2 kl + ku + 1) n, pivots and b at least n values; a zero pivot gives SingularMatrix, bad sizes give InvalidInput"
 citations:
   - source: "Golub, G. H. and Van Loan, C. F., Matrix Computations (book; band Gaussian elimination with partial pivoting; not on this machine)"
+    work: golub_matrix
     locator: "missing"
     read: none
   - source: "scipy (BSD-3-Clause), scipy.linalg.solve_banded"

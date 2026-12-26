@@ -36,6 +36,11 @@ use crate::rosenbrock23::fd_jacobian;
 ///
 /// # See also
 /// [`radau5`], [`radau5_fd_work_len`].
+///
+/// # References
+///
+/// - Method: `docs/methods/radau5.md#radau5_work_len`.
+/// - Defined or derived in the method section; no outside source.
 #[must_use]
 pub const fn radau5_work_len(n: usize) -> usize {
     n.saturating_mul(n)
@@ -64,6 +69,11 @@ pub const fn radau5_work_len(n: usize) -> usize {
 ///
 /// # See also
 /// [`radau5_fd`], [`radau5_work_len`].
+///
+/// # References
+///
+/// - Method: `docs/methods/radau5.md#radau5_fd_work_len`.
+/// - Defined or derived in the method section; no outside source.
 #[must_use]
 pub const fn radau5_fd_work_len(n: usize) -> usize {
     radau5_work_len(n).saturating_add(n.saturating_mul(3))
@@ -95,6 +105,11 @@ pub const fn radau5_fd_work_len(n: usize) -> usize {
 ///
 /// # See also
 /// [`radau5`].
+///
+/// # References
+///
+/// - Method: `docs/methods/radau5.md#radau5_tableau`.
+/// - Defined or derived in the method section; no outside source.
 #[must_use]
 pub fn radau5_tableau<T: Float>() -> ([T; 3], [[T; 3]; 3]) {
     let k = Coef::<T>::new();
@@ -128,6 +143,11 @@ pub fn radau5_tableau<T: Float>() -> ([T; 3], [[T; 3]; 3]) {
 ///
 /// # See also
 /// [`radau5_observe`].
+///
+/// # References
+///
+/// - Method: `docs/methods/radau5.md#radau5_interp`.
+/// - Defined or derived in the method section; no outside source.
 pub fn radau5_interp<T: Float>(theta: T, y0: &[T], z: &[T], out: &mut [T]) -> Result<(), Error<T>> {
     check_finite("theta", theta)?;
     check_state(y0)?;
@@ -647,6 +667,12 @@ fn silent<T>(_: T, _: T, _: &[T], _: &[T]) {}
 ///
 /// # See also
 /// [`radau5_fd`], [`radau5_mass`], [`radau5_observe`], [`radau5_work_len`].
+///
+/// # References
+///
+/// - Method: `docs/methods/radau5.md#radau5`.
+/// - Defined or derived in the method section; no outside source.
+/// - Gap: no source named.
 pub fn radau5<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T])>(
     f: F,
     mut jac: J,
@@ -704,6 +730,12 @@ pub fn radau5<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T])
 ///
 /// # See also
 /// [`radau5`], [`radau5_interp`].
+///
+/// # References
+///
+/// - Method: `docs/methods/radau5.md#radau5_observe`.
+/// - Defined or derived in the method section; no outside source.
+/// - Gap: no source named.
 pub fn radau5_observe<
     T: Float,
     F: FnMut(T, &[T], &mut [T]),
@@ -759,6 +791,12 @@ pub fn radau5_observe<
 ///
 /// # See also
 /// [`radau5`], [`radau5_mass_fd`].
+///
+/// # References
+///
+/// - Method: `docs/methods/radau5.md#radau5_mass`.
+/// - Defined or derived in the method section; no outside source.
+/// - Gap: no source named.
 pub fn radau5_mass<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T])>(
     f: F,
     mut jac: J,
@@ -830,6 +868,12 @@ fn fd_run<T: Float, F: FnMut(T, &[T], &mut [T])>(
 ///
 /// # See also
 /// [`radau5`], [`radau5_mass_fd`].
+///
+/// # References
+///
+/// - Method: `docs/methods/radau5.md#radau5_fd`.
+/// - Defined or derived in the method section; no outside source.
+/// - Gap: no source named.
 pub fn radau5_fd<T: Float, F: FnMut(T, &[T], &mut [T])>(
     f: F,
     t0: T,
@@ -865,6 +909,12 @@ pub fn radau5_fd<T: Float, F: FnMut(T, &[T], &mut [T])>(
 ///
 /// # See also
 /// [`radau5_mass`], [`radau5_fd`].
+///
+/// # References
+///
+/// - Method: `docs/methods/radau5.md#radau5_mass_fd`.
+/// - Defined or derived in the method section; no outside source.
+/// - Gap: no source named.
 pub fn radau5_mass_fd<T: Float, F: FnMut(T, &[T], &mut [T])>(
     f: F,
     mass: &[T],

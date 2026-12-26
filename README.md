@@ -11,7 +11,7 @@ You select the units of time and state.
 
 - `no_std`: set `default-features = false` to use the crate without the standard library.
 - No allocation: all work memory comes from slices that you supply.
-- No unsafe code in the Rust crate.
+- No unsafe code in the default build. The optional feature `simd` uses unsafe code for the processor instructions, in `src/simd/` only. Without `simd`, the crate forbids unsafe code (`forbid(unsafe_code)`); with `simd`, it denies unsafe code (`deny(unsafe_code)`) and allows it only in `src/simd/`.
 - `f32` and `f64`.
 - Transcendental operations use `libm` through `Float`.
 
@@ -1702,16 +1702,15 @@ All transcendental operations go through `libm`, so the results are bit-identica
 
 ## Accuracy
 
-The [validation report](https://github.com/ricemath/ricemath-ode/blob/main/docs/validation-report.json) has 44 records for `f32` and `f64`.
-It has 3,062 comparison rows, and 90 of them are rows that expect an error.
+The [validation report](https://github.com/ricemath/ricemath-ode/blob/main/docs/validation-report.json) lists the measured records for `f32` and `f64` for every function that has reference data, with its comparison row count, error row count, and largest normalized error.
 
-- Reference values from the mpmath library at 70 digits.
+- Reference values from the mpmath library.
 - Independent formulas, where they are available.
-- 1,672 comparisons with scipy and numpy. Adaptive scipy values are coarse checks, not identical solver paths.
-- Checks of properties and input errors, with 396 step-count rows from a float mirror of the methods.
+- Comparisons with scipy and numpy. Adaptive scipy values are coarse checks, not identical solver paths.
+- Checks of properties, input errors, and step-count rows from a float mirror of the methods.
 
 These counts are rows, not unique problems.
-The `worst` value of each record is its largest normalized error against the mpmath values. The largest `worst` value in the report is 1286, for `rosenbrock23` in `f64`.
+The `worst` value of each record is its largest normalized error against the reference values.
 A normalized value is not an absolute error and it is not a global accuracy guarantee. Each comparison row has its own bound.
 
 ## Sources
@@ -1756,6 +1755,10 @@ Newest first. [CHANGELOG.md](https://github.com/ricemath/ricemath-ode/blob/main/
 ## Help
 
 Ask a question or report a problem on the [issues page](https://github.com/ricemath/ricemath-ode/issues).
+
+<!-- bibliography -->
+Sources: 61 of 66 public functions have a source entry and 26 are complete. See [the sources](docs/pages/bibliography.md).
+<!-- /bibliography -->
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

@@ -14,7 +14,8 @@ citations:
   - source: "Dormand, J. R. and Prince, P. J., A family of embedded Runge-Kutta formulae, Journal of Computational and Applied Mathematics (1980)"
     locator: "missing"
     read: none
-  - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I: Nonstiff Problems (book; the plan row NUM-4 names the Hairer codes; not on this machine)"
+  - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I: Nonstiff Problems (book; not on this machine)"
+    work: hairer_ode1
     locator: "missing"
     read: none
   - source: "scipy (BSD-3-Clause), scipy 1.18.1, scipy.integrate.solve_ivp"

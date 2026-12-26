@@ -1,6 +1,6 @@
 //! Dense output: the solution at the caller's output times, from the cubic Hermite form of each accepted step.
 //!
-//! Row `HERMITE-DENSE-OUTPUT`; replay and property tests are in `tests/dense.rs`,
+//! The replay and property tests are in `tests/dense.rs`,
 //! and the method specification is in `spec/dense.yaml`.
 //!
 //! Public signature (the spec file holds the formula, the input
@@ -92,6 +92,12 @@ use crate::tableau::Tableau;
 /// - [`solve_event`](crate::solve_event): stops at a zero of a function
 /// - [`hermite`]: the interpolant used between steps
 /// - [`solve_fixed`](crate::solve_fixed): fixed steps, no output times
+///
+/// # References
+///
+/// - Method: `docs/methods/dense.md#solve_dense`.
+/// - Hairer, E.; Norsett, S. P.; Wanner, G. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Gap: source not read: `hairer_ode1`.
 pub fn solve_dense<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
     tableau: &Tableau<S>,
     f: F,
@@ -182,6 +188,12 @@ pub fn solve_dense<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
 /// of a cubic on each step.
 /// # See also
 /// [`solve_dense`] and [`solve_with`].
+///
+/// # References
+///
+/// - Method: `docs/methods/dense.md#solve_integral`.
+/// - Hairer, E.; Norsett, S. P.; Wanner, G. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Gap: source not read: `hairer_ode1`.
 pub fn solve_integral<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
     tableau: &Tableau<S>,
     f: F,

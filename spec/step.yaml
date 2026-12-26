@@ -11,7 +11,8 @@ fixture: cases.tsv step bs23
 formula: "Y_i = y + h sum_{j<i} a_ij k_j, k_i = f(t + c_i h, Y_i); y_new = y + h sum b_j k_j; err = h sum e_j k_j"
 range_note: "t and h finite (InvalidInput t, h); y not empty; k at least S n, y_new and err at least n values"
 citations:
-  - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I: Nonstiff Problems (book; the plan row NUM-4 names the Hairer codes; not on this machine)"
+  - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I: Nonstiff Problems (book; not on this machine)"
+    work: hairer_ode1
     locator: "missing"
     read: none
 validation:

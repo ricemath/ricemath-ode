@@ -429,6 +429,58 @@ final class Native {
         }
         // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
         @SuppressWarnings("restricted")
+        MemorySegment callbackJacobian(Ode.Jacobian callback) {
+            Objects.requireNonNull(callback);
+            try {
+                var type = MethodType.methodType(void.class, Ode.Jacobian.class, double.class, MemorySegment.class, MemorySegment.class, long.class, MemorySegment.class);
+                var handle = MethodHandles.lookup().findVirtual(Call.class, "callJacobian", type).bindTo(this).bindTo(callback);
+                var descriptor = FunctionDescriptor.ofVoid(D, P, P, Z, P);
+                handle = handle.asType(descriptor.toMethodType());
+                return LINKER.upcallStub(handle, descriptor, arena);
+            } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+        }
+        // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
+        @SuppressWarnings("restricted")
+        void callJacobian(Ode.Jacobian callback, double t, MemorySegment y, MemorySegment dfdy, long n, MemorySegment ctx) {
+            try {
+                if (failure != null) throw failure;
+                var input = arrayDouble(y, n);
+                var matrix = new double[Math.toIntExact(Math.multiplyExact(n, n))];
+                callback.apply(t, input, matrix);
+                write(dfdy, matrix);
+            } catch (Throwable e) {
+                if (failure == null) failure = e;
+                dfdy.reinterpret(n * n * 8L).fill((byte)0xff);
+            }
+        }
+        // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
+        @SuppressWarnings("restricted")
+        MemorySegment callbackJacobianFloat(Ode.JacobianFloat callback) {
+            Objects.requireNonNull(callback);
+            try {
+                var type = MethodType.methodType(void.class, Ode.JacobianFloat.class, float.class, MemorySegment.class, MemorySegment.class, long.class, MemorySegment.class);
+                var handle = MethodHandles.lookup().findVirtual(Call.class, "callJacobianFloat", type).bindTo(this).bindTo(callback);
+                var descriptor = FunctionDescriptor.ofVoid(F, P, P, Z, P);
+                handle = handle.asType(descriptor.toMethodType());
+                return LINKER.upcallStub(handle, descriptor, arena);
+            } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+        }
+        // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
+        @SuppressWarnings("restricted")
+        void callJacobianFloat(Ode.JacobianFloat callback, float t, MemorySegment y, MemorySegment dfdy, long n, MemorySegment ctx) {
+            try {
+                if (failure != null) throw failure;
+                var input = arrayFloat(y, n);
+                var matrix = new float[Math.toIntExact(Math.multiplyExact(n, n))];
+                callback.apply(t, input, matrix);
+                write(dfdy, matrix);
+            } catch (Throwable e) {
+                if (failure == null) failure = e;
+                dfdy.reinterpret(n * n * 4L).fill((byte)0xff);
+            }
+        }
+        // FFM boundary: descriptors, lengths, and arena lifetime are checked here.
+        @SuppressWarnings("restricted")
         MemorySegment callbackEventFn(Ode.EventFn callback) {
             Objects.requireNonNull(callback);
             try {

@@ -14,7 +14,8 @@ citations:
   - source: "Bogacki, P. and Shampine, L. F., A 3(2) pair of Runge-Kutta formulas, Applied Mathematics Letters (1989)"
     locator: "missing"
     read: none
-  - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I: Nonstiff Problems (book; the plan row NUM-4 names the Hairer codes; not on this machine)"
+  - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I: Nonstiff Problems (book; not on this machine)"
+    work: hairer_ode1
     locator: "missing"
     read: none
 validation:

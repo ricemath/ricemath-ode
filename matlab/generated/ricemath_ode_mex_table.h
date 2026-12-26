@@ -39,6 +39,15 @@ static mxArray *pack_event(const rm_ode_event *event) {
     mxSetField(result, 0, "stats", pack_stats(&event->stats));
     return result;
 }
+static void callback_jacobian(double t, const double *y, double *jy, size_t n, void *ctx) {
+    callback_context *context = ctx;
+    mxArray *result = callback_call(ctx, 1, mxCreateDoubleScalar((double)t), pack_vector(y, n, false, false));
+    const double *values = mxGetPr(result);
+    const size_t count = context->jac_len != 0 ? context->jac_len : n * n;
+    const size_t given = mxGetNumberOfElements(result);
+    for (size_t i = 0; i < count; ++i) { jy[i] = i < given ? (double)values[i] : (double)0; }
+    mxDestroyArray(result);
+}
 static void callback_f(double t, const double *y, double *dy, size_t n, void *ctx) {
     mxArray *result = callback_call(ctx, 0, mxCreateDoubleScalar((double)t), pack_vector(y, n, false, false));
     const double *values = mxGetPr(result);
@@ -104,6 +113,15 @@ static mxArray *pack_event_f32(const rm_ode_event_f32 *event) {
     mxSetField(result, 0, "found", mxCreateLogicalScalar(event->found != 0));
     mxSetField(result, 0, "stats", pack_stats(&event->stats));
     return result;
+}
+static void callback_jacobian_f32(float t, const float *y, float *jy, size_t n, void *ctx) {
+    callback_context *context = ctx;
+    mxArray *result = callback_call(ctx, 1, mxCreateDoubleScalar((double)t), pack_vector(y, n, false, true));
+    const double *values = mxGetPr(result);
+    const size_t count = context->jac_len != 0 ? context->jac_len : n * n;
+    const size_t given = mxGetNumberOfElements(result);
+    for (size_t i = 0; i < count; ++i) { jy[i] = i < given ? (float)values[i] : (float)0; }
+    mxDestroyArray(result);
 }
 static void callback_f_f32(float t, const float *y, float *dy, size_t n, void *ctx) {
     mxArray *result = callback_call(ctx, 0, mxCreateDoubleScalar((double)t), pack_vector(y, n, false, true));
@@ -294,6 +312,354 @@ static mxArray *call_band_lu_solve(int argc, const mxArray *argv[], mxArray **er
         mxFree(ab);
         mxFree(pivots);
         mxFree(b);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+}
+static mxArray *call_bdf(int argc, const mxArray *argv[], mxArray **error) {
+    require(argc == 8 && mxIsLogicalScalar(argv[0]));
+    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
+    if (!single_precision) {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        require(mxIsClass(argv[1], "function_handle"));
+        context.handles[0] = argv[1];
+        require(mxIsClass(argv[2], "function_handle"));
+        context.handles[1] = argv[2];
+        const double t0 = scalar(argv[3]);
+        const double t1 = scalar(argv[4]);
+        const size_t y_len = vector_length(argv[5]);
+        double *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(double));
+        copy_in(argv[5], y, y_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[6]), 0, (double)SIZE_MAX);
+        rm_ode_options options = read_options(argv[7]);
+        size_t work_count = 0;
+        if (check_status(rm_ode_bdf_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
+        const size_t work_len = work_count;
+        double *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(double));
+        const size_t pivots_len = n;
+        size_t *pivots = mxCalloc(pivots_len == 0 ? 1 : pivots_len, sizeof(size_t));
+        rm_ode_stats out = {0};
+        require_length(y_len, n);
+        const int32_t status = rm_ode_bdf(callback_f, callback_jacobian, &context, t0, t1, y, n, &options, work, work_len, pivots, pivots_len, &out, &detail);
+        const char *fields[] = {"y", "pivots", "out"};
+        mxArray *result = mxCreateStructMatrix(1, 1, 3, fields);
+        mxSetField(result, 0, "y", pack_vector(y, y_len, false, single_precision));
+        mxSetField(result, 0, "pivots", pack_vector(pivots, pivots_len, true, single_precision));
+        mxSetField(result, 0, "out", pack_stats(&out));
+        mxFree(y);
+        mxFree(work);
+        mxFree(pivots);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+    else {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        require(mxIsClass(argv[1], "function_handle"));
+        context.handles[0] = argv[1];
+        require(mxIsClass(argv[2], "function_handle"));
+        context.handles[1] = argv[2];
+        const float t0 = (float)scalar(argv[3]);
+        const float t1 = (float)scalar(argv[4]);
+        const size_t y_len = vector_length(argv[5]);
+        float *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(float));
+        copy_in(argv[5], y, y_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[6]), 0, (double)SIZE_MAX);
+        rm_ode_options_f32 options = read_options_f32(argv[7]);
+        size_t work_count = 0;
+        if (check_status(rm_ode_bdf_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
+        const size_t work_len = work_count;
+        float *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(float));
+        const size_t pivots_len = n;
+        size_t *pivots = mxCalloc(pivots_len == 0 ? 1 : pivots_len, sizeof(size_t));
+        rm_ode_stats out = {0};
+        require_length(y_len, n);
+        const int32_t status = rm_ode_bdf_f32(callback_f_f32, callback_jacobian_f32, &context, t0, t1, y, n, &options, work, work_len, pivots, pivots_len, &out, &detail);
+        const char *fields[] = {"y", "pivots", "out"};
+        mxArray *result = mxCreateStructMatrix(1, 1, 3, fields);
+        mxSetField(result, 0, "y", pack_vector(y, y_len, false, single_precision));
+        mxSetField(result, 0, "pivots", pack_vector(pivots, pivots_len, true, single_precision));
+        mxSetField(result, 0, "out", pack_stats(&out));
+        mxFree(y);
+        mxFree(work);
+        mxFree(pivots);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+}
+static mxArray *call_bdf_band(int argc, const mxArray *argv[], mxArray **error) {
+    require(argc == 10 && mxIsLogicalScalar(argv[0]));
+    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
+    if (!single_precision) {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        require(mxIsClass(argv[1], "function_handle"));
+        context.handles[0] = argv[1];
+        require(mxIsClass(argv[2], "function_handle"));
+        context.handles[1] = argv[2];
+        const size_t kl = (size_t)integer_arg(scalar(argv[3]), 0, (double)SIZE_MAX);
+        const size_t ku = (size_t)integer_arg(scalar(argv[4]), 0, (double)SIZE_MAX);
+        const double t0 = scalar(argv[5]);
+        const double t1 = scalar(argv[6]);
+        const size_t y_len = vector_length(argv[7]);
+        double *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(double));
+        copy_in(argv[7], y, y_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[8]), 0, (double)SIZE_MAX);
+        rm_ode_options options = read_options(argv[9]);
+        size_t work_count = 0;
+        if (check_status(rm_ode_bdf_band_work_len(n, kl, ku, &work_count, &detail), &detail, error)) { return NULL; }
+        size_t band_count = 0;
+        if (check_status(rm_ode_band_len(n, kl, ku, &band_count, &detail), &detail, error)) { return NULL; }
+        context.jac_len = band_count;
+        const size_t work_len = work_count;
+        double *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(double));
+        const size_t pivots_len = n;
+        size_t *pivots = mxCalloc(pivots_len == 0 ? 1 : pivots_len, sizeof(size_t));
+        rm_ode_stats out = {0};
+        require_length(y_len, n);
+        const int32_t status = rm_ode_bdf_band(callback_f, callback_jacobian, &context, kl, ku, t0, t1, y, n, &options, work, work_len, pivots, pivots_len, &out, &detail);
+        const char *fields[] = {"y", "pivots", "out"};
+        mxArray *result = mxCreateStructMatrix(1, 1, 3, fields);
+        mxSetField(result, 0, "y", pack_vector(y, y_len, false, single_precision));
+        mxSetField(result, 0, "pivots", pack_vector(pivots, pivots_len, true, single_precision));
+        mxSetField(result, 0, "out", pack_stats(&out));
+        mxFree(y);
+        mxFree(work);
+        mxFree(pivots);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+    else {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        require(mxIsClass(argv[1], "function_handle"));
+        context.handles[0] = argv[1];
+        require(mxIsClass(argv[2], "function_handle"));
+        context.handles[1] = argv[2];
+        const size_t kl = (size_t)integer_arg(scalar(argv[3]), 0, (double)SIZE_MAX);
+        const size_t ku = (size_t)integer_arg(scalar(argv[4]), 0, (double)SIZE_MAX);
+        const float t0 = (float)scalar(argv[5]);
+        const float t1 = (float)scalar(argv[6]);
+        const size_t y_len = vector_length(argv[7]);
+        float *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(float));
+        copy_in(argv[7], y, y_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[8]), 0, (double)SIZE_MAX);
+        rm_ode_options_f32 options = read_options_f32(argv[9]);
+        size_t work_count = 0;
+        if (check_status(rm_ode_bdf_band_work_len(n, kl, ku, &work_count, &detail), &detail, error)) { return NULL; }
+        size_t band_count = 0;
+        if (check_status(rm_ode_band_len(n, kl, ku, &band_count, &detail), &detail, error)) { return NULL; }
+        context.jac_len = band_count;
+        const size_t work_len = work_count;
+        float *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(float));
+        const size_t pivots_len = n;
+        size_t *pivots = mxCalloc(pivots_len == 0 ? 1 : pivots_len, sizeof(size_t));
+        rm_ode_stats out = {0};
+        require_length(y_len, n);
+        const int32_t status = rm_ode_bdf_band_f32(callback_f_f32, callback_jacobian_f32, &context, kl, ku, t0, t1, y, n, &options, work, work_len, pivots, pivots_len, &out, &detail);
+        const char *fields[] = {"y", "pivots", "out"};
+        mxArray *result = mxCreateStructMatrix(1, 1, 3, fields);
+        mxSetField(result, 0, "y", pack_vector(y, y_len, false, single_precision));
+        mxSetField(result, 0, "pivots", pack_vector(pivots, pivots_len, true, single_precision));
+        mxSetField(result, 0, "out", pack_stats(&out));
+        mxFree(y);
+        mxFree(work);
+        mxFree(pivots);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+}
+static mxArray *call_bdf_fd(int argc, const mxArray *argv[], mxArray **error) {
+    require(argc == 7 && mxIsLogicalScalar(argv[0]));
+    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
+    if (!single_precision) {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        require(mxIsClass(argv[1], "function_handle"));
+        context.handles[0] = argv[1];
+        const double t0 = scalar(argv[2]);
+        const double t1 = scalar(argv[3]);
+        const size_t y_len = vector_length(argv[4]);
+        double *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(double));
+        copy_in(argv[4], y, y_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[5]), 0, (double)SIZE_MAX);
+        rm_ode_options options = read_options(argv[6]);
+        size_t work_count = 0;
+        if (check_status(rm_ode_bdf_fd_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
+        const size_t work_len = work_count;
+        double *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(double));
+        const size_t pivots_len = n;
+        size_t *pivots = mxCalloc(pivots_len == 0 ? 1 : pivots_len, sizeof(size_t));
+        rm_ode_stats out = {0};
+        require_length(y_len, n);
+        const int32_t status = rm_ode_bdf_fd(callback_f, &context, t0, t1, y, n, &options, work, work_len, pivots, pivots_len, &out, &detail);
+        const char *fields[] = {"y", "pivots", "out"};
+        mxArray *result = mxCreateStructMatrix(1, 1, 3, fields);
+        mxSetField(result, 0, "y", pack_vector(y, y_len, false, single_precision));
+        mxSetField(result, 0, "pivots", pack_vector(pivots, pivots_len, true, single_precision));
+        mxSetField(result, 0, "out", pack_stats(&out));
+        mxFree(y);
+        mxFree(work);
+        mxFree(pivots);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+    else {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        require(mxIsClass(argv[1], "function_handle"));
+        context.handles[0] = argv[1];
+        const float t0 = (float)scalar(argv[2]);
+        const float t1 = (float)scalar(argv[3]);
+        const size_t y_len = vector_length(argv[4]);
+        float *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(float));
+        copy_in(argv[4], y, y_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[5]), 0, (double)SIZE_MAX);
+        rm_ode_options_f32 options = read_options_f32(argv[6]);
+        size_t work_count = 0;
+        if (check_status(rm_ode_bdf_fd_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
+        const size_t work_len = work_count;
+        float *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(float));
+        const size_t pivots_len = n;
+        size_t *pivots = mxCalloc(pivots_len == 0 ? 1 : pivots_len, sizeof(size_t));
+        rm_ode_stats out = {0};
+        require_length(y_len, n);
+        const int32_t status = rm_ode_bdf_fd_f32(callback_f_f32, &context, t0, t1, y, n, &options, work, work_len, pivots, pivots_len, &out, &detail);
+        const char *fields[] = {"y", "pivots", "out"};
+        mxArray *result = mxCreateStructMatrix(1, 1, 3, fields);
+        mxSetField(result, 0, "y", pack_vector(y, y_len, false, single_precision));
+        mxSetField(result, 0, "pivots", pack_vector(pivots, pivots_len, true, single_precision));
+        mxSetField(result, 0, "out", pack_stats(&out));
+        mxFree(y);
+        mxFree(work);
+        mxFree(pivots);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+}
+static mxArray *call_bdf_fixed(int argc, const mxArray *argv[], mxArray **error) {
+    require(argc == 10 && mxIsLogicalScalar(argv[0]));
+    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
+    if (!single_precision) {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        const size_t order = (size_t)integer_arg(scalar(argv[1]), 0, (double)SIZE_MAX);
+        const uint32_t steps = (uint32_t)integer_arg(scalar(argv[2]), 0, 4294967296.0);
+        require(mxIsClass(argv[3], "function_handle"));
+        context.handles[0] = argv[3];
+        require(mxIsClass(argv[4], "function_handle"));
+        context.handles[1] = argv[4];
+        const double t0 = scalar(argv[5]);
+        const double h = scalar(argv[6]);
+        const size_t hist_len = vector_length(argv[7]);
+        double *hist = mxCalloc(hist_len == 0 ? 1 : hist_len, sizeof(double));
+        copy_in(argv[7], hist, hist_len, false, single_precision);
+        const size_t y_len = vector_length(argv[8]);
+        double *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(double));
+        copy_in(argv[8], y, y_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[9]), 0, (double)SIZE_MAX);
+        size_t work_count = 0;
+        if (check_status(rm_ode_bdf_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
+        const size_t work_len = work_count;
+        double *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(double));
+        const size_t pivots_len = n;
+        size_t *pivots = mxCalloc(pivots_len == 0 ? 1 : pivots_len, sizeof(size_t));
+        require_length(y_len, n);
+        const int32_t status = rm_ode_bdf_fixed(order, steps, callback_f, callback_jacobian, &context, t0, h, hist, hist_len, y, n, work, work_len, pivots, pivots_len, &detail);
+        const char *fields[] = {"y", "pivots"};
+        mxArray *result = mxCreateStructMatrix(1, 1, 2, fields);
+        mxSetField(result, 0, "y", pack_vector(y, y_len, false, single_precision));
+        mxSetField(result, 0, "pivots", pack_vector(pivots, pivots_len, true, single_precision));
+        mxFree(hist);
+        mxFree(y);
+        mxFree(work);
+        mxFree(pivots);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+    else {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        const size_t order = (size_t)integer_arg(scalar(argv[1]), 0, (double)SIZE_MAX);
+        const uint32_t steps = (uint32_t)integer_arg(scalar(argv[2]), 0, 4294967296.0);
+        require(mxIsClass(argv[3], "function_handle"));
+        context.handles[0] = argv[3];
+        require(mxIsClass(argv[4], "function_handle"));
+        context.handles[1] = argv[4];
+        const float t0 = (float)scalar(argv[5]);
+        const float h = (float)scalar(argv[6]);
+        const size_t hist_len = vector_length(argv[7]);
+        float *hist = mxCalloc(hist_len == 0 ? 1 : hist_len, sizeof(float));
+        copy_in(argv[7], hist, hist_len, false, single_precision);
+        const size_t y_len = vector_length(argv[8]);
+        float *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(float));
+        copy_in(argv[8], y, y_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[9]), 0, (double)SIZE_MAX);
+        size_t work_count = 0;
+        if (check_status(rm_ode_bdf_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
+        const size_t work_len = work_count;
+        float *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(float));
+        const size_t pivots_len = n;
+        size_t *pivots = mxCalloc(pivots_len == 0 ? 1 : pivots_len, sizeof(size_t));
+        require_length(y_len, n);
+        const int32_t status = rm_ode_bdf_fixed_f32(order, steps, callback_f_f32, callback_jacobian_f32, &context, t0, h, hist, hist_len, y, n, work, work_len, pivots, pivots_len, &detail);
+        const char *fields[] = {"y", "pivots"};
+        mxArray *result = mxCreateStructMatrix(1, 1, 2, fields);
+        mxSetField(result, 0, "y", pack_vector(y, y_len, false, single_precision));
+        mxSetField(result, 0, "pivots", pack_vector(pivots, pivots_len, true, single_precision));
+        mxFree(hist);
+        mxFree(y);
+        mxFree(work);
+        mxFree(pivots);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+}
+static mxArray *call_bdf_interp(int argc, const mxArray *argv[], mxArray **error) {
+    require(argc == 4 && mxIsLogicalScalar(argv[0]));
+    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
+    if (!single_precision) {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        const double s = scalar(argv[1]);
+        const size_t order = (size_t)integer_arg(scalar(argv[2]), 0, (double)SIZE_MAX);
+        const size_t d_len = vector_length(argv[3]);
+        double *d = mxCalloc(d_len == 0 ? 1 : d_len, sizeof(double));
+        copy_in(argv[3], d, d_len, false, single_precision);
+        const size_t out_len = d_len / (order < 16 ? order + 1 : 16);
+        double *out = mxCalloc(out_len == 0 ? 1 : out_len, sizeof(double));
+        const int32_t status = rm_ode_bdf_interp(s, order, d, d_len, out, out_len, &detail);
+        mxArray *result = pack_vector(out, out_len, false, single_precision);
+        mxFree(d);
+        mxFree(out);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+    else {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        const float s = (float)scalar(argv[1]);
+        const size_t order = (size_t)integer_arg(scalar(argv[2]), 0, (double)SIZE_MAX);
+        const size_t d_len = vector_length(argv[3]);
+        float *d = mxCalloc(d_len == 0 ? 1 : d_len, sizeof(float));
+        copy_in(argv[3], d, d_len, false, single_precision);
+        const size_t out_len = d_len / (order < 16 ? order + 1 : 16);
+        float *out = mxCalloc(out_len == 0 ? 1 : out_len, sizeof(float));
+        const int32_t status = rm_ode_bdf_interp_f32(s, order, d, d_len, out, out_len, &detail);
+        mxArray *result = pack_vector(out, out_len, false, single_precision);
+        mxFree(d);
+        mxFree(out);
         if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
@@ -1388,6 +1754,356 @@ static mxArray *call_method_stages(int argc, const mxArray *argv[], mxArray **er
     }
     return result;
 }
+static mxArray *call_radau5(int argc, const mxArray *argv[], mxArray **error) {
+    require(argc == 8 && mxIsLogicalScalar(argv[0]));
+    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
+    if (!single_precision) {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        require(mxIsClass(argv[1], "function_handle"));
+        context.handles[0] = argv[1];
+        require(mxIsClass(argv[2], "function_handle"));
+        context.handles[1] = argv[2];
+        const double t0 = scalar(argv[3]);
+        const double t1 = scalar(argv[4]);
+        const size_t y_len = vector_length(argv[5]);
+        double *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(double));
+        copy_in(argv[5], y, y_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[6]), 0, (double)SIZE_MAX);
+        rm_ode_options options = read_options(argv[7]);
+        size_t work_count = 0;
+        if (check_status(rm_ode_radau5_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
+        const size_t work_len = work_count;
+        double *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(double));
+        const size_t pivots_len = product(3, n);
+        size_t *pivots = mxCalloc(pivots_len == 0 ? 1 : pivots_len, sizeof(size_t));
+        rm_ode_stats out = {0};
+        require_length(y_len, n);
+        const int32_t status = rm_ode_radau5(callback_f, callback_jacobian, &context, t0, t1, y, n, &options, work, work_len, pivots, pivots_len, &out, &detail);
+        const char *fields[] = {"y", "pivots", "out"};
+        mxArray *result = mxCreateStructMatrix(1, 1, 3, fields);
+        mxSetField(result, 0, "y", pack_vector(y, y_len, false, single_precision));
+        mxSetField(result, 0, "pivots", pack_vector(pivots, pivots_len, true, single_precision));
+        mxSetField(result, 0, "out", pack_stats(&out));
+        mxFree(y);
+        mxFree(work);
+        mxFree(pivots);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+    else {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        require(mxIsClass(argv[1], "function_handle"));
+        context.handles[0] = argv[1];
+        require(mxIsClass(argv[2], "function_handle"));
+        context.handles[1] = argv[2];
+        const float t0 = (float)scalar(argv[3]);
+        const float t1 = (float)scalar(argv[4]);
+        const size_t y_len = vector_length(argv[5]);
+        float *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(float));
+        copy_in(argv[5], y, y_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[6]), 0, (double)SIZE_MAX);
+        rm_ode_options_f32 options = read_options_f32(argv[7]);
+        size_t work_count = 0;
+        if (check_status(rm_ode_radau5_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
+        const size_t work_len = work_count;
+        float *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(float));
+        const size_t pivots_len = product(3, n);
+        size_t *pivots = mxCalloc(pivots_len == 0 ? 1 : pivots_len, sizeof(size_t));
+        rm_ode_stats out = {0};
+        require_length(y_len, n);
+        const int32_t status = rm_ode_radau5_f32(callback_f_f32, callback_jacobian_f32, &context, t0, t1, y, n, &options, work, work_len, pivots, pivots_len, &out, &detail);
+        const char *fields[] = {"y", "pivots", "out"};
+        mxArray *result = mxCreateStructMatrix(1, 1, 3, fields);
+        mxSetField(result, 0, "y", pack_vector(y, y_len, false, single_precision));
+        mxSetField(result, 0, "pivots", pack_vector(pivots, pivots_len, true, single_precision));
+        mxSetField(result, 0, "out", pack_stats(&out));
+        mxFree(y);
+        mxFree(work);
+        mxFree(pivots);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+}
+static mxArray *call_radau5_fd(int argc, const mxArray *argv[], mxArray **error) {
+    require(argc == 7 && mxIsLogicalScalar(argv[0]));
+    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
+    if (!single_precision) {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        require(mxIsClass(argv[1], "function_handle"));
+        context.handles[0] = argv[1];
+        const double t0 = scalar(argv[2]);
+        const double t1 = scalar(argv[3]);
+        const size_t y_len = vector_length(argv[4]);
+        double *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(double));
+        copy_in(argv[4], y, y_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[5]), 0, (double)SIZE_MAX);
+        rm_ode_options options = read_options(argv[6]);
+        size_t work_count = 0;
+        if (check_status(rm_ode_radau5_fd_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
+        const size_t work_len = work_count;
+        double *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(double));
+        const size_t pivots_len = product(3, n);
+        size_t *pivots = mxCalloc(pivots_len == 0 ? 1 : pivots_len, sizeof(size_t));
+        rm_ode_stats out = {0};
+        require_length(y_len, n);
+        const int32_t status = rm_ode_radau5_fd(callback_f, &context, t0, t1, y, n, &options, work, work_len, pivots, pivots_len, &out, &detail);
+        const char *fields[] = {"y", "pivots", "out"};
+        mxArray *result = mxCreateStructMatrix(1, 1, 3, fields);
+        mxSetField(result, 0, "y", pack_vector(y, y_len, false, single_precision));
+        mxSetField(result, 0, "pivots", pack_vector(pivots, pivots_len, true, single_precision));
+        mxSetField(result, 0, "out", pack_stats(&out));
+        mxFree(y);
+        mxFree(work);
+        mxFree(pivots);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+    else {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        require(mxIsClass(argv[1], "function_handle"));
+        context.handles[0] = argv[1];
+        const float t0 = (float)scalar(argv[2]);
+        const float t1 = (float)scalar(argv[3]);
+        const size_t y_len = vector_length(argv[4]);
+        float *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(float));
+        copy_in(argv[4], y, y_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[5]), 0, (double)SIZE_MAX);
+        rm_ode_options_f32 options = read_options_f32(argv[6]);
+        size_t work_count = 0;
+        if (check_status(rm_ode_radau5_fd_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
+        const size_t work_len = work_count;
+        float *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(float));
+        const size_t pivots_len = product(3, n);
+        size_t *pivots = mxCalloc(pivots_len == 0 ? 1 : pivots_len, sizeof(size_t));
+        rm_ode_stats out = {0};
+        require_length(y_len, n);
+        const int32_t status = rm_ode_radau5_fd_f32(callback_f_f32, &context, t0, t1, y, n, &options, work, work_len, pivots, pivots_len, &out, &detail);
+        const char *fields[] = {"y", "pivots", "out"};
+        mxArray *result = mxCreateStructMatrix(1, 1, 3, fields);
+        mxSetField(result, 0, "y", pack_vector(y, y_len, false, single_precision));
+        mxSetField(result, 0, "pivots", pack_vector(pivots, pivots_len, true, single_precision));
+        mxSetField(result, 0, "out", pack_stats(&out));
+        mxFree(y);
+        mxFree(work);
+        mxFree(pivots);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+}
+static mxArray *call_radau5_interp(int argc, const mxArray *argv[], mxArray **error) {
+    require(argc == 4 && mxIsLogicalScalar(argv[0]));
+    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
+    if (!single_precision) {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        const double theta = scalar(argv[1]);
+        const size_t y0_len = vector_length(argv[2]);
+        double *y0 = mxCalloc(y0_len == 0 ? 1 : y0_len, sizeof(double));
+        copy_in(argv[2], y0, y0_len, false, single_precision);
+        const size_t z_len = vector_length(argv[3]);
+        double *z = mxCalloc(z_len == 0 ? 1 : z_len, sizeof(double));
+        copy_in(argv[3], z, z_len, false, single_precision);
+        const size_t out_len = y0_len;
+        double *out = mxCalloc(out_len == 0 ? 1 : out_len, sizeof(double));
+        const int32_t status = rm_ode_radau5_interp(theta, y0, y0_len, z, z_len, out, out_len, &detail);
+        mxArray *result = pack_vector(out, out_len, false, single_precision);
+        mxFree(y0);
+        mxFree(z);
+        mxFree(out);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+    else {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        const float theta = (float)scalar(argv[1]);
+        const size_t y0_len = vector_length(argv[2]);
+        float *y0 = mxCalloc(y0_len == 0 ? 1 : y0_len, sizeof(float));
+        copy_in(argv[2], y0, y0_len, false, single_precision);
+        const size_t z_len = vector_length(argv[3]);
+        float *z = mxCalloc(z_len == 0 ? 1 : z_len, sizeof(float));
+        copy_in(argv[3], z, z_len, false, single_precision);
+        const size_t out_len = y0_len;
+        float *out = mxCalloc(out_len == 0 ? 1 : out_len, sizeof(float));
+        const int32_t status = rm_ode_radau5_interp_f32(theta, y0, y0_len, z, z_len, out, out_len, &detail);
+        mxArray *result = pack_vector(out, out_len, false, single_precision);
+        mxFree(y0);
+        mxFree(z);
+        mxFree(out);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+}
+static mxArray *call_radau5_mass(int argc, const mxArray *argv[], mxArray **error) {
+    require(argc == 9 && mxIsLogicalScalar(argv[0]));
+    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
+    if (!single_precision) {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        require(mxIsClass(argv[1], "function_handle"));
+        context.handles[0] = argv[1];
+        require(mxIsClass(argv[2], "function_handle"));
+        context.handles[1] = argv[2];
+        const size_t mass_len = vector_length(argv[3]);
+        double *mass = mxCalloc(mass_len == 0 ? 1 : mass_len, sizeof(double));
+        copy_in(argv[3], mass, mass_len, false, single_precision);
+        const double t0 = scalar(argv[4]);
+        const double t1 = scalar(argv[5]);
+        const size_t y_len = vector_length(argv[6]);
+        double *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(double));
+        copy_in(argv[6], y, y_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[7]), 0, (double)SIZE_MAX);
+        rm_ode_options options = read_options(argv[8]);
+        size_t work_count = 0;
+        if (check_status(rm_ode_radau5_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
+        const size_t work_len = work_count;
+        double *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(double));
+        const size_t pivots_len = product(3, n);
+        size_t *pivots = mxCalloc(pivots_len == 0 ? 1 : pivots_len, sizeof(size_t));
+        rm_ode_stats out = {0};
+        require_length(y_len, n);
+        const int32_t status = rm_ode_radau5_mass(callback_f, callback_jacobian, mass, mass_len, &context, t0, t1, y, n, &options, work, work_len, pivots, pivots_len, &out, &detail);
+        const char *fields[] = {"y", "pivots", "out"};
+        mxArray *result = mxCreateStructMatrix(1, 1, 3, fields);
+        mxSetField(result, 0, "y", pack_vector(y, y_len, false, single_precision));
+        mxSetField(result, 0, "pivots", pack_vector(pivots, pivots_len, true, single_precision));
+        mxSetField(result, 0, "out", pack_stats(&out));
+        mxFree(mass);
+        mxFree(y);
+        mxFree(work);
+        mxFree(pivots);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+    else {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        require(mxIsClass(argv[1], "function_handle"));
+        context.handles[0] = argv[1];
+        require(mxIsClass(argv[2], "function_handle"));
+        context.handles[1] = argv[2];
+        const size_t mass_len = vector_length(argv[3]);
+        float *mass = mxCalloc(mass_len == 0 ? 1 : mass_len, sizeof(float));
+        copy_in(argv[3], mass, mass_len, false, single_precision);
+        const float t0 = (float)scalar(argv[4]);
+        const float t1 = (float)scalar(argv[5]);
+        const size_t y_len = vector_length(argv[6]);
+        float *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(float));
+        copy_in(argv[6], y, y_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[7]), 0, (double)SIZE_MAX);
+        rm_ode_options_f32 options = read_options_f32(argv[8]);
+        size_t work_count = 0;
+        if (check_status(rm_ode_radau5_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
+        const size_t work_len = work_count;
+        float *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(float));
+        const size_t pivots_len = product(3, n);
+        size_t *pivots = mxCalloc(pivots_len == 0 ? 1 : pivots_len, sizeof(size_t));
+        rm_ode_stats out = {0};
+        require_length(y_len, n);
+        const int32_t status = rm_ode_radau5_mass_f32(callback_f_f32, callback_jacobian_f32, mass, mass_len, &context, t0, t1, y, n, &options, work, work_len, pivots, pivots_len, &out, &detail);
+        const char *fields[] = {"y", "pivots", "out"};
+        mxArray *result = mxCreateStructMatrix(1, 1, 3, fields);
+        mxSetField(result, 0, "y", pack_vector(y, y_len, false, single_precision));
+        mxSetField(result, 0, "pivots", pack_vector(pivots, pivots_len, true, single_precision));
+        mxSetField(result, 0, "out", pack_stats(&out));
+        mxFree(mass);
+        mxFree(y);
+        mxFree(work);
+        mxFree(pivots);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+}
+static mxArray *call_radau5_mass_fd(int argc, const mxArray *argv[], mxArray **error) {
+    require(argc == 8 && mxIsLogicalScalar(argv[0]));
+    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
+    if (!single_precision) {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        require(mxIsClass(argv[1], "function_handle"));
+        context.handles[0] = argv[1];
+        const size_t mass_len = vector_length(argv[2]);
+        double *mass = mxCalloc(mass_len == 0 ? 1 : mass_len, sizeof(double));
+        copy_in(argv[2], mass, mass_len, false, single_precision);
+        const double t0 = scalar(argv[3]);
+        const double t1 = scalar(argv[4]);
+        const size_t y_len = vector_length(argv[5]);
+        double *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(double));
+        copy_in(argv[5], y, y_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[6]), 0, (double)SIZE_MAX);
+        rm_ode_options options = read_options(argv[7]);
+        size_t work_count = 0;
+        if (check_status(rm_ode_radau5_fd_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
+        const size_t work_len = work_count;
+        double *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(double));
+        const size_t pivots_len = product(3, n);
+        size_t *pivots = mxCalloc(pivots_len == 0 ? 1 : pivots_len, sizeof(size_t));
+        rm_ode_stats out = {0};
+        require_length(y_len, n);
+        const int32_t status = rm_ode_radau5_mass_fd(callback_f, mass, mass_len, &context, t0, t1, y, n, &options, work, work_len, pivots, pivots_len, &out, &detail);
+        const char *fields[] = {"y", "pivots", "out"};
+        mxArray *result = mxCreateStructMatrix(1, 1, 3, fields);
+        mxSetField(result, 0, "y", pack_vector(y, y_len, false, single_precision));
+        mxSetField(result, 0, "pivots", pack_vector(pivots, pivots_len, true, single_precision));
+        mxSetField(result, 0, "out", pack_stats(&out));
+        mxFree(mass);
+        mxFree(y);
+        mxFree(work);
+        mxFree(pivots);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+    else {
+        rm_ode_error_detail detail = {0};
+        callback_context context = {0};
+        (void)context;
+        require(mxIsClass(argv[1], "function_handle"));
+        context.handles[0] = argv[1];
+        const size_t mass_len = vector_length(argv[2]);
+        float *mass = mxCalloc(mass_len == 0 ? 1 : mass_len, sizeof(float));
+        copy_in(argv[2], mass, mass_len, false, single_precision);
+        const float t0 = (float)scalar(argv[3]);
+        const float t1 = (float)scalar(argv[4]);
+        const size_t y_len = vector_length(argv[5]);
+        float *y = mxCalloc(y_len == 0 ? 1 : y_len, sizeof(float));
+        copy_in(argv[5], y, y_len, false, single_precision);
+        const size_t n = (size_t)integer_arg(scalar(argv[6]), 0, (double)SIZE_MAX);
+        rm_ode_options_f32 options = read_options_f32(argv[7]);
+        size_t work_count = 0;
+        if (check_status(rm_ode_radau5_fd_work_len(n, &work_count, &detail), &detail, error)) { return NULL; }
+        const size_t work_len = work_count;
+        float *work = mxCalloc(work_len == 0 ? 1 : work_len, sizeof(float));
+        const size_t pivots_len = product(3, n);
+        size_t *pivots = mxCalloc(pivots_len == 0 ? 1 : pivots_len, sizeof(size_t));
+        rm_ode_stats out = {0};
+        require_length(y_len, n);
+        const int32_t status = rm_ode_radau5_mass_fd_f32(callback_f_f32, mass, mass_len, &context, t0, t1, y, n, &options, work, work_len, pivots, pivots_len, &out, &detail);
+        const char *fields[] = {"y", "pivots", "out"};
+        mxArray *result = mxCreateStructMatrix(1, 1, 3, fields);
+        mxSetField(result, 0, "y", pack_vector(y, y_len, false, single_precision));
+        mxSetField(result, 0, "pivots", pack_vector(pivots, pivots_len, true, single_precision));
+        mxSetField(result, 0, "out", pack_stats(&out));
+        mxFree(mass);
+        mxFree(y);
+        mxFree(work);
+        mxFree(pivots);
+        if (check_status(status, &detail, error)) { return NULL; }
+        return result;
+    }
+}
 static mxArray *call_richardson_work_len(int argc, const mxArray *argv[], mxArray **error) {
     check_args(argc, argv, 2, 0);
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
@@ -2383,6 +3099,11 @@ static const struct { const char *name;
     {"band_lu_det", call_band_lu_det},
     {"band_lu_factor", call_band_lu_factor},
     {"band_lu_solve", call_band_lu_solve},
+    {"bdf", call_bdf},
+    {"bdf_band", call_bdf_band},
+    {"bdf_fd", call_bdf_fd},
+    {"bdf_fixed", call_bdf_fixed},
+    {"bdf_interp", call_bdf_interp},
     {"default_options", call_default_options},
     {"dop853_dense_eval", call_dop853_dense_eval},
     {"dop853_dense_prepare", call_dop853_dense_prepare},
@@ -2405,6 +3126,11 @@ static const struct { const char *name;
     {"lu_solve_transpose", call_lu_solve_transpose},
     {"matrix_norm1", call_matrix_norm1},
     {"method_stages", call_method_stages},
+    {"radau5", call_radau5},
+    {"radau5_fd", call_radau5_fd},
+    {"radau5_interp", call_radau5_interp},
+    {"radau5_mass", call_radau5_mass},
+    {"radau5_mass_fd", call_radau5_mass_fd},
     {"richardson_work_len", call_richardson_work_len},
     {"rosenbrock23", call_rosenbrock23},
     {"rosenbrock23_fd", call_rosenbrock23_fd},

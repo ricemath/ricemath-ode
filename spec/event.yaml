@@ -11,7 +11,8 @@ fixture: cases.tsv solve_event bs23
 formula: "the first accepted step with g(t0 of step) g(t1 of step) <= 0 (g at its start not 0); bisection of g(t, hermite(t)) to adjacent floats"
 range_note: "t0, t1 finite; y; options; work at least (S + 2) n + n"
 citations:
-  - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I: Nonstiff Problems (book; the plan row NUM-4 names the Hairer codes; not on this machine)"
+  - source: "Hairer, E., Norsett, S. P. and Wanner, G., Solving Ordinary Differential Equations I: Nonstiff Problems (book; not on this machine)"
+    work: hairer_ode1
     locator: "missing"
     read: none
   - source: "scipy (BSD-3-Clause), scipy 1.18.1, scipy.integrate.solve_ivp"

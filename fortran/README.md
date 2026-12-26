@@ -192,13 +192,56 @@ New: `ode_dop853_solve`, `ode_dop853_step`, `ode_dop853_error_norm`, `ode_dop853
 
 Checked in `fortran/test/test_ode.f90`: `ode_dop853_solve` on `y' = -y` agrees with the six decay rows of `tests/data/dop853.tsv` within `1e-10` (options `rtol = 1e-13`, `atol = 1e-15`); one step of 0.1 gives `exp(-0.1)` and the dense value at 0.05 gives `exp(-0.05)` within `1e-10`. A NaN step, a negative `rtol` and sizes that differ give a status other than 0.
 
-Not in this language: `dop853_solve_dense` and `dop853_solve_event` (open; not yet written).
+Also new: `ode_dop853_solve_dense` and `ode_dop853_solve_event`.
+
+- `status = ode_dop853_solve_dense(f, ctx, t0, y, t_out, y_out, options, stats)`: `y` holds the start at `t0`. `t_out` has the times (rising); `y_out` gets `n` values for each time.
+- `status = ode_dop853_solve_event(f, g, ctx, t0, t1, y, options, event)`: `g(t, y, n, ctx)` gives the event value. `event` is the record `ode_event`: `found` is 1 when `g` crosses 0, and `t` is the time of the crossing.
+
+Checked in `fortran/test/test_ode.f90`: the dense values on `y' = -y` agree with `exp(-t)` within `1e-9`, and the event time is `ln 2` within `1e-8`. A short `y_out` and a negative `rtol` give a status other than 0.
+
+### fd_jacobian
+
+**In plain words:** Estimates the Jacobian of your function by small changes of each value. Use it when you cannot write the Jacobian by hand.
+
+Call: `status = ode_fd_jacobian(f, ctx, t, y, f0, jy, jt)`. `f0` is `f(t, y)`. `jy` gets the `n` by `n` Jacobian row by row, and `jt` gets `df/dt`.
+
+### hermite
+
+**In plain words:** Gives you the state at a time inside a step that the solver accepted. Use it in the `observe` function of `solve_with`.
+
+Call: `status = ode_hermite(t0, t1, y0, y1, f0, f1, t, out)`. `out` gets the cubic Hermite value at `t` in the step from `t0` to `t1`. The four arrays must have the same size, else the status is `ODE_INVALID_INPUT`.
+
+### rosenbrock23_step
+
+**In plain words:** Makes one step of the stiff method. Use it when you write your own loop for a stiff problem.
+
+Call: `status = ode_rosenbrock23_step(f, jac, ctx, t, h, y, out)`. `jac(t, y, dfdy, dfdt, n, ctx)` has the interface `ode_jac_dt`. `out` has `2 n` numbers: the new state, then the error estimate.
+
+### rosenbrock23_fd
+
+**In plain words:** Does the same as `rosenbrock23`, but you do not give the Jacobian. The library estimates it. Use it when the Jacobian is hard to write.
+
+Call: `status = ode_rosenbrock23_fd(f, ctx, t0, t1, y, options, stats)`. `y` holds the start and gets the end.
+
+### solve_event
+
+**In plain words:** Follows the system until your value `g` changes sign, for example until a ball hits the floor. It tells you when this happens and where the system is then.
+
+Call: `status = ode_solve_event(method, f, g, ctx, t0, t1, y, options, event)`. `method` is one of the explicit methods `ODE_METHOD_*`. `found` of `event` is 1 when `g` changes sign, and `t` is the time.
+
+### solve_fixed_richardson
+
+**In plain words:** Follows the system with fixed steps, and also tells you how large the error is. Use it when the step count is fixed and you still want an error estimate.
+
+Call: `status = ode_solve_fixed_richardson(method, f, ctx, t0, t1, steps, y, err, stats)`. `y` gets the improved end state and `err` the error estimate, `n` numbers each.
+
+Checked in `fortran/test/test_extra.f90`: `ode_fd_jacobian` replays the oscillator and logistic rows of `tests/data/fd_jacobian.tsv`, and `ode_solve_fixed_richardson` replays all valid rows of `tests/data/fixed_richardson.tsv` (both read in place) at the bound of each row. The step, the stiff solver and the event time agree with `exp` and `ln 2`. Zero steps, a wrong array size, a NaN time and an empty state give a status other than 0.
 
 ### Other calls
 
 `ode_default_options` gives the default options. `ode_validate_options` checks them. `ode_version` gives the version of the C library as text.
 
-Not in this language: solve_fixed_richardson, solve_integral, solve_with, step, band_len, batch_kernel, error_norm_batch, fd_jacobian, hermite, hermite_batch, initial_step, richardson_work_len, rosenbrock23, rosenbrock23_fd, rosenbrock23_fd_work_len, rosenbrock23_step, rosenbrock23_work_len, solve_dense, solve_event, solve_event_dir
+Not in this language: solve_integral, solve_with, step, band_len, batch_kernel, error_norm_batch, hermite_batch, initial_step, richardson_work_len, rosenbrock23, rosenbrock23_fd_work_len, rosenbrock23_work_len, solve_dense, solve_event_dir
 
 ## Release notes
 
@@ -211,25 +254,21 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
-## Radau IIA and BDF functions (not in Fortran yet)
+## Radau IIA and BDF functions
 
-Fortran does not offer the Radau IIA and BDF functions yet. The C library has them, for `double` and `float`. A Fortran call is planned for a later release.
+Fortran has these calls for `double`: `ode_radau5`, `ode_radau5_fd`, `ode_radau5_mass`, `ode_radau5_mass_fd`, `ode_radau5_interp`, `ode_bdf`, `ode_bdf_fd`, `ode_bdf_band`, `ode_bdf_fixed` and `ode_bdf_interp`. Each gives a status (0 is good). The module makes the work memory in the call.
 
-- `rm_ode_bdf` and its `_f32` form: not offered in Fortran yet.
-- `rm_ode_bdf_band` and its `_f32` form: not offered in Fortran yet.
-- `rm_ode_bdf_band_work_len` and its `_f32` form: not offered in Fortran yet.
-- `rm_ode_bdf_fd` and its `_f32` form: not offered in Fortran yet.
-- `rm_ode_bdf_fd_work_len` and its `_f32` form: not offered in Fortran yet.
-- `rm_ode_bdf_fixed` and its `_f32` form: not offered in Fortran yet.
-- `rm_ode_bdf_interp` and its `_f32` form: not offered in Fortran yet.
-- `rm_ode_bdf_observe` and its `_f32` form: not offered in Fortran yet.
-- `rm_ode_bdf_work_len` and its `_f32` form: not offered in Fortran yet.
-- `rm_ode_radau5` and its `_f32` form: not offered in Fortran yet.
-- `rm_ode_radau5_fd` and its `_f32` form: not offered in Fortran yet.
-- `rm_ode_radau5_fd_work_len` and its `_f32` form: not offered in Fortran yet.
-- `rm_ode_radau5_interp` and its `_f32` form: not offered in Fortran yet.
-- `rm_ode_radau5_mass` and its `_f32` form: not offered in Fortran yet.
-- `rm_ode_radau5_mass_fd` and its `_f32` form: not offered in Fortran yet.
-- `rm_ode_radau5_observe` and its `_f32` form: not offered in Fortran yet.
-- `rm_ode_radau5_tableau` and its `_f32` form: not offered in Fortran yet.
-- `rm_ode_radau5_work_len` and its `_f32` form: not offered in Fortran yet.
+- `status = ode_radau5(f, jac, ctx, t0, t1, y, options, stats)`: `jac(t, y, dfdy, n, ctx)` writes the Jacobian row by row. `ode_radau5_fd` has no `jac`. `ode_radau5_mass` and `ode_radau5_mass_fd` take the mass matrix `mass` (row by row) after `f` (and `jac`).
+- `status = ode_bdf(f, jac, ctx, t0, t1, y, options, stats)`, `ode_bdf_fd` (no `jac`) and `ode_bdf_band(f, jac, ctx, kl, ku, t0, t1, y, options, stats)`: `jac` of `ode_bdf_band` writes the band layout of `ode_band_lu_factor`.
+- `status = ode_bdf_fixed(order, steps, f, jac, ctx, t0, h, hist, y)`: fixed step, fixed order 1 to 5. `hist` holds `order + 1` states.
+- `status = ode_bdf_interp(s, order, d, out)` and `status = ode_radau5_interp(theta, y0, z, out)` give the state inside a step from the difference table or the stage values.
+
+Checked in `fortran/test/test_ode.f90`: each solver replays the rows `stiff_linear` and `index1` of `tests/data/radau5.tsv` (read in place) at the tolerance of the Rust tests. An order of 0, a NaN time, and a mass matrix or `z` that is too short give a status other than 0.
+
+Not in this language, with the reason:
+
+- `rm_ode_bdf_observe` and `rm_ode_radau5_observe`: the observer gets the step tables of the method, and the module has no type for them.
+- `rm_ode_radau5_tableau`: it gives two fixed constant tables that the page of the method prints.
+- The functions `rm_ode_*_work_len`: the module makes the work memory itself.
+
+The test `fortran/test/test_coverage.f90` reads the C header and fails, with the name, when a function has no binding and is not in its list of exceptions.

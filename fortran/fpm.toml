@@ -25,3 +25,13 @@ main = "example.f90"
 name = "test_linalg"
 source-dir = "test"
 main = "test_linalg.f90"
+
+[[test]]
+name = "test_coverage"
+source-dir = "test"
+main = "test_coverage.f90"
+
+[[test]]
+name = "test_extra"
+source-dir = "test"
+main = "test_extra.f90"

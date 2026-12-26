@@ -213,6 +213,13 @@ functions below have no fixture replay. Each has a measured test file that calls
 
 | Function | Measured by |
 |---|---|
+| dae | tests/dae.rs |
+| dae_band | tests/dae.rs |
+| dae_consistent_start | tests/dae.rs |
+| dae_consistent_start_fd | tests/dae.rs |
+| dae_differential | tests/dae.rs |
+| dae_fd | tests/dae.rs |
+| dae_observe | tests/dae.rs |
 | band_lu_det | tests/lu_extras.rs |
 | band_lu_factor | tests/band_lu.rs |
 | band_lu_solve | tests/band_lu.rs |

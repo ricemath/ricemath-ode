@@ -1,7 +1,7 @@
 //! The explicit Runge-Kutta method DOP853: order 8, with an error estimate that combines an
 //! order 5 and an order 3 embedded method, and a dense output of order 7.
 //!
-//! Row `ODE-DOP853-RS`. The coefficients are in `dop853_coeffs.rs` (generated from the source
+//! The coefficients are in `dop853_coeffs.rs` (generated from the source
 //! file named in `PROVENANCE.md`). The code is written from the definition of an embedded
 //! Runge-Kutta method: this method has 12 stages for the step, one more stage `f(t + h, y_new)`
 //! that the next step uses as its first stage (first same as last), and 3 more stages that only
@@ -51,6 +51,11 @@ const RC: usize = 7;
 /// # See also
 ///
 /// [`dop853_solve`], [`crate::work_len`].
+///
+/// # References
+///
+/// - Method: `docs/methods/dop853.md#dop853_work_len`.
+/// - Defined or derived in the method section; no outside source.
 #[must_use]
 pub const fn dop853_work_len(n: usize) -> usize {
     (ALL + 3 + RC).saturating_mul(n)
@@ -111,6 +116,13 @@ fn advance<T: Float>(y: &[T], h: T, target: &mut [T]) {
 /// - [`dop853_solve`]: the adaptive loop built on this function
 /// - [`dop853_error_norm`]: judge the two error vectors
 /// - [`step`](crate::step()): the step of the other methods
+///
+/// # References
+///
+/// - Method: `docs/methods/dop853.md#dop853_step`.
+/// - `SciPy` contributors. (no year). `scipy/integrate/_ivp/dop853_coefficients.py` (BSD-3-Clause), numbers only. scipy v1.16.0. Locator: route X: arrays A, B, C, D, E3, E5. Role: constants. Read: direct, read by the authors of this library.
+/// - Hairer, E.; Norsett, S. P.; Wanner, G. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Gap: source not read: `scipy_dop853_coefficients`, `hairer_ode1`.
 pub fn dop853_step<T: Float, F: FnMut(T, &[T], &mut [T])>(
     f: &mut F,
     t: T,
@@ -186,6 +198,12 @@ pub fn dop853_step<T: Float, F: FnMut(T, &[T], &mut [T])>(
 /// # See also
 ///
 /// [`dop853_step`], [`error_norm`](crate::error_norm()).
+///
+/// # References
+///
+/// - Method: `docs/methods/dop853.md#dop853_error_norm`.
+/// - Hairer, E.; Norsett, S. P.; Wanner, G. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: formula. Read: none, no one has read it for this library yet.
+/// - Gap: source not read: `hairer_ode1`.
 #[must_use]
 pub fn dop853_error_norm<T: Float>(
     err5: &[T],
@@ -254,6 +272,13 @@ pub fn dop853_error_norm<T: Float>(
 /// # See also
 ///
 /// [`dop853_dense_eval`], [`dop853_solve_dense`], [`hermite`](crate::hermite()).
+///
+/// # References
+///
+/// - Method: `docs/methods/dop853.md#dop853_dense_prepare`.
+/// - `SciPy` contributors. (no year). `scipy/integrate/_ivp/dop853_coefficients.py` (BSD-3-Clause), numbers only. scipy v1.16.0. Locator: route X: arrays A, B, C, D, E3, E5. Role: constants. Read: direct, read by the authors of this library.
+/// - Hairer, E.; Norsett, S. P.; Wanner, G. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Gap: source not read: `scipy_dop853_coefficients`, `hairer_ode1`.
 pub fn dop853_dense_prepare<T: Float, F: FnMut(T, &[T], &mut [T])>(
     f: &mut F,
     t: T,
@@ -329,6 +354,12 @@ pub fn dop853_dense_prepare<T: Float, F: FnMut(T, &[T], &mut [T])>(
 /// # See also
 ///
 /// [`dop853_dense_prepare`], [`hermite`](crate::hermite()).
+///
+/// # References
+///
+/// - Method: `docs/methods/dop853.md#dop853_dense_eval`.
+/// - Hairer, E.; Norsett, S. P.; Wanner, G. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: formula. Read: none, no one has read it for this library yet.
+/// - Gap: source not read: `hairer_ode1`.
 pub fn dop853_dense_eval<T: Float>(t0: T, h: T, y0: &[T], rc: &[T], t: T, out: &mut [T]) {
     let n = y0.len();
     let theta = (t - t0) / h;

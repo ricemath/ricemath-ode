@@ -1,6 +1,6 @@
 //! The Dormand-Prince 5(4) pair (7 stages, first same as last).
 //!
-//! Row `DORMAND-PRINCE-5-4`; validated by `tests/dopri5.rs`. The spec file holds the
+//! The tests are in `tests/dopri5.rs`. The spec file holds the
 //! formula, input rules, citations and validation routes:
 //!
 //! ```text

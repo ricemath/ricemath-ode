@@ -5,6 +5,18 @@ This file lists what is new in each release of `ricemath-ode`, newest first.
 ## Unreleased
 
 - Rust: new module `ricemath_ode::dae` for implicit equations `F(t, y, y') = 0` of index 1 with algebraic constraints: `dae`, `dae_fd`, `dae_band`, `dae_observe`, `dae_differential`, `dae_consistent_start`, `dae_consistent_start_fd` and five work length functions. No present function changed.
+
+- Ada: `Bdf_Fixed` in `Ricemath_Ode.Bdf`, with tests of the order and of invalid input.
+
+- Ada: `Dop853_Step`, `Dop853_Dense_Prepare` and `Dop853_Dense_Eval` in `Ricemath_Ode.Dop853`, tested against `tests/data/dop853.tsv`; `radau5_mass` and `radau5_mass_fd` stay open until the Ada stiff solvers exist
+
+- Fortran and Ada: Fortran has `fd_jacobian`, `hermite`, `rosenbrock23_step`, `rosenbrock23_fd`, `solve_event` and `solve_fixed_richardson`; Ada has `band_lu_factor`, `band_lu_solve` and `band_lu_det`. Each has replay tests of the reference data. Ada still lacks `bdf_fixed`, `dop853_step`, `dop853_dense_prepare`, `dop853_dense_eval`, `radau5_mass` and `radau5_mass_fd`.
+
+- Fortran, MATLAB and Excel XLL: the Radau IIA and BDF functions are now in Fortran (`radau5`, `radau5_fd`, `radau5_mass`, `radau5_mass_fd`, `radau5_interp`, `bdf`, `bdf_fd`, `bdf_band`, `bdf_fixed`, `bdf_interp`, `dop853_solve_dense`, `dop853_solve_event`) and in MATLAB (the same, except `dop853_solve_*`). The Excel XLL has `ODE.BDF_INTERP`, `ODE.RADAU5_INTERP` and `ODE.DOP853_DENSE_EVAL`. Each folder has replay tests and a test that reads the C header and names a missing function.
+
+- Tests: `cargo test --workspace` passes with only Rust installed. A test that starts `python3` prints `SKIP` and returns when it is missing; `tools/gate.sh` sets `RICEMATH_REPO_TESTS=1`, so a missing program fails there.
+
+- JavaScript, R, Perl and Java: the Radau IIA and BDF functions are now in the language (`bdf_fixed` in JavaScript; `radau5`, `radau5_fd`, `radau5_mass`, `radau5_mass_fd`, `radau5_interp`, `bdf`, `bdf_fd`, `bdf_band`, `bdf_interp` in R and Perl; the same and `bdf_fixed` in Java), with replay tests of `tests/data/radau5.tsv` and `tests/data/bdf_reference.tab` and a test of each language that reads the C header.
 - Python: `wheels.yml` builds a source package that needs no built C library, and wheels for free-threaded Python 3.14t (the artifacts are named `extra-...`; they are not on PyPI).
 - C library and C#: the Radau IIA and BDF stiff solvers are now exported in `double` and `float` (`rm_ode_radau5*` and `rm_ode_bdf*`). The Java, Python, Perl, MATLAB and Octave, R and Fortran pages name them as not offered there yet.
 

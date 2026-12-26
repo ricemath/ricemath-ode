@@ -6,6 +6,7 @@ set -euo pipefail
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
 export PATH="$JS_TOOLS/node_modules/.bin:$HOME/.local/bin:$HOME/.cargo/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin:$HOME/.local/rlang/bin"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
+export RICEMATH_REPO_TESTS=1
 
 fail() { printf 'gate: ERROR: %s\n' "$*" >&2; exit 1; }
 require_tool() { command -v "$1" >/dev/null 2>&1 || fail "required tool $1 is not installed"; }
@@ -184,9 +185,17 @@ python3 -I tools/check_fixtures.py
 step "each public item is in a spec, each spec names a module (standard-library check)"
 python3 -I tools/check_specs.py
 
+step "user text: no plan rows, no task names in pages, spec citations or doc comments (standard-library check)"
+python3 -I tools/check_user_text.py --self-test
+python3 -I tools/check_user_text.py
+
 step "user pages have plain words, footer and no banned text (standard-library check)"
 python3 -I tools/check_pages.py --self-test
 python3 -I tools/check_pages.py
+
+step "sources and methods register of the public functions"
+python3 -I tools/bibliography.py --check
+python3 -I tests/bibliography/run.py
 
 step "public functions have required rustdoc sections (standard-library check)"
 python3 -I tools/lint/check_fn_docs.py
@@ -638,6 +647,7 @@ java --enable-native-access=ALL-UNNAMED -Dricemath.ode.lib="$PWD/target/release/
 java --enable-native-access=ALL-UNNAMED -Dricemath.ode.lib="$PWD/target/release/libricemath_ode_capi.so" -cp target/java/classes com.ricemath.ode.ReplayTest target/java/fixture_results.tsv
 java --enable-native-access=ALL-UNNAMED -Dricemath.ode.lib="$PWD/target/release/libricemath_ode_capi.so" -cp target/java/classes com.ricemath.ode.BehaviorTest
 java --enable-native-access=ALL-UNNAMED -Dricemath.ode.lib="$PWD/target/release/libricemath_ode_capi.so" -cp target/java/classes com.ricemath.ode.Dop853Test
+java --enable-native-access=ALL-UNNAMED -Dricemath.ode.lib="$PWD/target/release/libricemath_ode_capi.so" -cp target/java/classes com.ricemath.ode.StiffTest
 java --enable-native-access=ALL-UNNAMED -Dricemath.ode.lib="$PWD/target/release/libricemath_ode_capi.so" -cp target/java/classes com.ricemath.ode.PageTest
 java --enable-native-access=ALL-UNNAMED -Dricemath.ode.lib="$PWD/target/release/libricemath_ode_capi.so" -cp target/java/classes com.ricemath.ode.LoaderTest
 

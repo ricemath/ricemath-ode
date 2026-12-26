@@ -39,6 +39,9 @@ elements, not bytes. Use consistent state units Y, time units T and matrix units
 | `ODE.LU_RCOND1` | `a` (packed factors), `n` (dimension), `pivots` (zero-based indices), `anorm` (A), `work` (range of at least `2*n` numbers) | `rm_ode_lu_rcond1` |
 | `ODE.ROSENBROCK23_WORK_LEN` | `n` (state dimension) | `rm_ode_rosenbrock23_work_len` |
 | `ODE.ROSENBROCK23_FD_WORK_LEN` | `n` (state dimension) | `rm_ode_rosenbrock23_fd_work_len` |
+| `ODE.BDF_INTERP` | `s` (step fraction), `order` (1 to 5), `d` (Y, order+1 rows of n values), `n` (state dimension) | `rm_ode_bdf_interp` |
+| `ODE.RADAU5_INTERP` | `theta` (step fraction), `y0` (Y), `z` (Y, 3 rows of n values) | `rm_ode_radau5_interp` |
+| `ODE.DOP853_DENSE_EVAL` | `t0, h` (T), `y0` (Y), `rc` (Y, 7 rows of n values), `t` (T) | `rm_ode_dop853_dense_eval` |
 
 `ERROR_NORM` returns a dimensionless RMS scaled error; `y0` and `y1` must each contain at least as many values as `err`. `HERMITE`
 requires six rows and at least one column. Only the first cell of each time row is used. It returns a horizontal array with
@@ -161,7 +164,7 @@ ODE.WORK_LEN: #NUM!
 
 ## Radau IIA and BDF functions (not in the Excel XLL yet)
 
-The Excel XLL does not offer the Radau IIA and BDF functions yet. They need a function pointer for the right-hand side and the Jacobian, and a worksheet cell cannot pass a function pointer. The C library has them, for `double` and `float`.
+The Excel XLL offers the interpolation functions `ODE.RADAU5_INTERP` and `ODE.BDF_INTERP`, and the DOP853 dense output function `ODE.DOP853_DENSE_EVAL`: they take no callback. It does not offer the other Radau IIA and BDF functions. They need a function pointer for the right-hand side and the Jacobian, and a worksheet cell cannot pass a function pointer. The C library has them, for `double` and `float`.
 
-- `rm_ode_radau5`, `rm_ode_radau5_fd`, `rm_ode_radau5_mass`, `rm_ode_radau5_mass_fd`, `rm_ode_radau5_observe`, `rm_ode_radau5_interp`, `rm_ode_radau5_tableau`, `rm_ode_radau5_work_len` and `rm_ode_radau5_fd_work_len`, each with its `_f32` form: not offered in the Excel XLL yet.
-- `rm_ode_bdf`, `rm_ode_bdf_band`, `rm_ode_bdf_fd`, `rm_ode_bdf_fixed`, `rm_ode_bdf_interp`, `rm_ode_bdf_observe`, `rm_ode_bdf_work_len`, `rm_ode_bdf_band_work_len` and `rm_ode_bdf_fd_work_len`, each with its `_f32` form: not offered in the Excel XLL yet.
+- `rm_ode_radau5`, `rm_ode_radau5_fd`, `rm_ode_radau5_mass`, `rm_ode_radau5_mass_fd`, `rm_ode_radau5_observe`, `rm_ode_radau5_tableau`, `rm_ode_radau5_work_len` and `rm_ode_radau5_fd_work_len`, each with its `_f32` form: not offered in the Excel XLL yet.
+- `rm_ode_bdf`, `rm_ode_bdf_band`, `rm_ode_bdf_fd`, `rm_ode_bdf_fixed`, `rm_ode_bdf_observe`, `rm_ode_bdf_work_len`, `rm_ode_bdf_band_work_len` and `rm_ode_bdf_fd_work_len`, each with its `_f32` form: not offered in the Excel XLL yet.

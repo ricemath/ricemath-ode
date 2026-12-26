@@ -210,6 +210,13 @@ pub const RK38: Tableau<4> = Tableau {
 /// - [`solve`](crate::solve()): adaptive step size with an error estimate
 /// - [`step`]: one fixed step
 /// - [`RK4`]: the usual tableau for this function
+///
+/// # References
+///
+/// - Method: `docs/methods/fixed.md#solve_fixed`.
+/// - Hairer, E.; Norsett, S. P.; Wanner, G. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Kutta, W. (1901). Beitrag zur naeherungsweisen Integration totaler Differentialgleichungen. Zeitschrift fuer Mathematik und Physik. Locator: missing. Role: see-also. Read: none, no one has read it for this library yet.
+/// - Gap: source not read: `hairer_ode1`, kutta1901.
 pub fn solve_fixed<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
     tableau: &Tableau<S>,
     mut f: F,
@@ -270,6 +277,11 @@ pub fn solve_fixed<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
 /// # See also
 ///
 /// - [`solve_fixed_richardson`]: the function that needs this length
+///
+/// # References
+///
+/// - Method: `docs/methods/fixed.md#richardson_work_len`.
+/// - Defined or derived in the method section; no outside source.
 #[must_use]
 pub const fn richardson_work_len(stages: usize, n: usize) -> usize {
     work_len(stages, n).saturating_add(n.saturating_mul(2))
@@ -319,6 +331,12 @@ pub const fn richardson_work_len(stages: usize, n: usize) -> usize {
 ///
 /// - [`solve_fixed`]: one run without an error estimate
 /// - [`richardson_work_len`]: the work length
+///
+/// # References
+///
+/// - Method: `docs/methods/fixed.md#solve_fixed_richardson`.
+/// - Hairer, E.; Norsett, S. P.; Wanner, G. (no year). Solving Ordinary Differential Equations I: Nonstiff Problems. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Gap: source not read: `hairer_ode1`.
 pub fn solve_fixed_richardson<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
     tableau: &Tableau<S>,
     mut f: F,

@@ -1,0 +1,329 @@
+# Register of the methods of the public functions; the form is in README.md.
+
+["work_len"]
+kind = "definition"
+method = "docs/methods/solve.md#work_len"
+
+["richardson_work_len"]
+kind = "definition"
+method = "docs/methods/fixed.md#richardson_work_len"
+
+["bdf_work_len"]
+kind = "definition"
+method = "docs/methods/bdf.md#bdf_work_len"
+
+["bdf_fd_work_len"]
+kind = "definition"
+method = "docs/methods/bdf.md#bdf_fd_work_len"
+
+["bdf_band_work_len"]
+kind = "definition"
+method = "docs/methods/bdf.md#bdf_band_work_len"
+
+["dop853_work_len"]
+kind = "definition"
+method = "docs/methods/dop853.md#dop853_work_len"
+
+["radau5_work_len"]
+kind = "definition"
+method = "docs/methods/radau5.md#radau5_work_len"
+
+["radau5_fd_work_len"]
+kind = "definition"
+method = "docs/methods/radau5.md#radau5_fd_work_len"
+
+["rosenbrock23_work_len"]
+kind = "definition"
+method = "docs/methods/rosenbrock23.md#rosenbrock23_work_len"
+
+["rosenbrock23_fd_work_len"]
+kind = "definition"
+method = "docs/methods/rosenbrock23.md#rosenbrock23_fd_work_len"
+
+["band_len"]
+kind = "definition"
+method = "docs/methods/linalg.md#band_len"
+
+["error_norm"]
+kind = "definition"
+method = "docs/methods/control.md#error_norm"
+refs = [
+  { work = "hairer_ode1", role = "see-also", read = "none", locator = "missing" },
+]
+
+["initial_step"]
+kind = "algorithm"
+method = "docs/methods/control.md#initial_step"
+refs = [
+  { work = "hairer_ode1", role = "algorithm", read = "none", locator = "missing" },
+]
+
+["Options::validate"]
+kind = "definition"
+method = "docs/methods/options.md#optionsvalidate"
+
+["EventOptions::new"]
+kind = "definition"
+method = "docs/methods/event.md#eventoptionsnew"
+
+["EventOptions::with_direction"]
+kind = "definition"
+method = "docs/methods/event.md#eventoptionswith_direction"
+
+["batch_kernel"]
+kind = "definition"
+method = "docs/methods/batch.md#batch_kernel"
+
+["error_norm_batch"]
+kind = "same-as"
+of = "error_norm"
+
+["hermite_batch"]
+kind = "same-as"
+of = "hermite"
+
+["hermite"]
+kind = "derived"
+method = "docs/methods/hermite.md#hermite"
+refs = [
+  { work = "hairer_ode1", role = "see-also", read = "none", locator = "missing" },
+]
+
+["lu_factor"]
+kind = "algorithm"
+method = "docs/methods/linalg.md#lu_factor"
+refs = [
+  { work = "golub_matrix", role = "algorithm", read = "none", locator = "missing" },
+]
+
+["lu_solve"]
+kind = "algorithm"
+method = "docs/methods/linalg.md#lu_solve"
+refs = [
+  { work = "golub_matrix", role = "algorithm", read = "none", locator = "missing" },
+]
+
+["band_lu_factor"]
+kind = "algorithm"
+method = "docs/methods/linalg.md#band_lu_factor"
+refs = [
+  { work = "golub_matrix", role = "algorithm", read = "none", locator = "missing" },
+]
+
+["band_lu_solve"]
+kind = "algorithm"
+method = "docs/methods/linalg.md#band_lu_solve"
+refs = [
+  { work = "golub_matrix", role = "algorithm", read = "none", locator = "missing" },
+]
+
+["lu_det"]
+kind = "derived"
+method = "docs/methods/linalg.md#lu_det"
+
+["band_lu_det"]
+kind = "derived"
+method = "docs/methods/linalg.md#band_lu_det"
+
+["lu_solve_transpose"]
+kind = "derived"
+method = "docs/methods/linalg.md#lu_solve_transpose"
+
+["matrix_norm1"]
+kind = "definition"
+method = "docs/methods/linalg.md#matrix_norm1"
+
+["lu_rcond1"]
+kind = "algorithm"
+method = "docs/methods/linalg.md#lu_rcond1"
+refs = [
+  { work = "hager1984", role = "algorithm", read = "none", locator = "missing" },
+]
+
+["solve"]
+kind = "algorithm"
+method = "docs/methods/solve.md#solve"
+refs = [
+  { work = "hairer_ode1", role = "algorithm", read = "none", locator = "missing" },
+]
+
+["solve_with"]
+kind = "algorithm"
+method = "docs/methods/solve.md#solve_with"
+refs = [
+  { work = "hairer_ode1", role = "algorithm", read = "none", locator = "missing" },
+]
+
+["solve_dense"]
+kind = "algorithm"
+method = "docs/methods/dense.md#solve_dense"
+refs = [
+  { work = "hairer_ode1", role = "algorithm", read = "none", locator = "missing" },
+]
+
+["solve_integral"]
+kind = "algorithm"
+method = "docs/methods/dense.md#solve_integral"
+refs = [
+  { work = "hairer_ode1", role = "algorithm", read = "none", locator = "missing" },
+]
+
+["solve_event"]
+kind = "algorithm"
+method = "docs/methods/event.md#solve_event"
+refs = [
+  { work = "hairer_ode1", role = "algorithm", read = "none", locator = "missing" },
+]
+
+["solve_event_dir"]
+kind = "algorithm"
+method = "docs/methods/event.md#solve_event_dir"
+refs = [
+  { work = "hairer_ode1", role = "algorithm", read = "none", locator = "missing" },
+]
+
+["solve_fixed"]
+kind = "algorithm"
+method = "docs/methods/fixed.md#solve_fixed"
+refs = [
+  { work = "hairer_ode1", role = "algorithm", read = "none", locator = "missing" },
+  { work = "kutta1901", role = "see-also", read = "none", locator = "missing" },
+]
+
+["solve_fixed_richardson"]
+kind = "algorithm"
+method = "docs/methods/fixed.md#solve_fixed_richardson"
+refs = [
+  { work = "hairer_ode1", role = "algorithm", read = "none", locator = "missing" },
+]
+
+["bdf_interp"]
+kind = "derived"
+method = "docs/methods/bdf.md#bdf_interp"
+
+["bdf"]
+kind = "algorithm"
+method = "docs/methods/bdf.md#bdf"
+
+["bdf_observe"]
+kind = "algorithm"
+method = "docs/methods/bdf.md#bdf_observe"
+
+["bdf_fd"]
+kind = "algorithm"
+method = "docs/methods/bdf.md#bdf_fd"
+
+["bdf_band"]
+kind = "algorithm"
+method = "docs/methods/bdf.md#bdf_band"
+
+["bdf_fixed"]
+kind = "algorithm"
+method = "docs/methods/bdf.md#bdf_fixed"
+
+["radau5_tableau"]
+kind = "derived"
+method = "docs/methods/radau5.md#radau5_tableau"
+
+["radau5_interp"]
+kind = "derived"
+method = "docs/methods/radau5.md#radau5_interp"
+
+["radau5"]
+kind = "algorithm"
+method = "docs/methods/radau5.md#radau5"
+
+["radau5_observe"]
+kind = "algorithm"
+method = "docs/methods/radau5.md#radau5_observe"
+
+["radau5_mass"]
+kind = "algorithm"
+method = "docs/methods/radau5.md#radau5_mass"
+
+["radau5_fd"]
+kind = "algorithm"
+method = "docs/methods/radau5.md#radau5_fd"
+
+["radau5_mass_fd"]
+kind = "algorithm"
+method = "docs/methods/radau5.md#radau5_mass_fd"
+
+["fd_jacobian"]
+kind = "algorithm"
+method = "docs/methods/rosenbrock23.md#fd_jacobian"
+
+["rosenbrock23_step"]
+kind = "algorithm"
+method = "docs/methods/rosenbrock23.md#rosenbrock23_step"
+refs = [
+  { work = "shampine1997", role = "algorithm", read = "none", locator = "missing" },
+]
+
+["rosenbrock23"]
+kind = "algorithm"
+method = "docs/methods/rosenbrock23.md#rosenbrock23"
+refs = [
+  { work = "shampine1997", role = "algorithm", read = "none", locator = "missing" },
+]
+
+["rosenbrock23_fd"]
+kind = "algorithm"
+method = "docs/methods/rosenbrock23.md#rosenbrock23_fd"
+refs = [
+  { work = "shampine1997", role = "algorithm", read = "none", locator = "missing" },
+]
+
+["dop853_step"]
+kind = "algorithm"
+method = "docs/methods/dop853.md#dop853_step"
+refs = [
+  { work = "scipy_dop853_coefficients", role = "constants", read = "direct", locator = "route X: arrays A, B, C, D, E3, E5" },
+  { work = "hairer_ode1", role = "algorithm", read = "none", locator = "missing" },
+]
+
+["dop853_error_norm"]
+kind = "algorithm"
+method = "docs/methods/dop853.md#dop853_error_norm"
+refs = [
+  { work = "hairer_ode1", role = "formula", read = "none", locator = "missing" },
+]
+
+["dop853_dense_prepare"]
+kind = "algorithm"
+method = "docs/methods/dop853.md#dop853_dense_prepare"
+refs = [
+  { work = "scipy_dop853_coefficients", role = "constants", read = "direct", locator = "route X: arrays A, B, C, D, E3, E5" },
+  { work = "hairer_ode1", role = "algorithm", read = "none", locator = "missing" },
+]
+
+["dop853_dense_eval"]
+kind = "algorithm"
+method = "docs/methods/dop853.md#dop853_dense_eval"
+refs = [
+  { work = "hairer_ode1", role = "formula", read = "none", locator = "missing" },
+]
+
+["dop853_solve"]
+kind = "algorithm"
+method = "docs/methods/dop853_solve.md#dop853_solve"
+refs = [
+  { work = "scipy_dop853_coefficients", role = "constants", read = "direct", locator = "route X: arrays A, B, C, D, E3, E5" },
+  { work = "hairer_ode1", role = "algorithm", read = "none", locator = "missing" },
+]
+
+["dop853_solve_dense"]
+kind = "algorithm"
+method = "docs/methods/dop853_solve.md#dop853_solve_dense"
+refs = [
+  { work = "scipy_dop853_coefficients", role = "constants", read = "direct", locator = "route X: arrays A, B, C, D, E3, E5" },
+  { work = "hairer_ode1", role = "algorithm", read = "none", locator = "missing" },
+]
+
+["dop853_solve_event"]
+kind = "algorithm"
+method = "docs/methods/dop853_solve.md#dop853_solve_event"
+refs = [
+  { work = "scipy_dop853_coefficients", role = "constants", read = "direct", locator = "route X: arrays A, B, C, D, E3, E5" },
+  { work = "hairer_ode1", role = "algorithm", read = "none", locator = "missing" },
+]

@@ -103,6 +103,38 @@ static XLOPER12 *array_result(const double *values, size_t n, const size_t *pivo
     for (size_t i = 0; i < n + np; ++i) { double v = i < n ? values[i] : (double)pivots[i - n]; cells[i].xltype = xltypeNum; cells[i].val.num = v; } /* band storage keeps NaN padding: the core already rejected non-finite results */
     result.xltype = xltypeMulti; result.val.array.lparray = cells; result.val.array.rows = 1; result.val.array.columns = (int32_t)(n + np); return &result;
 }
+/* Interpolation helpers: each returns the n state values of the interpolant as one row. */
+static XLOPER12 *interp_done(const double *values, size_t n, int32_t status) {
+    if (status == 0) { for (size_t i = 0; i < n; ++i) { if (!finite_number(values[i])) { return error(RM_ODE_NON_FINITE_VALUE); } } }
+    return status == 0 ? array_result(values, n, NULL, 0) : error(status);
+}
+static XLOPER12 *bdf_interp_call(double s, double order, XLOPER12 *d, double n) {
+    Slice ds = {0}; double *out = NULL; int32_t status = RM_ODE_INVALID_INPUT; size_t count = 0;
+    if (integer(order) && integer(n) && n >= 1 && coerce(d, &ds)) {
+        count = (size_t)n; out = calloc(count, sizeof *out);
+        if (out == NULL) { status = RM_ODE_UNKNOWN_ERROR; }
+        else { status = rm_ode_bdf_interp(s, (size_t)order, ds.values, ds.n, out, count, NULL); }
+    }
+    XLOPER12 *v = interp_done(out, count, status); release(&ds); free(out); return v;
+}
+static XLOPER12 *radau5_interp_call(double theta, XLOPER12 *y0, XLOPER12 *z) {
+    Slice ys = {0}; Slice zs = {0}; double *out = NULL; int32_t status = RM_ODE_INVALID_INPUT; size_t n = 0;
+    if (coerce(y0, &ys) && coerce(z, &zs) && ys.n >= 1) {
+        n = ys.n; out = calloc(n, sizeof *out);
+        if (out == NULL) { status = RM_ODE_UNKNOWN_ERROR; }
+        else { status = rm_ode_radau5_interp(theta, ys.values, ys.n, zs.values, zs.n, out, n, NULL); }
+    }
+    XLOPER12 *v = interp_done(out, n, status); release(&ys); release(&zs); free(out); return v;
+}
+static XLOPER12 *dense_eval_call(double t0, double h, XLOPER12 *y0, XLOPER12 *rc, double t) {
+    Slice ys = {0}; Slice rs = {0}; double *out = NULL; int32_t status = RM_ODE_INVALID_INPUT; size_t n = 0;
+    if (coerce(y0, &ys) && coerce(rc, &rs) && ys.n >= 1) {
+        n = ys.n; out = calloc(n, sizeof *out);
+        if (out == NULL) { status = RM_ODE_UNKNOWN_ERROR; }
+        else { status = rm_ode_dop853_dense_eval(t0, h, ys.values, ys.n, rs.values, rs.n, t, out, n, NULL); }
+    }
+    XLOPER12 *v = interp_done(out, n, status); release(&ys); release(&rs); free(out); return v;
+}
 static XLOPER12 *one_length(int32_t (*fn)(size_t, size_t *, rm_ode_error_detail *), double n) {
     if (!integer(n)) { return error(RM_ODE_INVALID_INPUT); } size_t value = 0; int32_t status = fn((size_t)n, &value, NULL); return number((double)value, status);
 }
@@ -183,6 +215,21 @@ static XLOPER12 *matrix_call(int op, XLOPER12 *a, double n, double kl, double ku
 #define ARGS_rcond "a,n,pivots,anorm,work"
 #define COUNT_rcond 5
 #define HELP_rcond "Row-major factors, matrix units.", "Matrix dimension, dimensionless integer.", "Zero-based pivots, dimensionless integer range.", "Original matrix norm, matrix units.", "Workspace, at least twice n entries."
+#define WRAP_bdfinterp(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double s, double order, XLOPER12 *d, double n); XLOPER12 *WINAPI xll_##name(double s, double order, XLOPER12 *d, double n) { return bdf_interp_call(s, order, d, n); }
+#define TYPE_bdfinterp "QBBQB$"
+#define ARGS_bdfinterp "s,order,d,n"
+#define COUNT_bdfinterp 4
+#define HELP_bdfinterp "Step fraction, dimensionless; 0 is the end of the last step.", "BDF order, dimensionless integer 1 to 5.", "Difference table, state units, order+1 rows of n values.", "State dimension, dimensionless integer."
+#define WRAP_radauinterp(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double theta, XLOPER12 *y0, XLOPER12 *z); XLOPER12 *WINAPI xll_##name(double theta, XLOPER12 *y0, XLOPER12 *z) { return radau5_interp_call(theta, y0, z); }
+#define TYPE_radauinterp "QBQQ$"
+#define ARGS_radauinterp "theta,y0,z"
+#define COUNT_radauinterp 3
+#define HELP_radauinterp "Step fraction, dimensionless.", "State at the start of the step, state units.", "Stage increments, state units, 3 rows of n values."
+#define WRAP_denseeval(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double t0, double h, XLOPER12 *y0, XLOPER12 *rc, double t); XLOPER12 *WINAPI xll_##name(double t0, double h, XLOPER12 *y0, XLOPER12 *rc, double t) { return dense_eval_call(t0, h, y0, rc, t); }
+#define TYPE_denseeval "QBBQQB$"
+#define ARGS_denseeval "t0,h,y0,rc,t"
+#define COUNT_denseeval 5
+#define HELP_denseeval "Step start, time units.", "Step size, time units, nonzero.", "State at the start of the step, state units.", "Dense coefficients, state units, 7 rows of n values.", "Evaluation time, time units."
 #define WRAP_length(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double stages, double n); XLOPER12 *WINAPI xll_##name(double stages, double n) { return length_call(rm_ode_##name, stages, n); }
 #define WRAP_norm(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *e, XLOPER12 *a, XLOPER12 *b, double atol, double rtol); XLOPER12 *WINAPI xll_##name(XLOPER12 *e, XLOPER12 *a, XLOPER12 *b, double atol, double rtol) { return norm_call(e, a, b, atol, rtol); }
 #define WRAP_hermite(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *s, double t, XLOPER12 *o); XLOPER12 *WINAPI xll_##name(XLOPER12 *s, double t, XLOPER12 *o) { return hermite_call(s, t, o); }
@@ -224,6 +271,10 @@ static int register_udf(const XLOPER12 *module, const char *fn, const char *type
     int status = Excel12v(xlfRegister, &response, (int)(10 + count), args); XLOPER12 *free_args[] = {&response};
     int ok = status == xlretSuccess && response.xltype == xltypeNum; (void)Excel12v(xlFree, NULL, 1, free_args); return ok; }
 
+static void register_into(int *ok, const XLOPER12 *module, const char *symbol, const char *type, const char *name, const char *arg_names, const char *help, const char *const *helps, size_t count) {
+    if (!register_udf(module, symbol, type, name, arg_names, help, helps, count)) { *ok = 0; }
+}
+
 __declspec(dllexport) int WINAPI xlAutoOpen(void);
 int WINAPI xlAutoOpen(void) {
     FARPROC address = GetProcAddress(GetModuleHandleW(NULL), "MdCallBack12");
@@ -232,7 +283,7 @@ int WINAPI xlAutoOpen(void) {
     XLOPER12 module = {0}; if (Excel12v(xlGetName, &module, 0, NULL) != xlretSuccess) { return 0; }
 
     int ok = 1;
-#define UDF(name, id, shape, help) ok = register_udf(&module, "xll_" #name, TYPE_##shape, "ODE." #id, ARGS_##shape, help, (const char *const[]){HELP_##shape}, COUNT_##shape) && ok;
+#define UDF(name, id, shape, help) register_into(&ok, &module, "xll_" #name, TYPE_##shape, "ODE." #id, ARGS_##shape, help, (const char *const[]){HELP_##shape}, COUNT_##shape);
 #include "udf_list.h"
 #undef UDF
     XLOPER12 *args[] = {&module}; (void)Excel12v(xlFree, NULL, 1, args); return ok; }

@@ -275,3 +275,63 @@ ode_dop853_solve_dense <- function(f, t0, y, t_out, options = ode_options(), sin
 ode_dop853_solve_event <- function(f, g, t0, t1, y, options = ode_options(), single = FALSE) {
   .run("dop853_solve_event", single, list(0L, f, t0, t1, y, .options(options), g))
 }
+
+# Radau IIA (order 5) and BDF (orders 1 to 5) for stiff problems. The Jacobian function returns
+# the n by n matrix (a matrix, or a vector by rows). `mass` is the n by n mass matrix.
+# The library reads the Jacobian by rows: a matrix is turned into its rows.
+.jac <- function(jac) {
+  force(jac)
+  function(t, y) {
+    v <- jac(t, y)
+    as.double(if (is.matrix(v)) t(v) else v)
+  }
+}
+
+ode_radau5_work_len <- function(n, single = FALSE) .run("radau5_work_len", single, list(n))
+ode_radau5_fd_work_len <- function(n, single = FALSE) .run("radau5_fd_work_len", single, list(n))
+ode_bdf_work_len <- function(n, single = FALSE) .run("bdf_work_len", single, list(n))
+ode_bdf_fd_work_len <- function(n, single = FALSE) .run("bdf_fd_work_len", single, list(n))
+ode_bdf_band_work_len <- function(n, kl, ku, single = FALSE) {
+  .run("bdf_band_work_len", single, list(n, kl, ku))
+}
+
+ode_radau5_interp <- function(theta, y0, z, single = FALSE) {
+  .run("radau5_interp", single, list(theta, y0, z))
+}
+
+ode_bdf_interp <- function(s, order, d, n, single = FALSE) {
+  .run("bdf_interp", single, list(s, order, d, n))
+}
+
+ode_radau5 <- function(f, jac, t0, t1, y, options = ode_options(), single = FALSE) {
+  .run("radau5", single, list(f, .jac(jac), t0, t1, y, .options(options)))
+}
+
+ode_radau5_fd <- function(f, t0, t1, y, options = ode_options(), single = FALSE) {
+  .run("radau5_fd", single, list(f, NULL, t0, t1, y, .options(options)))
+}
+
+ode_radau5_mass <- function(f, jac, mass, t0, t1, y, options = ode_options(), single = FALSE) {
+  .run("radau5_mass", single, list(f, .jac(jac), t0, t1, y, .options(options), .rows(mass)))
+}
+
+ode_radau5_mass_fd <- function(f, mass, t0, t1, y, options = ode_options(), single = FALSE) {
+  .run("radau5_mass_fd", single, list(f, NULL, t0, t1, y, .options(options), .rows(mass)))
+}
+
+ode_bdf <- function(f, jac, t0, t1, y, options = ode_options(), single = FALSE) {
+  .run("bdf", single, list(f, .jac(jac), t0, t1, y, .options(options)))
+}
+
+ode_bdf_fd <- function(f, t0, t1, y, options = ode_options(), single = FALSE) {
+  .run("bdf_fd", single, list(f, NULL, t0, t1, y, .options(options)))
+}
+
+ode_bdf_band <- function(f, jac, kl, ku, t0, t1, y, options = ode_options(), single = FALSE) {
+  .run("bdf_band", single, list(f, .jac(jac), t0, t1, y, .options(options), kl, ku))
+}
+
+# The fixed-step diagnostic: `hist` holds order + 1 columns of the history, newest first.
+ode_bdf_fixed <- function(f, jac, order, steps, t0, h, hist, y, single = FALSE) {
+  .run("bdf_fixed", single, list(order, steps, f, .jac(jac), t0, h, hist, y))
+}

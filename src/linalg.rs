@@ -108,6 +108,12 @@ fn matrix_len<T: Float>(a: &[T], n: usize) -> Result<usize, Error<T>> {
 ///
 /// - [`lu_solve`]: use the factors to solve `A x = b`
 /// - [`rosenbrock23`](crate::rosenbrock23()): a solver that factors a matrix each step
+///
+/// # References
+///
+/// - Method: `docs/methods/linalg.md#lu_factor`.
+/// - Golub, G. H.; Van Loan, C. F. (no year). Matrix Computations. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Gap: source not read: `golub_matrix`.
 pub fn lu_factor<T: Float>(a: &mut [T], n: usize, pivots: &mut [usize]) -> Result<(), Error<T>> {
     let size = matrix_len(a, n)?;
     check_len("pivots", pivots, n)?;
@@ -198,6 +204,12 @@ pub fn lu_factor<T: Float>(a: &mut [T], n: usize, pivots: &mut [usize]) -> Resul
 ///
 /// - [`lu_factor`]: makes the factors this function needs
 /// - [`rosenbrock23_step`](crate::rosenbrock23_step): uses both for its linear systems
+///
+/// # References
+///
+/// - Method: `docs/methods/linalg.md#lu_solve`.
+/// - Golub, G. H.; Van Loan, C. F. (no year). Matrix Computations. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Gap: source not read: `golub_matrix`.
 pub fn lu_solve<T: Float>(
     a: &[T],
     n: usize,
@@ -276,6 +288,11 @@ pub fn lu_solve<T: Float>(
 ///
 /// - [`band_lu_factor`]: factors a matrix held in this storage
 /// - [`band_lu_solve`]: solves with those factors
+///
+/// # References
+///
+/// - Method: `docs/methods/linalg.md#band_len`.
+/// - Defined or derived in the method section; no outside source.
 #[must_use]
 pub const fn band_len(n: usize, kl: usize, ku: usize) -> usize {
     kl.saturating_mul(2)
@@ -345,6 +362,12 @@ fn band_shape<T: Float>(
 /// - [`band_lu_solve`]: use the factors to solve `A x = b`
 /// - [`band_len`]: the length of the band storage
 /// - [`lu_factor`]: the same factorization for a full matrix
+///
+/// # References
+///
+/// - Method: `docs/methods/linalg.md#band_lu_factor`.
+/// - Golub, G. H.; Van Loan, C. F. (no year). Matrix Computations. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Gap: source not read: `golub_matrix`.
 pub fn band_lu_factor<T: Float>(
     ab: &mut [T],
     n: usize,
@@ -437,6 +460,12 @@ pub fn band_lu_factor<T: Float>(
 /// - [`band_lu_factor`]: makes the factors this function needs
 /// - [`band_len`]: the length of the band storage
 /// - [`lu_solve`]: the same solve for a full matrix
+///
+/// # References
+///
+/// - Method: `docs/methods/linalg.md#band_lu_solve`.
+/// - Golub, G. H.; Van Loan, C. F. (no year). Matrix Computations. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Gap: source not read: `golub_matrix`.
 pub fn band_lu_solve<T: Float>(
     ab: &[T],
     n: usize,
@@ -518,6 +547,11 @@ fn check_factors<T: Float>(a: &[T], n: usize, pivots: &[usize]) -> Result<usize,
 /// factorisation](https://en.wikipedia.org/wiki/LU_decomposition).
 /// # See also
 /// [`band_lu_det`], [`lu_solve_transpose`].
+///
+/// # References
+///
+/// - Method: `docs/methods/linalg.md#lu_det`.
+/// - Defined or derived in the method section; no outside source.
 pub fn lu_det<T: Float>(a: &[T], n: usize, pivots: &[usize]) -> Result<T, Error<T>> {
     let size = check_factors(a, n, pivots)?;
     let a = a.split_at(size).0;
@@ -549,6 +583,11 @@ pub fn lu_det<T: Float>(a: &[T], n: usize, pivots: &[usize]) -> Result<T, Error<
 /// factorisation](https://en.wikipedia.org/wiki/LU_decomposition).
 /// # See also
 /// [`lu_solve`], [`lu_det`].
+///
+/// # References
+///
+/// - Method: `docs/methods/linalg.md#lu_solve_transpose`.
+/// - Defined or derived in the method section; no outside source.
 pub fn lu_solve_transpose<T: Float>(
     a: &[T],
     n: usize,
@@ -602,6 +641,11 @@ pub fn lu_solve_transpose<T: Float>(
 /// from the factors of a [band matrix](https://en.wikipedia.org/wiki/Band_matrix).
 /// # See also
 /// [`lu_det`], [`band_lu_solve`].
+///
+/// # References
+///
+/// - Method: `docs/methods/linalg.md#band_lu_det`.
+/// - Defined or derived in the method section; no outside source.
 pub fn band_lu_det<T: Float>(
     ab: &[T],
     n: usize,
@@ -642,6 +686,11 @@ pub fn band_lu_det<T: Float>(
 /// 1-norm](https://en.wikipedia.org/wiki/Matrix_norm).
 /// # See also
 /// [`lu_rcond1`], [`lu_factor`].
+///
+/// # References
+///
+/// - Method: `docs/methods/linalg.md#matrix_norm1`.
+/// - Defined or derived in the method section; no outside source.
 pub fn matrix_norm1<T: Float>(a: &[T], n: usize) -> Result<T, Error<T>> {
     let size = matrix_len(a, n)?;
     let a = a.split_at(size).0;
@@ -680,6 +729,12 @@ pub fn matrix_norm1<T: Float>(a: &[T], n: usize) -> Result<T, Error<T>> {
 /// number](https://en.wikipedia.org/wiki/Condition_number).
 /// # See also
 /// [`lu_solve`], [`lu_solve_transpose`].
+///
+/// # References
+///
+/// - Method: `docs/methods/linalg.md#lu_rcond1`.
+/// - Hager, W. W. (1984). Condition Estimates. SIAM Journal on Scientific and Statistical Computing, 5, 2, 311-316. doi:10.1137/0905023. Locator: missing. Role: algorithm. Read: none, no one has read it for this library yet.
+/// - Gap: source not read: hager1984.
 pub fn lu_rcond1<T: Float>(
     a: &[T],
     n: usize,
