@@ -1,5 +1,5 @@
 package body Ricemath_Ode.Dae
-  with SPARK_Mode => Off  --  Saturating arithmetic follows the Rust operations.
+  with SPARK_Mode => Off  --  Saturating arithmetic as in Rust.
 is
    function Product (A, B : Natural) return Natural
    is (if B /= 0 and then A > Natural'Last / B then Natural'Last else A * B);

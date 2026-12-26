@@ -5,6 +5,7 @@ use core::cell::RefCell;
 use core::ffi::CStr;
 use core::slice::from_ref;
 use ricemath_ode::bdf as bd;
+use ricemath_ode::dae as da;
 use ricemath_ode::dop853 as dp;
 use ricemath_ode::event::EventOptions;
 use ricemath_ode::fixed::{EULER, HEUN, MIDPOINT, RALSTON, RK38, SSPRK3};
@@ -20,7 +21,7 @@ const LIMIT: usize = 16_777_216;
 type Res = Result<(), Fault>;
 /// The names of the functions; the index is the function number.
 #[rustfmt::skip]
-pub const FUNCTION_NAMES: [&CStr; 53] = [
+pub const FUNCTION_NAMES: [&CStr; 64] = [
     c"error_norm", c"initial_step", c"hermite", c"step", c"work_len", c"solve", c"solve_with", c"solve_dense", c"solve_integral",
     c"solve_event", c"solve_event_dir", c"solve_fixed", c"richardson_work_len", c"solve_fixed_richardson", c"lu_factor", c"lu_solve",
     c"band_len", c"band_lu_factor", c"band_lu_solve", c"lu_det", c"lu_solve_transpose", c"band_lu_det", c"matrix_norm1", c"lu_rcond1",
@@ -30,6 +31,9 @@ pub const FUNCTION_NAMES: [&CStr; 53] = [
     c"radau5_work_len", c"radau5_fd_work_len", c"bdf_work_len", c"bdf_fd_work_len", c"bdf_band_work_len",
     c"radau5_interp", c"bdf_interp", c"radau5", c"radau5_fd", c"radau5_mass", c"radau5_mass_fd", c"bdf", c"bdf_fd", c"bdf_band",
     c"bdf_fixed",
+    c"dae_work_len", c"dae_fd_work_len", c"dae_band_work_len", c"dae_consistent_start_work_len",
+    c"dae_consistent_start_fd_work_len", c"dae", c"dae_fd", c"dae_band", c"dae_differential",
+    c"dae_consistent_start", c"dae_consistent_start_fd",
 ];
 
 /// Why a call failed.
@@ -342,6 +346,10 @@ fn dispatch<T: Float>(function: u32, a: &mut Args<'_>, out: &mut Vec<f64>) -> Re
         42 => bdf_band_len_call(a, out), 43 => radau5_interp_call::<T>(a, out),
         44 => bdf_interp_call::<T>(a, out), 45..=48 => radau5_call::<T>(function, a, out),
         49..=51 => bdf_call::<T>(function, a, out), 52 => bdf_fixed_call::<T>(a, out),
+        53 => lens(a, out, |n, _| da::dae_work_len(n), 1), 54 => lens(a, out, |n, _| da::dae_fd_work_len(n), 1),
+        55 => dae_band_len_call(a, out), 56 => lens(a, out, |n, _| da::dae_consistent_start_work_len(n), 1),
+        57 => lens(a, out, |n, _| da::dae_consistent_start_fd_work_len(n), 1),
+        58..=61 => dae_call::<T>(function, a, out), 62 | 63 => dae_start_call::<T>(function, a, out),
         _ => Err(Fault::BadCall("unknown function")),
     }
 }
@@ -650,6 +658,82 @@ fn bdf_call<T: Float>(function: u32, a: &mut Args<'_>, out: &mut Vec<f64>) -> Re
         ),
     }?;
     emit(out, &y);
+    emit_stats(out, &stats);
+    Ok(())
+}
+fn dae_band_len_call(a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
+    let (n, kl, ku) = (a.count()?, a.count()?, a.count()?);
+    out.push(float_of(da::dae_band_work_len(n, kl, ku)));
+    Ok(())
+}
+fn dae_res<T: Float>(slot: u32) -> impl FnMut(T, &[T], &[T], &mut [T]) {
+    move |t, y, yp, f| {
+        invoke(slot, t, &[from_ref(&t), y, yp], &mut [f]);
+    }
+}
+fn dae_jac<T: Float>(slot: u32) -> impl FnMut(T, &[T], &[T], T, &mut [T]) {
+    move |t, y, yp, c, j| {
+        invoke(slot, t, &[from_ref(&t), y, yp, from_ref(&c)], &mut [j]);
+    }
+}
+fn flags(a: &mut Args<'_>, n: usize) -> Result<Vec<bool>, Fault> {
+    Ok(a.take(n)?.iter().map(|v| nonzero(*v)).collect())
+}
+/// Functions 58 to 61: `dae` (`f j`, `t0 t1`, options, `n`, `y yp`), `dae_fd` (`f`), `dae_band` (`f j`, `kl`, `ku` before `n`)
+/// and `dae_differential` (`f j`, `n`, then `n` flags before `y yp`).
+fn dae_call<T: Float>(function: u32, a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
+    let f = a.small()?;
+    let j = if function == 59 { 0 } else { a.small()? };
+    let (t0, t1, o) = (a.float::<T>()?, a.float::<T>()?, a.options::<T>()?);
+    let band = if function == 60 {
+        (a.count()?, a.count()?)
+    } else {
+        (0, 0)
+    };
+    let n = a.count()?;
+    let mask = if function == 61 { flags(a, n)? } else { Vec::new() };
+    let (mut y, mut yp) = (a.floats::<T>(n)?, a.floats::<T>(n)?);
+    let len = match function {
+        60 => da::dae_band_work_len(n, band.0, band.1),
+        59 => da::dae_fd_work_len(n),
+        _ => da::dae_work_len(n),
+    };
+    let (mut work, mut pivots) = (zeros::<T>(len)?, index_zeros(n)?);
+    let state = (&mut y[..], &mut yp[..]);
+    let mem = (&mut work[..], &mut pivots[..]);
+    let stats = match function {
+        58 => da::dae(dae_res(f), dae_jac(j), (t0, t1), state.0, state.1, &o, mem.0, mem.1),
+        59 => da::dae_fd(dae_res(f), (t0, t1), state, &o, mem),
+        60 => da::dae_band(dae_res(f), dae_jac(j), band, (t0, t1), state, &o, mem),
+        _ => da::dae_differential(dae_res(f), dae_jac(j), &mask, (t0, t1), state, &o, mem),
+    }?;
+    emit(out, &y);
+    emit(out, &yp);
+    emit_stats(out, &stats);
+    Ok(())
+}
+/// Functions 62 and 63: `dae_consistent_start` (`f j`, `t0`, options, `n`, `n` flags, `y yp`) and `dae_consistent_start_fd` (`f`).
+fn dae_start_call<T: Float>(function: u32, a: &mut Args<'_>, out: &mut Vec<f64>) -> Res {
+    let f = a.small()?;
+    let j = if function == 62 { a.small()? } else { 0 };
+    let (t0, o, n) = (a.float::<T>()?, a.options::<T>()?, a.count()?);
+    let mask = flags(a, n)?;
+    let (mut y, mut yp) = (a.floats::<T>(n)?, a.floats::<T>(n)?);
+    let len = if function == 62 {
+        da::dae_consistent_start_work_len(n)
+    } else {
+        da::dae_consistent_start_fd_work_len(n)
+    };
+    let (mut work, mut pivots) = (zeros::<T>(len)?, index_zeros(n)?);
+    let state = (&mut y[..], &mut yp[..]);
+    let mem = (&mut work[..], &mut pivots[..]);
+    let stats = if function == 62 {
+        da::dae_consistent_start(dae_res(f), dae_jac(j), t0, state, &mask, &o, mem)
+    } else {
+        da::dae_consistent_start_fd(dae_res(f), t0, state, &mask, &o, mem)
+    }?;
+    emit(out, &y);
+    emit(out, &yp);
     emit_stats(out, &stats);
     Ok(())
 }
@@ -1232,7 +1316,7 @@ mod tests {
     }
     #[test]
     fn a_wrong_call_gives_100_and_an_empty_result() {
-        for function in 0..=53 {
+        for function in 0..=64 {
             assert_eq!(status(function, &[]).0, RM_ODE_WASM_BAD_CALL, "function {function}");
         }
         let (code, _, len) = status(4, &[1.0, 2.0, 3.0]);
@@ -1245,10 +1329,10 @@ mod tests {
     }
     #[test]
     fn the_name_table_has_the_function_count() {
-        assert_eq!(FUNCTION_NAMES.len(), 53);
-        assert_eq!(rm_ode_wasm_function_count(), 53);
+        assert_eq!(FUNCTION_NAMES.len(), 64);
+        assert_eq!(rm_ode_wasm_function_count(), 64);
         assert!(FUNCTION_NAMES.iter().enumerate().all(|(i, a)| FUNCTION_NAMES.iter().skip(i + 1).all(|b| a != b)));
-        assert_eq!(rm_ode_wasm_function_name(53), 0);
+        assert_eq!(rm_ode_wasm_function_name(64), 0);
         assert_eq!(rm_ode_wasm_args(16_777_217), 0);
     }
 }
