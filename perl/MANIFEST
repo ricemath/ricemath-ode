@@ -15,6 +15,7 @@ t/03-part3.t
 t/04-dop853.t
 t/05-stiff.t
 t/06-coverage.t
+t/07-dae.t
 t/10-replay.t
 t/lib/Replay.pm
 examples/example.pl

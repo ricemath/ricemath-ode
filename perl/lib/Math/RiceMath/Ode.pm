@@ -46,6 +46,19 @@ my @STIFF = (
     "bdf_band|f jac kl ku t0 t1 y options work pivots|f jacobian:jac ctx kl ku t0 t1 y n:y options $W $P $S",
     "bdf_fixed|order steps f jac t0 h hist y work pivots|order steps f jacobian:jac ctx t0 h hist hist_len:hist y n:y $W $P",
 );
+my @DAE = (
+    "dae_work_len|n|n =size",
+    "dae_fd_work_len|n|n =size",
+    "dae_band_work_len|n kl ku|n kl ku =size",
+    "dae_consistent_start_work_len|n|n =size",
+    "dae_consistent_start_fd_work_len|n|n =size",
+    "dae|f jac t0 t1 y yp options work pivots|residual:f daejac:jac ctx t0 t1 y yp n:y options $W $P $S",
+    "dae_fd|f t0 t1 y yp options work pivots|residual:f ctx t0 t1 y yp n:y options $W $P $S",
+    "dae_band|f jac kl ku t0 t1 y yp options work pivots|residual:f daejac:jac ctx kl ku t0 t1 y yp n:y options $W $P $S",
+    "dae_differential|f jac differential t0 t1 y yp options work pivots|residual:f daejac:jac ctx differential differential_len:differential t0 t1 y yp n:y options $W $P $S",
+    "dae_consistent_start|f jac t0 y yp differential options work pivots|residual:f daejac:jac ctx t0 y yp n:y differential differential_len:differential options $W $P $S",
+    "dae_consistent_start_fd|f t0 y yp differential options work pivots|residual:f ctx t0 y yp n:y differential differential_len:differential options $W $P $S",
+);
 my @TABLE = (
     "error_norm|err y0 y1 atol rtol|err y0 y1 n:err atol rtol =real",
     "initial_step|f t0 t1 y0 f0 q options work|f ctx t0 t1 y:y0 f0 n:y0 q options $W =real",
@@ -71,6 +84,7 @@ my @TABLE = (
     "solve_fixed_richardson|tableau f t0 t1 steps y err work|$M ctx t0 t1 steps y n:y err err_len:err $W $S",
     @LINALG,
     @STIFF,
+    @DAE,
 );
 
 for my $line (@TABLE) {
