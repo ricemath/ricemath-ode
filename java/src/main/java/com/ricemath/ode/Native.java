@@ -523,7 +523,7 @@ final class Native {
             Objects.requireNonNull(callback);
             try {
                 var type = MethodType.methodType(void.class, Ode.DaeJacobian.class, long.class, double.class, MemorySegment.class, MemorySegment.class, double.class, MemorySegment.class, long.class, MemorySegment.class);
-                var handle = MethodHandles.lookup().findVirtual(Call.class, "callDaeJacobian", type).bindTo(this).bindTo(callback).bindTo(length);
+                var handle = MethodHandles.insertArguments(MethodHandles.lookup().findVirtual(Call.class, "callDaeJacobian", type), 0, this, callback, length);
                 var descriptor = FunctionDescriptor.ofVoid(D, P, P, D, P, Z, P);
                 handle = handle.asType(descriptor.toMethodType());
                 return LINKER.upcallStub(handle, descriptor, arena);
@@ -582,7 +582,7 @@ final class Native {
             Objects.requireNonNull(callback);
             try {
                 var type = MethodType.methodType(void.class, Ode.DaeJacobianFloat.class, long.class, float.class, MemorySegment.class, MemorySegment.class, float.class, MemorySegment.class, long.class, MemorySegment.class);
-                var handle = MethodHandles.lookup().findVirtual(Call.class, "callDaeJacobianFloat", type).bindTo(this).bindTo(callback).bindTo(length);
+                var handle = MethodHandles.insertArguments(MethodHandles.lookup().findVirtual(Call.class, "callDaeJacobianFloat", type), 0, this, callback, length);
                 var descriptor = FunctionDescriptor.ofVoid(F, P, P, F, P, Z, P);
                 handle = handle.asType(descriptor.toMethodType());
                 return LINKER.upcallStub(handle, descriptor, arena);
