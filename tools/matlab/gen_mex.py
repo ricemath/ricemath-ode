@@ -27,10 +27,8 @@ STIFF = {"radau5", "radau5_fd", "radau5_interp", "radau5_mass", "radau5_mass_fd"
 BASE |= STIFF
 DAE = {"dae", "dae_differential", "dae_fd", "dae_band", "dae_consistent_start",
     "dae_consistent_start_fd"}
-DAE_LEN = {"dae_work_len", "dae_fd_work_len", "dae_band_work_len",
-    "dae_consistent_start_work_len", "dae_consistent_start_fd_work_len"}
 STIFF |= DAE
-BASE |= DAE | DAE_LEN
+BASE |= DAE
 
 
 def binding(name: str, args: str) -> str:

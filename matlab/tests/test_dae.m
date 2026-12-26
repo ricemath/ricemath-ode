@@ -70,14 +70,6 @@ end
 %! assert(b.yp(1), -0.04, -1e-6);
 
 %!test
-%! % Given n = 3, when the work functions run, then each length is positive.
-%! assert(ricemath.ode.dae_work_len(3) > 0);
-%! assert(ricemath.ode.dae_fd_work_len(3) >= ricemath.ode.dae_work_len(3));
-%! assert(ricemath.ode.dae_band_work_len(3, 1, 1) > 0);
-%! assert(ricemath.ode.dae_consistent_start_work_len(3) > 0);
-%! assert(ricemath.ode.dae_consistent_start_fd_work_len(3) > 0);
-
-%!test
 %! % Given single inputs, when dae runs, then it returns a single result near exp(-1).
 %! options = ricemath.ode.default_options(single(0));
 %! options.rtol = single(1e-5); options.atol = single(1e-8);

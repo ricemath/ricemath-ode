@@ -890,23 +890,6 @@ static mxArray *call_dae_band(int argc, const mxArray *argv[], mxArray **error) 
         return result;
     }
 }
-static mxArray *call_dae_band_work_len(int argc, const mxArray *argv[], mxArray **error) {
-    check_args(argc, argv, 3, 0);
-    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
-    mxArray *result = NULL;
-    (void)error;
-    result = mxCreateNumericArray(mxGetNumberOfDimensions(argv[1]),
-        mxGetDimensions(argv[1]), single_precision ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
-    const size_t length = mxGetNumberOfElements(argv[1]);
-    for (size_t i = 0; i < length; ++i) {
-        size_t value = 0;
-        rm_ode_error_detail detail = {0};
-        if (check_status(rm_ode_dae_band_work_len((size_t)integer_arg(mxGetPr(argv[1])[i], 0, (double)SIZE_MAX), (size_t)integer_arg(mxGetPr(argv[2])[i], 0, (double)SIZE_MAX), (size_t)integer_arg(mxGetPr(argv[3])[i], 0, (double)SIZE_MAX), &value, &detail), &detail, error)) { return NULL; }
-        if (single_precision) { ((float *)mxGetData(result))[i] = (float)value; }
-        else { mxGetPr(result)[i] = (double)value; }
-    }
-    return result;
-}
 static mxArray *call_dae_consistent_start(int argc, const mxArray *argv[], mxArray **error) {
     require(argc == 9 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
@@ -1087,40 +1070,6 @@ static mxArray *call_dae_consistent_start_fd(int argc, const mxArray *argv[], mx
         return result;
     }
 }
-static mxArray *call_dae_consistent_start_fd_work_len(int argc, const mxArray *argv[], mxArray **error) {
-    check_args(argc, argv, 1, 0);
-    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
-    mxArray *result = NULL;
-    (void)error;
-    result = mxCreateNumericArray(mxGetNumberOfDimensions(argv[1]),
-        mxGetDimensions(argv[1]), single_precision ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
-    const size_t length = mxGetNumberOfElements(argv[1]);
-    for (size_t i = 0; i < length; ++i) {
-        size_t value = 0;
-        rm_ode_error_detail detail = {0};
-        if (check_status(rm_ode_dae_consistent_start_fd_work_len((size_t)integer_arg(mxGetPr(argv[1])[i], 0, (double)SIZE_MAX), &value, &detail), &detail, error)) { return NULL; }
-        if (single_precision) { ((float *)mxGetData(result))[i] = (float)value; }
-        else { mxGetPr(result)[i] = (double)value; }
-    }
-    return result;
-}
-static mxArray *call_dae_consistent_start_work_len(int argc, const mxArray *argv[], mxArray **error) {
-    check_args(argc, argv, 1, 0);
-    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
-    mxArray *result = NULL;
-    (void)error;
-    result = mxCreateNumericArray(mxGetNumberOfDimensions(argv[1]),
-        mxGetDimensions(argv[1]), single_precision ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
-    const size_t length = mxGetNumberOfElements(argv[1]);
-    for (size_t i = 0; i < length; ++i) {
-        size_t value = 0;
-        rm_ode_error_detail detail = {0};
-        if (check_status(rm_ode_dae_consistent_start_work_len((size_t)integer_arg(mxGetPr(argv[1])[i], 0, (double)SIZE_MAX), &value, &detail), &detail, error)) { return NULL; }
-        if (single_precision) { ((float *)mxGetData(result))[i] = (float)value; }
-        else { mxGetPr(result)[i] = (double)value; }
-    }
-    return result;
-}
 static mxArray *call_dae_differential(int argc, const mxArray *argv[], mxArray **error) {
     require(argc == 10 && mxIsLogicalScalar(argv[0]));
     const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
@@ -1296,40 +1245,6 @@ static mxArray *call_dae_fd(int argc, const mxArray *argv[], mxArray **error) {
         if (check_status(status, &detail, error)) { return NULL; }
         return result;
     }
-}
-static mxArray *call_dae_fd_work_len(int argc, const mxArray *argv[], mxArray **error) {
-    check_args(argc, argv, 1, 0);
-    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
-    mxArray *result = NULL;
-    (void)error;
-    result = mxCreateNumericArray(mxGetNumberOfDimensions(argv[1]),
-        mxGetDimensions(argv[1]), single_precision ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
-    const size_t length = mxGetNumberOfElements(argv[1]);
-    for (size_t i = 0; i < length; ++i) {
-        size_t value = 0;
-        rm_ode_error_detail detail = {0};
-        if (check_status(rm_ode_dae_fd_work_len((size_t)integer_arg(mxGetPr(argv[1])[i], 0, (double)SIZE_MAX), &value, &detail), &detail, error)) { return NULL; }
-        if (single_precision) { ((float *)mxGetData(result))[i] = (float)value; }
-        else { mxGetPr(result)[i] = (double)value; }
-    }
-    return result;
-}
-static mxArray *call_dae_work_len(int argc, const mxArray *argv[], mxArray **error) {
-    check_args(argc, argv, 1, 0);
-    const bool single_precision = mxIsLogicalScalarTrue(argv[0]);
-    mxArray *result = NULL;
-    (void)error;
-    result = mxCreateNumericArray(mxGetNumberOfDimensions(argv[1]),
-        mxGetDimensions(argv[1]), single_precision ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
-    const size_t length = mxGetNumberOfElements(argv[1]);
-    for (size_t i = 0; i < length; ++i) {
-        size_t value = 0;
-        rm_ode_error_detail detail = {0};
-        if (check_status(rm_ode_dae_work_len((size_t)integer_arg(mxGetPr(argv[1])[i], 0, (double)SIZE_MAX), &value, &detail), &detail, error)) { return NULL; }
-        if (single_precision) { ((float *)mxGetData(result))[i] = (float)value; }
-        else { mxGetPr(result)[i] = (double)value; }
-    }
-    return result;
 }
 static mxArray *call_default_options(int argc, const mxArray *argv[], mxArray **error) {
     check_args(argc, argv, 0, 1);
@@ -3773,15 +3688,10 @@ static const struct { const char *name;
     {"bdf_interp", call_bdf_interp},
     {"dae", call_dae},
     {"dae_band", call_dae_band},
-    {"dae_band_work_len", call_dae_band_work_len},
     {"dae_consistent_start", call_dae_consistent_start},
     {"dae_consistent_start_fd", call_dae_consistent_start_fd},
-    {"dae_consistent_start_fd_work_len", call_dae_consistent_start_fd_work_len},
-    {"dae_consistent_start_work_len", call_dae_consistent_start_work_len},
     {"dae_differential", call_dae_differential},
     {"dae_fd", call_dae_fd},
-    {"dae_fd_work_len", call_dae_fd_work_len},
-    {"dae_work_len", call_dae_work_len},
     {"default_options", call_default_options},
     {"dop853_dense_eval", call_dop853_dense_eval},
     {"dop853_dense_prepare", call_dop853_dense_prepare},
