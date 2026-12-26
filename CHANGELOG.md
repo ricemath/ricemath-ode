@@ -4,6 +4,8 @@ This file lists what is new in each release of `ricemath-ode`, newest first.
 
 ## Unreleased
 
+- The gate now puts `$HOME/.local/opt/gnatcheck/gate-bin` first on PATH when it exists, so the Ada `gnatcheck` step runs. A non-zero exit is red and prints `gnatcheck.out`. `ada/gnatcheck.rules` has the four valid rules. `Lu_Rcond1` is split into helpers (same calculations) to meet complexity 20.
+
 - Ada: the gate now builds and runs the AUnit tests (it finds `aunit.gpr` in `/usr/share/gpr`) and fails, not skips, when gprbuild or AUnit is missing; the 10 tests pass and no Ada library function changed.
 - CI: the GitHub gate runs for pushes to `main`, `dev-*` and `release/**` and for tags and pull requests, not for each `task/...` branch push; a newer run cancels an older one except on tags and release branches.
 - Java: `Ode.dae`, `daeFd`, `daeBand`, `daeDifferential`, `daeConsistentStart`, `daeConsistentStartFd` and the work length methods, in both precisions; Perl: the same functions as `dae`, `dae_fd` and so on with `_f32` twins.
