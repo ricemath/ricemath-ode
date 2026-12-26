@@ -64,7 +64,8 @@ end
 %!test
 %! % Given the Robertson start, when dae_consistent_start and its fd form run, then yp(1) is -0.04.
 %! options = ricemath.ode.default_options();
-%! a = ricemath.ode.dae_consistent_start(@res, @jac, 0, [1; 0; 0], [0; 0; 0], 3, [1; 1; 0], options);
+%! a = ricemath.ode.dae_consistent_start(@res, @jac, 0, [1; 0; 0], [0; 0; 0], 3, ...
+%!                                       [1; 1; 0], options);
 %! b = ricemath.ode.dae_consistent_start_fd(@res, 0, [1; 0; 0], [0; 0; 0], 3, [1; 1; 0], options);
 %! assert(a.yp(1), -0.04, -1e-6);
 %! assert(b.yp(1), -0.04, -1e-6);

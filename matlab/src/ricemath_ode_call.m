@@ -157,7 +157,7 @@ function [guarded, failure] = callback_guard(callback, kind)
         if residual
             count = count / 2;
         elseif daejac
-            count = ((count - 1) / 2) ^ 2;
+            count = ((count - 1) / 2)^2;
         elseif jacobian
             count = count * count + count;
         elseif scalar_output
