@@ -5,6 +5,7 @@ This file lists what is new in each release of `ricemath-ode`, newest first.
 ## Unreleased
 
 - Java: `Ode.dae`, `daeFd`, `daeBand`, `daeDifferential`, `daeConsistentStart`, `daeConsistentStartFd` and the work length methods, in both precisions; Perl: the same functions as `dae`, `dae_fd` and so on with `_f32` twins.
+- MATLAB and Octave: `ricemath.ode.dae`, `dae_fd`, `dae_band`, `dae_differential`, `dae_consistent_start` and `dae_consistent_start_fd`, in double and single.
 - C#: `Ode.Dae`, `DaeFd`, `DaeBand`, `DaeObserve`, `DaeDifferential`, `DaeConsistentStart`, `DaeConsistentStartFd` and the work length methods, in both precisions.
 - C library: new exports `rm_ode_dae*` (and `_f32`) for implicit equations F(t, y, y') = 0 of index 1.
 - Rust: new module `ricemath_ode::dae` for implicit equations `F(t, y, y') = 0` of index 1 with algebraic constraints: `dae`, `dae_fd`, `dae_band`, `dae_observe`, `dae_differential`, `dae_consistent_start`, `dae_consistent_start_fd` and five work length functions. No present function changed.
