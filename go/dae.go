@@ -303,28 +303,11 @@ func (r *daeRun[T]) attempt(w *daeWs[T], st *daeCtl[T], stats *Stats, t0, t1 T) 
 		st.hasLuC = false
 		return false, nil
 	}
-	k := st.order
-	inv := T(1) / T(T(k+1)*bdfGamma[T](k))
-	for i := range n {
-		w.er[i] = T(w.dc[i] * inv)
-	}
-	r.maskErr(w.er)
-	for i := range n {
-		w.yn[i] = w.ypd[i] + w.dc[i]
-	}
-	en := ErrorNorm(w.er, w.d[:n], w.yn, r.atol, r.rtol)
-	if !atMost(en, 1) || !allFinite(w.yn) {
-		stats.Rejected++
-		fac := T(0.2)
-		if isFinite(en) {
-			fac = fmax(T(0.2), T(T(0.9)*powf(en, -T(1)/T(k+1))))
-		}
-		fac = fmin(fac, T(0.9))
-		st.h *= fac
-		w.rescale(n, k, fac)
-		st.equal = 0
+	en, good := r.errorTest(w, st, stats)
+	if !good {
 		return false, nil
 	}
+	k := st.order
 	stats.Accepted++
 	gk := bdfGamma[T](k)
 	for i := range n {
@@ -341,6 +324,33 @@ func (r *daeRun[T]) attempt(w *daeWs[T], st *daeCtl[T], stats *Stats, t0, t1 T) 
 	}
 	r.nextStep(w, st, en)
 	return false, nil
+}
+
+// errorTest checks the local error of the corrected step; on failure it shrinks the step.
+func (r *daeRun[T]) errorTest(w *daeWs[T], st *daeCtl[T], stats *Stats) (T, bool) {
+	n, k := r.n, st.order
+	inv := T(1) / T(T(k+1)*bdfGamma[T](k))
+	for i := range n {
+		w.er[i] = T(w.dc[i] * inv)
+	}
+	r.maskErr(w.er)
+	for i := range n {
+		w.yn[i] = w.ypd[i] + w.dc[i]
+	}
+	en := ErrorNorm(w.er, w.d[:n], w.yn, r.atol, r.rtol)
+	if atMost(en, 1) && allFinite(w.yn) {
+		return en, true
+	}
+	stats.Rejected++
+	fac := T(0.2)
+	if isFinite(en) {
+		fac = fmax(T(0.2), T(T(0.9)*powf(en, -T(1)/T(k+1))))
+	}
+	fac = fmin(fac, T(0.9))
+	st.h *= fac
+	w.rescale(n, k, fac)
+	st.equal = 0
+	return en, false
 }
 
 func (r *daeRun[T]) nextStep(w *daeWs[T], st *daeCtl[T], en T) {
@@ -449,7 +459,7 @@ func daeDrive[T Float](r *daeRun[T], t0, t1 T, y, yp, work []T, pivots []int) (S
 	}
 	h0 := daeFirstStep(y, yp, t0, t1, r.o)
 	h := h0
-	if !(t1 > t0) {
+	if t1 <= t0 {
 		h = -h0
 	}
 	clear(w.d)
@@ -573,6 +583,32 @@ func daeStartResid[T Float](res DaeResidual[T], t0 T, y, yp, out []T, stats *Sta
 	return maxAbs(out), nil
 }
 
+// daeStartSearch halves the Newton step until the residual norm does not grow.
+func daeStartSearch[T Float](res DaeResidual[T], t0 T, cur, tr [2][]T, dl []T, differential []bool, ft []T, norm T, stats *Stats) (T, T, error) {
+	lam := T(1)
+	trial := T(1) / T(0)
+	for range 12 {
+		copy(tr[0], cur[0])
+		copy(tr[1], cur[1])
+		for j, d := range dl {
+			if differential[j] {
+				tr[1][j] += T(lam * d)
+			} else {
+				tr[0][j] += T(lam * d)
+			}
+		}
+		var e error
+		if trial, e = daeStartResid(res, t0, tr[0], tr[1], ft, stats); e != nil {
+			return lam, trial, e
+		}
+		if trial <= norm {
+			break
+		}
+		lam *= T(0.5)
+	}
+	return lam, trial, nil
+}
+
 func daeStartCore[T Float](res DaeResidual[T], jac DaeJacobian[T], t0 T, y, yp []T, differential []bool, o *Options[T], work []T, pivots []int) (Stats, error) {
 	n := len(y)
 	take := func(m int) []T {
@@ -614,25 +650,9 @@ func daeStartCore[T Float](res DaeResidual[T], jac DaeJacobian[T], t0 T, y, yp [
 		if e := LuSolve(m, n, pivots, dl); e != nil {
 			return stats, e
 		}
-		lam := T(1)
-		trial := T(1) / T(0)
-		for range 12 {
-			copy(yt, y)
-			copy(ypt, yp)
-			for j, d := range dl {
-				if differential[j] {
-					ypt[j] += T(lam * d)
-				} else {
-					yt[j] += T(lam * d)
-				}
-			}
-			if trial, e = daeStartResid(res, t0, yt, ypt, ft, &stats); e != nil {
-				return stats, e
-			}
-			if trial <= norm {
-				break
-			}
-			lam *= T(0.5)
+		lam, trial, e := daeStartSearch(res, t0, [2][]T{y, yp}, [2][]T{yt, ypt}, dl, differential, ft, norm, &stats)
+		if e != nil {
+			return stats, e
 		}
 		if trial > norm && norm > T(100)*conv {
 			return stats, &StepSizeTooSmallError[T]{T: t0, H: lam}
