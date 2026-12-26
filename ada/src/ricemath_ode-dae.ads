@@ -1,4 +1,5 @@
-package Ricemath_Ode.Dae with
+package Ricemath_Ode.Dae
+  with
     SPARK_Mode => Off  --  Saturating arithmetic follows the Rust operations.
 is
    --  n*n+24*n scalar entries, saturating on overflow; no errors.
