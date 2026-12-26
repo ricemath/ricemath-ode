@@ -15,7 +15,7 @@ HEADER = ROOT / "capi" / "include" / "ricemath_ode.h"
 NO_DETAIL = {"rm_ode_error_kind", "rm_ode_error_kind_name", "rm_ode_version"}
 DETAIL = "detail: *mut RmOdeErrorDetail"
 SCALARS = {
-    "i32": "int32_t", "u32": "uint32_t", "u64": "uint64_t", "usize": "size_t", "f64": "double",
+    "i32": "int32_t", "u8": "uint8_t", "u32": "uint32_t", "u64": "uint64_t", "usize": "size_t", "f64": "double",
 }
 GROUPS = [
     ("options", ("default_options", "validate_options")),
@@ -34,6 +34,9 @@ GROUPS = [
                    "radau5", "radau5_observe", "radau5_mass", "radau5_fd", "radau5_mass_fd")),
     ("BDF", ("bdf_work_len", "bdf_fd_work_len", "bdf_band_work_len", "bdf_interp", "bdf",
              "bdf_observe", "bdf_fd", "bdf_band", "bdf_fixed")),
+    ("DAE", ("dae_work_len", "dae_fd_work_len", "dae_band_work_len", "dae_consistent_start_work_len",
+             "dae_consistent_start_fd_work_len", "dae", "dae_observe", "dae_differential", "dae_fd",
+             "dae_band", "dae_consistent_start", "dae_consistent_start_fd")),
     ("Rosenbrock", ("rosenbrock23_step", "rosenbrock23", "fd_jacobian",
                     "rosenbrock23_fd_work_len", "rosenbrock23_fd")),
     ("fixed functions", ("error_kind", "error_kind_name", "version")),

@@ -72,6 +72,15 @@ pub type RmOdeRadauObserver<T> = Option<
 pub type RmOdeBdfObserver<T> = Option<
     unsafe extern "C" fn(t0: T, t1: T, order: usize, d: *const T, n: usize, ctx: *mut c_void),
 >;
+/// DAE residual callback F(t, y, yp) = 0: `out` has `n` entries. Must not unwind or keep pointers. `ctx` passes unchanged and may be null.
+pub type RmOdeResidual<T> = Option<
+    unsafe extern "C" fn(t: T, y: *const T, yp: *const T, out: *mut T, n: usize, ctx: *mut c_void),
+>;
+/// DAE Jacobian callback: writes dF/dy + c dF/dyp (row-major `n*n`, band layout for the band solver) into `out`.
+/// Must not unwind or keep pointers. `ctx` passes unchanged and may be null.
+pub type RmOdeDaeJacobian<T> = Option<
+    unsafe extern "C" fn(t: T, y: *const T, yp: *const T, c: T, out: *mut T, n: usize, ctx: *mut c_void),
+>;
 /// Event callback: must not unwind or keep pointers. `ctx` passes unchanged and may be null.
 pub type RmOdeEventFn<T> =
     Option<unsafe extern "C" fn(t: T, y: *const T, n: usize, ctx: *mut c_void) -> T>;
@@ -416,6 +425,32 @@ fn jacobian_n<T>(jac: RmOdeJacobian<T>, ctx: *mut c_void) -> impl FnMut(T, &[T],
         }
     }
 }
+fn dae_residual<T>(f: RmOdeResidual<T>, ctx: *mut c_void) -> impl FnMut(T, &[T], &[T], &mut [T]) {
+    move |t, y, yp, out| {
+        if let Some(f) = f {
+            // SAFETY: the checked callback receives live, disjoint slices for this call only.
+            unsafe {
+                f(t, y.as_ptr(), yp.as_ptr(), out.as_mut_ptr(), y.len(), ctx);
+            }
+        }
+    }
+}
+fn dae_jacobian<T>(
+    jac: RmOdeDaeJacobian<T>,
+    ctx: *mut c_void,
+) -> impl FnMut(T, &[T], &[T], T, &mut [T]) {
+    move |t, y, yp, c, out| {
+        if let Some(jac) = jac {
+            // SAFETY: the checked callback receives live slices and a writable Jacobian slice.
+            unsafe {
+                jac(t, y.as_ptr(), yp.as_ptr(), c, out.as_mut_ptr(), y.len(), ctx);
+            }
+        }
+    }
+}
+fn flags(differential: *const u8, len: usize) -> Vec<bool> {
+    slice(differential, len).iter().map(|&flag| flag != 0).collect()
+}
 fn radau_observer<T: Copy>(
     observe: RmOdeRadauObserver<T>,
     ctx: *mut c_void,
@@ -690,6 +725,53 @@ macro_rules! stiff_exports {
 stiff_exports!(f64, rm_ode_radau5_work_len, rm_ode_radau5_fd_work_len, rm_ode_radau5_tableau, rm_ode_radau5_interp, rm_ode_radau5, rm_ode_radau5_observe, rm_ode_radau5_mass, rm_ode_radau5_fd, rm_ode_radau5_mass_fd, rm_ode_bdf_work_len, rm_ode_bdf_fd_work_len, rm_ode_bdf_band_work_len, rm_ode_bdf_interp, rm_ode_bdf, rm_ode_bdf_observe, rm_ode_bdf_fd, rm_ode_bdf_band, rm_ode_bdf_fixed);
 #[rustfmt::skip]
 stiff_exports!(f32, rm_ode_radau5_work_len_f32, rm_ode_radau5_fd_work_len_f32, rm_ode_radau5_tableau_f32, rm_ode_radau5_interp_f32, rm_ode_radau5_f32, rm_ode_radau5_observe_f32, rm_ode_radau5_mass_f32, rm_ode_radau5_fd_f32, rm_ode_radau5_mass_fd_f32, rm_ode_bdf_work_len_f32, rm_ode_bdf_fd_work_len_f32, rm_ode_bdf_band_work_len_f32, rm_ode_bdf_interp_f32, rm_ode_bdf_f32, rm_ode_bdf_observe_f32, rm_ode_bdf_fd_f32, rm_ode_bdf_band_f32, rm_ode_bdf_fixed_f32);
+#[rustfmt::skip]
+macro_rules! dae_exports {
+    ($t:ty, $w_len:ident, $w_fd:ident, $w_band:ident, $w_cs:ident, $w_csfd:ident, $d:ident, $d_obs:ident, $d_diff:ident, $d_fd:ident, $d_band:ident, $d_cs:ident, $d_csfd:ident) => {
+        solver_export!("Writes the DAE workspace length for n states (n*n+24*n, saturating); pivots need n entries.", $w_len, (n: usize, out: *mut usize), [out.is_null() => 1 => "out"], |fault|
+            output(out, || Ok::<_, Error<$t>>(ricemath_ode::dae::dae_work_len(n)).map_err(fault)));
+        solver_export!("Writes the DAE workspace length with a finite-difference Jacobian (4*n more than the plain length).", $w_fd, (n: usize, out: *mut usize), [out.is_null() => 1 => "out"], |fault|
+            output(out, || Ok::<_, Error<$t>>(ricemath_ode::dae::dae_fd_work_len(n)).map_err(fault)));
+        solver_export!("Writes the DAE workspace length for a banded Jacobian with kl lower and ku upper diagonals.", $w_band, (n: usize, kl: usize, ku: usize, out: *mut usize), [out.is_null() => 3 => "out"], |fault|
+            output(out, || Ok::<_, Error<$t>>(ricemath_ode::dae::dae_band_work_len(n, kl, ku)).map_err(fault)));
+        solver_export!("Writes the workspace length of the consistent start (2*n*n+6*n, saturating); pivots need n entries.", $w_cs, (n: usize, out: *mut usize), [out.is_null() => 1 => "out"], |fault|
+            output(out, || Ok::<_, Error<$t>>(ricemath_ode::dae::dae_consistent_start_work_len(n)).map_err(fault)));
+        solver_export!("Writes the workspace length of the consistent start with finite differences (4*n more).", $w_csfd, (n: usize, out: *mut usize), [out.is_null() => 1 => "out"], |fault|
+            output(out, || Ok::<_, Error<$t>>(ricemath_ode::dae::dae_consistent_start_fd_work_len(n)).map_err(fault)));
+        solver_export!("Integrates F(t, y, yp) = 0 (index 1) with variable-order BDF from consistent y and yp (both n entries, updated in place) and writes counters. work needs the dae work length, pivots n. jac writes dF/dy + c dF/dyp row-major. Both callbacks receive ctx.", $d,
+            (f: RmOdeResidual<$t>, jac: RmOdeDaeJacobian<$t>, ctx: *mut c_void, t0: $t, t1: $t, y: *mut $t, yp: *mut $t, n: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, pivots: *mut usize, pivots_len: usize, out: *mut RmOdeStats),
+            [f.is_none() => 0 => "f", jac.is_none() => 1 => "jac", y.is_null() => 5 => "y", yp.is_null() => 6 => "yp", options.is_null() => 8 => "options", work.is_null() => 9 => "work", pivots.is_null() => 11 => "pivots", out.is_null() => 13 => "out"], |fault|
+            output(out, || ricemath_ode::dae::dae(dae_residual(f, ctx), dae_jacobian(jac, ctx), (t0, t1), slice_mut(y, n), slice_mut(yp, n), &options_of(&read(options)), slice_mut(work, work_len), slice_mut(pivots, pivots_len)).map(|stats| stats_to(&stats)).map_err(fault)));
+        solver_export!("Like DAE solve, and calls observe(t0, t1, order, d, n, ctx) after each accepted step; d holds order+1 rows of n backward differences.", $d_obs,
+            (f: RmOdeResidual<$t>, jac: RmOdeDaeJacobian<$t>, observe: RmOdeBdfObserver<$t>, ctx: *mut c_void, t0: $t, t1: $t, y: *mut $t, yp: *mut $t, n: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, pivots: *mut usize, pivots_len: usize, out: *mut RmOdeStats),
+            [f.is_none() => 0 => "f", jac.is_none() => 1 => "jac", observe.is_none() => 2 => "observe", y.is_null() => 6 => "y", yp.is_null() => 7 => "yp", options.is_null() => 9 => "options", work.is_null() => 10 => "work", pivots.is_null() => 12 => "pivots", out.is_null() => 14 => "out"], |fault|
+            output(out, || ricemath_ode::dae::dae_observe(dae_residual(f, ctx), dae_jacobian(jac, ctx), &mut bdf_observer(observe, ctx), (t0, t1), (slice_mut(y, n), slice_mut(yp, n)), &options_of(&read(options)), (slice_mut(work, work_len), slice_mut(pivots, pivots_len))).map(|stats| stats_to(&stats)).map_err(fault)));
+        solver_export!("Like DAE solve, and the error test skips the variables whose differential flag (one byte each, `differential_len` entries, nonzero is differential) is zero.", $d_diff,
+            (f: RmOdeResidual<$t>, jac: RmOdeDaeJacobian<$t>, ctx: *mut c_void, differential: *const u8, differential_len: usize, t0: $t, t1: $t, y: *mut $t, yp: *mut $t, n: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, pivots: *mut usize, pivots_len: usize, out: *mut RmOdeStats),
+            [f.is_none() => 0 => "f", jac.is_none() => 1 => "jac", differential.is_null() => 3 => "differential", y.is_null() => 7 => "y", yp.is_null() => 8 => "yp", options.is_null() => 10 => "options", work.is_null() => 11 => "work", pivots.is_null() => 13 => "pivots", out.is_null() => 15 => "out"], |fault|
+            output(out, || ricemath_ode::dae::dae_differential(dae_residual(f, ctx), dae_jacobian(jac, ctx), &flags(differential, differential_len), (t0, t1), (slice_mut(y, n), slice_mut(yp, n)), &options_of(&read(options)), (slice_mut(work, work_len), slice_mut(pivots, pivots_len))).map(|stats| stats_to(&stats)).map_err(fault)));
+        solver_export!("Like DAE solve but estimates the Jacobian by finite differences. work needs the dae fd work length.", $d_fd,
+            (f: RmOdeResidual<$t>, ctx: *mut c_void, t0: $t, t1: $t, y: *mut $t, yp: *mut $t, n: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, pivots: *mut usize, pivots_len: usize, out: *mut RmOdeStats),
+            [f.is_none() => 0 => "f", y.is_null() => 4 => "y", yp.is_null() => 5 => "yp", options.is_null() => 7 => "options", work.is_null() => 8 => "work", pivots.is_null() => 10 => "pivots", out.is_null() => 12 => "out"], |fault|
+            output(out, || ricemath_ode::dae::dae_fd(dae_residual(f, ctx), (t0, t1), (slice_mut(y, n), slice_mut(yp, n)), &options_of(&read(options)), (slice_mut(work, work_len), slice_mut(pivots, pivots_len))).map(|stats| stats_to(&stats)).map_err(fault)));
+        solver_export!("Like DAE solve with a banded Jacobian; jac writes the band layout of the band LU. work needs the dae band work length.", $d_band,
+            (f: RmOdeResidual<$t>, jac: RmOdeDaeJacobian<$t>, ctx: *mut c_void, kl: usize, ku: usize, t0: $t, t1: $t, y: *mut $t, yp: *mut $t, n: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, pivots: *mut usize, pivots_len: usize, out: *mut RmOdeStats),
+            [f.is_none() => 0 => "f", jac.is_none() => 1 => "jac", y.is_null() => 7 => "y", yp.is_null() => 8 => "yp", options.is_null() => 10 => "options", work.is_null() => 11 => "work", pivots.is_null() => 13 => "pivots", out.is_null() => 15 => "out"], |fault|
+            output(out, || ricemath_ode::dae::dae_band(dae_residual(f, ctx), dae_jacobian(jac, ctx), (kl, ku), (t0, t1), (slice_mut(y, n), slice_mut(yp, n)), &options_of(&read(options)), (slice_mut(work, work_len), slice_mut(pivots, pivots_len))).map(|stats| stats_to(&stats)).map_err(fault)));
+        solver_export!("Finds consistent y and yp at t0: keeps y of each differential variable (flag nonzero) and solves for its yp and for y of each algebraic variable. work needs the consistent start work length, pivots n.", $d_cs,
+            (f: RmOdeResidual<$t>, jac: RmOdeDaeJacobian<$t>, ctx: *mut c_void, t0: $t, y: *mut $t, yp: *mut $t, n: usize, differential: *const u8, differential_len: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, pivots: *mut usize, pivots_len: usize, out: *mut RmOdeStats),
+            [f.is_none() => 0 => "f", jac.is_none() => 1 => "jac", y.is_null() => 4 => "y", yp.is_null() => 5 => "yp", differential.is_null() => 7 => "differential", options.is_null() => 9 => "options", work.is_null() => 10 => "work", pivots.is_null() => 12 => "pivots", out.is_null() => 14 => "out"], |fault|
+            output(out, || ricemath_ode::dae::dae_consistent_start(dae_residual(f, ctx), dae_jacobian(jac, ctx), t0, (slice_mut(y, n), slice_mut(yp, n)), &flags(differential, differential_len), &options_of(&read(options)), (slice_mut(work, work_len), slice_mut(pivots, pivots_len))).map(|stats| stats_to(&stats)).map_err(fault)));
+        solver_export!("Like the consistent start but estimates the Jacobian by finite differences. work needs the consistent start fd work length.", $d_csfd,
+            (f: RmOdeResidual<$t>, ctx: *mut c_void, t0: $t, y: *mut $t, yp: *mut $t, n: usize, differential: *const u8, differential_len: usize, options: *const RmOdeOptions<$t>, work: *mut $t, work_len: usize, pivots: *mut usize, pivots_len: usize, out: *mut RmOdeStats),
+            [f.is_none() => 0 => "f", y.is_null() => 3 => "y", yp.is_null() => 4 => "yp", differential.is_null() => 6 => "differential", options.is_null() => 8 => "options", work.is_null() => 9 => "work", pivots.is_null() => 11 => "pivots", out.is_null() => 13 => "out"], |fault|
+            output(out, || ricemath_ode::dae::dae_consistent_start_fd(dae_residual(f, ctx), t0, (slice_mut(y, n), slice_mut(yp, n)), &flags(differential, differential_len), &options_of(&read(options)), (slice_mut(work, work_len), slice_mut(pivots, pivots_len))).map(|stats| stats_to(&stats)).map_err(fault)));
+    };
+}
+#[rustfmt::skip]
+dae_exports!(f64, rm_ode_dae_work_len, rm_ode_dae_fd_work_len, rm_ode_dae_band_work_len, rm_ode_dae_consistent_start_work_len, rm_ode_dae_consistent_start_fd_work_len, rm_ode_dae, rm_ode_dae_observe, rm_ode_dae_differential, rm_ode_dae_fd, rm_ode_dae_band, rm_ode_dae_consistent_start, rm_ode_dae_consistent_start_fd);
+#[rustfmt::skip]
+dae_exports!(f32, rm_ode_dae_work_len_f32, rm_ode_dae_fd_work_len_f32, rm_ode_dae_band_work_len_f32, rm_ode_dae_consistent_start_work_len_f32, rm_ode_dae_consistent_start_fd_work_len_f32, rm_ode_dae_f32, rm_ode_dae_observe_f32, rm_ode_dae_differential_f32, rm_ode_dae_fd_f32, rm_ode_dae_band_f32, rm_ode_dae_consistent_start_f32, rm_ode_dae_consistent_start_fd_f32);
 /// Writes the saturating Richardson work length.
 /// # Safety
 /// out must be aligned, writable and disjoint from detail. detail may be null;
