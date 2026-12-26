@@ -113,5 +113,10 @@ The error at `t = 40` falls when `rtol` goes from `1e-4` to `1e-6` to `1e-8`.
   as `bdf`, see `PYTHON_GAP` in `python/tests/test_inventory.py`).
 - C# (`csharp/`): all twelve functions, in `double` and `float`, with the delegates `Residual` and
   `DaeJacobian`; the test is `Dae` in `csharp/tests/Program.cs`, and the page has an example whose output the test checks.
-- Java, Perl, MATLAB and Octave, R, Fortran, COBOL and the Excel XLL: not yet; they stay open for the
-  next run of this task.
+- Java (`java/`): eleven of the twelve functions, in `double` and `float` (`dae`, `daeFd`, `daeBand`,
+  `daeDifferential`, `daeConsistentStart`, `daeConsistentStartFd` and the five `*WorkLen` functions); the
+  interfaces are `Residual` and `DaeJacobian`; the test is `DaeTest`, and the page has an example whose output
+  `PageTest` checks. `rm_ode_dae_observe` is not offered, as `rm_ode_bdf_observe`: the page names the reason.
+- Perl (`perl/`): the same eleven functions with the `_f32` twins; the test is `perl/t/07-dae.t`; `dae_observe`
+  is named on the page with the reason.
+- MATLAB and Octave, R, Fortran, COBOL and the Excel XLL: not yet; they stay open for the next run of this task.
