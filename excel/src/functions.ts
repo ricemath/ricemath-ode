@@ -360,7 +360,9 @@ export function dae_fd_work_len(n: number): number {
  * @param ku Upper band width, integer, 0 to 16777216.
  * @returns Number of work values, dimensionless. */
 export function dae_band_work_len(n: number, kl: number, ku: number): number {
-  return call(() => engine().f64.daeBandWorkLen(integer(n, "n"), integer(kl, "kl"), integer(ku, "ku")));
+  return call(() =>
+    engine().f64.daeBandWorkLen(integer(n, "n"), integer(kl, "kl"), integer(ku, "ku")),
+  );
 }
 /** Return work length of the DAE start repair, saturating on overflow.
  * @customfunction DAE_CONSISTENT_START_WORK_LEN
