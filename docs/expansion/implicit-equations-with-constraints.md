@@ -111,5 +111,7 @@ The error at `t = 40` falls when `rtol` goes from `1e-4` to `1e-6` to `1e-8`.
   the flags `differential` are one byte per variable. The test is `capi/tests/dae.rs`.
 - Python: the ctypes layer declares the C prototypes; the Python names are not offered yet (the same open gap
   as `bdf`, see `PYTHON_GAP` in `python/tests/test_inventory.py`).
-- C#, Java, Perl, MATLAB and Octave, R, Fortran, COBOL and the Excel XLL: not yet; they stay open for the
+- C# (`csharp/`): all twelve functions, in `double` and `float`, with the delegates `Residual` and
+  `DaeJacobian`; the test is `Dae` in `csharp/tests/Program.cs`, and the page has an example whose output the test checks.
+- Java, Perl, MATLAB and Octave, R, Fortran, COBOL and the Excel XLL: not yet; they stay open for the
   next run of this task.
