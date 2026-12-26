@@ -4,6 +4,8 @@ This file lists what is new in each release of `ricemath-ode`, newest first.
 
 ## Unreleased
 
+- Go, Ada, JavaScript and Excel: the DAE functions of `ricemath_ode::dae` (Go: all, JavaScript and WebAssembly: all but `dae_observe`, Ada and Excel: the work length functions; the pages name the others with the reason).
+
 - Rust: new module `ricemath_ode::dae` for implicit equations `F(t, y, y') = 0` of index 1 with algebraic constraints: `dae`, `dae_fd`, `dae_band`, `dae_observe`, `dae_differential`, `dae_consistent_start`, `dae_consistent_start_fd` and five work length functions. No present function changed.
 
 - Ada: `Bdf_Fixed` in `Ricemath_Ode.Bdf`, with tests of the order and of invalid input.

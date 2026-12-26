@@ -164,6 +164,17 @@ An ABI is the list of names, types and argument positions at the module boundary
 | [`bdfFd`](#bdffd) | Does the same as `bdf`, but you do not give the Jacobian. |
 | [`bdfBand`](#bdfband) | Does the same as `bdf` for a Jacobian with a band: `kl` diagonals below and `ku` above the main diagonal. |
 | [`bdfFixed`](#bdffixed) | Makes a fixed number of BDF steps from a start history. It is a diagnostic. |
+| [`daeWorkLen`](#daeworklen) | Tells you how big the work space must be for the DAE functions. |
+| [`daeFdWorkLen`](#daefdworklen) | Tells you how big the work space must be for `daeFd`. |
+| [`daeBandWorkLen`](#daebandworklen) | Tells you how big the work space must be for `daeBand`. |
+| [`daeConsistentStartWorkLen`](#daeconsistentstartworklen) | Tells you how big the work space must be for `daeConsistentStart`. |
+| [`daeConsistentStartFdWorkLen`](#daeconsistentstartfdworklen) | Tells you how big the work space must be for `daeConsistentStartFd`. |
+| [`dae`](#dae) | Solves `F(t, y, y') = 0` of index 1. |
+| [`daeFd`](#daefd) | Does the same as `dae` without a Jacobian. |
+| [`daeBand`](#daeband) | Does the same as `dae` for a banded Jacobian. |
+| [`daeDifferential`](#daedifferential) | Does the same as `dae` and leaves the algebraic variables out of the error test. |
+| [`daeConsistentStart`](#daeconsistentstart) | Repairs the start values so that `F(t0, y, yp)` is small. |
+| [`daeConsistentStartFd`](#daeconsistentstartfd) | Does the same as `daeConsistentStart` without a Jacobian. |
 
 ### `load`
 
@@ -2245,6 +2256,428 @@ Output:
 ```
 
 - **Method:** It uses the method of `bdf` with a fixed step and a Newton iteration for each step.
+
+### `daeWorkLen`
+
+- **In plain words:** Tells you how big the work space must be for the DAE functions (implicit equations `F(t, y, y') = 0` of index 1).
+
+- **Call:** `m.f64.daeWorkLen(n: number): number`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `number` | count | Number of values in the state. | A whole number from 0 to 16777216. |
+
+- **Result:** `number`: `n*n+24*n`, saturating on overflow.
+- **Errors:** It does not fail for a valid count. A wrong argument count gives `bad_call` (status 100); a count that is not a whole number gives `invalid_input`.
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+console.log(m.f64.daeWorkLen(2));
+```
+
+Output:
+
+```text
+52
+```
+
+- **Method:** It gives one matrix of size `n * n` and 24 arrays of size `n`.
+
+### `daeFdWorkLen`
+
+- **In plain words:** Tells you how big the work space must be for `daeFd`.
+
+- **Call:** `m.f64.daeFdWorkLen(n: number): number`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `number` | count | Number of values in the state. | A whole number from 0 to 16777216. |
+
+- **Result:** `number`: `daeWorkLen(n) + 4*n`, saturating on overflow.
+- **Errors:** It does not fail for a valid count. A wrong argument count gives `bad_call` (status 100); a count that is not a whole number gives `invalid_input`.
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+console.log(m.f64.daeFdWorkLen(2));
+```
+
+Output:
+
+```text
+60
+```
+
+- **Method:** It adds the room for the Jacobian estimate to `daeWorkLen`.
+
+### `daeBandWorkLen`
+
+- **In plain words:** Tells you how big the work space must be for `daeBand`.
+
+- **Call:** `m.f64.daeBandWorkLen(n: number, kl: number, ku: number): number`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `number` | count | Number of values in the state. | A whole number from 0 to 16777216. |
+| `kl` | `number` | count | Diagonals below the main diagonal. | A whole number. |
+| `ku` | `number` | count | Diagonals above the main diagonal. | A whole number. |
+
+- **Result:** `number`: `(2*kl+ku+1)*n + 24*n`, saturating on overflow.
+- **Errors:** It does not fail for a valid count. A wrong argument count gives `bad_call` (status 100); a count that is not a whole number gives `invalid_input`.
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+console.log(m.f64.daeBandWorkLen(4, 1, 1));
+```
+
+Output:
+
+```text
+112
+```
+
+- **Method:** It adds the room for the band storage to `24*n` values.
+
+### `daeConsistentStartWorkLen`
+
+- **In plain words:** Tells you how big the work space must be for `daeConsistentStart`.
+
+- **Call:** `m.f64.daeConsistentStartWorkLen(n: number): number`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `number` | count | Number of values in the state. | A whole number from 0 to 16777216. |
+
+- **Result:** `number`: `2*n*n+6*n`, saturating on overflow.
+- **Errors:** It does not fail for a valid count. A wrong argument count gives `bad_call` (status 100); a count that is not a whole number gives `invalid_input`.
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+console.log(m.f64.daeConsistentStartWorkLen(2));
+```
+
+Output:
+
+```text
+20
+```
+
+- **Method:** It gives two matrices of size `n * n` and six arrays of size `n`.
+
+### `daeConsistentStartFdWorkLen`
+
+- **In plain words:** Tells you how big the work space must be for `daeConsistentStartFd`.
+
+- **Call:** `m.f64.daeConsistentStartFdWorkLen(n: number): number`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `number` | count | Number of values in the state. | A whole number from 0 to 16777216. |
+
+- **Result:** `number`: `daeConsistentStartWorkLen(n) + 4*n`, saturating on overflow.
+- **Errors:** It does not fail for a valid count. A wrong argument count gives `bad_call` (status 100); a count that is not a whole number gives `invalid_input`.
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+console.log(m.f64.daeConsistentStartFdWorkLen(2));
+```
+
+Output:
+
+```text
+28
+```
+
+- **Method:** It adds the room for the Jacobian estimate.
+
+### `dae`
+
+- **In plain words:** Solves `F(t, y, y') = 0` of index 1 from `t0` to `t1`. Some lines can have no `y'` (algebraic constraints). The start values must satisfy `F(t0, y, yp) = 0` within the tolerance; `daeConsistentStart` repairs them.
+
+- **Call:** `m.f64.dae(f: Callback, j: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y: InputVector, yp: InputVector): DaeResult`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callback` | - | Your residual function `F`. Form `(t, io) => void`. The input slots hold `t`, `y` (n values), `yp` (n values); the n output slots follow. | Must write all n outputs. |
+| `j` | `Callback` | - | Your Jacobian function. The input slots hold `t`, `y`, `yp` and `c`; the n*n output slots hold `dF/dy + c dF/dy'` row by row. | Must write all n*n outputs. |
+| `t0` | `number` | time | Start time. | Finite. |
+| `t1` | `number` | time | End time. It may be less than `t0`. | Finite. |
+| `rtol` | `number` | none | Relative tolerance. | Finite, at least 0; `rtol + atol` above 0. |
+| `atol` | `number` | state | Absolute tolerance. | Finite, at least 0. |
+| `firstStep` | `number` | time | First step; 0 chooses it. | Finite, at least 0. |
+| `maxStep` | `number` | time | Largest step. | Above 0; `Infinity` is allowed. |
+| `maxSteps` | `number` | count | Largest number of steps. | At least 1. |
+| `n` | `number` | count | Number of values in the state. | At least 1. |
+| `y` | `InputVector` | state | The state at the start. | n values, all finite. |
+| `yp` | `InputVector` | state per time | The derivative at the start. | n values, all finite. |
+
+- **Result:** `DaeResult`: `{ y, yp, stats }`, the state and its derivative at `t1` and the counters.
+- **Errors:** A wrong argument count gives `bad_call` (status 100). A bad value gives `invalid_input`. A start that is not consistent gives `invalid_input` for `y` and names `daeConsistentStart`. A problem of index above 1 gives `step_size_too_small` or `too_many_steps`. An error in a callback is thrown again after the call.
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+const res = (t, io) => { io[5] = io[3] + io[1]; io[6] = io[2] - 2 * io[1]; };
+const jac = (t, io) => { io.set([1 + io[5], 0, -2, 1], 6); };
+const o = [1e-9, 1e-12, 0, Infinity, 100000];
+const r = m.f64.dae(res, jac, 0, 1, ...o, 2, [1, 2], [-1, -2]);
+console.log(r.y[0].toFixed(6), r.y[1].toFixed(6));
+```
+
+Output:
+
+```text
+0.367879 0.735759
+```
+
+- **Method:** It uses BDF of order 1 to 5 with a simplified Newton iteration on the residual, as `bdf` does on the rate of change.
+
+### `daeFd`
+
+- **In plain words:** Does the same as `dae`, but without a Jacobian: the library estimates it by small changes.
+
+- **Call:** `m.f64.daeFd(f: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y: InputVector, yp: InputVector): DaeResult`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callback` | - | Your residual function `F`. Form `(t, io) => void`. The input slots hold `t`, `y` (n values), `yp` (n values); the n output slots follow. | Must write all n outputs. |
+| `t0` | `number` | time | Start time. | Finite. |
+| `t1` | `number` | time | End time. It may be less than `t0`. | Finite. |
+| `rtol` | `number` | none | Relative tolerance. | Finite, at least 0; `rtol + atol` above 0. |
+| `atol` | `number` | state | Absolute tolerance. | Finite, at least 0. |
+| `firstStep` | `number` | time | First step; 0 chooses it. | Finite, at least 0. |
+| `maxStep` | `number` | time | Largest step. | Above 0; `Infinity` is allowed. |
+| `maxSteps` | `number` | count | Largest number of steps. | At least 1. |
+| `n` | `number` | count | Number of values in the state. | At least 1. |
+| `y` | `InputVector` | state | The state at the start. | n values, all finite. |
+| `yp` | `InputVector` | state per time | The derivative at the start. | n values, all finite. |
+
+- **Result:** `DaeResult`: `{ y, yp, stats }`.
+- **Errors:** A wrong argument count gives `bad_call` (status 100). A bad value gives `invalid_input`. A start that is not consistent gives `invalid_input` for `y` and names `daeConsistentStart`. A problem of index above 1 gives `step_size_too_small` or `too_many_steps`. An error in a callback is thrown again after the call.
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+const res = (t, io) => { io[5] = io[3] + io[1]; io[6] = io[2] - 2 * io[1]; };
+const jac = (t, io) => { io.set([1 + io[5], 0, -2, 1], 6); };
+const o = [1e-9, 1e-12, 0, Infinity, 100000];
+const r = m.f64.daeFd(res, 0, 1, ...o, 2, [1, 2], [-1, -2]);
+console.log(r.y[0].toFixed(6));
+```
+
+Output:
+
+```text
+0.367879
+```
+
+- **Method:** It moves `y_j` by `e` and `yp_j` by `c e` together for each column.
+
+### `daeBand`
+
+- **In plain words:** Does the same as `dae` for a Jacobian with a band: `kl` diagonals below and `ku` above the main diagonal.
+
+- **Call:** `m.f64.daeBand(f: Callback, j: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, kl: number, ku: number, n: number, y: InputVector, yp: InputVector): DaeResult`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callback` | - | Your residual function `F`. Form `(t, io) => void`. The input slots hold `t`, `y` (n values), `yp` (n values); the n output slots follow. | Must write all n outputs. |
+| `j` | `Callback` | - | Your Jacobian function. The input slots hold `t`, `y`, `yp` and `c`; the n*n output slots hold `dF/dy + c dF/dy'` in the band layout of `bandLuFactor`. | Must write all n*n outputs. |
+| `t0` | `number` | time | Start time. | Finite. |
+| `t1` | `number` | time | End time. It may be less than `t0`. | Finite. |
+| `rtol` | `number` | none | Relative tolerance. | Finite, at least 0; `rtol + atol` above 0. |
+| `atol` | `number` | state | Absolute tolerance. | Finite, at least 0. |
+| `firstStep` | `number` | time | First step; 0 chooses it. | Finite, at least 0. |
+| `maxStep` | `number` | time | Largest step. | Above 0; `Infinity` is allowed. |
+| `maxSteps` | `number` | count | Largest number of steps. | At least 1. |
+| `kl` | `number` | count | Diagonals below. | Below `n`. |
+| `ku` | `number` | count | Diagonals above. | Below `n`. |
+| `n` | `number` | count | Number of values in the state. | At least 1. |
+| `y` | `InputVector` | state | The state at the start. | n values, all finite. |
+| `yp` | `InputVector` | state per time | The derivative at the start. | n values, all finite. |
+
+- **Result:** `DaeResult`: `{ y, yp, stats }`.
+- **Errors:** A wrong argument count gives `bad_call` (status 100). A bad value gives `invalid_input`. A start that is not consistent gives `invalid_input` for `y` and names `daeConsistentStart`. A problem of index above 1 gives `step_size_too_small` or `too_many_steps`. An error in a callback is thrown again after the call. A `kl` or `ku` that is not below `n` gives `invalid_input` with that name.
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+const res = (t, io) => { io[5] = io[3] + io[1]; io[6] = io[4] + 2 * io[2] - io[1]; };
+const jac = (t, io) => { io.set([0, 1 + io[5], -1, 0, 2 + io[5], 0], 6); };
+const r = m.f64.daeBand(res, jac, 0, 1, 1e-8, 1e-10, 0, Infinity, 100000, 1, 0, 2, [1, 1], [-1, -1]);
+console.log(r.y[0].toFixed(4), r.y[1].toFixed(4));
+```
+
+Output:
+
+```text
+0.3679 0.3679
+```
+
+- **Method:** It works as `dae` with a banded LU factorisation.
+
+### `daeDifferential`
+
+- **In plain words:** Does the same as `dae`, and leaves the algebraic variables out of the error test.
+
+- **Call:** `m.f64.daeDifferential(f: Callback, j: Callback, t0: number, t1: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, differential: InputVector, y: InputVector, yp: InputVector): DaeResult`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callback` | - | Your residual function `F`. Form `(t, io) => void`. The input slots hold `t`, `y` (n values), `yp` (n values); the n output slots follow. | Must write all n outputs. |
+| `j` | `Callback` | - | Your Jacobian function. The input slots hold `t`, `y`, `yp` and `c`; the n*n output slots hold `dF/dy + c dF/dy'` row by row. | Must write all n*n outputs. |
+| `t0` | `number` | time | Start time. | Finite. |
+| `t1` | `number` | time | End time. It may be less than `t0`. | Finite. |
+| `rtol` | `number` | none | Relative tolerance. | Finite, at least 0; `rtol + atol` above 0. |
+| `atol` | `number` | state | Absolute tolerance. | Finite, at least 0. |
+| `firstStep` | `number` | time | First step; 0 chooses it. | Finite, at least 0. |
+| `maxStep` | `number` | time | Largest step. | Above 0; `Infinity` is allowed. |
+| `maxSteps` | `number` | count | Largest number of steps. | At least 1. |
+| `n` | `number` | count | Number of values in the state. | At least 1. |
+| `differential` | `InputVector` | flag | 1 for a variable whose error counts, 0 for an algebraic one. | n values. |
+| `y` | `InputVector` | state | The state at the start. | n values, all finite. |
+| `yp` | `InputVector` | state per time | The derivative at the start. | n values, all finite. |
+
+- **Result:** `DaeResult`: `{ y, yp, stats }`.
+- **Errors:** A wrong argument count gives `bad_call` (status 100). A bad value gives `invalid_input`. A start that is not consistent gives `invalid_input` for `y` and names `daeConsistentStart`. A problem of index above 1 gives `step_size_too_small` or `too_many_steps`. An error in a callback is thrown again after the call. A `differential` of another length than `n` gives `invalid_input` for `differential`.
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+const res = (t, io) => { io[5] = io[3] + io[1]; io[6] = io[2] - 2 * io[1]; };
+const jac = (t, io) => { io.set([1 + io[5], 0, -2, 1], 6); };
+const o = [1e-9, 1e-12, 0, Infinity, 100000];
+const r = m.f64.daeDifferential(res, jac, 0, 1, ...o, 2, [1, 1], [1, 2], [-1, -2]);
+console.log(r.y[1].toFixed(6));
+```
+
+Output:
+
+```text
+0.735759
+```
+
+- **Method:** The Newton test still uses all variables.
+
+### `daeConsistentStart`
+
+- **In plain words:** Repairs the start values: it keeps `y` of each differential variable and finds its `yp` and `y` of each algebraic variable, so that `F(t0, y, yp)` is small.
+
+- **Call:** `m.f64.daeConsistentStart(f: Callback, j: Callback, t0: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, differential: InputVector, y: InputVector, yp: InputVector): DaeResult`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callback` | - | Your residual function `F`. Form `(t, io) => void`. The input slots hold `t`, `y` (n values), `yp` (n values); the n output slots follow. | Must write all n outputs. |
+| `j` | `Callback` | - | Your Jacobian function. The input slots hold `t`, `y`, `yp` and `c`; the n*n output slots hold `dF/dy + c dF/dy'` row by row. | Must write all n*n outputs. |
+| `t0` | `number` | time | The time of the start values. | Finite. |
+| `rtol` | `number` | none | Relative tolerance. | Finite, at least 0; `rtol + atol` above 0. |
+| `atol` | `number` | state | Absolute tolerance. | Finite, at least 0. |
+| `firstStep` | `number` | time | Not used here. | Finite, at least 0. |
+| `maxStep` | `number` | time | Not used here. | Above 0. |
+| `maxSteps` | `number` | count | Not used here. | At least 1. |
+| `n` | `number` | count | Number of values in the state. | At least 1. |
+| `differential` | `InputVector` | flag | 1 for a differential variable, 0 for an algebraic one. | n values. |
+| `y` | `InputVector` | state | The state to repair. | n values, all finite. |
+| `yp` | `InputVector` | state per time | The derivative to repair. | n values, all finite. |
+
+- **Result:** `DaeResult`: `{ y, yp, stats }`, the repaired start values and the counters.
+- **Errors:** A wrong argument count gives `bad_call` (status 100). A bad value gives `invalid_input`. A singular start matrix gives `invalid_input` for `jacobian` and says that the index may be above 1. An error in a callback is thrown again after the call.
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+const res = (t, io) => { io[5] = io[3] + io[1]; io[6] = io[2] - 2 * io[1]; };
+const jac = (t, io) => { io.set([1 + io[5], 0, -2, 1], 6); };
+const o = [1e-9, 1e-12, 0, Infinity, 100000];
+const r = m.f64.daeConsistentStart(res, jac, 0, ...o, 2, [1, 0], [1, 0], [0, 0]);
+console.log(r.y.map((v) => v.toFixed(4)).join(' '), r.yp.map((v) => v.toFixed(4)).join(' '));
+```
+
+Output:
+
+```text
+1.0000 2.0000 -1.0000 0.0000
+```
+
+- **Method:** It finds the change by Newton from the two Jacobians at `c = 0` and `c = 1`.
+
+### `daeConsistentStartFd`
+
+- **In plain words:** Does the same as `daeConsistentStart`, but without a Jacobian.
+
+- **Call:** `m.f64.daeConsistentStartFd(f: Callback, t0: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, differential: InputVector, y: InputVector, yp: InputVector): DaeResult`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `Callback` | - | Your residual function `F`. Form `(t, io) => void`. The input slots hold `t`, `y` (n values), `yp` (n values); the n output slots follow. | Must write all n outputs. |
+| `t0` | `number` | time | The time of the start values. | Finite. |
+| `rtol` | `number` | none | Relative tolerance. | Finite, at least 0; `rtol + atol` above 0. |
+| `atol` | `number` | state | Absolute tolerance. | Finite, at least 0. |
+| `firstStep` | `number` | time | Not used here. | Finite, at least 0. |
+| `maxStep` | `number` | time | Not used here. | Above 0. |
+| `maxSteps` | `number` | count | Not used here. | At least 1. |
+| `n` | `number` | count | Number of values in the state. | At least 1. |
+| `differential` | `InputVector` | flag | 1 for a differential variable, 0 for an algebraic one. | n values. |
+| `y` | `InputVector` | state | The state to repair. | n values, all finite. |
+| `yp` | `InputVector` | state per time | The derivative to repair. | n values, all finite. |
+
+- **Result:** `DaeResult`: `{ y, yp, stats }`, the repaired start values and the counters.
+- **Errors:** A wrong argument count gives `bad_call` (status 100). A bad value gives `invalid_input`. A singular start matrix gives `invalid_input` for `jacobian` and says that the index may be above 1. An error in a callback is thrown again after the call.
+- **Example:**
+
+```js
+import { load } from '@ricemath/ode';
+
+const m = await load();
+const res = (t, io) => { io[5] = io[3] + io[1]; io[6] = io[2] - 2 * io[1]; };
+const jac = (t, io) => { io.set([1 + io[5], 0, -2, 1], 6); };
+const o = [1e-9, 1e-12, 0, Infinity, 100000];
+const r = m.f64.daeConsistentStartFd(res, 0, ...o, 2, [1, 0], [1, 0], [0, 0]);
+console.log(r.y.map((v) => v.toFixed(4)).join(' '));
+```
+
+Output:
+
+```text
+1.0000 2.0000
+```
+
+- **Method:** The library estimates the Jacobian by small changes.
 
 ## Errors
 

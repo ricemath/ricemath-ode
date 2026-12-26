@@ -100,4 +100,4 @@ The error at `t = 40` falls when `rtol` goes from `1e-4` to `1e-6` to `1e-8`.
 - A banded finite-difference Jacobian: the band form needs a Jacobian from the caller, as `bdf_band`.
 - Index 2 and 3 and a mass matrix with variable structure: out of scope; use the index reduction above.
 - A Jacobian-free Newton-Krylov solve and a sparse solve: not in the crate.
-- The C library, WebAssembly and the language folders: the next tasks.
+- The C library and the other language folders: later tasks. Go has every function (a native port in `go/dae.go`). WebAssembly and JavaScript have every function but `dae_observe` (`wasm/`). Ada has the five work length functions only, and the Excel add-in has the five work length functions only: the reasons are on their pages.
