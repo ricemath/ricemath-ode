@@ -236,6 +236,11 @@ try:
     env = dict(os.environ)
     env["PATH"] = bin_dir
     env["CARGO_TARGET_DIR"] = target
+    # The file times in a .crate are fixed, so cargo would reuse a test program built in an older
+    # temporary folder, with that folder baked into CARGO_MANIFEST_DIR. Drop the old build first.
+    cleaned = run(["cargo", "clean", "--offline", "-p", "ricemath-ode"], cwd=folders[0], env=env)
+    if cleaned.returncode != 0:
+        fail(f"cargo clean failed: {cleaned.stderr.strip()}")
     test = run(["cargo", "test", "--offline"], cwd=folders[0], env=env)
     if test.returncode != 0:
         print(test.stdout)
