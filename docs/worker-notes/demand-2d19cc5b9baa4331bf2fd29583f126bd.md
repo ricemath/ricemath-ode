@@ -6,3 +6,4 @@ MATLAB done+committed (turn~22). next R
 R code written (turn~26), testing
 R done+committed (turn~30). next Fortran
 Fortran done+committed (turn~38). next COBOL/XLL if time
+COBOL/XLL documented as not offered (turn~42). remaining: checks
