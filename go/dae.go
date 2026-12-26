@@ -271,27 +271,40 @@ func (r *daeRun[T]) correct(w *daeWs[T], st *daeCtl[T], stats *Stats, tn T) (ok,
 	return r.newton(w, tn, st.h, scale, st.order, stats), moved
 }
 
-// attempt returns true when the run is done.
-func (r *daeRun[T]) attempt(w *daeWs[T], st *daeCtl[T], stats *Stats, t0, t1 T) (bool, error) {
-	n := r.n
+// guard stops the run on too many steps or a step that is too small.
+func (r *daeRun[T]) guard(st *daeCtl[T], stats *Stats, t0, t1 T) error {
 	if stats.Steps >= r.o.MaxSteps {
-		return false, &TooManyStepsError[T]{T: st.t}
+		return &TooManyStepsError[T]{T: st.t}
 	}
 	scale := fmax(abs(st.t), T(T(1e-3)*abs(t1-t0)))
 	if abs(st.h) <= T(T(16)*epsilon[T]())*scale {
-		return false, &StepSizeTooSmallError[T]{T: st.t, H: st.h}
+		return &StepSizeTooSmallError[T]{T: st.t, H: st.h}
 	}
+	return nil
+}
+
+// target shortens the last step to end at t1 and returns the new time.
+func (r *daeRun[T]) target(w *daeWs[T], st *daeCtl[T], t1 T) (T, bool) {
 	last := abs(st.h) >= abs(t1-st.t)
 	if last && st.h != t1-st.t {
-		w.rescale(n, st.order, (t1-st.t)/st.h)
+		w.rescale(r.n, st.order, (t1-st.t)/st.h)
 		st.h = t1 - st.t
 		st.equal = 0
 	}
-	stats.Steps++
-	tn := st.t + st.h
 	if last {
-		tn = t1
+		return t1, true
 	}
+	return st.t + st.h, false
+}
+
+// attempt returns true when the run is done.
+func (r *daeRun[T]) attempt(w *daeWs[T], st *daeCtl[T], stats *Stats, t0, t1 T) (bool, error) {
+	n := r.n
+	if err := r.guard(st, stats, t0, t1); err != nil {
+		return false, err
+	}
+	tn, last := r.target(w, st, t1)
+	stats.Steps++
 	ok, fresh := r.correct(w, st, stats, tn)
 	if !ok {
 		stats.Rejected++
