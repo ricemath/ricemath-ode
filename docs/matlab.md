@@ -1188,6 +1188,134 @@ These functions are in the package `ricemath.ode`. Each one has a test in `matla
 
 - **Method:** It evaluates the Newton backward difference polynomial of the table at `s`.
 
+### `dae`
+
+- **In plain words:** Follows F(t, y, y') = 0 (index 1) from `t0` to `t1`. Algebraic constraints are allowed. The start values must satisfy F = 0, or use `dae_consistent_start` first.
+
+- **Call:** `ricemath.ode.dae(residual, jac, t0, t1, y, yp, n, options)`
+- **Inputs:** `residual(t,y,yp)` (function handle that returns a column of `n` values of F), `jac(t,y,yp,c)` (function handle that returns dF/dy + c dF/dyp, n*n values, row by row), `t0` and `t1` (real numbers, same unit as `t`), `y` and `yp` (columns of `n` start values that satisfy F = 0), `n` (integer, 1 or more), and `options` (struct from `default_options`: `rtol`, `atol`, `first_step`, `max_step`, `max_steps`).
+- **Result:** A struct with `y` and `yp` (the values at the end), and `out` (the counts of the run).
+- **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error. See [Errors](#errors).
+- **Example:**
+
+  ```matlab
+  res = @(t, y, yp) [yp(1) + y(1); y(2) - 2 * y(1)];
+  jac = @(t, y, yp, c) [1 + c, 0, -2, 1];
+  options = ricemath.ode.default_options();
+  options.rtol = 1e-8;
+  options.atol = 1e-10;
+  r = ricemath.ode.dae(res, jac, 0, 1, [1; 2], [-1; -2], 2, options);
+  disp(r.y)
+  ```
+
+- **Method:** A BDF method of order 1 to 5 with a simplified Newton iteration on the matrix dF/dy + c dF/dyp.
+
+### `dae_fd`
+
+- **In plain words:** Solves like `dae`, but you give no Jacobian. Finite differences make it.
+
+- **Call:** `ricemath.ode.dae_fd(residual, t0, t1, y, yp, n, options)`
+- **Inputs:** `residual(t,y,yp)` (function handle that returns a column of `n` values of F), `t0` and `t1` (real numbers, same unit as `t`), `y` and `yp` (columns of `n` start values that satisfy F = 0), `n` (integer, 1 or more), and `options` (struct from `default_options`: `rtol`, `atol`, `first_step`, `max_step`, `max_steps`).
+- **Result:** A struct with `y` and `yp` (the values at the end), and `out` (the counts of the run).
+- **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error. See [Errors](#errors).
+- **Example:**
+
+  ```matlab
+  res = @(t, y, yp) [yp(1) + y(1); y(2) - 2 * y(1)];
+  options = ricemath.ode.default_options();
+  options.rtol = 1e-8;
+  options.atol = 1e-10;
+  r = ricemath.ode.dae_fd(res, 0, 1, [1; 2], [-1; -2], 2, options);
+  disp(r.y)
+  ```
+
+- **Method:** The method of `dae`, with one column of the Jacobian from one change of `y_j` and `yp_j`.
+
+### `dae_band`
+
+- **In plain words:** Solves like `dae` for a banded Jacobian. `kl` and `ku` are the lower and upper band widths. `jac` returns the band storage of `band_lu_factor`.
+
+- **Call:** `ricemath.ode.dae_band(residual, jac, kl, ku, t0, t1, y, yp, n, options)`
+- **Inputs:** `residual(t,y,yp)` (function handle that returns a column of `n` values of F), `jac(t,y,yp,c)` (band storage of dF/dy + c dF/dyp), `kl` and `ku` (integers, 0 or more), `t0` and `t1` (real numbers, same unit as `t`), `y` and `yp` (columns of `n` start values that satisfy F = 0), `n` (integer, 1 or more), and `options` (struct from `default_options`: `rtol`, `atol`, `first_step`, `max_step`, `max_steps`).
+- **Result:** A struct with `y` and `yp` (the values at the end), and `out` (the counts of the run).
+- **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error. See [Errors](#errors).
+- **Example:**
+
+  ```matlab
+  res = @(t, y, yp) yp + y;
+  jac = @(t, y, yp, c) [1 + c, 1 + c];
+  options = ricemath.ode.default_options();
+  options.rtol = 1e-8;
+  options.atol = 1e-10;
+  r = ricemath.ode.dae_band(res, jac, 0, 0, 0, 1, [1; 2], [-1; -2], 2, options);
+  disp(r.y)
+  ```
+
+- **Method:** The method of `dae`, with a band LU factorization of the iteration matrix.
+
+### `dae_differential`
+
+- **In plain words:** Solves like `dae`, but the error test leaves out the algebraic variables. `differential` has one entry per variable: 1 for a differential variable, 0 for an algebraic one.
+
+- **Call:** `ricemath.ode.dae_differential(residual, jac, differential, t0, t1, y, yp, n, options)`
+- **Inputs:** `residual(t,y,yp)` (function handle that returns a column of `n` values of F), `jac(t,y,yp,c)` (function handle that returns dF/dy + c dF/dyp, n*n values, row by row), `differential` (column of `n` values, 0 or not 0), `t0` and `t1` (real numbers, same unit as `t`), `y` and `yp` (columns of `n` start values that satisfy F = 0), `n` (integer, 1 or more), and `options` (struct from `default_options`: `rtol`, `atol`, `first_step`, `max_step`, `max_steps`).
+- **Result:** A struct with `y` and `yp` (the values at the end), and `out` (the counts of the run).
+- **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error. See [Errors](#errors).
+- **Example:**
+
+  ```matlab
+  res = @(t, y, yp) [yp(1) + y(1); y(2) - 2 * y(1)];
+  jac = @(t, y, yp, c) [1 + c, 0, -2, 1];
+  options = ricemath.ode.default_options();
+  options.rtol = 1e-8;
+  options.atol = 1e-10;
+  r = ricemath.ode.dae_differential(res, jac, [1; 0], 0, 1, [1; 2], [-1; -2], 2, options);
+  disp(r.y)
+  ```
+
+- **Method:** The method of `dae`; the error norm uses the variables with a nonzero flag.
+
+### `dae_consistent_start`
+
+- **In plain words:** Repairs start values. It keeps `y` of each differential variable and finds `yp` of it, together with `y` of each algebraic variable. A singular matrix gives an error: the problem may have an index above 1.
+
+- **Call:** `ricemath.ode.dae_consistent_start(residual, jac, t0, y, yp, n, differential, options)`
+- **Inputs:** `residual(t,y,yp)` (function handle that returns a column of `n` values of F), `jac(t,y,yp,c)` (function handle that returns dF/dy + c dF/dyp, n*n values, row by row), `t0` (real number), `y` and `yp` (columns of `n` guesses), `n` (integer, 1 or more), `differential` (column of `n` flags, 0 or not 0), and `options` (struct from `default_options`: `rtol`, `atol`, `first_step`, `max_step`, `max_steps`).
+- **Result:** A struct with `y` and `yp` (the repaired values), and `out` (the counts).
+- **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error. See [Errors](#errors).
+- **Example:**
+
+  ```matlab
+  res = @(t, y, yp) [yp(1) + y(1); y(2) - 2 * y(1)];
+  jac = @(t, y, yp, c) [1 + c, 0, -2, 1];
+  options = ricemath.ode.default_options();
+  r = ricemath.ode.dae_consistent_start(res, jac, 0, [1; 0], [0; 0], 2, [1; 0], options);
+  disp(r.yp)
+  ```
+
+- **Method:** A Newton iteration with step halving on the residual.
+
+### `dae_consistent_start_fd`
+
+- **In plain words:** Repairs start values like `dae_consistent_start`, but you give no Jacobian.
+
+- **Call:** `ricemath.ode.dae_consistent_start_fd(residual, t0, y, yp, n, differential, options)`
+- **Inputs:** `residual(t,y,yp)` (function handle that returns a column of `n` values of F), `t0` (real number), `y` and `yp` (columns of `n` guesses), `n` (integer, 1 or more), `differential` (column of `n` flags), and `options` (struct from `default_options`: `rtol`, `atol`, `first_step`, `max_step`, `max_steps`).
+- **Result:** A struct with `y` and `yp` (the repaired values), and `out` (the counts).
+- **Errors:** `ricemath:ode:<kind>`; an error in your callback is returned as an error. See [Errors](#errors).
+- **Example:**
+
+  ```matlab
+  res = @(t, y, yp) [yp(1) + y(1); y(2) - 2 * y(1)];
+  options = ricemath.ode.default_options();
+  r = ricemath.ode.dae_consistent_start_fd(res, 0, [1; 0], [0; 0], 2, [1; 0], options);
+  disp(r.yp)
+  ```
+
+- **Method:** The method of `dae_consistent_start`, with finite-difference columns.
+
+`dae_observe` and the `dae_*_work_len` functions are not offered in MATLAB and Octave. `dae_observe` calls back with the difference table of the method, as `bdf_observe`, and the callback guard of this package does not pass that table. The package makes the work memory itself, so no work length is needed.
+
 ### `radau5`
 
 - **In plain words:** Solves y' = f(t, y) with Radau IIA of order 5. `jac(t,y)` returns the n by n Jacobian, row by row.

@@ -119,4 +119,5 @@ The error at `t = 40` falls when `rtol` goes from `1e-4` to `1e-6` to `1e-8`.
   `PageTest` checks. `rm_ode_dae_observe` is not offered, as `rm_ode_bdf_observe`: the page names the reason.
 - Perl (`perl/`): the same eleven functions with the `_f32` twins; the test is `perl/t/07-dae.t`; `dae_observe`
   is named on the page with the reason.
-- MATLAB and Octave, R, Fortran, COBOL and the Excel XLL: not yet; they stay open for the next run of this task.
+- MATLAB and Octave (`matlab/`): six functions (`dae`, `dae_fd`, `dae_band`, `dae_differential`, `dae_consistent_start`, `dae_consistent_start_fd`), each in `double` and `single`; the test is `matlab/tests/test_dae.m`. `dae_observe` and the work-length functions are named on `docs/matlab.md` with the reason.
+- R, Fortran, COBOL and the Excel XLL: not yet; they stay open for the next run of this task.
