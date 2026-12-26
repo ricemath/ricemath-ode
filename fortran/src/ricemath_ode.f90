@@ -116,6 +116,35 @@ module ricemath_ode
   end interface
   public :: ode_rhs
 
+  !> The residual of an implicit equation: out = F(t, y, yp). Write a procedure with this interface and bind(c).
+  abstract interface
+    subroutine ode_residual(t, y, yp, out, n, ctx) bind(c)
+      import :: c_double, c_size_t, c_ptr
+      real(c_double), value :: t
+      real(c_double), intent(in) :: y(*)
+      real(c_double), intent(in) :: yp(*)
+      real(c_double), intent(out) :: out(*)
+      integer(c_size_t), value :: n
+      type(c_ptr), value :: ctx
+    end subroutine ode_residual
+  end interface
+  public :: ode_residual
+
+  !> The matrix dF/dy + c dF/dyp (row-major n by n, or the band layout for ode_dae_band).
+  abstract interface
+    subroutine ode_dae_jacobian(t, y, yp, c, out, n, ctx) bind(c)
+      import :: c_double, c_size_t, c_ptr
+      real(c_double), value :: t
+      real(c_double), intent(in) :: y(*)
+      real(c_double), intent(in) :: yp(*)
+      real(c_double), value :: c
+      real(c_double), intent(out) :: out(*)
+      integer(c_size_t), value :: n
+      type(c_ptr), value :: ctx
+    end subroutine ode_dae_jacobian
+  end interface
+  public :: ode_dae_jacobian
+
   interface
     function c_default_options(out, detail) bind(c, name="rm_ode_default_options")
       import :: c_int32_t, c_ptr, ode_options
@@ -543,6 +572,154 @@ module ricemath_ode
       type(c_ptr), value :: detail
       integer(c_int32_t) :: c_bdf_interp
     end function c_bdf_interp
+    function c_dae_work_len(n, out, detail) bind(c, name="rm_ode_dae_work_len")
+      import :: c_int32_t, c_ptr, c_size_t
+      integer(c_size_t), value :: n
+      integer(c_size_t), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_dae_work_len
+    end function c_dae_work_len
+    function c_dae_fd_work_len(n, out, detail) bind(c, name="rm_ode_dae_fd_work_len")
+      import :: c_int32_t, c_ptr, c_size_t
+      integer(c_size_t), value :: n
+      integer(c_size_t), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_dae_fd_work_len
+    end function c_dae_fd_work_len
+    function c_dae_band_work_len(n, kl, ku, out, detail) bind(c, name="rm_ode_dae_band_work_len")
+      import :: c_int32_t, c_ptr, c_size_t
+      integer(c_size_t), value :: n, kl, ku
+      integer(c_size_t), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_dae_band_work_len
+    end function c_dae_band_work_len
+    function c_dae_consistent_start_work_len(n, out, detail) bind(c, name="rm_ode_dae_consistent_start_work_len")
+      import :: c_int32_t, c_ptr, c_size_t
+      integer(c_size_t), value :: n
+      integer(c_size_t), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_dae_consistent_start_work_len
+    end function c_dae_consistent_start_work_len
+    function c_dae_consistent_start_fd_work_len(n, out, detail) bind(c, name="rm_ode_dae_consistent_start_fd_work_len")
+      import :: c_int32_t, c_ptr, c_size_t
+      integer(c_size_t), value :: n
+      integer(c_size_t), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_dae_consistent_start_fd_work_len
+    end function c_dae_consistent_start_fd_work_len
+    function c_dae(f, jac, ctx, t0, t1, y, yp, n, options, work, work_len, pivots, pivots_len, out, detail) &
+        bind(c, name="rm_ode_dae")
+      import :: c_int32_t, c_int8_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_stats
+      type(c_funptr), value :: f
+      type(c_funptr), value :: jac
+      type(c_ptr), value :: ctx
+      real(c_double), value :: t0, t1
+      real(c_double), intent(inout) :: y(*), yp(*)
+      integer(c_size_t), value :: n
+      type(ode_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      integer(c_size_t), intent(inout) :: pivots(*)
+      integer(c_size_t), value :: pivots_len
+      type(ode_stats), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_dae
+    end function c_dae
+    function c_dae_fd(f, ctx, t0, t1, y, yp, n, options, work, work_len, pivots, pivots_len, out, detail) &
+        bind(c, name="rm_ode_dae_fd")
+      import :: c_int32_t, c_int8_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_stats
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_double), value :: t0, t1
+      real(c_double), intent(inout) :: y(*), yp(*)
+      integer(c_size_t), value :: n
+      type(ode_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      integer(c_size_t), intent(inout) :: pivots(*)
+      integer(c_size_t), value :: pivots_len
+      type(ode_stats), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_dae_fd
+    end function c_dae_fd
+    function c_dae_band(f, jac, ctx, kl, ku, t0, t1, y, yp, n, options, work, work_len, pivots, pivots_len, out, detail) &
+        bind(c, name="rm_ode_dae_band")
+      import :: c_int32_t, c_int8_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_stats
+      type(c_funptr), value :: f
+      type(c_funptr), value :: jac
+      type(c_ptr), value :: ctx
+      integer(c_size_t), value :: kl, ku
+      real(c_double), value :: t0, t1
+      real(c_double), intent(inout) :: y(*), yp(*)
+      integer(c_size_t), value :: n
+      type(ode_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      integer(c_size_t), intent(inout) :: pivots(*)
+      integer(c_size_t), value :: pivots_len
+      type(ode_stats), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_dae_band
+    end function c_dae_band
+    function c_dae_differential(f, jac, ctx, differential, differential_len, t0, t1, y, yp, n, options, work, work_len, pivots, pivots_len, out, detail) &
+        bind(c, name="rm_ode_dae_differential")
+      import :: c_int32_t, c_int8_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_stats
+      type(c_funptr), value :: f
+      type(c_funptr), value :: jac
+      type(c_ptr), value :: ctx
+      integer(c_int8_t), intent(in) :: differential(*)
+      integer(c_size_t), value :: differential_len
+      real(c_double), value :: t0, t1
+      real(c_double), intent(inout) :: y(*), yp(*)
+      integer(c_size_t), value :: n
+      type(ode_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      integer(c_size_t), intent(inout) :: pivots(*)
+      integer(c_size_t), value :: pivots_len
+      type(ode_stats), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_dae_differential
+    end function c_dae_differential
+    function c_dae_consistent_start(f, jac, ctx, t0, y, yp, n, differential, differential_len, options, work, work_len, pivots, pivots_len, out, detail) &
+        bind(c, name="rm_ode_dae_consistent_start")
+      import :: c_int32_t, c_int8_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_stats
+      type(c_funptr), value :: f
+      type(c_funptr), value :: jac
+      type(c_ptr), value :: ctx
+      real(c_double), value :: t0
+      real(c_double), intent(inout) :: y(*), yp(*)
+      integer(c_size_t), value :: n
+      integer(c_int8_t), intent(in) :: differential(*)
+      integer(c_size_t), value :: differential_len
+      type(ode_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      integer(c_size_t), intent(inout) :: pivots(*)
+      integer(c_size_t), value :: pivots_len
+      type(ode_stats), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_dae_consistent_start
+    end function c_dae_consistent_start
+    function c_dae_consistent_start_fd(f, ctx, t0, y, yp, n, differential, differential_len, options, work, work_len, pivots, pivots_len, out, detail) &
+        bind(c, name="rm_ode_dae_consistent_start_fd")
+      import :: c_int32_t, c_int8_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_stats
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_double), value :: t0
+      real(c_double), intent(inout) :: y(*), yp(*)
+      integer(c_size_t), value :: n
+      integer(c_int8_t), intent(in) :: differential(*)
+      integer(c_size_t), value :: differential_len
+      type(ode_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      integer(c_size_t), intent(inout) :: pivots(*)
+      integer(c_size_t), value :: pivots_len
+      type(ode_stats), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_dae_consistent_start_fd
+    end function c_dae_consistent_start_fd
     function c_radau5_interp(theta, y0, y0_len, z, z_len, out, out_len, detail) bind(c, name="rm_ode_radau5_interp")
       import :: c_int32_t, c_ptr, c_size_t, c_double
       real(c_double), value :: theta
@@ -699,6 +876,8 @@ module ricemath_ode
             ode_dop853_dense_eval, ode_dop853_solve, ode_dop853_solve_dense, ode_dop853_solve_event, &
             ode_radau5, ode_radau5_fd, ode_radau5_mass, ode_radau5_mass_fd, ode_radau5_interp, &
             ode_bdf, ode_bdf_fd, ode_bdf_band, ode_bdf_fixed, ode_bdf_interp, &
+            ode_dae, ode_dae_fd, ode_dae_band, ode_dae_differential, ode_dae_consistent_start, &
+            ode_dae_consistent_start_fd, &
             ode_fd_jacobian, ode_hermite, ode_rosenbrock23_step, ode_rosenbrock23_fd, ode_solve_event, &
             ode_solve_fixed_richardson, &
             ode_error_name, ode_version
@@ -1144,6 +1323,165 @@ contains
                   t0, t1, y, int(size(y), c_size_t), options, work, int(size(work), c_size_t), &
                   pivots, int(size(pivots), c_size_t), stats, c_null_ptr))
   end function ode_bdf_band
+
+  !> Follow F(t, y, yp) = 0 (index 1, algebraic constraints allowed) from t0 to t1. y and yp must satisfy F = 0 at t0. jac writes dF/dy + c dF/dyp, row-major.
+  function ode_dae(f, jac, ctx, t0, t1, y, yp, options, stats) result(status)
+    procedure(ode_residual) :: f
+    procedure(ode_dae_jacobian) :: jac
+    type(c_ptr), intent(in) :: ctx
+    type(ode_options), intent(in) :: options
+    type(ode_stats), intent(out) :: stats
+    integer :: status
+    integer(c_size_t) :: wlen
+    real(c_double), allocatable :: work(:)
+    integer(c_size_t), allocatable :: pivots(:)
+    real(c_double), intent(in) :: t0, t1
+    real(c_double), intent(inout) :: y(:), yp(:)
+    if (size(yp) /= size(y)) then
+      status = ODE_INVALID_INPUT
+      return
+    end if
+    status = int(c_dae_work_len(int(size(y), c_size_t), wlen, c_null_ptr))
+    if (status /= ODE_OK) return
+    allocate (work(max(int(wlen), 1)), pivots(max(size(y), 1)))
+    status = int(c_dae(c_funloc(f), c_funloc(jac), ctx, t0, t1, y, yp, int(size(y), c_size_t), &
+                  options, work, int(size(work), c_size_t), pivots, int(size(pivots), c_size_t), stats, c_null_ptr))
+  end function ode_dae
+
+  !> The same as ode_dae with a finite-difference Jacobian (no jac).
+  function ode_dae_fd(f, ctx, t0, t1, y, yp, options, stats) result(status)
+    procedure(ode_residual) :: f
+    type(c_ptr), intent(in) :: ctx
+    type(ode_options), intent(in) :: options
+    type(ode_stats), intent(out) :: stats
+    integer :: status
+    integer(c_size_t) :: wlen
+    real(c_double), allocatable :: work(:)
+    integer(c_size_t), allocatable :: pivots(:)
+    real(c_double), intent(in) :: t0, t1
+    real(c_double), intent(inout) :: y(:), yp(:)
+    if (size(yp) /= size(y)) then
+      status = ODE_INVALID_INPUT
+      return
+    end if
+    status = int(c_dae_fd_work_len(int(size(y), c_size_t), wlen, c_null_ptr))
+    if (status /= ODE_OK) return
+    allocate (work(max(int(wlen), 1)), pivots(max(size(y), 1)))
+    status = int(c_dae_fd(c_funloc(f), ctx, t0, t1, y, yp, int(size(y), c_size_t), &
+                  options, work, int(size(work), c_size_t), pivots, int(size(pivots), c_size_t), stats, c_null_ptr))
+  end function ode_dae_fd
+
+  !> The same as ode_dae for a banded Jacobian: kl and ku are the lower and upper band widths; jac writes the band layout of ode_band_lu_factor.
+  function ode_dae_band(f, jac, ctx, kl, ku, t0, t1, y, yp, options, stats) result(status)
+    procedure(ode_residual) :: f
+    procedure(ode_dae_jacobian) :: jac
+    integer, intent(in) :: kl, ku
+    type(c_ptr), intent(in) :: ctx
+    type(ode_options), intent(in) :: options
+    type(ode_stats), intent(out) :: stats
+    integer :: status
+    integer(c_size_t) :: wlen
+    real(c_double), allocatable :: work(:)
+    integer(c_size_t), allocatable :: pivots(:)
+    real(c_double), intent(in) :: t0, t1
+    real(c_double), intent(inout) :: y(:), yp(:)
+    if (size(yp) /= size(y)) then
+      status = ODE_INVALID_INPUT
+      return
+    end if
+    if (kl < 0 .or. ku < 0) then
+      status = ODE_INVALID_INPUT
+      return
+    end if
+    status = int(c_dae_band_work_len(int(size(y), c_size_t), int(kl, c_size_t), int(ku, c_size_t), wlen, c_null_ptr))
+    if (status /= ODE_OK) return
+    allocate (work(max(int(wlen), 1)), pivots(max(size(y), 1)))
+    status = int(c_dae_band(c_funloc(f), c_funloc(jac), ctx, int(kl, c_size_t), int(ku, c_size_t), t0, t1, y, yp, int(size(y), c_size_t), &
+                  options, work, int(size(work), c_size_t), pivots, int(size(pivots), c_size_t), stats, c_null_ptr))
+  end function ode_dae_band
+
+  !> The same as ode_dae, but the error test leaves out the algebraic variables (differential(j) is .false.).
+  function ode_dae_differential(f, jac, differential, ctx, t0, t1, y, yp, options, stats) result(status)
+    procedure(ode_residual) :: f
+    procedure(ode_dae_jacobian) :: jac
+    type(c_ptr), intent(in) :: ctx
+    type(ode_options), intent(in) :: options
+    type(ode_stats), intent(out) :: stats
+    integer :: status
+    integer(c_size_t) :: wlen
+    real(c_double), allocatable :: work(:)
+    integer(c_size_t), allocatable :: pivots(:)
+    real(c_double), intent(in) :: t0, t1
+    real(c_double), intent(inout) :: y(:), yp(:)
+    logical, intent(in) :: differential(:)
+    integer(c_int8_t), allocatable :: flags(:)
+    if (size(yp) /= size(y) .or. size(differential) /= size(y)) then
+      status = ODE_INVALID_INPUT
+      return
+    end if
+    allocate (flags(size(y)))
+    flags = merge(1_c_int8_t, 0_c_int8_t, differential)
+    status = int(c_dae_work_len(int(size(y), c_size_t), wlen, c_null_ptr))
+    if (status /= ODE_OK) return
+    allocate (work(max(int(wlen), 1)), pivots(max(size(y), 1)))
+    status = int(c_dae_differential(c_funloc(f), c_funloc(jac), ctx, flags, int(size(flags), c_size_t), t0, t1, y, yp, int(size(y), c_size_t), &
+                  options, work, int(size(work), c_size_t), pivots, int(size(pivots), c_size_t), stats, c_null_ptr))
+  end function ode_dae_differential
+
+  !> Repair the start values: keep y of each differential variable, find yp of it and y of each algebraic variable.
+  function ode_dae_consistent_start(f, jac, differential, ctx, t0, y, yp, options, stats) result(status)
+    procedure(ode_residual) :: f
+    procedure(ode_dae_jacobian) :: jac
+    type(c_ptr), intent(in) :: ctx
+    type(ode_options), intent(in) :: options
+    type(ode_stats), intent(out) :: stats
+    integer :: status
+    integer(c_size_t) :: wlen
+    real(c_double), allocatable :: work(:)
+    integer(c_size_t), allocatable :: pivots(:)
+    real(c_double), intent(in) :: t0
+    real(c_double), intent(inout) :: y(:), yp(:)
+    logical, intent(in) :: differential(:)
+    integer(c_int8_t), allocatable :: flags(:)
+    if (size(yp) /= size(y) .or. size(differential) /= size(y)) then
+      status = ODE_INVALID_INPUT
+      return
+    end if
+    allocate (flags(size(y)))
+    flags = merge(1_c_int8_t, 0_c_int8_t, differential)
+    status = int(c_dae_consistent_start_work_len(int(size(y), c_size_t), wlen, c_null_ptr))
+    if (status /= ODE_OK) return
+    allocate (work(max(int(wlen), 1)), pivots(max(size(y), 1)))
+    status = int(c_dae_consistent_start(c_funloc(f), c_funloc(jac), ctx, t0, y, yp, int(size(y), c_size_t), flags, int(size(flags), c_size_t), &
+                  options, work, int(size(work), c_size_t), pivots, int(size(pivots), c_size_t), stats, c_null_ptr))
+  end function ode_dae_consistent_start
+
+  !> The same as ode_dae_consistent_start with a finite-difference Jacobian (no jac).
+  function ode_dae_consistent_start_fd(f, differential, ctx, t0, y, yp, options, stats) result(status)
+    procedure(ode_residual) :: f
+    type(c_ptr), intent(in) :: ctx
+    type(ode_options), intent(in) :: options
+    type(ode_stats), intent(out) :: stats
+    integer :: status
+    integer(c_size_t) :: wlen
+    real(c_double), allocatable :: work(:)
+    integer(c_size_t), allocatable :: pivots(:)
+    real(c_double), intent(in) :: t0
+    real(c_double), intent(inout) :: y(:), yp(:)
+    logical, intent(in) :: differential(:)
+    integer(c_int8_t), allocatable :: flags(:)
+    if (size(yp) /= size(y) .or. size(differential) /= size(y)) then
+      status = ODE_INVALID_INPUT
+      return
+    end if
+    allocate (flags(size(y)))
+    flags = merge(1_c_int8_t, 0_c_int8_t, differential)
+    status = int(c_dae_consistent_start_fd_work_len(int(size(y), c_size_t), wlen, c_null_ptr))
+    if (status /= ODE_OK) return
+    allocate (work(max(int(wlen), 1)), pivots(max(size(y), 1)))
+    status = int(c_dae_consistent_start_fd(c_funloc(f), ctx, t0, y, yp, int(size(y), c_size_t), flags, int(size(flags), c_size_t), &
+                  options, work, int(size(work), c_size_t), pivots, int(size(pivots), c_size_t), stats, c_null_ptr))
+  end function ode_dae_consistent_start_fd
 
   !> Take steps of a fixed size h with BDF of a fixed order, for tests of the order. hist holds order+1 states
   !> (n values each, oldest first) at t0, t0+h, ...; the state at t0+(order+steps)*h goes to y.
