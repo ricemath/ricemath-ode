@@ -32,7 +32,9 @@ const cOnly = { default_options: 'positional option arguments', validate_options
   version: 'OdeModule.version',
   // Native entry points of the stiff solvers that WebAssembly does not offer: no function, no d.ts member.
   radau5_tableau: 'none: C-only constants export', radau5_observe: 'none: C-only per-step observer callback',
-  bdf_observe: 'none: C-only per-step observer callback' };
+  bdf_observe: 'none: C-only per-step observer callback',
+  // The implicit DAE solvers: the native-ports row adds them to WebAssembly.
+  dae_work_len: 'none: not in WebAssembly yet', dae_fd_work_len: 'none: not in WebAssembly yet', dae_band_work_len: 'none: not in WebAssembly yet', dae_consistent_start_work_len: 'none: not in WebAssembly yet', dae_consistent_start_fd_work_len: 'none: not in WebAssembly yet', dae: 'none: not in WebAssembly yet', dae_observe: 'none: not in WebAssembly yet', dae_differential: 'none: not in WebAssembly yet', dae_fd: 'none: not in WebAssembly yet', dae_band: 'none: not in WebAssembly yet', dae_consistent_start: 'none: not in WebAssembly yet', dae_consistent_start_fd: 'none: not in WebAssembly yet' };
 // dop853 is in the C header and in wasm: both lists must agree on all eight names.
 // The solve entry points of the stiff solvers (radau5, bdf) are in both lists; the three native
 // entry points are declared in cOnly above, so any new C name without a wasm name still fails here.
