@@ -4,3 +4,4 @@ turn~10: gen_mex edited + regenerated; next test in octave
 MATLAB: test_dae.m 8/8 pass in octave; next coverage+docs+commit
 MATLAB done+committed (turn~22). next R
 R code written (turn~26), testing
+R done+committed (turn~30). next Fortran
