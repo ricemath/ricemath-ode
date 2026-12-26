@@ -251,6 +251,13 @@ sub dae_jac_closure {
     };
 }
 
+# The dae arguments: the two callbacks and the flags of the differential variables.
+sub dae_arg {
+    my ( $st, $name, $val, $v ) = @_;
+    return buffer_arg( $st, $name, pack 'C*', map { $_ ? 1 : 0 } @{$v} ) if $name eq 'differential';
+    return dae_callback( $st, $name, $val, $v );
+}
+
 sub dae_callback {
     my ( $st, $name, $val, $code ) = @_;
     my $len;
@@ -324,8 +331,7 @@ sub marshal {
         if $name eq 'method';
     return buffer_arg( $st, $key, pack 'J*', @{$v} ) if $name eq 'pivots';
 
-    return dae_callback( $st, $name, $val, $v ) if $name =~ /\A(?:residual|daejac)\z/msx;
-    return buffer_arg( $st, $key, pack 'C*', map { $_ ? 1 : 0 } @{$v} ) if $name eq 'differential';
+    return dae_arg( $st, $name, $val, $v )   if $name =~ /\A(?:residual|daejac|differential)\z/msx;
     return matrix_callback( $st, $name, $v ) if $name =~ /\A(?:jac|jacobian)\z/msx;
     return options_arg( $st, $key, $v )      if $name eq 'options';
     return accepted_arg( $st, $key, $v )     if $name eq 'step';

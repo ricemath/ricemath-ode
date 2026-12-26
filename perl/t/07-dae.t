@@ -138,7 +138,7 @@ like(
             );
         }
     ),
-    qr/res boom/msx,
+    qr/res[ ]boom/msx,
     'a residual exception is thrown again'
 );
 my $f = [ 1, 0 ];
