@@ -101,7 +101,8 @@ def parse() -> list[tuple[str, str, list[tuple[str, str]]]]:
 def elem(ctype: str) -> str:
     """Element type of a pointer parameter."""
     base = ctype.replace("const ", "").replace("*", "").strip()
-    return {"double": "double", "float": "float", "size_t": "nuint", "uint8_t": "byte"}.get(base, base)
+    mapping = {"double": "double", "float": "float", "size_t": "nuint", "uint8_t": "byte"}
+    return mapping.get(base, base)
 
 
 _STRUCT_TYPES = (

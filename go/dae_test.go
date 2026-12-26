@@ -8,7 +8,7 @@ import (
 )
 
 // daeRef reads the shared reference file in place: problem, t text, index.
-func daeRef(t *testing.T, problem, tt string, index string) float64 {
+func daeRef(t *testing.T, problem, tt, index string) float64 {
 	t.Helper()
 	for _, l := range strings.Split(string(repoFile(t, "tests/data/dae_reference.tab")), "\n") {
 		p := strings.Split(l, "\t")

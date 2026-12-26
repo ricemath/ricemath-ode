@@ -156,8 +156,8 @@ func (r *daeRun[T]) rowError(w *daeWs[T], row, q int) T {
 	return ErrorNorm(w.er, w.yn, w.yn, r.atol, r.rtol)
 }
 
-func (r *daeRun[T]) selectOrder(w *daeWs[T], k int, en T) (int, T) {
-	best, rate := k, bdfRate(en, k)
+func (r *daeRun[T]) selectOrder(w *daeWs[T], k int, en T) (best int, rate T) {
+	best, rate = k, bdfRate(en, k)
 	if k > 1 {
 		if v := bdfRate(r.rowError(w, k, k-1), k-1); v > rate {
 			best, rate = k-1, v
@@ -614,9 +614,9 @@ func daeStartMatrix[T Float](m, a []T, differential []bool) {
 }
 
 // daeStartSearch halves the Newton step until the residual norm does not grow.
-func daeStartSearch[T Float](res DaeResidual[T], t0 T, cur, tr [2][]T, dl []T, differential []bool, ft []T, norm T, stats *Stats) (T, T, error) {
-	lam := T(1)
-	trial := T(1) / T(0)
+func daeStartSearch[T Float](res DaeResidual[T], t0 T, cur, tr [2][]T, dl []T, differential []bool, ft []T, norm T, stats *Stats) (lam, trial T, err error) {
+	lam = T(1)
+	trial = T(1) / T(0)
 	for range 12 {
 		copy(tr[0], cur[0])
 		copy(tr[1], cur[1])
