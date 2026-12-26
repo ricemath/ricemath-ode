@@ -309,6 +309,7 @@ func (r *daeRun[T]) attempt(w *daeWs[T], st *daeCtl[T], stats *Stats, t0, t1 T) 
 	}
 	stats.Accepted++
 	r.accept(w, st, tn)
+	st.t = tn
 	st.equal++
 	if last {
 		return true, nil
