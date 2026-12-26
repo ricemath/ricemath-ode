@@ -517,6 +517,10 @@ internal static class Program
         var line1 = string.Create(CultureInfo.InvariantCulture, $"{Math.Abs(y[0] - Math.Exp(-1)) < 1e-3} {Math.Abs(z[0] - Math.Exp(-1)) < 1e-2}");
         var line2 = string.Create(CultureInfo.InvariantCulture, $"{Ode.Radau5WorkLen(2)} {Ode.Radau5FdWorkLen(2)} {Ode.BdfWorkLen(2)} {Ode.BdfFdWorkLen(2)}");
         Check(page.Contains("```text\n" + line1 + "\n" + line2 + "\n```", StringComparison.Ordinal), "README shows the output of the stiff example");
+        var dy = new[] { 1.0, 2.0 };
+        Ode.Dae((t, yy, yp, r) => { r[0] = yp[0] + yy[0]; r[1] = yy[1] - (2 * yy[0]); }, (t, yy, yp, c, m) => { m[0] = 1.0 + c; m[1] = 0.0; m[2] = -2.0; m[3] = 1.0; }, 0.0, 1.0, dy, new[] { -1.0, -2.0 }, options, new double[Ode.DaeWorkLen(2)], new nuint[2]);
+        var dae1 = string.Create(CultureInfo.InvariantCulture, $"{Math.Abs(dy[0] - Math.Exp(-1)) < 1e-2} {Math.Abs(dy[1] - (2 * dy[0])) < 1e-6}");
+        Check(page.Contains("```text\n" + dae1 + "\n" + Ode.DaeWorkLen(2) + "\n```", StringComparison.Ordinal), "README shows the output of the dae example");
     }
 
     private static double[] Decode(string s) =>
