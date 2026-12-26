@@ -109,3 +109,56 @@ test('an invalid input is an OdeError and a callback error does not cross the ca
   assert.throws(() => f.radau5Fd(boom, 0, 1, 1e-6, 1e-9, 0, Infinity, 100, 1, [1]), /boom/);
   assert.throws(() => f.bdf(stiff, boom, 0, 1, 1e-6, 1e-9, 0, Infinity, 100, 2, [1, 1]), /boom/);
 });
+
+// DAE: the callbacks read t, y and yp from io and write F (and dF/dy + c dF/dy' for the Jacobian).
+const robDae = (_t, io) => {
+  const [a, b, c, da, db] = [io[1], io[2], io[3], io[4], io[5]];
+  io[7] = da + 0.04 * a - 1e4 * b * c;
+  io[8] = db - 0.04 * a + 1e4 * b * c + 3e7 * b * b;
+  io[9] = a + b + c - 1;
+};
+const robDaeJ = (_t, io) => {
+  const [, b, c] = [io[1], io[2], io[3]];
+  const k = io[7];
+  io.set([0.04 + k, -1e4 * c, -1e4 * b, -0.04, 1e4 * c + 6e7 * b + k, 1e4 * b, 1, 1, 1], 8);
+};
+const robOpts = [1e-8, 1e-12, 0, Infinity, 100000];
+
+test('dae, daeFd and daeDifferential replay the Robertson reference rows', async () => {
+  const f = (await load(wasmBytes())).f64;
+  for (const [t, i, v] of rows('dae_reference.tab', 'robertson')) {
+    const y0 = [1, 0, 0]; const yp0 = [-0.04, 0.04, 0];
+    close(f.dae(robDae, robDaeJ, 0, t, ...robOpts, 3, y0, yp0).y[i], v, 1e-5, 1e-10);
+    if (t === 40) {
+      close(f.daeFd(robDae, 0, t, ...robOpts, 3, y0, yp0).y[i], v, 1e-5, 1e-10);
+      close(f.daeDifferential(robDae, robDaeJ, 0, t, ...robOpts, 3, [1, 1, 0], y0, yp0).y[i], v, 1e-4, 1e-9);
+    }
+  }
+});
+
+test('daeConsistentStart repairs the start and the work lengths agree with Rust', async () => {
+  const f = (await load(wasmBytes())).f64;
+  for (const [, i, v] of rows('dae_reference.tab', 'start')) {
+    if (i < 3) {
+      const r = f.daeConsistentStart(robDae, robDaeJ, 0, 1.49e-8, 1.49e-8, 0, Infinity, 100000, 3, [1, 1, 0], [1, 0, 0.5], [0, 0, 0]);
+      close(r.yp[i], v, 1e-6, 1e-9);
+    }
+  }
+  const r = f.daeConsistentStartFd(robDae, 0, 1.49e-8, 1.49e-8, 0, Infinity, 100000, 3, [1, 1, 0], [1, 0, 0.5], [0, 0, 0]);
+  close(r.y[2], rows('dae_reference.tab', 'start').find(([, i]) => i === 2)[2], 1e-6, 1e-6);
+  assert.equal(f.daeWorkLen(3), 81);
+  assert.equal(f.daeFdWorkLen(3), 93);
+  assert.equal(f.daeBandWorkLen(4, 1, 1), 112);
+  assert.equal(f.daeConsistentStartWorkLen(3), 36);
+  assert.equal(f.daeConsistentStartFdWorkLen(3), 48);
+});
+
+test('a dae invalid input is an OdeError and a callback error does not cross the call', async () => {
+  const f = (await load(wasmBytes())).f64;
+  assert.throws(() => f.dae(robDae, robDaeJ, 0, 1, -1, 1e-9, 0, Infinity, 100, 3, [1, 0, 0], [-0.04, 0.04, 0]),
+    (e) => e instanceof OdeError && e.status === STATUS.INVALID_INPUT);
+  assert.throws(() => f.dae(robDae, robDaeJ, 0, 1, ...robOpts, 3, [1, 0, 0.5], [0, 0, 0]),
+    (e) => e instanceof OdeError && /daeConsistentStart|dae_consistent_start/.test(e.message));
+  const boom = () => { throw new Error('boom'); };
+  assert.throws(() => f.daeFd(boom, 0, 1, ...robOpts, 3, [1, 0, 0], [-0.04, 0.04, 0]), /boom/);
+});
