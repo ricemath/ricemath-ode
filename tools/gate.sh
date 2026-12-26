@@ -375,7 +375,7 @@ function run({ missing = [], failure = "", artifact = false, noAunit = false } =
       writeFileSync(join(bin, "gprbuild"), `#!/bin/bash\necho "RUN: gprbuild $*"\n[ "gprbuild" != "$FAILURE" ] || exit 1\nif [ "$RICEMATH_ODE_ADA_TESTS" = true ]; then mkdir -p "$RICEMATH_ODE_ADA_OBJ/bin"; printf '#!/bin/bash\\necho "RUN: AUnit"\\necho "Total Tests Run:   3"\\n[ "$FAILURE" != AUnit ]\\n' > "$RICEMATH_ODE_ADA_OBJ/bin/test_runner"; chmod +x "$RICEMATH_ODE_ADA_OBJ/bin/test_runner"; fi\n`, { mode: 0o755 });
     }
     if (noAunit) writeFileSync(join(bin, "gprls"), "#!/bin/bash\nexit 1\n", { mode: 0o755 });
-    for (const name of ["rm", "mkdir", "tee", "grep"]) symlinkSync(`/usr/bin/${name}`, join(bin, name));
+    for (const name of ["rm", "mkdir", "tee", "grep", "chmod"]) symlinkSync(`/usr/bin/${name}`, join(bin, name));
     return spawnSync("/bin/bash", ["-c", checks], {
       cwd: root,
       env: { PATH: bin, FAILURE: failure },
@@ -386,11 +386,11 @@ function run({ missing = [], failure = "", artifact = false, noAunit = false } =
     rmSync(root, { recursive: true, force: true });
   }
 }
-for (const [label, options, skips, fails] of [
-  ["no tools", { missing: tools }, tools.slice(0, 4).concat("AUnit"), false],
-  ["no AUnit project", { noAunit: true }, ["gprbuild", "AUnit"], true],
+for (const [label, options, skips, fails, message] of [
+  ["no tools", { missing: tools }, [], true, /the Ada tests need gprbuild/],
+  ["no AUnit project", { noAunit: true }, [], true, /the Ada tests need AUnit/],
   ["all tools", {}, [], false],
-  ["no gprbuild", { missing: ["gprbuild"] }, tools.slice(0, 4).concat("AUnit"), false],
+  ["no gprbuild", { missing: ["gprbuild"] }, [], true, /the Ada tests need gprbuild/],
   ["artifact", { artifact: true }, [], true],
   ...[...tools.slice(0, 4), "AUnit"].map((failure) => [failure, { failure }, [], true]),
 ]) {
@@ -399,10 +399,12 @@ for (const [label, options, skips, fails] of [
     assert.ifError(result.error);
     assert.equal(result.status !== 0, fails, result.stdout + result.stderr);
     if (options.artifact) assert.match(result.stderr, /the Ada build left a file under ada/);
+    else if (message) assert.match(result.stderr, message);
     else if (fails) assert.ok(result.stdout.includes(`RUN: ${options.failure}`));
     else {
       assert.deepEqual(result.stdout.match(new RegExp(skipped + ".+", "g")) ?? [], skips.map((name) => skipped + name));
       for (const tool of [...tools.slice(0, 4), "AUnit"].filter((name) => !skips.includes(name))) assert.ok(result.stdout.includes(`RUN: ${tool}`));
+      assert.match(result.stdout, /Total Tests Run: +3/);
     }
   });
 }
@@ -410,7 +412,7 @@ ADA_TESTS
 (
 # BEGIN ADA CHECKS
 set -euo pipefail
-for gpr_dir in /usr/share/gpr /usr/local/share/gpr "$HOME/.local/share/gpr"; do
+for gpr_dir in /usr/share/gpr /usr/local/share/gpr "${HOME:-/nonexistent}/.local/share/gpr"; do
   GPR_PROJECT_PATH="${GPR_PROJECT_PATH:+$GPR_PROJECT_PATH:}$gpr_dir"
 done
 export GPR_PROJECT_PATH
