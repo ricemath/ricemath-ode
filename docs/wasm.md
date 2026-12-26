@@ -115,6 +115,19 @@ The camelCase members use one table of member names, ABI names and argument name
 | bdf | bdf | `{y, stats}` |
 | bdfFd | bdf_fd | `{y, stats}` |
 | bdfBand | bdf_band | `{y, stats}` |
+| daeWorkLen | dae_work_len | number |
+| daeFdWorkLen | dae_fd_work_len | number |
+| daeBandWorkLen | dae_band_work_len | number |
+| daeConsistentStartWorkLen | dae_consistent_start_work_len | number |
+| daeConsistentStartFdWorkLen | dae_consistent_start_fd_work_len | number |
+| dae | dae | `{y, yp, stats}` |
+| daeFd | dae_fd | `{y, yp, stats}` |
+| daeBand | dae_band | `{y, yp, stats}` |
+| daeDifferential | dae_differential | `{y, yp, stats}` |
+| daeConsistentStart | dae_consistent_start | `{y, yp, stats}` |
+| daeConsistentStartFd | dae_consistent_start_fd | `{y, yp, stats}` |
+
+The functions `dae*` take the residual callback `f` (inputs `t`, `y`, `yp`) and the Jacobian callback `j` (inputs `t`, `y`, `yp`, `c`; output `dF/dy + c dF/dy'`). Their calls list `y` and then `yp`; `daeDifferential`, `daeConsistentStart` and `daeConsistentStartFd` take `n` flags (`differential`) before `y`. `dae_observe` is not offered in WebAssembly (a per-step callback), as for `bdf_observe`. The C library has no `dae` entry point yet.
 
 The stiff solvers `radau5*` and `bdf*` take the Jacobian callback `j` after `f`, as in Rust; the `Fd` forms estimate it. `radau5Mass` and `radau5MassFd` take `mass` (`n * n` values, row by row) after `n`. Not in JavaScript: `radau5_observe`, `bdf_observe` and `bdf_fixed` (the observer and fixed-order forms are left out of this release) and `radau5_tableau` (use the constants of the method from the Rust or Go page). Call `radau5(f, j, t0, t1, rtol, atol, firstStep, maxStep, maxSteps, n, y)`; use `0` for the options that you do not set.
 

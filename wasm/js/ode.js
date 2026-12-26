@@ -77,6 +77,17 @@ const MEMBERS = [
   ['bdfFd', 'bdf_fd', `f t0 t1 ${O} n y`, 'solve'],
   ['bdfBand', 'bdf_band', `f j t0 t1 ${O} kl ku n y`, 'solve'],
   ['bdfFixed', 'bdf_fixed', 'f j order steps t0 h n hist y', 'vector'],
+  ['daeWorkLen', 'dae_work_len', 'n', 'scalar'],
+  ['daeFdWorkLen', 'dae_fd_work_len', 'n', 'scalar'],
+  ['daeBandWorkLen', 'dae_band_work_len', 'n kl ku', 'scalar'],
+  ['daeConsistentStartWorkLen', 'dae_consistent_start_work_len', 'n', 'scalar'],
+  ['daeConsistentStartFdWorkLen', 'dae_consistent_start_fd_work_len', 'n', 'scalar'],
+  ['dae', 'dae', `f j t0 t1 ${O} n y yp`, 'dae'],
+  ['daeFd', 'dae_fd', `f t0 t1 ${O} n y yp`, 'dae'],
+  ['daeBand', 'dae_band', `f j t0 t1 ${O} kl ku n y yp`, 'dae'],
+  ['daeDifferential', 'dae_differential', `f j t0 t1 ${O} n differential y yp`, 'dae'],
+  ['daeConsistentStart', 'dae_consistent_start', `f j t0 ${O} n differential y yp`, 'dae'],
+  ['daeConsistentStartFd', 'dae_consistent_start_fd', `f t0 ${O} n differential y yp`, 'dae'],
 ];
 /** @param {string} reason */
 const bad = (reason) => new OdeError(STATUS.BAD_CALL, 'bad_call', '', reason);
@@ -96,6 +107,7 @@ function unpack(values, kind, n) {
   if (kind === 'jacobian') return Object.freeze({ jy: take(values.length - n), jt: take(n) });
   if (kind === 'dense') return Object.freeze({ y_out: take(values.length - n - 5), y: take(n), stats: stats() });
   const y = take(n);
+  if (kind === 'dae') return Object.freeze({ y, yp: take(n), stats: stats() });
   if (kind === 'event') {
     const found = values[offset++] !== 0;
     const t = values[offset++];

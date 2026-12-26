@@ -68,10 +68,15 @@ Each name links to its section. Excel reads ranges row by row. Extra cells past 
 | [`ODE.BDF_WORK_LEN`](#bdf_work_len) | `n` (state dimension); returns a dimensionless BDF work-value count `2*n*n+23*n`, saturating on overflow | `bdf::bdf_work_len` |
 | [`ODE.BDF_FD_WORK_LEN`](#bdf_fd_work_len) | `n` (state dimension); returns a dimensionless finite-difference BDF work-value count, saturating on overflow | `bdf::bdf_fd_work_len` |
 | [`ODE.BDF_BAND_WORK_LEN`](#bdf_band_work_len) | `n` (state dimension), `kl`, `ku` (band widths); returns a dimensionless banded BDF work-value count, saturating on overflow | `bdf::bdf_band_work_len` |
+| [`ODE.DAE_WORK_LEN`](#dae_work_len) | `n` (state dimension); returns a dimensionless DAE work-value count `n*n+24*n`, saturating on overflow | `dae::dae_work_len` |
+| [`ODE.DAE_FD_WORK_LEN`](#dae_fd_work_len) | `n` (state dimension); returns a dimensionless finite-difference DAE work-value count, saturating on overflow | `dae::dae_fd_work_len` |
+| [`ODE.DAE_BAND_WORK_LEN`](#dae_band_work_len) | `n` (state dimension), `kl`, `ku` (band widths); returns a dimensionless banded DAE work-value count, saturating on overflow | `dae::dae_band_work_len` |
+| [`ODE.DAE_CONSISTENT_START_WORK_LEN`](#dae_consistent_start_work_len) | `n` (state dimension); returns a dimensionless work-value count of the start repair `2*n*n+6*n`, saturating on overflow | `dae::dae_consistent_start_work_len` |
+| [`ODE.DAE_CONSISTENT_START_FD_WORK_LEN`](#dae_consistent_start_fd_work_len) | `n` (state dimension); returns a dimensionless finite-difference work-value count of the start repair, saturating on overflow | `dae::dae_consistent_start_fd_work_len` |
 | [`ODE.RADAU5_INTERP`](#radau5_interp) | `theta` (dimensionless position in the step), `y0` (state units), `z` (at least `3*n` stage increments from the library); returns a state column | `radau5::radau5_interp` |
 | [`ODE.BDF_INTERP`](#bdf_interp) | `s` (dimensionless position), `order` (1 to 5), `n` (state dimension), `d` (at least `(order+1)*n` differences from the library); returns a state column | `bdf::bdf_interp` |
 
-Not in this language: bdf, bdf_band, bdf_fd, radau5, radau5_fd, radau5_mass, radau5_mass_fd, dop853_dense_prepare, dop853_solve, dop853_solve_dense, dop853_solve_event, dop853_step, fd_jacobian, initial_step, rosenbrock23, rosenbrock23_fd, rosenbrock23_step, solve, solve_dense, solve_event, solve_event_dir, solve_fixed, solve_fixed_richardson, solve_integral, solve_with, step
+Not in this language: bdf, bdf_band, bdf_fd, dae, dae_band, dae_consistent_start, dae_consistent_start_fd, dae_differential, dae_fd, dae_observe, radau5, radau5_fd, radau5_mass, radau5_mass_fd, dop853_dense_prepare, dop853_solve, dop853_solve_dense, dop853_solve_event, dop853_step, fd_jacobian, initial_step, rosenbrock23, rosenbrock23_fd, rosenbrock23_step, solve, solve_dense, solve_event, solve_event_dir, solve_fixed, solve_fixed_richardson, solve_integral, solve_with, step
 These functions need a callback, which a cell cannot give. Use the [JavaScript package](https://github.com/ricemath/ricemath-ode/blob/main/docs/wasm.md) for them.
 
 A matrix `a` has at least `n*n` entries in row-major order. Band storage `ab` has at least `(2*kl+ku+1)*n` entries. Pivot ranges hold zero-based swap indices. Storage ranges (`pivots`, `work`, `out`) are never changed. Put the factor part and the pivot part of a factorisation row in separate ranges before you use them.
@@ -508,6 +513,88 @@ A matrix `a` has at least `n*n` entries in row-major order. Band storage `ab` ha
 - **Errors:** `#NUM!` when an input is not valid or not finite: check the cell range, its size and the counts. `#VALUE!` for any other core error, for example a singular matrix: check that the matrix can be inverted. Hover over the cell to read the message `input: reason`.
 - **Example:** type `=ODE.BDF_BAND_WORK_LEN(n, kl, ku)` with your own cells. Checked formulas are in [Quick start](#quick-start).
 - **Method:** It adds the room for the band storage to the work space of `bdf`.
+
+### `dae_work_len`
+
+- **In plain words:** Tells you how big the work space must be for the DAE functions (implicit equations `F(t, y, y') = 0` of index 1).
+
+- **Call:** `=ODE.DAE_WORK_LEN(n)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `n` | single cell (number) | none (count) | state dimension | Whole number, 0 to 16777216. |
+
+- **Result:** returns a dimensionless work-value count `n*n+24*n`, saturating on overflow. All calculations use double precision. Excel has no single-precision form.
+- **Errors:** `#NUM!` when an input is not valid or not finite: check the cell range, its size and the counts. `#VALUE!` for any other core error, for example a singular matrix: check that the matrix can be inverted. Hover over the cell to read the message `input: reason`.
+- **Example:** type `=ODE.DAE_WORK_LEN(n)` with your own cells. Checked formulas are in [Quick start](#quick-start).
+- **Method:** It gives one matrix of size `n * n` and 24 arrays of size `n`.
+
+### `dae_fd_work_len`
+
+- **In plain words:** Tells you how big the work space must be for the DAE function that makes its own Jacobian.
+
+- **Call:** `=ODE.DAE_FD_WORK_LEN(n)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `n` | single cell (number) | none (count) | state dimension | Whole number, 0 to 16777216. |
+
+- **Result:** returns a dimensionless work-value count, saturating on overflow. All calculations use double precision. Excel has no single-precision form.
+- **Errors:** `#NUM!` when an input is not valid or not finite: check the cell range, its size and the counts. `#VALUE!` for any other core error, for example a singular matrix: check that the matrix can be inverted. Hover over the cell to read the message `input: reason`.
+- **Example:** type `=ODE.DAE_FD_WORK_LEN(n)` with your own cells. Checked formulas are in [Quick start](#quick-start).
+- **Method:** It adds room for `4*n` values to the work space of `dae`.
+
+### `dae_band_work_len`
+
+- **In plain words:** Tells you how big the work space must be for the DAE function with a banded Jacobian.
+
+- **Call:** `=ODE.DAE_BAND_WORK_LEN(n, kl, ku)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `n` | single cell (number) | none (count) | state dimension | Whole number, 0 to 16777216. |
+  | `kl` | single cell (number) | none (count) | lower band width | Whole number, 0 to 16777216. |
+  | `ku` | single cell (number) | none (count) | upper band width | Whole number, 0 to 16777216. |
+
+- **Result:** returns a dimensionless work-value count, saturating on overflow. All calculations use double precision. Excel has no single-precision form.
+- **Errors:** `#NUM!` when an input is not valid or not finite: check the cell range, its size and the counts. `#VALUE!` for any other core error, for example a singular matrix: check that the matrix can be inverted. Hover over the cell to read the message `input: reason`.
+- **Example:** type `=ODE.DAE_BAND_WORK_LEN(n, kl, ku)` with your own cells. Checked formulas are in [Quick start](#quick-start).
+- **Method:** It adds the room for the band storage to `24*n` values.
+
+### `dae_consistent_start_work_len`
+
+- **In plain words:** Tells you how big the work space must be for the repair of the start values of a DAE.
+
+- **Call:** `=ODE.DAE_CONSISTENT_START_WORK_LEN(n)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `n` | single cell (number) | none (count) | state dimension | Whole number, 0 to 16777216. |
+
+- **Result:** returns a dimensionless work-value count `2*n*n+6*n`, saturating on overflow. All calculations use double precision. Excel has no single-precision form.
+- **Errors:** `#NUM!` when an input is not valid or not finite: check the cell range, its size and the counts. `#VALUE!` for any other core error, for example a singular matrix: check that the matrix can be inverted. Hover over the cell to read the message `input: reason`.
+- **Example:** type `=ODE.DAE_CONSISTENT_START_WORK_LEN(n)` with your own cells. Checked formulas are in [Quick start](#quick-start).
+- **Method:** It gives two matrices of size `n * n` and six arrays of size `n`.
+
+### `dae_consistent_start_fd_work_len`
+
+- **In plain words:** Tells you how big the work space must be for the repair of the start values when the library makes the Jacobian.
+
+- **Call:** `=ODE.DAE_CONSISTENT_START_FD_WORK_LEN(n)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `n` | single cell (number) | none (count) | state dimension | Whole number, 0 to 16777216. |
+
+- **Result:** returns a dimensionless work-value count, saturating on overflow. All calculations use double precision. Excel has no single-precision form.
+- **Errors:** `#NUM!` when an input is not valid or not finite: check the cell range, its size and the counts. `#VALUE!` for any other core error, for example a singular matrix: check that the matrix can be inverted. Hover over the cell to read the message `input: reason`.
+- **Example:** type `=ODE.DAE_CONSISTENT_START_FD_WORK_LEN(n)` with your own cells. Checked formulas are in [Quick start](#quick-start).
+- **Method:** It adds room for `4*n` values to the work space of the start repair.
 
 ### `radau5_interp`
 

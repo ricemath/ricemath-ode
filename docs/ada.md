@@ -615,6 +615,92 @@ Each call below uses the package names of the example. The full parameter types 
 
 **Example:** `Stiff.Bdf_Band_Work_Len (N, Kl, Ku);` with the argument names of `ada/src/ricemath_ode-bdf.ads`. The checked program below uses `Solve_Fixed` and `Bdf_Work_Len` and `Bdf_Interp`.
 
+### Dae_Work_Len
+
+**In plain words:** Tells you how big the work space must be for the DAE functions (implicit equations `F(t, y, y') = 0` of index 1).
+
+**Ada call:** `Ricemath_Ode.Dae.Dae_Work_Len (N)`, in the package `Ricemath_Ode.Dae`.
+
+**Inputs and units:**
+
+- `n`: the number of values in the state.
+
+**Result:** The number of values that the work space needs: `n*n+24*n`.
+
+**It fails when:** It does not fail. A very large `n` gives the largest whole number.
+
+**Example:** `Ricemath_Ode.Dae.Dae_Work_Len (N);` with the argument names of `ada/src/ricemath_ode-dae.ads`. The checked program below uses `Solve_Fixed` and `Bdf_Work_Len` and `Bdf_Interp`.
+
+### Dae_Fd_Work_Len
+
+**In plain words:** Tells you how big the work space must be for the DAE functions (implicit equations `F(t, y, y') = 0` of index 1) that estimate the Jacobian.
+
+**Ada call:** `Ricemath_Ode.Dae.Dae_Fd_Work_Len (N)`, in the package `Ricemath_Ode.Dae`.
+
+**Inputs and units:**
+
+- `n`: the number of values in the state.
+
+**Result:** The number of values that the work space needs: `n*n+28*n`.
+
+**It fails when:** It does not fail. A very large `n` gives the largest whole number.
+
+**Example:** `Ricemath_Ode.Dae.Dae_Fd_Work_Len (N);` with the argument names of `ada/src/ricemath_ode-dae.ads`. The checked program below uses `Solve_Fixed` and `Bdf_Work_Len` and `Bdf_Interp`.
+
+### Dae_Band_Work_Len
+
+**In plain words:** Tells you how big the work space must be for the DAE functions (implicit equations `F(t, y, y') = 0` of index 1) with a banded Jacobian.
+
+**Ada call:** `Ricemath_Ode.Dae.Dae_Band_Work_Len (N, Kl, Ku)`, in the package `Ricemath_Ode.Dae`.
+
+**Inputs and units:**
+
+- `n`: the number of values in the state.
+- `Kl`: the number of diagonals below the main diagonal.
+- `Ku`: the number of diagonals above the main diagonal.
+
+**Result:** The number of values that the work space needs: `(2*kl+ku+1)*n+24*n`.
+
+**It fails when:** It does not fail. A very large `n` gives the largest whole number.
+
+**Example:** `Ricemath_Ode.Dae.Dae_Band_Work_Len (N, Kl, Ku);` with the argument names of `ada/src/ricemath_ode-dae.ads`. The checked program below uses `Solve_Fixed` and `Bdf_Work_Len` and `Bdf_Interp`.
+
+### Dae_Consistent_Start_Work_Len
+
+**In plain words:** Tells you how big the work space must be for the DAE functions (implicit equations `F(t, y, y') = 0` of index 1) that repair the start values.
+
+**Ada call:** `Ricemath_Ode.Dae.Dae_Consistent_Start_Work_Len (N)`, in the package `Ricemath_Ode.Dae`.
+
+**Inputs and units:**
+
+- `n`: the number of values in the state.
+
+**Result:** The number of values that the work space needs: `2*n*n+6*n`.
+
+**It fails when:** It does not fail. A very large `n` gives the largest whole number.
+
+**Example:** `Ricemath_Ode.Dae.Dae_Consistent_Start_Work_Len (N);` with the argument names of `ada/src/ricemath_ode-dae.ads`. The checked program below uses `Solve_Fixed` and `Bdf_Work_Len` and `Bdf_Interp`.
+
+### Dae_Consistent_Start_Fd_Work_Len
+
+**In plain words:** Tells you how big the work space must be for the DAE functions (implicit equations `F(t, y, y') = 0` of index 1) that repair the start values with an estimated Jacobian.
+
+**Ada call:** `Ricemath_Ode.Dae.Dae_Consistent_Start_Fd_Work_Len (N)`, in the package `Ricemath_Ode.Dae`.
+
+**Inputs and units:**
+
+- `n`: the number of values in the state.
+
+**Result:** The number of values that the work space needs: `2*n*n+10*n`.
+
+**It fails when:** It does not fail. A very large `n` gives the largest whole number.
+
+**Example:** `Ricemath_Ode.Dae.Dae_Consistent_Start_Fd_Work_Len (N);` with the argument names of `ada/src/ricemath_ode-dae.ads`. The checked program below uses `Solve_Fixed` and `Bdf_Work_Len` and `Bdf_Interp`.
+
+### Dae solvers not offered
+
+`Dae`, `Dae_Observe`, `Dae_Differential`, `Dae_Fd`, `Dae_Band`, `Dae_Consistent_Start` and `Dae_Consistent_Start_Fd` are not in the Ada package. The reason: the Ada package has no adaptive solver for stiff methods (`Bdf` has the work lengths, `Bdf_Interp` and `Bdf_Fixed` only), so the DAE solvers have no Ada partner to follow. Call the C library from Ada for them.
+
 ### Bdf_Interp
 
 **In plain words:** Gives you the state at a position inside a BDF step, from the differences of that step.

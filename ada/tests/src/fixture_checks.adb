@@ -3,6 +3,7 @@ with Ricemath_Ode.Fixed;
 with Ricemath_Ode.Rosenbrock23;
 with Ricemath_Ode.Radau5;
 with Ricemath_Ode.Bdf;
+with Ricemath_Ode.Dae;
 with Ricemath_Ode.Step;
 with Ricemath_Ode.Solve;
 with Ricemath_Ode.Dense;
@@ -1541,6 +1542,16 @@ is
             and then Bd.Bdf_Band_Work_Len (4, 1, 1) = 124
             and then Bd.Bdf_Work_Len (Natural'Last) = Natural'Last,
             "stiff workspace sizes");
+         --  Given n=3, the DAE work lengths follow the Rust values.
+         Assert
+           (Ricemath_Ode.Dae.Dae_Work_Len (3) = 81
+            and then Ricemath_Ode.Dae.Dae_Fd_Work_Len (3) = 93
+            and then Ricemath_Ode.Dae.Dae_Band_Work_Len (4, 1, 1) = 16 + 96
+            and then Ricemath_Ode.Dae.Dae_Consistent_Start_Work_Len (3) = 36
+            and then Ricemath_Ode.Dae.Dae_Consistent_Start_Fd_Work_Len (3) = 48
+            and then Ricemath_Ode.Dae.Dae_Work_Len (Natural'Last)
+                     = Natural'Last,
+            "dae workspace sizes");
          declare
             E8  : constant Real := Fixed_Error (8);
             E16 : constant Real := Fixed_Error (16);

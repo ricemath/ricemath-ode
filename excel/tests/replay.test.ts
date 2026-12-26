@@ -168,6 +168,10 @@ await test("lengths and invalid integer, pivot and scratch ranges", (): void => 
       "radau5_fd_work_len",
       "bdf_work_len",
       "bdf_fd_work_len",
+      "dae_work_len",
+      "dae_fd_work_len",
+      "dae_consistent_start_work_len",
+      "dae_consistent_start_fd_work_len",
     ])
       equal(name, [n]);
   for (const n of [0, 2, 16777216]) equal("band_len", [n, n, n]);
@@ -178,6 +182,7 @@ await test("lengths and invalid integer, pivot and scratch ranges", (): void => 
 });
 await test("stiff-method interpolation and invalid input", (): void => {
   equal("bdf_band_work_len", [4, 1, 1]);
+  equal("dae_band_work_len", [4, 1, 1]);
   const bdf = functions.bdf_interp(0, 1, 1, [[2], [0.5]]);
   assert.deepEqual(bdf, [[2]]);
   const radau = functions.radau5_interp(0, [[1]], [[0], [0], [0]]);
