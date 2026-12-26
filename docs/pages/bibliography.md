@@ -1,6 +1,6 @@
 # Sources of the functions
 
-66 public functions: 61 have an entry, 26 are complete (their method is written out or traced to a source that was read).
+78 public functions: 73 have an entry, 31 are complete (their method is written out or traced to a source that was read).
 
 A work that nobody read is listed, but it does not close a gap.
 

@@ -38,3 +38,10 @@ step	next part
 Tableau::new	next part
 Tableau::stages	next part
 Tableau::step_order	next part
+dae	no source named
+dae_observe	no source named
+dae_differential	no source named
+dae_fd	no source named
+dae_band	no source named
+dae_consistent_start	no source named
+dae_consistent_start_fd	no source named

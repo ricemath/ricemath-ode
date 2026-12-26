@@ -327,3 +327,51 @@ refs = [
   { work = "scipy_dop853_coefficients", role = "constants", read = "direct", locator = "route X: arrays A, B, C, D, E3, E5" },
   { work = "hairer_ode1", role = "algorithm", read = "none", locator = "missing" },
 ]
+
+["dae_work_len"]
+kind = "definition"
+method = "docs/methods/dae.md#dae_work_len"
+
+["dae_fd_work_len"]
+kind = "definition"
+method = "docs/methods/dae.md#dae_fd_work_len"
+
+["dae_band_work_len"]
+kind = "definition"
+method = "docs/methods/dae.md#dae_band_work_len"
+
+["dae_consistent_start_work_len"]
+kind = "definition"
+method = "docs/methods/dae.md#dae_consistent_start_work_len"
+
+["dae_consistent_start_fd_work_len"]
+kind = "definition"
+method = "docs/methods/dae.md#dae_consistent_start_fd_work_len"
+
+["dae"]
+kind = "algorithm"
+method = "docs/methods/dae.md#dae"
+
+["dae_observe"]
+kind = "algorithm"
+method = "docs/methods/dae.md#dae_observe"
+
+["dae_differential"]
+kind = "algorithm"
+method = "docs/methods/dae.md#dae_differential"
+
+["dae_fd"]
+kind = "algorithm"
+method = "docs/methods/dae.md#dae_fd"
+
+["dae_band"]
+kind = "algorithm"
+method = "docs/methods/dae.md#dae_band"
+
+["dae_consistent_start"]
+kind = "algorithm"
+method = "docs/methods/dae.md#dae_consistent_start"
+
+["dae_consistent_start_fd"]
+kind = "algorithm"
+method = "docs/methods/dae.md#dae_consistent_start_fd"

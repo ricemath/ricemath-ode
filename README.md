@@ -1757,7 +1757,7 @@ Newest first. [CHANGELOG.md](https://github.com/ricemath/ricemath-ode/blob/main/
 Ask a question or report a problem on the [issues page](https://github.com/ricemath/ricemath-ode/issues).
 
 <!-- bibliography -->
-Sources: 61 of 66 public functions have a source entry and 26 are complete. See [the sources](docs/pages/bibliography.md).
+Sources: 73 of 78 public functions have a source entry and 31 are complete. See [the sources](docs/pages/bibliography.md).
 <!-- /bibliography -->
 
 ---

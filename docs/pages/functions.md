@@ -1337,6 +1337,8 @@ These functions solve `F(t, y, y') = 0`, where `y'` can sit inside a product and
 
 **Method:** The new point is `y_pred + d` with `y' = (psi + gamma_k d) / h`. A simplified Newton iteration solves for `d` with the matrix `dF/dy + c dF/dy'`, `c = gamma_k / h`. The error of order `k` is `d / ((k + 1) gamma_k)`.
 
+**Sources:** `dae`: its own method section; not complete yet (no source named). See [sources](bibliography.md).
+
 **How it fits:** Use [`dae_fd`](#dae_fd) without a Jacobian, [`dae_band`](#dae_band) for a banded one, [`dae_observe`](#dae_observe) for dense output, [`dae_differential`](#dae_differential) to leave the algebraic variables out of the error test and [`dae_consistent_start`](#dae_consistent_start) to repair the start values.
 
 **Example:**

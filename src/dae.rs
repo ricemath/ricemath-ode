@@ -43,6 +43,11 @@ const START_MAX: u32 = 50;
 ///
 /// # See also
 /// [`dae`], [`dae_fd_work_len`], [`dae_band_work_len`].
+///
+/// # References
+///
+/// - Method: `docs/methods/dae.md#dae_work_len`.
+/// - Defined or derived in the method section; no outside source.
 #[must_use]
 pub const fn dae_work_len(n: usize) -> usize {
     n.saturating_mul(n).saturating_add(n.saturating_mul(24))
@@ -66,6 +71,11 @@ pub const fn dae_work_len(n: usize) -> usize {
 ///
 /// # See also
 /// [`dae_fd`], [`dae_work_len`].
+///
+/// # References
+///
+/// - Method: `docs/methods/dae.md#dae_fd_work_len`.
+/// - Defined or derived in the method section; no outside source.
 #[must_use]
 pub const fn dae_fd_work_len(n: usize) -> usize {
     dae_work_len(n).saturating_add(n.saturating_mul(4))
@@ -89,6 +99,11 @@ pub const fn dae_fd_work_len(n: usize) -> usize {
 ///
 /// # See also
 /// [`dae_band`], [`dae_work_len`].
+///
+/// # References
+///
+/// - Method: `docs/methods/dae.md#dae_band_work_len`.
+/// - Defined or derived in the method section; no outside source.
 #[must_use]
 pub const fn dae_band_work_len(n: usize, kl: usize, ku: usize) -> usize {
     crate::linalg::band_len(n, kl, ku).saturating_add(n.saturating_mul(24))
@@ -112,6 +127,11 @@ pub const fn dae_band_work_len(n: usize, kl: usize, ku: usize) -> usize {
 ///
 /// # See also
 /// [`dae_consistent_start`], [`dae_consistent_start_fd_work_len`].
+///
+/// # References
+///
+/// - Method: `docs/methods/dae.md#dae_consistent_start_work_len`.
+/// - Defined or derived in the method section; no outside source.
 #[must_use]
 pub const fn dae_consistent_start_work_len(n: usize) -> usize {
     n.saturating_mul(n)
@@ -137,6 +157,11 @@ pub const fn dae_consistent_start_work_len(n: usize) -> usize {
 ///
 /// # See also
 /// [`dae_consistent_start_fd`].
+///
+/// # References
+///
+/// - Method: `docs/methods/dae.md#dae_consistent_start_fd_work_len`.
+/// - Defined or derived in the method section; no outside source.
 #[must_use]
 pub const fn dae_consistent_start_fd_work_len(n: usize) -> usize {
     dae_consistent_start_work_len(n).saturating_add(n.saturating_mul(4))
@@ -799,6 +824,12 @@ where
 ///
 /// # See also
 /// [`dae_fd`], [`dae_band`], [`dae_observe`], [`dae_consistent_start`], [`dae_work_len`].
+///
+/// # References
+///
+/// - Method: `docs/methods/dae.md#dae`.
+/// - Defined or derived in the method section; no outside source.
+/// - Gap: no source named.
 pub fn dae<T, F, J>(
     residual: F,
     jacobian: J,
@@ -849,6 +880,12 @@ where
 ///
 /// # See also
 /// [`dae`], [`crate::bdf::bdf_interp`].
+///
+/// # References
+///
+/// - Method: `docs/methods/dae.md#dae_observe`.
+/// - Defined or derived in the method section; no outside source.
+/// - Gap: no source named.
 pub fn dae_observe<T, F, J, O>(
     residual: F,
     jacobian: J,
@@ -900,6 +937,12 @@ where
 ///
 /// # See also
 /// [`dae`].
+///
+/// # References
+///
+/// - Method: `docs/methods/dae.md#dae_differential`.
+/// - Defined or derived in the method section; no outside source.
+/// - Gap: no source named.
 pub fn dae_differential<T, F, J>(
     residual: F,
     jacobian: J,
@@ -992,6 +1035,12 @@ fn fd_dae_jacobian<T: Float, F: FnMut(T, &[T], &[T], &mut [T])>(
 ///
 /// # See also
 /// [`dae`], [`dae_fd_work_len`].
+///
+/// # References
+///
+/// - Method: `docs/methods/dae.md#dae_fd`.
+/// - Defined or derived in the method section; no outside source.
+/// - Gap: no source named.
 pub fn dae_fd<T, F>(
     residual: F,
     span: (T, T),
@@ -1064,6 +1113,12 @@ where
 ///
 /// # See also
 /// [`dae`], [`dae_band_work_len`].
+///
+/// # References
+///
+/// - Method: `docs/methods/dae.md#dae_band`.
+/// - Defined or derived in the method section; no outside source.
+/// - Gap: no source named.
 pub fn dae_band<T, F, J>(
     residual: F,
     jacobian: J,
@@ -1270,6 +1325,12 @@ where
 ///
 /// # See also
 /// [`dae`], [`dae_consistent_start_fd`].
+///
+/// # References
+///
+/// - Method: `docs/methods/dae.md#dae_consistent_start`.
+/// - Defined or derived in the method section; no outside source.
+/// - Gap: no source named.
 pub fn dae_consistent_start<T, F, J>(
     mut residual: F,
     mut jacobian: J,
@@ -1351,6 +1412,12 @@ fn start_checks<T: Float>(
 ///
 /// # See also
 /// [`dae_consistent_start`].
+///
+/// # References
+///
+/// - Method: `docs/methods/dae.md#dae_consistent_start_fd`.
+/// - Defined or derived in the method section; no outside source.
+/// - Gap: no source named.
 pub fn dae_consistent_start_fd<T, F>(
     residual: F,
     t0: T,
