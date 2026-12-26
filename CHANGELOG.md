@@ -4,6 +4,8 @@ This file lists what is new in each release of `ricemath-ode`, newest first.
 
 ## Unreleased
 
+- The gate and the platform run (`release-ci.yml`) test the unpacked crate package, as a user gets it; tests of the repository (ada_coverage, benchmarks_doc, project_progress, readme_for_users, validation_report_coverage, sverif, bibliography) are left out of the package and still run in the gate.
+
 - The gate now puts `$HOME/.local/opt/gnatcheck/gate-bin` first on PATH when it exists, so the Ada `gnatcheck` step runs. A non-zero exit is red and prints `gnatcheck.out`. `ada/gnatcheck.rules` has the four valid rules. `Lu_Rcond1` is split into helpers (same calculations) to meet complexity 20.
 
 - Ada: the gate now builds and runs the AUnit tests (it finds `aunit.gpr` in `/usr/share/gpr`) and fails, not skips, when gprbuild or AUnit is missing; the 10 tests pass and no Ada library function changed.

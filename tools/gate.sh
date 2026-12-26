@@ -179,6 +179,81 @@ if size > LIMIT:
 print(f"crates.io package: {len(paths)} files, archive {size} bytes")
 PY
 
+step "crates.io package: unpack it and run its tests with no python3, node or git"
+python3 -I - <<'PY'
+import glob
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+LINKED = ("cargo", "rustc", "cc", "gcc", "ld", "as", "ar")
+STUBBED = ("python3", "node", "git")
+
+
+def fail(message):
+    sys.exit(f"package test: {message}")
+
+
+def run(command, **kwargs):
+    return subprocess.run(command, capture_output=True, text=True, check=False, **kwargs)
+
+
+root = os.getcwd()
+target = os.path.join(root, "target", "package-test")
+for old in glob.glob(os.path.join(root, "target", "package", "ricemath-ode-*.crate")):
+    os.remove(old)
+packed = run(["cargo", "package", "--no-verify", "--allow-dirty", "--offline"])
+if packed.returncode != 0:
+    fail(f"cargo package failed: {packed.stderr.strip()}")
+crates = glob.glob(os.path.join(root, "target", "package", "ricemath-ode-*.crate"))
+if len(crates) != 1:
+    fail(f"expected exactly one .crate file, found {len(crates)}")
+work = tempfile.mkdtemp(prefix="ode-package-test-")
+try:
+    unpacked = os.path.join(work, "unpacked")
+    bin_dir = os.path.join(work, "bin")
+    os.makedirs(unpacked)
+    os.makedirs(bin_dir)
+    with tarfile.open(crates[0], "r:gz") as tar:
+        tar.extractall(unpacked, filter="data")
+    folders = glob.glob(os.path.join(unpacked, "ricemath-ode-*"))
+    if len(folders) != 1:
+        fail("the .crate file does not hold exactly one folder")
+    for name in LINKED:
+        found = shutil.which(name)
+        if found is None:
+            fail(f"tool {name} is not on the PATH of the gate")
+        os.symlink(found, os.path.join(bin_dir, name))
+    for name in STUBBED:
+        path = os.path.join(bin_dir, name)
+        with open(path, "w", encoding="utf-8") as stub:
+            stub.write(f"#!/bin/sh\necho '{name} is not available in the package test' >&2\nexit 127\n")
+        os.chmod(path, 0o755)
+    env = dict(os.environ)
+    env["PATH"] = bin_dir
+    env["CARGO_TARGET_DIR"] = target
+    # The file times in a .crate are fixed, so cargo would reuse a test program built in an older
+    # temporary folder, with that folder baked into CARGO_MANIFEST_DIR. Drop the old build first.
+    cleaned = run(["cargo", "clean", "--offline", "-p", "ricemath-ode"], cwd=folders[0], env=env)
+    if cleaned.returncode != 0:
+        fail(f"cargo clean failed: {cleaned.stderr.strip()}")
+    test = run(["cargo", "test", "--offline"], cwd=folders[0], env=env)
+    if test.returncode != 0:
+        print(test.stdout)
+        print(test.stderr)
+        fail(f"cargo test in the unpacked package failed (exit {test.returncode})")
+    total = sum(int(n) for n in re.findall(r"test result: ok\. (\d+) passed", test.stdout))
+    print(f"package test: {total} tests passed in the unpacked package")
+    if total == 0:
+        fail("no test ran in the unpacked package")
+finally:
+    shutil.rmtree(work, ignore_errors=True)
+PY
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
