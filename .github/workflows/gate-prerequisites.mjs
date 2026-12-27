@@ -672,7 +672,7 @@ function wheelLicenceProblems(text) {
     if (build < 0) return;
     const stageLine = hasLine(steps[build], "stage_licences.sh");
     const buildLine = hasLine(steps[build], "maturin build");
-    if (stageLine < 0 || stageLine > buildLine) {
+    if (stageLine < 0 || stageLine > buildLine || !steps[build][stageLine].includes("bash tools/python/stage_licences.sh")) {
       problems.push(`${name}: the step with maturin build does not stage the licence files first`);
     }
     const check = stepIndex("check_wheel_licences.py");
