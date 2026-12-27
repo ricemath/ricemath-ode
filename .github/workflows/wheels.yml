@@ -60,9 +60,11 @@ jobs:
           export RUSTUP_TOOLCHAIN=stable
           export RUSTFLAGS="$IMAGE_RUSTFLAGS"
           "$py/python" -m pip install "maturin>=1.7,<2" pytest
+          bash tools/python/stage_licences.sh
           cd python
           "$py/python" -m maturin build --release --locked --out ../wheelhouse
           cd ..
+          "$py/python" -I tools/python/check_wheel_licences.py wheelhouse
           "$py/python" -m pip install --no-deps --no-index --find-links wheelhouse "$LIB_PYTHON_PACKAGE"
           cargo run --locked --release -p "$LIB_WASM_PACKAGE" --example "$LIB_REPLAY_EXAMPLE" > fixture_results.tsv
           mkdir -p wheel-run && cd wheel-run
@@ -90,8 +92,13 @@ jobs:
           RUSTUP_TOOLCHAIN: stable
         run: |
           python -m pip install "maturin>=1.7,<2" pytest
+          bash tools/python/stage_licences.sh
           cd python
           python -m maturin build --release --locked --out ../wheelhouse
+      - name: Check the wheel licence files
+        if: matrix.image == ''
+        shell: bash
+        run: python -I tools/python/check_wheel_licences.py wheelhouse
       - name: Test the wheel with the fixture replay
         if: matrix.image == ''
         shell: bash
@@ -166,7 +173,11 @@ jobs:
           RUSTUP_TOOLCHAIN: stable
         run: |
           python -m pip install "maturin>=1.7,<2" pytest
+          bash tools/python/stage_licences.sh
           (cd python && python -m maturin build --release --locked --no-default-features --features free-threaded -i python --out ../wheelhouse)
+      - name: Check the wheel licence files
+        shell: bash
+        run: python -I tools/python/check_wheel_licences.py wheelhouse
       - name: Test the wheel
         shell: bash
         env:

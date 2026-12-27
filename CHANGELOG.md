@@ -4,6 +4,11 @@ This file lists what is new in each release of `ricemath-ode`, newest first.
 
 ## Unreleased
 
+- Every wheel job of `wheels.yml` stages LICENSE-MIT, LICENSE-APACHE and NOTICE into
+  `python/licenses/` before `maturin build` (`tools/python/stage_licences.sh`), and checks its
+  wheels for the licence files before the upload (`tools/python/check_wheel_licences.py`). The
+  gate runs both on its wheel. A node test in `gate-prerequisites.mjs` refuses a workflow without them.
+
 - NOTICE now holds the licence texts of the crates that the compiled packages contain
   (`tools/third_party_notices.py`, checked by the gate). libm is listed as MIT only. The
   Python wheel carries NOTICE with its licence files.

@@ -643,3 +643,62 @@ test("setup rejects a missing independent lockfile fetch", () => {
     message: "setup must fetch python/pyo3/Cargo.toml",
   });
 });
+
+// Lists what a wheel workflow lacks: each job with "maturin build" stages the licence files in the
+// same step before the build, checks its wheels after the build and before the upload, and the
+// source package job does not stage them.
+function wheelLicenceProblems(text) {
+  const lines = text.split("\n");
+  const problems = [];
+  const jobStarts = [];
+  let inJobs = false;
+  lines.forEach((line, index) => {
+    if (line === "jobs:") inJobs = true;
+    else if (inJobs && /^  [a-z][\w-]*:\s*$/.test(line)) jobStarts.push(index);
+  });
+  jobStarts.forEach((start, j) => {
+    const job = lines.slice(start, j + 1 < jobStarts.length ? jobStarts[j + 1] : lines.length);
+    const name = job[0].trim().slice(0, -1);
+    const stepStarts = job.flatMap((line, index) => (/^      - /.test(line) ? [index] : []));
+    const steps = stepStarts.map((s, k) =>
+      job.slice(s, k + 1 < stepStarts.length ? stepStarts[k + 1] : job.length),
+    );
+    const hasLine = (step, needle) => step.findIndex((line) => line.includes(needle));
+    const stepIndex = (needle) => steps.findIndex((step) => hasLine(step, needle) >= 0);
+    if (stepIndex("maturin sdist") >= 0 && stepIndex("stage_licences.sh") >= 0) {
+      problems.push(`${name}: the source package job must not stage the licence files`);
+    }
+    const build = stepIndex("maturin build");
+    if (build < 0) return;
+    const stageLine = hasLine(steps[build], "stage_licences.sh");
+    const buildLine = hasLine(steps[build], "maturin build");
+    if (stageLine < 0 || stageLine > buildLine || !steps[build][stageLine].includes("bash tools/python/stage_licences.sh")) {
+      problems.push(`${name}: the step with maturin build does not stage the licence files first`);
+    }
+    const check = stepIndex("check_wheel_licences.py");
+    const upload = stepIndex("upload-artifact");
+    if (check < build || (upload >= 0 && check > upload)) {
+      problems.push(`${name}: the wheels are not checked after the build and before the upload`);
+    }
+  });
+  return problems;
+}
+
+const wheelsWorkflow = new URL("./wheels.yml", import.meta.url);
+const wheelsText = readFileSync(wheelsWorkflow, "utf8");
+
+test("wheel jobs stage the licence files and check their wheels", () => {
+  assert.deepEqual(wheelLicenceProblems(wheelsText), []);
+});
+
+test("a changed wheels workflow without the staging call is refused", () => {
+  const changed = wheelsText.replace(/^.*bash tools\/python\/stage_licences\.sh\n/m, "");
+  assert.notEqual(changed, wheelsText);
+  assert.notDeepEqual(wheelLicenceProblems(changed), []);
+});
+
+test("a changed wheels workflow without the wheel check is refused", () => {
+  const changed = wheelsText.replace(/^.*check_wheel_licences\.py wheelhouse.*\n/gm, "");
+  assert.notEqual(changed, wheelsText);
+  assert.notDeepEqual(wheelLicenceProblems(changed), []);
+});
