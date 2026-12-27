@@ -440,6 +440,44 @@ test("crates.io package: failing cargo fails", () => {
   );
 });
 
+// Given the gate job, when read, then it runs in the shared image pinned by sha256 digest.
+test("gate job uses the shared image by sha256 digest", () => {
+  const workflow = readFileSync(new URL("ci.yml", import.meta.url), "utf8");
+  assert.match(
+    workflow,
+    /^    container:\n      image: ghcr\.io\/ricemath\/ricemath-gate@sha256:[0-9a-f]{64}\n    steps:$/m,
+  );
+  assert.match(
+    workflow,
+    /^      image: ghcr\.io\/ricemath\/ricemath-gate@sha256:a4e8213b5523a5cd964912e30b0a91e267bc463c813272a43bc2542c72945046$/m,
+  );
+  assert.doesNotMatch(workflow, /ricemath-gate:[^@\s]*$/m);
+});
+
+// Given the gate checkout, when read, then it is full and the workspace is marked safe.
+test("gate checkout has fetch-depth 0 and marks the workspace safe", () => {
+  const workflow = readFileSync(new URL("ci.yml", import.meta.url), "utf8");
+  assert.match(
+    workflow,
+    /^      - uses: actions\/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7\.0\.1\n        with:\n          fetch-depth: 0\n/m,
+  );
+  assert.match(
+    workflow,
+    /^      - run: git config --global --add safe\.directory "\$GITHUB_WORKSPACE"$/m,
+  );
+});
+
+// Given the gate job, when it is changed to drop the image, then the digest test refuses it.
+test("gate job without the image is refused", () => {
+  const workflow = readFileSync(new URL("ci.yml", import.meta.url), "utf8");
+  const changed = workflow.replace(/^    container:\n.*\n/m, "");
+  assert.notEqual(changed, workflow);
+  assert.doesNotMatch(
+    changed,
+    /^    container:\n      image: ghcr\.io\/ricemath\/ricemath-gate@sha256:[0-9a-f]{64}\n/m,
+  );
+});
+
 // Given the release workflow, when read, then it publishes a pushed tag with trusted publishing.
 test("release workflow publishes a tag with trusted publishing only", () => {
   const text = readFileSync(new URL("release.yml", import.meta.url), "utf8");
@@ -543,9 +581,11 @@ function checkSetup(source) {
   const { commands, paths } = setupCommands(source);
   for (const path of paths) {
     const manifest = path.replace(/Cargo\.lock$/, "Cargo.toml");
+    // The script passes "$folder/Cargo.toml", so the root crate is "./Cargo.toml".
+    const argument = path.includes("/") ? manifest : `./${manifest}`;
     assert.ok(
       commands.includes(
-        `cargo <fetch> <--locked> <--manifest-path> <./${manifest}>`,
+        `cargo <fetch> <--locked> <--manifest-path> <${argument}>`,
       ),
       `setup must fetch ${manifest}`,
     );
