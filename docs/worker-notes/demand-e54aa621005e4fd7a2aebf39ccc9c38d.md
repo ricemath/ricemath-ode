@@ -4,3 +4,4 @@
 - Step: wrote tools/third_party_notices.py, fixed libm line, running --write
 - Step: NOTICE written, check passes; copied go/NOTICE. Next: gate step, python licenses NOTICE, wheels cmp
 - Step: gate step, pyproject, wheels.yml, gitignore edited. Next: run python-only check, commit
+- Step: gate cmp replaced by python (cmp missing here); running gate-prerequisites test
