@@ -17,11 +17,9 @@ class OdeError(Exception):
     """A native failure, with only numeric fields marked present by C."""
 
     status: int
-    kind: int
     kind_name: str
     name: str
     reason: str
-    position: int | None
 
     def __init__(self, status: int, detail: _Detail) -> None:
         """Copy details before the native call's temporary storage expires."""
