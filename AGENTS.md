@@ -90,6 +90,11 @@ in `docs/methods/<module>.md`, or it is named in `docs/missing-citations.txt` wi
 in `docs/bibliography/README.md`. `python3 -I tools/bibliography.py --write` makes the generated files;
 `--check` is a step of `tools/gate.sh`. The list `docs/bibliography/first-gaps.txt` only gets shorter.
 
+## 5b. Language folders
+
+1. `kotlin/`, `php/`, `swift/` and `vb/` each hold a package, its tests, its page (`README.md`) and its own
+   `gate.sh`. A task of one language changes only its folder and its generator in `tools/`.
+
 ## 6. Quality rules
 
 1. Rust API Guidelines, `rustfmt`, `clippy` with warnings as errors, standard names and layout.

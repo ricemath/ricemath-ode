@@ -9,19 +9,17 @@ from pathlib import Path
 
 MARK = "<!-- user-page -->"
 BASE = "https://github.com/ricemath/ricemath-ode/blob/main/"
-UC = "docs/pages/under-construction.md#"
 _ITEMS = (
     "Rust=README.md|Go=go/README.md|Python=python/README.md|"
     "JavaScript and TypeScript=wasm/js/README.md|C=docs/c-api.md|R=r/README.md|"
     "Perl=docs/perl.md|Java=java/README.md|Ada=docs/ada.md|"
-    "Kotlin (under construction)=#kotlin|Fortran=fortran/README.md|COBOL=cobol/README.md|"
+    "Kotlin=kotlin/README.md|Fortran=fortran/README.md|COBOL=cobol/README.md|"
     "MATLAB and Octave=docs/matlab.md|C# and .NET=csharp/README.md|"
-    "Excel=docs/excel.md|PHP (under construction)=#php|Swift (under construction)=#swift|"
-    "Visual Basic (under construction)=#vb"
+    "Excel=docs/excel.md|PHP=php/README.md|Swift=swift/README.md|Visual Basic=vb/README.md"
 )
 _PAIRS = [i.split("=") for i in _ITEMS.split("|")]
 LANGS = "**Languages:** " + " | ".join(
-    f"[{n}]({BASE}{UC + p[1:] if p[0] == '#' else p})" for n, p in _PAIRS
+    f"[{n}]({BASE}{p})" for n, p in _PAIRS
 )
 _LIC = BASE + "LICENSE-"
 FOOTER = (
@@ -35,6 +33,7 @@ BANNED = ("factory-progress", "dev-0", "PLAN.md", "mutants", "lint standard", "f
 BANNED += ("route O", "route X", "not yet published", "names no overlap")
 TECH = "## Technical notes"
 STRICT_PAGES = ("csharp/README.md",)  # pages checked against every function of functions.md
+PREP = "<!-- package: in preparation -->"  # page of a package not yet written
 SOURCE_PAGES = ("functions.md", "under-construction.md")
 HEAD = re.compile(r"^#{2,4}\s+`?([A-Za-z_][A-Za-z0-9_]*)`?(?:\(\))?\s*$")
 
@@ -135,7 +134,7 @@ def check_page(name: str, text: str, funcs: set[str], ref: dict[str, str | None]
         errs.append("## Release notes is missing")
     head = text.rsplit(TECH, 1)[0]
     errs.extend(f"banned text {word!r}" for word in BANNED if word in head)
-    if base not in SOURCE_PAGES:
+    if base not in SOURCE_PAGES and PREP not in text:
         errs.extend(check_functions_on_page(text, funcs, ref))
     return errs
 
@@ -151,7 +150,8 @@ def run(root: Path) -> list[str]:
     names = (
         "README.md", "java/README.md", "python/README.md", "wasm/js/README.md",
         "go/README.md", "r/README.md", "csharp/README.md",
-        "fortran/README.md", "cobol/README.md",
+        "fortran/README.md", "cobol/README.md", "kotlin/README.md", "php/README.md",
+        "swift/README.md", "vb/README.md",
     )
     pages = [root / p for p in names]
     pages += sorted((root / "docs").glob("*.md")) + sorted((root / "docs/pages").glob("*.md"))
@@ -188,6 +188,9 @@ def self_test() -> None:
 
     assert check_page("P.md", page, funcs, ref) == []
     assert check_page("P.md", page.replace(MARK, ""), funcs, ref) == []
+    prep = f"# K\n{LANGS}\n\n{PREP}\n\n## Release notes\n\nNo release yet.\n\n{FOOTER}\n"
+    assert not check_page("README.md", prep, funcs, ref)
+    assert bad(prep.replace(PREP + "\n\n", ""), "no section")
     assert bad(page.replace("Not in this language: roof_pitch", ""), "roof_pitch")
     assert bad(page.replace("Cuts a rafter.", "Cuts a beam."), "differs")
     assert bad(page.replace("justanyone.com", "example.org"), "footer")
