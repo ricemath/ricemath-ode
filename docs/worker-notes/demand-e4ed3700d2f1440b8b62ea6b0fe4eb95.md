@@ -1,1 +1,5 @@
 - plan: add tools/python/stage_licences.sh + check_wheel_licences.py, wire into wheels.yml/platform-wheels.yml, add pytest test reading workflows, sync docs/sources/ci copy
+- done: both scripts, wheels.yml (3 build jobs staged and checked), tools/python_wheel.sh, node test in gate-prerequisites.mjs (3 pass), CHANGELOG
+- skipped: platform-wheels.yml (does not exist); docs/sources/ci (does not exist); project has no pytest, so the test is node
+- stage target is python/licenses/ (where pyproject license-files reads), not python/ root
+- last: not run the full gate (per session rule); checker run on a temp wheel was denied, not verified
