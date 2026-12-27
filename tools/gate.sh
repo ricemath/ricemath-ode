@@ -49,6 +49,16 @@ step() { printf '\n== %s\n' "$*"; }
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
 
+step "NOTICE carries the licence texts of the compiled crates, and the copies match the root"
+python3 -I tools/third_party_notices.py --check
+python3 -I -c 'import filecmp, shutil, sys
+for copy, root in (("go/NOTICE", "NOTICE"), ("python/licenses/LICENSE-MIT", "LICENSE-MIT"),
+                   ("python/licenses/LICENSE-APACHE", "LICENSE-APACHE")):
+    if not filecmp.cmp(root, copy, shallow=False):
+        sys.exit(f"NOTICE copies: {copy} differs from {root}")
+shutil.copyfile("NOTICE", "python/licenses/NOTICE")
+'
+
 step "workflow actions are pinned by full commit hash"
 for workflow in .github/workflows/*.yml; do
   [ -f "$workflow" ] || continue

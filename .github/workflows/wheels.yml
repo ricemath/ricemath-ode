@@ -129,6 +129,8 @@ jobs:
           python -m pip install "maturin>=1.7,<2" pytest
           cmp LICENSE-MIT python/licenses/LICENSE-MIT
           cmp LICENSE-APACHE python/licenses/LICENSE-APACHE
+          cp NOTICE python/licenses/NOTICE
+          cmp NOTICE python/licenses/NOTICE
           (cd python && python -m maturin sdist --out ../sdist-out)
       - name: Install the source package and run the fixture replay
         shell: bash
