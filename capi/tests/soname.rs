@@ -1,4 +1,4 @@
-//! Linux: the shared library has the SONAME libricemath_ode_capi.so, and a program linked with the full
+//! Linux: the shared library has the SONAME `libricemath_ode_capi.so`, and a program linked with the full
 //! path of the file needs only the short name, so it does not look for the build folder at start.
 #![cfg(target_os = "linux")]
 
@@ -9,10 +9,10 @@ use std::process::Command;
 /// The profile folder of this test binary, for example target/debug: the nearest folder of the
 /// test binary path that is named debug or release.
 fn profile_dir() -> PathBuf {
-    let exe = std::env::current_exe().expect("test binary path");
+    let exe = std::env::current_exe().unwrap_or_else(|_| panic!("test binary path"));
     exe.ancestors()
         .find(|dir| matches!(dir.file_name().and_then(|n| n.to_str()), Some("debug" | "release")))
-        .expect("profile folder")
+        .unwrap_or_else(|_| panic!("profile folder"))
         .to_path_buf()
 }
 
@@ -26,8 +26,8 @@ fn shared_library() -> PathBuf {
         if dir.ends_with("release") {
             cmd.arg("--release");
         }
-        cmd.env("CARGO_TARGET_DIR", dir.parent().expect("target folder"));
-        let status = cmd.status().expect("run cargo");
+        cmd.env("CARGO_TARGET_DIR", dir.parent().unwrap_or_else(|_| panic!("target folder")));
+        let status = cmd.status().unwrap_or_else(|_| panic!("run cargo"));
         assert!(status.success(), "cargo build of the C library failed");
     }
     assert!(lib.exists(), "missing {}", lib.display());
@@ -40,7 +40,7 @@ fn dynamic_entries(path: &Path) -> (Option<String>, Vec<String>) {
         .arg("-d")
         .arg(path)
         .output()
-        .expect("run readelf");
+        .unwrap_or_else(|_| panic!("run readelf"));
     assert!(out.status.success(), "readelf -d failed on {}", path.display());
     let text = String::from_utf8_lossy(&out.stdout).into_owned();
     let mut soname = None;
@@ -66,18 +66,20 @@ fn shared_library_has_short_soname() {
 fn program_linked_with_full_path_needs_only_short_name() {
     let lib = shared_library();
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("soname-link");
-    fs::create_dir_all(&dir).expect("create test folder");
+    fs::create_dir_all(&dir).unwrap_or_else(|_| panic!("create test folder"));
     let source = dir.join("main.c");
-    fs::write(&source, "int main(void) { return 0; }\n").expect("write main.c");
+    fs::write(&source, "int main(void) { return 0; }\n").unwrap_or_else(|_| panic!("write main.c"));
     let program = dir.join("prog");
     let status = Command::new("cc")
         .arg("-std=c99")
         .arg(&source)
+        // Keeps the library in NEEDED even though main calls nothing in it.
+        .arg("-Wl,--no-as-needed")
         .arg(&lib)
         .args(["-ldl", "-lpthread", "-lm", "-o"])
         .arg(&program)
         .status()
-        .expect("run cc");
+        .unwrap_or_else(|_| panic!("run cc"));
     assert!(status.success(), "cc failed to link with the full path");
     let (_, needed) = dynamic_entries(&program);
     assert!(

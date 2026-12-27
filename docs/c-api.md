@@ -30,6 +30,8 @@ cc -std=c99 -I capi/include prog.c -L target/release -lricemath_ode_capi -lm -o 
 LD_LIBRARY_PATH=target/release ./prog
 ```
 
+The shared library is named `libricemath_ode_capi.so` (Linux) or `@rpath/libricemath_ode_capi.dylib` (macOS), so a program finds it through the rpath or a standard folder where it is installed, not through the build folder.
+
 Include the header in your program:
 
 ```c
