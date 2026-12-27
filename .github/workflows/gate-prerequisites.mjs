@@ -327,26 +327,18 @@ test("release workflow runs the gate on pushes and pull requests", () => {
     /^on:\n  push:\n    branches: \[main, 'dev-\*', 'release\/\*\*'\]\n    tags: \['\*\*'\]\n  pull_request:$/m,
   );
   assert.match(workflow, /^permissions:\n  contents: read$/m);
-  assert.match(workflow, /^  gate:\n    runs-on: ubuntu-24\.04$/m);
+  assert.match(workflow, /^  gate:\n    runs-on: ubuntu-24\.04\n/m);
   const runs = [...workflow.matchAll(/^      - run: (.+)$/gm)].map(
     (match) => match[1],
   );
   assert.deepEqual(runs, [
-    "|",
+    'git config --global --add safe.directory "$GITHUB_WORKSPACE"',
     "bash .github/workflows/gate-setup.sh",
     "node --test .github/workflows/gate-prerequisites.mjs",
     "nice -n 10 tools/gate.sh",
   ]);
-  assert.match(
-    workflow,
-    /rustup toolchain install 1\.100\.1 --profile minimal --component clippy,rustfmt\n          rustup default 1\.100\.1/,
-  );
-  assert.match(workflow, /node-version: "22\.22\.1"/);
-  assert.match(
-    workflow,
-    /go-version: ['"]1\.26\.11['"]\n          cache: false/,
-  );
-  assert.doesNotMatch(workflow, /dtolnay/);
+  assert.doesNotMatch(workflow, /dtolnay|setup-node|setup-go|rustup|apt-get/);
+  assert.doesNotMatch(workflow, /^ {6,}- run: [^\n]*(?:npm|pip|go install)/m);
   const result = runGate({ workflow });
   assert.ifError(result.error);
   assert.equal(result.status, 73, result.stdout + result.stderr);
@@ -520,6 +512,13 @@ function setupCommands(source) {
       mkdirSync(join(root, path, ".."), { recursive: true });
       writeFileSync(join(root, path), "");
     }
+    // The setup lists tracked locks with git ls-files, so the copy is a repository.
+    // Build output is left untracked, as in a clone.
+    const tracked = paths.filter((path) => !path.startsWith("target/"));
+    for (const args of [["init", "-q"], ["add", "--", ...tracked]]) {
+      const added = spawnSync("git", args, { cwd: root, encoding: "utf8" });
+      assert.equal(added.status, 0, added.stderr);
+    }
     const result = spawnSync(
       "/bin/bash",
       [join(root, ".github/workflows/gate-setup.sh")],
@@ -540,36 +539,6 @@ function setupCommands(source) {
   }
 }
 
-const setupDependencies = [
-  "python3-venv",
-  "maturin==1.16.0",
-  "ruff==0.17.6",
-  "pytest==9.2.0",
-  "miss_hit==0.9.44",
-  "build-essential",
-  "clang-tidy",
-  "cppcheck",
-  "gcc-mingw-w64-x86-64",
-  "libffi-platypus-perl",
-  "octave-dev",
-  "libperl-critic-perl",
-  "libtest2-suite-perl",
-  "octave",
-  "perltidy",
-  "wine",
-  "wine64",
-  "mvdan.cc/gofumpt@v0.8.0",
-  "golang.org/x/tools/cmd/goimports@v0.31.0",
-  "honnef.co/go/tools/cmd/staticcheck@v0.8.2",
-  "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0",
-  "eslint@9.39.1",
-  "prettier@3.6.2",
-  "typescript-eslint@8.48.1",
-  "@types/node@22.19.1",
-  "typescript@5.9.3",
-  ...targets,
-];
-
 function checkSetup(source) {
   const { commands, paths } = setupCommands(source);
   for (const path of paths) {
@@ -585,11 +554,9 @@ function checkSetup(source) {
     !commands.includes("target/ignored"),
     "setup must ignore build output",
   );
-  for (const dependency of setupDependencies) {
-    assert.ok(
-      commands.includes(`<${dependency}>`),
-      `setup must install ${dependency}`,
-    );
+  // The image provides the tools: setup runs cargo fetch and nothing else.
+  for (const line of commands.split("\n").filter(Boolean)) {
+    assert.ok(line.startsWith("cargo "), `setup must install no tool: ${line}`);
   }
 }
 
@@ -597,23 +564,33 @@ const setupSource = readFileSync(
   new URL("gate-setup.sh", import.meta.url),
   "utf8",
 );
-test("setup installs gate prerequisites and fetches all repository lockfiles", () => {
+// Given setup, when it runs, then it fetches every lockfile and installs no tool.
+test("setup fetches all repository lockfiles and installs no tool", () => {
   checkSetup(setupSource);
 });
 
-// Given a removed setup dependency, when checked, then the error names it.
-for (const dependency of setupDependencies) {
-  test(`setup rejects removed ${dependency}`, () => {
-    const missing = setupSource
-      .split(/(\s+)/)
-      .map((token) => (token === dependency ? "" : token))
-      .join("");
-    assert.notEqual(missing, setupSource);
-    assert.throws(() => checkSetup(missing), {
-      message: `setup must install ${dependency}`,
+// Given a tool installation added to setup, when checked, then the setup is refused.
+for (const line of [
+  "sudo apt-get install -y clang-tidy",
+  "rustup target add wasm32-unknown-unknown",
+  "sudo npm install --global typescript@5.9.3",
+  "python3 -m pip install --user ruff==0.17.6",
+  "go install mvdan.cc/gofumpt@v0.8.0",
+]) {
+  test(`setup refuses tool installation: ${line}`, () => {
+    assert.throws(() => checkSetup(`${setupSource}\n${line}\n`), {
+      message: /setup must install no tool/,
     });
   });
 }
+
+// Given the setup script, when read, then it has no tool installation.
+test("setup script has no tool installation command", () => {
+  assert.doesNotMatch(
+    setupSource,
+    /\b(apt-get|apt|rustup|npm|pip|go install|sudo|curl|wget)\b/,
+  );
+});
 
 // Given a new gate tool, when setup coverage runs, then it needs an inventory entry.
 test("setup inventory covers every required gate tool", () => {
@@ -635,7 +612,7 @@ test("setup inventory covers every required gate tool", () => {
 // Given only the workspace fetch, when checked, then the independent crate is named.
 test("setup rejects a missing independent lockfile fetch", () => {
   const workspaceOnly = setupSource.replace(
-    /while IFS= read -r -d '' lock; do[\s\S]*?-print0\)/,
+    /while IFS= read -r -d '' lock; do[\s\S]*?done < <\(git ls-files -z '\*Cargo\.lock'\)/,
     "cargo fetch --locked --manifest-path ./Cargo.toml",
   );
   assert.notEqual(workspaceOnly, setupSource);
