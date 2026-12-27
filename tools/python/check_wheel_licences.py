@@ -19,6 +19,7 @@ def normal(data: bytes) -> bytes:
 
 
 def check_wheel(wheel: pathlib.Path, roots: dict[str, bytes]) -> list[str]:
+    """Return the problems of one wheel, or an empty list."""
     try:
         archive = zipfile.ZipFile(wheel)
     except (OSError, zipfile.BadZipFile) as error:
@@ -40,6 +41,7 @@ def check_wheel(wheel: pathlib.Path, roots: dict[str, bytes]) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
+    """Check every wheel in the folder named by argv[1]; return 0 when all pass."""
     if len(argv) != 2:
         print("usage: check_wheel_licences.py FOLDER", file=sys.stderr)
         return 2
