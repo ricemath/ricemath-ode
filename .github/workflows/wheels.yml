@@ -138,7 +138,12 @@ jobs:
           cmp LICENSE-APACHE python/licenses/LICENSE-APACHE
           cp NOTICE python/licenses/NOTICE
           cmp NOTICE python/licenses/NOTICE
+          bash tools/python/stage_licences.sh
+          rm python/licenses/LICENSE-MIT python/licenses/LICENSE-APACHE python/licenses/NOTICE
           (cd python && python -m maturin sdist --out ../sdist-out)
+          cp LICENSE-MIT python/licenses/LICENSE-MIT
+          cp LICENSE-APACHE python/licenses/LICENSE-APACHE
+          cp NOTICE python/licenses/NOTICE
       - name: Install the source package and run the fixture replay
         shell: bash
         run: |

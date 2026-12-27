@@ -11,7 +11,6 @@ import zipfile
 
 LICENCE_FILES = ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE")
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-PYTHON = ROOT / "python"
 
 
 def normal(data: bytes) -> bytes:
@@ -49,9 +48,9 @@ def main(argv: list[str]) -> int:
     folder = pathlib.Path(argv[1])
     roots = {}
     for name in LICENCE_FILES:
-        path = PYTHON / "licenses" / name
+        path = ROOT / "python" / name
         if not path.is_file():
-            print(f"check_wheel_licences: ERROR: python/licenses/{name} is missing", file=sys.stderr)
+            print(f"check_wheel_licences: ERROR: python/{name} is missing", file=sys.stderr)
             return 1
         roots[name] = path.read_bytes()
     wheels = sorted(folder.glob("*.whl"))

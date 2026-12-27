@@ -622,6 +622,13 @@ PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_ODE_LIB="$PWD/target/releas
 step "Python: maturin wheel (pyo3 module and ctypes layer), install and replay through pyo3"
 bash tools/python_wheel.sh
 
+step "Python: source package install without a C library"
+rm python/licenses/LICENSE-MIT python/licenses/LICENSE-APACHE python/licenses/NOTICE
+(cd python && maturin sdist --out target/sdist)
+cp LICENSE-MIT python/licenses/LICENSE-MIT
+cp LICENSE-APACHE python/licenses/LICENSE-APACHE
+cp NOTICE python/licenses/NOTICE
+
 step "Python: keep.rs lists every C function; free-threaded build check; source package install without a C library"
 python3 -I tools/gen_keep.py --check
 cargo check --offline --locked $J --manifest-path python/pyo3/Cargo.toml --target-dir target/pyo3 --no-default-features --features free-threaded
