@@ -4,6 +4,8 @@ This file lists what is new in each release of `ricemath-ode`, newest first.
 
 ## Unreleased
 
+- New pages for Kotlin, PHP, Swift and Visual Basic say that each package is in preparation. The Languages line of every page links to them, and the gate has a step for each language.
+
 - The C shared library now carries its own name (`libricemath_ode_capi.so` on Linux, `@rpath/libricemath_ode_capi.dylib` on macOS), not a folder of the build machine, so a program that links with it starts on another computer. The C archive check runs the library from a folder with no build folder.
 
 - Every wheel job of `wheels.yml` stages LICENSE-MIT, LICENSE-APACHE and NOTICE into

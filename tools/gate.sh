@@ -856,5 +856,13 @@ dotnet restore csharp/tests/RiceMath.Ode.Tests.csproj -p:RiceMathPackageVersion=
 dotnet build csharp/tests/RiceMath.Ode.Tests.csproj -c Release --no-restore -warnaserror -p:RiceMathPackageVersion="$version"
 env -u RICEMATH_ODE_LIB dotnet target/csharp/bin/RiceMath.Ode.Tests/release/RiceMath.Ode.Tests.dll target/csharp/fixture_results.tsv capi/include/ricemath_ode.h csharp/README.md
 if git ls-files csharp | grep -E '(^|/)(obj|bin)/'; then fail "files of an obj or bin folder are tracked"; fi
+step "Kotlin package tests"
+if [ -f kotlin/gate.sh ]; then bash kotlin/gate.sh; else echo "Kotlin: no kotlin/gate.sh, the package is in preparation"; fi
+step "PHP package tests"
+if [ -f php/gate.sh ]; then bash php/gate.sh; else echo "PHP: no php/gate.sh, the package is in preparation"; fi
+step "Swift package tests"
+if [ -f swift/gate.sh ]; then bash swift/gate.sh; else echo "Swift: no swift/gate.sh, the package is in preparation"; fi
+step "Visual Basic package tests"
+if [ -f vb/gate.sh ]; then bash vb/gate.sh; else echo "Visual Basic: no vb/gate.sh, the package is in preparation"; fi
 
 printf '\nGATE GREEN\n'
