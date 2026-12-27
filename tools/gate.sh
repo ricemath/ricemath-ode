@@ -627,6 +627,9 @@ python3 -I tools/gen_keep.py --check
 cargo check --offline --locked $J --manifest-path python/pyo3/Cargo.toml --target-dir target/pyo3 --no-default-features --features free-threaded
 python3 -I -c 'import pathlib, shutil; p = pathlib.Path("target/sdist"); shutil.rmtree(p, ignore_errors=True); p.mkdir(parents=True)'
 (cd python && maturin sdist --out ../target/sdist)
+# python_wheel.sh removed the tracked python/ licence copies so that the sdist does not add them twice;
+# put them back at once, as tools/python/stage_licences.sh copies them from the root.
+bash tools/python/stage_licences.sh
 python3 -I - target/sdist <<'PY'
 import pathlib
 import sys
