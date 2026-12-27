@@ -120,7 +120,7 @@ There are no `bulk` or `batch` calls in the C headers.
 | `dop853SolveEvent` | `f`, `g`, `t0` (time unit of the problem), `t1` (time unit of the problem), `y` (unit of the state), `n`, `options`, `work` | Event (time, found, Stats); double and float |
 | `dop853Step` | `f`, `t` (time unit of the problem), `h` (time unit of the problem), `y` (unit of the state), `n`, `k`, `yNew`, `err5`, `err3` | no value (arrays change); double and float |
 | `dop853WorkLen` | `n` | Long (count or text, no unit); one form |
-| `errorKind` | `code` | OdeException.Kind (count or text, no unit); one form |
+| `errorKind` | `code` | JavaOdeException.Kind (count or text, no unit); one form |
 | `errorKindName` | `code` | String (count or text, no unit); one form |
 | `errorNorm` | `err`, `y0` (unit of the state), `y1` (unit of the state), `n`, `atol`, `rtol` | number (no unit); double and float |
 | `fdJacobian` | `f`, `t` (time unit of the problem), `y` (unit of the state), `n`, `f0` (unit of the state), `jy`, `jt`, `work` | no value (arrays change); double and float |

@@ -27,7 +27,7 @@ KTYPES = {
     "double": "Double", "float": "Float", "long": "Long", "int": "Int", "boolean": "Boolean",
     "double[]": "DoubleArray", "float[]": "FloatArray", "long[]": "LongArray",
     "boolean[]": "BooleanArray", "String": "String", "void": "Unit",
-    "OdeException.Kind": "OdeException.Kind",
+    "OdeException.Kind": "JavaOdeException.Kind",
 }
 TIME = {"t", "t0", "t1", "h", "tOut", "theta", "s"}
 STATE = {"y", "y0", "y1", "yp", "yOut", "f0", "hist"}

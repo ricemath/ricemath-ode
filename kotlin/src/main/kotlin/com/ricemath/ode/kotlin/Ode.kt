@@ -644,7 +644,7 @@ fun richardsonWorkLen(stages: Long, n: Long): Long =
  * @param code see the page of this package
  * @return the value that the Java method returns
  */
-fun errorKind(code: Int): OdeException.Kind =
+fun errorKind(code: Int): JavaOdeException.Kind =
     JavaOde.errorKind(code)
 
 /**
