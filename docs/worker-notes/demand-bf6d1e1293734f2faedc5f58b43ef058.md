@@ -2,3 +2,4 @@ I will inspect PLAN.md and the existing wheel licence workflow test, then trace 
 I will make the smallest scoped fix for the retained review findings while preserving the task criteria.
 I will run the focused test and relevant Python gate steps, not the full gate because its measured runtime exceeds the session budget.
 - 2026-12-27T09:11:31Z launcher: no commit for 60 s; 219 s elapsed. Files changed so far: docs/worker-notes/demand-bf6d1e1293734f2faedc5f58b43ef058.md.
+The wheel helper removes its staged inputs before the sdist build, but the gate staged them again immediately before that build, causing maturin's duplicate LICENSE-MIT error. I moved the restore staging call to after the sdist validation so tracked wheel inputs return without entering the sdist twice; next I am running the workflow and focused test checks.

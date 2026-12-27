@@ -627,9 +627,6 @@ python3 -I tools/gen_keep.py --check
 cargo check --offline --locked $J --manifest-path python/pyo3/Cargo.toml --target-dir target/pyo3 --no-default-features --features free-threaded
 python3 -I -c 'import pathlib, shutil; p = pathlib.Path("target/sdist"); shutil.rmtree(p, ignore_errors=True); p.mkdir(parents=True)'
 (cd python && maturin sdist --out ../target/sdist)
-# python_wheel.sh removed the tracked python/ licence copies so that the sdist does not add them twice;
-# put them back at once, as tools/python/stage_licences.sh copies them from the root.
-bash tools/python/stage_licences.sh
 python3 -I - target/sdist <<'PY'
 import pathlib
 import sys
@@ -649,6 +646,9 @@ PY
 SDIST_START=$SECONDS
 bash tools/python/sdist_install_check.sh target/sdist target/python/fixture_results.tsv
 test $((SECONDS - SDIST_START)) -lt 120 || fail "the source package check took 2 minutes or more"
+# Restore the tracked wheel inputs after the sdist has been built; staging before the sdist would
+# add the same licence files twice to its archive.
+bash tools/python/stage_licences.sh
 
 PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) | sort)
 
