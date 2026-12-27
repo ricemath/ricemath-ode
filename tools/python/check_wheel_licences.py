@@ -50,7 +50,10 @@ def main(argv: list[str]) -> int:
     for name in LICENCE_FILES:
         path = ROOT / name
         if not path.is_file():
-            print(f"check_wheel_licences: ERROR: {name} is missing in the repository root", file=sys.stderr)
+            print(
+                f"check_wheel_licences: ERROR: {name} is missing in the repository root",
+                file=sys.stderr,
+            )
             return 1
         roots[name] = path.read_bytes()
     wheels = sorted(folder.glob("*.whl"))
