@@ -14,6 +14,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
 def normal(data: bytes) -> bytes:
+    """Return the bytes with CRLF line ends made LF."""
     return data.replace(b"\r\n", b"\n")
 
 
@@ -26,13 +27,15 @@ def check_wheel(wheel: pathlib.Path, roots: dict[str, bytes]) -> list[str]:
     with archive:
         names = archive.namelist()
         for name in LICENCE_FILES:
-            matches =[n for n in names if n.endswith(".dist-info/licenses/" + name)]
+            matches = [n for n in names if n.endswith(".dist-info/licenses/" + name)]
             if not matches:
                 problems.append(f"{wheel.name}: no *.dist-info/licenses/{name}")
                 continue
-            for member in matches:
-                if normal(archive.read(member)) != normal(roots[name]):
-                    problems.append(f"{wheel.name}: {member} differs from the root {name}")
+            problems.extend(
+                f"{wheel.name}: {member} differs from the root {name}"
+                for member in matches
+                if normal(archive.read(member)) != normal(roots[name])
+            )
     return problems
 
 
@@ -45,7 +48,7 @@ def main(argv: list[str]) -> int:
     for name in LICENCE_FILES:
         path = ROOT / name
         if not path.is_file():
-            print(f"check_wheel_licences: ERROR: {name} is missing in the repository root", file=sys.stderr)
+            print(f"check_wheel_licences: ERROR: {name} is missing in the root", file=sys.stderr)
             return 1
         roots[name] = path.read_bytes()
     wheels = sorted(folder.glob("*.whl"))

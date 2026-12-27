@@ -1,0 +1,2 @@
+- Plan: prior commit 265dbab5 added staging/check/workflow edits. Gate red on check_lints: ruff pairs for tools/python/check_wheel_licences.py (D103,E501,PERF401) not matched by tools/lint/ruff-baseline.toml.
+- Next: read check_lints and the script; fix the python file lint (no allow, no new expect), then run focused tests only.
