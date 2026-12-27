@@ -33,6 +33,11 @@ find target/wheels -maxdepth 1 -name 'pyrmathode-*.whl' -delete
     --compatibility linux --target-dir "$ROOT/target/pyo3" --out "$ROOT/target/wheels"
 )
 python3 -I tools/python/check_wheel_licences.py target/wheels
+# The source package already includes the root crate's licence files at these paths. Remove the
+# transient wheel inputs before the gate builds the sdist, which also includes python/licenses/.
+python3 -I -c 'from pathlib import Path
+for name in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
+    (Path("python") / name).unlink(missing_ok=True)'
 set -- target/wheels/pyrmathode-0.1.2-cp311-abi3-*.whl
 test "$#" -eq 1 && test -f "$1" || fail "expected exactly one pyrmathode-0.1.2-cp311-abi3-*.whl wheel"
 WHEEL="$1"
