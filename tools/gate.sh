@@ -345,6 +345,11 @@ cargo build --offline --locked $J --no-default-features --target thumbv7em-none-
 step "C library: header is generated"
 python3 -I tools/gen_capi.py --check
 
+step "Python: every public name has a complete type (pyright --verifytypes)"
+command -v pyright >/dev/null 2>&1 || fail "pyright is missing: install it to check the Python types (the step is not skipped)"
+types_out=$(PYTHONPATH=python pyright --verifytypes pyrmathode --ignoreexternal 2>&1) || { printf '%s\n' "$types_out"; fail "pyright --verifytypes reports an incomplete type"; }
+printf '%s\n' "$types_out" | grep -q 'Type completeness score: 100%' || { printf '%s\n' "$types_out"; fail "pyright --verifytypes completeness is below 100 percent"; }
+
 step "C library: release build"
 cargo build --offline --locked $J --release -p ricemath-ode-capi
 mkdir -p target/capi

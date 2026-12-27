@@ -16,6 +16,13 @@ class _Detail(Protocol):
 class OdeError(Exception):
     """A native failure, with only numeric fields marked present by C."""
 
+    status: int
+    kind: int
+    position: int | None
+    kind_name: str
+    name: str
+    reason: str
+
     def __init__(self, status: int, detail: _Detail) -> None:
         """Copy details before the native call's temporary storage expires."""
         self.status, self.kind = status, status & 255
