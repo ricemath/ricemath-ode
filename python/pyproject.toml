@@ -9,7 +9,7 @@ description = "Find how values change with time and solve systems of linear equa
 readme = "README.md"
 license = "MIT OR Apache-2.0"
 # The licence copies sit in licenses/ so that the source package does not hold two files at the same path (the root crate has the same names).
-license-files = ["licenses/LICENSE-MIT", "licenses/LICENSE-APACHE"]
+license-files = ["licenses/LICENSE-MIT", "licenses/LICENSE-APACHE", "licenses/NOTICE"]
 requires-python = ">=3.11"
 dependencies = []
 keywords = ["differential-equations", "ode", "stiff", "rosenbrock", "linear-algebra", "numerical"]

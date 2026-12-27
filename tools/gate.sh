@@ -49,6 +49,13 @@ step() { printf '\n== %s\n' "$*"; }
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
 
+step "NOTICE carries the licence texts of the compiled crates, and the copies match the root"
+python3 -I tools/third_party_notices.py --check
+cmp NOTICE go/NOTICE
+cp NOTICE python/licenses/NOTICE
+cmp LICENSE-MIT python/licenses/LICENSE-MIT
+cmp LICENSE-APACHE python/licenses/LICENSE-APACHE
+
 step "workflow actions are pinned by full commit hash"
 for workflow in .github/workflows/*.yml; do
   [ -f "$workflow" ] || continue
