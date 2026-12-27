@@ -1,4 +1,0 @@
-- Plan: prior commit 265dbab5 added staging/check/workflow edits. Gate red on check_lints: ruff pairs for tools/python/check_wheel_licences.py (D103,E501,PERF401) not matched by tools/lint/ruff-baseline.toml.
-- Next: read check_lints and the script; fix the python file lint (no allow, no new expect), then run focused tests only.
-- lint fixed: docstrings, long line, PERF401 (ruff clean). Next: run check_lints, node test, python script on wheel.
-- Last: focused tests green (node 114/114, check_wheels_workflow ok, check_lints ok). Committing. Full gate not run (session rule).
