@@ -283,7 +283,7 @@ private fun replay(path: String) {
     check(count == end && count > 1000) { "END count $count vs $end" }
     check(covered.size >= 55 && errors > 0) { "function and error coverage ${covered.size}" }
     println("Kotlin replay: $count rows, ${covered.size} function/precision pairs, $errors expected errors; exact IEEE bits")
-    val wrapped = publicMethods().map { it.name.removesuffix("Float") }.toSortedSet()
+    val wrapped = publicMethods().map { it.name.removeSuffix("Float") }.toSortedSet()
     for (w in wrapped) if (w !in names && w != "main") {
         println("no replay data: $w (the fixture stream has no rows for this function)")
     }
@@ -344,7 +344,7 @@ private fun page() {
     for (bad in listOf("Maven Central", "Packagist", "NuGet", "Swift Package Index")) {
         check(!text.contains(bad) || text.contains("not on $bad")) { "page names $bad" }
     }
-    val funcs = Regex("(?m)^fun (\\w+)\\(").findAll(wrapperSource()).map { it.groupValues[1].removesuffix("Float") }.toSortedSet()
+    val funcs = Regex("(?m)^fun (\\w+)\\(").findAll(wrapperSource()).map { it.groupValues[1].removeSuffix("Float") }.toSortedSet()
     for (f in funcs) check("| `$f` |" in text) { "function $f has no line in the table of the page" }
     println("Kotlin page: ${funcs.size} functions in the table")
 }
