@@ -14,6 +14,7 @@ command -v maturin >/dev/null 2>&1 || fail "required tool maturin is missing (wh
 test -s target/python/fixture_results.tsv || fail "target/python/fixture_results.tsv is missing"
 cmp LICENSE-MIT python/licenses/LICENSE-MIT
 cmp LICENSE-APACHE python/licenses/LICENSE-APACHE
+bash tools/python/stage_licences.sh
 
 case "$(uname -s)" in
   Darwin) LIB=libricemath_ode_capi.dylib ;;
@@ -31,6 +32,7 @@ find target/wheels -maxdepth 1 -name 'pyrmathode-*.whl' -delete
   CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" maturin build --quiet --release --offline \
     --compatibility linux --target-dir "$ROOT/target/pyo3" --out "$ROOT/target/wheels"
 )
+python3 -I tools/python/check_wheel_licences.py target/wheels
 set -- target/wheels/pyrmathode-0.1.2-cp311-abi3-*.whl
 test "$#" -eq 1 && test -f "$1" || fail "expected exactly one pyrmathode-0.1.2-cp311-abi3-*.whl wheel"
 WHEEL="$1"
