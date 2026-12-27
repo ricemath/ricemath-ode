@@ -17,6 +17,8 @@ class OdeError(Exception):
     """A native failure, with only numeric fields marked present by C."""
 
     status: int
+    kind: int
+    position: int | None
     kind_name: str
     name: str
     reason: str
