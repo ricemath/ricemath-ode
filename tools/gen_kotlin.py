@@ -137,8 +137,7 @@ def render_kotlin(methods: list[Method], consts: list[tuple[str, str]]) -> str:
                "JacobianFloat", "EventFn", "EventFnFloat", "Observer", "ObserverFloat",
                "Residual", "DaeJacobian", "ResidualFloat", "DaeJacobianFloat"]
     for rec in records:
-        lines.append(f"/** The Java type `Ode.{rec}`. */")
-        lines.append(f"typealias {rec} = JavaOde.{rec}")
+        lines.extend((f"/** The Java type `Ode.{rec}`. */", f"typealias {rec} = JavaOde.{rec}"))
     lines.append("")
     for name, value in consts:
         lines.extend([f"/** The method ID {name}. */", f"const val {name}: Int = {value}"])
