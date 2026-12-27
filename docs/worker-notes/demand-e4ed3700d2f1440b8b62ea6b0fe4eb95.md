@@ -1,0 +1,1 @@
+- plan: add tools/python/stage_licences.sh + check_wheel_licences.py, wire into wheels.yml/platform-wheels.yml, add pytest test reading workflows, sync docs/sources/ci copy
