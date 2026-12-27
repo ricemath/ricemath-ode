@@ -33,7 +33,11 @@ fn jobs(text: &str) -> Vec<&str> {
     for line in text.split_inclusive('\n') {
         if !line.starts_with(' ') && line.trim_end() != "" {
             in_jobs = line.trim_end() == "jobs:";
-        } else if in_jobs && line.starts_with("  ") && !line.starts_with("   ") && line.trim_end().ends_with(':') {
+        } else if in_jobs
+            && line.starts_with("  ")
+            && !line.starts_with("   ")
+            && line.trim_end().ends_with(':')
+        {
             starts.push(offset);
         }
         offset += line.len();
@@ -54,7 +58,10 @@ fn problems(text: &str) -> Vec<String> {
     let mut found = Vec::new();
     for step in steps(text) {
         if step.contains("maturin build") && !step.contains(STAGE) {
-            found.push(format!("step without {STAGE} runs maturin build: {}", first_line(step)));
+            found.push(format!(
+                "step without {STAGE} runs maturin build: {}",
+                first_line(step)
+            ));
         }
     }
     for job in jobs(text) {
@@ -64,7 +71,10 @@ fn problems(text: &str) -> Vec<String> {
         match (job.find(CHECK), job.find("upload-artifact")) {
             (None, _) => found.push(format!("wheel job without {CHECK}: {}", first_line(job))),
             (Some(check), Some(upload)) if check > upload => {
-                found.push(format!("wheel job checks after the upload: {}", first_line(job)));
+                found.push(format!(
+                    "wheel job checks after the upload: {}",
+                    first_line(job)
+                ));
             }
             _ => {}
         }
@@ -92,7 +102,10 @@ fn a_build_step_without_the_stage_call_is_refused() {
     let changed = WORKFLOW.replace(&format!("bash {STAGE}\n"), "");
     assert_ne!(changed, WORKFLOW, "the copy must change");
     let found = problems(&changed);
-    assert!(found.iter().any(|p| p.contains("runs maturin build")), "{found:#?}");
+    assert!(
+        found.iter().any(|p| p.contains("runs maturin build")),
+        "{found:#?}"
+    );
 }
 
 /// Given a copy of the workflow without the check call, when it is read, then the test refuses it.
