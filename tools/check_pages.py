@@ -189,7 +189,7 @@ def self_test() -> None:
     assert check_page("P.md", page, funcs, ref) == []
     assert check_page("P.md", page.replace(MARK, ""), funcs, ref) == []
     prep = f"# K\n{LANGS}\n\n{PREP}\n\n## Release notes\n\nNo release yet.\n\n{FOOTER}\n"
-    assert check_page("README.md", prep, funcs, ref) == []
+    assert not check_page("README.md", prep, funcs, ref)
     assert bad(prep.replace(PREP + "\n\n", ""), "no section")
     assert bad(page.replace("Not in this language: roof_pitch", ""), "roof_pitch")
     assert bad(page.replace("Cuts a rafter.", "Cuts a beam."), "differs")
