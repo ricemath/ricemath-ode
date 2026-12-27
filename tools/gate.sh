@@ -646,9 +646,6 @@ PY
 SDIST_START=$SECONDS
 bash tools/python/sdist_install_check.sh target/sdist target/python/fixture_results.tsv
 test $((SECONDS - SDIST_START)) -lt 120 || fail "the source package check took 2 minutes or more"
-# Restore the tracked wheel inputs after the sdist has been built; staging before the sdist would
-# add the same licence files twice to its archive.
-bash tools/python/stage_licences.sh
 
 PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) | sort)
 
