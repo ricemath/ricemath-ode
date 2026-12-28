@@ -379,8 +379,7 @@ def render_sections(funcs: list[Func]) -> str:
         out += [f"### {php}", "", f"**In plain words:** {words}", "",
                 f"The PHP call is `Ode::{php}`; the float form has the end `F32`.", ""]
     if missing:
-        out.append("Not in this language: " + ", ".join(missing))
-        out.append("")
+        out.extend(("Not in this language: " + ", ".join(missing), ""))
     return "\n".join(out)
 
 
