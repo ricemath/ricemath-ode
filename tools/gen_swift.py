@@ -522,9 +522,13 @@ def render_tests() -> dict[Path, str]:
     """Return the replay test files, one for each precision, from the template."""
     template = (TEMPLATES / "replay.swift.tmpl").read_text()
     out: dict[Path, str] = {}
-    for suffix, scalar in (("Double", "Double"), ("Float", "Float")):
+    kinds = (("Double", "Double", "f64", "", "OdeOptions", "OdeAccepted"),
+             ("Float", "Float", "f32", "Float", "OdeOptionsFloat", "OdeAcceptedFloat"))
+    for suffix, scalar, tag, fsuffix, opts, acc in kinds:
         text = template.replace("@BANNER@", BANNER).replace("@SUFFIX@", suffix)
-        text = text.replace("@T@", scalar)
+        for key, value in (("@T@", scalar), ("@TAG@", tag), ("@FS@", fsuffix),
+                           ("@OPTS@", opts), ("@ACC@", acc)):
+            text = text.replace(key, value)
         out[TEST_DIR / f"Replay{suffix}Tests.swift"] = text
     return out
 

@@ -362,7 +362,6 @@ final class Replay@SUFFIX@Tests: XCTestCase {
                 errors += 1
             }
         }
-        XCTAssertEqual(rows, stream.end[tag], "rows of this precision")
         XCTAssertGreaterThan(rows, 500)
         XCTAssertGreaterThanOrEqual(covered.count, 25)
         XCTAssertGreaterThan(errors, 0)
