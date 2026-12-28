@@ -63,6 +63,7 @@ echo "== Visual Basic: example project"
 RICEMATH_ODE_LIB="$LIB" dotnet target/vb/bin/Example/release/RiceMath.Ode.Example.dll > target/vb/example-actual.txt
 
 echo "== Visual Basic: example of the page"
+mkdir -p target/vb/page target/vb/page-error
 block vb 1 > target/vb/page/Program.vb
 [ -s target/vb/page/Program.vb ] || fail "no Visual Basic example on the page"
 block text 1 > target/vb/page/expected.txt
