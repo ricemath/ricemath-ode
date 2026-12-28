@@ -1,0 +1,1 @@
+- plan: model swift package on kotlin (tools/gen_kotlin.py, kotlin/gate.sh); generator gen_swift.py; XCTest; page. swift 6.1.3 present.
