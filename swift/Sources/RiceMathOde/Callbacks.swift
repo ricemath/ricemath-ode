@@ -26,32 +26,48 @@ final class CallbackBox {
 
 func thunk_rhs(_ t: Double, _ y: UnsafePointer<Double>?, _ dy: UnsafeMutablePointer<Double>?, _ n: Int, _ ctx: UnsafeMutableRawPointer?) {
     let box = Unmanaged<CallbackBox>.fromOpaque(ctx!).takeUnretainedValue()
-    box.rhs!(t, UnsafeBufferPointer(start: y, count: n), UnsafeMutableBufferPointer(start: dy, count: n))
+    let dyBuffer = UnsafeMutableBufferPointer(start: dy, count: n)
+    dyBuffer.update(repeating: 0)
+    box.rhs!(t, UnsafeBufferPointer(start: y, count: n), dyBuffer)
 }
 
 func thunk_rhsF32(_ t: Float, _ y: UnsafePointer<Float>?, _ dy: UnsafeMutablePointer<Float>?, _ n: Int, _ ctx: UnsafeMutableRawPointer?) {
     let box = Unmanaged<CallbackBox>.fromOpaque(ctx!).takeUnretainedValue()
-    box.rhsF32!(t, UnsafeBufferPointer(start: y, count: n), UnsafeMutableBufferPointer(start: dy, count: n))
+    let dyBuffer = UnsafeMutableBufferPointer(start: dy, count: n)
+    dyBuffer.update(repeating: 0)
+    box.rhsF32!(t, UnsafeBufferPointer(start: y, count: n), dyBuffer)
 }
 
 func thunk_jac(_ t: Double, _ y: UnsafePointer<Double>?, _ dfdy: UnsafeMutablePointer<Double>?, _ dfdt: UnsafeMutablePointer<Double>?, _ n: Int, _ ctx: UnsafeMutableRawPointer?) {
     let box = Unmanaged<CallbackBox>.fromOpaque(ctx!).takeUnretainedValue()
-    box.jac!(t, UnsafeBufferPointer(start: y, count: n), UnsafeMutableBufferPointer(start: dfdy, count: n * n), UnsafeMutableBufferPointer(start: dfdt, count: n))
+    let dfdyBuffer = UnsafeMutableBufferPointer(start: dfdy, count: n * n)
+    dfdyBuffer.update(repeating: 0)
+    let dfdtBuffer = UnsafeMutableBufferPointer(start: dfdt, count: n)
+    dfdtBuffer.update(repeating: 0)
+    box.jac!(t, UnsafeBufferPointer(start: y, count: n), dfdyBuffer, dfdtBuffer)
 }
 
 func thunk_jacF32(_ t: Float, _ y: UnsafePointer<Float>?, _ dfdy: UnsafeMutablePointer<Float>?, _ dfdt: UnsafeMutablePointer<Float>?, _ n: Int, _ ctx: UnsafeMutableRawPointer?) {
     let box = Unmanaged<CallbackBox>.fromOpaque(ctx!).takeUnretainedValue()
-    box.jacF32!(t, UnsafeBufferPointer(start: y, count: n), UnsafeMutableBufferPointer(start: dfdy, count: n * n), UnsafeMutableBufferPointer(start: dfdt, count: n))
+    let dfdyBuffer = UnsafeMutableBufferPointer(start: dfdy, count: n * n)
+    dfdyBuffer.update(repeating: 0)
+    let dfdtBuffer = UnsafeMutableBufferPointer(start: dfdt, count: n)
+    dfdtBuffer.update(repeating: 0)
+    box.jacF32!(t, UnsafeBufferPointer(start: y, count: n), dfdyBuffer, dfdtBuffer)
 }
 
 func thunk_jacobian(_ t: Double, _ y: UnsafePointer<Double>?, _ dfdy: UnsafeMutablePointer<Double>?, _ n: Int, _ ctx: UnsafeMutableRawPointer?) {
     let box = Unmanaged<CallbackBox>.fromOpaque(ctx!).takeUnretainedValue()
-    box.jacobian!(t, UnsafeBufferPointer(start: y, count: n), UnsafeMutableBufferPointer(start: dfdy, count: n * n))
+    let dfdyBuffer = UnsafeMutableBufferPointer(start: dfdy, count: n * n)
+    dfdyBuffer.update(repeating: 0)
+    box.jacobian!(t, UnsafeBufferPointer(start: y, count: n), dfdyBuffer)
 }
 
 func thunk_jacobianF32(_ t: Float, _ y: UnsafePointer<Float>?, _ dfdy: UnsafeMutablePointer<Float>?, _ n: Int, _ ctx: UnsafeMutableRawPointer?) {
     let box = Unmanaged<CallbackBox>.fromOpaque(ctx!).takeUnretainedValue()
-    box.jacobianF32!(t, UnsafeBufferPointer(start: y, count: n), UnsafeMutableBufferPointer(start: dfdy, count: n * n))
+    let dfdyBuffer = UnsafeMutableBufferPointer(start: dfdy, count: n * n)
+    dfdyBuffer.update(repeating: 0)
+    box.jacobianF32!(t, UnsafeBufferPointer(start: y, count: n), dfdyBuffer)
 }
 
 func thunk_radau_observer(_ t0: Double, _ t1: Double, _ y0: UnsafePointer<Double>?, _ z: UnsafePointer<Double>?, _ n: Int, _ ctx: UnsafeMutableRawPointer?) {
@@ -76,22 +92,30 @@ func thunk_bdf_observerF32(_ t0: Float, _ t1: Float, _ order: Int, _ d: UnsafePo
 
 func thunk_residual(_ t: Double, _ y: UnsafePointer<Double>?, _ yp: UnsafePointer<Double>?, _ out: UnsafeMutablePointer<Double>?, _ n: Int, _ ctx: UnsafeMutableRawPointer?) {
     let box = Unmanaged<CallbackBox>.fromOpaque(ctx!).takeUnretainedValue()
-    box.residual!(t, UnsafeBufferPointer(start: y, count: n), UnsafeBufferPointer(start: yp, count: n), UnsafeMutableBufferPointer(start: out, count: n))
+    let outBuffer = UnsafeMutableBufferPointer(start: out, count: n)
+    outBuffer.update(repeating: 0)
+    box.residual!(t, UnsafeBufferPointer(start: y, count: n), UnsafeBufferPointer(start: yp, count: n), outBuffer)
 }
 
 func thunk_residualF32(_ t: Float, _ y: UnsafePointer<Float>?, _ yp: UnsafePointer<Float>?, _ out: UnsafeMutablePointer<Float>?, _ n: Int, _ ctx: UnsafeMutableRawPointer?) {
     let box = Unmanaged<CallbackBox>.fromOpaque(ctx!).takeUnretainedValue()
-    box.residualF32!(t, UnsafeBufferPointer(start: y, count: n), UnsafeBufferPointer(start: yp, count: n), UnsafeMutableBufferPointer(start: out, count: n))
+    let outBuffer = UnsafeMutableBufferPointer(start: out, count: n)
+    outBuffer.update(repeating: 0)
+    box.residualF32!(t, UnsafeBufferPointer(start: y, count: n), UnsafeBufferPointer(start: yp, count: n), outBuffer)
 }
 
 func thunk_dae_jacobian(_ t: Double, _ y: UnsafePointer<Double>?, _ yp: UnsafePointer<Double>?, _ c: Double, _ out: UnsafeMutablePointer<Double>?, _ n: Int, _ ctx: UnsafeMutableRawPointer?) {
     let box = Unmanaged<CallbackBox>.fromOpaque(ctx!).takeUnretainedValue()
-    box.dae_jacobian!(t, UnsafeBufferPointer(start: y, count: n), UnsafeBufferPointer(start: yp, count: n), c, UnsafeMutableBufferPointer(start: out, count: n * n))
+    let outBuffer = UnsafeMutableBufferPointer(start: out, count: n * n)
+    outBuffer.update(repeating: 0)
+    box.dae_jacobian!(t, UnsafeBufferPointer(start: y, count: n), UnsafeBufferPointer(start: yp, count: n), c, outBuffer)
 }
 
 func thunk_dae_jacobianF32(_ t: Float, _ y: UnsafePointer<Float>?, _ yp: UnsafePointer<Float>?, _ c: Float, _ out: UnsafeMutablePointer<Float>?, _ n: Int, _ ctx: UnsafeMutableRawPointer?) {
     let box = Unmanaged<CallbackBox>.fromOpaque(ctx!).takeUnretainedValue()
-    box.dae_jacobianF32!(t, UnsafeBufferPointer(start: y, count: n), UnsafeBufferPointer(start: yp, count: n), c, UnsafeMutableBufferPointer(start: out, count: n * n))
+    let outBuffer = UnsafeMutableBufferPointer(start: out, count: n * n)
+    outBuffer.update(repeating: 0)
+    box.dae_jacobianF32!(t, UnsafeBufferPointer(start: y, count: n), UnsafeBufferPointer(start: yp, count: n), c, outBuffer)
 }
 
 func thunk_event_fn(_ t: Double, _ y: UnsafePointer<Double>?, _ n: Int, _ ctx: UnsafeMutableRawPointer?) -> Double {

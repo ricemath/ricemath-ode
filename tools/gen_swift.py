@@ -182,12 +182,19 @@ def thunk(td: CFunc) -> list[str]:
     sig = ", ".join(f"_ {p.name}: {c_type(p)}" for p in td.params)
     ret = {"void": "", "int32_t": " -> Int32"}.get(td.ret, f" -> {SCALAR.get(td.ret, '')}")
     args = []
+    setup = []
     for p in closure_params(td):
         if p.base in STRUCT:
             args.append(f"{STRUCT[p.base]}({p.name}!.pointee)")
         elif p.ptr:
-            kind_name = "UnsafeBufferPointer" if p.const else "UnsafeMutableBufferPointer"
-            args.append(f"{kind_name}(start: {p.name}, count: {buffer_len(td.name, p)})")
+            size = buffer_len(td.name, p)
+            if p.const:
+                args.append(f"UnsafeBufferPointer(start: {p.name}, count: {size})")
+            else:
+                setup.append(f"let {p.name}Buffer = UnsafeMutableBufferPointer("
+                             f"start: {p.name}, count: {size})")
+                setup.append(f"{p.name}Buffer.update(repeating: 0)")
+                args.append(f"{p.name}Buffer")
         else:
             args.append(p.name)
     call = f"box.{kind}!({', '.join(args)})"
@@ -197,6 +204,7 @@ def thunk(td: CFunc) -> list[str]:
     return [
         f"func thunk_{kind}({sig}){ret} {{",
         "    let box = Unmanaged<CallbackBox>.fromOpaque(ctx!).takeUnretainedValue()",
+        *(f"    {line}" for line in setup),
         f"    {keyword}{call}",
         "}",
         "",
