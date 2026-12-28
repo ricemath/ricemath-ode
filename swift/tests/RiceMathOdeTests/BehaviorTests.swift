@@ -2,8 +2,9 @@ import Foundation
 import RiceMathOde
 import XCTest
 
-private let decay: (Double, UnsafeBufferPointer<Double>, UnsafeMutableBufferPointer<Double>) -> Void = {
-    _, y, dy in dy[0] = -y[0]
+private func decay(_ t: Double, _ y: UnsafeBufferPointer<Double>,
+                   _ dy: UnsafeMutableBufferPointer<Double>) {
+    dy[0] = -y[0]
 }
 
 private func decayValue(_ end: Double) throws -> Double {
