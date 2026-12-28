@@ -33,11 +33,19 @@ fn gate_runs_pack_script() {
 fn package_page_names_install_and_platforms() {
     assert!(PROJECT.contains("<PackageId>RiceMath.Ode</PackageId>"));
     assert!(PROJECT.contains("<Authors>Kevin J. Rice</Authors>"));
-    assert!(PROJECT.contains("<PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>"));
+    assert!(
+        PROJECT.contains("<PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>")
+    );
     assert!(PROJECT.contains("NativeDir"));
     assert!(!PROJECT.contains("PackageReference"));
     assert!(PAGE.contains("dotnet add package RiceMath.Ode"));
-    for rid in ["linux-x64", "linux-arm64", "osx-x64", "osx-arm64", "win-x64"] {
+    for rid in [
+        "linux-x64",
+        "linux-arm64",
+        "osx-x64",
+        "osx-arm64",
+        "win-x64",
+    ] {
         assert!(PAGE.contains(rid), "missing {rid}");
     }
     assert!(PAGE.contains("y(1) = 0.367879, exact 0.367879, accepted steps 12"));
