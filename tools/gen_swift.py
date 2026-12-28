@@ -22,7 +22,7 @@ END = "<!-- generated: end functions -->"
 BANNER = "// DO NOT EDIT. Written by tools/gen_swift.py from capi/include/ricemath_ode.h."
 
 TYPEDEF = re.compile(r"^typedef (\w+) \(\*(\w+)\)\((.*)\);$")
-FUNC = re.compile(r"^(int32_t|const char \*) (rm_ode_\w+)\((.*)\);$")
+FUNC = re.compile(r"^(int32_t|const char \*) ?(rm_ode_\w+)\((.*)\);$")
 DEFINE = re.compile(r"^#define RM_ODE_(\w+) (\d+)")
 PARAM = re.compile(r"^(const )?(\w+)\s*(\*?)\s*(\w+)$")
 PLAIN = re.compile(r"\*\*In plain words:\*\*(.*?)(?:\n\s*\n|\Z)", re.DOTALL)
@@ -314,7 +314,6 @@ def add_array(pl: Plan, func: CFunc, p: Param, src: str | None) -> None:
     label = p.label
     kind = "" if p.const else "inout "
     pl.decls.append(f"{label}: {kind}[{elem(p)}]")
-    pl.pre.append(f"let {label}_in = {label}.count" if not p.const else "")
     if p.const:
         pl.opens.append(f"{label}.withUnsafeBufferPointer {{ {label}_p -> Int32 in")
     else:
@@ -344,13 +343,13 @@ def render_function(func: CFunc, typedefs: dict[str, CFunc], swift: str) -> list
     call = f"{func.name}({', '.join(pl.args)})"
     lines.extend(nest(pl.opens, call, throws or ret == "Int32"))
     if throws:
-        lines.append("        try odeCheck(code, &detail)")
+        lines.append("        try odeCheck(rc, &detail)")
     if pl.result:
         lines.append(f"        return {pl.result}")
     elif ret == "String":
         lines.append("        return String(cString: text)")
     elif ret == "Int32" and not throws:
-        lines.append("        return code")
+        lines.append("        return rc")
     lines.extend(["    }", ""])
     return lines
 
@@ -358,15 +357,18 @@ def render_function(func: CFunc, typedefs: dict[str, CFunc], swift: str) -> list
 def nest(opens: list[str], call: str, has_code: bool) -> list[str]:
     """Return the lines that open the buffers, make the call and close the buffers."""
     closers = sum(1 for o in opens if o.endswith("in"))
-    var = "code" if has_code else "text"
+    var = "rc" if has_code else "text"
     if not opens:
         return [f"        let {var} = {call}"]
     body = [f"        let {var}: {'Int32' if has_code else 'UnsafePointer<CChar>'} = {opens[0]}"]
     depth = 3
+    prev = opens[0]
     for o in opens[1:]:
-        body.append("    " * depth + o)
+        lead = "return " if o.endswith("in") and not prev.endswith("in") else ""
+        body.append("    " * depth + lead + o)
         depth += 1 if o.endswith("in") else 0
-    body.append("    " * depth + call)
+        prev = o
+    body.append("    " * depth + ("return " if closers else "") + call)
     for level in range(closers - 1, -1, -1):
         body.append("    " * (level + 2) + "}")
     return body
@@ -392,17 +394,12 @@ def render_types(defines: list[tuple[str, str]]) -> str:
     return text.replace("@BANNER@", BANNER).replace("@KINDS@", kinds).replace("@METHODS@", methods)
 
 
-def group_name(name: str, names: set[str]) -> str:
-    """Return the Swift name, with a Float suffix when the double form has the same inputs."""
-    return name
-
-
-def collide(funcs: list[CFunc]) -> set[str]:
+def collide(funcs: list[CFunc], typedefs: dict[str, CFunc]) -> set[str]:
     """Return the C names of float forms whose Swift inputs equal those of the double form."""
     shapes: dict[str, list[tuple[str, str]]] = {}
     for f in funcs:
-        shape = [(p.label, p.base.replace("float", "double").replace("_f32", "")) for p in f.params]
-        shapes.setdefault(swift_name(f.name), []).append((f.name, str(shape)))
+        shape = str(plan(f, typedefs).decls)
+        shapes.setdefault(swift_name(f.name), []).append((f.name, shape))
     out: set[str] = set()
     for items in shapes.values():
         for name, shape in items:
@@ -411,9 +408,9 @@ def collide(funcs: list[CFunc]) -> set[str]:
     return out
 
 
-def swift_names(funcs: list[CFunc]) -> dict[str, str]:
+def swift_names(funcs: list[CFunc], typedefs: dict[str, CFunc]) -> dict[str, str]:
     """Map each C function name to its Swift name."""
-    bad = collide(funcs)
+    bad = collide(funcs, typedefs)
     return {f.name: swift_name(f.name) + ("Float" if f.name in bad else "") for f in funcs}
 
 
@@ -430,7 +427,7 @@ def tsv_rows() -> list[tuple[str, str]]:
 def render_functions(funcs: list[CFunc], typedefs: dict[str, CFunc]) -> str:
     """Return the text of Functions.swift."""
     skip = {n for n, _ in tsv_rows()}
-    names = swift_names(funcs)
+    names = swift_names(funcs, typedefs)
     lines = [BANNER, "", "import CRiceMathOde", "", "extension Ode {"]
     for func in funcs:
         if func.name not in skip:

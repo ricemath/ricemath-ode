@@ -2,3 +2,4 @@
 - 2026-12-28T00:26:57Z launcher: no commit for 60 s; 96 s elapsed. Files changed so far: docs/worker-notes/demand-17c0de7f7eff42feafed2e2a09235237.md.
 - 2026-12-28T00:27:58Z launcher: no commit for 60 s; 157 s elapsed. Files changed so far: docs/worker-notes/demand-17c0de7f7eff42feafed2e2a09235237.md.
 - wrote tools/gen_swift.py draft (types/callbacks/functions render); next: templates/types.swift.tmpl, Package.swift, modulemap, build
+- generator runs; building swift package (swift build) to fix compile errors
