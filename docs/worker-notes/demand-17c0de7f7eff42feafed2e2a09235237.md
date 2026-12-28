@@ -7,3 +7,4 @@
 - tests written (replay template, coverage, behavior); running swift test; next gate.sh, README, example, ruff
 - gate.sh, README, example written; check_pages ok; fixing ruff findings then running swift/gate.sh
 - 2026-12-28T00:35:04Z launcher: no commit for 60 s; 583 s elapsed. Files changed so far: docs/worker-notes/demand-17c0de7f7eff42feafed2e2a09235237.md, swift/.gitignore, swift/Package.swift, swift/README.md, swift/Sources/CRiceMathOde/module.modulemap, swift/Sources/RiceMathOde/Callbacks.swift, swift/Sources/RiceMathOde/Functions.swift, swift/Sources/RiceMathOde/Types.swift, swift/Sources/RiceMathOdeExample/main.swift, swift/gate.sh, swift/not-in-this-package.tsv, swift/templates/replay.swift.tmpl.
+- swift/gate.sh passes (11 tests, example ok); finishing
