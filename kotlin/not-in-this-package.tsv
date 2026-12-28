@@ -1,0 +1,8 @@
+rm_ode_bdf_observe	The Java package has no wrapper for the observer form of this call.
+rm_ode_bdf_observe_f32	The Java package has no wrapper for the observer form of this call.
+rm_ode_dae_observe	The Java package has no wrapper for the observer form of this call.
+rm_ode_dae_observe_f32	The Java package has no wrapper for the observer form of this call.
+rm_ode_radau5_observe	The Java package has no wrapper for the observer form of this call.
+rm_ode_radau5_observe_f32	The Java package has no wrapper for the observer form of this call.
+rm_ode_radau5_tableau	The Java package has no wrapper for the tableau read of this call.
+rm_ode_radau5_tableau_f32	The Java package has no wrapper for the tableau read of this call.
