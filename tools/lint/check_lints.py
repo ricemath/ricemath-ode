@@ -163,25 +163,16 @@ def check_r1(root: pathlib.Path) -> list[str]:
 
 
 def check_simd_policy(root: pathlib.Path) -> list[str]:
-    """Require the conditional unsafe ban and its one SIMD exception."""
+    """Require the conditional unsafe ban; the SIMD kernels are removed, so no exception is left."""
     faults = []
     lib = root / "src" / "lib.rs"
     policy = ('#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]\n'
               '#![cfg_attr(feature = "simd", deny(unsafe_code))]')
-    exception = ('#[cfg(feature = "simd")]\n'
-                 '#[cfg_attr(any(target_arch = "x86_64", target_arch = "aarch64"), '
-                 'expect(unsafe_code, reason = "SIMD kernels: std::arch intrinsics, '
-                 'scalar kernels are the reference"))]\nmod simd;')
     text = lib.read_text(encoding="utf-8")
-    # Whitespace from rustfmt does not change the required attributes.
-    def compact(t: str) -> str:
-        return re.sub(r"\s+", "", t)
-    if text.count(policy) != 1 or compact(exception) not in compact(text):
+    if text.count(policy) != 1:
         faults.append("src/lib.rs: incorrect SIMD unsafe policy")
     for path in files(root / "src", (".rs",)):
         source = path.read_text(encoding="utf-8")
-        if path == lib:
-            source = compact(source).replace(compact(exception), "", 1)
         if re.search(r"expect\s*\([^)]*\bunsafe_code\b", source):
             faults.append(f"{path.relative_to(root)}: extra unsafe_code exception")
     return faults
