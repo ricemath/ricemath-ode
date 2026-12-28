@@ -8,7 +8,16 @@ integrates the state, solves stiff equations, and solves small linear systems.
 
 ## Install
 
-The package is not on NuGet yet. Until then, build it from the source. Run these commands in a copy of this repository. Step 1 builds the C library. Step 2 builds the assembly. Step 3 adds it to your project. Step 4 tells the loader where the C library is.
+Add the package to a .NET project with this command:
+
+```sh
+dotnet add package RiceMath.Ode
+```
+
+This repository builds the package and tests it. It does not upload the package. A separate
+repository does the upload, so the command above finds the package only after that upload.
+To build from a copy of this repository instead, build the C library, build the assembly, and
+add a project reference. Set `RICEMATH_ODE_LIB` only for that source build:
 
 ```sh
 cargo build --release -p ricemath-ode-capi
@@ -17,24 +26,18 @@ dotnet add reference csharp/src/RiceMath.Ode.csproj
 export RICEMATH_ODE_LIB=$PWD/target/release/libricemath_ode_capi.so
 ```
 
-When the package is on NuGet, this command installs it:
-
-```sh
-dotnet add package RiceMath.Ode
-```
-
 The package id is `RiceMath.Ode`. It targets `net10.0` and has no package dependency. It calls
-the C library `ricemath_ode_capi` with source-generated P/Invoke. The package carries the library
-in `runtimes/<rid>/native/` for these platforms: `linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64`
-and `win-x64`. The platform `win-arm64` is not built (`.github/workflows/c-release.yml` has no
-target for it), so the package has no library for it. On `win-arm64` set `RICEMATH_ODE_LIB` to a
-library that you build.
+the C library `ricemath_ode_capi` with source-generated P/Invoke. The package carries one native
+library for each of these platforms, under `runtimes/<rid>/native/`: `linux-x64`, `linux-arm64`,
+`osx-x64`, `osx-arm64` and `win-x64`. `win-arm64` is not one of those platforms. On `win-arm64`
+set `RICEMATH_ODE_LIB` to a library that you build.
 
-The loader looks for the C library in this order: the file named by the environment variable
-`RICEMATH_ODE_LIB`, the library of the package (under `runtimes/<rid>/native` or next to the
-assembly), then the system search path. The file is `libricemath_ode_capi.so` on Linux,
-`libricemath_ode_capi.dylib` on macOS and `ricemath_ode_capi.dll` on Windows. When none loads,
-a `DllNotFoundException` names `RICEMATH_ODE_LIB` and the file that it expected.
+The loader finds the native file of the package with no setting. It looks in this order: the
+file named by `RICEMATH_ODE_LIB` when that variable is set, the library of the package (under
+`runtimes/<rid>/native` or next to the assembly), then the system search path. The file is
+`libricemath_ode_capi.so` on Linux, `libricemath_ode_capi.dylib` on macOS and
+`ricemath_ode_capi.dll` on Windows. When none loads, a `DllNotFoundException` names
+`RICEMATH_ODE_LIB` and the file that it expected.
 
 ## Example
 
@@ -55,6 +58,8 @@ Output:
 ```text
 y(1) = 0.367879, exact 0.367879, accepted steps 12
 ```
+
+A test runs this example and checks that the page shows this output.
 
 ## Read an error
 

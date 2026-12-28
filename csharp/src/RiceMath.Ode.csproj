@@ -10,7 +10,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Version>0.1.2</Version>
     <PackageId>RiceMath.Ode</PackageId>
-    <Authors>RiceMath</Authors>
+    <Authors>Kevin J. Rice</Authors>
     <PackageProjectUrl>https://ricemath.com</PackageProjectUrl>
     <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/ricemath/ricemath-ode</RepositoryUrl>
@@ -24,8 +24,8 @@
     <None Include="../../LICENSE-MIT" Pack="true" PackagePath="/" />
     <None Include="../../LICENSE-APACHE" Pack="true" PackagePath="/" />
   </ItemGroup>
-  <!-- RiceMathNative is a folder with <rid>/native/<library file> for each platform that is built. -->
-  <ItemGroup Condition="'$(RiceMathNative)' != ''">
-    <None Include="$(RiceMathNative)/**/*" Pack="true" PackagePath="runtimes/" />
+  <!-- NativeDir is a folder with <rid>/native/<library file> for each platform that is built. -->
+  <ItemGroup Condition="'$(NativeDir)' != ''">
+    <None Include="$(NativeDir)/**/*" Pack="true" PackagePath="runtimes/" />
   </ItemGroup>
 </Project>

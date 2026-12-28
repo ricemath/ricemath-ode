@@ -73,23 +73,44 @@ internal static class Program
             return 0;
         }
 
-        if (args.Length != 3)
+        // Package replay has no results table on a machine without cargo: the same checks run,
+        // and the bit-exact table is included only when that path is passed.
+        string? results;
+        string header;
+        string readme;
+        if (args.Length >= 3 && args[0] == "--package-replay")
+        {
+            header = args[1];
+            readme = args[2];
+            results = args.Length >= 4 ? args[3] : null;
+        }
+        else if (args.Length == 3)
+        {
+            results = args[0];
+            header = args[1];
+            readme = args[2];
+        }
+        else
         {
             Console.Error.WriteLine("usage: RiceMath.Ode.Tests <fixture_results.tsv> <ricemath_ode.h> <csharp/README.md>");
             return 2;
         }
 
         var watch = Stopwatch.StartNew();
-        Coverage(args[1], args[2]);
+        Coverage(header, readme);
         Errors();
         Callbacks();
-        Stiff(args[1]);
-        Dae(args[1]);
+        Stiff(header);
+        Dae(header);
         Dop853();
         Threads();
         Loader();
-        PageExample(args[2]);
-        ReplayAll(args[0]);
+        PageExample(readme);
+        if (results is not null)
+        {
+            ReplayAll(results);
+        }
+
         Console.WriteLine($"C# tests: {watch.ElapsedMilliseconds} ms, {failures} failures");
         return failures == 0 ? 0 : 1;
     }

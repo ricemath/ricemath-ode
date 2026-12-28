@@ -79,20 +79,28 @@ fn guide_has_prebuilt_section() {
     assert!(doc.contains("sha256sum -c SHA256SUMS.txt"));
 }
 
-/// Given nuget.yml, when it is read, then only a `v*` tag publishes, each action has a full
-/// commit id, and no `uses:` line names a workflow of another repository.
+/// Given nuget.yml, when it is read, then it uploads the artifact nuget-package, each action
+/// has a full commit id, and the file has no publish step and no key.
 #[test]
 fn nuget_workflow_passes_checks() {
     let text = read(".github/workflows/nuget.yml");
     for want in [
         "tags: ['v*']",
+        "branches: ['nuget/**']",
         "workflow_dispatch:",
-        "environment: nuget",
-        "NUGET_API_KEY",
-        "--skip-duplicate",
+        "name: nuget-package",
+        "bash csharp/pack.sh",
+        "contents: read",
     ] {
         assert!(text.contains(want), "missing {want}");
     }
+    for banned in ["NUGET_API_KEY", "dotnet nuget push", "api-key", "secrets."] {
+        assert!(!text.contains(banned), "must not contain {banned}");
+    }
+    assert!(
+        text.split("\n  publish:\n").nth(1).is_none(),
+        "publish job must be absent"
+    );
     let mut uses_lines = 0;
     for line in text.lines() {
         let trimmed = line.trim_start().trim_start_matches("- ").trim_start();
@@ -112,12 +120,6 @@ fn nuget_workflow_passes_checks() {
         }
     }
     assert!(uses_lines > 0);
-    let publish = text.split("\n  publish:\n").nth(1).expect("no publish job");
-    let cond = publish
-        .lines()
-        .find(|l| l.trim_start().starts_with("if:"))
-        .expect("publish job has no if");
-    assert!(cond.contains("github.event_name == 'push'") && cond.contains("refs/tags/v"));
     for rid in [
         "linux-x64",
         "linux-arm64",
