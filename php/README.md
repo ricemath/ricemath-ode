@@ -65,7 +65,7 @@
 | `daeConsistentStart`, `daeConsistentStartF32` | `f` (none), `jac` (none), `t0` (time), `y` (state), `yp` (state), `n` (count), `differential` (none), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
 | `daeConsistentStartFd`, `daeConsistentStartFdF32` | `f` (none), `t0` (time), `y` (state), `yp` (state), `n` (count), `differential` (none), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
 | `richardsonWorkLen` | `stages` (count), `n` (count), `out` (none) | count (no unit) |
-| `errorKind` | `code` (none) | no value; array arguments change |
+| `errorKind` | `code` (none) | count (no unit) |
 | `errorKindName` | `code` (none) | text |
 | `version` | none | text |
 | `bandLen`, `bandLenF32` | `n` (count), `kl` (count), `ku` (count), `out` (none) | count (no unit) |

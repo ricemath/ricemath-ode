@@ -28,7 +28,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('rm_ode_options');
-        $status = $c->rm_ode_default_options(\FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_default_options(\FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return Marshal::optionsOf($c_out);
     }
@@ -41,7 +41,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('rm_ode_options_f32');
-        $status = $c->rm_ode_default_options_f32(\FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_default_options_f32(\FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return Marshal::optionsOf($c_out);
     }
@@ -54,7 +54,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_options = Marshal::options($c, 'rm_ode_options', 'double', $options, $keep);
-        $status = $c->rm_ode_validate_options($c_options, $detail);
+        $status = $c->rm_ode_validate_options($c_options, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
     }
 
@@ -66,7 +66,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_options = Marshal::options($c, 'rm_ode_options_f32', 'float', $options, $keep);
-        $status = $c->rm_ode_validate_options_f32($c_options, $detail);
+        $status = $c->rm_ode_validate_options_f32($c_options, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
     }
 
@@ -78,7 +78,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('size_t[1]');
-        $status = $c->rm_ode_method_stages($method, $c_out, $detail);
+        $status = $c->rm_ode_method_stages($method, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (int) $c_out[0];
     }
@@ -91,7 +91,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('size_t[1]');
-        $status = $c->rm_ode_work_len($stages, $n, $c_out, $detail);
+        $status = $c->rm_ode_work_len($stages, $n, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (int) $c_out[0];
     }
@@ -104,7 +104,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('size_t[1]');
-        $status = $c->rm_ode_rosenbrock23_work_len($n, $c_out, $detail);
+        $status = $c->rm_ode_rosenbrock23_work_len($n, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (int) $c_out[0];
     }
@@ -120,7 +120,7 @@ final class Ode
         $c_y0 = Marshal::toC($c, 'double', $y0);
         $c_y1 = Marshal::toC($c, 'double', $y1);
         $c_out = $c->new('double[1]');
-        $status = $c->rm_ode_error_norm($c_err, $c_y0, $c_y1, $n, $atol, $rtol, $c_out, $detail);
+        $status = $c->rm_ode_error_norm($c_err, $c_y0, $c_y1, $n, $atol, $rtol, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (float) $c_out[0];
     }
@@ -136,7 +136,7 @@ final class Ode
         $c_y0 = Marshal::toC($c, 'float', $y0);
         $c_y1 = Marshal::toC($c, 'float', $y1);
         $c_out = $c->new('float[1]');
-        $status = $c->rm_ode_error_norm_f32($c_err, $c_y0, $c_y1, $n, $atol, $rtol, $c_out, $detail);
+        $status = $c->rm_ode_error_norm_f32($c_err, $c_y0, $c_y1, $n, $atol, $rtol, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (float) $c_out[0];
     }
@@ -150,7 +150,7 @@ final class Ode
         $detail = $c->new('rm_ode_error_detail');
         $c_step = Marshal::accepted($c, 'rm_ode_accepted', 'double', $step, $keep);
         $c_out = Marshal::toC($c, 'double', $out);
-        $status = $c->rm_ode_hermite($c_step, $t, $c_out, count($out), $detail);
+        $status = $c->rm_ode_hermite($c_step, $t, $c_out, count($out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $out = Marshal::fromC($c_out, count($out));
     }
@@ -164,7 +164,7 @@ final class Ode
         $detail = $c->new('rm_ode_error_detail');
         $c_step = Marshal::accepted($c, 'rm_ode_accepted_f32', 'float', $step, $keep);
         $c_out = Marshal::toC($c, 'float', $out);
-        $status = $c->rm_ode_hermite_f32($c_step, $t, $c_out, count($out), $detail);
+        $status = $c->rm_ode_hermite_f32($c_step, $t, $c_out, count($out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $out = Marshal::fromC($c_out, count($out));
     }
@@ -178,7 +178,7 @@ final class Ode
         $detail = $c->new('rm_ode_error_detail');
         $c_a = Marshal::toC($c, 'double', $a);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
-        $status = $c->rm_ode_lu_factor($c_a, count($a), $n, $c_pivots, count($pivots), $detail);
+        $status = $c->rm_ode_lu_factor($c_a, count($a), $n, $c_pivots, count($pivots), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $a = Marshal::fromC($c_a, count($a));
         $pivots = Marshal::fromC($c_pivots, count($pivots));
@@ -194,7 +194,7 @@ final class Ode
         $c_a = Marshal::toC($c, 'double', $a);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_b = Marshal::toC($c, 'double', $b);
-        $status = $c->rm_ode_lu_solve($c_a, count($a), $n, $c_pivots, count($pivots), $c_b, count($b), $detail);
+        $status = $c->rm_ode_lu_solve($c_a, count($a), $n, $c_pivots, count($pivots), $c_b, count($b), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $b = Marshal::fromC($c_b, count($b));
     }
@@ -211,7 +211,7 @@ final class Ode
         $c_k = Marshal::toC($c, 'double', $k);
         $c_y_new = Marshal::toC($c, 'double', $y_new);
         $c_err = Marshal::toC($c, 'double', $err);
-        $status = $c->rm_ode_step($method, $c_f, null, $t, $h, $c_y, $n, $c_k, count($k), $c_y_new, $c_err, $detail);
+        $status = $c->rm_ode_step($method, $c_f, null, $t, $h, $c_y, $n, $c_k, count($k), $c_y_new, $c_err, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $k = Marshal::fromC($c_k, count($k));
         $y_new = Marshal::fromC($c_y_new, count($y_new));
@@ -231,7 +231,7 @@ final class Ode
         $c_options = Marshal::options($c, 'rm_ode_options', 'double', $options, $keep);
         $c_work = Marshal::toC($c, 'double', $work);
         $c_out = $c->new('double[1]');
-        $status = $c->rm_ode_initial_step($c_f, null, $t0, $t1, $c_y, $c_f0, $n, $q, $c_options, $c_work, count($work), $c_out, $detail);
+        $status = $c->rm_ode_initial_step($c_f, null, $t0, $t1, $c_y, $c_f0, $n, $q, $c_options, $c_work, count($work), $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $work = Marshal::fromC($c_work, count($work));
         return (float) $c_out[0];
@@ -249,7 +249,7 @@ final class Ode
         $c_options = Marshal::options($c, 'rm_ode_options', 'double', $options, $keep);
         $c_work = Marshal::toC($c, 'double', $work);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_solve($method, $c_f, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_solve($method, $c_f, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -269,7 +269,7 @@ final class Ode
         $c_options = Marshal::options($c, 'rm_ode_options', 'double', $options, $keep);
         $c_work = Marshal::toC($c, 'double', $work);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_solve_with($method, $c_f, $c_observe, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_solve_with($method, $c_f, $c_observe, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -287,7 +287,7 @@ final class Ode
         $c_y = Marshal::toC($c, 'double', $y);
         $c_work = Marshal::toC($c, 'double', $work);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_solve_fixed($method, $c_f, null, $t0, $t1, $steps, $c_y, $n, $c_work, count($work), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_solve_fixed($method, $c_f, null, $t0, $t1, $steps, $c_y, $n, $c_work, count($work), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -303,7 +303,7 @@ final class Ode
         $detail = $c->new('rm_ode_error_detail');
         $c_a = Marshal::toC($c, 'float', $a);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
-        $status = $c->rm_ode_lu_factor_f32($c_a, count($a), $n, $c_pivots, count($pivots), $detail);
+        $status = $c->rm_ode_lu_factor_f32($c_a, count($a), $n, $c_pivots, count($pivots), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $a = Marshal::fromC($c_a, count($a));
         $pivots = Marshal::fromC($c_pivots, count($pivots));
@@ -319,7 +319,7 @@ final class Ode
         $c_a = Marshal::toC($c, 'float', $a);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_b = Marshal::toC($c, 'float', $b);
-        $status = $c->rm_ode_lu_solve_f32($c_a, count($a), $n, $c_pivots, count($pivots), $c_b, count($b), $detail);
+        $status = $c->rm_ode_lu_solve_f32($c_a, count($a), $n, $c_pivots, count($pivots), $c_b, count($b), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $b = Marshal::fromC($c_b, count($b));
     }
@@ -336,7 +336,7 @@ final class Ode
         $c_k = Marshal::toC($c, 'float', $k);
         $c_y_new = Marshal::toC($c, 'float', $y_new);
         $c_err = Marshal::toC($c, 'float', $err);
-        $status = $c->rm_ode_step_f32($method, $c_f, null, $t, $h, $c_y, $n, $c_k, count($k), $c_y_new, $c_err, $detail);
+        $status = $c->rm_ode_step_f32($method, $c_f, null, $t, $h, $c_y, $n, $c_k, count($k), $c_y_new, $c_err, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $k = Marshal::fromC($c_k, count($k));
         $y_new = Marshal::fromC($c_y_new, count($y_new));
@@ -356,7 +356,7 @@ final class Ode
         $c_options = Marshal::options($c, 'rm_ode_options_f32', 'float', $options, $keep);
         $c_work = Marshal::toC($c, 'float', $work);
         $c_out = $c->new('float[1]');
-        $status = $c->rm_ode_initial_step_f32($c_f, null, $t0, $t1, $c_y, $c_f0, $n, $q, $c_options, $c_work, count($work), $c_out, $detail);
+        $status = $c->rm_ode_initial_step_f32($c_f, null, $t0, $t1, $c_y, $c_f0, $n, $q, $c_options, $c_work, count($work), $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $work = Marshal::fromC($c_work, count($work));
         return (float) $c_out[0];
@@ -374,7 +374,7 @@ final class Ode
         $c_options = Marshal::options($c, 'rm_ode_options_f32', 'float', $options, $keep);
         $c_work = Marshal::toC($c, 'float', $work);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_solve_f32($method, $c_f, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_solve_f32($method, $c_f, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -394,7 +394,7 @@ final class Ode
         $c_options = Marshal::options($c, 'rm_ode_options_f32', 'float', $options, $keep);
         $c_work = Marshal::toC($c, 'float', $work);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_solve_with_f32($method, $c_f, $c_observe, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_solve_with_f32($method, $c_f, $c_observe, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -412,7 +412,7 @@ final class Ode
         $c_y = Marshal::toC($c, 'float', $y);
         $c_work = Marshal::toC($c, 'float', $work);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_solve_fixed_f32($method, $c_f, null, $t0, $t1, $steps, $c_y, $n, $c_work, count($work), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_solve_fixed_f32($method, $c_f, null, $t0, $t1, $steps, $c_y, $n, $c_work, count($work), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -433,7 +433,7 @@ final class Ode
         $c_options = Marshal::options($c, 'rm_ode_options', 'double', $options, $keep);
         $c_work = Marshal::toC($c, 'double', $work);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_solve_dense($method, $c_f, null, $t0, $c_y, $n, $c_t_out, count($t_out), $c_y_out, count($y_out), $c_options, $c_work, count($work), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_solve_dense($method, $c_f, null, $t0, $c_y, $n, $c_t_out, count($t_out), $c_y_out, count($y_out), $c_options, $c_work, count($work), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $y_out = Marshal::fromC($c_y_out, count($y_out));
@@ -454,7 +454,7 @@ final class Ode
         $c_options = Marshal::options($c, 'rm_ode_options', 'double', $options, $keep);
         $c_work = Marshal::toC($c, 'double', $work);
         $c_out = $c->new('rm_ode_event');
-        $status = $c->rm_ode_solve_event($method, $c_f, $c_g, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_solve_event($method, $c_f, $c_g, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -474,7 +474,7 @@ final class Ode
         $c_out = Marshal::toC($c, 'double', $out);
         $c_work = Marshal::toC($c, 'double', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
-        $status = $c->rm_ode_rosenbrock23_step($c_f, $c_jac, null, $t, $h, $c_y, $n, $c_out, count($out), $c_work, count($work), $c_pivots, count($pivots), $detail);
+        $status = $c->rm_ode_rosenbrock23_step($c_f, $c_jac, null, $t, $h, $c_y, $n, $c_out, count($out), $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $out = Marshal::fromC($c_out, count($out));
         $work = Marshal::fromC($c_work, count($work));
@@ -495,7 +495,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'double', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_rosenbrock23($c_f, $c_jac, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_rosenbrock23($c_f, $c_jac, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -517,7 +517,7 @@ final class Ode
         $c_options = Marshal::options($c, 'rm_ode_options_f32', 'float', $options, $keep);
         $c_work = Marshal::toC($c, 'float', $work);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_solve_dense_f32($method, $c_f, null, $t0, $c_y, $n, $c_t_out, count($t_out), $c_y_out, count($y_out), $c_options, $c_work, count($work), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_solve_dense_f32($method, $c_f, null, $t0, $c_y, $n, $c_t_out, count($t_out), $c_y_out, count($y_out), $c_options, $c_work, count($work), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $y_out = Marshal::fromC($c_y_out, count($y_out));
@@ -538,7 +538,7 @@ final class Ode
         $c_options = Marshal::options($c, 'rm_ode_options_f32', 'float', $options, $keep);
         $c_work = Marshal::toC($c, 'float', $work);
         $c_out = $c->new('rm_ode_event_f32');
-        $status = $c->rm_ode_solve_event_f32($method, $c_f, $c_g, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_solve_event_f32($method, $c_f, $c_g, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -558,7 +558,7 @@ final class Ode
         $c_out = Marshal::toC($c, 'float', $out);
         $c_work = Marshal::toC($c, 'float', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
-        $status = $c->rm_ode_rosenbrock23_step_f32($c_f, $c_jac, null, $t, $h, $c_y, $n, $c_out, count($out), $c_work, count($work), $c_pivots, count($pivots), $detail);
+        $status = $c->rm_ode_rosenbrock23_step_f32($c_f, $c_jac, null, $t, $h, $c_y, $n, $c_out, count($out), $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $out = Marshal::fromC($c_out, count($out));
         $work = Marshal::fromC($c_work, count($work));
@@ -579,7 +579,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'float', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_rosenbrock23_f32($c_f, $c_jac, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_rosenbrock23_f32($c_f, $c_jac, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -600,7 +600,7 @@ final class Ode
         $c_options = Marshal::options($c, 'rm_ode_options', 'double', $options, $keep);
         $c_work = Marshal::toC($c, 'double', $work);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_solve_integral($method, $c_f, null, $t0, $t1, $c_y, $n, $c_integral, count($integral), $c_options, $c_work, count($work), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_solve_integral($method, $c_f, null, $t0, $t1, $c_y, $n, $c_integral, count($integral), $c_options, $c_work, count($work), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $integral = Marshal::fromC($c_integral, count($integral));
@@ -621,7 +621,7 @@ final class Ode
         $c_options = Marshal::options($c, 'rm_ode_options', 'double', $options, $keep);
         $c_work = Marshal::toC($c, 'double', $work);
         $c_out = $c->new('rm_ode_event');
-        $status = $c->rm_ode_solve_event_dir($method, $c_f, $c_g, null, $t0, $t1, $c_y, $n, $c_options, $direction, $c_work, count($work), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_solve_event_dir($method, $c_f, $c_g, null, $t0, $t1, $c_y, $n, $c_options, $direction, $c_work, count($work), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -640,7 +640,7 @@ final class Ode
         $c_err = Marshal::toC($c, 'double', $err);
         $c_work = Marshal::toC($c, 'double', $work);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_solve_fixed_richardson($method, $c_f, null, $t0, $t1, $steps, $c_y, $n, $c_err, count($err), $c_work, count($work), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_solve_fixed_richardson($method, $c_f, null, $t0, $t1, $steps, $c_y, $n, $c_err, count($err), $c_work, count($work), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $err = Marshal::fromC($c_err, count($err));
@@ -661,7 +661,7 @@ final class Ode
         $c_options = Marshal::options($c, 'rm_ode_options_f32', 'float', $options, $keep);
         $c_work = Marshal::toC($c, 'float', $work);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_solve_integral_f32($method, $c_f, null, $t0, $t1, $c_y, $n, $c_integral, count($integral), $c_options, $c_work, count($work), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_solve_integral_f32($method, $c_f, null, $t0, $t1, $c_y, $n, $c_integral, count($integral), $c_options, $c_work, count($work), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $integral = Marshal::fromC($c_integral, count($integral));
@@ -682,7 +682,7 @@ final class Ode
         $c_options = Marshal::options($c, 'rm_ode_options_f32', 'float', $options, $keep);
         $c_work = Marshal::toC($c, 'float', $work);
         $c_out = $c->new('rm_ode_event_f32');
-        $status = $c->rm_ode_solve_event_dir_f32($method, $c_f, $c_g, null, $t0, $t1, $c_y, $n, $c_options, $direction, $c_work, count($work), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_solve_event_dir_f32($method, $c_f, $c_g, null, $t0, $t1, $c_y, $n, $c_options, $direction, $c_work, count($work), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -701,7 +701,7 @@ final class Ode
         $c_err = Marshal::toC($c, 'float', $err);
         $c_work = Marshal::toC($c, 'float', $work);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_solve_fixed_richardson_f32($method, $c_f, null, $t0, $t1, $steps, $c_y, $n, $c_err, count($err), $c_work, count($work), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_solve_fixed_richardson_f32($method, $c_f, null, $t0, $t1, $steps, $c_y, $n, $c_err, count($err), $c_work, count($work), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $err = Marshal::fromC($c_err, count($err));
@@ -717,7 +717,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('size_t[1]');
-        $status = $c->rm_ode_dop853_work_len($n, $c_out, $detail);
+        $status = $c->rm_ode_dop853_work_len($n, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (int) $c_out[0];
     }
@@ -735,7 +735,7 @@ final class Ode
         $c_y_new = Marshal::toC($c, 'double', $y_new);
         $c_err5 = Marshal::toC($c, 'double', $err5);
         $c_err3 = Marshal::toC($c, 'double', $err3);
-        $status = $c->rm_ode_dop853_step($c_f, null, $t, $h, $c_y, $n, $c_k, count($k), $c_y_new, $c_err5, $c_err3, $detail);
+        $status = $c->rm_ode_dop853_step($c_f, null, $t, $h, $c_y, $n, $c_k, count($k), $c_y_new, $c_err5, $c_err3, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $k = Marshal::fromC($c_k, count($k));
         $y_new = Marshal::fromC($c_y_new, count($y_new));
@@ -755,7 +755,7 @@ final class Ode
         $c_y0 = Marshal::toC($c, 'double', $y0);
         $c_y1 = Marshal::toC($c, 'double', $y1);
         $c_out = $c->new('double[1]');
-        $status = $c->rm_ode_dop853_error_norm($c_err5, $c_err3, $c_y0, $c_y1, $n, $atol, $rtol, $c_out, $detail);
+        $status = $c->rm_ode_dop853_error_norm($c_err5, $c_err3, $c_y0, $c_y1, $n, $atol, $rtol, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (float) $c_out[0];
     }
@@ -772,7 +772,7 @@ final class Ode
         $c_y_new = Marshal::toC($c, 'double', $y_new);
         $c_k = Marshal::toC($c, 'double', $k);
         $c_rc = Marshal::toC($c, 'double', $rc);
-        $status = $c->rm_ode_dop853_dense_prepare($c_f, null, $t, $h, $c_y, $n, $c_y_new, $c_k, count($k), $c_rc, count($rc), $detail);
+        $status = $c->rm_ode_dop853_dense_prepare($c_f, null, $t, $h, $c_y, $n, $c_y_new, $c_k, count($k), $c_rc, count($rc), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $k = Marshal::fromC($c_k, count($k));
         $rc = Marshal::fromC($c_rc, count($rc));
@@ -788,7 +788,7 @@ final class Ode
         $c_y0 = Marshal::toC($c, 'double', $y0);
         $c_rc = Marshal::toC($c, 'double', $rc);
         $c_out = Marshal::toC($c, 'double', $out);
-        $status = $c->rm_ode_dop853_dense_eval($t0, $h, $c_y0, $n, $c_rc, count($rc), $t, $c_out, count($out), $detail);
+        $status = $c->rm_ode_dop853_dense_eval($t0, $h, $c_y0, $n, $c_rc, count($rc), $t, $c_out, count($out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $out = Marshal::fromC($c_out, count($out));
     }
@@ -805,7 +805,7 @@ final class Ode
         $c_options = Marshal::options($c, 'rm_ode_options', 'double', $options, $keep);
         $c_work = Marshal::toC($c, 'double', $work);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_dop853_solve($c_f, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_dop853_solve($c_f, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -826,7 +826,7 @@ final class Ode
         $c_options = Marshal::options($c, 'rm_ode_options', 'double', $options, $keep);
         $c_work = Marshal::toC($c, 'double', $work);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_dop853_solve_dense($c_f, null, $t0, $c_y, $n, $c_t_out, count($t_out), $c_y_out, count($y_out), $c_options, $c_work, count($work), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_dop853_solve_dense($c_f, null, $t0, $c_y, $n, $c_t_out, count($t_out), $c_y_out, count($y_out), $c_options, $c_work, count($work), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $y_out = Marshal::fromC($c_y_out, count($y_out));
@@ -847,7 +847,7 @@ final class Ode
         $c_options = Marshal::options($c, 'rm_ode_options', 'double', $options, $keep);
         $c_work = Marshal::toC($c, 'double', $work);
         $c_out = $c->new('rm_ode_event');
-        $status = $c->rm_ode_dop853_solve_event($c_f, $c_g, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_dop853_solve_event($c_f, $c_g, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -867,7 +867,7 @@ final class Ode
         $c_y_new = Marshal::toC($c, 'float', $y_new);
         $c_err5 = Marshal::toC($c, 'float', $err5);
         $c_err3 = Marshal::toC($c, 'float', $err3);
-        $status = $c->rm_ode_dop853_step_f32($c_f, null, $t, $h, $c_y, $n, $c_k, count($k), $c_y_new, $c_err5, $c_err3, $detail);
+        $status = $c->rm_ode_dop853_step_f32($c_f, null, $t, $h, $c_y, $n, $c_k, count($k), $c_y_new, $c_err5, $c_err3, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $k = Marshal::fromC($c_k, count($k));
         $y_new = Marshal::fromC($c_y_new, count($y_new));
@@ -887,7 +887,7 @@ final class Ode
         $c_y0 = Marshal::toC($c, 'float', $y0);
         $c_y1 = Marshal::toC($c, 'float', $y1);
         $c_out = $c->new('float[1]');
-        $status = $c->rm_ode_dop853_error_norm_f32($c_err5, $c_err3, $c_y0, $c_y1, $n, $atol, $rtol, $c_out, $detail);
+        $status = $c->rm_ode_dop853_error_norm_f32($c_err5, $c_err3, $c_y0, $c_y1, $n, $atol, $rtol, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (float) $c_out[0];
     }
@@ -904,7 +904,7 @@ final class Ode
         $c_y_new = Marshal::toC($c, 'float', $y_new);
         $c_k = Marshal::toC($c, 'float', $k);
         $c_rc = Marshal::toC($c, 'float', $rc);
-        $status = $c->rm_ode_dop853_dense_prepare_f32($c_f, null, $t, $h, $c_y, $n, $c_y_new, $c_k, count($k), $c_rc, count($rc), $detail);
+        $status = $c->rm_ode_dop853_dense_prepare_f32($c_f, null, $t, $h, $c_y, $n, $c_y_new, $c_k, count($k), $c_rc, count($rc), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $k = Marshal::fromC($c_k, count($k));
         $rc = Marshal::fromC($c_rc, count($rc));
@@ -920,7 +920,7 @@ final class Ode
         $c_y0 = Marshal::toC($c, 'float', $y0);
         $c_rc = Marshal::toC($c, 'float', $rc);
         $c_out = Marshal::toC($c, 'float', $out);
-        $status = $c->rm_ode_dop853_dense_eval_f32($t0, $h, $c_y0, $n, $c_rc, count($rc), $t, $c_out, count($out), $detail);
+        $status = $c->rm_ode_dop853_dense_eval_f32($t0, $h, $c_y0, $n, $c_rc, count($rc), $t, $c_out, count($out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $out = Marshal::fromC($c_out, count($out));
     }
@@ -937,7 +937,7 @@ final class Ode
         $c_options = Marshal::options($c, 'rm_ode_options_f32', 'float', $options, $keep);
         $c_work = Marshal::toC($c, 'float', $work);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_dop853_solve_f32($c_f, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_dop853_solve_f32($c_f, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -958,7 +958,7 @@ final class Ode
         $c_options = Marshal::options($c, 'rm_ode_options_f32', 'float', $options, $keep);
         $c_work = Marshal::toC($c, 'float', $work);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_dop853_solve_dense_f32($c_f, null, $t0, $c_y, $n, $c_t_out, count($t_out), $c_y_out, count($y_out), $c_options, $c_work, count($work), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_dop853_solve_dense_f32($c_f, null, $t0, $c_y, $n, $c_t_out, count($t_out), $c_y_out, count($y_out), $c_options, $c_work, count($work), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $y_out = Marshal::fromC($c_y_out, count($y_out));
@@ -979,7 +979,7 @@ final class Ode
         $c_options = Marshal::options($c, 'rm_ode_options_f32', 'float', $options, $keep);
         $c_work = Marshal::toC($c, 'float', $work);
         $c_out = $c->new('rm_ode_event_f32');
-        $status = $c->rm_ode_dop853_solve_event_f32($c_f, $c_g, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_dop853_solve_event_f32($c_f, $c_g, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -994,7 +994,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('size_t[1]');
-        $status = $c->rm_ode_radau5_work_len($n, $c_out, $detail);
+        $status = $c->rm_ode_radau5_work_len($n, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (int) $c_out[0];
     }
@@ -1007,7 +1007,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('size_t[1]');
-        $status = $c->rm_ode_radau5_fd_work_len($n, $c_out, $detail);
+        $status = $c->rm_ode_radau5_fd_work_len($n, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (int) $c_out[0];
     }
@@ -1021,7 +1021,7 @@ final class Ode
         $detail = $c->new('rm_ode_error_detail');
         $c_c = Marshal::toC($c, 'double', $c);
         $c_a = Marshal::toC($c, 'double', $a);
-        $status = $c->rm_ode_radau5_tableau($c_c, $c_a, $detail);
+        $status = $c->rm_ode_radau5_tableau($c_c, $c_a, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $c = Marshal::fromC($c_c, count($c));
         $a = Marshal::fromC($c_a, count($a));
@@ -1037,7 +1037,7 @@ final class Ode
         $c_y0 = Marshal::toC($c, 'double', $y0);
         $c_z = Marshal::toC($c, 'double', $z);
         $c_out = Marshal::toC($c, 'double', $out);
-        $status = $c->rm_ode_radau5_interp($theta, $c_y0, count($y0), $c_z, count($z), $c_out, count($out), $detail);
+        $status = $c->rm_ode_radau5_interp($theta, $c_y0, count($y0), $c_z, count($z), $c_out, count($out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $out = Marshal::fromC($c_out, count($out));
     }
@@ -1056,7 +1056,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'double', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_radau5($c_f, $c_jac, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_radau5($c_f, $c_jac, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -1079,7 +1079,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'double', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_radau5_observe($c_f, $c_jac, $c_observe, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_radau5_observe($c_f, $c_jac, $c_observe, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -1102,7 +1102,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'double', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_radau5_mass($c_f, $c_jac, $c_mass, count($mass), null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_radau5_mass($c_f, $c_jac, $c_mass, count($mass), null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -1123,7 +1123,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'double', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_radau5_fd($c_f, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_radau5_fd($c_f, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -1145,7 +1145,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'double', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_radau5_mass_fd($c_f, $c_mass, count($mass), null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_radau5_mass_fd($c_f, $c_mass, count($mass), null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -1161,7 +1161,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('size_t[1]');
-        $status = $c->rm_ode_bdf_work_len($n, $c_out, $detail);
+        $status = $c->rm_ode_bdf_work_len($n, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (int) $c_out[0];
     }
@@ -1174,7 +1174,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('size_t[1]');
-        $status = $c->rm_ode_bdf_fd_work_len($n, $c_out, $detail);
+        $status = $c->rm_ode_bdf_fd_work_len($n, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (int) $c_out[0];
     }
@@ -1187,7 +1187,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('size_t[1]');
-        $status = $c->rm_ode_bdf_band_work_len($n, $kl, $ku, $c_out, $detail);
+        $status = $c->rm_ode_bdf_band_work_len($n, $kl, $ku, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (int) $c_out[0];
     }
@@ -1201,7 +1201,7 @@ final class Ode
         $detail = $c->new('rm_ode_error_detail');
         $c_d = Marshal::toC($c, 'double', $d);
         $c_out = Marshal::toC($c, 'double', $out);
-        $status = $c->rm_ode_bdf_interp($s, $order, $c_d, count($d), $c_out, count($out), $detail);
+        $status = $c->rm_ode_bdf_interp($s, $order, $c_d, count($d), $c_out, count($out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $out = Marshal::fromC($c_out, count($out));
     }
@@ -1220,7 +1220,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'double', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_bdf($c_f, $c_jac, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_bdf($c_f, $c_jac, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -1243,7 +1243,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'double', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_bdf_observe($c_f, $c_jac, $c_observe, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_bdf_observe($c_f, $c_jac, $c_observe, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -1264,7 +1264,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'double', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_bdf_fd($c_f, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_bdf_fd($c_f, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -1286,7 +1286,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'double', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_bdf_band($c_f, $c_jac, null, $kl, $ku, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_bdf_band($c_f, $c_jac, null, $kl, $ku, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -1307,7 +1307,7 @@ final class Ode
         $c_y = Marshal::toC($c, 'double', $y);
         $c_work = Marshal::toC($c, 'double', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
-        $status = $c->rm_ode_bdf_fixed($order, $steps, $c_f, $c_jac, null, $t0, $h, $c_hist, count($hist), $c_y, $n, $c_work, count($work), $c_pivots, count($pivots), $detail);
+        $status = $c->rm_ode_bdf_fixed($order, $steps, $c_f, $c_jac, null, $t0, $h, $c_hist, count($hist), $c_y, $n, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -1322,7 +1322,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('size_t[1]');
-        $status = $c->rm_ode_radau5_work_len_f32($n, $c_out, $detail);
+        $status = $c->rm_ode_radau5_work_len_f32($n, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (int) $c_out[0];
     }
@@ -1335,7 +1335,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('size_t[1]');
-        $status = $c->rm_ode_radau5_fd_work_len_f32($n, $c_out, $detail);
+        $status = $c->rm_ode_radau5_fd_work_len_f32($n, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (int) $c_out[0];
     }
@@ -1349,7 +1349,7 @@ final class Ode
         $detail = $c->new('rm_ode_error_detail');
         $c_c = Marshal::toC($c, 'float', $c);
         $c_a = Marshal::toC($c, 'float', $a);
-        $status = $c->rm_ode_radau5_tableau_f32($c_c, $c_a, $detail);
+        $status = $c->rm_ode_radau5_tableau_f32($c_c, $c_a, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $c = Marshal::fromC($c_c, count($c));
         $a = Marshal::fromC($c_a, count($a));
@@ -1365,7 +1365,7 @@ final class Ode
         $c_y0 = Marshal::toC($c, 'float', $y0);
         $c_z = Marshal::toC($c, 'float', $z);
         $c_out = Marshal::toC($c, 'float', $out);
-        $status = $c->rm_ode_radau5_interp_f32($theta, $c_y0, count($y0), $c_z, count($z), $c_out, count($out), $detail);
+        $status = $c->rm_ode_radau5_interp_f32($theta, $c_y0, count($y0), $c_z, count($z), $c_out, count($out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $out = Marshal::fromC($c_out, count($out));
     }
@@ -1384,7 +1384,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'float', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_radau5_f32($c_f, $c_jac, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_radau5_f32($c_f, $c_jac, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -1407,7 +1407,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'float', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_radau5_observe_f32($c_f, $c_jac, $c_observe, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_radau5_observe_f32($c_f, $c_jac, $c_observe, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -1430,7 +1430,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'float', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_radau5_mass_f32($c_f, $c_jac, $c_mass, count($mass), null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_radau5_mass_f32($c_f, $c_jac, $c_mass, count($mass), null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -1451,7 +1451,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'float', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_radau5_fd_f32($c_f, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_radau5_fd_f32($c_f, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -1473,7 +1473,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'float', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_radau5_mass_fd_f32($c_f, $c_mass, count($mass), null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_radau5_mass_fd_f32($c_f, $c_mass, count($mass), null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -1489,7 +1489,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('size_t[1]');
-        $status = $c->rm_ode_bdf_work_len_f32($n, $c_out, $detail);
+        $status = $c->rm_ode_bdf_work_len_f32($n, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (int) $c_out[0];
     }
@@ -1502,7 +1502,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('size_t[1]');
-        $status = $c->rm_ode_bdf_fd_work_len_f32($n, $c_out, $detail);
+        $status = $c->rm_ode_bdf_fd_work_len_f32($n, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (int) $c_out[0];
     }
@@ -1515,7 +1515,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('size_t[1]');
-        $status = $c->rm_ode_bdf_band_work_len_f32($n, $kl, $ku, $c_out, $detail);
+        $status = $c->rm_ode_bdf_band_work_len_f32($n, $kl, $ku, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (int) $c_out[0];
     }
@@ -1529,7 +1529,7 @@ final class Ode
         $detail = $c->new('rm_ode_error_detail');
         $c_d = Marshal::toC($c, 'float', $d);
         $c_out = Marshal::toC($c, 'float', $out);
-        $status = $c->rm_ode_bdf_interp_f32($s, $order, $c_d, count($d), $c_out, count($out), $detail);
+        $status = $c->rm_ode_bdf_interp_f32($s, $order, $c_d, count($d), $c_out, count($out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $out = Marshal::fromC($c_out, count($out));
     }
@@ -1548,7 +1548,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'float', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_bdf_f32($c_f, $c_jac, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_bdf_f32($c_f, $c_jac, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -1571,7 +1571,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'float', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_bdf_observe_f32($c_f, $c_jac, $c_observe, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_bdf_observe_f32($c_f, $c_jac, $c_observe, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -1592,7 +1592,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'float', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_bdf_fd_f32($c_f, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_bdf_fd_f32($c_f, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -1614,7 +1614,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'float', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_bdf_band_f32($c_f, $c_jac, null, $kl, $ku, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_bdf_band_f32($c_f, $c_jac, null, $kl, $ku, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -1635,7 +1635,7 @@ final class Ode
         $c_y = Marshal::toC($c, 'float', $y);
         $c_work = Marshal::toC($c, 'float', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
-        $status = $c->rm_ode_bdf_fixed_f32($order, $steps, $c_f, $c_jac, null, $t0, $h, $c_hist, count($hist), $c_y, $n, $c_work, count($work), $c_pivots, count($pivots), $detail);
+        $status = $c->rm_ode_bdf_fixed_f32($order, $steps, $c_f, $c_jac, null, $t0, $h, $c_hist, count($hist), $c_y, $n, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -1650,7 +1650,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('size_t[1]');
-        $status = $c->rm_ode_dae_work_len($n, $c_out, $detail);
+        $status = $c->rm_ode_dae_work_len($n, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (int) $c_out[0];
     }
@@ -1663,7 +1663,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('size_t[1]');
-        $status = $c->rm_ode_dae_fd_work_len($n, $c_out, $detail);
+        $status = $c->rm_ode_dae_fd_work_len($n, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (int) $c_out[0];
     }
@@ -1676,7 +1676,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('size_t[1]');
-        $status = $c->rm_ode_dae_band_work_len($n, $kl, $ku, $c_out, $detail);
+        $status = $c->rm_ode_dae_band_work_len($n, $kl, $ku, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (int) $c_out[0];
     }
@@ -1689,7 +1689,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('size_t[1]');
-        $status = $c->rm_ode_dae_consistent_start_work_len($n, $c_out, $detail);
+        $status = $c->rm_ode_dae_consistent_start_work_len($n, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (int) $c_out[0];
     }
@@ -1702,7 +1702,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('size_t[1]');
-        $status = $c->rm_ode_dae_consistent_start_fd_work_len($n, $c_out, $detail);
+        $status = $c->rm_ode_dae_consistent_start_fd_work_len($n, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (int) $c_out[0];
     }
@@ -1722,7 +1722,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'double', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_dae($c_f, $c_jac, null, $t0, $t1, $c_y, $c_yp, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_dae($c_f, $c_jac, null, $t0, $t1, $c_y, $c_yp, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $yp = Marshal::fromC($c_yp, count($yp));
@@ -1747,7 +1747,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'double', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_dae_observe($c_f, $c_jac, $c_observe, null, $t0, $t1, $c_y, $c_yp, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_dae_observe($c_f, $c_jac, $c_observe, null, $t0, $t1, $c_y, $c_yp, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $yp = Marshal::fromC($c_yp, count($yp));
@@ -1771,7 +1771,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'double', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_dae_differential($c_f, $c_jac, null, $differential, count($differential), $t0, $t1, $c_y, $c_yp, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_dae_differential($c_f, $c_jac, null, $differential, count($differential), $t0, $t1, $c_y, $c_yp, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $yp = Marshal::fromC($c_yp, count($yp));
@@ -1794,7 +1794,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'double', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_dae_fd($c_f, null, $t0, $t1, $c_y, $c_yp, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_dae_fd($c_f, null, $t0, $t1, $c_y, $c_yp, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $yp = Marshal::fromC($c_yp, count($yp));
@@ -1818,7 +1818,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'double', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_dae_band($c_f, $c_jac, null, $kl, $ku, $t0, $t1, $c_y, $c_yp, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_dae_band($c_f, $c_jac, null, $kl, $ku, $t0, $t1, $c_y, $c_yp, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $yp = Marshal::fromC($c_yp, count($yp));
@@ -1842,7 +1842,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'double', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_dae_consistent_start($c_f, $c_jac, null, $t0, $c_y, $c_yp, $n, $differential, count($differential), $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_dae_consistent_start($c_f, $c_jac, null, $t0, $c_y, $c_yp, $n, $differential, count($differential), $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $yp = Marshal::fromC($c_yp, count($yp));
@@ -1865,7 +1865,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'double', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_dae_consistent_start_fd($c_f, null, $t0, $c_y, $c_yp, $n, $differential, count($differential), $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_dae_consistent_start_fd($c_f, null, $t0, $c_y, $c_yp, $n, $differential, count($differential), $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $yp = Marshal::fromC($c_yp, count($yp));
@@ -1882,7 +1882,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('size_t[1]');
-        $status = $c->rm_ode_dae_work_len_f32($n, $c_out, $detail);
+        $status = $c->rm_ode_dae_work_len_f32($n, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (int) $c_out[0];
     }
@@ -1895,7 +1895,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('size_t[1]');
-        $status = $c->rm_ode_dae_fd_work_len_f32($n, $c_out, $detail);
+        $status = $c->rm_ode_dae_fd_work_len_f32($n, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (int) $c_out[0];
     }
@@ -1908,7 +1908,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('size_t[1]');
-        $status = $c->rm_ode_dae_band_work_len_f32($n, $kl, $ku, $c_out, $detail);
+        $status = $c->rm_ode_dae_band_work_len_f32($n, $kl, $ku, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (int) $c_out[0];
     }
@@ -1921,7 +1921,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('size_t[1]');
-        $status = $c->rm_ode_dae_consistent_start_work_len_f32($n, $c_out, $detail);
+        $status = $c->rm_ode_dae_consistent_start_work_len_f32($n, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (int) $c_out[0];
     }
@@ -1934,7 +1934,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('size_t[1]');
-        $status = $c->rm_ode_dae_consistent_start_fd_work_len_f32($n, $c_out, $detail);
+        $status = $c->rm_ode_dae_consistent_start_fd_work_len_f32($n, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (int) $c_out[0];
     }
@@ -1954,7 +1954,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'float', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_dae_f32($c_f, $c_jac, null, $t0, $t1, $c_y, $c_yp, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_dae_f32($c_f, $c_jac, null, $t0, $t1, $c_y, $c_yp, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $yp = Marshal::fromC($c_yp, count($yp));
@@ -1979,7 +1979,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'float', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_dae_observe_f32($c_f, $c_jac, $c_observe, null, $t0, $t1, $c_y, $c_yp, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_dae_observe_f32($c_f, $c_jac, $c_observe, null, $t0, $t1, $c_y, $c_yp, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $yp = Marshal::fromC($c_yp, count($yp));
@@ -2003,7 +2003,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'float', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_dae_differential_f32($c_f, $c_jac, null, $differential, count($differential), $t0, $t1, $c_y, $c_yp, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_dae_differential_f32($c_f, $c_jac, null, $differential, count($differential), $t0, $t1, $c_y, $c_yp, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $yp = Marshal::fromC($c_yp, count($yp));
@@ -2026,7 +2026,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'float', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_dae_fd_f32($c_f, null, $t0, $t1, $c_y, $c_yp, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_dae_fd_f32($c_f, null, $t0, $t1, $c_y, $c_yp, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $yp = Marshal::fromC($c_yp, count($yp));
@@ -2050,7 +2050,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'float', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_dae_band_f32($c_f, $c_jac, null, $kl, $ku, $t0, $t1, $c_y, $c_yp, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_dae_band_f32($c_f, $c_jac, null, $kl, $ku, $t0, $t1, $c_y, $c_yp, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $yp = Marshal::fromC($c_yp, count($yp));
@@ -2074,7 +2074,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'float', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_dae_consistent_start_f32($c_f, $c_jac, null, $t0, $c_y, $c_yp, $n, $differential, count($differential), $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_dae_consistent_start_f32($c_f, $c_jac, null, $t0, $c_y, $c_yp, $n, $differential, count($differential), $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $yp = Marshal::fromC($c_yp, count($yp));
@@ -2097,7 +2097,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'float', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_dae_consistent_start_fd_f32($c_f, null, $t0, $c_y, $c_yp, $n, $differential, count($differential), $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_dae_consistent_start_fd_f32($c_f, null, $t0, $c_y, $c_yp, $n, $differential, count($differential), $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $yp = Marshal::fromC($c_yp, count($yp));
@@ -2114,16 +2114,16 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('size_t[1]');
-        $status = $c->rm_ode_richardson_work_len($stages, $n, $c_out, $detail);
+        $status = $c->rm_ode_richardson_work_len($stages, $n, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (int) $c_out[0];
     }
 
     /** Call rm_ode_error_kind. */
-    public static function errorKind(int $code): void
+    public static function errorKind(int $code): int
     {
         $c = Library::ffi();
-        return \FFI::string($c->rm_ode_error_kind($code));
+        return (int) $c->rm_ode_error_kind($code);
     }
 
     /** Call rm_ode_error_kind_name. */
@@ -2148,7 +2148,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('size_t[1]');
-        $status = $c->rm_ode_band_len($n, $kl, $ku, $c_out, $detail);
+        $status = $c->rm_ode_band_len($n, $kl, $ku, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (int) $c_out[0];
     }
@@ -2161,7 +2161,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('size_t[1]');
-        $status = $c->rm_ode_rosenbrock23_fd_work_len($n, $c_out, $detail);
+        $status = $c->rm_ode_rosenbrock23_fd_work_len($n, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (int) $c_out[0];
     }
@@ -2175,7 +2175,7 @@ final class Ode
         $detail = $c->new('rm_ode_error_detail');
         $c_ab = Marshal::toC($c, 'double', $ab);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
-        $status = $c->rm_ode_band_lu_factor($c_ab, count($ab), $n, $kl, $ku, $c_pivots, count($pivots), $detail);
+        $status = $c->rm_ode_band_lu_factor($c_ab, count($ab), $n, $kl, $ku, $c_pivots, count($pivots), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $ab = Marshal::fromC($c_ab, count($ab));
         $pivots = Marshal::fromC($c_pivots, count($pivots));
@@ -2191,7 +2191,7 @@ final class Ode
         $c_ab = Marshal::toC($c, 'double', $ab);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_b = Marshal::toC($c, 'double', $b);
-        $status = $c->rm_ode_band_lu_solve($c_ab, count($ab), $n, $kl, $ku, $c_pivots, count($pivots), $c_b, count($b), $detail);
+        $status = $c->rm_ode_band_lu_solve($c_ab, count($ab), $n, $kl, $ku, $c_pivots, count($pivots), $c_b, count($b), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $b = Marshal::fromC($c_b, count($b));
     }
@@ -2206,7 +2206,7 @@ final class Ode
         $c_a = Marshal::toC($c, 'double', $a);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('double[1]');
-        $status = $c->rm_ode_lu_det($c_a, count($a), $n, $c_pivots, count($pivots), $c_out, $detail);
+        $status = $c->rm_ode_lu_det($c_a, count($a), $n, $c_pivots, count($pivots), $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (float) $c_out[0];
     }
@@ -2221,7 +2221,7 @@ final class Ode
         $c_a = Marshal::toC($c, 'double', $a);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_b = Marshal::toC($c, 'double', $b);
-        $status = $c->rm_ode_lu_solve_transpose($c_a, count($a), $n, $c_pivots, count($pivots), $c_b, count($b), $detail);
+        $status = $c->rm_ode_lu_solve_transpose($c_a, count($a), $n, $c_pivots, count($pivots), $c_b, count($b), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $b = Marshal::fromC($c_b, count($b));
     }
@@ -2236,7 +2236,7 @@ final class Ode
         $c_ab = Marshal::toC($c, 'double', $ab);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('double[1]');
-        $status = $c->rm_ode_band_lu_det($c_ab, count($ab), $n, $kl, $ku, $c_pivots, count($pivots), $c_out, $detail);
+        $status = $c->rm_ode_band_lu_det($c_ab, count($ab), $n, $kl, $ku, $c_pivots, count($pivots), $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (float) $c_out[0];
     }
@@ -2250,7 +2250,7 @@ final class Ode
         $detail = $c->new('rm_ode_error_detail');
         $c_a = Marshal::toC($c, 'double', $a);
         $c_out = $c->new('double[1]');
-        $status = $c->rm_ode_matrix_norm1($c_a, count($a), $n, $c_out, $detail);
+        $status = $c->rm_ode_matrix_norm1($c_a, count($a), $n, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (float) $c_out[0];
     }
@@ -2266,7 +2266,7 @@ final class Ode
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_work = Marshal::toC($c, 'double', $work);
         $c_out = $c->new('double[1]');
-        $status = $c->rm_ode_lu_rcond1($c_a, count($a), $n, $c_pivots, count($pivots), $anorm, $c_work, count($work), $c_out, $detail);
+        $status = $c->rm_ode_lu_rcond1($c_a, count($a), $n, $c_pivots, count($pivots), $anorm, $c_work, count($work), $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $work = Marshal::fromC($c_work, count($work));
         return (float) $c_out[0];
@@ -2285,7 +2285,7 @@ final class Ode
         $c_jy = Marshal::toC($c, 'double', $jy);
         $c_jt = Marshal::toC($c, 'double', $jt);
         $c_work = Marshal::toC($c, 'double', $work);
-        $status = $c->rm_ode_fd_jacobian($c_f, null, $t, $c_y, $n, $c_f0, count($f0), $c_jy, count($jy), $c_jt, count($jt), $c_work, count($work), $detail);
+        $status = $c->rm_ode_fd_jacobian($c_f, null, $t, $c_y, $n, $c_f0, count($f0), $c_jy, count($jy), $c_jt, count($jt), $c_work, count($work), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $jy = Marshal::fromC($c_jy, count($jy));
         $jt = Marshal::fromC($c_jt, count($jt));
@@ -2305,7 +2305,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'double', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_rosenbrock23_fd($c_f, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_rosenbrock23_fd($c_f, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -2321,7 +2321,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('size_t[1]');
-        $status = $c->rm_ode_band_len_f32($n, $kl, $ku, $c_out, $detail);
+        $status = $c->rm_ode_band_len_f32($n, $kl, $ku, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (int) $c_out[0];
     }
@@ -2334,7 +2334,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('size_t[1]');
-        $status = $c->rm_ode_rosenbrock23_fd_work_len_f32($n, $c_out, $detail);
+        $status = $c->rm_ode_rosenbrock23_fd_work_len_f32($n, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (int) $c_out[0];
     }
@@ -2348,7 +2348,7 @@ final class Ode
         $detail = $c->new('rm_ode_error_detail');
         $c_ab = Marshal::toC($c, 'float', $ab);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
-        $status = $c->rm_ode_band_lu_factor_f32($c_ab, count($ab), $n, $kl, $ku, $c_pivots, count($pivots), $detail);
+        $status = $c->rm_ode_band_lu_factor_f32($c_ab, count($ab), $n, $kl, $ku, $c_pivots, count($pivots), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $ab = Marshal::fromC($c_ab, count($ab));
         $pivots = Marshal::fromC($c_pivots, count($pivots));
@@ -2364,7 +2364,7 @@ final class Ode
         $c_ab = Marshal::toC($c, 'float', $ab);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_b = Marshal::toC($c, 'float', $b);
-        $status = $c->rm_ode_band_lu_solve_f32($c_ab, count($ab), $n, $kl, $ku, $c_pivots, count($pivots), $c_b, count($b), $detail);
+        $status = $c->rm_ode_band_lu_solve_f32($c_ab, count($ab), $n, $kl, $ku, $c_pivots, count($pivots), $c_b, count($b), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $b = Marshal::fromC($c_b, count($b));
     }
@@ -2379,7 +2379,7 @@ final class Ode
         $c_a = Marshal::toC($c, 'float', $a);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('float[1]');
-        $status = $c->rm_ode_lu_det_f32($c_a, count($a), $n, $c_pivots, count($pivots), $c_out, $detail);
+        $status = $c->rm_ode_lu_det_f32($c_a, count($a), $n, $c_pivots, count($pivots), $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (float) $c_out[0];
     }
@@ -2394,7 +2394,7 @@ final class Ode
         $c_a = Marshal::toC($c, 'float', $a);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_b = Marshal::toC($c, 'float', $b);
-        $status = $c->rm_ode_lu_solve_transpose_f32($c_a, count($a), $n, $c_pivots, count($pivots), $c_b, count($b), $detail);
+        $status = $c->rm_ode_lu_solve_transpose_f32($c_a, count($a), $n, $c_pivots, count($pivots), $c_b, count($b), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $b = Marshal::fromC($c_b, count($b));
     }
@@ -2409,7 +2409,7 @@ final class Ode
         $c_ab = Marshal::toC($c, 'float', $ab);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('float[1]');
-        $status = $c->rm_ode_band_lu_det_f32($c_ab, count($ab), $n, $kl, $ku, $c_pivots, count($pivots), $c_out, $detail);
+        $status = $c->rm_ode_band_lu_det_f32($c_ab, count($ab), $n, $kl, $ku, $c_pivots, count($pivots), $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (float) $c_out[0];
     }
@@ -2423,7 +2423,7 @@ final class Ode
         $detail = $c->new('rm_ode_error_detail');
         $c_a = Marshal::toC($c, 'float', $a);
         $c_out = $c->new('float[1]');
-        $status = $c->rm_ode_matrix_norm1_f32($c_a, count($a), $n, $c_out, $detail);
+        $status = $c->rm_ode_matrix_norm1_f32($c_a, count($a), $n, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (float) $c_out[0];
     }
@@ -2439,7 +2439,7 @@ final class Ode
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_work = Marshal::toC($c, 'float', $work);
         $c_out = $c->new('float[1]');
-        $status = $c->rm_ode_lu_rcond1_f32($c_a, count($a), $n, $c_pivots, count($pivots), $anorm, $c_work, count($work), $c_out, $detail);
+        $status = $c->rm_ode_lu_rcond1_f32($c_a, count($a), $n, $c_pivots, count($pivots), $anorm, $c_work, count($work), $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $work = Marshal::fromC($c_work, count($work));
         return (float) $c_out[0];
@@ -2458,7 +2458,7 @@ final class Ode
         $c_jy = Marshal::toC($c, 'float', $jy);
         $c_jt = Marshal::toC($c, 'float', $jt);
         $c_work = Marshal::toC($c, 'float', $work);
-        $status = $c->rm_ode_fd_jacobian_f32($c_f, null, $t, $c_y, $n, $c_f0, count($f0), $c_jy, count($jy), $c_jt, count($jt), $c_work, count($work), $detail);
+        $status = $c->rm_ode_fd_jacobian_f32($c_f, null, $t, $c_y, $n, $c_f0, count($f0), $c_jy, count($jy), $c_jt, count($jt), $c_work, count($work), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $jy = Marshal::fromC($c_jy, count($jy));
         $jt = Marshal::fromC($c_jt, count($jt));
@@ -2478,7 +2478,7 @@ final class Ode
         $c_work = Marshal::toC($c, 'float', $work);
         $c_pivots = Marshal::toC($c, 'size_t', $pivots);
         $c_out = $c->new('rm_ode_stats');
-        $status = $c->rm_ode_rosenbrock23_fd_f32($c_f, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), $detail);
+        $status = $c->rm_ode_rosenbrock23_fd_f32($c_f, null, $t0, $t1, $c_y, $n, $c_options, $c_work, count($work), $c_pivots, count($pivots), \FFI::addr($c_out), \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         $y = Marshal::fromC($c_y, count($y));
         $work = Marshal::fromC($c_work, count($work));
@@ -2494,7 +2494,7 @@ final class Ode
         $keep = [];
         $detail = $c->new('rm_ode_error_detail');
         $c_out = $c->new('size_t[1]');
-        $status = $c->rm_ode_rosenbrock23_work_len_f32($n, $c_out, $detail);
+        $status = $c->rm_ode_rosenbrock23_work_len_f32($n, $c_out, \FFI::addr($detail));
         Marshal::check($status, $detail, $trap);
         return (int) $c_out[0];
     }

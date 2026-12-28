@@ -156,7 +156,7 @@ def plan_param(p: Param, names: set[str], calls: dict[str, Callback], plan: Plan
     struct = struct_name(p)
     base = n[:-4] if n.endswith("_len") else ""
     if n == "detail":
-        plan.cargs.append("$detail")
+        plan.cargs.append("\\FFI::addr($detail)")
     elif n == "ctx":
         plan.cargs.append("null")
     elif base in names:
@@ -215,8 +215,8 @@ def make_plan(f: Func, calls: dict[str, Callback]) -> Plan:
     names = {p.name for p in f.params}
     for p in f.params:
         plan_param(p, names, calls, plan)
-    if f.ret.startswith("const char"):
-        plan.rtype = "string"
+    if not any(p.name == "detail" for p in f.params):
+        plan.rtype = "string" if f.ret.startswith("const char") else "int"
     return plan
 
 
@@ -233,7 +233,8 @@ def emit_method(f: Func, calls: dict[str, Callback]) -> list[str]:
     out += [f"        {x}" for x in plan.pre]
     call = f"$c->{f.name}({', '.join(plan.cargs)})"
     if not has_detail:
-        out += [f"        return \\FFI::string({call});", "    }", ""]
+        value = f"\\FFI::string({call})" if plan.rtype == "string" else f"(int) {call}"
+        out += [f"        return {value};", "    }", ""]
         return out
     out += [f"        $status = {call};", "        Marshal::check($status, $detail, $trap);"]
     out += [f"        {x}" for x in plan.post]
