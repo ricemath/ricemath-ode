@@ -191,10 +191,7 @@ Module Program
     End Sub
 
     Private Sub Decay(t As Double, state As Double(), rate As Double())
-        Dim time = t
-        If time = time Then
-            rate(0) = -state(0)
-        End If
+        rate(0) = -state(0)
     End Sub
 
     Private Sub RunSolve(row As ReplayRow, ByRef state As Double(), ByRef stats As Stats)
