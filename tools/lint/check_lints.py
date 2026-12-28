@@ -285,7 +285,7 @@ def self_test(root: pathlib.Path) -> list[str]:
     plants = [
         ("src/float.rs", lambda t: t + '\n#[expect(unsafe_code, reason = "x")]\nfn x() {}'),
         ("src/lib.rs", lambda t: t.replace(
-            'mod simd;', '#[expect(unsafe_code, reason = "x")]\nmod simd;')),
+            "mod simd;", '#[expect(unsafe_code, reason = "x")]\nmod simd;')),
         ("src/lib.rs", lambda t: t.replace(
             '#![cfg_attr(feature = "simd", deny(unsafe_code))]', "")),
         ("src/lib.rs", lambda t: t.replace(
