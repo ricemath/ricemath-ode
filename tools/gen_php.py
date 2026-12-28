@@ -24,7 +24,8 @@ UNITS = {
     "t": "time", "t0": "time", "t1": "time", "h": "time", "t_out": "time",
     "first_step": "time", "max_step": "time", "y": "state", "y0": "state",
     "y1": "state", "yp": "state", "f0": "state per time", "f1": "state per time",
-    "work": "state, work space", "pivots": "count", "atol": "state", "rtol": "none", "theta": "none", "s": "none", "anorm": "matrix",
+    "work": "state, work space", "pivots": "count", "atol": "state", "rtol": "none",
+    "theta": "none", "s": "none", "anorm": "matrix",
 }
 SIZES = {"dfdy": "$n * $n", "z": "3 * $n", "d": "($order + 1) * $n"}
 

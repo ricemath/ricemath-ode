@@ -33,9 +33,9 @@ foreach ($names as $name) {
 }
 
 // The examples: each php block followed by a text block.
-$count = preg_match_all('/```php\n(.*?)```\s*(?:Run it[^\n]*\n\s*)?Output:\s*```text\n(.*?)```/s', $page, $blocks, PREG_SET_ORDER);
+$count = preg_match_all('/```php\n(.*?)```\n(?:(?!```).)*?Output:\s*```text\n(.*?)```/s', $page, $blocks, PREG_SET_ORDER);
 check($count >= 2, 'the page needs at least two examples with their output');
-@mkdir($root . '/target/php', 0777, true);
+is_dir($root . '/target/php') || mkdir($root . '/target/php', 0777, true);
 foreach ($blocks as $i => $b) {
     $code = str_replace("require __DIR__ . '/vendor/autoload.php';", "require '" . __DIR__ . "/bootstrap.php';", $b[1]);
     $file = $root . "/target/php/page_example_$i.php";

@@ -23,8 +23,8 @@ $lib = getenv('RICEMATH_ODE_LIB');
 check($lib !== false && is_file($lib), 'set RICEMATH_ODE_LIB to the built library');
 $root = dirname(__DIR__, 2);
 $tmp = $root . '/target/php/loader';
-@mkdir($tmp . '/src', 0777, true);
-@mkdir($tmp . '/lib', 0777, true);
+is_dir($tmp . '/src') || mkdir($tmp . '/src', 0777, true);
+is_dir($tmp . '/lib') || mkdir($tmp . '/lib', 0777, true);
 foreach (glob($root . '/php/src/*') ?: [] as $file) {
     copy($file, $tmp . '/src/' . basename($file));
 }
