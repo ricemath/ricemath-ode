@@ -2,9 +2,267 @@
 
 **Languages:** [Rust](https://github.com/ricemath/ricemath-ode/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-ode/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-ode/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-ode/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-ode/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-ode/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-ode/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-ode/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-ode/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-ode/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-ode/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-ode/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-ode/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-ode/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-ode/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-ode/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-ode/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-ode/blob/main/vb/README.md)
 
-<!-- package: in preparation -->
+<!-- functions:begin -->
+| Function (and float form) | Inputs, with units | Result, with unit |
+|---|---|---|
+| `defaultOptions`, `defaultOptionsF32` | `out` (none) | `Options` (tolerances) |
+| `validateOptions`, `validateOptionsF32` | `options` (none) | no value; array arguments change |
+| `methodStages` | `method` (none), `out` (none) | count (no unit) |
+| `workLen` | `stages` (count), `n` (count), `out` (none) | count (no unit) |
+| `rosenbrock23WorkLen`, `rosenbrock23WorkLenF32` | `n` (count), `out` (none) | count (no unit) |
+| `errorNorm`, `errorNormF32` | `err` (none), `y0` (state), `y1` (state), `n` (count), `atol` (state), `rtol` (none), `out` (none) | number (unit of the quantity) |
+| `hermite`, `hermiteF32` | `step` (none), `t` (time), `out` (none) | no value; array arguments change |
+| `luFactor`, `luFactorF32` | `a` (none), `n` (count), `pivots` (none) | no value; array arguments change |
+| `luSolve`, `luSolveF32` | `a` (none), `n` (count), `pivots` (none), `b` (none) | no value; array arguments change |
+| `step`, `stepF32` | `method` (none), `f` (none), `t` (time), `h` (time), `y` (state), `n` (count), `k` (none), `y_new` (none), `err` (none) | no value; array arguments change |
+| `initialStep`, `initialStepF32` | `f` (none), `t0` (time), `t1` (time), `y` (state), `f0` (state per time), `n` (count), `q` (count), `options` (none), `work` (none), `out` (none) | number (unit of the quantity) |
+| `solve`, `solveF32` | `method` (none), `f` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `out` (none) | `Stats` (counts, no unit) |
+| `solveWith`, `solveWithF32` | `method` (none), `f` (none), `observe` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `out` (none) | `Stats` (counts, no unit) |
+| `solveFixed`, `solveFixedF32` | `method` (none), `f` (none), `t0` (time), `t1` (time), `steps` (count), `y` (state), `n` (count), `work` (none), `out` (none) | `Stats` (counts, no unit) |
+| `solveDense`, `solveDenseF32` | `method` (none), `f` (none), `t0` (time), `y` (state), `n` (count), `t_out` (time), `y_out` (none), `options` (none), `work` (none), `out` (none) | `Stats` (counts, no unit) |
+| `solveEvent`, `solveEventF32` | `method` (none), `f` (none), `g` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `out` (none) | `Event` (time in your time unit, found flag, `Stats`) |
+| `rosenbrock23Step`, `rosenbrock23StepF32` | `f` (none), `jac` (none), `t` (time), `h` (time), `y` (state), `n` (count), `out` (none), `work` (none), `pivots` (none) | no value; array arguments change |
+| `rosenbrock23`, `rosenbrock23F32` | `f` (none), `jac` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
+| `solveIntegral`, `solveIntegralF32` | `method` (none), `f` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `integral` (none), `options` (none), `work` (none), `out` (none) | `Stats` (counts, no unit) |
+| `solveEventDir`, `solveEventDirF32` | `method` (none), `f` (none), `g` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `direction` (none), `work` (none), `out` (none) | `Event` (time in your time unit, found flag, `Stats`) |
+| `solveFixedRichardson`, `solveFixedRichardsonF32` | `method` (none), `f` (none), `t0` (time), `t1` (time), `steps` (count), `y` (state), `n` (count), `err` (none), `work` (none), `out` (none) | `Stats` (counts, no unit) |
+| `dop853WorkLen` | `n` (count), `out` (none) | count (no unit) |
+| `dop853Step`, `dop853StepF32` | `f` (none), `t` (time), `h` (time), `y` (state), `n` (count), `k` (none), `y_new` (none), `err5` (none), `err3` (none) | no value; array arguments change |
+| `dop853ErrorNorm`, `dop853ErrorNormF32` | `err5` (none), `err3` (none), `y0` (state), `y1` (state), `n` (count), `atol` (state), `rtol` (none), `out` (none) | number (unit of the quantity) |
+| `dop853DensePrepare`, `dop853DensePrepareF32` | `f` (none), `t` (time), `h` (time), `y` (state), `n` (count), `y_new` (none), `k` (none), `rc` (none) | no value; array arguments change |
+| `dop853DenseEval`, `dop853DenseEvalF32` | `t0` (time), `h` (time), `y0` (state), `n` (count), `rc` (none), `t` (time), `out` (none) | no value; array arguments change |
+| `dop853Solve`, `dop853SolveF32` | `f` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `out` (none) | `Stats` (counts, no unit) |
+| `dop853SolveDense`, `dop853SolveDenseF32` | `f` (none), `t0` (time), `y` (state), `n` (count), `t_out` (time), `y_out` (none), `options` (none), `work` (none), `out` (none) | `Stats` (counts, no unit) |
+| `dop853SolveEvent`, `dop853SolveEventF32` | `f` (none), `g` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `out` (none) | `Event` (time in your time unit, found flag, `Stats`) |
+| `radau5WorkLen`, `radau5WorkLenF32` | `n` (count), `out` (none) | count (no unit) |
+| `radau5FdWorkLen`, `radau5FdWorkLenF32` | `n` (count), `out` (none) | count (no unit) |
+| `radau5Tableau`, `radau5TableauF32` | `c` (none), `a` (none) | no value; array arguments change |
+| `radau5Interp`, `radau5InterpF32` | `theta` (none), `y0` (state), `z` (none), `out` (none) | no value; array arguments change |
+| `radau5`, `radau5F32` | `f` (none), `jac` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
+| `radau5Observe`, `radau5ObserveF32` | `f` (none), `jac` (none), `observe` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
+| `radau5Mass`, `radau5MassF32` | `f` (none), `jac` (none), `mass` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
+| `radau5Fd`, `radau5FdF32` | `f` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
+| `radau5MassFd`, `radau5MassFdF32` | `f` (none), `mass` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
+| `bdfWorkLen`, `bdfWorkLenF32` | `n` (count), `out` (none) | count (no unit) |
+| `bdfFdWorkLen`, `bdfFdWorkLenF32` | `n` (count), `out` (none) | count (no unit) |
+| `bdfBandWorkLen`, `bdfBandWorkLenF32` | `n` (count), `kl` (count), `ku` (count), `out` (none) | count (no unit) |
+| `bdfInterp`, `bdfInterpF32` | `s` (none), `order` (count), `d` (none), `out` (none) | no value; array arguments change |
+| `bdf`, `bdfF32` | `f` (none), `jac` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
+| `bdfObserve`, `bdfObserveF32` | `f` (none), `jac` (none), `observe` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
+| `bdfFd`, `bdfFdF32` | `f` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
+| `bdfBand`, `bdfBandF32` | `f` (none), `jac` (none), `kl` (count), `ku` (count), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
+| `bdfFixed`, `bdfFixedF32` | `order` (count), `steps` (count), `f` (none), `jac` (none), `t0` (time), `h` (time), `hist` (none), `y` (state), `n` (count), `work` (none), `pivots` (none) | no value; array arguments change |
+| `daeWorkLen`, `daeWorkLenF32` | `n` (count), `out` (none) | count (no unit) |
+| `daeFdWorkLen`, `daeFdWorkLenF32` | `n` (count), `out` (none) | count (no unit) |
+| `daeBandWorkLen`, `daeBandWorkLenF32` | `n` (count), `kl` (count), `ku` (count), `out` (none) | count (no unit) |
+| `daeConsistentStartWorkLen`, `daeConsistentStartWorkLenF32` | `n` (count), `out` (none) | count (no unit) |
+| `daeConsistentStartFdWorkLen`, `daeConsistentStartFdWorkLenF32` | `n` (count), `out` (none) | count (no unit) |
+| `dae`, `daeF32` | `f` (none), `jac` (none), `t0` (time), `t1` (time), `y` (state), `yp` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
+| `daeObserve`, `daeObserveF32` | `f` (none), `jac` (none), `observe` (none), `t0` (time), `t1` (time), `y` (state), `yp` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
+| `daeDifferential`, `daeDifferentialF32` | `f` (none), `jac` (none), `differential` (none), `t0` (time), `t1` (time), `y` (state), `yp` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
+| `daeFd`, `daeFdF32` | `f` (none), `t0` (time), `t1` (time), `y` (state), `yp` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
+| `daeBand`, `daeBandF32` | `f` (none), `jac` (none), `kl` (count), `ku` (count), `t0` (time), `t1` (time), `y` (state), `yp` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
+| `daeConsistentStart`, `daeConsistentStartF32` | `f` (none), `jac` (none), `t0` (time), `y` (state), `yp` (state), `n` (count), `differential` (none), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
+| `daeConsistentStartFd`, `daeConsistentStartFdF32` | `f` (none), `t0` (time), `y` (state), `yp` (state), `n` (count), `differential` (none), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
+| `richardsonWorkLen` | `stages` (count), `n` (count), `out` (none) | count (no unit) |
+| `errorKind` | `code` (none) | no value; array arguments change |
+| `errorKindName` | `code` (none) | text |
+| `version` | none | text |
+| `bandLen`, `bandLenF32` | `n` (count), `kl` (count), `ku` (count), `out` (none) | count (no unit) |
+| `rosenbrock23FdWorkLen`, `rosenbrock23FdWorkLenF32` | `n` (count), `out` (none) | count (no unit) |
+| `bandLuFactor`, `bandLuFactorF32` | `ab` (none), `n` (count), `kl` (count), `ku` (count), `pivots` (none) | no value; array arguments change |
+| `bandLuSolve`, `bandLuSolveF32` | `ab` (none), `n` (count), `kl` (count), `ku` (count), `pivots` (none), `b` (none) | no value; array arguments change |
+| `luDet`, `luDetF32` | `a` (none), `n` (count), `pivots` (none), `out` (none) | number (unit of the quantity) |
+| `luSolveTranspose`, `luSolveTransposeF32` | `a` (none), `n` (count), `pivots` (none), `b` (none) | no value; array arguments change |
+| `bandLuDet`, `bandLuDetF32` | `ab` (none), `n` (count), `kl` (count), `ku` (count), `pivots` (none), `out` (none) | number (unit of the quantity) |
+| `matrixNorm1`, `matrixNorm1F32` | `a` (none), `n` (count), `out` (none) | number (unit of the quantity) |
+| `luRcond1`, `luRcond1F32` | `a` (none), `n` (count), `pivots` (none), `anorm` (matrix), `work` (none), `out` (none) | number (unit of the quantity) |
+| `fdJacobian`, `fdJacobianF32` | `f` (none), `t` (time), `y` (state), `n` (count), `f0` (state per time), `jy` (none), `jt` (none), `work` (none) | no value; array arguments change |
+| `rosenbrock23Fd`, `rosenbrock23FdF32` | `f` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
+<!-- functions:end -->
+<!-- sections:begin -->
+### bandLen
 
-The PHP package is in preparation. A PHP program can call the C library of this project now with the FFI extension of PHP. Use the [C](https://github.com/ricemath/ricemath-ode/blob/main/docs/c-api.md) page now.
+**In plain words:** Tells you how much storage a band matrix needs. A band matrix has numbers only near the main diagonal.
+
+The PHP call is `Ode::bandLen`; the float form has the end `F32`.
+
+### bandLuDet
+
+**In plain words:** Gives the determinant of a band matrix. Use it after `band_lu_factor`.
+
+The PHP call is `Ode::bandLuDet`; the float form has the end `F32`.
+
+### bandLuFactor
+
+**In plain words:** Splits a band matrix in two parts, so that you can solve equations with it fast and with little storage.
+
+The PHP call is `Ode::bandLuFactor`; the float form has the end `F32`.
+
+### bandLuSolve
+
+**In plain words:** Finds the unknown values `x` of `A x = b` for a band matrix. Use it after `band_lu_factor`.
+
+The PHP call is `Ode::bandLuSolve`; the float form has the end `F32`.
+
+### errorNorm
+
+**In plain words:** Tells you how big the error of a step is, compared with what you accept. A value of 1 or less means the step is good.
+
+The PHP call is `Ode::errorNorm`; the float form has the end `F32`.
+
+### fdJacobian
+
+**In plain words:** Estimates the Jacobian of your function by small changes of each value. Use it when you cannot write the Jacobian by hand.
+
+The PHP call is `Ode::fdJacobian`; the float form has the end `F32`.
+
+### hermite
+
+**In plain words:** Gives you the state at a time inside a step that the solver accepted. Use it in the `observe` function of `solve_with`.
+
+The PHP call is `Ode::hermite`; the float form has the end `F32`.
+
+### initialStep
+
+**In plain words:** Suggests the size of the first step. Use it when you write your own solver. The function `solve` already calls it for you.
+
+The PHP call is `Ode::initialStep`; the float form has the end `F32`.
+
+### luDet
+
+**In plain words:** Gives the determinant of a matrix, a number that is 0 only when the matrix has no solution for all right-hand sides. Use it after `lu_factor`.
+
+The PHP call is `Ode::luDet`; the float form has the end `F32`.
+
+### luFactor
+
+**In plain words:** Splits a square table of numbers in two parts, so that you can solve linear equations with it fast. Use it before `lu_solve`.
+
+The PHP call is `Ode::luFactor`; the float form has the end `F32`.
+
+### luRcond1
+
+**In plain words:** Tells you how safe it is to solve with a matrix. A value near 0 means that small errors in the data can give large errors in the answer.
+
+The PHP call is `Ode::luRcond1`; the float form has the end `F32`.
+
+### luSolve
+
+**In plain words:** Finds the unknown values `x` of the equations `A x = b`. Use it after `lu_factor`.
+
+The PHP call is `Ode::luSolve`; the float form has the end `F32`.
+
+### luSolveTranspose
+
+**In plain words:** Finds the unknown values `x` of the equations with the matrix turned on its diagonal (`A^T x = b`). Use it with the factors of `lu_factor`.
+
+The PHP call is `Ode::luSolveTranspose`; the float form has the end `F32`.
+
+### matrixNorm1
+
+**In plain words:** Gives the size of a matrix as the largest sum of the absolute values of one column. Use it before `lu_rcond1`.
+
+The PHP call is `Ode::matrixNorm1`; the float form has the end `F32`.
+
+### richardsonWorkLen
+
+**In plain words:** Tells you how big the work space must be for `solve_fixed_richardson`.
+
+The PHP call is `Ode::richardsonWorkLen`; the float form has the end `F32`.
+
+### rosenbrock23
+
+**In plain words:** Follows a stiff system, one with very fast and very slow changes together. Use it when `solve` needs tiny steps or fails. You must give the Jacobian.
+
+The PHP call is `Ode::rosenbrock23`; the float form has the end `F32`.
+
+### rosenbrock23Fd
+
+**In plain words:** Does the same as `rosenbrock23`, but you do not give the Jacobian. The library estimates it. Use it when the Jacobian is hard to write.
+
+The PHP call is `Ode::rosenbrock23Fd`; the float form has the end `F32`.
+
+### rosenbrock23FdWorkLen
+
+**In plain words:** Tells you how big the work space must be for `rosenbrock23_fd`.
+
+The PHP call is `Ode::rosenbrock23FdWorkLen`; the float form has the end `F32`.
+
+### rosenbrock23Step
+
+**In plain words:** Makes one step of the stiff method. Use it when you write your own loop for a stiff problem.
+
+The PHP call is `Ode::rosenbrock23Step`; the float form has the end `F32`.
+
+### rosenbrock23WorkLen
+
+**In plain words:** Tells you how big the work space must be for `rosenbrock23` and `rosenbrock23_step`.
+
+The PHP call is `Ode::rosenbrock23WorkLen`; the float form has the end `F32`.
+
+### solve
+
+**In plain words:** Gives you the state of your system at a later time, when you know the rule of change and the start state. Use it as your first choice. It picks the step size by itself and keeps the error small.
+
+The PHP call is `Ode::solve`; the float form has the end `F32`.
+
+### solveDense
+
+**In plain words:** Gives you the state at the times that you choose, for example every second. Use it when you want a table of values, not only the last one.
+
+The PHP call is `Ode::solveDense`; the float form has the end `F32`.
+
+### solveEvent
+
+**In plain words:** Follows the system until your value `g` changes sign, for example until a ball hits the floor. It tells you when this happens and where the system is then.
+
+The PHP call is `Ode::solveEvent`; the float form has the end `F32`.
+
+### solveEventDir
+
+**In plain words:** Does the same as `solve_event`, but it stops only for a crossing in the direction that you choose. Use it to catch only a ball that falls, not a ball that rises.
+
+The PHP call is `Ode::solveEventDir`; the float form has the end `F32`.
+
+### solveFixed
+
+**In plain words:** Follows the system with a number of equal steps that you choose. Use it when you need the same work and the same answer on every run.
+
+The PHP call is `Ode::solveFixed`; the float form has the end `F32`.
+
+### solveFixedRichardson
+
+**In plain words:** Follows the system with fixed steps, and also tells you how large the error is. Use it when the step count is fixed and you still want an error estimate.
+
+The PHP call is `Ode::solveFixedRichardson`; the float form has the end `F32`.
+
+### solveIntegral
+
+**In plain words:** Gives you the state at `t1` and also the area under the curve of each value, from `t0` to `t1`. Use it for a total, for example the total amount that flowed.
+
+The PHP call is `Ode::solveIntegral`; the float form has the end `F32`.
+
+### solveWith
+
+**In plain words:** Does the same work as `solve`, and also shows you each accepted step while it runs. Use it when you want to record the path, or to stop early.
+
+The PHP call is `Ode::solveWith`; the float form has the end `F32`.
+
+### step
+
+**In plain words:** Makes one single step of a Runge-Kutta method. Use it when you write your own loop. It does not decide if the step is good.
+
+The PHP call is `Ode::step`; the float form has the end `F32`.
+
+### workLen
+
+**In plain words:** Tells you how big the work space must be for `solve` and `solve_fixed`.
+
+The PHP call is `Ode::workLen`; the float form has the end `F32`.
+
+Not in this language: batch_kernel, error_norm_batch, hermite_batch
+<!-- sections:end -->
 
 ## Release notes
 

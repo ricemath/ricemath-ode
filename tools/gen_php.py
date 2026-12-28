@@ -15,8 +15,11 @@ ROOT = Path(__file__).resolve().parent.parent
 HEADER = ROOT / "capi/include/ricemath_ode.h"
 PAGE = ROOT / "php/README.md"
 BANNER = "// DO NOT EDIT: made by tools/gen_php.py from capi/include/ricemath_ode.h."
+BANNER_C = "/* DO NOT EDIT: made by tools/gen_php.py from capi/include/ricemath_ode.h. */"
 ELEMENTS = ("double", "float", "size_t")
-SCALARS = {"double": "float", "float": "float", "size_t": "int", "uint32_t": "int", "int32_t": "int"}
+SCALARS = {
+    "double": "float", "float": "float", "size_t": "int", "uint32_t": "int", "int32_t": "int",
+}
 UNITS = {
     "t": "time", "t0": "time", "t1": "time", "h": "time", "t_out": "time",
     "first_step": "time", "max_step": "time", "y": "state", "y0": "state",
@@ -163,15 +166,15 @@ def plan_param(p: Param, names: set[str], calls: dict[str, Callback], plan: Plan
         plan.pre.append(f"$c_{n} = Callbacks::{p.ctype}(${n}, $trap);")
         plan.cargs.append(f"$c_{n}")
     elif struct:
-        plan_struct(p, names, plan)
+        plan_struct(p, plan)
     elif is_array(p):
-        plan_array(p, plan)
+        plan_array(p, plan, scalar=n == "out" and "out_len" not in names)
     else:
         plan.args.append(f"{php_type(p.ctype)} ${n}")
         plan.cargs.append(f"${n}")
 
 
-def plan_struct(p: Param, names: set[str], plan: Plan) -> None:
+def plan_struct(p: Param, plan: Plan) -> None:
     """Add a struct pointer parameter to the plan."""
     struct = struct_name(p)
     cls = php_class(struct)
@@ -186,15 +189,14 @@ def plan_struct(p: Param, names: set[str], plan: Plan) -> None:
     plan.cargs.append(f"\\FFI::addr($c_{n})")
     plan.rtype = cls
     plan.result = f"Marshal::{cls.lower()}Of($c_{n})"
-    del names
 
 
-def plan_array(p: Param, plan: Plan) -> None:
+def plan_array(p: Param, plan: Plan, *, scalar: bool) -> None:
     """Add an array or scalar-out pointer parameter to the plan."""
     n = p.name
     elem = element(p)
     const = p.ctype.startswith("const ")
-    if n == "out" and not const and "out_len" not in plan.cargs:
+    if scalar and not const:
         plan.pre.append(f"$c_{n} = $c->new('{elem}[1]');")
         plan.cargs.append(f"$c_{n}")
         plan.rtype = php_type(elem)
@@ -211,11 +213,7 @@ def make_plan(f: Func, calls: dict[str, Callback]) -> Plan:
     """Build the plan of one function."""
     plan = Plan([], [], [], [])
     names = {p.name for p in f.params}
-    out_len = "out_len" in names
     for p in f.params:
-        if p.name == "out" and out_len:
-            plan_array(p, plan)
-            continue
         plan_param(p, names, calls, plan)
     if f.ret.startswith("const char"):
         plan.rtype = "string"
@@ -274,7 +272,7 @@ def emit_callback(cb: Callback) -> list[str]:
     out = [f"    public static function {cb.name}(callable $f, Trap $trap): \\Closure", "    {",
            f"        return static function ({', '.join(params)}) use ($f, $trap) {{",
            f"            if ($trap->failed()) {{ {zero} }}", "            try {"]
-    out += body + [f"            {call}"]
+    out += [*body, f"            {call}"]
     out += [f"            Marshal::intoC(${p.name}, $a_{p.name}, {SIZES.get(p.name, '$n')});"
             for p in uses if not p.ctype.startswith("const ")]
     out += [f"            {give}" if give else "            return;"]
@@ -308,7 +306,8 @@ def render_ode(funcs: list[Func], calls: dict[str, Callback], codes: list[tuple[
 def render_callbacks(calls: list[Callback]) -> str:
     """Return the text of php/src/Callbacks.php."""
     out = ["<?php", BANNER, "", "declare(strict_types=1);", "", "namespace RiceMath\\Ode;", "",
-           "/** Closures that give PHP callables to the C library. */", "final class Callbacks", "{"]
+           "/** Closures that give PHP callables to the C library. */",
+           "final class Callbacks", "{"]
     for cb in calls:
         out += emit_callback(cb)
     out[-1:] = ["}", ""]
@@ -328,7 +327,8 @@ def table_row(f: Func, plan: Plan) -> str:
     names = {p.name for p in f.params}
     shown = [
         p for p in f.params
-        if p.name not in ("detail", "ctx") and not (p.name.endswith("_len") and p.name[:-4] in names)
+        if p.name not in ("detail", "ctx")
+        and not (p.name.endswith("_len") and p.name[:-4] in names)
     ]
     inputs = ", ".join(describe(p) for p in shown) or "none"
     result = {"void": "no value; array arguments change", "Stats": "`Stats` (counts, no unit)",
@@ -349,7 +349,8 @@ def render_table(funcs: list[Func], calls: dict[str, Callback]) -> str:
         row = table_row(f, make_plan(f, calls))
         twin = byname.get(f.name + "_f32")
         if twin:
-            row = row.replace(f"| `{camel(f.name)}` |", f"| `{camel(f.name)}`, `{camel(twin.name)}` |", 1)
+            old, new = camel(f.name), f"{camel(f.name)}`, `{camel(twin.name)}"
+            row = row.replace(f"| `{old}` |", f"| `{new}` |", 1)
         lines.append(row)
     return "\n".join(lines)
 
@@ -369,7 +370,8 @@ def render_sections(funcs: list[Func]) -> str:
             continue
         out += [f"### {camel('rm_ode_' + name)}", "",
                 f"**In plain words:** {words}", "",
-                f"The PHP call is `Ode::{camel('rm_ode_' + name)}`; the float form has the end `F32`.", ""]
+                f"The PHP call is `Ode::{camel('rm_ode_' + name)}`;"
+                + " the float form has the end `F32`.", ""]
     if missing:
         out.append("Not in this language: " + ", ".join(missing))
         out.append("")
@@ -392,7 +394,7 @@ def outputs() -> dict[Path, str]:
     page = replace_block(page, "functions", render_table(funcs, calls))
     page = replace_block(page, "sections", render_sections(funcs))
     return {
-        ROOT / "php/src/declarations.h": "\n".join(lines) + "\n",
+        ROOT / "php/src/declarations.h": "\n".join([BANNER_C, *lines]) + "\n",
         ROOT / "php/src/Ode.php": render_ode(funcs, calls, codes),
         ROOT / "php/src/Callbacks.php": render_callbacks(cbs),
         PAGE: page,
