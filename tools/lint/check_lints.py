@@ -163,7 +163,7 @@ def check_r1(root: pathlib.Path) -> list[str]:
 
 
 def check_simd_policy(root: pathlib.Path) -> list[str]:
-    """Require the conditional unsafe ban; the SIMD kernels are removed, so no exception is left."""
+    """Require the conditional unsafe ban; no SIMD exception is left."""
     faults = []
     lib = root / "src" / "lib.rs"
     policy = ('#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]\n'
@@ -284,7 +284,8 @@ def self_test(root: pathlib.Path) -> list[str]:
     faults = []
     plants = [
         ("src/float.rs", lambda t: t + '\n#[expect(unsafe_code, reason = "x")]\nfn x() {}'),
-        ("src/lib.rs", lambda t: t.replace('#[cfg(feature = "simd")]', "")),
+        ("src/lib.rs", lambda t: t.replace(
+            'mod simd;', '#[expect(unsafe_code, reason = "x")]\nmod simd;')),
         ("src/lib.rs", lambda t: t.replace(
             '#![cfg_attr(feature = "simd", deny(unsafe_code))]', "")),
         ("src/lib.rs", lambda t: t.replace(
