@@ -195,7 +195,7 @@ def thunk(td: CFunc) -> list[str]:
         call = f"{call} ? 1 : 0"
     keyword = "return " if td.ret != "void" else ""
     return [
-        f"private func thunk_{kind}({sig}){ret} {{",
+        f"func thunk_{kind}({sig}){ret} {{",
         "    let box = Unmanaged<CallbackBox>.fromOpaque(ctx!).takeUnretainedValue()",
         f"    {keyword}{call}",
         "}",
@@ -347,7 +347,7 @@ def render_function(func: CFunc, typedefs: dict[str, CFunc], swift: str) -> list
     if pl.result:
         lines.append(f"        return {pl.result}")
     elif ret == "String":
-        lines.append("        return String(cString: text)")
+        lines.append("        return String(cString: text!)")
     elif ret == "Int32" and not throws:
         lines.append("        return rc")
     lines.extend(["    }", ""])

@@ -1751,13 +1751,13 @@ extension Ode {
     /// Calls the C function `rm_ode_error_kind_name`.
     public static func errorKindName(code: Int32) -> String {
         let text = rm_ode_error_kind_name(code)
-        return String(cString: text)
+        return String(cString: text!)
     }
 
     /// Calls the C function `rm_ode_version`.
     public static func version() -> String {
         let text = rm_ode_version()
-        return String(cString: text)
+        return String(cString: text!)
     }
 
     /// Calls the C function `rm_ode_band_len`.
