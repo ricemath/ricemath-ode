@@ -112,7 +112,8 @@ def read_header(text: str) -> tuple[dict[str, CFunc], list[CFunc], list[tuple[st
             defines.append((define.group(1), define.group(2)))
         tdef = TYPEDEF.match(line)
         if tdef:
-            typedefs[tdef.group(2)] = CFunc(tdef.group(2), tdef.group(1), parse_params(tdef.group(3)))
+            params = parse_params(tdef.group(3))
+            typedefs[tdef.group(2)] = CFunc(tdef.group(2), tdef.group(1), params)
         func = FUNC.match(line)
         if func:
             funcs.append(CFunc(func.group(2), func.group(1).strip(), parse_params(func.group(3))))
@@ -276,8 +277,15 @@ def add_param(pl: Plan, func: CFunc, p: Param, ctx: tuple[str | None, dict[str, 
         pl.args.append(f"{src}_p.count")
     elif p.name.endswith("_len") and p.name[:-4] in names:
         pl.args.append(f"{camel(p.name[:-4])}_p.count")
-    elif p.base == "rm_ode_accepted" or p.base == "rm_ode_accepted_f32":
-        add_accepted(pl, p, t32)
+    else:
+        add_value(pl, func, p, (src, t32))
+
+
+def add_value(pl: Plan, func: CFunc, p: Param, ctx: tuple[str | None, bool]) -> None:
+    """Add a struct, an output, an array or a scalar parameter."""
+    src, t32 = ctx
+    if p.base in ("rm_ode_accepted", "rm_ode_accepted_f32"):
+        add_accepted(pl, p, t32=t32)
     elif p.base in STRUCT and p.name == "out":
         pl.pre.append(f"var out_c = {p.base}()")
         pl.args.append("&out_c")
@@ -303,7 +311,7 @@ def add_param(pl: Plan, func: CFunc, p: Param, ctx: tuple[str | None, dict[str, 
         pl.args.append(p.label)
 
 
-def add_accepted(pl: Plan, p: Param, t32: bool) -> None:
+def add_accepted(pl: Plan, p: Param, *, t32: bool) -> None:
     """Add the step record of the Hermite call: four arrays and a C struct."""
     kind = "OdeAcceptedFloat" if t32 else "OdeAccepted"
     pl.decls.append(f"{p.label}: {kind}")
@@ -328,8 +336,8 @@ def add_array(pl: Plan, func: CFunc, p: Param, src: str | None) -> None:
         pl.opens.append(f"{label}.withUnsafeMutableBufferPointer {{ {label}_p -> Int32 in")
     pl.args.append(f"{label}_p.baseAddress")
     if src and not len_partner(p, func) and p.name != src:
-        check = f"guard {label}.count >= {src}.count else {{ throw OdeError.shortArray(\"{p.name}\") }}"
-        pl.pre.append(check)
+        short = f'OdeError.shortArray("{p.name}")'
+        pl.pre.append(f"guard {label}.count >= {src}.count else {{ throw {short} }}")
 
 
 def render_function(func: CFunc, typedefs: dict[str, CFunc], swift: str) -> list[str]:
@@ -349,7 +357,7 @@ def render_function(func: CFunc, typedefs: dict[str, CFunc], swift: str) -> list
     if throws:
         lines.append("        var detail = rm_ode_error_detail()")
     call = f"{func.name}({', '.join(pl.args)})"
-    lines.extend(nest(pl.opens, call, throws or ret == "Int32"))
+    lines.extend(nest(pl.opens, call, has_code=throws or ret == "Int32"))
     if throws:
         lines.append("        try odeCheck(rc, &detail)")
     if pl.result:
@@ -362,7 +370,7 @@ def render_function(func: CFunc, typedefs: dict[str, CFunc], swift: str) -> list
     return lines
 
 
-def nest(opens: list[str], call: str, has_code: bool) -> list[str]:
+def nest(opens: list[str], call: str, *, has_code: bool) -> list[str]:
     """Return the lines that open the buffers, make the call and close the buffers."""
     closers = sum(1 for o in opens if o.endswith("in"))
     var = "rc" if has_code else "text"
@@ -377,8 +385,7 @@ def nest(opens: list[str], call: str, has_code: bool) -> list[str]:
         depth += 1 if o.endswith("in") else 0
         prev = o
     body.append("    " * depth + ("return " if closers else "") + call)
-    for level in range(closers - 1, -1, -1):
-        body.append("    " * (level + 2) + "}")
+    body.extend("    " * (level + 2) + "}" for level in range(closers - 1, -1, -1))
     return body
 
 
@@ -453,9 +460,9 @@ def unit_of(name: str) -> str:
     return ""
 
 
-def result_text(func: CFunc) -> str:
+def result_text(func: CFunc, typedefs: dict[str, CFunc]) -> str:
     """Return the result column text."""
-    pl = plan(func, {})
+    pl = plan(func, typedefs)
     if pl.ret in STRUCT.values():
         return f"{pl.ret} (counts or values, see the type)"
     if pl.ret in ("Double", "Float"):
@@ -479,7 +486,7 @@ def table_rows(funcs: list[CFunc], typedefs: dict[str, CFunc]) -> list[str]:
         shown = [d.split(":")[0] for d in pl.decls]
         args = ", ".join(f"`{d}`{unit_of(d)}" for d in shown) or "none"
         forms = "double and float" if len(groups[key]) > 1 else "one form"
-        rows.append(f"| `{key}` | {args} | {result_text(first)}; {forms} |")
+        rows.append(f"| `{key}` | {args} | {result_text(first, typedefs)}; {forms} |")
     return rows
 
 

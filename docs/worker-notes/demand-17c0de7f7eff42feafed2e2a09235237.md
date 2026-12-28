@@ -5,3 +5,4 @@
 - generator runs; building swift package (swift build) to fix compile errors
 - 2026-12-28T00:31:00Z launcher: no commit for 60 s; 340 s elapsed. Files changed so far: docs/worker-notes/demand-17c0de7f7eff42feafed2e2a09235237.md, swift/.gitignore, swift/Package.swift, swift/Sources/CRiceMathOde/module.modulemap, swift/Sources/RiceMathOde/Callbacks.swift, swift/Sources/RiceMathOde/Functions.swift, swift/Sources/RiceMathOde/Types.swift, swift/Sources/RiceMathOdeExample/main.swift, swift/not-in-this-package.tsv, swift/templates/types.swift.tmpl, tools/gen_swift.py.
 - tests written (replay template, coverage, behavior); running swift test; next gate.sh, README, example, ruff
+- gate.sh, README, example written; check_pages ok; fixing ruff findings then running swift/gate.sh
