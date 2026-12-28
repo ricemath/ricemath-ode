@@ -1,0 +1,24 @@
+# ODE-VISUAL-BASIC-1-EXAMPLES-TESTS-AND-PAGE
+
+Goal: VB.NET example, tests, and page that call the C# assembly RiceMath.Ode. No second wrapper.
+
+Plan: read AGENTS.md, PLAN.md, csharp package, check_pages.py, and the current vb page. Then add vb/Directory.Build.props, example, tests, gate.sh, and rewrite vb/README.md. Prove with bash vb/gate.sh and python3 tools/check_pages.py.
+
+Why: the page still says the Visual Basic package is in preparation.
+
+Tried: read AGENTS.md, csharp API, check_pages.py, kotlin page and the C# replay. VB calls RiceMath.Ode. Forms: WorkLen (numbers), ErrorNorm Single or Rosenbrock23WorkLenF32, OdeSimple.Solve (arrays), Hermite or Stats (record). No standard-deviation form in the C# class. Next: write vb projects, tests, gate and page.
+Building the example and the tests with an empty RestoreSources. Next: fix compile errors, then write the page from the example output.
+Example output is y(1) = 0.368, accepted steps 2. Error example prints InvalidInput rtol. Tests passed. check_pages passed. Next: bash -n and bash vb/gate.sh.
+bash -n vb/gate.sh passed. bash vb/gate.sh passed with no SKIPPED line. check_pages.py passed. The C# class has no standard-deviation form, so that call is omitted and the page says so.
+- 2026-12-28T01:28:08Z launcher: no commit for 60 s; 94 s elapsed. Files changed so far: docs/worker-notes/demand-b08582e447314a50a1b8c8a86e99be7e.md.
+- 2026-12-28T01:29:08Z launcher: no commit for 60 s; 154 s elapsed. Files changed so far: docs/worker-notes/demand-b08582e447314a50a1b8c8a86e99be7e.md.
+- 2026-12-28T01:30:11Z launcher: no commit for 60 s; 217 s elapsed. Files changed so far: docs/worker-notes/demand-b08582e447314a50a1b8c8a86e99be7e.md.
+- 2026-12-28T01:31:15Z launcher: no commit for 60 s; 281 s elapsed. Files changed so far: docs/worker-notes/demand-b08582e447314a50a1b8c8a86e99be7e.md.
+- 2026-12-28T01:32:20Z launcher: no commit for 60 s; 346 s elapsed. Files changed so far: docs/worker-notes/demand-b08582e447314a50a1b8c8a86e99be7e.md.
+- 2026-12-28T01:34:42Z launcher: no commit for 70 s; 488 s elapsed. Files changed so far: docs/worker-notes/demand-b08582e447314a50a1b8c8a86e99be7e.md, vb/Directory.Build.props, vb/example/Example.vbproj, vb/example/Program.vb, vb/tests/RiceMath.Ode.Vb.Tests.vbproj.
+- 2026-12-28T01:35:42Z launcher: no commit for 60 s; 548 s elapsed. Files changed so far: docs/worker-notes/demand-b08582e447314a50a1b8c8a86e99be7e.md, vb/Directory.Build.props, vb/example/Example.vbproj, vb/example/Program.vb, vb/tests/RiceMath.Ode.Vb.Tests.vbproj.
+- 2026-12-28T01:36:42Z launcher: no commit for 60 s; 608 s elapsed. Files changed so far: docs/worker-notes/demand-b08582e447314a50a1b8c8a86e99be7e.md, vb/Directory.Build.props, vb/example/Example.vbproj, vb/example/Program.vb, vb/tests/RiceMath.Ode.Vb.Tests.vbproj.
+- 2026-12-28T01:37:44Z launcher: no commit for 61 s; 670 s elapsed. Files changed so far: docs/worker-notes/demand-b08582e447314a50a1b8c8a86e99be7e.md, vb/Directory.Build.props, vb/example/Example.vbproj, vb/example/Program.vb, vb/tests/RiceMath.Ode.Vb.Tests.vbproj.
+- 2026-12-28T01:39:46Z launcher: no commit for 60 s; 792 s elapsed. Files changed so far: docs/worker-notes/demand-b08582e447314a50a1b8c8a86e99be7e.md, vb/Directory.Build.props, vb/example/Example.vbproj, vb/example/Program.vb, vb/tests/Program.vb, vb/tests/RiceMath.Ode.Vb.Tests.vbproj.
+- 2026-12-28T01:40:50Z launcher: no commit for 63 s; 856 s elapsed. Files changed so far: docs/worker-notes/demand-b08582e447314a50a1b8c8a86e99be7e.md, vb/Directory.Build.props, vb/example/Example.vbproj, vb/example/Program.vb, vb/tests/Program.vb, vb/tests/RiceMath.Ode.Vb.Tests.vbproj.
+- 2026-12-28T01:44:09Z launcher: no commit for 71 s; 1055 s elapsed. Files changed so far: docs/worker-notes/demand-b08582e447314a50a1b8c8a86e99be7e.md, vb/Directory.Build.props, vb/README.md, vb/example/Example.vbproj, vb/example/Program.vb, vb/gate.sh, vb/tests/Program.vb, vb/tests/RiceMath.Ode.Vb.Tests.vbproj.
