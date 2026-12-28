@@ -79,13 +79,6 @@ pub mod batch;
 pub mod control;
 pub mod hermite;
 #[cfg(feature = "simd")]
-#[cfg_attr(
-    any(target_arch = "x86_64", target_arch = "aarch64"),
-    expect(
-        unsafe_code,
-        reason = "SIMD kernels: std::arch intrinsics, scalar kernels are the reference"
-    )
-)]
 mod simd;
 pub mod solve;
 pub mod step;
