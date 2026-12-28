@@ -41,7 +41,7 @@ foreach ($lines as $line) {
         $want = ReplayCall::decode($row[5]);
         check(count($got) === count($want), "result length $line");
         foreach ($want as $i => $w) {
-            check(ReplayCall::same($got[$i], $w), "$row[3] {$call->name} $row[1] index $i got {$got[$i]} want $w");
+            check(ReplayCall::same($got[$i], $w), "$row[3] {$call->name} $row[1] index $i got " . var_export($got[$i], true) . " want " . var_export($w, true));
         }
     } catch (OdeException $e) {
         $okField = $row[7] === '-' || $row[7] === $e->field;
