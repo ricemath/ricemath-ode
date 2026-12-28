@@ -2,6 +2,114 @@
 
 **Languages:** [Rust](https://github.com/ricemath/ricemath-ode/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-ode/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-ode/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-ode/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-ode/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-ode/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-ode/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-ode/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-ode/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-ode/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-ode/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-ode/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-ode/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-ode/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-ode/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-ode/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-ode/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-ode/blob/main/vb/README.md)
 
+Follow a system that changes with time. Give the rule of change and the start state. The package gives the state at a later time. It is a PHP wrapper over the C library of this project, and it uses the FFI extension of PHP. It has no other package.
+
+## Install
+
+The package is not in a public package index. Use the source:
+
+1. Use PHP 8.2 or later with the `ffi` extension. In `php.ini` set `ffi.enable=1` (or start PHP with `-d ffi.enable=1`).
+2. Copy the `php/` folder of this repository into your project.
+3. Build the C library in a copy of this repository: `cargo build --release -p ricemath-ode-capi`. This makes `target/release/libricemath_ode_capi.so` (on macOS `libricemath_ode_capi.dylib`, on Windows `ricemath_ode_capi.dll`).
+4. In the `composer.json` of your project, add the folder as a path repository, and require the package:
+
+```json
+{
+    "repositories": [{"type": "path", "url": "php"}],
+    "require": {"ricemath/ode": "*@dev"}
+}
+```
+
+5. Run `composer update`. Composer makes `vendor/autoload.php`.
+
+The loader looks for the C library in this order: the environment variable `RICEMATH_ODE_LIB` (the full path of the file), then the folder `php/lib/` of the package, then the library search of the system. If all three fail, `OdeException` names each place that it tried.
+
+## Example
+
+The value starts at 1 and decays at a rate equal to itself. Time is in seconds. The state is a fraction of its start value. Save this as `example.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+require __DIR__ . '/vendor/autoload.php';
+
+use RiceMath\Ode\Ode;
+
+$y = [1.0];
+$work = array_fill(0, Ode::workLen(Ode::methodStages(Ode::DOPRI5), 1), 0.0);
+Ode::solve(Ode::DOPRI5, function (float $t, array $y, array &$dy): void {
+    $dy[0] = -$y[0];
+}, 0.0, 1.0, $y, 1, Ode::defaultOptions(), $work);
+printf("y(1) = %.3f\n", $y[0]);
+```
+
+Run it with `RICEMATH_ODE_LIB=$PWD/target/release/libricemath_ode_capi.so php -d ffi.enable=1 example.php`. Output:
+
+```text
+y(1) = 0.368
+```
+
+## Read an error
+
+Each call that can fail throws `RiceMath\Ode\OdeException`. A status number is never a result. The exception has these fields:
+
+- `kind`: an `ErrorKind` value (`InvalidInput`, `StepSizeTooSmall`, `TooManySteps`, `NonFiniteValue`, `SingularMatrix`, `NullPointer`, `Panic`, `UnknownError`, or `LibraryNotLoaded`).
+- `status`: the C code. The low 8 bits are the kind. The next bits name the argument at fault.
+- `field`: the name of the input at fault, for example `rtol`.
+- `reason`: a short text.
+- `set`: bits 1, 2, 4, 8 and 16 tell which of `expected`, `found`, `index`, `expectedValue` and `foundValue` have a value.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+require __DIR__ . '/vendor/autoload.php';
+
+use RiceMath\Ode\Ode;
+use RiceMath\Ode\OdeException;
+use RiceMath\Ode\Options;
+
+try {
+    Ode::validateOptions(new Options(-1.0, 1e-6, 0.0, INF, 100000));
+} catch (OdeException $error) {
+    echo $error->kind->name, ' ', $error->field, "\n";
+}
+```
+
+Output:
+
+```text
+InvalidInput rtol
+```
+
+The same process can make another call after an error. An array that a call changes (a `array &` argument) changes only when the call succeeds.
+
+## Read a result with a standard deviation
+
+The library has no call that gives a result with a standard deviation and a note. So this package has none. A solve gives a `Stats` value (counts of steps and calls) and changes the state array `y`.
+
+## Values and callbacks
+
+- Numbers are PHP `float` and `int`. A state is a PHP list of `float`. A matrix is a list in row-major order.
+- Every function that has a float form in C has a second method with the end `F32`. It uses the 32-bit C float; PHP shows its values as `float`.
+- `Options` has `rtol`, `atol`, `firstStep`, `maxStep` and `maxSteps`. `Ode::defaultOptions()` gives the defaults.
+- `Stats` has `steps`, `accepted`, `rejected`, `evaluations` and `jacobians`. `Event` has `t`, `found` and `stats`. `Accepted` has `t0`, `t1`, `y0`, `y1`, `f0`, `f1` and `n`.
+- An argument with `array &` is an array that the call changes. Make it as long as the call needs, for example with `array_fill`. The length of each array goes to C. Keep `n` (the number of state values) in step with the arrays.
+- A callback gets its inputs in the order of the C callback, without `n` and the context. A callback writes its outputs into the arrays that it gets by reference. The right-hand side is `function (float $t, array $y, array &$dy): void`. A Jacobian is `function (float $t, array $y, array &$dfdy, array &$dfdt): void`. An event function is `function (float $t, array $y): float`. An observer gets an `Accepted` value and returns `true` to stop.
+- An exception that a callback throws stops the call, and is thrown again after the C call returns.
+- Method numbers are the constants `Ode::BS23`, `Ode::DOPRI5`, `Ode::RKF45`, `Ode::CASH_KARP`, `Ode::RK4`, `Ode::EULER`, `Ode::MIDPOINT`, `Ode::HEUN`, `Ode::RALSTON`, `Ode::SSPRK3` and `Ode::RK38`.
+
+## Use a web server
+
+PHP blocks the FFI extension in a web request when `ffi.enable` has its default value `preload`. For a web server, set `ffi.enable=1` in `php.ini` (not `preload`). This package calls `FFI::cdef` when the first call is made, so the `preload` mode cannot work with it. Use `opcache.preload` only to load the class files of the package at the start of the server; this is not needed for the package to work. Give the full path of the C library in `RICEMATH_ODE_LIB` (for example with `SetEnv` or `env[RICEMATH_ODE_LIB]` in the pool of PHP-FPM), or put the library in `php/lib/`. The library has no state, so calls may run at the same time, each with its own arrays.
+
+## Functions
+
+Each C function has one line in the table. The inputs of the float form are the same as the inputs of the double form. Units: `time` is your unit of time; `state` is the unit of the state values; `state per time` is the unit of the rate of change; `count` and `none` have no unit. Each input that is an array has the length of its list. The `*_len` inputs of C are not in PHP: the package gives them.
+
 <!-- functions:begin -->
 | Function (and float form) | Inputs, with units | Result, with unit |
 |---|---|---|
