@@ -1,4 +1,4 @@
-//! Checks that the NuGet workflow only builds and uploads the package, and that the gate runs the pack script.
+//! Checks that the `NuGet` workflow only builds and uploads the package, and that the gate runs the pack script.
 
 const WORKFLOW: &str = include_str!("../.github/workflows/nuget.yml");
 const GATE: &str = include_str!("../tools/gate.sh");
