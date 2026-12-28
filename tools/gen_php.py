@@ -233,7 +233,7 @@ def emit_method(f: Func, calls: dict[str, Callback]) -> list[str]:
     out += [f"        {x}" for x in plan.pre]
     call = f"$c->{f.name}({', '.join(plan.cargs)})"
     if not has_detail:
-        value = f"\\FFI::string({call})" if plan.rtype == "string" else f"(int) {call}"
+        value = f"({plan.rtype}) {call}"
         out += [f"        return {value};", "    }", ""]
         return out
     out += [f"        $status = {call};", "        Marshal::check($status, $detail, $trap);"]

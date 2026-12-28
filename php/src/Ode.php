@@ -2130,14 +2130,14 @@ final class Ode
     public static function errorKindName(int $code): string
     {
         $c = Library::ffi();
-        return \FFI::string($c->rm_ode_error_kind_name($code));
+        return (string) $c->rm_ode_error_kind_name($code);
     }
 
     /** Call rm_ode_version. */
     public static function version(): string
     {
         $c = Library::ffi();
-        return \FFI::string($c->rm_ode_version());
+        return (string) $c->rm_ode_version();
     }
 
     /** Call rm_ode_band_len. */
