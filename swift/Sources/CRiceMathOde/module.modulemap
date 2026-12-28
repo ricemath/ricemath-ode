@@ -1,0 +1,5 @@
+module CRiceMathOde [system] {
+    header "../../../capi/include/ricemath_ode.h"
+    link "ricemath_ode_capi"
+    export *
+}
