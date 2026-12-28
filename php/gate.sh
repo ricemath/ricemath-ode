@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Gate of the PHP package: generated files up to date, build the C library, replay, tests, page.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+here="${BASH_SOURCE[0]}"
+case "$here" in */*) here="${here%/*}" ;; *) here=. ;; esac
+cd "$here/.."
 command -v php >/dev/null 2>&1 || { echo "SKIPPED: PHP: php is not installed, nothing was tested"; exit 0; }
 fail() { echo "PHP gate: $*" >&2; exit 1; }
 php -r 'exit(version_compare(PHP_VERSION, "8.2.0", ">=") ? 0 : 1);' || fail "PHP is older than 8.2: $(php -r 'echo PHP_VERSION;')"
