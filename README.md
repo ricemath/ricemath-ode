@@ -56,10 +56,10 @@ The cargo feature `simd` is off by default. To turn it on:
 ricemath-ode = { version = "0.1", features = ["simd"] }
 ```
 
-It gives vector kernels for `error_norm_batch` and `hermite_batch` on x86-64 (AVX2) and ARM64 (NEON).
+No kernel has an AVX2 or NEON path now: measured vector kernels for `error_norm_batch` and `hermite_batch` were slower than the scalar kernel, so both batch functions use the scalar kernel.
 Results do not change: each batch result has the same bits as the scalar function for that element.
-The feature adds `unsafe` code in one module. Without it, the crate forbids `unsafe` code.
-Speed depends on the processor. See [docs/benchmarks.md](docs/benchmarks.md) for measured times.
+The feature adds no `unsafe` code at present.
+See [docs/benchmarks.md](docs/benchmarks.md) for measured times.
 
 ## Quick start
 
