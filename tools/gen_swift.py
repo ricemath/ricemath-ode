@@ -81,11 +81,6 @@ def camel(snake: str) -> str:
     return head + "".join(w[:1].upper() + w[1:] for w in rest)
 
 
-def upper_camel(snake: str) -> str:
-    """Return the UpperCamelCase form of a snake_case name."""
-    return "".join(w[:1].upper() + w[1:] for w in snake.lower().split("_"))
-
-
 def parse_params(text: str) -> list[Param]:
     """Return the parameters of a C parameter list."""
     out: list[Param] = []
@@ -192,9 +187,9 @@ def thunk(td: CFunc) -> list[str]:
             if p.const:
                 args.append(f"UnsafeBufferPointer(start: {p.name}, count: {size})")
             else:
-                setup.append(f"let {p.name}Buffer = UnsafeMutableBufferPointer("
-                             f"start: {p.name}, count: {size})")
-                setup.append(f"{p.name}Buffer.update(repeating: 0)")
+                decl = (f"let {p.name}Buffer = UnsafeMutableBufferPointer("
+                        f"start: {p.name}, count: {size})")
+                setup.extend((decl, f"{p.name}Buffer.update(repeating: 0)"))
                 args.append(f"{p.name}Buffer")
         else:
             args.append(p.name)
@@ -431,12 +426,8 @@ def swift_names(funcs: list[CFunc], typedefs: dict[str, CFunc]) -> dict[str, str
 
 def tsv_rows() -> list[tuple[str, str]]:
     """Return the (function, reason) lines of the not-in-this-package file."""
-    rows = []
-    for line in TSV.read_text().splitlines():
-        if line.strip():
-            name, reason = line.split("\t", 1)
-            rows.append((name, reason))
-    return rows
+    pairs = (line.split("\t", 1) for line in TSV.read_text().splitlines() if line.strip())
+    return [(pair[0], pair[1]) for pair in pairs]
 
 
 def render_functions(funcs: list[CFunc], typedefs: dict[str, CFunc]) -> str:
@@ -528,8 +519,8 @@ def render_region(funcs: list[CFunc], typedefs: dict[str, CFunc]) -> str:
 
 def splice(page: str, region: str) -> str:
     """Return the page text with the generated region between the markers."""
-    head, rest = page.split(BEGIN, 1)
-    tail = rest.split(END, 1)[1]
+    head, _, rest = page.partition(BEGIN)
+    _, _, tail = rest.partition(END)
     return f"{head}{BEGIN}\n{region}\n{END}{tail}"
 
 
