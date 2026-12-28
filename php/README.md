@@ -113,80 +113,80 @@ Each C function has one line in the table. The inputs of the float form are the 
 <!-- functions:begin -->
 | Function (and float form) | Inputs, with units | Result, with unit |
 |---|---|---|
-| `defaultOptions`, `defaultOptionsF32` | `out` (none) | `Options` (tolerances) |
-| `validateOptions`, `validateOptionsF32` | `options` (none) | no value; array arguments change |
-| `methodStages` | `method` (none), `out` (none) | count (no unit) |
-| `workLen` | `stages` (count), `n` (count), `out` (none) | count (no unit) |
-| `rosenbrock23WorkLen`, `rosenbrock23WorkLenF32` | `n` (count), `out` (none) | count (no unit) |
-| `errorNorm`, `errorNormF32` | `err` (none), `y0` (state), `y1` (state), `n` (count), `atol` (state), `rtol` (none), `out` (none) | number (unit of the quantity) |
-| `hermite`, `hermiteF32` | `step` (none), `t` (time), `out` (none) | no value; array arguments change |
-| `luFactor`, `luFactorF32` | `a` (none), `n` (count), `pivots` (none) | no value; array arguments change |
-| `luSolve`, `luSolveF32` | `a` (none), `n` (count), `pivots` (none), `b` (none) | no value; array arguments change |
-| `step`, `stepF32` | `method` (none), `f` (none), `t` (time), `h` (time), `y` (state), `n` (count), `k` (none), `y_new` (none), `err` (none) | no value; array arguments change |
-| `initialStep`, `initialStepF32` | `f` (none), `t0` (time), `t1` (time), `y` (state), `f0` (state per time), `n` (count), `q` (count), `options` (none), `work` (none), `out` (none) | number (unit of the quantity) |
-| `solve`, `solveF32` | `method` (none), `f` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `out` (none) | `Stats` (counts, no unit) |
-| `solveWith`, `solveWithF32` | `method` (none), `f` (none), `observe` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `out` (none) | `Stats` (counts, no unit) |
-| `solveFixed`, `solveFixedF32` | `method` (none), `f` (none), `t0` (time), `t1` (time), `steps` (count), `y` (state), `n` (count), `work` (none), `out` (none) | `Stats` (counts, no unit) |
-| `solveDense`, `solveDenseF32` | `method` (none), `f` (none), `t0` (time), `y` (state), `n` (count), `t_out` (time), `y_out` (none), `options` (none), `work` (none), `out` (none) | `Stats` (counts, no unit) |
-| `solveEvent`, `solveEventF32` | `method` (none), `f` (none), `g` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `out` (none) | `Event` (time in your time unit, found flag, `Stats`) |
-| `rosenbrock23Step`, `rosenbrock23StepF32` | `f` (none), `jac` (none), `t` (time), `h` (time), `y` (state), `n` (count), `out` (none), `work` (none), `pivots` (none) | no value; array arguments change |
-| `rosenbrock23`, `rosenbrock23F32` | `f` (none), `jac` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
-| `solveIntegral`, `solveIntegralF32` | `method` (none), `f` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `integral` (none), `options` (none), `work` (none), `out` (none) | `Stats` (counts, no unit) |
-| `solveEventDir`, `solveEventDirF32` | `method` (none), `f` (none), `g` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `direction` (none), `work` (none), `out` (none) | `Event` (time in your time unit, found flag, `Stats`) |
-| `solveFixedRichardson`, `solveFixedRichardsonF32` | `method` (none), `f` (none), `t0` (time), `t1` (time), `steps` (count), `y` (state), `n` (count), `err` (none), `work` (none), `out` (none) | `Stats` (counts, no unit) |
-| `dop853WorkLen` | `n` (count), `out` (none) | count (no unit) |
-| `dop853Step`, `dop853StepF32` | `f` (none), `t` (time), `h` (time), `y` (state), `n` (count), `k` (none), `y_new` (none), `err5` (none), `err3` (none) | no value; array arguments change |
-| `dop853ErrorNorm`, `dop853ErrorNormF32` | `err5` (none), `err3` (none), `y0` (state), `y1` (state), `n` (count), `atol` (state), `rtol` (none), `out` (none) | number (unit of the quantity) |
-| `dop853DensePrepare`, `dop853DensePrepareF32` | `f` (none), `t` (time), `h` (time), `y` (state), `n` (count), `y_new` (none), `k` (none), `rc` (none) | no value; array arguments change |
+| `defaultOptions`, `defaultOptionsF32` | none | `Options` (tolerances) |
+| `validateOptions`, `validateOptionsF32` | `options` (see Values and callbacks) | no value; array arguments change |
+| `methodStages` | `method` (none) | count (no unit) |
+| `workLen` | `stages` (count), `n` (count) | count (no unit) |
+| `rosenbrock23WorkLen`, `rosenbrock23WorkLenF32` | `n` (count) | count (no unit) |
+| `errorNorm`, `errorNormF32` | `err` (none), `y0` (state), `y1` (state), `n` (count), `atol` (state), `rtol` (none) | number (unit of the quantity) |
+| `hermite`, `hermiteF32` | `step` (see Values and callbacks), `t` (time), `out` (none) | no value; array arguments change |
+| `luFactor`, `luFactorF32` | `a` (none), `n` (count), `pivots` (count) | no value; array arguments change |
+| `luSolve`, `luSolveF32` | `a` (none), `n` (count), `pivots` (count), `b` (none) | no value; array arguments change |
+| `step`, `stepF32` | `method` (none), `f` (callback), `t` (time), `h` (time), `y` (state), `n` (count), `k` (none), `y_new` (none), `err` (none) | no value; array arguments change |
+| `initialStep`, `initialStepF32` | `f` (callback), `t0` (time), `t1` (time), `y` (state), `f0` (state per time), `n` (count), `q` (count), `options` (see Values and callbacks), `work` (state, work space) | number (unit of the quantity) |
+| `solve`, `solveF32` | `method` (none), `f` (callback), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (see Values and callbacks), `work` (state, work space) | `Stats` (counts, no unit) |
+| `solveWith`, `solveWithF32` | `method` (none), `f` (callback), `observe` (callback), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (see Values and callbacks), `work` (state, work space) | `Stats` (counts, no unit) |
+| `solveFixed`, `solveFixedF32` | `method` (none), `f` (callback), `t0` (time), `t1` (time), `steps` (count), `y` (state), `n` (count), `work` (state, work space) | `Stats` (counts, no unit) |
+| `solveDense`, `solveDenseF32` | `method` (none), `f` (callback), `t0` (time), `y` (state), `n` (count), `t_out` (time), `y_out` (none), `options` (see Values and callbacks), `work` (state, work space) | `Stats` (counts, no unit) |
+| `solveEvent`, `solveEventF32` | `method` (none), `f` (callback), `g` (callback), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (see Values and callbacks), `work` (state, work space) | `Event` (time in your time unit, found flag, `Stats`) |
+| `rosenbrock23Step`, `rosenbrock23StepF32` | `f` (callback), `jac` (callback), `t` (time), `h` (time), `y` (state), `n` (count), `out` (none), `work` (state, work space), `pivots` (count) | no value; array arguments change |
+| `rosenbrock23`, `rosenbrock23F32` | `f` (callback), `jac` (callback), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (see Values and callbacks), `work` (state, work space), `pivots` (count) | `Stats` (counts, no unit) |
+| `solveIntegral`, `solveIntegralF32` | `method` (none), `f` (callback), `t0` (time), `t1` (time), `y` (state), `n` (count), `integral` (none), `options` (see Values and callbacks), `work` (state, work space) | `Stats` (counts, no unit) |
+| `solveEventDir`, `solveEventDirF32` | `method` (none), `f` (callback), `g` (callback), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (see Values and callbacks), `direction` (none), `work` (state, work space) | `Event` (time in your time unit, found flag, `Stats`) |
+| `solveFixedRichardson`, `solveFixedRichardsonF32` | `method` (none), `f` (callback), `t0` (time), `t1` (time), `steps` (count), `y` (state), `n` (count), `err` (none), `work` (state, work space) | `Stats` (counts, no unit) |
+| `dop853WorkLen` | `n` (count) | count (no unit) |
+| `dop853Step`, `dop853StepF32` | `f` (callback), `t` (time), `h` (time), `y` (state), `n` (count), `k` (none), `y_new` (none), `err5` (none), `err3` (none) | no value; array arguments change |
+| `dop853ErrorNorm`, `dop853ErrorNormF32` | `err5` (none), `err3` (none), `y0` (state), `y1` (state), `n` (count), `atol` (state), `rtol` (none) | number (unit of the quantity) |
+| `dop853DensePrepare`, `dop853DensePrepareF32` | `f` (callback), `t` (time), `h` (time), `y` (state), `n` (count), `y_new` (none), `k` (none), `rc` (none) | no value; array arguments change |
 | `dop853DenseEval`, `dop853DenseEvalF32` | `t0` (time), `h` (time), `y0` (state), `n` (count), `rc` (none), `t` (time), `out` (none) | no value; array arguments change |
-| `dop853Solve`, `dop853SolveF32` | `f` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `out` (none) | `Stats` (counts, no unit) |
-| `dop853SolveDense`, `dop853SolveDenseF32` | `f` (none), `t0` (time), `y` (state), `n` (count), `t_out` (time), `y_out` (none), `options` (none), `work` (none), `out` (none) | `Stats` (counts, no unit) |
-| `dop853SolveEvent`, `dop853SolveEventF32` | `f` (none), `g` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `out` (none) | `Event` (time in your time unit, found flag, `Stats`) |
-| `radau5WorkLen`, `radau5WorkLenF32` | `n` (count), `out` (none) | count (no unit) |
-| `radau5FdWorkLen`, `radau5FdWorkLenF32` | `n` (count), `out` (none) | count (no unit) |
+| `dop853Solve`, `dop853SolveF32` | `f` (callback), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (see Values and callbacks), `work` (state, work space) | `Stats` (counts, no unit) |
+| `dop853SolveDense`, `dop853SolveDenseF32` | `f` (callback), `t0` (time), `y` (state), `n` (count), `t_out` (time), `y_out` (none), `options` (see Values and callbacks), `work` (state, work space) | `Stats` (counts, no unit) |
+| `dop853SolveEvent`, `dop853SolveEventF32` | `f` (callback), `g` (callback), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (see Values and callbacks), `work` (state, work space) | `Event` (time in your time unit, found flag, `Stats`) |
+| `radau5WorkLen`, `radau5WorkLenF32` | `n` (count) | count (no unit) |
+| `radau5FdWorkLen`, `radau5FdWorkLenF32` | `n` (count) | count (no unit) |
 | `radau5Tableau`, `radau5TableauF32` | `c` (none), `a` (none) | no value; array arguments change |
 | `radau5Interp`, `radau5InterpF32` | `theta` (none), `y0` (state), `z` (none), `out` (none) | no value; array arguments change |
-| `radau5`, `radau5F32` | `f` (none), `jac` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
-| `radau5Observe`, `radau5ObserveF32` | `f` (none), `jac` (none), `observe` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
-| `radau5Mass`, `radau5MassF32` | `f` (none), `jac` (none), `mass` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
-| `radau5Fd`, `radau5FdF32` | `f` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
-| `radau5MassFd`, `radau5MassFdF32` | `f` (none), `mass` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
-| `bdfWorkLen`, `bdfWorkLenF32` | `n` (count), `out` (none) | count (no unit) |
-| `bdfFdWorkLen`, `bdfFdWorkLenF32` | `n` (count), `out` (none) | count (no unit) |
-| `bdfBandWorkLen`, `bdfBandWorkLenF32` | `n` (count), `kl` (count), `ku` (count), `out` (none) | count (no unit) |
+| `radau5`, `radau5F32` | `f` (callback), `jac` (callback), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (see Values and callbacks), `work` (state, work space), `pivots` (count) | `Stats` (counts, no unit) |
+| `radau5Observe`, `radau5ObserveF32` | `f` (callback), `jac` (callback), `observe` (callback), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (see Values and callbacks), `work` (state, work space), `pivots` (count) | `Stats` (counts, no unit) |
+| `radau5Mass`, `radau5MassF32` | `f` (callback), `jac` (callback), `mass` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (see Values and callbacks), `work` (state, work space), `pivots` (count) | `Stats` (counts, no unit) |
+| `radau5Fd`, `radau5FdF32` | `f` (callback), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (see Values and callbacks), `work` (state, work space), `pivots` (count) | `Stats` (counts, no unit) |
+| `radau5MassFd`, `radau5MassFdF32` | `f` (callback), `mass` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (see Values and callbacks), `work` (state, work space), `pivots` (count) | `Stats` (counts, no unit) |
+| `bdfWorkLen`, `bdfWorkLenF32` | `n` (count) | count (no unit) |
+| `bdfFdWorkLen`, `bdfFdWorkLenF32` | `n` (count) | count (no unit) |
+| `bdfBandWorkLen`, `bdfBandWorkLenF32` | `n` (count), `kl` (count), `ku` (count) | count (no unit) |
 | `bdfInterp`, `bdfInterpF32` | `s` (none), `order` (count), `d` (none), `out` (none) | no value; array arguments change |
-| `bdf`, `bdfF32` | `f` (none), `jac` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
-| `bdfObserve`, `bdfObserveF32` | `f` (none), `jac` (none), `observe` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
-| `bdfFd`, `bdfFdF32` | `f` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
-| `bdfBand`, `bdfBandF32` | `f` (none), `jac` (none), `kl` (count), `ku` (count), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
-| `bdfFixed`, `bdfFixedF32` | `order` (count), `steps` (count), `f` (none), `jac` (none), `t0` (time), `h` (time), `hist` (none), `y` (state), `n` (count), `work` (none), `pivots` (none) | no value; array arguments change |
-| `daeWorkLen`, `daeWorkLenF32` | `n` (count), `out` (none) | count (no unit) |
-| `daeFdWorkLen`, `daeFdWorkLenF32` | `n` (count), `out` (none) | count (no unit) |
-| `daeBandWorkLen`, `daeBandWorkLenF32` | `n` (count), `kl` (count), `ku` (count), `out` (none) | count (no unit) |
-| `daeConsistentStartWorkLen`, `daeConsistentStartWorkLenF32` | `n` (count), `out` (none) | count (no unit) |
-| `daeConsistentStartFdWorkLen`, `daeConsistentStartFdWorkLenF32` | `n` (count), `out` (none) | count (no unit) |
-| `dae`, `daeF32` | `f` (none), `jac` (none), `t0` (time), `t1` (time), `y` (state), `yp` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
-| `daeObserve`, `daeObserveF32` | `f` (none), `jac` (none), `observe` (none), `t0` (time), `t1` (time), `y` (state), `yp` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
-| `daeDifferential`, `daeDifferentialF32` | `f` (none), `jac` (none), `differential` (none), `t0` (time), `t1` (time), `y` (state), `yp` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
-| `daeFd`, `daeFdF32` | `f` (none), `t0` (time), `t1` (time), `y` (state), `yp` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
-| `daeBand`, `daeBandF32` | `f` (none), `jac` (none), `kl` (count), `ku` (count), `t0` (time), `t1` (time), `y` (state), `yp` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
-| `daeConsistentStart`, `daeConsistentStartF32` | `f` (none), `jac` (none), `t0` (time), `y` (state), `yp` (state), `n` (count), `differential` (none), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
-| `daeConsistentStartFd`, `daeConsistentStartFdF32` | `f` (none), `t0` (time), `y` (state), `yp` (state), `n` (count), `differential` (none), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
-| `richardsonWorkLen` | `stages` (count), `n` (count), `out` (none) | count (no unit) |
+| `bdf`, `bdfF32` | `f` (callback), `jac` (callback), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (see Values and callbacks), `work` (state, work space), `pivots` (count) | `Stats` (counts, no unit) |
+| `bdfObserve`, `bdfObserveF32` | `f` (callback), `jac` (callback), `observe` (callback), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (see Values and callbacks), `work` (state, work space), `pivots` (count) | `Stats` (counts, no unit) |
+| `bdfFd`, `bdfFdF32` | `f` (callback), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (see Values and callbacks), `work` (state, work space), `pivots` (count) | `Stats` (counts, no unit) |
+| `bdfBand`, `bdfBandF32` | `f` (callback), `jac` (callback), `kl` (count), `ku` (count), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (see Values and callbacks), `work` (state, work space), `pivots` (count) | `Stats` (counts, no unit) |
+| `bdfFixed`, `bdfFixedF32` | `order` (count), `steps` (count), `f` (callback), `jac` (callback), `t0` (time), `h` (time), `hist` (none), `y` (state), `n` (count), `work` (state, work space), `pivots` (count) | no value; array arguments change |
+| `daeWorkLen`, `daeWorkLenF32` | `n` (count) | count (no unit) |
+| `daeFdWorkLen`, `daeFdWorkLenF32` | `n` (count) | count (no unit) |
+| `daeBandWorkLen`, `daeBandWorkLenF32` | `n` (count), `kl` (count), `ku` (count) | count (no unit) |
+| `daeConsistentStartWorkLen`, `daeConsistentStartWorkLenF32` | `n` (count) | count (no unit) |
+| `daeConsistentStartFdWorkLen`, `daeConsistentStartFdWorkLenF32` | `n` (count) | count (no unit) |
+| `dae`, `daeF32` | `f` (callback), `jac` (callback), `t0` (time), `t1` (time), `y` (state), `yp` (state), `n` (count), `options` (see Values and callbacks), `work` (state, work space), `pivots` (count) | `Stats` (counts, no unit) |
+| `daeObserve`, `daeObserveF32` | `f` (callback), `jac` (callback), `observe` (callback), `t0` (time), `t1` (time), `y` (state), `yp` (state), `n` (count), `options` (see Values and callbacks), `work` (state, work space), `pivots` (count) | `Stats` (counts, no unit) |
+| `daeDifferential`, `daeDifferentialF32` | `f` (callback), `jac` (callback), `differential` (none), `t0` (time), `t1` (time), `y` (state), `yp` (state), `n` (count), `options` (see Values and callbacks), `work` (state, work space), `pivots` (count) | `Stats` (counts, no unit) |
+| `daeFd`, `daeFdF32` | `f` (callback), `t0` (time), `t1` (time), `y` (state), `yp` (state), `n` (count), `options` (see Values and callbacks), `work` (state, work space), `pivots` (count) | `Stats` (counts, no unit) |
+| `daeBand`, `daeBandF32` | `f` (callback), `jac` (callback), `kl` (count), `ku` (count), `t0` (time), `t1` (time), `y` (state), `yp` (state), `n` (count), `options` (see Values and callbacks), `work` (state, work space), `pivots` (count) | `Stats` (counts, no unit) |
+| `daeConsistentStart`, `daeConsistentStartF32` | `f` (callback), `jac` (callback), `t0` (time), `y` (state), `yp` (state), `n` (count), `differential` (none), `options` (see Values and callbacks), `work` (state, work space), `pivots` (count) | `Stats` (counts, no unit) |
+| `daeConsistentStartFd`, `daeConsistentStartFdF32` | `f` (callback), `t0` (time), `y` (state), `yp` (state), `n` (count), `differential` (none), `options` (see Values and callbacks), `work` (state, work space), `pivots` (count) | `Stats` (counts, no unit) |
+| `richardsonWorkLen` | `stages` (count), `n` (count) | count (no unit) |
 | `errorKind` | `code` (none) | count (no unit) |
 | `errorKindName` | `code` (none) | text |
 | `version` | none | text |
-| `bandLen`, `bandLenF32` | `n` (count), `kl` (count), `ku` (count), `out` (none) | count (no unit) |
-| `rosenbrock23FdWorkLen`, `rosenbrock23FdWorkLenF32` | `n` (count), `out` (none) | count (no unit) |
-| `bandLuFactor`, `bandLuFactorF32` | `ab` (none), `n` (count), `kl` (count), `ku` (count), `pivots` (none) | no value; array arguments change |
-| `bandLuSolve`, `bandLuSolveF32` | `ab` (none), `n` (count), `kl` (count), `ku` (count), `pivots` (none), `b` (none) | no value; array arguments change |
-| `luDet`, `luDetF32` | `a` (none), `n` (count), `pivots` (none), `out` (none) | number (unit of the quantity) |
-| `luSolveTranspose`, `luSolveTransposeF32` | `a` (none), `n` (count), `pivots` (none), `b` (none) | no value; array arguments change |
-| `bandLuDet`, `bandLuDetF32` | `ab` (none), `n` (count), `kl` (count), `ku` (count), `pivots` (none), `out` (none) | number (unit of the quantity) |
-| `matrixNorm1`, `matrixNorm1F32` | `a` (none), `n` (count), `out` (none) | number (unit of the quantity) |
-| `luRcond1`, `luRcond1F32` | `a` (none), `n` (count), `pivots` (none), `anorm` (matrix), `work` (none), `out` (none) | number (unit of the quantity) |
-| `fdJacobian`, `fdJacobianF32` | `f` (none), `t` (time), `y` (state), `n` (count), `f0` (state per time), `jy` (none), `jt` (none), `work` (none) | no value; array arguments change |
-| `rosenbrock23Fd`, `rosenbrock23FdF32` | `f` (none), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (none), `work` (none), `pivots` (none), `out` (none) | `Stats` (counts, no unit) |
+| `bandLen`, `bandLenF32` | `n` (count), `kl` (count), `ku` (count) | count (no unit) |
+| `rosenbrock23FdWorkLen`, `rosenbrock23FdWorkLenF32` | `n` (count) | count (no unit) |
+| `bandLuFactor`, `bandLuFactorF32` | `ab` (none), `n` (count), `kl` (count), `ku` (count), `pivots` (count) | no value; array arguments change |
+| `bandLuSolve`, `bandLuSolveF32` | `ab` (none), `n` (count), `kl` (count), `ku` (count), `pivots` (count), `b` (none) | no value; array arguments change |
+| `luDet`, `luDetF32` | `a` (none), `n` (count), `pivots` (count) | number (unit of the quantity) |
+| `luSolveTranspose`, `luSolveTransposeF32` | `a` (none), `n` (count), `pivots` (count), `b` (none) | no value; array arguments change |
+| `bandLuDet`, `bandLuDetF32` | `ab` (none), `n` (count), `kl` (count), `ku` (count), `pivots` (count) | number (unit of the quantity) |
+| `matrixNorm1`, `matrixNorm1F32` | `a` (none), `n` (count) | number (unit of the quantity) |
+| `luRcond1`, `luRcond1F32` | `a` (none), `n` (count), `pivots` (count), `anorm` (matrix), `work` (state, work space) | number (unit of the quantity) |
+| `fdJacobian`, `fdJacobianF32` | `f` (callback), `t` (time), `y` (state), `n` (count), `f0` (state per time), `jy` (none), `jt` (none), `work` (state, work space) | no value; array arguments change |
+| `rosenbrock23Fd`, `rosenbrock23FdF32` | `f` (callback), `t0` (time), `t1` (time), `y` (state), `n` (count), `options` (see Values and callbacks), `work` (state, work space), `pivots` (count) | `Stats` (counts, no unit) |
 <!-- functions:end -->
 <!-- sections:begin -->
 ### bandLen

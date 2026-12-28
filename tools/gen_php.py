@@ -24,7 +24,7 @@ UNITS = {
     "t": "time", "t0": "time", "t1": "time", "h": "time", "t_out": "time",
     "first_step": "time", "max_step": "time", "y": "state", "y0": "state",
     "y1": "state", "yp": "state", "f0": "state per time", "f1": "state per time",
-    "atol": "state", "rtol": "none", "theta": "none", "s": "none", "anorm": "matrix",
+    "work": "state, work space", "pivots": "count", "atol": "state", "rtol": "none", "theta": "none", "s": "none", "anorm": "matrix",
 }
 SIZES = {"dfdy": "$n * $n", "z": "3 * $n", "d": "($order + 1) * $n"}
 
@@ -318,6 +318,10 @@ def render_callbacks(calls: list[Callback]) -> str:
 def describe(p: Param) -> str:
     """Describe one input of the page table with its unit."""
     unit = UNITS.get(p.name)
+    if unit is None and p.ctype.startswith("rm_ode_") and "*" not in p.ctype:
+        return f"`{p.name}` (callback)"
+    if unit is None and p.ctype.startswith(("const rm_ode_", "rm_ode_")):
+        return f"`{p.name}` (see Values and callbacks)"
     if unit is None:
         unit = "count" if p.ctype in ("size_t", "uint32_t") else "none"
     return f"`{p.name}` ({unit})"
@@ -329,6 +333,7 @@ def table_row(f: Func, plan: Plan) -> str:
     shown = [
         p for p in f.params
         if p.name not in ("detail", "ctx")
+        and not (p.name == "out" and plan.result)
         and not (p.name.endswith("_len") and p.name[:-4] in names)
     ]
     inputs = ", ".join(describe(p) for p in shown) or "none"
