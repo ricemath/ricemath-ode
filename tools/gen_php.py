@@ -368,10 +368,9 @@ def render_sections(funcs: list[Func]) -> str:
         if f"rm_ode_{name}" not in have or not words:
             missing.append(name)
             continue
-        out += [f"### {camel('rm_ode_' + name)}", "",
-                f"**In plain words:** {words}", "",
-                f"The PHP call is `Ode::{camel('rm_ode_' + name)}`;"
-                + " the float form has the end `F32`.", ""]
+        php = camel("rm_ode_" + name)
+        out += [f"### {php}", "", f"**In plain words:** {words}", "",
+                f"The PHP call is `Ode::{php}`; the float form has the end `F32`.", ""]
     if missing:
         out.append("Not in this language: " + ", ".join(missing))
         out.append("")
