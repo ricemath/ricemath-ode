@@ -94,7 +94,7 @@ def build(cells):
             printed, value = next(results)
             outputs = []
             if printed:
-                outputs.append({"name": "stdout", "output_type": "stream", "text": source_lines(printed)})
+                outputs.append({"name": "stdout", "output_type": "stream", "text": printed.splitlines(keepends=True)})
             if value is not None:
                 outputs.append(
                     {

@@ -69,7 +69,7 @@ except ode.TooManyStepsError as err:
 
 ## Task 3: solve linear equations
 
-The function `lu_factor` splits a matrix into two triangles. Then `lu_solve` solves `A x = b`. A call changes its lists in place. Here A has the rows (4, 3) and (6, 3). The vector b is (10, 12) in volts. The answer x is in amperes and the determinant is in ohm squared.
+The function `lu_factor` splits a matrix into two triangles. Then `lu_solve` solves `A x = b`. A call changes its lists in place. Here A has the rows (4, 3) and (6, 3), in ohms. The vector b is (10, 12) in volts. The answer x is in amperes and the determinant is in ohm squared.
 
 ```python
 a = [4.0, 3.0, 6.0, 3.0]
