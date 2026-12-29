@@ -30,12 +30,16 @@ fn generator_gives_same_bytes() {
     if !lib_built() {
         return; // The gate builds the C library first and runs the same check.
     }
-    assert!(python(&["tools/gen_notebook.py", "--check"])
-        .status
-        .success());
-    assert!(python(&["tools/gen_notebook.py", "--check"])
-        .status
-        .success());
+    assert!(
+        python(&["tools/gen_notebook.py", "--check"])
+            .status
+            .success()
+    );
+    assert!(
+        python(&["tools/gen_notebook.py", "--check"])
+            .status
+            .success()
+    );
 }
 
 /// Given the notebook with its three tasks, when `tools/check_notebook.py` runs, then each stored
