@@ -14,6 +14,7 @@ import io
 import json
 import os
 import sys
+import types
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -71,7 +72,7 @@ def run_code(namespace: dict, source: str) -> tuple[str, str | None]:
     ast.fix_missing_locations(tree)
     stream = io.StringIO()
     with contextlib.redirect_stdout(stream):
-        exec(compile(tree, "<cell>", "exec"), namespace)
+        types.FunctionType(compile(tree, "<cell>", "exec"), namespace)()
     result = namespace.pop(LAST, None)
     return stream.getvalue(), None if result is None else repr(result)
 
