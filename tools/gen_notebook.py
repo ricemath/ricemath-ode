@@ -9,7 +9,6 @@ is not run. Run: python3 -I tools/gen_notebook.py [--check]
 from __future__ import annotations
 
 import ast
-import code
 import contextlib
 import io
 import json
@@ -57,18 +56,10 @@ def setup_path() -> None:
     os.environ["MPLBACKEND"] = "Agg"
 
 
-class Runner(code.InteractiveInterpreter):
-    """Run code objects in one namespace and raise at the first error."""
-
-    def showtraceback(self) -> None:
-        """Raise the error again, so that a failing cell stops the run."""
-        raise sys.exception()  # the error that runcode caught
-
-
 LAST = "_last_value_of_the_cell"
 
 
-def run_code(runner: Runner, source: str) -> tuple[str, str | None]:
+def run_code(namespace: dict, source: str) -> tuple[str, str | None]:
     """Run one code cell. Return (printed text, repr of the last expression or None)."""
     lines = [line for line in source.splitlines() if not line.startswith("%")]
     tree = ast.parse("\n".join(lines))
@@ -80,15 +71,15 @@ def run_code(runner: Runner, source: str) -> tuple[str, str | None]:
     ast.fix_missing_locations(tree)
     stream = io.StringIO()
     with contextlib.redirect_stdout(stream):
-        runner.runcode(compile(tree, "<cell>", "exec"))
-    result = runner.locals.pop(LAST, None)
+        exec(compile(tree, "<cell>", "exec"), namespace)
+    result = namespace.pop(LAST, None)
     return stream.getvalue(), None if result is None else repr(result)
 
 
 def run_cells(cells: list[tuple[str, str]]) -> list[tuple[str, str | None]]:
     """Run all code cells in one namespace; return one (text, value) pair for each code cell."""
     setup_path()
-    runner = Runner({"__name__": "__main__"})
+    runner: dict = {"__name__": "__main__"}
     return [run_code(runner, text) for kind, text in cells if kind == "code"]
 
 
