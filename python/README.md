@@ -8,6 +8,8 @@ Many things change with time. A hot cup of tea cools down. A ball falls and boun
 
 Each function works in f64 and in f32 (the `_f32` names). The results have the same bits on every platform.
 
+Try it in a notebook: [Open the first-steps notebook in Colab](https://colab.research.google.com/github/ricemath/ricemath-ode/blob/main/notebooks/first_steps.ipynb).
+
 ## Install
 
 ```sh

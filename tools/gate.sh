@@ -614,6 +614,10 @@ mkdir -p target/pyo3/module/pyrmathode
 cp target/pyo3/release/lib_native_pyo3.so target/pyo3/module/pyrmathode/_native_pyo3.abi3.so
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_ODE_LIB="$PWD/target/release/libricemath_ode_capi.so" RICEMATH_ODE_PYO3_DIR="$PWD/target/pyo3/module" python3 -m pytest -q -p no:cacheprovider --durations=3 python/tests/test_pyo3_errors.py
 
+step "Python: first-steps notebook is up to date and its stored outputs agree with the package"
+python3 -I tools/gen_notebook.py --check
+python3 -I tools/check_notebook.py
+
 step "Python: package tests under pytest (ctypes over the C library)"
 mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-ode-wasm --example fixture_results > target/python/fixture_results.tsv

@@ -4,6 +4,8 @@ This file lists what is new in each release of `ricemath-ode`, newest first.
 
 ## Unreleased
 
+- New first-steps notebook `notebooks/first_steps.ipynb` for `pyrmathode` 0.1.2: a stiff initial-value problem, tolerance control and linear algebra, with stored outputs that the gate checks (`tools/gen_notebook.py`, `tools/check_notebook.py`).
+
 - With `simd`, the batch functions no longer use the AVX2 and NEON arithmetic kernels: they were 5 to 15 times slower than the scalar loop. Both batch functions use the scalar kernel, with the same bits. The public functions and the feature stay. See `docs/benchmarks.md`.
 
 - New pages for Kotlin, PHP, Swift and Visual Basic say that each package is in preparation. The Languages line of every page links to them, and the gate has a step for each language.
