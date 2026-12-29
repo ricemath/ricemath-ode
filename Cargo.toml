@@ -21,7 +21,7 @@ include = [
     "!/tests/wheel_licence_workflow.rs", "!/tests/nuget_package.rs",
     "!/tests/project_progress.rs", "!/tests/readme_for_users.rs",
     "!/tests/validation_report_coverage.rs", "!/tests/sverif/**", "!/tests/tool_present/**",
-    "!/tests/bibliography/**",
+    "!/tests/bibliography/**", "!/tests/first_steps_notebook.rs",
 ]
 
 [lib]
