@@ -449,7 +449,7 @@ test("gate job uses the shared image by sha256 digest", () => {
   );
   assert.match(
     workflow,
-    /^      image: ghcr\.io\/ricemath\/ricemath-gate@sha256:ad930e5e98f76171649eafdd00cad7a1fdb547d96f7a3e5f65a85d20c2404bc9$/m,
+    /^      image: ghcr\.io\/ricemath\/ricemath-gate@sha256:228e761ebd0252ddda32759ecacd9cf058e94b2e3def95fdd3ce17352bf61bed$/m,
   );
   assert.doesNotMatch(workflow, /ricemath-gate:[^@\s]*$/m);
 });
