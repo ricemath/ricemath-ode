@@ -151,3 +151,6 @@ Calls check nulls, convert, call the core, write successful outputs, write detai
 The code identifies the C argument; `field` preserves the core name, such as `rtol`.
 Solver `t` goes in `found_value`, singular `column` in `index`; `h` is not given.
 No error state is stored; each call in progress, including callbacks, uses its own struct.
+
+## First-steps notebook
+`notebooks/first_steps.ipynb` is made by `tools/gen_notebook.py` from `notebooks/first_steps.md` (standard library only; never edit the `.ipynb` by hand). The gate runs `gen_notebook.py --check` and `tools/check_notebook.py`. Use only functions of the released `pyrmathode` that the notebook pins.
