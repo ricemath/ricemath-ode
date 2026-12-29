@@ -13,7 +13,10 @@ import json
 import re
 import sys
 from pathlib import Path
-from types import ModuleType
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from types import ModuleType
 
 ROOT = Path(__file__).resolve().parent.parent
 NUMBER = re.compile(
@@ -30,7 +33,8 @@ def load_generator() -> ModuleType:
         "gen_notebook", ROOT / "tools" / "gen_notebook.py"
     )
     if spec is None or spec.loader is None:
-        raise ImportError("cannot load tools/gen_notebook.py")
+        message = "cannot load tools/gen_notebook.py"
+        raise ImportError(message)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
