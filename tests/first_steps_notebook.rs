@@ -24,17 +24,21 @@ fn lib_built() -> bool {
     Path::new(env!("CARGO_MANIFEST_DIR")).join(LIB).exists()
 }
 
-/// Given notebooks/first_steps.md, when the generator runs twice, then the notebook has the same bytes.
+/// Given `notebooks/first_steps.md`, when the generator runs twice, then the notebook has the same bytes.
 #[test]
 fn generator_gives_same_bytes() {
     if !lib_built() {
         return; // The gate builds the C library first and runs the same check.
     }
-    assert!(python(&["tools/gen_notebook.py", "--check"]).status.success());
-    assert!(python(&["tools/gen_notebook.py", "--check"]).status.success());
+    assert!(python(&["tools/gen_notebook.py", "--check"])
+        .status
+        .success());
+    assert!(python(&["tools/gen_notebook.py", "--check"])
+        .status
+        .success());
 }
 
-/// Given the notebook with its three tasks, when tools/check_notebook.py runs, then each stored
+/// Given the notebook with its three tasks, when `tools/check_notebook.py` runs, then each stored
 /// output agrees with the package of the gate.
 #[test]
 fn stored_outputs_agree_with_package() {
@@ -51,7 +55,11 @@ fn stored_outputs_agree_with_package() {
     assert!(SOURCE.contains("Rust crate has more methods"));
     if lib_built() {
         let out = python(&["tools/check_notebook.py"]);
-        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
     }
 }
 
@@ -65,7 +73,11 @@ fn changed_number_fails_and_names_cell() {
     std::fs::create_dir_all(&dir).expect("temp dir");
     let bad = dir.join("bad.ipynb");
     std::fs::write(&bad, NOTEBOOK.replace("0.367867", "0.367868")).expect("write");
-    let out = python(&["tools/check_notebook.py", "--notebook", bad.to_str().expect("utf8")]);
+    let out = python(&[
+        "tools/check_notebook.py",
+        "--notebook",
+        bad.to_str().expect("utf8"),
+    ]);
     assert!(!out.status.success());
     assert!(String::from_utf8_lossy(&out.stderr).contains("cell 6 (cell-06)"));
 }

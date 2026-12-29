@@ -6,6 +6,8 @@ Run: python3 -I tools/check_notebook.py [--notebook FILE] [--fixtures FILE]
 The package and the C library are the ones of the gate (python/ and target/release).
 """
 
+from __future__ import annotations
+
 import importlib.util
 import json
 import re
@@ -13,22 +15,26 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-NUMBER = re.compile(r"[-+]?(?:\d+\.?\d*(?:[eE][-+]?\d+)?|\.\d+(?:[eE][-+]?\d+)?|(?<![A-Za-z])(?:inf|nan)(?![A-Za-z]))")
-STEP = re.compile(r"^step h=(\S+) y=(\S+) err=(\S+)$", re.M)
+NUMBER = re.compile(
+    r"[-+]?(?:\d+\.?\d*(?:[eE][-+]?\d+)?|\.\d+(?:[eE][-+]?\d+)?|(?<![A-Za-z])(?:inf|nan)(?![A-Za-z]))"
+)
+STEP = re.compile(r"^step h=(\S+) y=(\S+) err=(\S+)$", re.MULTILINE)
 EPS = 2.0**-52
 REL = 1e-12
 
 
-def load_generator():
+def load_generator() -> object:
     """Import tools/gen_notebook.py by path (the script runs with -I)."""
-    spec = importlib.util.spec_from_file_location("gen_notebook", ROOT / "tools" / "gen_notebook.py")
+    spec = importlib.util.spec_from_file_location(
+        "gen_notebook", ROOT / "tools" / "gen_notebook.py"
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-def same_text(stored, fresh):
-    """True when the texts are equal and their numbers agree to 1e-12 relative."""
+def same_text(stored: str, fresh: str) -> bool:
+    """Return True when the texts are equal and their numbers agree to 1e-12 relative."""
     if NUMBER.sub("#", stored) != NUMBER.sub("#", fresh):
         return False
     pairs = zip(NUMBER.findall(stored), NUMBER.findall(fresh), strict=True)
@@ -39,8 +45,8 @@ def same_text(stored, fresh):
     return True
 
 
-def stored_text(cell):
-    """The stored output of a code cell as one text (stream text, then result)."""
+def stored_text(cell: dict) -> str:
+    """Return the stored output of a code cell as one text (stream text, then result)."""
     parts = []
     for item in cell.get("outputs", []):
         if item["output_type"] == "stream":
@@ -50,24 +56,31 @@ def stored_text(cell):
     return "".join(parts)
 
 
-def fresh_text(result):
-    """The fresh output of a cell: printed text, then the value of the last expression."""
+def fresh_text(result: tuple[str, str | None]) -> str:
+    """Return the fresh output: printed text, then the value of the last expression."""
     return result[0] + (result[1] or "")
 
 
-def read_fixture_steps(path):
-    """Rows of the rosenbrock23_step fixture for the decay problem, index 0: {(variant, h): (value, tol)}."""
+def read_fixture_steps(path: str | Path) -> dict:
+    """Return the decay rows of the step fixture: {(variant, h): (value, tolerance)}."""
     rows = {}
     for line in Path(path).read_text(encoding="utf-8").splitlines():
         cols = line.split("\t")
         if line.startswith("#") or len(cols) < 15:
             continue
-        if cols[:3] == ["rosenbrock23_step", "rosenbrock23", "decay"] and cols[9] == "0" and cols[4] == "0.0":
-            rows[(cols[3], float(cols[5]))] = (float(cols[11]), float(cols[14]) * float(cols[15]) * EPS)
+        if (
+            cols[:3] == ["rosenbrock23_step", "rosenbrock23", "decay"]
+            and cols[9] == "0"
+            and cols[4] == "0.0"
+        ):
+            rows[(cols[3], float(cols[5]))] = (
+                float(cols[11]),
+                float(cols[14]) * float(cols[15]) * EPS,
+            )
     return rows
 
 
-def check(notebook_path, fixture_path):
+def check(notebook_path: str | Path, fixture_path: str | Path) -> list[str]:
     """Return a list of error lines; empty when the notebook agrees."""
     gen = load_generator()
     notebook = json.loads(Path(notebook_path).read_text(encoding="utf-8"))
@@ -80,7 +93,10 @@ def check(notebook_path, fixture_path):
         fresh = fresh_text(next(results))
         fresh_all.append(fresh)
         if not same_text(stored_text(cell), fresh):
-            errors.append(f"cell {number} ({cell['id']}): stored output differs: stored {stored_text(cell)!r}, run {fresh!r}")
+            errors.append(
+                f"cell {number} ({cell['id']}): stored output differs: "
+                f"stored {stored_text(cell)!r}, run {fresh!r}"
+            )
     fixtures = read_fixture_steps(fixture_path)
     compared = 0
     for h, y, err in STEP.findall("\n".join(fresh_all)):
@@ -90,13 +106,15 @@ def check(notebook_path, fixture_path):
                 continue
             compared += 1
             if abs(float(text) - row[0]) > row[1]:
-                errors.append(f"step table h={h} {variant}: {text} differs from the fixture {row[0]!r}")
+                errors.append(
+                    f"step table h={h} {variant}: {text} differs from the fixture {row[0]!r}"
+                )
     if compared < 5:
         errors.append(f"only {compared} results compared with the fixture rows; 5 needed")
     return errors
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
     """Check the notebook; print each error and return 1 when there is one."""
     notebook = ROOT / "notebooks" / "first_steps.ipynb"
     fixtures = ROOT / "tests" / "fixtures" / "cases.tsv"
