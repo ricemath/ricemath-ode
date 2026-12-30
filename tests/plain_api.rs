@@ -153,6 +153,14 @@ fn dae_jac(_t: f64, _y: &[f64], _yp: &[f64], cj: f64, j: &mut [f64]) {
     j.copy_from_slice(&[1.3 + cj, 0.0, -0.5, 1.0]);
 }
 
+/// The same matrix as `dae_jac` in the band layout (kl = ku = 1).
+fn dae_jac_band(_t: f64, _y: &[f64], _yp: &[f64], cj: f64, j: &mut [f64]) {
+    j.fill(0.0);
+    for (i, c, v) in [(0, 0, 1.3 + cj), (1, 0, -0.5), (1, 1, 1.0)] {
+        j[(2 + i - c) + 4 * c] = v;
+    }
+}
+
 fn dae_run(len: usize, call: impl FnOnce(&mut [f64], &mut [f64], &mut [f64], &mut [usize]) -> Result<Stats, Error<f64>>) -> (Result<Stats, Error<f64>>, Vec<f64>, Vec<f64>) {
     let (mut y, mut yp, mut work) = (vec![1.3, 0.65], vec![-1.69, -0.845], vec![0.0; len]);
     (call(&mut y, &mut yp, &mut work, &mut [0; 2]), y, yp)
@@ -165,6 +173,14 @@ fn event_run<const S: usize>(tableau: &Tableau<S>, direction: i8) -> (Result<Eve
     let r = solve_event_dir(tableau, decay, |_t, y: &[f64]| y[0] - 0.8, 0.1, 2.7, &mut y, &EventOptions::new(&o).with_direction(direction), &mut work);
     (r, y)
 }
+
+// The names of the C header that have no plain Rust function; the C tests check them:
+// not here: default_options: the C form of `Options::default`, pinned above
+// not here: validate_options: the C form of `Options::validate`, pinned above
+// not here: error_kind: reads the variant of an `Error`; a C accessor with no Rust function
+// not here: error_kind_name: gives a text for an `Error` variant; a C accessor with no Rust function
+// not here: method_stages: the C form of `Tableau::stages`, pinned above
+// not here: version: gives a text that changes with each release, so it is no pin
 
 fn first_calls() -> Vec<(&'static str, String)> {
     pins! {
@@ -236,6 +252,8 @@ fn first_calls() -> Vec<(&'static str, String)> {
         dop853::dop853_error_norm(&[1e-7, -2e-8], &[3e-7, 1e-8], &[1.3, -0.45], &[1.2, -0.41], 1e-9, 1e-6);
         { let (mut k, mut rc) = (vec![0.0; 32], vec![0.0; 14]); let y = [1.3, -0.45]; let mut yn = [0.0; 2]; let mut e = ([0.0; 2], [0.0; 2]);
           let r = dop853::dop853_step(&mut decay, 0.1, 0.05, &y, &mut k, &mut yn, &mut e.0, &mut e.1).and_then(|()| dop853::dop853_dense_prepare(&mut decay, 0.1, 0.05, &y, &yn, &mut k, &mut rc)); (r, rc.clone(), { let mut o = [0.0; 2]; dop853::dop853_dense_eval(0.1, 0.05, &y, &rc, 0.13, &mut o); o }) };
+        dae_run(dae::dae_band_work_len(2, 1, 1), |y, yp, w, p| dae::dae_band(residual, dae_jac_band, (1, 1), (0.0, 1.5), (y, yp), &options(), (w, p)));
+        stiff(bdf::bdf_work_len(2), |y, w, p| { bdf::bdf_fixed((2, 9), decay, jac, (0.1, 0.05), &[1.3, -0.45, 1.1, -0.4, 0.95, -0.36], y, w, p).map(|()| Stats::default()) });
         Tableau::stages(&DOPRI5);
         Tableau::step_order(&DOPRI5);
     }
