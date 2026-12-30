@@ -154,3 +154,28 @@ No error state is stored; each call in progress, including callbacks, uses its o
 
 ## First-steps notebook
 `notebooks/first_steps.ipynb` is made by `tools/gen_notebook.py` from `notebooks/first_steps.md` (standard library only; never edit the `.ipynb` by hand). The gate runs `gen_notebook.py --check` and `tools/check_notebook.py`. Use only functions of the released `pyrmathode` that the notebook pins.
+
+## One file for each writer
+
+Many tasks run side by side, and two tasks never write the same file. The folder NAME.d/ makes the file NAME.EXT:
+`python3 -I tools/parts.py --write` joins `_frame.EXT` and the parts. Run it before you read a joined file or run a tool alone.
+Never commit a joined file and never change a `_frame` file: write your own part. WRITER is the name of your module or language;
+a later task for the same module uses the last part of its own task name. A part that says the same key as the frame replaces it.
+
+| For | Your file |
+|---|---|
+| a source that was read | `PROVENANCE.d/WRITER.KEY.md` (one table row) and `docs/bibliography/works.d/WRITER.KEY.toml` |
+| a remark on the sources | `PROVENANCE.d/WRITER.md` |
+| the change log | `CHANGELOG.d/WRITER.md` (lines that start with `- `) |
+| the register of the functions | `docs/bibliography/functions.d/WRITER.toml` |
+| a function with no source | `docs/missing-citations.d/WRITER.txt` (`name<TAB>reason`; `-name` removes a line of another file) |
+| lint exceptions | `tools/lint/baseline.d/WRITER.txt` (`PATH COUNT`; `-PATH` removes a line) |
+| a gate step | `tools/gate.d/NN-WRITER.sh` |
+| the rules of a language folder | `AGENTS.md` in that folder |
+
+A function cites only works of its own WRITER, of `seed` or of the frame. When another module has the source already, write your
+own file with the same KEY; the join keeps one. src/lib.rs, Cargo.toml, Cargo.lock, README.md, the pages in docs/ and this file have no part: only a
+task whose text names the file changes it, and two such tasks never run at the same time. A task for a new module needs a task
+before it that adds the empty module to src/lib.rs.
+After a merge of the base that stops in a joined file or in a `_frame` file: take the side of the base (a joined file is not in
+git), and put the lines that your branch added into your own part. In src/MODULE.rs of your module take the side of your branch.
