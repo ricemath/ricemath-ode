@@ -4,6 +4,7 @@ This file lists what is new in each release of `ricemath-ode`, newest first.
 
 ## Unreleased
 
+- A review with `SKYBUILD_REVIEW_BASE` runs only the gate steps of the languages that changed (`tools/gate_scope.py`); the whole gate runs when a shorter step fails, and the merge gate runs every step as before.
 <!-- parts -->
 - The GitHub gate check runs with corrected tool versions in the shared image.
 - New first-steps notebook `notebooks/first_steps.ipynb` for `pyrmathode` 0.1.2: a stiff initial-value problem, tolerance control and linear algebra, with stored outputs that the gate checks (`tools/gen_notebook.py`, `tools/check_notebook.py`).
