@@ -60,6 +60,9 @@ step() { printf '\n== %s\n' "$*"; }
 python3 -I tools/parts.py --write
 python3 -I tools/parts.py --check
 python3 -I tools/bibliography.py --write
+step "basics: files, one version, workflows, links, words, package"
+python3 -I tools/check_basics.py --self-test
+python3 -I tools/check_basics.py
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
 
@@ -407,6 +410,20 @@ target/capi/example > target/capi/example.actual
 diff -u target/capi/example.expected target/capi/example.actual
 LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.actual
 diff -u target/capi/example.expected target/capi/example-shared.actual
+
+step "C library: parts list (SBOM) and pkg-config file of the C archive"
+SBOM_DIR=$(mktemp -d)
+python3 -I tools/make_sbom.py ricemath-ode-capi "$SBOM_DIR/capi.cdx.json"
+test -s "$SBOM_DIR/capi.cdx.json"
+PC_DIR=$(mktemp -d)
+mkdir -p "$PC_DIR/include" "$PC_DIR/lib"
+cp capi/include/*.h "$PC_DIR/include/"
+cp target/release/libricemath_ode_capi.so "$PC_DIR/lib/"
+python3 -I tools/c_pkg_config.py "$PC_DIR" ricemath_ode_capi
+PKG_CONFIG_PATH="$PC_DIR/lib/pkgconfig" pkg-config --cflags --libs ricemath_ode_capi
+cc -std=c99 -Wall -Wextra -Werror -pedantic capi/examples/example.c $(PKG_CONFIG_PATH="$PC_DIR/lib/pkgconfig" pkg-config --cflags --libs ricemath_ode_capi) -o "$PC_DIR/example"
+LD_LIBRARY_PATH="$PC_DIR/lib" "$PC_DIR/example" > "$PC_DIR/example.actual"
+diff -u target/capi/example.expected "$PC_DIR/example.actual"
 
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=-trimpath RICEMATH_REPO_TESTS=1
 step "Go: build, vet, standard library only (go/)"

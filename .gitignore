@@ -27,3 +27,6 @@ swift/.build/
 /tools/lint/baseline.txt
 /docs/bibliography/works.bib
 /docs/pages/bibliography.md
+/docs/gate-logs/work-gate-full.log
+/docs/gate-logs/work-gate.log
+/docs/scratch/octave-workspace

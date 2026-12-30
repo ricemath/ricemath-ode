@@ -1,0 +1,1 @@
+- The gate checks the small rules of the repository (`tools/check_basics.py`), writes a parts list (SBOM) for the C archives and the crate file, and checks the pkg-config file of the C archive. The Ada, Fortran and R packages have version 0.1.2. The release workflows add a build proof, and the wheel workflow publishes for tags `py-v*`.
