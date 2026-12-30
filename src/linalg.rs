@@ -38,7 +38,7 @@
 //! the error rows `SingularMatrix` and `InvalidInput:a`.
 //! Banded forms ([`band_lu_factor`]): `spec/band_lu.yaml` and `tests/band_lu.rs`.
 
-use crate::error::{Error, check_all_finite, check_len, invalid};
+use crate::error::{Error, check_all_finite, check_len, check_no_nan, invalid};
 use crate::float::Float;
 
 /// Checks the matrix dimensions before any arithmetic or slice splitting.
@@ -260,7 +260,7 @@ pub fn lu_solve<T: Float>(
             *value = s / *diagonal;
         }
     }
-    Ok(())
+    check_no_nan("b", b)
 }
 
 /// Tells you how much storage a band matrix needs. A band matrix has numbers only near the main
@@ -520,7 +520,7 @@ pub fn band_lu_solve<T: Float>(
             *value = own.get(diagonal).map_or(s, |d| s / *d);
         }
     }
-    Ok(())
+    check_no_nan("b", b)
 }
 
 fn check_factors<T: Float>(a: &[T], n: usize, pivots: &[usize]) -> Result<usize, Error<T>> {
@@ -627,7 +627,7 @@ pub fn lu_solve_transpose<T: Float>(
     for (i, p) in pivots.iter().take(n).enumerate().rev() {
         b.swap(i, *p);
     }
-    Ok(())
+    check_no_nan("b", b)
 }
 /// Gives the determinant of a band matrix. Use it after `band_lu_factor`.
 ///

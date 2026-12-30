@@ -168,8 +168,8 @@ fn linear_algebra() {
         };
         lu_det(a = 2.0, b = 3.0) => lu_det(&[a, 1.0, 0.0, b], 2, &[0, 1]);
         matrix_norm1(a = 2.0, b = 3.0) => matrix_norm1(&[a, 1.0, -1.0, b], 2);
-        lu_rcond1(a = 2.0, b = 3.0, c = 4.0) => {
-            lu_rcond1(&[2.0, 1.0, 0.0, b], 2, &[0, 1], a, &mut [0.0; 4]).map(|r| (r, c))
+        lu_rcond1(a = 2.0, b = 3.0) => {
+            lu_rcond1(&[2.0, 1.0, 0.0, b], 2, &[0, 1], a, &mut [0.0; 4])
         };
         band_lu_factor(a = 2.0, b = 3.0) => {
             let mut ab = vec![a, b, 1.0, 2.0, 1.5, 0.5, 1.2, 2.2, 3.0, 1.0, 2.5, 1.1];
