@@ -107,6 +107,15 @@ macro_rules! sweeps {
     };
 }
 
+/// The same as `sweeps!` for functions that pass IEEE values on: the matrix functions, `step` and
+/// `solve_fixed` specify no finiteness check (the test `f4_d3_2` and `f4_d3_3` in tests/sverif.rs pin this),
+/// so NaN may be accepted and may be in the result. A panic is still a fault.
+macro_rules! sweeps_nan {
+    ($($name:ident($($a:ident = $good:expr),+) => $call:expr;)+) => {
+        $(sweep_nan(stringify!($name), [$($good),+], |[$($a),+]| $call);)+
+    };
+}
+
 /// A usize that a test case can use for a size argument.
 const SIZES: [usize; 5] = [0, 1, 3, usize::MAX / 2, usize::MAX];
 
@@ -153,7 +162,7 @@ fn control_and_interpolation() {
 
 #[test]
 fn linear_algebra() {
-    sweeps! {
+    sweeps_nan! {
         lu_factor(a = 2.0, b = 3.0, c = 4.0) => {
             let mut m = [a, b, c, 1.0];
             lu_factor(&mut m, 2, &mut [0; 2]).map(|()| m)
@@ -191,8 +200,8 @@ fn linear_algebra() {
     for x in SPECIAL {
         let mut m = a.clone();
         m[4] = x;
-        run("lu_det", &[x], || lu_det(&m, 3, &p));
-        run("lu_solve", &[x], || lu_solve(&m, 3, &p, &mut [1.0, 2.0, 3.0]));
+        run_nan("lu_det", &[x], || lu_det(&m, 3, &p));
+        run_nan("lu_solve", &[x], || lu_solve(&m, 3, &p, &mut [1.0, 2.0, 3.0]));
     }
     finish();
 }
@@ -200,25 +209,29 @@ fn linear_algebra() {
 #[test]
 fn drivers() {
     sweeps! {
+        validate(rtol = 1e-3, atol = 1e-6, first = 0.0, max_step = 1.0) => {
+            let mut o = Options::<f64>::default();
+            (o.rtol, o.atol, o.first_step, o.max_step) = (rtol, atol, first, max_step);
+            o.validate()
+        };
+    }
+    sweeps_nan! {
         step(t = 0.1, h = 0.2, y = 1.0) => {
             let (mut k, mut yn, mut err) = ([0.0; 7], [0.0], [0.0]);
             step(&DOPRI5, &mut decay, t, h, &[y], &mut k, &mut yn, &mut err).map(|()| (yn, err))
         };
+        solve_fixed(t0 = 0.0, t1 = 1.0, y = 1.0) => {
+            let mut ys = [y];
+            solve_fixed(&RK4, decay, t0, t1, 4, &mut ys, &mut [0.0; 6]).map(|_| ys)
+        };
+    }
+    sweeps! {
         solve(t0 = 0.0, t1 = 1.0, y = 1.0, rtol = 1e-3, atol = 1e-6) => {
             let mut o = Options::<f64>::default();
             (o.rtol, o.atol) = (rtol, atol);
             o.max_steps = 200;
             let mut ys = [y];
             solve(&DOPRI5, decay, t0, t1, &mut ys, &o, &mut [0.0; 9]).map(|_| ys)
-        };
-        solve_fixed(t0 = 0.0, t1 = 1.0, y = 1.0) => {
-            let mut ys = [y];
-            solve_fixed(&RK4, decay, t0, t1, 4, &mut ys, &mut [0.0; 6]).map(|_| ys)
-        };
-        validate(rtol = 1e-3, atol = 1e-6, first = 0.0, max_step = 1.0) => {
-            let mut o = Options::<f64>::default();
-            (o.rtol, o.atol, o.first_step, o.max_step) = (rtol, atol, first, max_step);
-            o.validate()
         };
     }
     // Sizes: no size makes a panic, and `work_len` and `band_len` saturate.

@@ -94,15 +94,6 @@ pub(crate) fn check_all_finite<T: Float>(name: &'static str, v: &[T]) -> Result<
     }
 }
 
-/// Checks that a result has no NaN (an overflow in the arithmetic gives one), else an error.
-pub(crate) fn check_no_nan<T: Float>(name: &'static str, v: &[T]) -> Result<(), Error<T>> {
-    if v.iter().any(|x| x.is_nan()) {
-        Err(invalid(name, "the result is NaN: the values overflow"))
-    } else {
-        Ok(())
-    }
-}
-
 /// Checks that a slice holds at least `needed` values.
 pub(crate) fn check_len<T, U>(name: &'static str, s: &[U], needed: usize) -> Result<(), Error<T>> {
     if s.len() >= needed {

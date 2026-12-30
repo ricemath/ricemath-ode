@@ -38,7 +38,7 @@
 //! the error rows `SingularMatrix` and `InvalidInput:a`.
 //! Banded forms ([`band_lu_factor`]): `spec/band_lu.yaml` and `tests/band_lu.rs`.
 
-use crate::error::{Error, check_all_finite, check_len, check_no_nan, invalid};
+use crate::error::{Error, check_len, invalid};
 use crate::float::Float;
 
 /// Checks the matrix dimensions before any arithmetic or slice splitting.
@@ -50,7 +50,6 @@ fn matrix_len<T: Float>(a: &[T], n: usize) -> Result<usize, Error<T>> {
         .checked_mul(n)
         .ok_or_else(|| invalid("a", "matrix size overflows usize"))?;
     check_len("a", a, size)?;
-    check_all_finite("a", a.split_at(size).0)?;
     Ok(size)
 }
 
@@ -224,7 +223,6 @@ pub fn lu_solve<T: Float>(
         return Err(invalid("pivots", "each pivot must be less than n"));
     }
     check_len("b", b, n)?;
-    check_all_finite("b", b.split_at(n).0)?;
     let (a, _) = a.split_at(size);
     if let Some(column) = a
         .chunks_exact(n)
@@ -260,7 +258,7 @@ pub fn lu_solve<T: Float>(
             *value = s / *diagonal;
         }
     }
-    check_no_nan("b", b)
+    Ok(())
 }
 
 /// Tells you how much storage a band matrix needs. A band matrix has numbers only near the main
@@ -380,12 +378,6 @@ pub fn band_lu_factor<T: Float>(
     let (size, width) = band_shape(ab, n, kl, ku)?;
     check_len("pivots", pivots, n)?;
     let (ab, _) = ab.split_at_mut(size);
-    // Only the entries of the band count: the fill room and the corners may hold anything.
-    for (j, column) in ab.chunks_exact(width).enumerate() {
-        let (first, last) = (j.saturating_sub(ku), n.min(j.saturating_add(kl) + 1));
-        let band = column.get(kl + ku + first - j..kl + ku + last - j).unwrap_or(&[]);
-        check_all_finite("ab", band)?;
-    }
     ab.chunks_exact_mut(width)
         .for_each(|column| column.split_at_mut(kl).0.fill(T::ZERO));
     let diagonal = kl + ku;
@@ -493,7 +485,6 @@ pub fn band_lu_solve<T: Float>(
         return Err(invalid("pivots", "each pivot must be in its column band"));
     }
     check_len("b", b, n)?;
-    check_all_finite("b", b.split_at(n).0)?;
     let (ab, _) = ab.split_at(size);
     let (b, _) = b.split_at_mut(n);
     let diagonal = kl + ku;
@@ -525,7 +516,7 @@ pub fn band_lu_solve<T: Float>(
             *value = own.get(diagonal).map_or(s, |d| s / *d);
         }
     }
-    check_no_nan("b", b)
+    Ok(())
 }
 
 fn check_factors<T: Float>(a: &[T], n: usize, pivots: &[usize]) -> Result<usize, Error<T>> {
@@ -606,7 +597,6 @@ pub fn lu_solve_transpose<T: Float>(
     let size = check_factors(a, n, pivots)?;
     let a = a.split_at(size).0;
     check_len("b", b, n)?;
-    check_all_finite("b", b.split_at(n).0)?;
     let (b, _) = b.split_at_mut(n);
     for (i, row) in a.chunks_exact(n).enumerate() {
         let (_, rest) = b.split_at_mut(i);
@@ -632,7 +622,7 @@ pub fn lu_solve_transpose<T: Float>(
     for (i, p) in pivots.iter().take(n).enumerate().rev() {
         b.swap(i, *p);
     }
-    check_no_nan("b", b)
+    Ok(())
 }
 /// Gives the determinant of a band matrix. Use it after `band_lu_factor`.
 ///
@@ -675,7 +665,6 @@ pub fn band_lu_det<T: Float>(
         det = det * column.get(kl + ku).copied().unwrap_or(T::ZERO);
         det = if *p == i { det } else { -det };
     }
-    check_no_nan("ab", &[det])?;
     Ok(det)
 }
 
