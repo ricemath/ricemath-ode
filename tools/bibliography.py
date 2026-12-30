@@ -506,7 +506,7 @@ def made(reg: Register) -> dict[str, str]:
 
 def outputs(reg: Register) -> dict[str, str]:
     """Return every generated file as path -> text."""
-    out = dict(made(reg))
+    out = made(reg).copy()
     page = render_functions_page(reg)
     if page is not None:
         out["docs/pages/functions.md"] = page
