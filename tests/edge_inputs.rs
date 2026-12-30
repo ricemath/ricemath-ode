@@ -148,6 +148,7 @@ fn control_and_interpolation() {
         (o.atol, o.rtol) = (at, rt);
         initial_step(&mut decay, t0, t1, &[y], &[f], 2, &o, &mut [0.0; 2])
     });
+    finish();
 }
 
 #[test]
@@ -193,6 +194,7 @@ fn linear_algebra() {
         run("lu_det", &[x], || lu_det(&m, 3, &p));
         run("lu_solve", &[x], || lu_solve(&m, 3, &p, &mut [1.0, 2.0, 3.0]));
     }
+    finish();
 }
 
 #[test]
@@ -233,6 +235,7 @@ fn drivers() {
     for steps in [0, 1, u32::MAX] {
         run("solve_fixed", &[], || solve_fixed(&RK4, decay, 0.0, 1e-300, steps.min(3), &mut [1.0], &mut [0.0; 6]));
     }
+    finish();
 }
 
 #[test]
@@ -256,4 +259,5 @@ fn empty_lists_and_wrong_lengths() {
         Ok::<_, ()>(())
     });
     run_nan("error_norm", &[], || Ok::<_, ()>(error_norm(&[1.0, 2.0], &[1.0], &[], 1e-6, 1e-3)));
+    finish();
 }
