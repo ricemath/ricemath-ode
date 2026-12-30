@@ -2,20 +2,33 @@
 //! `pytest` installs it in an earlier step, and each job that calls `javac`, `java` or `mvn` has the
 //! setup-java step before the first call.
 
-const FILES: [(&str, &str); 6] = [
-    ("cpan.yml", include_str!("../.github/workflows/cpan.yml")),
-    ("maven.yml", include_str!("../.github/workflows/maven.yml")),
-    (
-        "release.yml",
-        include_str!("../.github/workflows/release.yml"),
-    ),
-    ("npm.yml", include_str!("../.github/workflows/npm.yml")),
-    (
-        "wheels.yml",
-        include_str!("../.github/workflows/wheels.yml"),
-    ),
-    ("nuget.yml", include_str!("../.github/workflows/nuget.yml")),
+const NAMES: [&str; 6] = [
+    "cpan.yml",
+    "maven.yml",
+    "release.yml",
+    "npm.yml",
+    "wheels.yml",
+    "nuget.yml",
 ];
+
+/// Read the workflows at run time. `None` when the folder is absent (the unpacked crate file).
+fn load() -> Option<Vec<(&'static str, String)>> {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(".github/workflows");
+    if !dir.is_dir() {
+        println!("no .github/workflows folder here: workflow checks skipped");
+        return None;
+    }
+    Some(
+        NAMES
+            .iter()
+            .map(|n| {
+                let text = std::fs::read_to_string(dir.join(n))
+                    .unwrap_or_else(|e| panic!("cannot read workflow {n}: {e}"));
+                (*n, text)
+            })
+            .collect(),
+    )
+}
 
 /// Split the text into job blocks (a `  name:` line under `jobs:` starts one).
 fn jobs(text: &str) -> Vec<&str> {
@@ -125,7 +138,8 @@ fn problems(name: &str, text: &str) -> Vec<String> {
 #[test]
 fn release_workflows_install_what_they_call() {
     let mut all = Vec::new();
-    for (name, text) in FILES {
+    let Some(files) = load() else { return };
+    for (name, text) in &files {
         all.extend(problems(name, text));
     }
     assert!(all.is_empty(), "{all:#?}");
@@ -154,6 +168,6 @@ fn java_without_setup_fails() {
 
 #[test]
 fn maven_uses_no_architecture_java_names() {
-    let text = FILES[1].1;
-    assert!(!text.contains("JAVA_HOME_"));
+    let Some(files) = load() else { return };
+    assert!(!files[1].1.contains("JAVA_HOME_"));
 }
