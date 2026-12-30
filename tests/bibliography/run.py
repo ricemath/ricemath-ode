@@ -106,7 +106,7 @@ def test_spec_claims_more_than_register() -> None:
 
 
 def test_generated_file_differs() -> None:
-    """The made files are in the output of --write; --check writes them and does not compare them."""
+    """The made files are in the output of --write; --check does not compare them."""
     with tempfile.TemporaryDirectory() as tmp:
         root = pathlib.Path(tmp)
         for rel, text in (FILES | {"README.md": "x\n"}).items():
