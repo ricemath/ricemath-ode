@@ -380,6 +380,12 @@ pub fn band_lu_factor<T: Float>(
     let (size, width) = band_shape(ab, n, kl, ku)?;
     check_len("pivots", pivots, n)?;
     let (ab, _) = ab.split_at_mut(size);
+    // Only the entries of the band count: the fill room and the corners may hold anything.
+    for (j, column) in ab.chunks_exact(width).enumerate() {
+        let (first, last) = (j.saturating_sub(ku), n.min(j.saturating_add(kl) + 1));
+        let band = column.get(kl + ku + first - j..kl + ku + last - j).unwrap_or(&[]);
+        check_all_finite("ab", band)?;
+    }
     ab.chunks_exact_mut(width)
         .for_each(|column| column.split_at_mut(kl).0.fill(T::ZERO));
     let diagonal = kl + ku;
@@ -669,6 +675,7 @@ pub fn band_lu_det<T: Float>(
         det = det * column.get(kl + ku).copied().unwrap_or(T::ZERO);
         det = if *p == i { det } else { -det };
     }
+    check_no_nan("ab", &[det])?;
     Ok(det)
 }
 
