@@ -496,31 +496,17 @@ def render_functions_page(reg: Register) -> str | None:
     return "".join(out)
 
 
-def render_readme(reg: Register) -> str:
-    """Return README.md with the one counts line."""
-    total, done, with_entry = counts(reg)
-    line = (
-        f"Sources: {with_entry} of {total} public functions have a source entry and {done} are "
-        "complete. See [the sources](docs/pages/bibliography.md)."
-    )
-    text = (reg.root / "README.md").read_text()
-    mark = re.compile(r"<!-- bibliography -->.*?<!-- /bibliography -->", re.DOTALL)
-    block = f"<!-- bibliography -->\n{line}\n<!-- /bibliography -->"
-    if mark.search(text):
-        return mark.sub(lambda _: block, text)
-    at = text.rfind("\n---\n**[")
-    if at >= 0:
-        return text[:at].rstrip("\n") + "\n\n" + block + "\n" + text[at:]
-    return text.rstrip("\n") + "\n\n" + block + "\n"
+def made(reg: Register) -> dict[str, str]:
+    """Return the two files that are not in git: --check writes them and does not compare them."""
+    return {
+        "docs/bibliography/works.bib": render_bib(reg),
+        "docs/pages/bibliography.md": render_page(reg),
+    }
 
 
 def outputs(reg: Register) -> dict[str, str]:
     """Return every generated file as path -> text."""
-    out = {
-        "docs/bibliography/works.bib": render_bib(reg),
-        "docs/pages/bibliography.md": render_page(reg),
-        "README.md": render_readme(reg),
-    }
+    out = dict(made(reg))
     page = render_functions_page(reg)
     if page is not None:
         out["docs/pages/functions.md"] = page
@@ -532,8 +518,12 @@ def run_check(reg: Register) -> int:
     """Print the faults of the register and of the generated files; return the exit code."""
     errs = check(reg)
     if not errs:
+        for rel, text in made(reg).items():
+            (reg.root / rel).write_text(text)
         for rel, text in outputs(reg).items():
             path = reg.root / rel
+            if rel in made(reg):
+                continue
             if not path.exists() or path.read_text() != text:
                 errs.append(
                     f"{rel}: differs from what --write gives; run tools/bibliography.py --write"
