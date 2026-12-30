@@ -85,6 +85,15 @@ pub(crate) fn check_state<T: Float>(y: &[T]) -> Result<(), Error<T>> {
     }
 }
 
+/// Checks that each value of `v` is finite (the name is the argument that holds them).
+pub(crate) fn check_all_finite<T: Float>(name: &'static str, v: &[T]) -> Result<(), Error<T>> {
+    if v.iter().all(|x| x.is_finite()) {
+        Ok(())
+    } else {
+        Err(invalid(name, "each value must be finite"))
+    }
+}
+
 /// Checks that a slice holds at least `needed` values.
 pub(crate) fn check_len<T, U>(name: &'static str, s: &[U], needed: usize) -> Result<(), Error<T>> {
     if s.len() >= needed {
