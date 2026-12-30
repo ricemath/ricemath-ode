@@ -58,7 +58,8 @@ fn factored_f32() -> (Vec<f32>, Vec<usize>) {
 fn band() -> (Vec<f64>, Vec<usize>) {
     let mut ab = vec![0.0; band_len(4, 1, 1)];
     for (i, v) in ab.iter_mut().enumerate() {
-        *v = 1.7 + 0.37 * (i as f64) - 0.011 * (i * i) as f64;
+        let i = f64::from(u32::try_from(i).unwrap());
+        *v = 1.7 + 0.37 * i - 0.011 * (i * i);
     }
     let mut p = vec![0; 4];
     band_lu_factor(&mut ab, 4, 1, 1, &mut p).unwrap();
@@ -78,7 +79,15 @@ fn decay_f32(_t: f32, y: &[f32], dy: &mut [f32]) {
 fn run_solve<const S: usize>(tableau: &Tableau<S>) -> (Result<Stats, Error<f64>>, Vec<f64>) {
     let mut y = vec![1.3, -0.45];
     let mut work = vec![0.0; work_len(S, 2)];
-    let r = solve(tableau, decay, 0.1, 2.7, &mut y, &Options::default(), &mut work);
+    let r = solve(
+        tableau,
+        decay,
+        0.1,
+        2.7,
+        &mut y,
+        &Options::default(),
+        &mut work,
+    );
     (r, y)
 }
 
@@ -92,14 +101,25 @@ fn run_fixed<const S: usize>(tableau: &Tableau<S>) -> (Result<Stats, Error<f64>>
 fn one_step<const S: usize>(tableau: &Tableau<S>) -> (Result<(), Error<f64>>, Vec<f64>) {
     let (y, mut k) = ([1.3, -0.45], vec![0.0; S * 2]);
     let (mut y_new, mut err) = ([0.0; 2], [0.0; 2]);
-    let r = step(tableau, &mut decay, 0.1, 0.173, &y, &mut k, &mut y_new, &mut err);
+    let r = step(
+        tableau, &mut decay, 0.1, 0.173, &y, &mut k, &mut y_new, &mut err,
+    );
     (r, [y_new, err].concat())
 }
 
 fn start_step(q: u32) -> Result<f64, Error<f64>> {
     let (y, mut f0) = ([1.3, -0.45], [0.0; 2]);
     decay(0.1, &y, &mut f0);
-    initial_step(&mut decay, 0.1, 2.7, &y, &f0, q, &Options::default(), &mut [0.0; 4])
+    initial_step(
+        &mut decay,
+        0.1,
+        2.7,
+        &y,
+        &f0,
+        q,
+        &Options::default(),
+        &mut [0.0; 4],
+    )
 }
 
 fn accepted() -> Accepted<'static, f64> {
@@ -133,7 +153,10 @@ fn jac_t(_t: f64, _y: &[f64], j: &mut [f64], jt: &mut [f64]) {
 /// The solver result and the final state of a stiff solver run on the decay problem.
 type Run = (Result<Stats, Error<f64>>, Vec<f64>);
 
-fn stiff(len: usize, call: impl FnOnce(&mut [f64], &mut [f64], &mut [usize]) -> Result<Stats, Error<f64>>) -> Run {
+fn stiff(
+    len: usize,
+    call: impl FnOnce(&mut [f64], &mut [f64], &mut [usize]) -> Result<Stats, Error<f64>>,
+) -> Run {
     let (mut y, mut work) = (vec![1.3, -0.45], vec![0.0; len]);
     (call(&mut y, &mut work, &mut [0; 6]), y)
 }
@@ -161,16 +184,31 @@ fn dae_jac_band(_t: f64, _y: &[f64], _yp: &[f64], cj: f64, j: &mut [f64]) {
     }
 }
 
-fn dae_run(len: usize, call: impl FnOnce(&mut [f64], &mut [f64], &mut [f64], &mut [usize]) -> Result<Stats, Error<f64>>) -> (Result<Stats, Error<f64>>, Vec<f64>, Vec<f64>) {
+fn dae_run(
+    len: usize,
+    call: impl FnOnce(&mut [f64], &mut [f64], &mut [f64], &mut [usize]) -> Result<Stats, Error<f64>>,
+) -> (Result<Stats, Error<f64>>, Vec<f64>, Vec<f64>) {
     let (mut y, mut yp, mut work) = (vec![1.3, 0.65], vec![-1.69, -0.845], vec![0.0; len]);
     (call(&mut y, &mut yp, &mut work, &mut [0; 2]), y, yp)
 }
 
-fn event_run<const S: usize>(tableau: &Tableau<S>, direction: i8) -> (Result<Event<f64>, Error<f64>>, Vec<f64>) {
+fn event_run<const S: usize>(
+    tableau: &Tableau<S>,
+    direction: i8,
+) -> (Result<Event<f64>, Error<f64>>, Vec<f64>) {
     let mut y = vec![1.3, -0.45];
     let mut work = vec![0.0; work_len(S, 2) + 16];
     let o = options();
-    let r = solve_event_dir(tableau, decay, |_t, y: &[f64]| y[0] - 0.8, 0.1, 2.7, &mut y, &EventOptions::new(&o).with_direction(direction), &mut work);
+    let r = solve_event_dir(
+        tableau,
+        decay,
+        |_t, y: &[f64]| y[0] - 0.8,
+        0.1,
+        2.7,
+        &mut y,
+        &EventOptions::new(&o).with_direction(direction),
+        &mut work,
+    );
     (r, y)
 }
 

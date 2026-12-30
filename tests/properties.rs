@@ -58,33 +58,68 @@ fn decay(rate: f64) -> impl FnMut(f64, &[f64], &mut [f64]) {
 #[test]
 fn hermite_is_exact_for_a_cubic_and_hits_the_ends() {
     // The cubic Hermite form reproduces each cubic; the rounding of 4 terms is far below 1e-12.
-    law(7, [(-2.0, 2.0), (-2.0, 2.0), (-2.0, 2.0), (-2.0, 2.0), (0.0, 1.0)], |[a, b, c, d, t]| {
-        let coefficients = [a, b, c, d];
-        let ((y0, f0), (y1, f1)) = (cubic(coefficients, 0.2), cubic(coefficients, 0.9));
-        let step = Accepted { t0: 0.2, t1: 0.9, y0: &[y0], y1: &[y1], f0: &[f0], f1: &[f1] };
-        let mut out = [0.0];
-        hermite(&step, 0.2 + 0.7 * t, &mut out);
-        let (want, _) = cubic(coefficients, 0.2 + 0.7 * t);
-        assert!((out[0] - want).abs() <= 1e-12, "cubic: {:e}, not {want:e}", out[0]);
-        hermite(&step, 0.2, &mut out);
-        assert_eq!(out[0].to_bits(), y0.to_bits(), "the left end");
-    });
+    law(
+        7,
+        [
+            (-2.0, 2.0),
+            (-2.0, 2.0),
+            (-2.0, 2.0),
+            (-2.0, 2.0),
+            (0.0, 1.0),
+        ],
+        |[a, b, c, d, t]| {
+            let coefficients = [a, b, c, d];
+            let ((y0, f0), (y1, f1)) = (cubic(coefficients, 0.2), cubic(coefficients, 0.9));
+            let step = Accepted {
+                t0: 0.2,
+                t1: 0.9,
+                y0: &[y0],
+                y1: &[y1],
+                f0: &[f0],
+                f1: &[f1],
+            };
+            let mut out = [0.0];
+            hermite(&step, 0.2 + 0.7 * t, &mut out);
+            let (want, _) = cubic(coefficients, 0.2 + 0.7 * t);
+            assert!(
+                (out[0] - want).abs() <= 1e-12,
+                "cubic: {:e}, not {want:e}",
+                out[0]
+            );
+            hermite(&step, 0.2, &mut out);
+            assert_eq!(out[0].to_bits(), y0.to_bits(), "the left end");
+        },
+    );
 }
 
 #[test]
 fn error_norm_is_homogeneous_and_scale_free() {
-    law(21, [(1.0e-8, 1.0e-2), (-3.0, 3.0), (-3.0, 3.0), (1.0e-3, 1.0e3)], |[e, a, b, k]| {
-        let norm = |e: f64, a: f64, b: f64, atol: f64, rtol: f64| {
-            error_norm(&[e, -0.5 * e], &[a, b], &[b, a], atol, rtol)
-        };
-        let base = norm(e, a, b, 1e-6, 1e-3);
-        // Scaling the error, the state and the absolute tolerance together does not change the norm.
-        close("scale", norm(k * e, k * a, k * b, k * 1e-6, 1e-3), base, 1e-12);
-        // The norm is linear in the error alone.
-        close("homogeneous", norm(k * e, a, b, 1e-6, 1e-3), k * base, 1e-12);
-        // The norm does not change with the sign of the error.
-        assert_eq!(norm(-e, a, b, 1e-6, 1e-3).to_bits(), base.to_bits());
-    });
+    law(
+        21,
+        [(1.0e-8, 1.0e-2), (-3.0, 3.0), (-3.0, 3.0), (1.0e-3, 1.0e3)],
+        |[e, a, b, k]| {
+            let norm = |e: f64, a: f64, b: f64, atol: f64, rtol: f64| {
+                error_norm(&[e, -0.5 * e], &[a, b], &[b, a], atol, rtol)
+            };
+            let base = norm(e, a, b, 1e-6, 1e-3);
+            // Scaling the error, the state and the absolute tolerance together does not change the norm.
+            close(
+                "scale",
+                norm(k * e, k * a, k * b, k * 1e-6, 1e-3),
+                base,
+                1e-12,
+            );
+            // The norm is linear in the error alone.
+            close(
+                "homogeneous",
+                norm(k * e, a, b, 1e-6, 1e-3),
+                k * base,
+                1e-12,
+            );
+            // The norm does not change with the sign of the error.
+            assert_eq!(norm(-e, a, b, 1e-6, 1e-3).to_bits(), base.to_bits());
+        },
+    );
 }
 
 #[test]
@@ -101,8 +136,16 @@ fn lu_solve_gives_a_small_residual_and_the_transpose_agrees() {
             let row: f64 = (0..3).map(|j| a[3 * i + j] * x[j]).sum();
             let column: f64 = (0..3).map(|j| a[3 * j + i] * xt[j]).sum();
             // Diagonal dominance gives a condition number below 10, so the residual is a few epsilon.
-            assert!((row - b[i]).abs() <= 1e-14, "A x = b: {row:e}, not {:e}", b[i]);
-            assert!((column - b[i]).abs() <= 1e-14, "A^T x = b: {column:e}, not {:e}", b[i]);
+            assert!(
+                (row - b[i]).abs() <= 1e-14,
+                "A x = b: {row:e}, not {:e}",
+                b[i]
+            );
+            assert!(
+                (column - b[i]).abs() <= 1e-14,
+                "A^T x = b: {column:e}, not {:e}",
+                b[i]
+            );
         }
         // The determinant of the transpose is the same number, and the norm is a column sum.
         let det = lu_det(&f, 3, &p).unwrap();
@@ -110,21 +153,28 @@ fn lu_solve_gives_a_small_residual_and_the_transpose_agrees() {
             + a[2] * (a[3] * a[7] - a[4] * a[6]);
         close("determinant", det, cofactor, 1e-13);
         let norm = matrix_norm1(&a, 3).unwrap();
-        assert!(a.iter().all(|x| x.abs() <= norm), "the norm bounds each entry");
+        assert!(
+            a.iter().all(|x| x.abs() <= norm),
+            "the norm bounds each entry"
+        );
     });
 }
 
 #[test]
 fn the_adaptive_solver_follows_the_exponential() {
     // rtol = 1e-9: the global error of a decay problem is a small multiple of rtol.
-    law(45, [(0.2, 3.0), (0.5, 4.0), (0.5, 2.0)], |[rate, span, y0]| {
-        let mut options = Options::default();
-        (options.rtol, options.atol) = (1e-9, 1e-12);
-        let mut y = [y0];
-        let mut work = vec![0.0; work_len(7, 1)];
-        solve(&DOPRI5, decay(rate), 0.0, span, &mut y, &options, &mut work).unwrap();
-        close("exp", y[0], y0 * (-rate * span).exp(), 1e-6);
-    });
+    law(
+        45,
+        [(0.2, 3.0), (0.5, 4.0), (0.5, 2.0)],
+        |[rate, span, y0]| {
+            let mut options = Options::default();
+            (options.rtol, options.atol) = (1e-9, 1e-12);
+            let mut y = [y0];
+            let mut work = vec![0.0; work_len(7, 1)];
+            solve(&DOPRI5, decay(rate), 0.0, span, &mut y, &options, &mut work).unwrap();
+            close("exp", y[0], y0 * (-rate * span).exp(), 1e-6);
+        },
+    );
 }
 
 #[test]
@@ -145,13 +195,36 @@ fn the_fixed_step_order_of_rk4_is_four() {
 #[test]
 fn a_step_of_the_embedded_pair_has_a_small_error_estimate() {
     // For y' = -r y the estimate of one step of size h is of the order of (r h)^p; it is below (r h)^2.
-    law(69, [(0.5, 2.0), (0.01, 0.1), (0.5, 2.0)], |[rate, h, y0]| {
-        // The first stage `k[0] = f(t, y)` is the input of `step`.
-        let (mut k, mut y_new, mut err) = ([0.0; 7], [0.0], [0.0]);
-        k[0] = -rate * y0;
-        step(&DOPRI5, &mut decay(rate), 0.0, h, &[y0], &mut k, &mut y_new, &mut err).unwrap();
-        // The local error of a 5th order method is a small multiple of (r h)^6 / 720; this limit is 7 times that.
-        close("step", y_new[0], y0 * (-rate * h).exp(), (rate * h).powi(6) / 100.0 + 1e-15);
-        assert!(err[0].abs() <= y0 * (rate * h).powi(2), "estimate {:e}", err[0]);
-    });
+    law(
+        69,
+        [(0.5, 2.0), (0.01, 0.1), (0.5, 2.0)],
+        |[rate, h, y0]| {
+            // The first stage `k[0] = f(t, y)` is the input of `step`.
+            let (mut k, mut y_new, mut err) = ([0.0; 7], [0.0], [0.0]);
+            k[0] = -rate * y0;
+            step(
+                &DOPRI5,
+                &mut decay(rate),
+                0.0,
+                h,
+                &[y0],
+                &mut k,
+                &mut y_new,
+                &mut err,
+            )
+            .unwrap();
+            // The local error of a 5th order method is a small multiple of (r h)^6 / 720; this limit is 7 times that.
+            close(
+                "step",
+                y_new[0],
+                y0 * (-rate * h).exp(),
+                (rate * h).powi(6) / 100.0 + 1e-15,
+            );
+            assert!(
+                err[0].abs() <= y0 * (rate * h).powi(2),
+                "estimate {:e}",
+                err[0]
+            );
+        },
+    );
 }

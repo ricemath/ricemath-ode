@@ -45,7 +45,11 @@ fn run<R: Debug, E: Debug>(name: &str, a: &[f64], call: impl FnOnce() -> Result<
     };
     if let Ok(value) = result {
         if a.iter().any(|x| x.is_nan()) {
-            fault(name, "NaN accepted", format!("{name}{a:?}: NaN was accepted"));
+            fault(
+                name,
+                "NaN accepted",
+                format!("{name}{a:?}: NaN was accepted"),
+            );
         }
         let text = format!("{value:?}");
         if text.contains("NaN") {
@@ -62,11 +66,14 @@ fn run_nan<R: Debug, E: Debug>(name: &str, a: &[f64], call: impl FnOnce() -> Res
     }
 }
 
+/// A boxed call.
+type Job<'a, R, E> = Box<dyn FnOnce() -> Result<R, E> + 'a>;
+
 /// Puts each special value in each argument, alone and in two arguments at the same time.
 fn sweep_with<const N: usize, R: Debug, E: Debug>(
     name: &str,
     good: [f64; N],
-    runner: fn(&str, &[f64], Box<dyn FnOnce() -> Result<R, E> + '_>),
+    runner: fn(&str, &[f64], Job<'_, R, E>),
     call: impl Fn([f64; N]) -> Result<R, E>,
 ) {
     if call(good).is_err() {
@@ -144,20 +151,37 @@ fn band_factors() -> (Vec<f64>, Vec<usize>) {
 #[test]
 fn control_and_interpolation() {
     // `error_norm` and `hermite` return no `Result`: NaN in, NaN out is their documented rule.
-    sweep_nan("error_norm", [1e-4, 1.0, 1.1, 1e-6, 1e-3], |[e, a, b, at, rt]| {
-        Ok::<_, ()>(error_norm(&[e, 0.5 * e], &[a, 1.0], &[b, 1.0], at, rt))
-    });
-    sweep_nan("hermite", [0.3, 0.9, 1.0, 1.1, 0.5, 0.4, 0.6], |[t0, t1, y0, y1, f0, f1, t]| {
-        let step = Accepted { t0, t1, y0: &[y0], y1: &[y1], f0: &[f0], f1: &[f1] };
-        let mut out = [0.0];
-        hermite(&step, t, &mut out);
-        Ok::<_, ()>(out)
-    });
-    sweep("initial_step", [0.0, 2.0, 1.0, -2.0, 1e-6, 1e-3], |[t0, t1, y, f, at, rt]| {
-        let mut o = Options::<f64>::default();
-        (o.atol, o.rtol) = (at, rt);
-        initial_step(&mut decay, t0, t1, &[y], &[f], 2, &o, &mut [0.0; 2])
-    });
+    sweep_nan(
+        "error_norm",
+        [1e-4, 1.0, 1.1, 1e-6, 1e-3],
+        |[e, a, b, at, rt]| Ok::<_, ()>(error_norm(&[e, 0.5 * e], &[a, 1.0], &[b, 1.0], at, rt)),
+    );
+    sweep_nan(
+        "hermite",
+        [0.3, 0.9, 1.0, 1.1, 0.5, 0.4, 0.6],
+        |[t0, t1, y0, y1, f0, f1, t]| {
+            let step = Accepted {
+                t0,
+                t1,
+                y0: &[y0],
+                y1: &[y1],
+                f0: &[f0],
+                f1: &[f1],
+            };
+            let mut out = [0.0];
+            hermite(&step, t, &mut out);
+            Ok::<_, ()>(out)
+        },
+    );
+    sweep(
+        "initial_step",
+        [0.0, 2.0, 1.0, -2.0, 1e-6, 1e-3],
+        |[t0, t1, y, f, at, rt]| {
+            let mut o = Options::<f64>::default();
+            (o.atol, o.rtol) = (at, rt);
+            initial_step(&mut decay, t0, t1, &[y], &[f], 2, &o, &mut [0.0; 2])
+        },
+    );
     finish();
 }
 
@@ -202,7 +226,9 @@ fn linear_algebra() {
         let mut m = a.clone();
         m[4] = x;
         run_nan("lu_det", &[x], || lu_det(&m, 3, &p));
-        run_nan("lu_solve", &[x], || lu_solve(&m, 3, &p, &mut [1.0, 2.0, 3.0]));
+        run_nan("lu_solve", &[x], || {
+            lu_solve(&m, 3, &p, &mut [1.0, 2.0, 3.0])
+        });
     }
     finish();
 }
@@ -239,16 +265,31 @@ fn drivers() {
     for n in SIZES {
         for m in SIZES {
             let name = format!("sizes({n}, {m})");
-            assert!(catch_unwind(|| (work_len(n, m), band_len(n, m, m))).is_ok(), "{name}");
+            assert!(
+                catch_unwind(|| (work_len(n, m), band_len(n, m, m))).is_ok(),
+                "{name}"
+            );
             let mut a = [1.0, 2.0, 3.0, 4.0];
             run("lu_factor", &[], || lu_factor(&mut a, n, &mut [0; 2]));
             run("lu_det", &[], || lu_det(&a, n, &[0, 1]));
             run("matrix_norm1", &[], || matrix_norm1(&a, n));
-            run("band_lu_factor", &[], || band_lu_factor(&mut a, n, m, m, &mut [0; 2]));
+            run("band_lu_factor", &[], || {
+                band_lu_factor(&mut a, n, m, m, &mut [0; 2])
+            });
         }
     }
     for steps in [0, 1, u32::MAX] {
-        run("solve_fixed", &[], || solve_fixed(&RK4, decay, 0.0, 1e-300, steps.min(3), &mut [1.0], &mut [0.0; 6]));
+        run("solve_fixed", &[], || {
+            solve_fixed(
+                &RK4,
+                decay,
+                0.0,
+                1e-300,
+                steps.min(3),
+                &mut [1.0],
+                &mut [0.0; 6],
+            )
+        });
     }
     finish();
 }
@@ -260,20 +301,69 @@ fn empty_lists_and_wrong_lengths() {
     run("lu_solve", &[], || lu_solve::<f64>(&[], 1, &[], &mut []));
     run("lu_det", &[], || lu_det::<f64>(&[], 1, &[]));
     run("matrix_norm1", &[], || matrix_norm1::<f64>(&[], 1));
-    run("lu_rcond1", &[], || lu_rcond1::<f64>(&[], 1, &[], 1.0, &mut []));
-    run("band_lu_solve", &[], || band_lu_solve::<f64>(&[], 3, 1, 1, &[], &mut []));
-    run("step", &[], || step(&RK4, &mut decay, 0.0, 0.1, &[1.0], &mut [], &mut [], &mut []));
-    run("step", &[], || step(&RK4, &mut decay, 0.0, 0.1, &[], &mut [], &mut [], &mut []));
-    run("solve", &[], || solve(&DOPRI5, decay, 0.0, 1.0, &mut [1.0], &Options::default(), &mut []));
-    run("solve_fixed", &[], || solve_fixed(&RK4, decay, 0.0, 1.0, 3, &mut [1.0; 2], &mut [0.0]));
-    run("initial_step", &[], || initial_step(&mut decay, 0.0, 1.0, &[1.0], &[], 2, &Options::default(), &mut []));
+    run("lu_rcond1", &[], || {
+        lu_rcond1::<f64>(&[], 1, &[], 1.0, &mut [])
+    });
+    run("band_lu_solve", &[], || {
+        band_lu_solve::<f64>(&[], 3, 1, 1, &[], &mut [])
+    });
+    run("step", &[], || {
+        step(
+            &RK4,
+            &mut decay,
+            0.0,
+            0.1,
+            &[1.0],
+            &mut [],
+            &mut [],
+            &mut [],
+        )
+    });
+    run("step", &[], || {
+        step(&RK4, &mut decay, 0.0, 0.1, &[], &mut [], &mut [], &mut [])
+    });
+    run("solve", &[], || {
+        solve(
+            &DOPRI5,
+            decay,
+            0.0,
+            1.0,
+            &mut [1.0],
+            &Options::default(),
+            &mut [],
+        )
+    });
+    run("solve_fixed", &[], || {
+        solve_fixed(&RK4, decay, 0.0, 1.0, 3, &mut [1.0; 2], &mut [0.0])
+    });
+    run("initial_step", &[], || {
+        initial_step(
+            &mut decay,
+            0.0,
+            1.0,
+            &[1.0],
+            &[],
+            2,
+            &Options::default(),
+            &mut [],
+        )
+    });
     run_nan("hermite", &[], || {
-        let step = Accepted { t0: 0.0, t1: 1.0, y0: &[], y1: &[1.0], f0: &[1.0, 2.0], f1: &[] };
+        let step = Accepted {
+            t0: 0.0,
+            t1: 1.0,
+            y0: &[],
+            y1: &[1.0],
+            f0: &[1.0, 2.0],
+            f1: &[],
+        };
         hermite(&step, 0.5, &mut []);
         hermite(&step, 0.5, &mut [0.0; 3]);
         Ok::<_, ()>(())
     });
-    run_nan("error_norm", &[], || Ok::<_, ()>(error_norm(&[1.0, 2.0], &[1.0], &[], 1e-6, 1e-3)));
+    run_nan("error_norm", &[], || {
+        Ok::<_, ()>(error_norm(&[1.0, 2.0], &[1.0], &[], 1e-6, 1e-3))
+    });
     finish();
 }
 
@@ -515,8 +605,12 @@ fn sizes_of_the_work_slices() {
             assert!(all.is_ok(), "a work length panics for ({n}, {k})");
         }
     }
-    run("radau5_tableau", &[], || Ok::<_, ()>(radau5::radau5_tableau::<f64>()));
-    run("Tableau", &[], || Ok::<_, ()>((DOPRI5.stages(), DOPRI5.step_order())));
+    run("radau5_tableau", &[], || {
+        Ok::<_, ()>(radau5::radau5_tableau::<f64>())
+    });
+    run("Tableau", &[], || {
+        Ok::<_, ()>((DOPRI5.stages(), DOPRI5.step_order()))
+    });
     finish();
 }
 
