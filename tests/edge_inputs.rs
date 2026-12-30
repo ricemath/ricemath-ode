@@ -207,6 +207,7 @@ fn drivers() {
         solve(t0 = 0.0, t1 = 1.0, y = 1.0, rtol = 1e-3, atol = 1e-6) => {
             let mut o = Options::<f64>::default();
             (o.rtol, o.atol) = (rtol, atol);
+            o.max_steps = 200;
             let mut ys = [y];
             solve(&DOPRI5, decay, t0, t1, &mut ys, &o, &mut [0.0; 9]).map(|_| ys)
         };

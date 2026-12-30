@@ -1,7 +1,7 @@
 //! One step of an explicit Runge-Kutta method with its error estimate. Design point D7 of
 //! `PLAN.md`.
 
-use crate::error::{Error, check_finite, check_len, check_state, invalid};
+use crate::error::{Error, check_finite, check_len, check_state};
 use crate::float::Float;
 use crate::tableau::Tableau;
 
