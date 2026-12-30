@@ -3,6 +3,7 @@
 Run it in a fresh process: `python3 gil_probe.py`. It prints two words, `True` or `False`.
 """
 
+import importlib
 import sys
 
 
@@ -15,7 +16,7 @@ def state() -> bool:
 def main() -> None:
     """Read the state, import the package, read it again, print both."""
     before = state()
-    import pyrmathode  # noqa: F401
+    importlib.import_module("pyrmathode")
 
     print(before, state())
 
