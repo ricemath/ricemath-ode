@@ -8,7 +8,6 @@ const NOTEBOOK: &str = include_str!("../notebooks/first_steps.ipynb");
 const SOURCE: &str = include_str!("../notebooks/first_steps.md");
 const PAGE: &str = include_str!("../python/README.md");
 const GATE: &str = include_str!("../tools/gate.sh");
-const CHANGELOG: &str = include_str!("../CHANGELOG.md");
 const LIB: &str = "target/release/libricemath_ode_capi.so";
 
 fn python(args: &[&str]) -> std::process::Output {
@@ -96,5 +95,7 @@ fn page_gate_and_changelog_name_the_notebook() {
     ));
     assert!(GATE.contains("tools/gen_notebook.py --check"));
     assert!(GATE.contains("tools/check_notebook.py"));
-    assert!(CHANGELOG.contains("notebooks/first_steps.ipynb"));
+    let changelog = python(&["tools/parts.py", "--show", "CHANGELOG.md"]);
+    assert!(changelog.status.success());
+    assert!(String::from_utf8_lossy(&changelog.stdout).contains("notebooks/first_steps.ipynb"));
 }

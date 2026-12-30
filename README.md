@@ -1756,9 +1756,7 @@ Newest first. [CHANGELOG.md](https://github.com/ricemath/ricemath-ode/blob/main/
 
 Ask a question or report a problem on the [issues page](https://github.com/ricemath/ricemath-ode/issues).
 
-<!-- bibliography -->
-Sources: 78 of 78 public functions have a source entry and 35 are complete. See [the sources](docs/pages/bibliography.md).
-<!-- /bibliography -->
+The [bibliography](https://github.com/ricemath/ricemath-ode/blob/main/docs/pages/bibliography.md) names the source of each function.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

@@ -980,7 +980,13 @@ fn d6_4_integral_has_runnable_example() {
 #[test]
 fn d6_5_spec_citations_are_in_provenance() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    let provenance = std::fs::read_to_string(root.join("PROVENANCE.md")).unwrap();
+    let shown = std::process::Command::new("python3")
+        .args(["-I", "tools/parts.py", "--show", "PROVENANCE.md"])
+        .current_dir(root)
+        .output()
+        .unwrap();
+    assert!(shown.status.success());
+    let provenance = String::from_utf8(shown.stdout).unwrap();
     let mut checked = 0;
     for entry in std::fs::read_dir(root.join("spec")).unwrap() {
         let path = entry.unwrap().path();
