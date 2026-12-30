@@ -1,0 +1,42 @@
+# function, tab, reason: a function that the generator of docs/validation-report.json does not take yet
+band_len	gives a whole number: exact, compared bit for bit in tests/plain_api.rs
+band_lu_factor	factors in place: replayed against the oracle table in tests/band_lu.rs
+bdf_band_work_len	gives a whole number: exact, compared bit for bit in tests/plain_api.rs
+bdf_fd_work_len	gives a whole number: exact, compared bit for bit in tests/plain_api.rs
+bdf_fixed	reference table of the problem, replayed in tests/bdf.rs
+bdf_interp	reference table of the problem, replayed in tests/bdf.rs
+bdf_observe	reference table of the problem, replayed in tests/bdf.rs
+bdf_work_len	gives a whole number: exact, compared bit for bit in tests/plain_api.rs
+dae	reference table of the problem, replayed in tests/dae.rs
+dae_band	reference table of the problem, replayed in tests/dae.rs
+dae_band_work_len	gives a whole number: exact, compared bit for bit in tests/plain_api.rs
+dae_consistent_start	reference table of the problem, replayed in tests/dae.rs
+dae_consistent_start_fd	reference table of the problem, replayed in tests/dae.rs
+dae_consistent_start_fd_work_len	gives a whole number: exact, compared bit for bit in tests/plain_api.rs
+dae_consistent_start_work_len	gives a whole number: exact, compared bit for bit in tests/plain_api.rs
+dae_differential	reference table of the problem, replayed in tests/dae.rs
+dae_fd	reference table of the problem, replayed in tests/dae.rs
+dae_fd_work_len	gives a whole number: exact, compared bit for bit in tests/plain_api.rs
+dae_observe	reference table of the problem, replayed in tests/dae.rs
+dae_work_len	gives a whole number: exact, compared bit for bit in tests/plain_api.rs
+default_options	C accessor of a plain value or a text, not a number: checked in the C tests
+dop853_dense_eval	reference table of the problem, replayed in tests/dop853.rs
+dop853_dense_prepare	reference table of the problem, replayed in tests/dop853.rs
+dop853_error_norm	reference table of the problem, replayed in tests/dop853.rs
+dop853_solve_event	reference table of the problem, replayed in tests/dop853.rs
+dop853_step	reference table of the problem, replayed in tests/dop853.rs
+dop853_work_len	gives a whole number: exact, compared bit for bit in tests/plain_api.rs
+error_kind	C accessor of a plain value or a text, not a number: checked in the C tests
+error_kind_name	C accessor of a plain value or a text, not a number: checked in the C tests
+lu_factor	factors in place: the report checks it through lu_solve, which needs the factors
+method_stages	C accessor of a plain value or a text, not a number: checked in the C tests
+radau5_fd_work_len	gives a whole number: exact, compared bit for bit in tests/plain_api.rs
+radau5_interp	reference table of the problem, replayed in tests/radau5.rs
+radau5_observe	reference table of the problem, replayed in tests/radau5.rs
+radau5_work_len	gives a whole number: exact, compared bit for bit in tests/plain_api.rs
+richardson_work_len	gives a whole number: exact, compared bit for bit in tests/plain_api.rs
+rosenbrock23_fd_work_len	gives a whole number: exact, compared bit for bit in tests/plain_api.rs
+rosenbrock23_work_len	gives a whole number: exact, compared bit for bit in tests/plain_api.rs
+validate_options	C accessor of a plain value or a text, not a number: checked in the C tests
+version	C accessor of a plain value or a text, not a number: checked in the C tests
+work_len	gives a whole number: exact, compared bit for bit in tests/plain_api.rs
