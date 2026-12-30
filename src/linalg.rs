@@ -38,7 +38,7 @@
 //! the error rows `SingularMatrix` and `InvalidInput:a`.
 //! Banded forms ([`band_lu_factor`]): `spec/band_lu.yaml` and `tests/band_lu.rs`.
 
-use crate::error::{Error, check_len, invalid};
+use crate::error::{Error, check_all_finite, check_len, invalid};
 use crate::float::Float;
 
 /// Checks the matrix dimensions before any arithmetic or slice splitting.
@@ -50,6 +50,7 @@ fn matrix_len<T: Float>(a: &[T], n: usize) -> Result<usize, Error<T>> {
         .checked_mul(n)
         .ok_or_else(|| invalid("a", "matrix size overflows usize"))?;
     check_len("a", a, size)?;
+    check_all_finite("a", a.split_at(size).0)?;
     Ok(size)
 }
 
@@ -223,6 +224,7 @@ pub fn lu_solve<T: Float>(
         return Err(invalid("pivots", "each pivot must be less than n"));
     }
     check_len("b", b, n)?;
+    check_all_finite("b", b.split_at(n).0)?;
     let (a, _) = a.split_at(size);
     if let Some(column) = a
         .chunks_exact(n)
@@ -314,6 +316,7 @@ fn band_shape<T: Float>(
     // No slice is as long as a saturated length, so this also rejects overflow.
     let size = band_len(n, kl, ku);
     check_len("ab", ab, size)?;
+    check_all_finite("ab", ab.split_at(size).0)?;
     Ok((size, size / n))
 }
 
@@ -485,6 +488,7 @@ pub fn band_lu_solve<T: Float>(
         return Err(invalid("pivots", "each pivot must be in its column band"));
     }
     check_len("b", b, n)?;
+    check_all_finite("b", b.split_at(n).0)?;
     let (ab, _) = ab.split_at(size);
     let (b, _) = b.split_at_mut(n);
     let diagonal = kl + ku;
@@ -597,6 +601,7 @@ pub fn lu_solve_transpose<T: Float>(
     let size = check_factors(a, n, pivots)?;
     let a = a.split_at(size).0;
     check_len("b", b, n)?;
+    check_all_finite("b", b.split_at(n).0)?;
     let (b, _) = b.split_at_mut(n);
     for (i, row) in a.chunks_exact(n).enumerate() {
         let (_, rest) = b.split_at_mut(i);

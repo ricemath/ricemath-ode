@@ -1,7 +1,7 @@
 //! One step of an explicit Runge-Kutta method with its error estimate. Design point D7 of
 //! `PLAN.md`.
 
-use crate::error::{Error, check_finite, check_len, invalid};
+use crate::error::{Error, check_finite, check_len, check_state, invalid};
 use crate::float::Float;
 use crate::tableau::Tableau;
 
@@ -92,9 +92,6 @@ pub fn step<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
     check_finite("t", t)?;
     check_finite("h", h)?;
     let n = y.len();
-    if n == 0 {
-        return Err(invalid("y", "must hold at least one value"));
-    }
     check_state(y)?;
     check_len("k", k, S.saturating_mul(n))?;
     check_len("y_new", y_new, n)?;
