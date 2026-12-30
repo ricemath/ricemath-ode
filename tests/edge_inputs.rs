@@ -377,13 +377,13 @@ fn stiff_solvers() {
         };
         rosenbrock23_fd(t0 = 0.1, t1 = 1.5, y = 1.3, rtol = 1e-4) => {
             let mut ys = [y, -0.45];
-            rosenbrock23::rosenbrock23_fd(decay2, t0, t1, &mut ys, &options(rtol, 1e-8), &mut [0.0; 100], &mut [0; 6]).map(|_| ys)
+            rosenbrock23_fd(decay2, t0, t1, &mut ys, &options(rtol, 1e-8), &mut [0.0; 100], &mut [0; 6]).map(|_| ys)
         };
     }
     sweeps_nan! {
         rosenbrock23_step(t = 0.1, h = 0.05, y = 1.3) => {
             let mut out = [0.0; 4];
-            rosenbrock23::rosenbrock23_step(&mut decay2, &mut jac2_time, t, h, &[y, -0.45], &mut out, &mut [0.0; 30], &mut [0; 6]).map(|()| out)
+            rosenbrock23_step(&mut decay2, &mut jac2_time, t, h, &[y, -0.45], &mut out, &mut [0.0; 30], &mut [0; 6]).map(|()| out)
         };
         fd_jacobian(t = 0.1, y = 1.3, f0 = -1.7) => {
             let (mut jy, mut jt) = ([0.0; 4], [0.0; 2]);
@@ -442,19 +442,15 @@ fn explicit_drivers() {
             let (mut ys, mut integral) = ([y, -0.45], [0.0; 2]);
             solve_integral(&DOPRI5, decay2, t0, t1, &mut ys, &mut integral, &options(rtol, 1e-8), &mut rk(60)).map(|_| integral)
         };
-        solve_fixed_richardson(t0 = 0.1, t1 = 1.5, y = 1.3) => {
-            let (mut ys, mut err) = ([y, -0.45], [0.0; 2]);
-            solve_fixed_richardson(&RK4, decay2, t0, t1, 5, &mut ys, &mut err, &mut rk(60)).map(|_| (ys, err))
-        };
-        solve_event(t0 = 0.1, t1 = 1.5, y = 1.3, level = 0.8) => {
+        solve_event(t0 = 0.1, t1 = 1.5, y = 1.3) => {
             let mut ys = [y, -0.45];
-            solve_event(&DOPRI5, decay2, |_t, y: &[f64]| y[0] - level, t0, t1, &mut ys, &options(1e-4, 1e-8), &mut rk(60)).map(|e| (e.found, e.t, ys))
+            solve_event(&DOPRI5, decay2, |_t, y: &[f64]| y[0] - 0.8, t0, t1, &mut ys, &options(1e-4, 1e-8), &mut rk(60)).map(|e| (e.found, e.t, ys))
         };
-        solve_event_dir(t0 = 0.1, t1 = 1.5, y = 1.3, level = 0.8) => {
+        solve_event_dir(t0 = 0.1, t1 = 1.5, y = 1.3) => {
             let mut ys = [y, -0.45];
             let o = options(1e-4, 1e-8);
             let options = EventOptions::new(&o).with_direction(-1);
-            solve_event_dir(&DOPRI5, decay2, |_t, y: &[f64]| y[0] - level, t0, t1, &mut ys, &options, &mut rk(60)).map(|e| (e.found, e.t, ys))
+            solve_event_dir(&DOPRI5, decay2, |_t, y: &[f64]| y[0] - 0.8, t0, t1, &mut ys, &options, &mut rk(60)).map(|e| (e.found, e.t, ys))
         };
         dop853_solve(t0 = 0.1, t1 = 1.5, y = 1.3, rtol = 1e-4) => {
             let mut ys = [y, -0.45];
@@ -464,12 +460,16 @@ fn explicit_drivers() {
             let (mut ys, mut yo) = ([y, -0.45], [0.0; 4]);
             dop853::dop853_solve_dense(decay2, t0, &mut ys, &[t_out, 2.0], &mut yo, &options(rtol, 1e-8), &mut rk(100)).map(|_| yo)
         };
-        dop853_solve_event(t0 = 0.1, t1 = 1.5, y = 1.3, level = 0.8) => {
+        dop853_solve_event(t0 = 0.1, t1 = 1.5, y = 1.3) => {
             let mut ys = [y, -0.45];
-            dop853::dop853_solve_event(decay2, |_t, y: &[f64]| y[0] - level, t0, t1, &mut ys, &options(1e-4, 1e-8), &mut rk(100)).map(|e| (e.found, e.t, ys))
+            dop853::dop853_solve_event(decay2, |_t, y: &[f64]| y[0] - 0.8, t0, t1, &mut ys, &options(1e-4, 1e-8), &mut rk(100)).map(|e| (e.found, e.t, ys))
         };
     }
     sweeps_nan! {
+        solve_fixed_richardson(t0 = 0.1, t1 = 1.5, y = 1.3) => {
+            let (mut ys, mut err) = ([y, -0.45], [0.0; 2]);
+            solve_fixed_richardson(&RK4, decay2, t0, t1, 5, &mut ys, &mut err, &mut rk(60)).map(|_| (ys, err))
+        };
         dop853_step(t = 0.1, h = 0.05, y = 1.3) => {
             let (mut k, mut yn, mut e5, mut e3) = (rk(40), [0.0; 2], [0.0; 2], [0.0; 2]);
             dop853::dop853_step(&mut decay2, t, h, &[y, -0.45], &mut k, &mut yn, &mut e5, &mut e3).map(|()| (yn, e5, e3))
