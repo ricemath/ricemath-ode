@@ -146,9 +146,12 @@ fn the_fixed_step_order_of_rk4_is_four() {
 fn a_step_of_the_embedded_pair_has_a_small_error_estimate() {
     // For y' = -r y the estimate of one step of size h is of the order of (r h)^p; it is below (r h)^2.
     law(69, [(0.5, 2.0), (0.01, 0.1), (0.5, 2.0)], |[rate, h, y0]| {
+        // The first stage `k[0] = f(t, y)` is the input of `step`.
         let (mut k, mut y_new, mut err) = ([0.0; 7], [0.0], [0.0]);
+        k[0] = -rate * y0;
         step(&DOPRI5, &mut decay(rate), 0.0, h, &[y0], &mut k, &mut y_new, &mut err).unwrap();
-        close("step", y_new[0], y0 * (-rate * h).exp(), 1e-8);
+        // The local error of a 5th order method is a small multiple of (r h)^6 / 720; this limit is 7 times that.
+        close("step", y_new[0], y0 * (-rate * h).exp(), (rate * h).powi(6) / 100.0 + 1e-15);
         assert!(err[0].abs() <= y0 * (rate * h).powi(2), "estimate {:e}", err[0]);
     });
 }
