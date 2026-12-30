@@ -117,6 +117,14 @@ fn jac(_t: f64, _y: &[f64], j: &mut [f64]) {
     j.copy_from_slice(&[-1.3, 0.21, 0.77, -2.9]);
 }
 
+/// The same matrix in the band layout (kl = ku = 1): `A[i][j]` is at `(2 + i - j) + 4 j`.
+fn jac_band(_t: f64, _y: &[f64], j: &mut [f64]) {
+    j.fill(0.0);
+    for (i, c, v) in [(0, 0, -1.3), (0, 1, 0.21), (1, 0, 0.77), (1, 1, -2.9)] {
+        j[(2 + i - c) + 4 * c] = v;
+    }
+}
+
 fn jac_t(_t: f64, _y: &[f64], j: &mut [f64], jt: &mut [f64]) {
     jac(0.0, &[], j);
     jt.fill(0.0);
@@ -127,7 +135,7 @@ type Run = (Result<Stats, Error<f64>>, Vec<f64>);
 
 fn stiff(len: usize, call: impl FnOnce(&mut [f64], &mut [f64], &mut [usize]) -> Result<Stats, Error<f64>>) -> Run {
     let (mut y, mut work) = (vec![1.3, -0.45], vec![0.0; len]);
-    (call(&mut y, &mut work, &mut [0; 2]), y)
+    (call(&mut y, &mut work, &mut [0; 6]), y)
 }
 
 fn options() -> Options<f64> {
@@ -152,7 +160,7 @@ fn dae_run(len: usize, call: impl FnOnce(&mut [f64], &mut [f64], &mut [f64], &mu
 
 fn event_run<const S: usize>(tableau: &Tableau<S>, direction: i8) -> (Result<Event<f64>, Error<f64>>, Vec<f64>) {
     let mut y = vec![1.3, -0.45];
-    let mut work = vec![0.0; work_len(S, 2)];
+    let mut work = vec![0.0; work_len(S, 2) + 16];
     let o = options();
     let r = solve_event_dir(tableau, decay, |_t, y: &[f64]| y[0] - 0.8, 0.1, 2.7, &mut y, &EventOptions::new(&o).with_direction(direction), &mut work);
     (r, y)
@@ -197,7 +205,7 @@ fn first_calls() -> Vec<(&'static str, String)> {
         with(&[0.0; 2], |out| bdf::bdf_interp(0.37, 2, &[0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9], out));
         stiff(bdf::bdf_work_len(2), |y, w, p| bdf::bdf(decay, jac, 0.1, 2.7, y, &options(), w, p));
         stiff(bdf::bdf_fd_work_len(2), |y, w, p| bdf::bdf_fd(decay, 0.1, 2.7, y, &options(), w, p));
-        stiff(bdf::bdf_band_work_len(2, 1, 1), |y, w, p| bdf::bdf_band(decay, jac, (1, 1), (0.1, 2.7), y, &options(), w, p));
+        stiff(bdf::bdf_band_work_len(2, 1, 1), |y, w, p| bdf::bdf_band(decay, jac_band, (1, 1), (0.1, 2.7), y, &options(), w, p));
         stiff(bdf::bdf_work_len(2), |y, w, p| bdf::bdf_observe(decay, jac, &mut |_, _, _, _| {}, (0.1, 2.7), y, &options(), w, p));
         stiff(radau5::radau5_work_len(2), |y, w, p| radau5::radau5(decay, jac, 0.1, 2.7, y, &options(), w, p));
         stiff(radau5::radau5_fd_work_len(2), |y, w, p| radau5::radau5_fd(decay, 0.1, 2.7, y, &options(), w, p));
@@ -206,7 +214,7 @@ fn first_calls() -> Vec<(&'static str, String)> {
         stiff(radau5::radau5_fd_work_len(2), |y, w, p| radau5::radau5_mass_fd(decay, &[1.0, 0.0, 0.0, 1.0], (0.1, 2.7), y, &options(), w, p));
         stiff(rosenbrock23_work_len(2), |y, w, p| rosenbrock23(decay, jac_t, 0.1, 2.7, y, &options(), w, p));
         stiff(rosenbrock23_fd_work_len(2), |y, w, p| rosenbrock23_fd(decay, 0.1, 2.7, y, &options(), w, p));
-        { let mut out = [0.0; 2]; let r = rosenbrock23_step(&mut decay, &mut jac_t, 0.1, 0.05, &[1.3, -0.45], &mut out, &mut [0.0; 14], &mut [0; 2]); (r, out) };
+        { let mut out = [0.0; 4]; let r = rosenbrock23_step(&mut decay, &mut jac_t, 0.1, 0.05, &[1.3, -0.45], &mut out, &mut [0.0; 22], &mut [0; 2]); (r, out) };
         { let (mut jy, mut jt) = ([0.0; 4], [0.0; 2]); let r = fd_jacobian(&mut decay, 0.1, &[1.3, -0.45], &[-1.7, 0.5], &mut jy, &mut jt, &mut [0.0; 6]); (r, jy, jt) };
         dae_run(dae::dae_work_len(2), |y, yp, w, p| dae::dae(residual, dae_jac, (0.0, 1.5), y, yp, &options(), w, p));
         dae_run(dae::dae_fd_work_len(2), |y, yp, w, p| dae::dae_fd(residual, (0.0, 1.5), (y, yp), &options(), (w, p)));
@@ -216,17 +224,17 @@ fn first_calls() -> Vec<(&'static str, String)> {
         dae_run(dae::dae_consistent_start_fd_work_len(2), |y, yp, w, p| dae::dae_consistent_start_fd(residual, 0.0, (y, yp), &[true, false], &options(), (w, p)));
         event_run(&DOPRI5, 0);
         event_run(&BS23, -1);
-        { let mut y = vec![1.3, -0.45]; let mut w = vec![0.0; work_len(7, 2)]; let r = solve_event(&DOPRI5, decay, |_t, y: &[f64]| y[0] - 0.8, 0.1, 2.7, &mut y, &options(), &mut w); (r, y) };
+        { let mut y = vec![1.3, -0.45]; let mut w = vec![0.0; work_len(7, 2) + 16]; let r = solve_event(&DOPRI5, decay, |_t, y: &[f64]| y[0] - 0.8, 0.1, 2.7, &mut y, &options(), &mut w); (r, y) };
         { let mut y = vec![1.3, -0.45]; let mut w = vec![0.0; work_len(7, 2)]; let mut seen = 0; let r = solve_with(&DOPRI5, decay, 0.1, 2.7, &mut y, &options(), &mut w, |_: &Accepted<'_, f64>| { seen += 1; true }); (r, y, seen) };
         { let (mut y, mut yo) = (vec![1.3, -0.45], vec![0.0; 6]); let mut w = vec![0.0; work_len(7, 2) + 14]; let r = solve_dense(&DOPRI5, decay, 0.1, &mut y, &[0.5, 1.0, 2.0], &mut yo, &options(), &mut w); (r, y, yo) };
         { let (mut y, mut integral) = (vec![1.3, -0.45], vec![0.0; 2]); let mut w = vec![0.0; work_len(7, 2) + 14]; let r = solve_integral(&DOPRI5, decay, 0.1, 2.7, &mut y, &mut integral, &options(), &mut w); (r, y, integral) };
         { let (mut y, mut err) = (vec![1.3, -0.45], vec![0.0; 2]); let mut w = vec![0.0; richardson_work_len(4, 2)]; let r = solve_fixed_richardson(&RK4, decay, 0.1, 2.7, 9, &mut y, &mut err, &mut w); (r, y, err) };
         { let mut y = vec![1.3, -0.45]; let mut w = vec![0.0; dop853::dop853_work_len(2)]; let r = dop853::dop853_solve(decay, 0.1, 2.7, &mut y, &options(), &mut w); (r, y) };
         { let (mut y, mut yo) = (vec![1.3, -0.45], vec![0.0; 4]); let mut w = vec![0.0; dop853::dop853_work_len(2)]; let r = dop853::dop853_solve_dense(decay, 0.1, &mut y, &[0.5, 2.0], &mut yo, &options(), &mut w); (r, y, yo) };
-        { let mut y = vec![1.3, -0.45]; let mut w = vec![0.0; dop853::dop853_work_len(2)]; let r = dop853::dop853_solve_event(decay, |_t, y: &[f64]| y[0] - 0.8, 0.1, 2.7, &mut y, &options(), &mut w); (r, y) };
-        { let (mut k, mut yn, mut e5, mut e3) = (vec![0.0; 26], [0.0; 2], [0.0; 2], [0.0; 2]); let r = dop853::dop853_step(&mut decay, 0.1, 0.05, &[1.3, -0.45], &mut k, &mut yn, &mut e5, &mut e3); (r, yn, e5, e3) };
+        { let mut y = vec![1.3, -0.45]; let mut w = vec![0.0; dop853::dop853_work_len(3)]; let r = dop853::dop853_solve_event(decay, |_t, y: &[f64]| y[0] - 0.8, 0.1, 2.7, &mut y, &options(), &mut w); (r, y) };
+        { let (mut k, mut yn, mut e5, mut e3) = (vec![0.0; 32], [0.0; 2], [0.0; 2], [0.0; 2]); let r = dop853::dop853_step(&mut decay, 0.1, 0.05, &[1.3, -0.45], &mut k, &mut yn, &mut e5, &mut e3); (r, yn, e5, e3) };
         dop853::dop853_error_norm(&[1e-7, -2e-8], &[3e-7, 1e-8], &[1.3, -0.45], &[1.2, -0.41], 1e-9, 1e-6);
-        { let (mut k, mut rc) = (vec![0.0; 26], vec![0.0; 20]); let y = [1.3, -0.45]; let mut yn = [0.0; 2]; let mut e = ([0.0; 2], [0.0; 2]);
+        { let (mut k, mut rc) = (vec![0.0; 32], vec![0.0; 14]); let y = [1.3, -0.45]; let mut yn = [0.0; 2]; let mut e = ([0.0; 2], [0.0; 2]);
           let r = dop853::dop853_step(&mut decay, 0.1, 0.05, &y, &mut k, &mut yn, &mut e.0, &mut e.1).and_then(|()| dop853::dop853_dense_prepare(&mut decay, 0.1, 0.05, &y, &yn, &mut k, &mut rc)); (r, rc.clone(), { let mut o = [0.0; 2]; dop853::dop853_dense_eval(0.1, 0.05, &y, &rc, 0.13, &mut o); o }) };
         Tableau::stages(&DOPRI5);
         Tableau::step_order(&DOPRI5);
