@@ -1,6 +1,0 @@
-ODE-REVIEW-SKIPS-THE-LANGUAGES-THAT-DO-NOT-CHANGE: fix doc backticks in the gate_scope test
-
-Clippy doc_markdown lint failed on tests/gate_scope.rs line 1. The file name is now in backticks.
-The self-test, clippy (default and simd) and the gate_scope test pass on this head.
-
-Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
