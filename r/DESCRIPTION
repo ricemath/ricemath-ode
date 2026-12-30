@@ -1,7 +1,7 @@
 Package: ricemathode
 Type: Package
 Title: Solvers for Ordinary Differential Equations
-Version: 0.1.1
+Version: 0.1.2
 Authors@R: person("Kevin J.", "Rice", role = c("aut", "cre", "cph"), email = "noreply@justanyone.com")
 Description: Runge-Kutta and Rosenbrock solvers, dense output, events and LU
     routines of the ricemath-ode C library.

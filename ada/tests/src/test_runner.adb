@@ -91,7 +91,7 @@ procedure Test_Runner is
       Defaults : constant Options := Default_Options;
    begin
       Assert
-        (To_String (To_Unbounded_String (Ricemath_Ode.Version)) = "0.1.1",
+        (To_String (To_Unbounded_String (Ricemath_Ode.Version)) = "0.1.2",
          "Version equals Cargo.toml");
       Assert (Defaults.Max_Steps = 100_000, "max steps");
       Assert (Defaults.RTol = Real (Long_Float'Value ("0.001")), "rtol");
