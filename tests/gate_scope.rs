@@ -1,4 +1,4 @@
-//! Runs the self-test of tools/gate_scope.py, which checks the rules of the shorter review gate.
+//! Runs the self-test of `tools/gate_scope.py`, which checks the rules of the shorter review gate.
 
 use std::path::Path;
 use std::process::Command;
