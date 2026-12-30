@@ -4,6 +4,7 @@
 use core::fmt::Debug;
 use core::panic::AssertUnwindSafe;
 use ricemath_ode::*;
+use ricemath_ode::{bdf, dae, dop853, radau5, rosenbrock23};
 use std::collections::BTreeMap;
 use std::panic::catch_unwind;
 use std::sync::{Mutex, PoisonError};
@@ -275,3 +276,254 @@ fn empty_lists_and_wrong_lengths() {
     run_nan("error_norm", &[], || Ok::<_, ()>(error_norm(&[1.0, 2.0], &[1.0], &[], 1e-6, 1e-3)));
     finish();
 }
+
+fn decay2(_t: f64, y: &[f64], dy: &mut [f64]) {
+    dy[0] = -1.3 * y[0] + 0.21 * y[1];
+    dy[1] = 0.77 * y[0] - 2.9 * y[1];
+}
+
+fn jac2(_t: f64, _y: &[f64], j: &mut [f64]) {
+    j.copy_from_slice(&[-1.3, 0.21, 0.77, -2.9]);
+}
+
+fn jac2_band(_t: f64, _y: &[f64], j: &mut [f64]) {
+    j.fill(0.0);
+    for (i, c, v) in [(0, 0, -1.3), (0, 1, 0.21), (1, 0, 0.77), (1, 1, -2.9)] {
+        j[(2 + i - c) + 4 * c] = v;
+    }
+}
+
+fn jac2_time(_t: f64, _y: &[f64], j: &mut [f64], jt: &mut [f64]) {
+    jac2(0.0, &[], j);
+    jt.fill(0.0);
+}
+
+fn residual(_t: f64, y: &[f64], yp: &[f64], res: &mut [f64]) {
+    res[0] = yp[0] + 1.3 * y[0];
+    res[1] = y[1] - 0.5 * y[0];
+}
+
+fn dae_jac(_t: f64, _y: &[f64], _yp: &[f64], cj: f64, j: &mut [f64]) {
+    j.copy_from_slice(&[1.3 + cj, 0.0, -0.5, 1.0]);
+}
+
+fn dae_jac_band(_t: f64, _y: &[f64], _yp: &[f64], cj: f64, j: &mut [f64]) {
+    j.fill(0.0);
+    for (i, c, v) in [(0, 0, 1.3 + cj), (1, 0, -0.5), (1, 1, 1.0)] {
+        j[(2 + i - c) + 4 * c] = v;
+    }
+}
+
+fn options(rtol: f64, atol: f64) -> Options<f64> {
+    let mut o = Options::default();
+    (o.rtol, o.atol, o.max_steps) = (rtol, atol, 200);
+    o
+}
+
+#[test]
+fn stiff_solvers() {
+    sweeps! {
+        bdf(t0 = 0.1, t1 = 1.5, y = 1.3, rtol = 1e-4) => {
+            let mut ys = [y, -0.45];
+            bdf::bdf(decay2, jac2, t0, t1, &mut ys, &options(rtol, 1e-8), &mut [0.0; 100], &mut [0; 6]).map(|_| ys)
+        };
+        bdf_fd(t0 = 0.1, t1 = 1.5, y = 1.3, rtol = 1e-4) => {
+            let mut ys = [y, -0.45];
+            bdf::bdf_fd(decay2, t0, t1, &mut ys, &options(rtol, 1e-8), &mut [0.0; 100], &mut [0; 6]).map(|_| ys)
+        };
+        bdf_band(t0 = 0.1, t1 = 1.5, y = 1.3, rtol = 1e-4) => {
+            let mut ys = [y, -0.45];
+            bdf::bdf_band(decay2, jac2_band, (1, 1), (t0, t1), &mut ys, &options(rtol, 1e-8), &mut [0.0; 100], &mut [0; 6]).map(|_| ys)
+        };
+        bdf_observe(t0 = 0.1, t1 = 1.5, y = 1.3, rtol = 1e-4) => {
+            let mut ys = [y, -0.45];
+            bdf::bdf_observe(decay2, jac2, &mut |_, _, _, _| {}, (t0, t1), &mut ys, &options(rtol, 1e-8), &mut [0.0; 100], &mut [0; 6]).map(|_| ys)
+        };
+        bdf_fixed(t0 = 0.1, h = 0.05, y = 1.3) => {
+            let mut ys = [y, -0.45];
+            bdf::bdf_fixed((2, 9), decay2, jac2, (t0, h), &[1.3, -0.45, 1.1, -0.4, 0.95, -0.36], &mut ys, &mut [0.0; 100], &mut [0; 6]).map(|()| ys)
+        };
+        bdf_interp(s = 0.3, d1 = 0.5, d2 = -0.2) => {
+            let mut out = [0.0; 2];
+            bdf::bdf_interp(s, 2, &[1.0, 2.0, d1, d2, 0.3, 0.1], &mut out).map(|()| out)
+        };
+        radau5(t0 = 0.1, t1 = 1.5, y = 1.3, rtol = 1e-4) => {
+            let mut ys = [y, -0.45];
+            radau5::radau5(decay2, jac2, t0, t1, &mut ys, &options(rtol, 1e-8), &mut [0.0; 200], &mut [0; 6]).map(|_| ys)
+        };
+        radau5_fd(t0 = 0.1, t1 = 1.5, y = 1.3, rtol = 1e-4) => {
+            let mut ys = [y, -0.45];
+            radau5::radau5_fd(decay2, t0, t1, &mut ys, &options(rtol, 1e-8), &mut [0.0; 200], &mut [0; 6]).map(|_| ys)
+        };
+        radau5_observe(t0 = 0.1, t1 = 1.5, y = 1.3, rtol = 1e-4) => {
+            let mut ys = [y, -0.45];
+            radau5::radau5_observe(decay2, jac2, &mut |_, _, _, _| {}, (t0, t1), &mut ys, &options(rtol, 1e-8), &mut [0.0; 200], &mut [0; 6]).map(|_| ys)
+        };
+        radau5_mass(t0 = 0.1, t1 = 1.5, y = 1.3, m = 1.0) => {
+            let mut ys = [y, -0.45];
+            radau5::radau5_mass(decay2, jac2, &[m, 0.0, 0.0, 1.0], (t0, t1), &mut ys, &options(1e-4, 1e-8), &mut [0.0; 200], &mut [0; 6]).map(|_| ys)
+        };
+        radau5_mass_fd(t0 = 0.1, t1 = 1.5, y = 1.3, m = 1.0) => {
+            let mut ys = [y, -0.45];
+            radau5::radau5_mass_fd(decay2, &[m, 0.0, 0.0, 1.0], (t0, t1), &mut ys, &options(1e-4, 1e-8), &mut [0.0; 200], &mut [0; 6]).map(|_| ys)
+        };
+        radau5_interp(theta = 0.3, y0 = 1.3, z = 0.2) => {
+            let mut out = [0.0; 2];
+            radau5::radau5_interp(theta, &[y0, -0.45], &[z, 0.1, 0.3, 0.4, 0.5, 0.6], &mut out).map(|()| out)
+        };
+        rosenbrock23(t0 = 0.1, t1 = 1.5, y = 1.3, rtol = 1e-4) => {
+            let mut ys = [y, -0.45];
+            rosenbrock23::rosenbrock23(decay2, jac2_time, t0, t1, &mut ys, &options(rtol, 1e-8), &mut [0.0; 100], &mut [0; 6]).map(|_| ys)
+        };
+        rosenbrock23_fd(t0 = 0.1, t1 = 1.5, y = 1.3, rtol = 1e-4) => {
+            let mut ys = [y, -0.45];
+            rosenbrock23::rosenbrock23_fd(decay2, t0, t1, &mut ys, &options(rtol, 1e-8), &mut [0.0; 100], &mut [0; 6]).map(|_| ys)
+        };
+    }
+    sweeps_nan! {
+        rosenbrock23_step(t = 0.1, h = 0.05, y = 1.3) => {
+            let mut out = [0.0; 4];
+            rosenbrock23::rosenbrock23_step(&mut decay2, &mut jac2_time, t, h, &[y, -0.45], &mut out, &mut [0.0; 30], &mut [0; 6]).map(|()| out)
+        };
+        fd_jacobian(t = 0.1, y = 1.3, f0 = -1.7) => {
+            let (mut jy, mut jt) = ([0.0; 4], [0.0; 2]);
+            fd_jacobian(&mut decay2, t, &[y, -0.45], &[f0, 0.5], &mut jy, &mut jt, &mut [0.0; 10]).map(|()| (jy, jt))
+        };
+    }
+}
+
+#[test]
+fn dae_solvers() {
+    sweeps! {
+        dae(t1 = 1.5, y = 1.3, yp = -1.69, rtol = 1e-4) => {
+            let (mut ys, mut yps) = ([y, 0.65], [yp, -0.845]);
+            dae::dae(residual, dae_jac, (0.0, t1), &mut ys, &mut yps, &options(rtol, 1e-8), &mut [0.0; 100], &mut [0; 6]).map(|_| ys)
+        };
+        dae_fd(t1 = 1.5, y = 1.3, yp = -1.69, rtol = 1e-4) => {
+            let (mut ys, mut yps) = ([y, 0.65], [yp, -0.845]);
+            dae::dae_fd(residual, (0.0, t1), (&mut ys, &mut yps), &options(rtol, 1e-8), (&mut [0.0; 100], &mut [0; 6])).map(|_| ys)
+        };
+        dae_observe(t1 = 1.5, y = 1.3, yp = -1.69, rtol = 1e-4) => {
+            let (mut ys, mut yps) = ([y, 0.65], [yp, -0.845]);
+            dae::dae_observe(residual, dae_jac, &mut |_, _, _, _| {}, (0.0, t1), (&mut ys, &mut yps), &options(rtol, 1e-8), (&mut [0.0; 100], &mut [0; 6])).map(|_| ys)
+        };
+        dae_differential(t1 = 1.5, y = 1.3, yp = -1.69, rtol = 1e-4) => {
+            let (mut ys, mut yps) = ([y, 0.65], [yp, -0.845]);
+            dae::dae_differential(residual, dae_jac, &[true, false], (0.0, t1), (&mut ys, &mut yps), &options(rtol, 1e-8), (&mut [0.0; 100], &mut [0; 6])).map(|_| ys)
+        };
+        dae_band(t1 = 1.5, y = 1.3, yp = -1.69, rtol = 1e-4) => {
+            let (mut ys, mut yps) = ([y, 0.65], [yp, -0.845]);
+            dae::dae_band(residual, dae_jac_band, (1, 1), (0.0, t1), (&mut ys, &mut yps), &options(rtol, 1e-8), (&mut [0.0; 100], &mut [0; 6])).map(|_| ys)
+        };
+        dae_consistent_start(t0 = 0.0, y = 1.3, yp = -1.69, rtol = 1e-4) => {
+            let (mut ys, mut yps) = ([y, 0.65], [yp, -0.845]);
+            dae::dae_consistent_start(residual, dae_jac, t0, (&mut ys, &mut yps), &[true, false], &options(rtol, 1e-8), (&mut [0.0; 100], &mut [0; 6])).map(|_| ys)
+        };
+        dae_consistent_start_fd(t0 = 0.0, y = 1.3, yp = -1.69, rtol = 1e-4) => {
+            let (mut ys, mut yps) = ([y, 0.65], [yp, -0.845]);
+            dae::dae_consistent_start_fd(residual, t0, (&mut ys, &mut yps), &[true, false], &options(rtol, 1e-8), (&mut [0.0; 100], &mut [0; 6])).map(|_| ys)
+        };
+    }
+}
+
+#[test]
+fn explicit_drivers() {
+    let rk = |tableau_work: usize| vec![0.0; tableau_work];
+    sweeps! {
+        solve_with(t0 = 0.1, t1 = 1.5, y = 1.3, rtol = 1e-4) => {
+            let mut ys = [y, -0.45];
+            solve_with(&DOPRI5, decay2, t0, t1, &mut ys, &options(rtol, 1e-8), &mut rk(40), |_: &Accepted<'_, f64>| true).map(|_| ys)
+        };
+        solve_dense(t0 = 0.1, t_out = 0.5, y = 1.3, rtol = 1e-4) => {
+            let (mut ys, mut yo) = ([y, -0.45], [0.0; 4]);
+            solve_dense(&DOPRI5, decay2, t0, &mut ys, &[t_out, 2.0], &mut yo, &options(rtol, 1e-8), &mut rk(60)).map(|_| yo)
+        };
+        solve_integral(t0 = 0.1, t1 = 1.5, y = 1.3, rtol = 1e-4) => {
+            let (mut ys, mut integral) = ([y, -0.45], [0.0; 2]);
+            solve_integral(&DOPRI5, decay2, t0, t1, &mut ys, &mut integral, &options(rtol, 1e-8), &mut rk(60)).map(|_| integral)
+        };
+        solve_fixed_richardson(t0 = 0.1, t1 = 1.5, y = 1.3) => {
+            let (mut ys, mut err) = ([y, -0.45], [0.0; 2]);
+            solve_fixed_richardson(&RK4, decay2, t0, t1, 5, &mut ys, &mut err, &mut rk(60)).map(|_| (ys, err))
+        };
+        solve_event(t0 = 0.1, t1 = 1.5, y = 1.3, level = 0.8) => {
+            let mut ys = [y, -0.45];
+            solve_event(&DOPRI5, decay2, |_t, y: &[f64]| y[0] - level, t0, t1, &mut ys, &options(1e-4, 1e-8), &mut rk(60)).map(|e| (e.found, e.t, ys))
+        };
+        solve_event_dir(t0 = 0.1, t1 = 1.5, y = 1.3, level = 0.8) => {
+            let mut ys = [y, -0.45];
+            let o = options(1e-4, 1e-8);
+            let options = EventOptions::new(&o).with_direction(-1);
+            solve_event_dir(&DOPRI5, decay2, |_t, y: &[f64]| y[0] - level, t0, t1, &mut ys, &options, &mut rk(60)).map(|e| (e.found, e.t, ys))
+        };
+        dop853_solve(t0 = 0.1, t1 = 1.5, y = 1.3, rtol = 1e-4) => {
+            let mut ys = [y, -0.45];
+            dop853::dop853_solve(decay2, t0, t1, &mut ys, &options(rtol, 1e-8), &mut rk(100)).map(|_| ys)
+        };
+        dop853_solve_dense(t0 = 0.1, t_out = 0.5, y = 1.3, rtol = 1e-4) => {
+            let (mut ys, mut yo) = ([y, -0.45], [0.0; 4]);
+            dop853::dop853_solve_dense(decay2, t0, &mut ys, &[t_out, 2.0], &mut yo, &options(rtol, 1e-8), &mut rk(100)).map(|_| yo)
+        };
+        dop853_solve_event(t0 = 0.1, t1 = 1.5, y = 1.3, level = 0.8) => {
+            let mut ys = [y, -0.45];
+            dop853::dop853_solve_event(decay2, |_t, y: &[f64]| y[0] - level, t0, t1, &mut ys, &options(1e-4, 1e-8), &mut rk(100)).map(|e| (e.found, e.t, ys))
+        };
+    }
+    sweeps_nan! {
+        dop853_step(t = 0.1, h = 0.05, y = 1.3) => {
+            let (mut k, mut yn, mut e5, mut e3) = (rk(40), [0.0; 2], [0.0; 2], [0.0; 2]);
+            dop853::dop853_step(&mut decay2, t, h, &[y, -0.45], &mut k, &mut yn, &mut e5, &mut e3).map(|()| (yn, e5, e3))
+        };
+        dop853_dense_prepare(t = 0.1, h = 0.05, y = 1.3) => {
+            let (mut k, mut rc) = (rk(40), [0.0; 14]);
+            dop853::dop853_dense_prepare(&mut decay2, t, h, &[y, -0.45], &[1.2, -0.4], &mut k, &mut rc).map(|()| rc)
+        };
+        dop853_dense_eval(t = 0.1, h = 0.05, x = 0.12) => {
+            let mut out = [0.0; 2];
+            dop853::dop853_dense_eval(t, h, &[1.3, -0.45], &[0.1; 14], x, &mut out);
+            Ok::<_, ()>(out)
+        };
+        dop853_error_norm(e = 1e-7, y = 1.3, atol = 1e-9, rtol = 1e-6) => {
+            Ok::<_, ()>(dop853::dop853_error_norm(&[e, e], &[e, 0.0], &[y, 1.0], &[y, 1.0], atol, rtol))
+        };
+    }
+    finish();
+}
+
+#[test]
+fn sizes_of_the_work_slices() {
+    for n in SIZES {
+        for k in SIZES {
+            let all = catch_unwind(|| {
+                (
+                    richardson_work_len(n, k),
+                    bdf::bdf_work_len(n),
+                    bdf::bdf_fd_work_len(n),
+                    bdf::bdf_band_work_len(n, k, k),
+                    radau5::radau5_work_len(n),
+                    radau5::radau5_fd_work_len(n),
+                    rosenbrock23_work_len(n),
+                    rosenbrock23_fd_work_len(n),
+                    dae::dae_work_len(n),
+                    dae::dae_fd_work_len(n),
+                    dae::dae_band_work_len(n, k, k),
+                    dae::dae_consistent_start_work_len(n),
+                    dae::dae_consistent_start_fd_work_len(n),
+                    dop853::dop853_work_len(n),
+                )
+            });
+            assert!(all.is_ok(), "a work length panics for ({n}, {k})");
+        }
+    }
+    run("radau5_tableau", &[], || Ok::<_, ()>(radau5::radau5_tableau::<f64>()));
+    run("Tableau", &[], || Ok::<_, ()>((DOPRI5.stages(), DOPRI5.step_order())));
+    finish();
+}
+
+// The names of the C header that have no plain Rust function; the C tests check them:
+// not here: default_options: the C form of `Options::default`, with no number as argument
+// not here: validate_options: the C form of `Options::validate`, swept above as `validate`
+// not here: error_kind: reads the variant of an `Error`; it has no number as argument
+// not here: error_kind_name: gives a text for an `Error` variant; it has no number as argument
+// not here: method_stages: the C form of `Tableau::stages`, which has no argument
+// not here: version: gives a text and has no argument
