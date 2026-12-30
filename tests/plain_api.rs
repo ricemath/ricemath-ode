@@ -1,0 +1,202 @@
+//! The plain calls and their results do not change: `tests/data/plain_api.tsv` has each call and its result.
+//! `{:?}` of a float is the shortest text that gives the same bits. The gate runs this test on x86-64 and on
+//! ARM64, so the file also proves the same bits on both. After a wanted change run it with `WRITE_PINS=1`.
+
+use core::fmt::Debug;
+use ricemath_ode::*;
+use std::collections::BTreeMap;
+
+/// The call as text, and its result. A buffer that the call fills is a part of the result.
+macro_rules! pins {
+    ($($call:expr;)+) => { [$((stringify!($call), text(&$call))),+] };
+}
+
+fn text(value: &impl Debug) -> String {
+    format!("{value:?}")
+}
+
+/// Runs a call that fills `out`, and returns both.
+fn with<T: Clone, R>(out: &[T], call: impl FnOnce(&mut [T]) -> R) -> (R, Vec<T>) {
+    let mut out = out.to_vec();
+    (call(&mut out), out)
+}
+
+fn table(text: &str) -> BTreeMap<String, String> {
+    text.lines()
+        .filter_map(|line| line.split_once('\t'))
+        .map(|(call, result)| (call.to_string(), result.to_string()))
+        .collect()
+}
+
+/// The calls of `old` that are absent or have another result in `new`. A new call is not a change.
+fn changes(old: &str, new: &str) -> Vec<String> {
+    let new = table(new);
+    table(old)
+        .into_iter()
+        .filter(|(call, result)| new.get(call) != Some(result))
+        .map(|(call, result)| format!("{call}: was {result}, is {:?}", new.get(&call)))
+        .collect()
+}
+
+/// A 3 by 3 matrix that needs a pivot swap, factored; returns the factors and the pivots.
+fn factored() -> (Vec<f64>, Vec<usize>) {
+    let mut a = vec![0.7, 2.3, -1.1, 3.1, -0.9, 0.4, 1.3, 0.55, 2.9];
+    let mut p = vec![0; 3];
+    lu_factor(&mut a, 3, &mut p).unwrap();
+    (a, p)
+}
+
+fn factored_f32() -> (Vec<f32>, Vec<usize>) {
+    let mut a = vec![0.7f32, 2.3, -1.1, 3.1, -0.9, 0.4, 1.3, 0.55, 2.9];
+    let mut p = vec![0; 3];
+    lu_factor(&mut a, 3, &mut p).unwrap();
+    (a, p)
+}
+
+/// A band matrix (n = 4, kl = 1, ku = 1) in the storage of the library, factored.
+fn band() -> (Vec<f64>, Vec<usize>) {
+    let mut ab = vec![0.0; band_len(4, 1, 1)];
+    for (i, v) in ab.iter_mut().enumerate() {
+        *v = 1.7 + 0.37 * (i as f64) - 0.011 * (i * i) as f64;
+    }
+    let mut p = vec![0; 4];
+    band_lu_factor(&mut ab, 4, 1, 1, &mut p).unwrap();
+    (ab, p)
+}
+
+fn decay(_t: f64, y: &[f64], dy: &mut [f64]) {
+    dy[0] = -1.3 * y[0] + 0.21 * y[1];
+    dy[1] = 0.77 * y[0] - 2.9 * y[1];
+}
+
+fn decay_f32(_t: f32, y: &[f32], dy: &mut [f32]) {
+    dy[0] = -1.3 * y[0] + 0.21 * y[1];
+    dy[1] = 0.77 * y[0] - 2.9 * y[1];
+}
+
+fn run_solve<const S: usize>(tableau: &Tableau<S>) -> (Result<Stats, Error<f64>>, Vec<f64>) {
+    let mut y = vec![1.3, -0.45];
+    let mut work = vec![0.0; work_len(S, 2)];
+    let r = solve(tableau, decay, 0.1, 2.7, &mut y, &Options::default(), &mut work);
+    (r, y)
+}
+
+fn run_fixed<const S: usize>(tableau: &Tableau<S>) -> (Result<Stats, Error<f64>>, Vec<f64>) {
+    let mut y = vec![1.3, -0.45];
+    let mut work = vec![0.0; work_len(S, 2)];
+    let r = solve_fixed(tableau, decay, 0.1, 2.7, 17, &mut y, &mut work);
+    (r, y)
+}
+
+fn one_step<const S: usize>(tableau: &Tableau<S>) -> (Result<(), Error<f64>>, Vec<f64>) {
+    let (y, mut k) = ([1.3, -0.45], vec![0.0; S * 2]);
+    let (mut y_new, mut err) = ([0.0; 2], [0.0; 2]);
+    let r = step(tableau, &mut decay, 0.1, 0.173, &y, &mut k, &mut y_new, &mut err);
+    (r, [y_new, err].concat())
+}
+
+fn start_step(q: u32) -> Result<f64, Error<f64>> {
+    let (y, mut f0) = ([1.3, -0.45], [0.0; 2]);
+    decay(0.1, &y, &mut f0);
+    initial_step(&mut decay, 0.1, 2.7, &y, &f0, q, &Options::default(), &mut [0.0; 4])
+}
+
+fn accepted() -> Accepted<'static, f64> {
+    Accepted {
+        t0: 0.3,
+        t1: 0.91,
+        y0: &[1.37, -2.2],
+        y1: &[0.83, -1.61],
+        f0: &[-1.05, 0.93],
+        f1: &[-0.71, 0.59],
+    }
+}
+
+fn first_calls() -> Vec<(&'static str, String)> {
+    pins! {
+        error_norm(&[1.3e-4, -2.7e-5], &[1.37, -2.2], &[0.83, -1.61], 1e-6, 1e-3);
+        error_norm(&[1.3e-4f32, -2.7e-5], &[1.37, -2.2], &[0.83, -1.61], 1e-6, 1e-3);
+        work_len(7, 13);
+        band_len(11, 2, 3);
+        with(&[0.0; 2], |out| hermite(&accepted(), 0.4137, out));
+        with(&[0.0; 2], |out| hermite(&accepted(), 1.23, out));
+        factored();
+        factored_f32();
+        with(&[1.1, -0.37, 2.9], |b| { let (a, p) = factored(); lu_solve(&a, 3, &p, b) });
+        with(&[1.1, -0.37, 2.9], |b| { let (a, p) = factored(); lu_solve_transpose(&a, 3, &p, b) });
+        { let (a, p) = factored(); lu_det(&a, 3, &p) };
+        matrix_norm1(&[0.7, 2.3, -1.1, 3.1, -0.9, 0.4, 1.3, 0.55, 2.9], 3);
+        { let (a, p) = factored(); with(&[0.0; 6], |w| lu_rcond1(&a, 3, &p, 6.3, w)) };
+        band();
+        with(&[1.1, -0.37, 2.9, 0.6], |b| { let (a, p) = band(); band_lu_solve(&a, 4, 1, 1, &p, b) });
+        { let (a, p) = band(); band_lu_det(&a, 4, 1, 1, &p) };
+        start_step(2);
+        start_step(5);
+    }
+    .to_vec()
+}
+
+fn other_calls() -> Vec<(&'static str, String)> {
+    pins! {
+        one_step(&BS23);
+        one_step(&DOPRI5);
+        one_step(&RKF45);
+        one_step(&CASH_KARP);
+        one_step(&RK4);
+        run_solve(&BS23);
+        run_solve(&DOPRI5);
+        run_solve(&RKF45);
+        run_solve(&CASH_KARP);
+        run_fixed(&RK4);
+        run_fixed(&HEUN);
+        run_fixed(&MIDPOINT);
+        run_fixed(&RALSTON);
+        run_fixed(&EULER);
+        run_fixed(&SSPRK3);
+        run_fixed(&RK38);
+        Options::<f64>::default().validate();
+        Options::<f32>::default().validate();
+        { let mut y = [1.3f32, -0.45]; let mut w = vec![0.0f32; work_len(7, 2)];
+          let r = solve(&DOPRI5, decay_f32, 0.1, 2.7, &mut y, &Options::default(), &mut w); (r, y) };
+    }
+    .to_vec()
+}
+
+fn calls() -> String {
+    let mut out = String::new();
+    for (call, result) in [first_calls(), other_calls()].concat() {
+        let call: Vec<&str> = call.split_whitespace().collect();
+        out += &(call.join(" ") + "\t" + &result + "\n");
+    }
+    out
+}
+
+#[test]
+fn the_plain_calls_and_their_bits_are_unchanged() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/plain_api.tsv");
+    if std::env::var_os("WRITE_PINS").is_some() {
+        std::fs::write(path, calls()).unwrap();
+    }
+    let changed = changes(&std::fs::read_to_string(path).unwrap(), &calls());
+    assert!(changed.is_empty(), "{}", changed.join("\n"));
+}
+
+#[test]
+fn a_changed_or_absent_call_is_named() {
+    assert_eq!(
+        changes("f(1.0)\t2.0\n", "f(1.0)\t2.0\ng(1.0)\t3.0\n"),
+        [""; 0]
+    );
+    for new in ["f(1.0)\t2.0000000000000004\n", ""] {
+        assert!(changes("f(1.0)\t2.0\n", new)[0].starts_with("f(1.0): was 2.0"));
+    }
+}
+
+#[test]
+fn the_version_of_libm_is_exact() {
+    let cargo = include_str!("../Cargo.toml");
+    assert!(
+        cargo.contains("\"=0.2.16\""),
+        "libm needs `=0.2.16` in Cargo.toml"
+    );
+}
