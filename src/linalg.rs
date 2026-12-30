@@ -316,7 +316,6 @@ fn band_shape<T: Float>(
     // No slice is as long as a saturated length, so this also rejects overflow.
     let size = band_len(n, kl, ku);
     check_len("ab", ab, size)?;
-    check_all_finite("ab", ab.split_at(size).0)?;
     Ok((size, size / n))
 }
 
