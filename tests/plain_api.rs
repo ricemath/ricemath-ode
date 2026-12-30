@@ -219,6 +219,7 @@ fn event_run<const S: usize>(
 // not here: error_kind_name: gives a text for an `Error` variant; a C accessor with no Rust function
 // not here: method_stages: the C form of `Tableau::stages`, pinned above
 // not here: version: gives a text that changes with each release, so it is no pin
+// not here: batch_kernel: gives a text that names the kernel of the processor, so it is no pin on all computers
 
 fn first_calls() -> Vec<(&'static str, String)> {
     pins! {

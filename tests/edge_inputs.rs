@@ -619,5 +619,6 @@ fn sizes_of_the_work_slices() {
 // not here: validate_options: the C form of `Options::validate`, swept above as `validate`
 // not here: error_kind: reads the variant of an `Error`; it has no number as argument
 // not here: error_kind_name: gives a text for an `Error` variant; it has no number as argument
+// not here: batch_kernel: gives a text and takes no argument
 // not here: method_stages: the C form of `Tableau::stages`, which has no argument
 // not here: version: gives a text and has no argument

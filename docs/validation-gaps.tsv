@@ -40,3 +40,9 @@ rosenbrock23_work_len	gives a whole number: exact, compared bit for bit in tests
 validate_options	C accessor of a plain value or a text, not a number: checked in the C tests
 version	C accessor of a plain value or a text, not a number: checked in the C tests
 work_len	gives a whole number: exact, compared bit for bit in tests/plain_api.rs
+batch_kernel	gives a text that names the kernel of the processor: checked in tests/batch.rs
+new	constructor of a plain value: checked in tests/edge_inputs.rs
+stages	gives a whole number: exact, compared bit for bit in tests/plain_api.rs
+step_order	gives a whole number: exact, compared bit for bit in tests/plain_api.rs
+validate	gives Ok or an error with no number: swept in tests/edge_inputs.rs
+with_direction	sets a whole number in a plain value: checked in tests/edge_inputs.rs
