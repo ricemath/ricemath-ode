@@ -15,7 +15,7 @@ def state() -> bool:
 def main() -> None:
     """Read the state, import the package, read it again, print both."""
     before = state()
-    import pyrmathode  # noqa: F401, PLC0415
+    import pyrmathode  # noqa: F401
 
     print(before, state())
 

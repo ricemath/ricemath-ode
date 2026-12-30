@@ -17,7 +17,7 @@ def compare(pair: tuple[bool, bool], *, free_threaded: bool) -> bool:
 
 def probe() -> tuple[bool, bool]:
     """Run the probe in a fresh process and return the two states."""
-    env = {**os.environ, "PYTHONPATH": str(ROOT / "python")}
+    env = os.environ | {"PYTHONPATH": str(ROOT / "python")}
     done = subprocess.run(
         [sys.executable, "python/tests/gil_probe.py"],
         cwd=ROOT,
