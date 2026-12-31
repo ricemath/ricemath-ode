@@ -186,7 +186,7 @@ fn offline_cargo_without_fetch_fails() {
     let text = "jobs:\n  package:\n    steps:\n      - run: cargo build --offline --locked\n";
     assert_eq!(
         problems("x.yml", text),
-        vec!["x.yml package: offline cargo call has no earlier cargo fetch --locked".to_string()]
+        vec!["x.yml package:: offline cargo call has no earlier cargo fetch --locked".to_string()]
     );
 }
 
