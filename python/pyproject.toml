@@ -8,7 +8,7 @@ version = "0.1.2"
 description = "Find how values change with time and solve systems of linear equations in Python."
 readme = "README.md"
 license = "MIT OR Apache-2.0"
-license-files = ["LICENSE-MIT", "LICENSE-APACHE", "NOTICE", "licenses/LICENSE-MIT", "licenses/LICENSE-APACHE"]
+license-files = ["../LICENSE-MIT", "../LICENSE-APACHE", "../NOTICE"]
 requires-python = ">=3.11"
 dependencies = []
 keywords = ["differential-equations", "ode", "stiff", "rosenbrock", "linear-algebra", "numerical"]
