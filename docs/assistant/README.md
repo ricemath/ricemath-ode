@@ -7,7 +7,8 @@ same weighted word search as the assistant checker, with 32 questions across all
 The inputs, units and examples follow `python/README.md`, the function descriptions
 in `docs/pages/functions.md`, and the corresponding `spec/` files. Units are
 symbolic because callers choose consistent matrix, state and time units. `1` means
-a dimensionless value or count. Factors mix matrix entries and dimensionless
+a dimensionless value or count. Spreadsheet aliases follow `excel/src/functions.ts`.
+Factors mix matrix entries and dimensionless
 multipliers, as described in `docs/methods/linalg.md`.
 
 `source` names the key already recorded in `docs/bibliography/functions.toml`.

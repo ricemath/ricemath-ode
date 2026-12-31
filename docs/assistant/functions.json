@@ -25,7 +25,8 @@
    "other_names": [
     "band matrix storage length",
     "bandwidth memory",
-    "packed band array size"
+    "packed band array size",
+    "ODE.BAND_LEN"
    ],
    "group": "band",
    "whole_task": true,
@@ -72,7 +73,7 @@
    "other_names": [
     "banded determinant",
     "tridiagonal determinant",
-    "MDETERM band matrix"
+    "ODE.BAND_LU_DET"
    ],
    "group": "band",
    "whole_task": false,
@@ -148,7 +149,8 @@
    "other_names": [
     "band matrix factorization",
     "banded LU decomposition",
-    "tridiagonal elimination"
+    "tridiagonal elimination",
+    "ODE.BAND_LU_FACTOR"
    ],
    "group": "band",
    "whole_task": false,
@@ -249,7 +251,8 @@
    "other_names": [
     "banded system solution",
     "tridiagonal equations",
-    "narrow matrix solve"
+    "narrow matrix solve",
+    "ODE.BAND_LU_SOLVE"
    ],
    "group": "band",
    "whole_task": false,
@@ -458,8 +461,8 @@
    "summary": "Determinant of a square matrix from its factors",
    "other_names": [
     "matrix determinant",
-    "MDETERM",
-    "signed volume factor"
+    "signed volume factor",
+    "ODE.LU_DET"
    ],
    "group": "linear",
    "whole_task": false,
@@ -516,7 +519,8 @@
     "LU decomposition",
     "Gaussian elimination",
     "row swaps",
-    "repeated linear equations"
+    "repeated linear equations",
+    "ODE.LU_FACTOR"
    ],
    "group": "linear",
    "whole_task": false,
@@ -588,7 +592,8 @@
     "near singular matrix",
     "numerical stability",
     "reciprocal condition number",
-    "ill conditioning"
+    "ill conditioning",
+    "ODE.LU_RCOND1"
    ],
    "group": "linear",
    "whole_task": false,
@@ -660,7 +665,8 @@
    "other_names": [
     "linear system solution",
     "simultaneous equations",
-    "matrix back substitution"
+    "matrix back substitution",
+    "ODE.LU_SOLVE"
    ],
    "group": "linear",
    "whole_task": false,
@@ -729,7 +735,7 @@
    "other_names": [
     "transposed linear system",
     "transpose solve",
-    "MTRANS equations"
+    "ODE.LU_SOLVE_TRANSPOSE"
    ],
    "group": "linear",
    "whole_task": false,
@@ -798,7 +804,8 @@
    "other_names": [
     "matrix size",
     "one norm",
-    "absolute column sum"
+    "absolute column sum",
+    "ODE.MATRIX_NORM1"
    ],
    "group": "linear",
    "whole_task": true,
@@ -1090,7 +1097,8 @@
    "other_names": [
     "numerical Jacobian workspace",
     "finite difference solver memory",
-    "automatic Jacobian storage"
+    "automatic Jacobian storage",
+    "ODE.ROSENBROCK23_FD_WORK_LEN"
    ],
    "group": "storage",
    "whole_task": true,
@@ -1238,7 +1246,8 @@
    "other_names": [
     "analytic Jacobian workspace",
     "stiff solver memory",
-    "single step storage"
+    "single step storage",
+    "ODE.ROSENBROCK23_WORK_LEN"
    ],
    "group": "storage",
    "whole_task": true,
