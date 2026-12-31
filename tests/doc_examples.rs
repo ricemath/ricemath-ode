@@ -1091,6 +1091,8 @@ fn readme_example_band_lu_det(out: &mut String) {
 
 // END GENERATED README EXAMPLES
 
+type WorkedExample = (&'static str, fn(&mut String), &'static str);
+
 /// Given the worked examples page, when its Rust blocks run, then their printed results match.
 #[test]
 fn worked_examples_run_and_print_their_results() {
@@ -1105,7 +1107,7 @@ fn worked_examples_run_and_print_their_results() {
     let blocks = fenced_blocks(&page);
     let mut rust_blocks = blocks.iter().filter(|(lang, _)| lang == "rust");
     let mut python_blocks = blocks.iter().filter(|(lang, _)| lang == "python");
-    let examples: &[(&str, fn(&mut String), &str)] = &[
+    let examples: &[WorkedExample] = &[
         (
             "balance_two_unknowns",
             worked_balance_two_unknowns,
