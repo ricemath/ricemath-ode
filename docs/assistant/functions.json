@@ -1,0 +1,1280 @@
+{
+ "library": "pyrmathode",
+ "groups": [
+  {
+   "id": "linear",
+   "title": "Linear equations and matrix properties"
+  },
+  {
+   "id": "band",
+   "title": "Band matrices"
+  },
+  {
+   "id": "stiff",
+   "title": "Fast and slow changes over time"
+  },
+  {
+   "id": "storage",
+   "title": "Work space sizes"
+  }
+ ],
+ "functions": [
+  {
+   "function": "band_len",
+   "summary": "Storage size for a matrix with nonzero values only near its diagonal",
+   "other_names": [
+    "band matrix storage length",
+    "bandwidth memory",
+    "packed band array size",
+    "ODE.BAND_LEN"
+   ],
+   "group": "band",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "The size of the matrix. At least 1."
+    },
+    {
+     "name": "kl",
+     "unit": "1",
+     "meaning": "The number of diagonals below the main diagonal. 0 or more."
+    },
+    {
+     "name": "ku",
+     "unit": "1",
+     "meaning": "The number of diagonals above the main diagonal. 0 or more."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "1",
+     "meaning": "Number of scalar values needed for band storage."
+    }
+   ],
+   "forms": [
+    "band_len_f32"
+   ],
+   "example": {
+    "arguments": {
+     "n": 3,
+     "kl": 1,
+     "ku": 1
+    },
+    "result": 12
+   },
+   "source": "definition"
+  },
+  {
+   "function": "band_lu_det",
+   "summary": "Determinant of a band matrix from its factors",
+   "other_names": [
+    "banded determinant",
+    "tridiagonal determinant",
+    "ODE.BAND_LU_DET"
+   ],
+   "group": "band",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "ab",
+     "unit": "as the matrix",
+     "meaning": "The factors that band_lu_factor wrote. At least band_len(n, kl, ku) values."
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "The size of the matrix. At least 1."
+    },
+    {
+     "name": "kl",
+     "unit": "1",
+     "meaning": "The number of diagonals below the main diagonal. 0 or more."
+    },
+    {
+     "name": "ku",
+     "unit": "1",
+     "meaning": "The number of diagonals above the main diagonal. 0 or more."
+    },
+    {
+     "name": "pivots",
+     "unit": "1",
+     "meaning": "Room for the row swaps, or the pivots that band_lu_factor wrote. At least n values."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "matrix unit to the power n",
+     "meaning": "Determinant of the original band matrix."
+    }
+   ],
+   "forms": [
+    "band_lu_det_f32"
+   ],
+   "example": {
+    "arguments": {
+     "ab": [
+      0.0,
+      0.0,
+      4.0,
+      0.25,
+      0.0,
+      1.0,
+      3.75,
+      0.26666666666666666,
+      0.0,
+      1.0,
+      3.7333333333333334,
+      0.0
+     ],
+     "n": 3,
+     "kl": 1,
+     "ku": 1,
+     "pivots": [
+      0,
+      1,
+      2
+     ]
+    },
+    "result": 56.0
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "band_lu_factor",
+   "summary": "Reusable factors of a band matrix with row swaps",
+   "other_names": [
+    "band matrix factorization",
+    "banded LU decomposition",
+    "tridiagonal elimination",
+    "ODE.BAND_LU_FACTOR"
+   ],
+   "group": "band",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "ab",
+     "unit": "as the matrix",
+     "meaning": "The band matrix in band storage. It holds the factors when the call returns. At least band_len(n, kl, ku) values."
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "The size of the matrix. At least 1."
+    },
+    {
+     "name": "kl",
+     "unit": "1",
+     "meaning": "The number of diagonals below the main diagonal. 0 or more."
+    },
+    {
+     "name": "ku",
+     "unit": "1",
+     "meaning": "The number of diagonals above the main diagonal. 0 or more."
+    },
+    {
+     "name": "pivots",
+     "unit": "1",
+     "meaning": "Room for the row swaps, or the pivots that band_lu_factor wrote. At least n values."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "ab",
+     "unit": "as the matrix",
+     "meaning": "Band factors, written in place."
+    },
+    {
+     "name": "pivots",
+     "unit": "1",
+     "meaning": "Row swaps, written in place."
+    }
+   ],
+   "forms": [
+    "band_lu_factor_f32"
+   ],
+   "example": {
+    "arguments": {
+     "ab": [
+      0.0,
+      0.0,
+      4.0,
+      1.0,
+      0.0,
+      1.0,
+      4.0,
+      1.0,
+      0.0,
+      1.0,
+      4.0,
+      0.0
+     ],
+     "n": 3,
+     "kl": 1,
+     "ku": 1,
+     "pivots": [
+      0,
+      0,
+      0
+     ]
+    },
+    "result": {
+     "ab": [
+      0.0,
+      0.0,
+      4.0,
+      0.25,
+      0.0,
+      1.0,
+      3.75,
+      0.26666666666666666,
+      0.0,
+      1.0,
+      3.7333333333333334,
+      0.0
+     ],
+     "pivots": [
+      0,
+      1,
+      2
+     ]
+    }
+   },
+   "source": "golub_matrix"
+  },
+  {
+   "function": "band_lu_solve",
+   "summary": "Unknown values in banded linear equations using existing factors",
+   "other_names": [
+    "banded system solution",
+    "tridiagonal equations",
+    "narrow matrix solve",
+    "ODE.BAND_LU_SOLVE"
+   ],
+   "group": "band",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "ab",
+     "unit": "as the matrix",
+     "meaning": "The factors that band_lu_factor wrote. At least band_len(n, kl, ku) values."
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "The size of the matrix. At least 1."
+    },
+    {
+     "name": "kl",
+     "unit": "1",
+     "meaning": "The number of diagonals below the main diagonal. 0 or more."
+    },
+    {
+     "name": "ku",
+     "unit": "1",
+     "meaning": "The number of diagonals above the main diagonal. 0 or more."
+    },
+    {
+     "name": "pivots",
+     "unit": "1",
+     "meaning": "Room for the row swaps, or the pivots that band_lu_factor wrote. At least n values."
+    },
+    {
+     "name": "b",
+     "unit": "as the right-hand side",
+     "meaning": "The right-hand side. It holds the answer x when the call returns. At least n values."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "b",
+     "unit": "right-hand side divided by matrix",
+     "meaning": "Solution x, written in place."
+    }
+   ],
+   "forms": [
+    "band_lu_solve_f32"
+   ],
+   "example": {
+    "arguments": {
+     "ab": [
+      0.0,
+      0.0,
+      4.0,
+      0.25,
+      0.0,
+      1.0,
+      3.75,
+      0.26666666666666666,
+      0.0,
+      1.0,
+      3.7333333333333334,
+      0.0
+     ],
+     "n": 3,
+     "kl": 1,
+     "ku": 1,
+     "pivots": [
+      0,
+      1,
+      2
+     ],
+     "b": [
+      5.0,
+      6.0,
+      5.0
+     ]
+    },
+    "result": {
+     "b": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "source": "golub_matrix"
+  },
+  {
+   "function": "fd_jacobian",
+   "summary": "Rates of change with respect to state and time, estimated by small input changes",
+   "other_names": [
+    "numerical Jacobian",
+    "finite differences",
+    "partial derivatives",
+    "derivative matrix"
+   ],
+   "group": "stiff",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "1",
+     "meaning": "Your function f(t, y, dy). It writes the rate of change into dy. None."
+    },
+    {
+     "name": "t",
+     "unit": "time",
+     "meaning": "The time. Finite."
+    },
+    {
+     "name": "y",
+     "unit": "as the state",
+     "meaning": "The state at t. At least 1 value, all finite."
+    },
+    {
+     "name": "f0",
+     "unit": "as the rate of change",
+     "meaning": "The value of f(t, y). You compute it first. At least n values."
+    },
+    {
+     "name": "jy",
+     "unit": "rate of change divided by state",
+     "meaning": "Room for the Jacobian, row by row. At least n * n values."
+    },
+    {
+     "name": "jt",
+     "unit": "rate of change divided by time",
+     "meaning": "Room for the rate of change with time. At least n values."
+    },
+    {
+     "name": "work",
+     "unit": "1",
+     "meaning": "Work space. At least 2 * n values."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "jy",
+     "unit": "rate of change divided by state",
+     "meaning": "Estimated Jacobian df/dy, row by row."
+    },
+    {
+     "name": "jt",
+     "unit": "rate of change divided by time",
+     "meaning": "Estimated derivative df/dt."
+    }
+   ],
+   "forms": [
+    "fd_jacobian_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": {
+      "matrix": [
+       [
+        -1.0,
+        0.0
+       ],
+       [
+        1.0,
+        -2.0
+       ]
+      ]
+     },
+     "t": 0.0,
+     "y": [
+      1.0,
+      2.0
+     ],
+     "f0": [
+      -1.0,
+      -3.0
+     ],
+     "jy": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "jt": [
+      0.0,
+      0.0
+     ],
+     "work": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "result": {
+     "jy": [
+      -1.0,
+      0.0,
+      1.0,
+      -2.0
+     ],
+     "jt": [
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "lu_det",
+   "summary": "Determinant of a square matrix from its factors",
+   "other_names": [
+    "matrix determinant",
+    "signed volume factor",
+    "ODE.LU_DET"
+   ],
+   "group": "linear",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "as the matrix",
+     "meaning": "The factors that lu_factor wrote, row by row. At least n * n values."
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "The size of the matrix. At least 1."
+    },
+    {
+     "name": "pivots",
+     "unit": "1",
+     "meaning": "The pivots that lu_factor wrote. At least n values. Each less than n."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "matrix unit to the power n",
+     "meaning": "Determinant of the original matrix."
+    }
+   ],
+   "forms": [
+    "lu_det_f32"
+   ],
+   "example": {
+    "arguments": {
+     "a": [
+      6.0,
+      3.0,
+      0.6666666666666666,
+      1.0
+     ],
+     "n": 2,
+     "pivots": [
+      1,
+      1
+     ]
+    },
+    "result": -6.0
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "lu_factor",
+   "summary": "Reusable factors of a square matrix for solving linear equations",
+   "other_names": [
+    "matrix factorization",
+    "LU decomposition",
+    "Gaussian elimination",
+    "row swaps",
+    "repeated linear equations",
+    "ODE.LU_FACTOR"
+   ],
+   "group": "linear",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "as the matrix",
+     "meaning": "The matrix, row by row (row-major). At least n * n values."
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "The size of the matrix. At least 1."
+    },
+    {
+     "name": "pivots",
+     "unit": "1",
+     "meaning": "Room for the row swaps. At least n values."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "a",
+     "unit": "as the matrix",
+     "meaning": "Combined lower and upper triangular factors, written in place."
+    },
+    {
+     "name": "pivots",
+     "unit": "1",
+     "meaning": "Row swaps, written in place."
+    }
+   ],
+   "forms": [
+    "lu_factor_f32"
+   ],
+   "example": {
+    "arguments": {
+     "a": [
+      4.0,
+      3.0,
+      6.0,
+      3.0
+     ],
+     "n": 2,
+     "pivots": [
+      0,
+      0
+     ]
+    },
+    "result": {
+     "a": [
+      6.0,
+      3.0,
+      0.6666666666666666,
+      1.0
+     ],
+     "pivots": [
+      1,
+      1
+     ]
+    }
+   },
+   "source": "golub_matrix"
+  },
+  {
+   "function": "lu_rcond1",
+   "summary": "Sensitivity of linear equations to small errors, as a reciprocal condition estimate",
+   "other_names": [
+    "near singular matrix",
+    "numerical stability",
+    "reciprocal condition number",
+    "ill conditioning",
+    "ODE.LU_RCOND1"
+   ],
+   "group": "linear",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "as the matrix",
+     "meaning": "The factors that lu_factor wrote, row by row. At least n * n values."
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "The size of the matrix. At least 1."
+    },
+    {
+     "name": "pivots",
+     "unit": "1",
+     "meaning": "The pivots that lu_factor wrote. At least n values. Each less than n."
+    },
+    {
+     "name": "anorm",
+     "unit": "as the matrix",
+     "meaning": "The result of matrix_norm1 for the original matrix. Finite and at least 0."
+    },
+    {
+     "name": "work",
+     "unit": "1",
+     "meaning": "Work space. At least 2 * n values."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "1",
+     "meaning": "Reciprocal 1-norm condition estimate between zero and one."
+    }
+   ],
+   "forms": [
+    "lu_rcond1_f32"
+   ],
+   "example": {
+    "arguments": {
+     "a": [
+      6.0,
+      3.0,
+      0.6666666666666666,
+      1.0
+     ],
+     "n": 2,
+     "pivots": [
+      1,
+      1
+     ],
+     "anorm": 10.0,
+     "work": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "result": 0.06666666666666667
+   },
+   "source": "hager1984"
+  },
+  {
+   "function": "lu_solve",
+   "summary": "Unknown values in linear equations using existing matrix factors",
+   "other_names": [
+    "linear system solution",
+    "simultaneous equations",
+    "matrix back substitution",
+    "ODE.LU_SOLVE"
+   ],
+   "group": "linear",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "as the matrix",
+     "meaning": "The factors that lu_factor wrote, row by row. At least n * n values."
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "The size of the matrix. At least 1."
+    },
+    {
+     "name": "pivots",
+     "unit": "1",
+     "meaning": "The pivots that lu_factor wrote. At least n values. Each less than n."
+    },
+    {
+     "name": "b",
+     "unit": "as the right-hand side",
+     "meaning": "The right-hand side. It holds the answer x when the call returns. At least n values."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "b",
+     "unit": "right-hand side divided by matrix",
+     "meaning": "Solution x, written in place."
+    }
+   ],
+   "forms": [
+    "lu_solve_f32"
+   ],
+   "example": {
+    "arguments": {
+     "a": [
+      6.0,
+      3.0,
+      0.6666666666666666,
+      1.0
+     ],
+     "n": 2,
+     "pivots": [
+      1,
+      1
+     ],
+     "b": [
+      10.0,
+      12.0
+     ]
+    },
+    "result": {
+     "b": [
+      1.0,
+      2.0
+     ]
+    }
+   },
+   "source": "golub_matrix"
+  },
+  {
+   "function": "lu_solve_transpose",
+   "summary": "Unknown values in equations with a matrix turned on its diagonal",
+   "other_names": [
+    "transposed linear system",
+    "transpose solve",
+    "ODE.LU_SOLVE_TRANSPOSE"
+   ],
+   "group": "linear",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "as the matrix",
+     "meaning": "The factors that lu_factor wrote, row by row. At least n * n values."
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "The size of the matrix. At least 1."
+    },
+    {
+     "name": "pivots",
+     "unit": "1",
+     "meaning": "The pivots that lu_factor wrote. At least n values. Each less than n."
+    },
+    {
+     "name": "b",
+     "unit": "as the right-hand side",
+     "meaning": "The right-hand side. It holds the answer x when the call returns. At least n values."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "b",
+     "unit": "right-hand side divided by matrix",
+     "meaning": "Solution of A^T x = b, written in place."
+    }
+   ],
+   "forms": [
+    "lu_solve_transpose_f32"
+   ],
+   "example": {
+    "arguments": {
+     "a": [
+      6.0,
+      3.0,
+      0.6666666666666666,
+      1.0
+     ],
+     "n": 2,
+     "pivots": [
+      1,
+      1
+     ],
+     "b": [
+      10.0,
+      12.0
+     ]
+    },
+    "result": {
+     "b": [
+      7.0,
+      -2.999999999999999
+     ]
+    }
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "matrix_norm1",
+   "summary": "Largest column sum of absolute matrix values",
+   "other_names": [
+    "matrix size",
+    "one norm",
+    "absolute column sum",
+    "ODE.MATRIX_NORM1"
+   ],
+   "group": "linear",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "as the matrix",
+     "meaning": "The matrix, row by row (row-major). At least n * n values."
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "The size of the matrix. At least 1."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "as the matrix",
+     "meaning": "Largest column sum of absolute values."
+    }
+   ],
+   "forms": [
+    "matrix_norm1_f32"
+   ],
+   "example": {
+    "arguments": {
+     "a": [
+      4.0,
+      3.0,
+      6.0,
+      3.0
+     ],
+     "n": 2
+    },
+    "result": 10.0
+   },
+   "source": "definition"
+  },
+  {
+   "function": "rosenbrock23",
+   "summary": "Later state of a stiff system with a supplied derivative matrix",
+   "other_names": [
+    "stiff differential equations",
+    "analytic Jacobian integration",
+    "ode23s",
+    "chemical reaction simulation",
+    "stiff system with supplied derivatives"
+   ],
+   "group": "stiff",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "1",
+     "meaning": "Your function f(t, y, dy). It writes the rate of change into dy. None."
+    },
+    {
+     "name": "jac",
+     "unit": "1",
+     "meaning": "Your function jac(t, y, dfdy, dfdt). It writes the Jacobian row by row into dfdy and the rate of change with time into dfdt. None."
+    },
+    {
+     "name": "t0",
+     "unit": "time",
+     "meaning": "The start time. Finite."
+    },
+    {
+     "name": "t1",
+     "unit": "same as t0",
+     "meaning": "The end time. Finite."
+    },
+    {
+     "name": "y",
+     "unit": "as the state",
+     "meaning": "The state. For the solvers it holds the state at t1 when the call returns. At least 1 value, all finite."
+    },
+    {
+     "name": "options",
+     "unit": "1",
+     "meaning": "The tolerances. Its fields are rtol, atol, first_step, max_step and max_steps (see Options). Valid tolerances."
+    },
+    {
+     "name": "work",
+     "unit": "1",
+     "meaning": "Work space. At least rosenbrock23_work_len(n) values."
+    },
+    {
+     "name": "pivots",
+     "unit": "1",
+     "meaning": "Room for the row swaps. At least n values."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "y",
+     "unit": "as the state",
+     "meaning": "State at t1, written in place."
+    },
+    {
+     "name": "result",
+     "unit": "1",
+     "meaning": "Statistics: steps, accepted, rejected, evaluations and jacobians, all counts."
+    }
+   ],
+   "forms": [
+    "rosenbrock23_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": {
+      "matrix": [
+       [
+        -1.0
+       ]
+      ]
+     },
+     "jac": {
+      "matrix": [
+       [
+        -1.0
+       ]
+      ]
+     },
+     "t0": 0.0,
+     "t1": 1.0,
+     "y": [
+      1.0
+     ],
+     "options": {
+      "rtol": 1e-06,
+      "atol": 1e-09,
+      "first_step": 0.0,
+      "max_step": 1.0,
+      "max_steps": 10000
+     },
+     "work": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "pivots": [
+      0
+     ]
+    },
+    "result": {
+     "y": [
+      0.3678691507329948
+     ],
+     "result": {
+      "steps": 39,
+      "accepted": 39,
+      "rejected": 0,
+      "evaluations": 80,
+      "jacobians": 39
+     }
+    }
+   },
+   "source": "shampine1997"
+  },
+  {
+   "function": "rosenbrock23_fd",
+   "summary": "Later state of a stiff system with an estimated derivative matrix",
+   "other_names": [
+    "automatic Jacobian integration",
+    "numerical Jacobian stiff solve",
+    "stiff equations without derivatives",
+    "later state with an estimated Jacobian"
+   ],
+   "group": "stiff",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "1",
+     "meaning": "Your function f(t, y, dy). It writes the rate of change into dy. None."
+    },
+    {
+     "name": "t0",
+     "unit": "time",
+     "meaning": "The start time. Finite."
+    },
+    {
+     "name": "t1",
+     "unit": "same as t0",
+     "meaning": "The end time. Finite."
+    },
+    {
+     "name": "y",
+     "unit": "as the state",
+     "meaning": "The state. For the solvers it holds the state at t1 when the call returns. At least 1 value, all finite."
+    },
+    {
+     "name": "options",
+     "unit": "1",
+     "meaning": "The tolerances. Its fields are rtol, atol, first_step, max_step and max_steps (see Options). Valid tolerances."
+    },
+    {
+     "name": "work",
+     "unit": "1",
+     "meaning": "Work space. At least rosenbrock23_fd_work_len(n) values."
+    },
+    {
+     "name": "pivots",
+     "unit": "1",
+     "meaning": "Room for the row swaps. At least n values."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "y",
+     "unit": "as the state",
+     "meaning": "State at t1, written in place."
+    },
+    {
+     "name": "result",
+     "unit": "1",
+     "meaning": "Statistics: steps, accepted, rejected, evaluations and jacobians, all counts."
+    }
+   ],
+   "forms": [
+    "rosenbrock23_fd_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": {
+      "matrix": [
+       [
+        -1.0
+       ]
+      ]
+     },
+     "t0": 0.0,
+     "t1": 1.0,
+     "y": [
+      1.0
+     ],
+     "options": {
+      "rtol": 1e-06,
+      "atol": 1e-09,
+      "first_step": 0.0,
+      "max_step": 1.0,
+      "max_steps": 10000
+     },
+     "work": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "pivots": [
+      0
+     ]
+    },
+    "result": {
+     "y": [
+      0.3678691507329948
+     ],
+     "result": {
+      "steps": 39,
+      "accepted": 39,
+      "rejected": 0,
+      "evaluations": 158,
+      "jacobians": 39
+     }
+    }
+   },
+   "source": "shampine1997"
+  },
+  {
+   "function": "rosenbrock23_fd_work_len",
+   "summary": "Work space size for stiff integration with an estimated Jacobian",
+   "other_names": [
+    "numerical Jacobian workspace",
+    "finite difference solver memory",
+    "automatic Jacobian storage",
+    "ODE.ROSENBROCK23_FD_WORK_LEN"
+   ],
+   "group": "storage",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "The number of values in the state. 0 or more."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "1",
+     "meaning": "Number of scalar values needed for work space."
+    }
+   ],
+   "forms": [
+    "rosenbrock23_fd_work_len_f32"
+   ],
+   "example": {
+    "arguments": {
+     "n": 2
+    },
+    "result": 28
+   },
+   "source": "definition"
+  },
+  {
+   "function": "rosenbrock23_step",
+   "summary": "State after one time step of a stiff system, with an error estimate",
+   "other_names": [
+    "one stiff step",
+    "single step integration",
+    "local error estimate",
+    "ode23s step"
+   ],
+   "group": "stiff",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "1",
+     "meaning": "Your function f(t, y, dy). It writes the rate of change into dy. None."
+    },
+    {
+     "name": "jac",
+     "unit": "1",
+     "meaning": "Your function jac(t, y, dfdy, dfdt). It writes the Jacobian row by row into dfdy and the rate of change with time into dfdt. None."
+    },
+    {
+     "name": "t",
+     "unit": "time",
+     "meaning": "The time. Finite."
+    },
+    {
+     "name": "h",
+     "unit": "same as t",
+     "meaning": "The step size. Finite and not 0."
+    },
+    {
+     "name": "y",
+     "unit": "as the state",
+     "meaning": "The state at t. At least 1 value, all finite."
+    },
+    {
+     "name": "out",
+     "unit": "as the state",
+     "meaning": "Room for the new state and then the error estimate. At least 2 * n values."
+    },
+    {
+     "name": "work",
+     "unit": "1",
+     "meaning": "Work space. At least rosenbrock23_work_len(n) values."
+    },
+    {
+     "name": "pivots",
+     "unit": "1",
+     "meaning": "Room for the row swaps. At least n values."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "out",
+     "unit": "as the state",
+     "meaning": "New state followed by error estimate, each with n values."
+    }
+   ],
+   "forms": [
+    "rosenbrock23_step_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": {
+      "matrix": [
+       [
+        -1.0
+       ]
+      ]
+     },
+     "jac": {
+      "matrix": [
+       [
+        -1.0
+       ]
+      ]
+     },
+     "t": 0.0,
+     "h": 0.1,
+     "y": [
+      1.0
+     ],
+     "out": [
+      0.0,
+      0.0
+     ],
+     "work": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "pivots": [
+      0
+     ]
+    },
+    "result": {
+     "out": [
+      0.9048004636413377,
+      3.708514443836649e-05
+     ]
+    }
+   },
+   "source": "shampine1997"
+  },
+  {
+   "function": "rosenbrock23_work_len",
+   "summary": "Work space size for stiff integration with a supplied Jacobian",
+   "other_names": [
+    "analytic Jacobian workspace",
+    "stiff solver memory",
+    "single step storage",
+    "ODE.ROSENBROCK23_WORK_LEN"
+   ],
+   "group": "storage",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "The number of values in the state. 0 or more."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "1",
+     "meaning": "Number of scalar values needed for work space."
+    }
+   ],
+   "forms": [
+    "rosenbrock23_work_len_f32"
+   ],
+   "example": {
+    "arguments": {
+     "n": 2
+    },
+    "result": 22
+   },
+   "source": "definition"
+  }
+ ]
+}

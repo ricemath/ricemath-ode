@@ -1,0 +1,1 @@
+- Add assistant descriptions and executable examples for all Python functions, plain-language search questions, and an installed package catalogue checked in the gate.
