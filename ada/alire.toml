@@ -3,5 +3,6 @@ version = "0.1.2"
 description = "Ordinary differential equation solvers with checked inputs and errors as values"
 licenses = "MIT OR Apache-2.0"
 project-files = ["ricemath_ode.gpr"]
-maintainers = ["Kevin J. Rice"]
+authors = ["Kevin J. Rice"]
+maintainers = ["Kevin J. Rice <info@ricemath.com>"]
 maintainers-logins = ["kevinrice"]
