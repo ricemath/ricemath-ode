@@ -31,7 +31,10 @@ mod suite {
                 .map(PathBuf::from)
                 .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../target"));
             let target_triple = option_env!("TARGET").unwrap_or("");
-            let profile = dir.file_name().and_then(|name| name.to_str()).unwrap_or("debug");
+            let profile = dir
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or("debug");
             let candidates = [
                 dir.join(name),
                 dir.join(target_triple).join(name),
@@ -44,8 +47,8 @@ mod suite {
                 return lib.to_path_buf();
             }
             let lib = dir.join(name);
-            if cfg!(target_env = "musl") || env!("HOST") != env!("TARGET") {
-                eprintln!("shared C library unavailable on musl or cross target; skipping soname checks");
+            if cfg!(target_env = "musl") {
+                eprintln!("shared C library unavailable on musl target; skipping soname checks");
                 return PathBuf::new();
             }
             if !lib.exists() {
