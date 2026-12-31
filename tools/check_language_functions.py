@@ -264,24 +264,37 @@ def self_test_gap_merge() -> None:
         original = {("go", "solve"), ("java", "solve"), ("go", "step"), ("java", "step")}
         write_gaps(path, original, [])
 
-        def run(*args: str) -> str:
-            """Run git only in the temporary test repository, without hooks or signing."""
+        def run(phase: str, head: str = "") -> str:
+            """Run fixed git test commands in an isolated temporary repository."""
             return subprocess.run(
                 [
-                    "/usr/bin/env",
-                    git,
-                    "-C",
-                    directory,
+                    "/bin/sh",
+                    "-eu",
                     "-c",
-                    "user.name=Test",
-                    "-c",
-                    "user.email=test@invalid",
-                    "-c",
-                    "commit.gpgSign=false",
-                    "-c",
-                    "core.hooksPath=/dev/null",
-                    *args,
+                    """
+                test_git() {
+                    "$GAP_TEST_GIT" -c user.name=Test -c user.email=test@invalid \
+                        -c commit.gpgSign=false -c core.hooksPath=/dev/null "$@"
+                }
+                case "$GAP_TEST_PHASE" in
+                    initial)
+                        test_git init --quiet
+                        test_git add tools
+                        test_git commit --quiet -m "initial gaps"
+                        ;;
+                    first)
+                        test_git commit --quiet -am "complete Go solve"
+                        test_git rev-parse HEAD
+                        test_git checkout --quiet --detach HEAD^
+                        ;;
+                    second)
+                        test_git commit --quiet -am "complete Java solve"
+                        test_git -c merge.gpgSign=false merge --quiet --no-edit "$GAP_TEST_HEAD"
+                        ;;
+                esac
+                """,
                 ],
+                cwd=root,
                 check=True,
                 capture_output=True,
                 text=True,
@@ -290,20 +303,17 @@ def self_test_gap_merge() -> None:
                     "PATH": "/usr/bin:/bin",
                     "GIT_CONFIG_NOSYSTEM": "1",
                     "GIT_CONFIG_GLOBAL": "/dev/null",
+                    "GAP_TEST_GIT": git,
+                    "GAP_TEST_PHASE": phase,
+                    "GAP_TEST_HEAD": head,
                 },
             ).stdout.strip()
 
-        run("init", "--quiet")
-        run("add", "tools")
-        run("commit", "--quiet", "-m", "initial gaps")
-        initial = run("rev-parse", "HEAD")
+        run("initial")
         write_gaps(path, original - {("go", "solve")}, [])
-        run("commit", "--quiet", "-am", "complete Go solve")
-        completed = run("rev-parse", "HEAD")
-        run("checkout", "--quiet", "--detach", initial)
+        completed = run("first")
         write_gaps(path, original - {("java", "solve")}, [])
-        run("commit", "--quiet", "-am", "complete Java solve")
-        run("-c", "merge.gpgSign=false", "merge", "--quiet", "--no-edit", completed)
+        run("second", completed)
         assert read_gaps(path) == {("go", "step"), ("java", "step")}
 
 
