@@ -1,1 +1,1 @@
-- The `_ratio` forms take integers (`i32`, `u32`, `i64`, `u64`), exact ratios (`Fraction`) and pairs `(numerator, denominator)`, through the new trait `ExactNumber`.
+- Rust: add `ExactNumber` and `Fraction` inputs for exact integer and ratio forms; reject integers that cannot be represented exactly as `f64`.
