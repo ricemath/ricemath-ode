@@ -9,11 +9,13 @@ This list only becomes shorter: --write takes lines away, and makes the file whe
 """
 
 import re
+import shutil
 import subprocess
 import sys
 from collections import Counter
 from fnmatch import fnmatch
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parent.parent
 TABLE = "docs/language-coverage.md"
@@ -168,6 +170,95 @@ def self_test(all_names: list[str], have: dict[str, set[str]]) -> list[str]:
     return out
 
 
+
+def self_test_gap_files() -> None:
+    """Given two languages, keep independent, shrinking files when writing gaps."""
+    with TemporaryDirectory() as directory:
+        path = Path(directory) / "tools/language_gaps"
+        original = {("go", "solve"), ("java", "solve"), ("java", "step")}
+        write_gaps(path, original, [])
+        assert {p.name for p in path.iterdir()} == {"go.txt", "java.txt"}
+        assert read_gaps(path) == original
+        other = path / "java.txt"
+        content, modified = other.read_bytes(), other.stat().st_mtime_ns
+        assert "go: solve is there: run --write" in check(
+            original - {("go", "solve")}, [], read_gaps(path)
+        )
+        write_gaps(path, original - {("go", "solve")}, [])
+        assert not (path / "go.txt").exists()
+        assert other.read_bytes() == content
+        assert other.stat().st_mtime_ns == modified
+        write_gaps(path, original | {("java", "new_function")}, [])
+        assert read_gaps(path) == original - {("go", "solve")}
+        write_gaps(path, {("java", "solve")}, [])
+        assert other.read_text(encoding="utf-8").endswith("\nsolve\n")
+        write_gaps(path, {("java", "solve")}, [("java", "solve", "outside the ABI")])
+        assert not list(path.iterdir())
+        write_gaps(path, original, [])
+        assert not list(path.iterdir())
+
+
+def self_test_gap_errors() -> None:
+    """Given a wrong filename or the old list, reject it with migration guidance."""
+    with TemporaryDirectory() as directory:
+        path = Path(directory) / "tools/language_gaps"
+        path.mkdir(parents=True)
+        for name in ("unknown.txt", "go.csv"):
+            wrong = path / name
+            wrong.touch()
+            try:
+                read_gaps(path)
+            except ValueError as error:
+                assert name in str(error)
+            else:
+                raise AssertionError(name)
+            wrong.unlink()
+        old = path.with_suffix(".txt")
+        old.write_text("solve: go java\n", encoding="utf-8")
+        for operation in (lambda: read_gaps(path), lambda: write_gaps(path, set(), [])):
+            try:
+                operation()
+            except ValueError as error:
+                assert "git rm tools/language_gaps.txt" in str(error)
+                assert "python3 -I tools/check_language_functions.py --write" in str(error)
+            else:
+                raise AssertionError("old gap file was accepted")
+
+
+def self_test_gap_merge() -> None:
+    """Given separate language completions, merging their deletions has no conflict."""
+    git = shutil.which("git")
+    if git is None:
+        print("SKIPPED: language gap merge test: git is absent")
+        return
+    with TemporaryDirectory() as directory:
+        root = Path(directory)
+        path = root / "tools/language_gaps"
+        original = {("go", "solve"), ("java", "solve"), ("go", "step"), ("java", "step")}
+        write_gaps(path, original, [])
+
+        def run(*args: str) -> str:
+            """Run git only in the temporary test repository, without hooks or signing."""
+            return subprocess.run(
+                [git, "-C", directory, "-c", "user.name=Test", "-c", "user.email=test@invalid",
+                 "-c", "commit.gpgSign=false", "-c", "core.hooksPath=/dev/null", *args],
+                check=True, capture_output=True, text=True, timeout=10,
+            ).stdout.strip()
+
+        run("init", "--quiet")
+        run("add", "tools")
+        run("commit", "--quiet", "-m", "initial gaps")
+        initial = run("rev-parse", "HEAD")
+        write_gaps(path, original - {("go", "solve")}, [])
+        run("commit", "--quiet", "-am", "complete Go solve")
+        completed = run("rev-parse", "HEAD")
+        run("checkout", "--quiet", "--detach", initial)
+        write_gaps(path, original - {("java", "solve")}, [])
+        run("commit", "--quiet", "-am", "complete Java solve")
+        run("-c", "merge.gpgSign=false", "merge", "--quiet", "--no-edit", completed)
+        assert read_gaps(path) == {("go", "step"), ("java", "step")}
+
+
 def exports(root: Path, library: str) -> list[str]:
     """Compare the names in the header with the names in the compiled library."""
     done = subprocess.run(
@@ -193,6 +284,9 @@ def main() -> None:
     if mode == "--exports":
         errors = exports(ROOT, sys.argv[2])
     elif mode == "--self-test":
+        self_test_gap_files()
+        self_test_gap_errors()
+        self_test_gap_merge()
         errors = self_test(all_names, have)
     else:
         lost = absent(all_names, have)
