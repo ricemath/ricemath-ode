@@ -1,0 +1,1 @@
+- Gate logs under `docs/gate-logs/` are left-over files of gate runs and stay out of git (`.gitignore`).

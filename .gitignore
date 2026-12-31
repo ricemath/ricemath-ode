@@ -30,3 +30,4 @@ swift/.build/
 /docs/gate-logs/work-gate-full.log
 /docs/gate-logs/work-gate.log
 /docs/scratch/octave-workspace
+/docs/gate-logs/*.log
