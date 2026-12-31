@@ -1,7 +1,9 @@
 """The installed Python package carries the same assistant catalogue as the documentation."""
 
+import copy
 import importlib.resources
 import json
+import runpy
 import unittest
 from pathlib import Path
 
@@ -15,6 +17,51 @@ class AssistantResourceTests(unittest.TestCase):
         document = Path(__file__).resolve().parents[2] / "docs/assistant/functions.json"
         assert resource.read_bytes() == document.read_bytes()
         assert json.loads(resource.read_text(encoding="utf-8"))["library"] == "pyrmathode"
+
+    def test_checker_rejects_missing_entries_and_wrong_outputs(self) -> None:
+        """Given missing entries or altered outputs, the checker names each fault."""
+        import pyrmathode
+
+        root = Path(__file__).resolve().parents[2]
+        checker = runpy.run_path(str(root / "tools/check_assistant.py"))
+        data = json.loads((root / "docs/assistant/functions.json").read_text(encoding="utf-8"))
+        questions = [
+            line.split("\t")
+            for line in (root / "docs/assistant/questions.tsv")
+            .read_text(encoding="utf-8")
+            .splitlines()
+        ]
+        functions = checker["public"](pyrmathode)
+        assert set(functions) == {entry["function"] for entry in data["functions"]}
+        assert not checker["check"](data, questions, functions)
+        for index, entry in enumerate(data["functions"]):
+            missing = copy.deepcopy(data)
+            del missing["functions"][index]
+            assert f"{entry['function']}: no entry" in checker["check"](
+                missing, questions, functions
+            )
+            wrong = copy.deepcopy(data)
+            wrong["functions"][index]["example"]["result"] = "incorrect"
+            assert any(
+                message.startswith(f"{entry['function']}: the example gives")
+                for message in checker["check"](wrong, questions, functions)
+            )
+        assert not checker["self_test"](data, questions, functions)
+
+    def test_examples_leave_catalogue_arguments_unchanged(self) -> None:
+        """Given examples with mutable inputs, repeated checks preserve their arguments."""
+        import pyrmathode
+
+        root = Path(__file__).resolve().parents[2]
+        checker = runpy.run_path(str(root / "tools/check_assistant.py"))
+        data = json.loads((root / "docs/assistant/functions.json").read_text(encoding="utf-8"))
+        before = copy.deepcopy(data)
+        functions = checker["public"](pyrmathode)
+        for entry in data["functions"]:
+            assert checker["same"](
+                checker["run"](functions[entry["function"]], entry), entry["example"]["result"]
+            )
+        assert data == before
 
 
 if __name__ == "__main__":
