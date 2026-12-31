@@ -1,0 +1,1 @@
+- The gate compares the functions of each language folder with the C header (`tools/check_language_functions.py`), lists the missing ones in `tools/language_gaps.txt` and the reasons in `docs/language-coverage.md`, and compares the header with the names of the C library.
