@@ -67,7 +67,7 @@ def build(kind: object, value: object) -> object:
     """Build records and the documented autonomous linear callback examples."""
     if kind == "options":
         native = importlib.import_module("pyrmathode._native")
-        return native.TYPES["rm_ode_options"](**value)
+        return native.TYPES["rm_ode_options"](**typing.cast("dict[str, object]", value))
     if kind in ("f", "jac") and isinstance(value, dict):
         matrix = value["matrix"]
 
@@ -98,8 +98,8 @@ def build(kind: object, value: object) -> object:
 
 def simple(value: object) -> object:
     """Return JSON data, including ctypes and pyo3 statistics records."""
-    if hasattr(value, "_asdict"):
-        return {k: simple(v) for k, v in value._asdict().items()}
+    if callable(asdict := getattr(value, "_asdict", None)):
+        return {k: simple(v) for k, v in asdict().items()}
     if isinstance(value, ctypes.Structure):
         return {k: simple(getattr(value, k)) for k, *_ in value._fields_}
     if hasattr(value, "__dict__"):
