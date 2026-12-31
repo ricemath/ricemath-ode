@@ -678,7 +678,7 @@ for forbidden in (".so", ".dylib", ".dll", ".a", ".lib", ".pyd"):
 for crate in ("src", "capi/src", "python/pyo3/src"):
     assert any(n.startswith(crate + "/") and n.endswith(".rs") for n in names), crate
 for need in ("Cargo.lock", "python/pyo3/Cargo.lock", "LICENSE-MIT", "LICENSE-APACHE",
-             "licenses/LICENSE-MIT", "licenses/LICENSE-APACHE", "python/pyo3/src/keep.rs"):
+             "NOTICE", "python/pyo3/src/keep.rs"):
     assert need in names, need
 PY
 SDIST_START=$SECONDS
