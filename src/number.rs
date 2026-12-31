@@ -195,7 +195,10 @@ mod tests {
         }
         let tiny = Fraction::new(1, i128::MAX).map(nearest);
         assert_eq!(tiny, Some(f64::from_bits((1023 - 127) << 52)));
-        assert_eq!(nearest(Fraction::from_int((1 << 53) + 1)), 9_007_199_254_740_992.0);
+        assert_eq!(
+            nearest(Fraction::from_int((1 << 53) + 1)),
+            9_007_199_254_740_992.0
+        );
         let above = Fraction::new((((1 << 53) + 1) << 60) + 1, 1 << 60).map(nearest);
         assert_eq!(above, Some(9_007_199_254_740_994.0));
     }

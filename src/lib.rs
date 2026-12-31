@@ -71,9 +71,9 @@ mod dop853_coeffs;
 mod dop853_solve;
 mod error;
 mod float;
+mod number;
 mod options;
 mod outcome;
-mod number;
 mod radau5_coef;
 mod tableau;
 
@@ -101,9 +101,9 @@ pub mod rosenbrock23;
 pub use batch::{BatchError, batch_kernel, error_norm_batch, hermite_batch};
 pub use error::Error;
 pub use float::Float;
+pub use number::{ExactNumber, Fraction};
 pub use options::Options;
 pub use outcome::{Accepted, Event, Stats};
-pub use number::{ExactNumber, Fraction};
 pub use tableau::{BS23, Tableau};
 
 // Root-level solver, tableau and linear algebra exports.
