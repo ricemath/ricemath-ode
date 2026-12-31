@@ -577,8 +577,3 @@ pub fn rosenbrock23_fd<T: Float, F: FnMut(T, &[T], &mut [T])>(
         u32::try_from(n).map_or(u32::MAX, |v| v.saturating_add(1)),
     )
 }
-
-#[rustfmt::skip]
-#[path = "generated/rosenbrock23.rs"]
-mod forms;
-pub use forms::*;

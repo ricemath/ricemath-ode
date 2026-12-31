@@ -1,6 +1,6 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
 dop853_work_len	-	-	-	-	-			no real number
 dop853_step	yes	-	-	-	-			f32, ratio and integer forms off: the arguments are closures, states or work buffers; uncertain: to do
-dop853_error_norm	yes	native	-	rounded	yes		&[1e-9], &[1e-9], &[1.0], &[1.0], 1e-6, 1e-6	uncertain: to do
+dop853_error_norm	yes	native	-	-	-		&[1e-9], &[1e-9], &[1.0], &[1.0], 1e-6, 1e-6	ratio and integer forms off: the generated code names Error with no type argument and does not compile; uncertain: to do
 dop853_dense_prepare	yes	-	-	-	-			f32, ratio and integer forms off: the arguments are closures, states or work buffers; uncertain: to do
 dop853_dense_eval	yes	-	-	-	-			f32, ratio and integer forms off: the arguments are closures, states or work buffers; uncertain: to do

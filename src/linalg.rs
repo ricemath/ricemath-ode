@@ -787,8 +787,3 @@ pub fn lu_rcond1<T: Float>(
         T::ONE / (anorm * est)
     })
 }
-
-#[rustfmt::skip]
-#[path = "generated/linalg.rs"]
-mod forms;
-pub use forms::*;
