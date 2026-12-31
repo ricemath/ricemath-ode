@@ -115,7 +115,7 @@ def exceptions(root: Path) -> list[Row]:
     path = root / TABLE
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
     rows = [[c.strip(" `") for c in x.strip("| ").split("|", 2)] for x in text.splitlines()]
-    return [(r[0], r[1], r[2]) for r in rows if len(r) == len(Row.__args__) and r[0] in LANGUAGES]
+    return [(r[0], r[1], r[2]) for r in rows if len(r) == 3 and r[0] in LANGUAGES]
 
 
 def absent(all_names: list[str], have: dict[str, set[str]]) -> set[tuple[str, str]]:
@@ -171,7 +171,7 @@ def self_test(all_names: list[str], have: dict[str, set[str]]) -> list[str]:
 def exports(root: Path, library: str) -> list[str]:
     """Compare the names in the header with the names in the compiled library."""
     command = ["nm", "--dynamic", "--defined-only", "--format=posix", library]
-    done = subprocess.run(command, capture_output=True, text=True, check=True)  # noqa: S603
+    done = subprocess.run(command, capture_output=True, text=True, check=True)
     there = {x.split()[0] for x in done.stdout.splitlines() if x.startswith("rm_")}
     want = c_names(root)
     out = [f"{n} is in the header and not in the library" for n in sorted(want - there)]
