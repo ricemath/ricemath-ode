@@ -59,13 +59,13 @@ jobs:
           mkdir -p "$pkg_dir"
           tar -xzf "${crates[0]}" -C "$pkg_dir"
           (cd "$pkg_dir"/${LIB_CRATE}-* && CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target/package-test" cargo test --release)
-      - name: Test the other crates (function tests only)
-        run: |
-          cargo test --release --locked --workspace --exclude "$LIB_CRATE" --lib
-          cargo test --release --locked -p "$LIB_CAPI_PACKAGE" --test replay --test dae --test dop853 --test null_pointer --test stiff --test threads
       - name: Build the C library
         if: hashFiles('capi/tests/smoke.c') != ''
         run: cargo build --release --locked -p "$LIB_CAPI_PACKAGE"
+      - name: Test the other crates (function tests only)
+        run: |
+          cargo test --release --locked --workspace --exclude "$LIB_CRATE" --lib
+          cargo test --release --locked -p "$LIB_CAPI_PACKAGE" --test replay --test dae --test dop853 --test null_pointer --test soname --test stiff --test threads
       - name: C smoke test on Linux and macOS
         if: hashFiles('capi/tests/smoke.c') != '' && runner.os != 'Windows'
         run: |
