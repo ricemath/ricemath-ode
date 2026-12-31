@@ -1,8 +1,11 @@
-# Rule: in a file of tools/exact_scope.txt a decimal literal of the code (before `#[cfg(test)]`) must be exact:
-# an integer, or a fraction with a power of two as denominator (0.125, 1e3). Write any other number as a
-# fraction of two integers (`1.0 / 3.0`). Marks (a `//` comment that starts with the mark, and text after it):
-#   `// cited: <source>`  one line, a measured or fitted number     `// cited-begin: <source>` ... `// cited-end`
-#   `// exact-ok: <reason>`  one line, a tolerance or a limit      `// exact-ok-begin: <reason>` ... `// exact-ok-end`
+# Rule: in a file of tools/exact_scope.txt a decimal literal of the code (before
+# `#[cfg(test)]`) must be exact: an integer, or a fraction with a power of two as
+# denominator (0.125, 1e3). Write any other number as a fraction (`1.0 / 3.0`).
+# Marks (a `//` comment that starts with the mark, then text):
+#   `// cited: <source>`      one line: a measured or fitted number
+#   `// cited-begin: <source>` ... `// cited-end`
+#   `// exact-ok: <reason>`   one line: a tolerance or a limit
+#   `// exact-ok-begin: <reason>` ... `// exact-ok-end`: a table of constants
 # Run: python3 -I tools/check_exact_numbers.py [--self-test]
 """Check that decimal literals of the scoped Rust files are exact."""
 
