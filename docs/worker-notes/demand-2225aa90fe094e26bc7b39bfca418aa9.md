@@ -3,3 +3,4 @@ I will add temporary-tree regression coverage for strict checks, isolated writes
 I will update the conflict guidance and run focused checks; the factory owns the full gate run.
 Added temporary-tree regression tests first; the existing writer fails because it cannot create per-language files. Next I will replace the reader/writer and compare the migrated pairs to the supplied base.
 Migrated all 715 language/function pairs into 11 files with exact set equality. Reader/writer and merge regressions pass; I am resolving one strict Python lint before final focused validation.
+Focused parity/self-tests, Python lint, parts checks, lint-standard checks, and page checks now pass. The full gate remains reserved for the factory; I am checking the final diff and empty-list behavior.

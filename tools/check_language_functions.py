@@ -169,11 +169,13 @@ def write_gaps(path: Path, lost: set[tuple[str, str]], rows: list[Row]) -> None:
     if path.exists():
         now &= previous
     path.mkdir(parents=True, exist_ok=True)
-    for language in sorted({x for x, _ in previous | now}):
+    for language in sorted(LANGUAGES):
         before = {n for x, n in previous if x == language}
         after = {n for x, n in now if x == language}
         file = path / f"{language}.txt"
         if before == after:
+            if not after and file.is_file():
+                file.unlink()
             continue
         if after:
             file.write_text(GAP_HEADER + "".join(n + "\n" for n in sorted(after)), encoding="utf-8")
@@ -203,6 +205,7 @@ def self_test_gap_files() -> None:
         write_gaps(path, original, [])
         assert {p.name for p in path.iterdir()} == {"go.txt", "java.txt"}
         assert read_gaps(path) == original
+        assert (path / "java.txt").read_text(encoding="utf-8") == GAP_HEADER + "solve\nstep\n"
         other = path / "java.txt"
         content, modified = other.read_bytes(), other.stat().st_mtime_ns
         assert "go: solve is there: run --write" in check(
@@ -217,6 +220,9 @@ def self_test_gap_files() -> None:
         write_gaps(path, {("java", "solve")}, [])
         assert other.read_text(encoding="utf-8").endswith("\nsolve\n")
         write_gaps(path, {("java", "solve")}, [("java", "solve", "outside the ABI")])
+        assert not list(path.iterdir())
+        (path / "python.txt").write_text(GAP_HEADER, encoding="utf-8")
+        write_gaps(path, set(), [])
         assert not list(path.iterdir())
         write_gaps(path, original, [])
         assert not list(path.iterdir())
