@@ -1,0 +1,1 @@
+- Add worked examples for full and banded linear solves and matrix scale checks.
