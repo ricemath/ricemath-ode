@@ -53,10 +53,22 @@ elements, not bytes. Use consistent state units Y, time units T and matrix units
 | `ODE.RADAU5_INTERP` | `theta` (step fraction), `y0` (Y), `z` (Y, 3 rows of n values) | `rm_ode_radau5_interp` |
 | `ODE.DOP853_DENSE_EVAL` | `t0, h` (T), `y0` (Y), `rc` (Y, 7 rows of n values), `t` (T) | `rm_ode_dop853_dense_eval` |
 
+| `ODE.BDF_BAND_WORK_LEN` | `n, kl, ku` (counts) | `rm_ode_bdf_band_work_len` |
+| `ODE.BDF_FD_WORK_LEN` | `n` (state dimension) | `rm_ode_bdf_fd_work_len` |
+| `ODE.BDF_WORK_LEN` | `n` (state dimension) | `rm_ode_bdf_work_len` |
+| `ODE.DAE_BAND_WORK_LEN` | `n, kl, ku` (counts) | `rm_ode_dae_band_work_len` |
+| `ODE.DAE_CONSISTENT_START_FD_WORK_LEN` | `n` (state dimension) | `rm_ode_dae_consistent_start_fd_work_len` |
+| `ODE.DAE_CONSISTENT_START_WORK_LEN` | `n` (state dimension) | `rm_ode_dae_consistent_start_work_len` |
+| `ODE.DAE_FD_WORK_LEN` | `n` (state dimension) | `rm_ode_dae_fd_work_len` |
+| `ODE.DAE_WORK_LEN` | `n` (state dimension) | `rm_ode_dae_work_len` |
+| `ODE.DOP853_ERROR_NORM` | `err5, err3, y0, y1` (Y ranges), `atol` (Y), `rtol` (dimensionless) | `rm_ode_dop853_error_norm` |
+
 `ERROR_NORM` returns a dimensionless RMS scaled error; `y0` and `y1` must each contain at least as many values as `err`. `HERMITE`
 requires six rows and at least one column. Only the first cell of each time row is used. It returns a horizontal array with
 `min(columns in step, cells in out)` components; outside the step, `t` extrapolates. All cells in `out` must be numeric even
 though their values are replaced in the returned array.
+
+`DOP853_ERROR_NORM` uses the cell count of `err5` as the state dimension; `err3`, `y0` and `y1` must each contain at least that many numeric cells. Extra cells are ignored after range validation. The returned scaled error is dimensionless. BDF and DAE workspace helpers return counts without invoking a solver or callback.
 
 Matrix inputs are copied; worksheet arguments are not overwritten. Factorization returns a horizontal array containing the entire
 factor storage followed by `n` zero-based pivots. Supply at least `n` numeric cells in the `pivots` argument to select storage.
@@ -104,19 +116,21 @@ ODE.ROSENBROCK23_WORK_LEN: 22
 ODE.WORK_LEN: #NUM!
 ```
 
-## Radau IIA and BDF functions (not in the Excel XLL yet)
+## Callback-based solvers
 
-The Excel XLL offers the interpolation functions `ODE.RADAU5_INTERP` and `ODE.BDF_INTERP`, and the DOP853 dense output function `ODE.DOP853_DENSE_EVAL`: they take no callback. It does not offer the other Radau IIA and BDF functions. They need a function pointer for the right-hand side and the Jacobian, and a worksheet cell cannot pass a function pointer. The C library has them, for `double` and `float`.
+The interpolation and workspace functions above take only numeric arguments. The BDF solver functions
+`bdf_band`, `bdf_fd`, `bdf_fixed` and `bdf_observe`, and the DAE functions `dae`, `dae_band`,
+`dae_consistent_start`, `dae_consistent_start_fd`, `dae_differential`, `dae_fd` and `dae_observe`
+require native callbacks for the right-hand side, residual, Jacobian or observer. Worksheet cells cannot pass
+native function pointers. The same limitation applies to `dop853_dense_prepare`, `dop853_solve`,
+`dop853_solve_dense` and `dop853_solve_event`, including their `_f32` forms. Use the C API for these calls.
 
-- `rm_ode_radau5`, `rm_ode_radau5_fd`, `rm_ode_radau5_mass`, `rm_ode_radau5_mass_fd`, `rm_ode_radau5_observe`, `rm_ode_radau5_tableau`, `rm_ode_radau5_work_len` and `rm_ode_radau5_fd_work_len`, each with its `_f32` form: not offered in the Excel XLL yet.
-- `rm_ode_bdf`, `rm_ode_bdf_band`, `rm_ode_bdf_fd`, `rm_ode_bdf_fixed`, `rm_ode_bdf_observe`, `rm_ode_bdf_work_len`, `rm_ode_bdf_band_work_len` and `rm_ode_bdf_fd_work_len`, each with its `_f32` form: not offered in the Excel XLL yet.
+The XLL also excludes the other callback-based BDF and Radau solvers. The Radau workspace helpers and tableau
+are outside this worksheet interface. All registered numeric calculations use double precision.
 
-## Implicit equations with algebraic constraints (not in the Excel XLL)
-
-The Excel XLL does not offer the functions for `F(t, y, y') = 0` of index 1. They need function pointers for the residual and the Jacobian, and a worksheet cell cannot pass a function pointer. The C library has them, for `double` and `float`. The test `excel-xll/tests/harness.c` lists each of them with its reason.
-
-- `rm_ode_dae`, `rm_ode_dae_band`, `rm_ode_dae_consistent_start`, `rm_ode_dae_consistent_start_fd`, `rm_ode_dae_differential`, `rm_ode_dae_fd` and `rm_ode_dae_observe`, each with its `_f32` form: not offered in the Excel XLL (they take a function pointer).
-- `rm_ode_dae_work_len`, `rm_ode_dae_fd_work_len`, `rm_ode_dae_band_work_len`, `rm_ode_dae_consistent_start_work_len` and `rm_ode_dae_consistent_start_fd_work_len`, each with its `_f32` form: not offered (they give the work length of a solver that takes a function pointer).
+`default_options` returns a C options record with an infinite default `max_step`; Excel numeric cells cannot
+represent infinity. The XLL therefore does not expose this record. Explicit exceptions for this coverage task
+are listed in [Language coverage](language-coverage.md).
 
 ## Technical notes
 
@@ -156,7 +170,7 @@ It runs `clang-tidy` with `excel-xll/.clang-tidy` for the Win64 target and `cppc
 performance and portability checks. Optional lint tools are used when installed. Exceptions use only `// NOLINT(<check>):
 <reason>` or `// cppcheck-suppress <id> ; <reason>`; the repository lint baseline must remain consistent.
 
-The Wine harness checks all 16 registrations, argument signatures, range handling, errors and numerical results against direct C
+The Wine harness replays all nine new numeric functions from `tests/data/plain_api.tsv`, checks invalid arguments, and checks all 28 registrations, argument signatures, range handling, errors and numerical results against direct C
 calls. It replays applicable f64 fixture results with identical bits; unregistered functions and f32 rows are counted separately.
 The gate creates native fixture results and runs:
 
@@ -170,7 +184,7 @@ WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all \
 ```
 
 The Wine prefix is isolated in `target/xll/wine`; the DLL overrides disable `mscoree` and `mshtml`. Run from the repository root
-so documentation and fixture paths resolve. `excel-xll/tests/docs.c` checks that every registered Excel id has one function-table
+so documentation and fixture paths resolve. `excel-xll/tests/docs.h` checks that every registered Excel id has one function-table
 row and compares the example below with exported UDF results. It reports the first differing line and exits unsuccessfully through
 the harness. For a focused check without fixture replay, replace the results-file argument with `--docs-only`; an optional
 following path selects a copy of this guide for negative tests, such as a changed example line or missing function row.
