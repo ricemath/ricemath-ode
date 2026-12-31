@@ -92,7 +92,7 @@ def closing(text: str, start: int) -> int:
     """Return the place after the bracket that closes the bracket before `start`."""
     depth = 1
     while depth and start < len(text):
-        depth += (text[start] in "([{ ") - (text[start] in ")]}")
+        depth += (text[start] in "([{") - (text[start] in ")]}")
         start += 1
     return start
 
