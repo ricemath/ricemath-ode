@@ -176,7 +176,9 @@ def fail(message):
 
 
 try:
-    run = subprocess.run(["cargo", "package", "--list", "--allow-dirty", "--offline"],
+    root = os.getcwd()
+    num_core_patch = ["--config", f"patch.crates-io.ricemath-core.path='{root}/vendor/generated/num-core'"]
+    run = subprocess.run(["cargo", "package", "--list", "--allow-dirty", "--offline", *num_core_patch],
                          capture_output=True, text=True, check=False)
 except OSError as error:
     fail(f"cannot run cargo: {error}")

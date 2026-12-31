@@ -17,6 +17,7 @@ crate-type = ["cdylib"]
 ricemath-ode = { path = "../.." }
 ricemath-ode-capi = { path = "../../capi" }
 pyo3 = { version = "=0.30.1", features = ["extension-module"] }
+ricemath-core = { version = "0.1.3", path = "../../vendor/generated/num-core" }
 
 [patch.crates-io]
 ricemath-core = { path = "../../vendor/generated/num-core" }
