@@ -36,6 +36,10 @@ STRICT_PAGES = ("csharp/README.md",)  # pages checked against every function of 
 PREP = "<!-- package: in preparation -->"  # page of a package not yet written
 SOURCE_PAGES = ("functions.md", "under-construction.md")
 HEAD = re.compile(r"^#{2,4}\s+`?([A-Za-z_][A-Za-z0-9_]*)`?(?:\(\))?\s*$")
+REGISTRY_ABSENT = re.compile(
+    r"\b(?:not on|not yet on|not in)\b[^\n]*\b(?:NuGet|Maven Central|npm|CPAN|PyPI|crates\.io)\b",
+    re.IGNORECASE,
+)
 
 
 def norm(name: str) -> str:
@@ -134,6 +138,11 @@ def check_page(name: str, text: str, funcs: set[str], ref: dict[str, str | None]
         errs.append("## Release notes is missing")
     head = text.rsplit(TECH, 1)[0]
     errs.extend(f"banned text {word!r}" for word in BANNED if word in head)
+    errs.extend(
+        f"registry absence text in {name}: {line.strip()}"
+        for line in head.splitlines()
+        if not line.lstrip().startswith("|") and REGISTRY_ABSENT.search(line)
+    )
     if base not in SOURCE_PAGES and PREP not in text:
         errs.extend(check_functions_on_page(text, funcs, ref))
     return errs
@@ -197,6 +206,8 @@ def self_test() -> None:
     assert bad(page.replace(LANGS, "**Languages:** none"), "Languages")
     assert bad(page.replace("## Release notes", "## News"), "Release notes")
     assert bad(page.replace("New.", "See PLAN.md."), "banned")
+    assert bad(page.replace("New.", "The package is not on NuGet yet."), "P.md")
+    assert not bad(page.replace("New.", "| x | not on PyPI yet |"), "P.md")
     assert not bad(page.replace(FOOTER, f"{TECH}\n\nPLAN.md\n\n{FOOTER}"), "banned")
     assert not bad(page.replace("RafterLength", "NewRafterLength"), "RafterLength")
     lib = "pub mod a;\npub use x::{Foo, bar_baz,\n    qux};\npub use y::run;\npub const V: u8 = 1;"
