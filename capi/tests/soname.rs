@@ -28,8 +28,10 @@ mod suite {
             let dir = profile_dir();
             let name = "libricemath_ode_capi.so";
             let target_dir = std::env::var_os("CARGO_TARGET_DIR")
-                .map(PathBuf::from)
-                .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../target"));
+                .map_or_else(
+                    || PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../target"),
+                    PathBuf::from,
+                );
             let target_triple = option_env!("TARGET").unwrap_or("");
             let profile = dir
                 .file_name()
@@ -44,11 +46,11 @@ mod suite {
                 PathBuf::from("release").join(target_triple).join(name),
             ];
             if let Some(lib) = candidates.iter().find(|path| path.is_file()) {
-                return lib.to_path_buf();
+                return lib.clone();
             }
             let lib = dir.join(name);
-            if cfg!(target_env = "musl") {
-                eprintln!("shared C library unavailable on musl target; skipping soname checks");
+            if cfg!(target_env = "musl") || option_env!("TARGET") != option_env!("HOST") {
+                eprintln!("shared C library unavailable on musl or emulated target; skipping soname checks");
                 return PathBuf::new();
             }
             if !lib.exists() {
