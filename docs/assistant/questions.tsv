@@ -1,0 +1,32 @@
+How do I split a square matrix into reusable factors?	lu_factor
+How can I prepare a matrix for repeated linear equations?	lu_factor
+What are the unknown values in these simultaneous equations?	lu_solve
+How do I use matrix factors to solve a linear system?	lu_solve
+How do I solve equations with a transposed matrix?	lu_solve_transpose
+What if my equations use the matrix turned on its diagonal?	lu_solve_transpose
+What is the determinant of my square matrix?	lu_det
+How do I get the signed volume factor of a matrix?	lu_det
+What is the largest sum of absolute values in a matrix column?	matrix_norm1
+How large is my matrix in the one norm?	matrix_norm1
+Is my matrix nearly singular?	lu_rcond1
+How sensitive are my equations to small errors in the data?	lu_rcond1
+How many numbers do I need to store a band matrix?	band_len
+How much memory does a narrow band matrix need?	band_len
+How do I factor a tridiagonal matrix?	band_lu_factor
+How can I prepare reusable factors for a banded matrix?	band_lu_factor
+How do I find unknown values in a banded system of equations?	band_lu_solve
+How do I solve tridiagonal equations from existing factors?	band_lu_solve
+What is the determinant of a banded matrix?	band_lu_det
+How do I get a tridiagonal determinant from its factors?	band_lu_det
+How can I estimate partial derivatives by small input changes?	fd_jacobian
+How do I get a numerical Jacobian of my rate function?	fd_jacobian
+How much work space does stiff integration with an analytic Jacobian need?	rosenbrock23_work_len
+How much single step storage do I need with my supplied Jacobian?	rosenbrock23_work_len
+How much work space does integration with an estimated Jacobian need?	rosenbrock23_fd_work_len
+How much memory does a finite difference stiff solver need?	rosenbrock23_fd_work_len
+How do I advance a stiff system by a single time step?	rosenbrock23_step
+How can I get the local error estimate for one stiff step?	rosenbrock23_step
+What is the later state of my stiff system if I supply derivatives?	rosenbrock23
+How can I simulate chemical reactions with an analytic Jacobian?	rosenbrock23
+How can I integrate stiff equations without supplying a derivative matrix?	rosenbrock23_fd
+What is the later state when the solver estimates its own Jacobian?	rosenbrock23_fd
