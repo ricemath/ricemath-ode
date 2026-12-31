@@ -1090,3 +1090,87 @@ fn readme_example_band_lu_det(out: &mut String) {
 }
 
 // END GENERATED README EXAMPLES
+
+/// Given the worked examples page, when its Rust blocks run, then their printed results match.
+#[test]
+fn worked_examples_run_and_print_their_results() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let page_path = root.join("docs/pages/examples.md");
+    if !page_path.is_file() {
+        eprintln!("worked examples page is not included in this crate archive; skipped");
+        return;
+    }
+    let page = std::fs::read_to_string(page_path).unwrap();
+    let source = include_str!("doc_examples.rs");
+    let blocks = fenced_blocks(&page);
+    let mut rust_blocks = blocks.iter().filter(|(lang, _)| lang == "rust");
+    let mut python_blocks = blocks.iter().filter(|(lang, _)| lang == "python");
+    let examples: &[(&str, fn(&mut String))] = &[
+        ("balance_two_unknowns", worked_balance_two_unknowns),
+        ("tridiagonal_load_model", worked_tridiagonal_load_model),
+        ("largest_column_total", worked_largest_column_total),
+    ];
+    for (name, run) in examples {
+        let (_, code) = rust_blocks.next().expect("worked example Rust block");
+        let (_, _) = python_blocks.next().expect("worked example Python block");
+        let mut indented = String::new();
+        for line in code.lines() {
+            indented.push_str("    ");
+            indented.push_str(line);
+            indented.push('\n');
+        }
+        assert!(
+            source.contains(&indented),
+            "worked example {name} differs from its test"
+        );
+        let index = blocks.iter().position(|block| block.1 == *code).unwrap();
+        let printed = blocks
+            .get(index + 1)
+            .filter(|(lang, _)| lang == "text")
+            .expect("worked example printed result");
+        let mut actual = String::new();
+        run(&mut actual);
+        assert_eq!(actual, printed.1, "worked example {name}");
+    }
+    assert!(
+        rust_blocks.next().is_none(),
+        "unexpected Rust worked example"
+    );
+    assert!(
+        python_blocks.next().is_none(),
+        "unexpected Python worked example"
+    );
+}
+
+fn worked_balance_two_unknowns(out: &mut String) {
+    use core::fmt::Write as _;
+    use ricemath_ode::{lu_factor, lu_solve};
+    let mut a = [0.0_f64, 1.0, 2.0, 3.0];
+    let mut pivots = [0; 2];
+    let mut b = [1.0, 5.0];
+    lu_factor(&mut a, 2, &mut pivots).unwrap();
+    lu_solve(&a, 2, &pivots, &mut b).unwrap();
+    writeln!(out, "x = {:.1} kg, {:.1} kg", b[0], b[1]).unwrap();
+}
+
+fn worked_tridiagonal_load_model(out: &mut String) {
+    use core::fmt::Write as _;
+    use ricemath_ode::{band_len, band_lu_factor, band_lu_solve};
+    let mut ab = [
+        0.0_f64, 1.0, 2.0, 1.0, 0.0, 1.0, 2.0, 1.0, 0.0, 0.0, 2.0, 0.0,
+    ];
+    let mut pivots = [0; 3];
+    let mut b = [4.0, 8.0, 8.0];
+    assert_eq!(ab.len(), band_len(3, 1, 1));
+    band_lu_factor(&mut ab, 3, 1, 1, &mut pivots).unwrap();
+    band_lu_solve(&ab, 3, 1, 1, &pivots, &mut b).unwrap();
+    writeln!(out, "loads = {:.1}, {:.1}, {:.1} N", b[0], b[1], b[2]).unwrap();
+}
+
+fn worked_largest_column_total(out: &mut String) {
+    use core::fmt::Write as _;
+    use ricemath_ode::matrix_norm1;
+    let a = [1.0_f64, -2.0, 3.0, 4.0];
+    let norm = matrix_norm1(&a, 2).unwrap();
+    writeln!(out, "largest column total = {:.1}", norm).unwrap();
+}

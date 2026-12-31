@@ -39,7 +39,9 @@ A three point load model couples each point to its neighbors. Each matrix entry 
 
 ```rust
 use ricemath_ode::{band_len, band_lu_factor, band_lu_solve};
-let mut ab = [0.0_f64, 1.0, 2.0, 1.0, 0.0, 1.0, 2.0, 1.0, 0.0, 0.0, 2.0, 0.0];
+let mut ab = [
+    0.0_f64, 1.0, 2.0, 1.0, 0.0, 1.0, 2.0, 1.0, 0.0, 0.0, 2.0, 0.0,
+];
 let mut pivots = [0; 3];
 let mut b = [4.0, 8.0, 8.0];
 assert_eq!(ab.len(), band_len(3, 1, 1));
