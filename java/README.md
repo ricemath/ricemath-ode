@@ -8,12 +8,8 @@ integrates the state, solves stiff equations, and solves small linear systems.
 
 ## Dependency
 
-The package is not on Maven Central yet. Until then, build it from the source: see
-"Install and run" below. Use JDK 22 or later and start Java with
-`--enable-native-access=ALL-UNNAMED`.
-
-When the package is on Maven Central, this command installs it. The jar holds the C library
-for each platform, so no C library needs an install.
+Use JDK 22 or later and start Java with `--enable-native-access=ALL-UNNAMED`.
+The jar holds the C library for each platform, so no C library needs an install.
 
 Maven:
 
@@ -30,6 +26,9 @@ Gradle (Kotlin or Groovy):
 ```kotlin
 implementation("com.ricemath:ricemath-ode:0.1.2")
 ```
+
+If the registry does not have this version, build it from the source: see
+"Install and run" below.
 
 Platforms in the jar: `linux-x86_64`, `linux-aarch64`, `macos-x86_64`, `macos-aarch64`
 and `windows-x86_64`. The loader writes the file for the running platform to a private
