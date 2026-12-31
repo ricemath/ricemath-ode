@@ -13,8 +13,8 @@ class AssistantResourceTests(unittest.TestCase):
         """Given the package, reading its resource gives the documentation bytes."""
         resource = importlib.resources.files("pyrmathode").joinpath("assistant.json")
         document = Path(__file__).resolve().parents[2] / "docs/assistant/functions.json"
-        self.assertEqual(resource.read_bytes(), document.read_bytes())
-        self.assertEqual(json.loads(resource.read_text(encoding="utf-8"))["library"], "pyrmathode")
+        assert resource.read_bytes() == document.read_bytes()
+        assert json.loads(resource.read_text(encoding="utf-8"))["library"] == "pyrmathode"
 
 
 if __name__ == "__main__":

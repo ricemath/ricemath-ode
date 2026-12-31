@@ -71,4 +71,4 @@ assert "/_lib/" in n.LIB._name, n.LIB._name
 env -u RICEMATH_ODE_LIB -u PYTHONPATH -u RICEMATH_ODE_PYO3_DIR PYTHONDONTWRITEBYTECODE=1 \
   RICEMATH_ODE_EXPECT_PYO3=1 RICEMATH_ODE_RESULTS="$ROOT/target/python/fixture_results.tsv" \
   "$VENV_PY" -m pytest -q -p no:cacheprovider --durations=3 --rootdir=. \
-  "$ROOT/python/tests/test_replay.py"
+  "$ROOT/python/tests/test_replay.py" "$ROOT/python/tests/test_assistant.py"

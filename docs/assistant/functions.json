@@ -515,7 +515,8 @@
     "matrix factorization",
     "LU decomposition",
     "Gaussian elimination",
-    "row swaps"
+    "row swaps",
+    "prepare matrix repeated linear equations"
    ],
    "group": "linear",
    "whole_task": false,
@@ -844,7 +845,8 @@
     "stiff differential equations",
     "analytic Jacobian integration",
     "ode23s",
-    "chemical reaction simulation"
+    "chemical reaction simulation",
+    "later state stiff system supply derivatives"
    ],
    "group": "stiff",
    "whole_task": true,
@@ -970,7 +972,8 @@
    "other_names": [
     "automatic Jacobian integration",
     "numerical Jacobian stiff solve",
-    "stiff equations without derivatives"
+    "stiff equations without derivatives",
+    "later state solver estimates own Jacobian"
    ],
    "group": "stiff",
    "whole_task": true,
