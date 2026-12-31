@@ -1,0 +1,90 @@
+error_norm(&[1.3e-4, -2.7e-5], &[1.37, -2.2], &[0.83, -1.61], 1e-6, 1e-3)	0.06760754993503044
+error_norm(&[1.3e-4f32, -2.7e-5], &[1.37, -2.2], &[0.83, -1.61], 1e-6, 1e-3)	0.06760755
+work_len(7, 13)	117
+band_len(11, 2, 3)	88
+with(&[0.0; 2], |out| hermite(&accepted(), 0.4137, out))	((), [1.2539257156773, -2.0863245134336728])
+with(&[0.0; 2], |out| hermite(&accepted(), 1.23, out))	((), [0.6349035082231554, -1.5905869354703701])
+factored()	([3.1, -0.9, 0.4, 0.2258064516129032, 2.5032258064516126, -1.1903225806451614, 0.41935483870967744, 0.37048969072164956, 3.1732603092783505], [1, 1, 2])
+factored_f32()	([3.1, -0.9, 0.4, 0.22580646, 2.5032258, -1.1903226, 0.41935483, 0.37048966, 3.1732602], [1, 1, 2])
+with(&[1.1, -0.37, 2.9], |b| { let (a, p) = factored(); lu_solve(&a, 3, &p, b) })	(Ok(()), [0.025350768543523753, 0.8649190846514652, 0.8245994842534874])
+with(&[1.1, -0.37, 2.9], |b| { let (a, p) = factored(); lu_solve_transpose(&a, 3, &p, b) })	(Ok(()), [-0.33943430323458346, 0.07018213567788183, 0.861568762817519])
+{ let (a, p) = factored(); lu_det(&a, 3, &p) }	Ok(-24.624499999999998)
+matrix_norm1(&[0.7, 2.3, -1.1, 3.1, -0.9, 0.4, 1.3, 0.55, 2.9], 3)	Ok(5.1)
+{ let (a, p) = factored(); with(&[0.0; 6], |w| lu_rcond1(&a, 3, &p, 6.3, w)) }	(Ok(0.33929260361552027), [0.0028426973136510473, 0.14985075839103335, 0.3151333021990294, 0.34213892667871426, 0.04913805356453936, 0.4678267579037138])
+band()	([0.0, 2.0589999999999997, 2.7109999999999994, 0.8838067133898931, 0.0, 3.524, 3.7510000000000003, 0.04277929672461114, 4.139, 4.300000000000001, 4.439, -0.8655163240902446, 4.651, 4.724, 3.889732605936149, 4.775], [1, 2, 3, 3])
+with(&[1.1, -0.37, 2.9, 0.6], |b| { let (a, p) = band(); band_lu_solve(&a, 4, 1, 1, &p, b) })	(Ok(()), [-0.3730754393525749, 0.6088209931874105, -0.3633915592915207, 0.4684790710616132])
+{ let (a, p) = band(); band_lu_det(&a, 4, 1, 1, &p) }	Ok(-175.58259937648702)
+start_step(2)	Ok(0.009226726957086057)
+start_step(5)	Ok(0.09605585332027433)
+richardson_work_len(7, 13)	143
+bdf::bdf_work_len(13)	637
+bdf::bdf_fd_work_len(13)	676
+bdf::bdf_band_work_len(13, 2, 3)	507
+radau5::radau5_work_len(13)	1222
+radau5::radau5_fd_work_len(13)	1261
+rosenbrock23_work_len(13)	286
+rosenbrock23_fd_work_len(13)	325
+dae::dae_work_len(13)	481
+dae::dae_fd_work_len(13)	533
+dae::dae_band_work_len(13, 2, 3)	416
+dae::dae_consistent_start_work_len(13)	416
+dae::dae_consistent_start_fd_work_len(13)	468
+dop853::dop853_work_len(13)	338
+radau5::radau5_tableau::<f64>()	([0.15505102572168222, 0.6449489742783178, 1.0], [[0.19681547722366047, -0.06553542585019842, 0.023770974348220158], [0.3944243147390871, 0.2920734116652283, -0.041548752125997915], [0.3764030627004671, 0.5124858261884214, 0.11111111111111102]])
+with(&[0.0; 2], |out| radau5::radau5_interp(0.37, &[1.3, -0.45], &[0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9], out))	(Ok(()), [1.4974046476258667, -0.11536235237413339])
+with(&[0.0; 2], |out| bdf::bdf_interp(0.37, 2, &[0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9], out))	(Ok(()), [0.33772500000000005, 0.50007])
+stiff(bdf::bdf_work_len(2), |y, w, p| bdf::bdf(decay, jac, 0.1, 2.7, y, &options(), w, p))	(Ok(Stats { steps: 73, accepted: 71, rejected: 2, evaluations: 150, jacobians: 3 }), [0.05144590838668503, 0.02293386149543808])
+stiff(bdf::bdf_fd_work_len(2), |y, w, p| bdf::bdf_fd(decay, 0.1, 2.7, y, &options(), w, p))	(Ok(Stats { steps: 73, accepted: 71, rejected: 2, evaluations: 159, jacobians: 3 }), [0.05144590838668497, 0.022933861495438055])
+stiff(bdf::bdf_band_work_len(2, 1, 1), |y, w, p| bdf::bdf_band(decay, jac_band, (1, 1), (0.1, 2.7), y, &options(), w, p))	(Ok(Stats { steps: 73, accepted: 71, rejected: 2, evaluations: 150, jacobians: 3 }), [0.05144590838668503, 0.02293386149543808])
+stiff(bdf::bdf_work_len(2), |y, w, p| bdf::bdf_observe(decay, jac, &mut |_, _, _, _| {}, (0.1, 2.7), y, &options(), w, p))	(Ok(Stats { steps: 73, accepted: 71, rejected: 2, evaluations: 150, jacobians: 3 }), [0.05144590838668503, 0.02293386149543808])
+stiff(radau5::radau5_work_len(2), |y, w, p| radau5::radau5(decay, jac, 0.1, 2.7, y, &options(), w, p))	(Ok(Stats { steps: 56, accepted: 54, rejected: 2, evaluations: 506, jacobians: 1 }), [0.05144580823641884, 0.022934009565826093])
+stiff(radau5::radau5_fd_work_len(2), |y, w, p| radau5::radau5_fd(decay, 0.1, 2.7, y, &options(), w, p))	(Ok(Stats { steps: 56, accepted: 54, rejected: 2, evaluations: 509, jacobians: 1 }), [0.05144580823641882, 0.02293400956582608])
+stiff(radau5::radau5_work_len(2), |y, w, p| radau5::radau5_observe(decay, jac, &mut |_, _, _, _| {}, (0.1, 2.7), y, &options(), w, p))	(Ok(Stats { steps: 56, accepted: 54, rejected: 2, evaluations: 506, jacobians: 1 }), [0.05144580823641884, 0.022934009565826093])
+stiff(radau5::radau5_work_len(2), |y, w, p| radau5::radau5_mass(decay, jac, &[1.0, 0.0, 0.0, 1.0], (0.1, 2.7), y, &options(), w, p))	(Ok(Stats { steps: 56, accepted: 54, rejected: 2, evaluations: 506, jacobians: 1 }), [0.05144580823641884, 0.022934009565826093])
+stiff(radau5::radau5_fd_work_len(2), |y, w, p| radau5::radau5_mass_fd(decay, &[1.0, 0.0, 0.0, 1.0], (0.1, 2.7), y, &options(), w, p))	(Ok(Stats { steps: 56, accepted: 54, rejected: 2, evaluations: 509, jacobians: 1 }), [0.05144580823641882, 0.02293400956582608])
+stiff(rosenbrock23_work_len(2), |y, w, p| rosenbrock23(decay, jac_t, 0.1, 2.7, y, &options(), w, p))	(Ok(Stats { steps: 222, accepted: 220, rejected: 2, evaluations: 446, jacobians: 222 }), [0.05144272190566714, 0.022933001783182007])
+stiff(rosenbrock23_fd_work_len(2), |y, w, p| rosenbrock23_fd(decay, 0.1, 2.7, y, &options(), w, p))	(Ok(Stats { steps: 222, accepted: 220, rejected: 2, evaluations: 1112, jacobians: 222 }), [0.051442721905667226, 0.02293300178318183])
+{ let mut out = [0.0; 4]; let r = rosenbrock23_step(&mut decay, &mut jac_t, 0.1, 0.05, &[1.3, -0.45], &mut out, &mut [0.0; 22], &mut [0; 2]); (r, out) }	(Ok(()), [1.2141476973672791, -0.3441520497316608, 2.4449822028710376e-5, -0.00011316217254838297])
+{ let (mut jy, mut jt) = ([0.0; 4], [0.0; 2]); let r = fd_jacobian(&mut decay, 0.1, &[1.3, -0.45], &[-1.7, 0.5], &mut jy, &mut jt, &mut [0.0; 6]); (r, jy, jt) }	(Ok(()), [-4362077.470000014, -5670698.798000008, 93229699.74065088, 121198605.48400003], [-5670699.008000016, 121198608.384])
+dae_run(dae::dae_work_len(2), |y, yp, w, p| dae::dae(residual, dae_jac, (0.0, 1.5), y, yp, &options(), w, p))	(Ok(Stats { steps: 35, accepted: 31, rejected: 4, evaluations: 77, jacobians: 10 }), [0.18495829241935513, 0.09247914620967758], [-0.2404457801451617, -0.1202228900725785])
+dae_run(dae::dae_fd_work_len(2), |y, yp, w, p| dae::dae_fd(residual, (0.0, 1.5), (y, yp), &options(), (w, p)))	(Ok(Stats { steps: 35, accepted: 31, rejected: 4, evaluations: 107, jacobians: 10 }), [0.1849582924193578, 0.09247914620967888], [-0.2404457801451651, -0.12022289007259054])
+dae_run(dae::dae_work_len(2), |y, yp, w, p| dae::dae_observe(residual, dae_jac, &mut |_, _, _, _| {}, (0.0, 1.5), (y, yp), &options(), (w, p)))	(Ok(Stats { steps: 35, accepted: 31, rejected: 4, evaluations: 77, jacobians: 10 }), [0.18495829241935513, 0.09247914620967758], [-0.2404457801451617, -0.1202228900725785])
+dae_run(dae::dae_work_len(2), |y, yp, w, p| dae::dae_differential(residual, dae_jac, &[true, false], (0.0, 1.5), (y, yp), &options(), (w, p)))	(Ok(Stats { steps: 34, accepted: 30, rejected: 4, evaluations: 79, jacobians: 10 }), [0.18495861070484176, 0.09247930535242088], [-0.24044619391629427, -0.12022309695814713])
+dae_run(dae::dae_consistent_start_work_len(2), |y, yp, w, p| dae::dae_consistent_start(residual, dae_jac, 0.0, (y, yp), &[true, false], &options(), (w, p)))	(Ok(Stats { steps: 0, accepted: 0, rejected: 0, evaluations: 1, jacobians: 0 }), [1.3, 0.65], [-1.69, -0.845])
+dae_run(dae::dae_consistent_start_fd_work_len(2), |y, yp, w, p| dae::dae_consistent_start_fd(residual, 0.0, (y, yp), &[true, false], &options(), (w, p)))	(Ok(Stats { steps: 0, accepted: 0, rejected: 0, evaluations: 1, jacobians: 0 }), [1.3, 0.65], [-1.69, -0.845])
+event_run(&DOPRI5, 0)	(Ok(Event { found: true, t: 0.4647990564416656, stats: Stats { steps: 8, accepted: 7, rejected: 1, evaluations: 50, jacobians: 0 } }), [0.8000000000000002, 0.014478973560143282])
+event_run(&BS23, -1)	(Ok(Event { found: true, t: 0.4647990989225911, stats: Stats { steps: 59, accepted: 56, rejected: 3, evaluations: 179, jacobians: 0 } }), [0.8, 0.014478779234679164])
+{ let mut y = vec![1.3, -0.45]; let mut w = vec![0.0; work_len(7, 2) + 16]; let r = solve_event(&DOPRI5, decay, |_t, y: &[f64]| y[0] - 0.8, 0.1, 2.7, &mut y, &options(), &mut w); (r, y) }	(Ok(Event { found: true, t: 0.4647990564416656, stats: Stats { steps: 8, accepted: 7, rejected: 1, evaluations: 50, jacobians: 0 } }), [0.8000000000000002, 0.014478973560143282])
+{ let mut y = vec![1.3, -0.45]; let mut w = vec![0.0; work_len(7, 2)]; let mut seen = 0; let r = solve_with(&DOPRI5, decay, 0.1, 2.7, &mut y, &options(), &mut w, |_: &Accepted<'_, f64>| { seen += 1; true }); (r, y, seen) }	(Ok(Stats { steps: 1, accepted: 1, rejected: 0, evaluations: 8, jacobians: 0 }), [1.2733675656671637, -0.41608003286684314], 1)
+{ let (mut y, mut yo) = (vec![1.3, -0.45], vec![0.0; 6]); let mut w = vec![0.0; work_len(7, 2) + 14]; let r = solve_dense(&DOPRI5, decay, 0.1, &mut y, &[0.5, 1.0, 2.0], &mut yo, &options(), &mut w); (r, y, yo) }	(Ok(Stats { steps: 25, accepted: 24, rejected: 1, evaluations: 152, jacobians: 0 }), [0.11984790021008729, 0.05092009773813422], [0.764390650792112, 0.03321688890922419, 0.40661290530794264, 0.11446034048630613, 0.11984790021008729, 0.05092009773813422])
+{ let (mut y, mut integral) = (vec![1.3, -0.45], vec![0.0; 2]); let mut w = vec![0.0; work_len(7, 2) + 14]; let r = solve_integral(&DOPRI5, decay, 0.1, 2.7, &mut y, &mut integral, &options(), &mut w); (r, y, integral) }	(Ok(Stats { steps: 30, accepted: 29, rejected: 1, evaluations: 182, jacobians: 0 }), [0.05144581455242258, 0.022933998323417228], [0.9759415293944715, 0.0960495250337901])
+{ let (mut y, mut err) = (vec![1.3, -0.45], vec![0.0; 2]); let mut w = vec![0.0; richardson_work_len(4, 2)]; let r = solve_fixed_richardson(&RK4, decay, 0.1, 2.7, 9, &mut y, &mut err, &mut w); (r, y, err) }	(Ok(Stats { steps: 27, accepted: 27, rejected: 0, evaluations: 108, jacobians: 0 }), [0.05144548315064752, 0.02293459818558354], [-1.9124271855251265e-6, 1.27939237515029e-6])
+{ let mut y = vec![1.3, -0.45]; let mut w = vec![0.0; dop853::dop853_work_len(2)]; let r = dop853::dop853_solve(decay, 0.1, 2.7, &mut y, &options(), &mut w); (r, y) }	(Ok(Stats { steps: 9, accepted: 9, rejected: 0, evaluations: 110, jacobians: 0 }), [0.051445808143172914, 0.022934009191753223])
+{ let (mut y, mut yo) = (vec![1.3, -0.45], vec![0.0; 4]); let mut w = vec![0.0; dop853::dop853_work_len(2)]; let r = dop853::dop853_solve_dense(decay, 0.1, &mut y, &[0.5, 2.0], &mut yo, &options(), &mut w); (r, y, yo) }	(Ok(Stats { steps: 7, accepted: 7, rejected: 0, evaluations: 92, jacobians: 0 }), [0.11984789565564616, 0.05092011566491468], [0.7643906648126123, 0.03321682411395847, 0.11984789565564616, 0.05092011566491468])
+{ let mut y = vec![1.3, -0.45]; let mut w = vec![0.0; dop853::dop853_work_len(3)]; let r = dop853::dop853_solve_event(decay, |_t, y: &[f64]| y[0] - 0.8, 0.1, 2.7, &mut y, &options(), &mut w); (r, y) }	(Ok(Event { found: true, t: 0.4647991161915763, stats: Stats { steps: 2, accepted: 2, rejected: 0, evaluations: 29, jacobians: 0 } }), [0.8, 0.014478745836188356])
+{ let (mut k, mut yn, mut e5, mut e3) = (vec![0.0; 32], [0.0; 2], [0.0; 2], [0.0; 2]); let r = dop853::dop853_step(&mut decay, 0.1, 0.05, &[1.3, -0.45], &mut k, &mut yn, &mut e5, &mut e3); (r, yn, e5, e3) }	(Ok(()), [1.21865193858379, -0.34950658413236346], [0.0025345391735828483, -0.0055123338681915615], [-0.013650647006152986, 0.012246045596531047])
+dop853::dop853_error_norm(&[1e-7, -2e-8], &[3e-7, 1e-8], &[1.3, -0.45], &[1.2, -0.41], 1e-9, 1e-6)	0.06071334776576575
+{ let (mut k, mut rc) = (vec![0.0; 32], vec![0.0; 14]); let y = [1.3, -0.45]; let mut yn = [0.0; 2]; let mut e = ([0.0; 2], [0.0; 2]); let r = dop853::dop853_step(&mut decay, 0.1, 0.05, &y, &mut k, &mut yn, &mut e.0, &mut e.1).and_then(|()| dop853::dop853_dense_prepare(&mut decay, 0.1, 0.05, &y, &yn, &mut k, &mut rc)); (r, rc.clone(), { let mut o = [0.0; 2]; dop853::dop853_dense_eval(0.1, 0.05, &y, &rc, 0.13, &mut o); o }) }	(Ok(()), [-0.0813480614162101, 0.10049341586763655, 0.0813480614162101, -0.10049341586763655, -0.07981392769108402, 0.10339027740060448, -0.7730931997276446, 1.0341361582795014, 1.0640694002899298, -1.602099544372301, 1.8487086299688262, -2.497412118598139, -2.856125008741505, 4.646724840449051], [1.2533322673005394, -0.39071891848945134])
+dae_run(dae::dae_band_work_len(2, 1, 1), |y, yp, w, p| dae::dae_band(residual, dae_jac_band, (1, 1), (0.0, 1.5), (y, yp), &options(), (w, p)))	(Ok(Stats { steps: 35, accepted: 31, rejected: 4, evaluations: 77, jacobians: 10 }), [0.18495829241935513, 0.09247914620967758], [-0.2404457801451617, -0.1202228900725785])
+stiff(bdf::bdf_work_len(2), |y, w, p| { bdf::bdf_fixed((2, 9), decay, jac, (0.1, 0.05), &[1.3, -0.45, 1.1, -0.4, 0.95, -0.36], y, w, p).map(|()| Stats::default()) })	(Ok(Stats { steps: 0, accepted: 0, rejected: 0, evaluations: 0, jacobians: 0 }), [0.4963182434126708, 0.018969352595559492])
+Tableau::stages(&DOPRI5)	7
+Tableau::step_order(&DOPRI5)	4
+one_step(&BS23)	(Ok(()), [1.0878603471744446, -0.22013875088388893, -0.021452734093995854, 0.025545626258333416])
+one_step(&DOPRI5)	(Ok(()), [1.0505868857164558, -0.17131520655997617, -0.00021178777508053603, 0.0020796639291083495])
+one_step(&RKF45)	(Ok(()), [1.057334521395255, -0.17844968160066343, 0.0003659615027368853, 0.0011930713740947378])
+one_step(&CASH_KARP)	(Ok(()), [1.0519898989051604, -0.17258569997239465, -0.001116857423487039, 0.0013790552665492728])
+one_step(&RK4)	(Ok(()), [1.0684059901349363, -0.18695673712319466, 0.0, 0.0])
+run_solve(&BS23)	(Ok(Stats { steps: 20, accepted: 18, rejected: 2, evaluations: 62, jacobians: 0 }), [0.05116452776026654, 0.02292613313710315])
+run_solve(&DOPRI5)	(Ok(Stats { steps: 9, accepted: 9, rejected: 0, evaluations: 56, jacobians: 0 }), [0.05144849946488416, 0.022926115497372078])
+run_solve(&RKF45)	(Ok(Stats { steps: 10, accepted: 10, rejected: 0, evaluations: 62, jacobians: 0 }), [0.05144037204433191, 0.022945254732191937])
+run_solve(&CASH_KARP)	(Ok(Stats { steps: 9, accepted: 8, rejected: 1, evaluations: 55, jacobians: 0 }), [0.05144620665896639, 0.022927986019455393])
+run_fixed(&RK4)	(Ok(Stats { steps: 17, accepted: 17, rejected: 0, evaluations: 68, jacobians: 0 }), [0.05144782336267422, 0.022933111149632306])
+run_fixed(&HEUN)	(Ok(Stats { steps: 17, accepted: 17, rejected: 0, evaluations: 34, jacobians: 0 }), [0.05252561212117487, 0.02322417578022177])
+run_fixed(&MIDPOINT)	(Ok(Stats { steps: 17, accepted: 17, rejected: 0, evaluations: 34, jacobians: 0 }), [0.05252561212117488, 0.02322417578022177])
+run_fixed(&RALSTON)	(Ok(Stats { steps: 17, accepted: 17, rejected: 0, evaluations: 34, jacobians: 0 }), [0.05252561212117486, 0.02322417578022177])
+run_fixed(&EULER)	(Ok(Stats { steps: 17, accepted: 17, rejected: 0, evaluations: 17, jacobians: 0 }), [0.0369638732502692, 0.016756952727363956])
+run_fixed(&SSPRK3)	(Ok(Stats { steps: 17, accepted: 17, rejected: 0, evaluations: 51, jacobians: 0 }), [0.051394968136360096, 0.022929984079482997])
+run_fixed(&RK38)	(Ok(Stats { steps: 17, accepted: 17, rejected: 0, evaluations: 68, jacobians: 0 }), [0.05144782336267422, 0.022933111149632306])
+Options::<f64>::default().validate()	Ok(())
+Options::<f32>::default().validate()	Ok(())
+{ let mut y = [1.3f32, -0.45]; let mut w = vec![0.0f32; work_len(7, 2)]; let r = solve(&DOPRI5, decay_f32, 0.1, 2.7, &mut y, &Options::default(), &mut w); (r, y) }	(Ok(Stats { steps: 9, accepted: 9, rejected: 0, evaluations: 56, jacobians: 0 }), [0.051448498, 0.022926094])

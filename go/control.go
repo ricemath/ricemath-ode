@@ -33,6 +33,11 @@ func InitialStep[T Float](f func(T, []T, []T), t0, t1 T, y0, f0 []T, q uint32, o
 	if e := checkLen("f0", f0, n); e != nil {
 		return 0, e
 	}
+	for _, v := range f0[:n] {
+		if e := checkFinite("f0", v); e != nil {
+			return 0, e
+		}
+	}
 	if e := options.Validate(); e != nil {
 		return 0, e
 	}
