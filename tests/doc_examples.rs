@@ -1105,14 +1105,31 @@ fn worked_examples_run_and_print_their_results() {
     let blocks = fenced_blocks(&page);
     let mut rust_blocks = blocks.iter().filter(|(lang, _)| lang == "rust");
     let mut python_blocks = blocks.iter().filter(|(lang, _)| lang == "python");
-    let examples: &[(&str, fn(&mut String))] = &[
-        ("balance_two_unknowns", worked_balance_two_unknowns),
-        ("tridiagonal_load_model", worked_tridiagonal_load_model),
-        ("largest_column_total", worked_largest_column_total),
+    let examples: &[(&str, fn(&mut String), &str)] = &[
+        (
+            "balance_two_unknowns",
+            worked_balance_two_unknowns,
+            "import pyrmathode as ode\n\na = [0.0, 1.0, 2.0, 3.0]\npivots = [0, 0]\nb = [1.0, 5.0]\node.lu_factor(a, 2, pivots)\node.lu_solve(a, 2, pivots, b)\nprint(f\"x = {b[0]:.1f} kg, {b[1]:.1f} kg\")",
+        ),
+        (
+            "tridiagonal_load_model",
+            worked_tridiagonal_load_model,
+            "import pyrmathode as ode\n\nab = [0.0, 0.0, 2.0, 1.0, 0.0, 1.0, 2.0, 1.0, 0.0, 1.0, 2.0, 0.0]\npivots = [0, 0, 0]\nb = [4.0, 8.0, 8.0]\nassert len(ab) == ode.band_len(3, 1, 1)\node.band_lu_factor(ab, 3, 1, 1, pivots)\node.band_lu_solve(ab, 3, 1, 1, pivots, b)\nprint(f\"loads = {b[0]:.1f}, {b[1]:.1f}, {b[2]:.1f} N\")",
+        ),
+        (
+            "largest_column_total",
+            worked_largest_column_total,
+            "import pyrmathode as ode\n\na = [1.0, -2.0, 3.0, 4.0]\nnorm = ode.matrix_norm1(a, 2)\nprint(f\"largest column total = {norm:.1f}\")",
+        ),
     ];
-    for (name, run) in examples {
+    for (name, run, expected_python) in examples {
         let (_, code) = rust_blocks.next().expect("worked example Rust block");
-        let (_, _) = python_blocks.next().expect("worked example Python block");
+        let (_, python) = python_blocks.next().expect("worked example Python block");
+        assert_eq!(
+            python.trim_end(),
+            *expected_python,
+            "worked example {name} Python block"
+        );
         let mut indented = String::new();
         for line in code.lines() {
             indented.push_str("    ");
