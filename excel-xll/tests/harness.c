@@ -15,10 +15,10 @@
 #include <stdio.h>
 #include <string.h>
 static int failures, registrations, released;
-static const char *const names[] = {"ODE.ERROR_NORM", "ODE.HERMITE", "ODE.WORK_LEN", "ODE.RICHARDSON_WORK_LEN", "ODE.LU_FACTOR", "ODE.LU_SOLVE", "ODE.BAND_LEN", "ODE.BAND_LU_FACTOR", "ODE.BAND_LU_SOLVE", "ODE.LU_DET", "ODE.LU_SOLVE_TRANSPOSE", "ODE.BAND_LU_DET", "ODE.MATRIX_NORM1", "ODE.LU_RCOND1", "ODE.ROSENBROCK23_WORK_LEN", "ODE.ROSENBROCK23_FD_WORK_LEN", "ODE.BDF_INTERP", "ODE.RADAU5_INTERP", "ODE.DOP853_DENSE_EVAL"};
-static const char *const types[] = {"QQQQBB$", "QQBQ$", "QBB$", "QBB$", "QQBQ$", "QQBQQ$", "QBBB$", "QQBBBQ$", "QQBBBQQ$", "QQBQ$", "QQBQQ$", "QQBBBQ$", "QQB$", "QQBQBQ$", "QB$", "QB$", "QBBQB$", "QBQQ$", "QBBQQB$"};
-static const int counts[] = {15, 13, 12, 12, 13, 14, 13, 15, 16, 13, 14, 15, 12, 15, 11, 11, 14, 13, 15};
-static unsigned seen[19];
+static const char *const names[] = {"ODE.ERROR_NORM", "ODE.HERMITE", "ODE.WORK_LEN", "ODE.RICHARDSON_WORK_LEN", "ODE.LU_FACTOR", "ODE.LU_SOLVE", "ODE.BAND_LEN", "ODE.BAND_LU_FACTOR", "ODE.BAND_LU_SOLVE", "ODE.LU_DET", "ODE.LU_SOLVE_TRANSPOSE", "ODE.BAND_LU_DET", "ODE.MATRIX_NORM1", "ODE.LU_RCOND1", "ODE.ROSENBROCK23_WORK_LEN", "ODE.ROSENBROCK23_FD_WORK_LEN", "ODE.BDF_INTERP", "ODE.RADAU5_INTERP", "ODE.DOP853_DENSE_EVAL", "ODE.BDF_BAND_WORK_LEN", "ODE.BDF_FD_WORK_LEN", "ODE.BDF_WORK_LEN", "ODE.DAE_BAND_WORK_LEN", "ODE.DAE_CONSISTENT_START_FD_WORK_LEN", "ODE.DAE_CONSISTENT_START_WORK_LEN", "ODE.DAE_FD_WORK_LEN", "ODE.DAE_WORK_LEN", "ODE.DOP853_ERROR_NORM"};
+static const char *const types[] = {"QQQQBB$", "QQBQ$", "QBB$", "QBB$", "QQBQ$", "QQBQQ$", "QBBB$", "QQBBBQ$", "QQBBBQQ$", "QQBQ$", "QQBQQ$", "QQBBBQ$", "QQB$", "QQBQBQ$", "QB$", "QB$", "QBBQB$", "QBQQ$", "QBBQQB$", "QBBB$", "QB$", "QB$", "QBBB$", "QB$", "QB$", "QB$", "QB$", "QQQQQBB$"};
+static const int counts[] = {15, 13, 12, 12, 13, 14, 13, 15, 16, 13, 14, 15, 12, 15, 11, 11, 14, 13, 15, 13, 11, 11, 13, 11, 11, 11, 11, 16};
+static unsigned seen[28];
 static void check(int ok) { if (!ok) { ++failures; fprintf(stderr, "check failed at registration/call %d\n", registrations); } }
 static int equal(const XLOPER12 *v, const char *s) {
     size_t n = strlen(s); if (v->xltype != xltypeStr || v->val.str == NULL || v->val.str[0] != n) { return 0; }
@@ -36,7 +36,7 @@ int WINAPI MdCallBack12(int fn, int n, XLOPER12 **args, XLOPER12 *out) {
     if (fn == xlCoerce && n == 2 && args[0] != NULL && args[0]->xltype == xltypeMulti) { *out = *args[0]; return xlretSuccess; }
     if (fn == xlfRegister) {
         check(n >= 11 && n <= 16); int matched = 0;
-        if (n >= 11 && n <= 16) { for (size_t i = 0; i < 19; ++i) { if (equal(args[3], names[i])) {
+        if (n >= 11 && n <= 16) { for (size_t i = 0; i < 28; ++i) { if (equal(args[3], names[i])) {
             ++seen[i]; matched = 1; check(n == counts[i]); check(equal(args[2], types[i])); check(equal(args[6], "ricemath ode"));
             check(args[10]->xltype == xltypeStr && args[10]->val.str[0] > 0);
         }
@@ -310,27 +310,19 @@ static const Exception exceptions[] = {
     {"solve_integral", "callback"},
     {"solve_with", "callback"},
     {"step", "callback"},
-    {"bdf_band_work_len", "workcb"},
-    {"bdf_fd_work_len", "workcb"},
-    {"bdf_work_len", "workcb"},
-    {"dae_band_work_len", "workcb"},
-    {"dae_consistent_start_fd_work_len", "workcb"},
-    {"dae_consistent_start_work_len", "workcb"},
-    {"dae_fd_work_len", "workcb"},
-    {"dae_work_len", "workcb"},
     {"dop853_work_len", "workcb"},
     {"radau5_fd_work_len", "workcb"},
     {"radau5_work_len", "workcb"},
     {"radau5_tableau", "workcb"},
-    {"default_options", "struct"},
+    {"default_options", "infinity"},
     {"validate_options", "struct"},
     {"method_stages", "struct"},
-    {"dop853_error_norm", "struct"},
     {"error_kind", "text"},
     {"error_kind_name", "text"},
     {"version", "text"},
 };
 static const char *const reasons[][2] = {
+    {"infinity", "the default max_step is infinite, which is not an Excel numeric value"},
     {"callback", "takes a function pointer, and a worksheet cell cannot pass one"},
     {"workcb", "gives the work length of a solver that takes a function pointer, so it has no use in a worksheet"},
     {"struct", "takes or gives a C structure, and a worksheet cell cannot hold one"},
@@ -380,7 +372,7 @@ int main(int argc, char **argv) {
     RESOLVE(Lifecycle, open, "xlAutoOpen"); RESOLVE(Lifecycle, close, "xlAutoClose");
     check(open != NULL && close != NULL); if (open == NULL || close == NULL) { return 1; }
 
-    check(open() == 1); check(registrations == 19); for (size_t i = 0; i < 19; ++i) { check(seen[i] == 1); }
+    check(open() == 1); check(registrations == 28); for (size_t i = 0; i < 28; ++i) { check(seen[i] == 1); }
 
     check(gap_replay(dll)); test_lengths(dll); test_ranges(dll); test_new(dll); test_interp(dll); check(coverage_check(dll, "capi/include/ricemath_ode.h"));
     int docs_only = argc >= 3 && strcmp(argv[2], "--docs-only") == 0;
