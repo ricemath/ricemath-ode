@@ -61,6 +61,8 @@ Results do not change: each batch result has the same bits as the scalar functio
 The feature adds no `unsafe` code at present.
 See [docs/benchmarks.md](docs/benchmarks.md) for measured times.
 
+[Worked examples](docs/pages/examples.md)
+
 ## Quick start
 
 This program solves exponential decay, `y' = -y`, from `y(0) = 1` to `t = 1` with Dormand-Prince 5(4).
