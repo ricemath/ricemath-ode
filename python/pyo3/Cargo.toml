@@ -17,6 +17,10 @@ crate-type = ["cdylib"]
 ricemath-ode = { path = "../.." }
 ricemath-ode-capi = { path = "../../capi" }
 pyo3 = { version = "=0.30.1", features = ["extension-module"] }
+ricemath-core = { version = "0.1.3", path = "../../vendor/generated/num-core" }
+
+[patch.crates-io]
+ricemath-core = { path = "../../vendor/generated/num-core" }
 
 # abi3 is the normal build (one wheel for Python 3.11 and later). The free-threaded build of
 # Python 3.14t cannot use abi3: build it with --no-default-features --features free-threaded.
