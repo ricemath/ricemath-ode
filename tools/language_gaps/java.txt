@@ -1,0 +1,9 @@
+# Functions of the C header that this language does not have yet. Write them; add no line.
+bdf_observe
+bdf_observe_f32
+dae_observe
+dae_observe_f32
+radau5_observe
+radau5_observe_f32
+radau5_tableau
+radau5_tableau_f32
