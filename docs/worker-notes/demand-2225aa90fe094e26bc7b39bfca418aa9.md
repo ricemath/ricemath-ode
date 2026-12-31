@@ -1,0 +1,3 @@
+I will migrate the language gap list to one file per language and preserve every existing pair.
+I will add temporary-tree regression coverage for strict checks, isolated writes, and independent merges.
+I will update the conflict guidance and run focused checks; the factory owns the full gate run.
