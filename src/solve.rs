@@ -341,6 +341,11 @@ where
     }
 }
 
+#[rustfmt::skip]
+#[path = "generated/solve.rs"]
+mod forms;
+pub use forms::*;
+
 #[cfg(test)]
 mod tests {
     use super::{grow, shrink, solve, solve_with, work_len};

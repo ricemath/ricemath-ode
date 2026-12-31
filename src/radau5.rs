@@ -926,3 +926,8 @@ pub fn radau5_mass_fd<T: Float, F: FnMut(T, &[T], &mut [T])>(
 ) -> Result<Stats, Error<T>> {
     fd_run(f, Some(mass), span, y, options, work, pivots)
 }
+
+#[rustfmt::skip]
+#[path = "generated/radau5.rs"]
+mod forms;
+pub use forms::*;

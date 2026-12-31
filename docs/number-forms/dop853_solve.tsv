@@ -1,0 +1,4 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+dop853_solve	-	-	-	-	-			no real number
+dop853_solve_dense	-	-	-	-	-			no real number
+dop853_solve_event	-	-	-	-	-			no real number

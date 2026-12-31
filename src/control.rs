@@ -193,6 +193,11 @@ pub fn initial_step<T: Float, F: FnMut(T, &[T], &mut [T])>(
     Ok((T::from_f64(100.0) * h0).min(h1).min(span))
 }
 
+#[rustfmt::skip]
+#[path = "generated/control.rs"]
+mod forms;
+pub use forms::*;
+
 #[cfg(test)]
 mod tests {
     use super::{error_norm, initial_step};

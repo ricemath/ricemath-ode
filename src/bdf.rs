@@ -1180,3 +1180,8 @@ fn newton_fixed<T: Float, F: FnMut(T, &[T], &mut [T]), J: FnMut(T, &[T], &mut [T
     }
     None
 }
+
+#[rustfmt::skip]
+#[path = "generated/bdf.rs"]
+mod forms;
+pub use forms::*;

@@ -1,0 +1,10 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+bdf_work_len	-	-	-	-	-			no real number
+bdf_fd_work_len	-	-	-	-	-			no real number
+bdf_band_work_len	-	-	-	-	-			no real number
+bdf_interp	yes	-	-	-	-			f32, ratio and integer forms off: the arguments are closures, states or work buffers; uncertain: to do
+bdf	yes	-	-	-	-			f32, ratio and integer forms off: the arguments are closures, states or work buffers; uncertain: to do
+bdf_observe	yes	native	-	-	-			uncertain: to do
+bdf_fd	yes	-	-	-	-			f32, ratio and integer forms off: the arguments are closures, states or work buffers; uncertain: to do
+bdf_band	yes	native	-	-	-			uncertain: to do
+bdf_fixed	yes	-	-	-	-			f32, ratio and integer forms off: the arguments are closures, states or work buffers; uncertain: to do

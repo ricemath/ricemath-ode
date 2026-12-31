@@ -386,3 +386,8 @@ pub fn solve_fixed_richardson<T: Float, F: FnMut(T, &[T], &mut [T]), const S: us
         jacobians: 0,
     })
 }
+
+#[rustfmt::skip]
+#[path = "generated/fixed.rs"]
+mod forms;
+pub use forms::*;

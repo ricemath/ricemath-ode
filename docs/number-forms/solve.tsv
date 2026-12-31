@@ -1,0 +1,4 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+work_len	-	-	-	-	-			no real number
+solve	yes	-	-	-	-			f32, ratio and integer forms off: the arguments are closures, states or work buffers; uncertain: to do
+solve_with	-	-	-	-	-			no real number

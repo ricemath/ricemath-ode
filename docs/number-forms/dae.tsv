@@ -1,0 +1,13 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+dae_work_len	-	-	-	-	-			no real number
+dae_fd_work_len	-	-	-	-	-			no real number
+dae_band_work_len	-	-	-	-	-			no real number
+dae_consistent_start_work_len	-	-	-	-	-			no real number
+dae_consistent_start_fd_work_len	-	-	-	-	-			no real number
+dae	-	-	-	-	-			no real number
+dae_observe	-	-	-	-	-			no real number
+dae_differential	-	-	-	-	-			no real number
+dae_fd	-	-	-	-	-			no real number
+dae_band	-	-	-	-	-			no real number
+dae_consistent_start	-	-	-	-	-			no real number
+dae_consistent_start_fd	-	-	-	-	-			no real number

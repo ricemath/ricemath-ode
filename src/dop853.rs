@@ -377,3 +377,8 @@ pub fn dop853_dense_eval<T: Float>(t0: T, h: T, y0: &[T], rc: &[T], t: T, out: &
         *o = *base + theta * acc;
     }
 }
+
+#[rustfmt::skip]
+#[path = "generated/dop853.rs"]
+mod forms;
+pub use forms::*;
