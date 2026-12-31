@@ -99,7 +99,8 @@ def build(kind: object, value: object) -> object:
 def simple(value: object) -> object:
     """Return JSON data, including ctypes and pyo3 statistics records."""
     if callable(asdict := getattr(value, "_asdict", None)):
-        return {k: simple(v) for k, v in asdict().items()}
+        record = typing.cast("dict[str, object]", asdict())
+        return {k: simple(v) for k, v in record.items()}
     if isinstance(value, ctypes.Structure):
         return {k: simple(getattr(value, k)) for k, *_ in value._fields_}
     if hasattr(value, "__dict__"):
