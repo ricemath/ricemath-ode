@@ -138,9 +138,11 @@ def check_page(name: str, text: str, funcs: set[str], ref: dict[str, str | None]
         errs.append("## Release notes is missing")
     head = text.rsplit(TECH, 1)[0]
     errs.extend(f"banned text {word!r}" for word in BANNED if word in head)
-    for line in head.splitlines():
-        if not line.lstrip().startswith("|") and REGISTRY_ABSENT.search(line):
-            errs.append(f"registry absence text in {name}: {line.strip()}")
+    errs.extend(
+        f"registry absence text in {name}: {line.strip()}"
+        for line in head.splitlines()
+        if not line.lstrip().startswith("|") and REGISTRY_ABSENT.search(line)
+    )
     if base not in SOURCE_PAGES and PREP not in text:
         errs.extend(check_functions_on_page(text, funcs, ref))
     return errs
