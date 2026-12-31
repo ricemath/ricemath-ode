@@ -52,7 +52,6 @@ elements, not bytes. Use consistent state units Y, time units T and matrix units
 | `ODE.BDF_INTERP` | `s` (step fraction), `order` (1 to 5), `d` (Y, order+1 rows of n values), `n` (state dimension) | `rm_ode_bdf_interp` |
 | `ODE.RADAU5_INTERP` | `theta` (step fraction), `y0` (Y), `z` (Y, 3 rows of n values) | `rm_ode_radau5_interp` |
 | `ODE.DOP853_DENSE_EVAL` | `t0, h` (T), `y0` (Y), `rc` (Y, 7 rows of n values), `t` (T) | `rm_ode_dop853_dense_eval` |
-
 | `ODE.BDF_BAND_WORK_LEN` | `n, kl, ku` (counts) | `rm_ode_bdf_band_work_len` |
 | `ODE.BDF_FD_WORK_LEN` | `n` (state dimension) | `rm_ode_bdf_fd_work_len` |
 | `ODE.BDF_WORK_LEN` | `n` (state dimension) | `rm_ode_bdf_work_len` |
@@ -170,8 +169,8 @@ It runs `clang-tidy` with `excel-xll/.clang-tidy` for the Win64 target and `cppc
 performance and portability checks. Optional lint tools are used when installed. Exceptions use only `// NOLINT(<check>):
 <reason>` or `// cppcheck-suppress <id> ; <reason>`; the repository lint baseline must remain consistent.
 
-The Wine harness replays all nine new numeric functions from `tests/data/plain_api.tsv`, checks invalid arguments, and checks all 28 registrations, argument signatures, range handling, errors and numerical results against direct C
-calls. It replays applicable f64 fixture results with identical bits; unregistered functions and f32 rows are counted separately.
+The Wine harness replays all nine new numeric functions from `tests/data/plain_api.tsv` and checks invalid arguments.
+It checks all 28 registrations, argument signatures, range handling, errors and numerical results against direct C calls. It replays applicable f64 fixture results with identical bits; unregistered functions and f32 rows are counted separately.
 The gate creates native fixture results and runs:
 
 ```sh
