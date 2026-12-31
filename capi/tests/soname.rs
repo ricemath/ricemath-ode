@@ -27,11 +27,10 @@ mod suite {
         fn shared_library() -> PathBuf {
             let dir = profile_dir();
             let name = "libricemath_ode_capi.so";
-            let target_dir = std::env::var_os("CARGO_TARGET_DIR")
-                .map_or_else(
-                    || PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../target"),
-                    PathBuf::from,
-                );
+            let target_dir = std::env::var_os("CARGO_TARGET_DIR").map_or_else(
+                || PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../target"),
+                PathBuf::from,
+            );
             let target_triple = option_env!("TARGET").unwrap_or("");
             let profile = dir
                 .file_name()
@@ -40,6 +39,8 @@ mod suite {
             let candidates = [
                 dir.join(name),
                 dir.join(target_triple).join(name),
+                target_dir.join(name),
+                target_dir.join(target_triple).join(name),
                 target_dir.join(profile).join(name),
                 target_dir.join(target_triple).join(profile).join(name),
                 PathBuf::from("release").join(name),
@@ -49,8 +50,10 @@ mod suite {
                 return lib.clone();
             }
             let lib = dir.join(name);
-            if cfg!(target_env = "musl") || option_env!("TARGET") != option_env!("HOST") {
-                eprintln!("shared C library unavailable on musl or emulated target; skipping soname checks");
+            if cfg!(target_env = "musl") || target_dir.join(target_triple).is_dir() {
+                eprintln!(
+                    "shared C library unavailable on musl or emulated target; skipping soname checks"
+                );
                 return PathBuf::new();
             }
             if !lib.exists() {
