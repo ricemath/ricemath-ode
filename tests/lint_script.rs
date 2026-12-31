@@ -48,7 +48,7 @@ fn lint_script_lints_only_the_changed_language_and_fails_on_a_finding() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let script = root.join("tools/lint.sh");
     let git_ok = Command::new("git").arg("--version").output().map(|o| o.status.success());
-    if !script.is_file() || git_ok != Ok(true) {
+    if !script.is_file() || !git_ok.unwrap_or(false) {
         eprintln!("skipped: tools/lint.sh or git is not here");
         return;
     }
