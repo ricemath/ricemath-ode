@@ -51,5 +51,6 @@ locked = true
 include = [
     { path = "pyrmathode/_lib/*", format = "wheel" },
     { path = "pyrmathode/py.typed", format = "wheel" },
+    { path = "pyrmathode/assistant.json", format = "wheel" },
     { path = "pyrmathode/*.pyi", format = "wheel" },
 ]
