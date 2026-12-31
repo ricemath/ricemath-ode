@@ -158,6 +158,12 @@ No error state is stored; each call in progress, including callbacks, uses its o
 
 ## One file for each writer
 
+`tools/language_gaps/LANGUAGE.txt`: change only the file of your language, with
+`python3 -I tools/check_language_functions.py --write`. After a merge conflict in
+`tools/language_gaps.txt` or in this folder: take the version of the base (when the
+base does not have the file, `git rm` it), then run the same command. Never join
+both sides: this brings back lines of finished functions.
+
 Many tasks run side by side, and two tasks never write the same file. The folder NAME.d/ makes the file NAME.EXT:
 `python3 -I tools/parts.py --write` joins `_frame.EXT` and the parts. Run it before you read a joined file or run a tool alone.
 Never commit a joined file and never change a `_frame` file: write your own part. WRITER is the name of your module or language;

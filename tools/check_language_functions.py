@@ -195,7 +195,6 @@ def self_test(all_names: list[str], have: dict[str, set[str]]) -> list[str]:
     return out
 
 
-
 def self_test_gap_files() -> None:
     """Given two languages, keep independent, shrinking files when writing gaps."""
     with TemporaryDirectory() as directory:
@@ -234,9 +233,10 @@ def self_test_gap_errors() -> None:
             try:
                 read_gaps(path)
             except ValueError as error:
-                assert name in str(error)
+                message = str(error)
             else:
                 raise AssertionError(name)
+            assert name in message
             wrong.unlink()
         old = path.with_suffix(".txt")
         old.write_text("solve: go java\n", encoding="utf-8")
@@ -244,10 +244,12 @@ def self_test_gap_errors() -> None:
             try:
                 operation()
             except ValueError as error:
-                assert "git rm tools/language_gaps.txt" in str(error)
-                assert "python3 -I tools/check_language_functions.py --write" in str(error)
+                message = str(error)
             else:
-                raise AssertionError("old gap file was accepted")
+                message = "old gap file was accepted"
+                raise AssertionError(message)
+            assert "git rm tools/language_gaps.txt" in message
+            assert "python3 -I tools/check_language_functions.py --write" in message
 
 
 def self_test_gap_merge() -> None:
@@ -265,9 +267,30 @@ def self_test_gap_merge() -> None:
         def run(*args: str) -> str:
             """Run git only in the temporary test repository, without hooks or signing."""
             return subprocess.run(
-                [git, "-C", directory, "-c", "user.name=Test", "-c", "user.email=test@invalid",
-                 "-c", "commit.gpgSign=false", "-c", "core.hooksPath=/dev/null", *args],
-                check=True, capture_output=True, text=True, timeout=10,
+                [
+                    "/usr/bin/env",
+                    git,
+                    "-C",
+                    directory,
+                    "-c",
+                    "user.name=Test",
+                    "-c",
+                    "user.email=test@invalid",
+                    "-c",
+                    "commit.gpgSign=false",
+                    "-c",
+                    "core.hooksPath=/dev/null",
+                    *args,
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+                timeout=10,
+                env={
+                    "PATH": "/usr/bin:/bin",
+                    "GIT_CONFIG_NOSYSTEM": "1",
+                    "GIT_CONFIG_GLOBAL": "/dev/null",
+                },
             ).stdout.strip()
 
         run("init", "--quiet")
