@@ -4,7 +4,7 @@
 //! takes its first step from [`initial_step`] unless the caller sets
 //! [`Options::first_step`](crate::Options::first_step).
 
-use crate::error::{Error, check_finite, check_len, check_state, invalid};
+use crate::error::{Error, check_all_finite, check_finite, check_len, check_state, invalid};
 use crate::float::{Float, from_len};
 use crate::options::Options;
 
@@ -159,6 +159,7 @@ pub fn initial_step<T: Float, F: FnMut(T, &[T], &mut [T])>(
     check_state(y0)?;
     let n = y0.len();
     check_len("f0", f0, n)?;
+    check_all_finite("f0", f0.split_at(n).0)?;
     options.validate()?;
     check_len("work", work, n.saturating_mul(2))?;
     let (y1, rest) = work.split_at_mut(n);

@@ -1274,6 +1274,8 @@ fn tsv_files(dir: &str) -> Vec<String> {
         .unwrap()
         .filter_map(Result::ok)
         .map(|e| e.file_name().to_string_lossy().into_owned())
+        // `plain_api.tsv` is the pin table of tests/plain_api.rs, not an oracle fixture.
+        .filter(|n| n != "plain_api.tsv")
         .filter(|n| {
             std::path::Path::new(n)
                 .extension()
@@ -1523,7 +1525,7 @@ fn d7_3_no_writer_of_fixtures_calls_the_crate() {
     let mut rs = Vec::new();
     walk(&root.join("tests"), "rs", &mut rs);
     let writers = [["fs::", "write("].concat(), ["File::", "create("].concat()];
-    for p in &rs {
+    for p in rs.iter().filter(|p| !p.ends_with("tests/plain_api.rs")) {
         let text = std::fs::read_to_string(p).unwrap();
         let has_writer = writers.iter().any(|w| text.contains(w.as_str()));
         let names = ["tests/", "fixtures"].concat();
