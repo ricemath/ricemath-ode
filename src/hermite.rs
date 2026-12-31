@@ -69,11 +69,6 @@ pub fn hermite<T: Float>(step: &Accepted<'_, T>, t: T, out: &mut [T]) {
     }
 }
 
-#[rustfmt::skip]
-#[path = "generated/hermite.rs"]
-mod forms;
-pub use forms::*;
-
 #[cfg(test)]
 mod tests {
     use super::hermite;
