@@ -28,7 +28,8 @@ export async function fixtures(): Promise<Map<string, string[][]>> {
   for (const folder of ["fixtures", "data"]) {
     const root = new URL(`../../../tests/${folder}/`, import.meta.url);
     for (const name of await readdir(root)) {
-      if (!name.endsWith(".tsv")) continue;
+      // plain_api.tsv holds call pins, not fixture rows.
+      if (!name.endsWith(".tsv") || name === "plain_api.tsv") continue;
       const text = await readFile(new URL(name, root), "utf8");
       const lines = text
         .split("\n")
