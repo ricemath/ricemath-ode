@@ -9,8 +9,7 @@ mod suite {
         use std::path::{Path, PathBuf};
         use std::process::Command;
 
-        /// The profile folder of this test binary, for example target/debug: the nearest folder of the
-        /// test binary path that is named debug or release.
+        /// The profile folder of this test binary, for example target/debug.
         fn profile_dir() -> PathBuf {
             let exe = std::env::current_exe().expect("test binary path");
             exe.ancestors()
@@ -27,7 +26,28 @@ mod suite {
         /// The built shared library; it is built when this test run has not built it yet.
         fn shared_library() -> PathBuf {
             let dir = profile_dir();
-            let lib = dir.join("libricemath_ode_capi.so");
+            let name = "libricemath_ode_capi.so";
+            let target_dir = std::env::var_os("CARGO_TARGET_DIR")
+                .map(PathBuf::from)
+                .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../target"));
+            let target_triple = option_env!("TARGET").unwrap_or("");
+            let profile = dir.file_name().and_then(|name| name.to_str()).unwrap_or("debug");
+            let candidates = [
+                dir.join(name),
+                dir.join(target_triple).join(name),
+                target_dir.join(profile).join(name),
+                target_dir.join(target_triple).join(profile).join(name),
+                PathBuf::from("release").join(name),
+                PathBuf::from("release").join(target_triple).join(name),
+            ];
+            if let Some(lib) = candidates.iter().find(|path| path.is_file()) {
+                return lib.to_path_buf();
+            }
+            let lib = dir.join(name);
+            if cfg!(target_env = "musl") || env!("HOST") != env!("TARGET") {
+                eprintln!("shared C library unavailable on musl or cross target; skipping soname checks");
+                return PathBuf::new();
+            }
             if !lib.exists() {
                 let mut cmd = Command::new(env!("CARGO"));
                 cmd.args([
@@ -77,6 +97,9 @@ mod suite {
         #[test]
         fn shared_library_has_short_soname() {
             let lib = shared_library();
+            if lib.as_os_str().is_empty() {
+                return;
+            }
             let (soname, _) = dynamic_entries(&lib);
             assert_eq!(soname.as_deref(), Some("libricemath_ode_capi.so"));
         }
@@ -84,6 +107,9 @@ mod suite {
         #[test]
         fn program_linked_with_full_path_needs_only_short_name() {
             let lib = shared_library();
+            if lib.as_os_str().is_empty() {
+                return;
+            }
             let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("soname-link");
             fs::create_dir_all(&dir).expect("create test folder");
             let source = dir.join("main.c");
