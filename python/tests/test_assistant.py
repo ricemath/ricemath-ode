@@ -7,6 +7,8 @@ import runpy
 import unittest
 from pathlib import Path
 
+import pyrmathode
+
 
 class AssistantResourceTests(unittest.TestCase):
     """Check the resource through the same API available to an installed consumer."""
@@ -20,8 +22,6 @@ class AssistantResourceTests(unittest.TestCase):
 
     def test_checker_rejects_missing_entries_and_wrong_outputs(self) -> None:
         """Given missing entries or altered outputs, the checker names each fault."""
-        import pyrmathode
-
         root = Path(__file__).resolve().parents[2]
         checker = runpy.run_path(str(root / "tools/check_assistant.py"))
         data = json.loads((root / "docs/assistant/functions.json").read_text(encoding="utf-8"))
@@ -50,8 +50,6 @@ class AssistantResourceTests(unittest.TestCase):
 
     def test_examples_leave_catalogue_arguments_unchanged(self) -> None:
         """Given examples with mutable inputs, repeated checks preserve their arguments."""
-        import pyrmathode
-
         root = Path(__file__).resolve().parents[2]
         checker = runpy.run_path(str(root / "tools/check_assistant.py"))
         data = json.loads((root / "docs/assistant/functions.json").read_text(encoding="utf-8"))

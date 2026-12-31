@@ -516,7 +516,7 @@
     "LU decomposition",
     "Gaussian elimination",
     "row swaps",
-    "prepare matrix repeated linear equations"
+    "repeated linear equations"
    ],
    "group": "linear",
    "whole_task": false,
@@ -840,13 +840,13 @@
   },
   {
    "function": "rosenbrock23",
-   "summary": "State at a later time for fast and slow changes, with a supplied derivative matrix",
+   "summary": "Later state of a stiff system with a supplied derivative matrix",
    "other_names": [
     "stiff differential equations",
     "analytic Jacobian integration",
     "ode23s",
     "chemical reaction simulation",
-    "later state stiff system supply derivatives"
+    "stiff system with supplied derivatives"
    ],
    "group": "stiff",
    "whole_task": true,
@@ -968,12 +968,12 @@
   },
   {
    "function": "rosenbrock23_fd",
-   "summary": "State at a later time for fast and slow changes, without a supplied derivative matrix",
+   "summary": "Later state of a stiff system with an estimated derivative matrix",
    "other_names": [
     "automatic Jacobian integration",
     "numerical Jacobian stiff solve",
     "stiff equations without derivatives",
-    "later state solver estimates own Jacobian"
+    "later state with an estimated Jacobian"
    ],
    "group": "stiff",
    "whole_task": true,
