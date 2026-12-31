@@ -1,0 +1,1 @@
+- The Go module (ricemath.com/ode) and the Ada package (ricemath_ode) have their final names. The Ada manifest has authors = ["Kevin J. Rice"] and maintainers = ["Kevin J. Rice <info@ricemath.com>"]. A test (tests/ada_package_fields.rs) checks these fields.
