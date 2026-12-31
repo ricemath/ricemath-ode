@@ -37,6 +37,7 @@
 //! `no_std` without the default feature `std`. All transcendental math goes through `libm`,
 //! so results are the same bits on every platform. The crate is unit-neutral: `t` and `y` are
 //! in the units of the caller.
+//! The `_f32` forms take `f32`. The `_ratio` forms take integers and exact ratios ([`ExactNumber`]).
 //!
 //! ```
 //! use ricemath_ode::{
@@ -72,6 +73,7 @@ mod error;
 mod float;
 mod options;
 mod outcome;
+mod number;
 mod radau5_coef;
 mod tableau;
 
@@ -101,6 +103,7 @@ pub use error::Error;
 pub use float::Float;
 pub use options::Options;
 pub use outcome::{Accepted, Event, Stats};
+pub use number::{ExactNumber, Fraction};
 pub use tableau::{BS23, Tableau};
 
 // Root-level solver, tableau and linear algebra exports.
