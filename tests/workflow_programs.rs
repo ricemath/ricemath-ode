@@ -95,6 +95,21 @@ fn problems(name: &str, text: &str) -> Vec<String> {
     }
     for job in jobs(text) {
         let head = job.lines().next().unwrap_or("").trim().to_string();
+        let offline_cargo = job
+            .lines()
+            .any(|line| line.contains("cargo ") && line.contains("--offline"));
+        let offline_script = job.contains("bash csharp/pack.sh");
+        if offline_cargo || offline_script {
+            let fetch = job.find("cargo fetch --locked");
+            let offline = job
+                .find("--offline")
+                .or_else(|| job.find("bash csharp/pack.sh"));
+            if fetch.is_none_or(|at| offline.is_none_or(|end| at > end)) {
+                found.push(format!(
+                    "{name} {head}: offline cargo call has no earlier cargo fetch --locked"
+                ));
+            }
+        }
         if let Some(call) = first_call(job, &["cpanm"]) {
             let install = job
                 .find("install -y cpanminus")
@@ -164,6 +179,15 @@ fn cpanm_before_install_fails() {
 fn java_without_setup_fails() {
     let text = "jobs:\n  j:\n    steps:\n      - run: |\n          mvn -B package\n";
     assert_eq!(problems("x.yml", text).len(), 1);
+}
+
+#[test]
+fn offline_cargo_without_fetch_fails() {
+    let text = "jobs:\n  package:\n    steps:\n      - run: cargo build --offline --locked\n";
+    assert_eq!(
+        problems("x.yml", text),
+        vec!["x.yml package: offline cargo call has no earlier cargo fetch --locked".to_string()]
+    );
 }
 
 #[test]
