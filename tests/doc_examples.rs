@@ -1125,7 +1125,7 @@ fn worked_examples_run_and_print_their_results() {
         );
         let index = blocks.iter().position(|block| block.1 == *code).unwrap();
         let printed = blocks
-            .get(index + 1)
+            .get(index + 2)
             .filter(|(lang, _)| lang == "text")
             .expect("worked example printed result");
         let mut actual = String::new();
@@ -1144,17 +1144,23 @@ fn worked_examples_run_and_print_their_results() {
 
 fn worked_balance_two_unknowns(out: &mut String) {
     use core::fmt::Write as _;
+    macro_rules! println {
+        ($($arg:tt)*) => { writeln!(out, $($arg)*).unwrap() };
+    }
     use ricemath_ode::{lu_factor, lu_solve};
     let mut a = [0.0_f64, 1.0, 2.0, 3.0];
     let mut pivots = [0; 2];
     let mut b = [1.0, 5.0];
     lu_factor(&mut a, 2, &mut pivots).unwrap();
     lu_solve(&a, 2, &pivots, &mut b).unwrap();
-    writeln!(out, "x = {:.1} kg, {:.1} kg", b[0], b[1]).unwrap();
+    println!("x = {:.1} kg, {:.1} kg", b[0], b[1]);
 }
 
 fn worked_tridiagonal_load_model(out: &mut String) {
     use core::fmt::Write as _;
+    macro_rules! println {
+        ($($arg:tt)*) => { writeln!(out, $($arg)*).unwrap() };
+    }
     use ricemath_ode::{band_len, band_lu_factor, band_lu_solve};
     let mut ab = [
         0.0_f64, 1.0, 2.0, 1.0, 0.0, 1.0, 2.0, 1.0, 0.0, 0.0, 2.0, 0.0,
@@ -1164,13 +1170,16 @@ fn worked_tridiagonal_load_model(out: &mut String) {
     assert_eq!(ab.len(), band_len(3, 1, 1));
     band_lu_factor(&mut ab, 3, 1, 1, &mut pivots).unwrap();
     band_lu_solve(&ab, 3, 1, 1, &pivots, &mut b).unwrap();
-    writeln!(out, "loads = {:.1}, {:.1}, {:.1} N", b[0], b[1], b[2]).unwrap();
+    println!("loads = {:.1}, {:.1}, {:.1} N", b[0], b[1], b[2]);
 }
 
 fn worked_largest_column_total(out: &mut String) {
     use core::fmt::Write as _;
+    macro_rules! println {
+        ($($arg:tt)*) => { writeln!(out, $($arg)*).unwrap() };
+    }
     use ricemath_ode::matrix_norm1;
     let a = [1.0_f64, -2.0, 3.0, 4.0];
     let norm = matrix_norm1(&a, 2).unwrap();
-    writeln!(out, "largest column total = {:.1}", norm).unwrap();
+    println!("largest column total = {:.1}", norm);
 }
