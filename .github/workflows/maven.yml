@@ -101,9 +101,12 @@ jobs:
           version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
           pom=$(sed -n 's|^  <version>\(.*\)</version>$|\1|p' java/pom.xml | head -n 1)
           test "$version" = "$pom"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
       - name: Build the jar
         run: |
-          export JAVA_HOME="$JAVA_HOME_25_X64"
           "$JAVA_HOME/bin/java" -version
           mvn -B -f java/pom.xml -Djava.home="$JAVA_HOME" package
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -141,10 +144,14 @@ jobs:
         with:
           name: maven-jar
           path: jar
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
       - name: Run the Java replay from the jar with no library property and no library path
         run: |
-          # The runners hold JDK 25; the bytecode is release 22.
-          java_home=$(env | sed -n 's/^JAVA_HOME_25_[A-Za-z0-9]*=//p' | head -n 1)
+          # JDK 25 from setup-java; the bytecode is release 22.
+          java_home="$JAVA_HOME"
           test -n "$java_home"
           unset RICEMATH_ODE_LIB
           cargo run --locked --quiet -p ricemath-ode-wasm --example fixture_results > fixture_results.tsv
@@ -200,6 +207,11 @@ jobs:
         with:
           pattern: native-*
           path: natives
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        if: steps.version.outputs.exists != 'true'
+        with:
+          distribution: temurin
+          java-version: '25'
       - name: Sign and publish
         if: steps.version.outputs.exists != 'true'
         run: |
@@ -210,5 +222,4 @@ jobs:
           done
           test "$(find java/src/main/resources/native -type f | wc -l)" -eq 5
           printf '%s\n' "$GPG_PRIVATE_KEY" | gpg --batch --import
-          export JAVA_HOME="$JAVA_HOME_25_X64"
           mvn -B -f java/pom.xml -s java/settings.xml -P release -Djava.home="$JAVA_HOME" deploy

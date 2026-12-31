@@ -15,10 +15,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build the C library
         run: cargo build --locked --release -p ricemath-ode-capi
+      - name: Install cpanm
+        run: |
+          sudo apt-get update && sudo apt-get install -y cpanminus
+          echo "PERL5LIB=$HOME/perl5/lib/perl5" >> "$GITHUB_ENV"
+          echo "$HOME/perl5/bin" >> "$GITHUB_PATH"
       - name: Install Perl test dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install --yes cpanminus
           cpanm --notest FFI::Platypus Test2::V0
       - name: Build and test the CPAN tarball
         shell: bash
@@ -87,6 +90,12 @@ jobs:
             exit 1
           fi
         id: metacpan
+      - name: Install cpanm
+        if: steps.metacpan.outputs.already_published != 'true'
+        run: |
+          sudo apt-get update && sudo apt-get install -y cpanminus
+          echo "PERL5LIB=$HOME/perl5/lib/perl5" >> "$GITHUB_ENV"
+          echo "$HOME/perl5/bin" >> "$GITHUB_PATH"
       - name: Upload to CPAN
         if: steps.metacpan.outputs.already_published != 'true'
         shell: bash
@@ -95,7 +104,5 @@ jobs:
           PAUSE_PASSWORD: ${{ secrets.PAUSE_PASSWORD }}
         run: |
           set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install --yes cpanminus
           cpanm --notest CPAN::Uploader
           cpan-upload -u "$PAUSE_USER" -p "$PAUSE_PASSWORD" dist/Math-RiceMath-Ode-*.tar.gz
