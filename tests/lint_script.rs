@@ -12,7 +12,11 @@ fn git(dir: &Path, args: &[&str]) {
         .current_dir(dir)
         .output()
         .expect("git runs");
-    assert!(out.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "git {args:?}: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
 }
 
 /// A linter stand-in that fails when the file `fail` exists next to it.
@@ -40,19 +44,27 @@ fn run(repo: &Path, bin: &Path, fail: &Path, args: &[&str]) -> Output {
 }
 
 fn text(out: &Output) -> String {
-    format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr))
+    format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    )
 }
 
 #[test]
 fn lint_script_lints_only_the_changed_language_and_fails_on_a_finding() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let script = root.join("tools/lint.sh");
-    let git_ok = Command::new("git").arg("--version").output().map(|o| o.status.success());
+    let git_ok = Command::new("git")
+        .arg("--version")
+        .output()
+        .map(|o| o.status.success());
     if !script.is_file() || !git_ok.unwrap_or(false) {
         eprintln!("skipped: tools/lint.sh or git is not here");
         return;
     }
-    let repo: PathBuf = std::env::temp_dir().join(format!("lint-script-test-{}", std::process::id()));
+    let repo: PathBuf =
+        std::env::temp_dir().join(format!("lint-script-test-{}", std::process::id()));
     let _ = fs::remove_dir_all(&repo);
     let bin = repo.join("fakebin");
     fs::create_dir_all(repo.join("tools")).unwrap();
@@ -90,7 +102,11 @@ fn lint_script_lints_only_the_changed_language_and_fails_on_a_finding() {
     fs::write(&fail, "").unwrap();
     let bad = run(&repo, &bin, &fail, &["capi"]);
     assert_eq!(bad.status.code(), Some(1), "{}", text(&bad));
-    assert!(text(&bad).contains("lint: capi has findings"), "{}", text(&bad));
+    assert!(
+        text(&bad).contains("lint: capi has findings"),
+        "{}",
+        text(&bad)
+    );
 
     // A tool that is not installed is an error, not a skip.
     fs::remove_file(bin.join("cobc")).unwrap();
