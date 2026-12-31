@@ -233,7 +233,8 @@ root = os.getcwd()
 target = os.path.join(root, "target", "package-test")
 for old in glob.glob(os.path.join(root, "target", "package", "ricemath-ode-*.crate")):
     os.remove(old)
-packed = run(["cargo", "package", "--no-verify", "--allow-dirty", "--offline"])
+num_core_patch = ["--config", f"patch.crates-io.ricemath-core.path='{root}/vendor/generated/num-core'"]
+packed = run(["cargo", "package", "--no-verify", "--allow-dirty", "--offline", *num_core_patch])
 if packed.returncode != 0:
     fail(f"cargo package failed: {packed.stderr.strip()}")
 crates = glob.glob(os.path.join(root, "target", "package", "ricemath-ode-*.crate"))
@@ -265,10 +266,10 @@ try:
     env["CARGO_TARGET_DIR"] = target
     # The file times in a .crate are fixed, so cargo would reuse a test program built in an older
     # temporary folder, with that folder baked into CARGO_MANIFEST_DIR. Drop the old build first.
-    cleaned = run(["cargo", "clean", "--offline", "-p", "ricemath-ode"], cwd=folders[0], env=env)
+    cleaned = run(["cargo", "clean", "--offline", "-p", "ricemath-ode", *num_core_patch], cwd=folders[0], env=env)
     if cleaned.returncode != 0:
         fail(f"cargo clean failed: {cleaned.stderr.strip()}")
-    test = run(["cargo", "test", "--offline"], cwd=folders[0], env=env)
+    test = run(["cargo", "test", "--offline", *num_core_patch], cwd=folders[0], env=env)
     if test.returncode != 0:
         print(test.stdout)
         print(test.stderr)
