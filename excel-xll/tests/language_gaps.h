@@ -83,6 +83,8 @@ static int gap_replay(HMODULE dll) {
     if (fclose(file) != 0) { ok = 0; }
     for (size_t i = 0; i < 8; ++i) { if (seen_rows[i] != 1) { ok = 0; } }
     if (norms != 1) { ok = 0; }
+    rm_ode_options defaults = {0};
+    if (rm_ode_default_options(&defaults, NULL) != 0 || defaults.max_step != __builtin_inf()) { ok = 0; }
     puts(ok ? "XLL language gaps: 9 generated rows replayed" : "XLL language gaps: replay failed");
     return ok;
 }
