@@ -109,8 +109,13 @@ fn invalid_storage_precedes_callback() {
             let mut y = if empty { vec![] } else { vec![T::ONE] };
             let mut work = [];
             let result = solve(
-                &BS23, |_, _, _| panic!("callback before validation"),
-                T::ZERO, T::ONE, &mut y, &Options::default(), &mut work,
+                &BS23,
+                |_, _, _| panic!("callback before validation"),
+                T::ZERO,
+                T::ONE,
+                &mut y,
+                &Options::default(),
+                &mut work,
             );
             let expected = if empty { "y" } else { "work" };
             assert!(matches!(result, Err(Error::InvalidInput { name, .. }) if name == expected));

@@ -127,12 +127,25 @@ fn replay_f32() {
 #[test]
 fn invalid_steps_precede_callback() {
     fn check<T: Float, const S: usize>(tab: &Tableau<S>) {
-        let result = solve_fixed(tab, |_, _, _| panic!("callback before validation"),
-            T::ZERO, T::ONE, 0, &mut [T::ONE], &mut vec![T::ZERO; work_len(S, 1)]);
-        assert!(matches!(result, Err(ricemath_ode::Error::InvalidInput { name: "steps", .. })));
+        let result = solve_fixed(
+            tab,
+            |_, _, _| panic!("callback before validation"),
+            T::ZERO,
+            T::ONE,
+            0,
+            &mut [T::ONE],
+            &mut vec![T::ZERO; work_len(S, 1)],
+        );
+        assert!(matches!(
+            result,
+            Err(ricemath_ode::Error::InvalidInput { name: "steps", .. })
+        ));
     }
     macro_rules! both {
-        ($tab:expr) => { check::<f64, { $tab.stages() }>($tab); check::<f32, { $tab.stages() }>($tab); };
+        ($tab:expr) => {
+            check::<f64, { $tab.stages() }>($tab);
+            check::<f32, { $tab.stages() }>($tab);
+        };
     }
     both!(&EULER);
     both!(&MIDPOINT);

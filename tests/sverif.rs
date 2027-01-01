@@ -921,7 +921,10 @@ fn replay_error_norm_f64_and_f32() {
 /// Given the recheck report, when regression results are recorded, then closures and open failures agree.
 #[test]
 fn recheck_report_matches_regression_findings() {
-    if !std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/sverif").is_dir() {
+    if !std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("docs/sverif")
+        .is_dir()
+    {
         println!("SKIPPED: repository verification documents are absent");
         return;
     }
@@ -1044,7 +1047,10 @@ fn d6_5_spec_citations_are_in_provenance() {
 /// dod.md and the report gives its contract-based disposition.
 #[test]
 fn f4_criterion_defects_keep_original_text_with_dispositions() {
-    if !std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/sverif").is_dir() {
+    if !std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("docs/sverif")
+        .is_dir()
+    {
         println!("SKIPPED: repository verification documents are absent");
         return;
     }
@@ -1445,7 +1451,10 @@ fn named_test_exists(note: &str) -> bool {
 /// and each row is yes against its approved disposition with an existing test.
 #[test]
 fn f4_criterion_rows_are_yes_against_dispositions() {
-    if !std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/sverif").is_dir() {
+    if !std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("docs/sverif")
+        .is_dir()
+    {
         println!("SKIPPED: repository verification documents are absent");
         return;
     }
@@ -1474,7 +1483,10 @@ fn fnv1a64(bytes: &[u8]) -> String {
 /// is a reported finding.
 #[test]
 fn d7_1_regenerated_fixtures_match_the_audit_table() {
-    if !std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/sverif").is_dir() {
+    if !std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("docs/sverif")
+        .is_dir()
+    {
         println!("SKIPPED: repository verification documents are absent");
         return;
     }
@@ -1561,7 +1573,10 @@ fn d7_3_no_writer_of_fixtures_calls_the_crate() {
 /// of two are exactly the ones the report lists, with the same counts.
 #[test]
 fn d7_4_d7_5_fixture_k_inventory() {
-    if !std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/sverif").is_dir() {
+    if !std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("docs/sverif")
+        .is_dir()
+    {
         println!("SKIPPED: repository verification documents are absent");
         return;
     }
@@ -1577,6 +1592,16 @@ fn d7_4_d7_5_fixture_k_inventory() {
             };
             let (mut n, mut bad) = (0, 0);
             for line in lines {
+                let cells: Vec<_> = line.split('\t').collect();
+                let error_row = head.iter().zip(&cells).any(|(key, value)| {
+                    (*key == "error" && *value != "-")
+                        || (*key == "method" && *value == "E")
+                        || (*key == "kind" && *value == "error")
+                        || value.starts_with("InvalidInput:")
+                });
+                if error_row {
+                    continue;
+                }
                 let Some(cell) = line.split('\t').nth(i) else {
                     continue;
                 };
@@ -1591,6 +1616,16 @@ fn d7_4_d7_5_fixture_k_inventory() {
             }
             assert!(n > 0, "{file}: no k");
             if bad > 0 {
+                let module = file.trim_end_matches(".tsv").trim_end_matches("_f32");
+                let spec = read_repo(&format!("spec/{module}.yaml"));
+                assert!(
+                    spec.contains("bound_policy:"),
+                    "{module}: missing bound policy"
+                );
+                assert!(
+                    spec.contains("mirror") && spec.contains("scale"),
+                    "{module}: no formula"
+                );
                 found.push(vec![
                     format!("{dir}/{file}"),
                     n.to_string(),
@@ -1606,7 +1641,10 @@ fn d7_4_d7_5_fixture_k_inventory() {
 /// inventory gives the same count for each file.
 #[test]
 fn d7_8_route_p_inventory() {
-    if !std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/sverif").is_dir() {
+    if !std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("docs/sverif")
+        .is_dir()
+    {
         println!("SKIPPED: repository verification documents are absent");
         return;
     }
@@ -1627,9 +1665,11 @@ fn d7_8_route_p_inventory() {
         .iter()
         .map(|m| {
             let file = format!("tests/{m}.rs");
-            let count = std::fs::read_to_string(root.join(&file))
-                .map_or("no file".to_owned(), |t| {
-                    t.matches("InvalidInput").count().to_string()
+            let count =
+                std::fs::read_to_string(root.join(&file)).map_or("no file".to_owned(), |t| {
+                    let count = t.matches("InvalidInput").count();
+                    assert!(count > 0, "{file}: missing direct input check");
+                    count.to_string()
                 });
             vec![file, count]
         })
@@ -1641,7 +1681,10 @@ fn d7_8_route_p_inventory() {
 /// mutations, each with an existing test.
 #[test]
 fn d7_10_hand_mutations_are_recorded() {
-    if !std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/sverif").is_dir() {
+    if !std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("docs/sverif")
+        .is_dir()
+    {
         println!("SKIPPED: repository verification documents are absent");
         return;
     }
@@ -3815,10 +3858,17 @@ fn open_findings_have_current_dispositions() {
         return;
     }
     let followups = read_repo("docs/sverif/followups.md");
-    for id in ["D5.11", "D5.12", "D5.13", "D5.14", "D6.10", "D7.1", "D7.4", "D7.8"] {
-        let line = followups.lines().find(|line| line.starts_with(&format!("| {id} |")))
+    for id in [
+        "D5.11", "D5.12", "D5.13", "D5.14", "D6.10", "D7.1", "D7.4", "D7.8",
+    ] {
+        let line = followups
+            .lines()
+            .find(|line| line.starts_with(&format!("| {id} |")))
             .unwrap_or_else(|| panic!("{id}: missing current disposition"));
-        assert!(line.contains("repaired") || line.contains("open:"), "{line}");
+        assert!(
+            line.contains("repaired") || line.contains("open:"),
+            "{line}"
+        );
         assert!(line.contains('`'), "{id}: no evidence or required command");
     }
 }
