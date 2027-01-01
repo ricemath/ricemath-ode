@@ -83,7 +83,7 @@ None
 
 ## Functions
 
-`F` in a signature means a list of floats, an `array.array`, or a `memoryview`. `I` means the same containers with integers. `T` means `float`. `R` is the function `f(t, y, dy)`. `J` is the function `jac(t, y, dfdy, dfdt)`. `O` means an options object on input and a statistics object on output. The input tables show lists, which all installations accept.
+`F` in a signature means a list of floats, an `array.array`, or a `memoryview`. `I` means the same containers with integers. `T` means a real input: `float`, an exactly representable `int`, a `Fraction`, or a value that converts to float. `R` is the function `f(t, y, dy)`. `J` is the function `jac(t, y, dfdy, dfdt)`. `O` means an options object on input and a statistics object on output. The input tables show lists, which all installations accept.
 
 Each name has an `_f32` form that works in f32. The `_f32` form has the same arguments, errors and result. Lengths come from the lists. A list that a call writes is filled in place.
 

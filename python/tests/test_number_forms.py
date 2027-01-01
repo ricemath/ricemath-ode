@@ -180,3 +180,29 @@ def test_mixed_real_types_and_keyword_arguments() -> None:
     assert ode.matrix_norm1([Fraction(1, 2), 0.0, 1, 0.0], 2) == 1.5
     with pytest.raises(ValueError, match="exact"):
         ode.matrix_norm1([1.0, 0.0, 2**53 + 1, 0.0], 2)
+
+
+@pytest.mark.parametrize("name", _FORMS)
+@pytest.mark.parametrize("invalid", [True, 2**53 + 1, 2**1024])
+def test_each_binding_checks_real_inputs(name: str, invalid: int) -> None:
+    """Given bool or a lossy integer in any binding, then dispatch refuses it."""
+    args = list(_example(name))
+    params = list(inspect.signature(getattr(ode, name)).parameters)
+    key = _FORMS[name][1][0]
+    position = params.index(key)
+    if isinstance(args[position], list):
+        args[position][0] = invalid
+    else:
+        args[position] = invalid
+    error = TypeError if isinstance(invalid, bool) else ValueError
+    with pytest.raises(error):
+        getattr(ode, name)(*args)
+
+
+def test_numpy_array_selects_float32_backend() -> None:
+    """Given a float32 buffer accepted by pyo3, then its elements select f32."""
+    np = pytest.importorskip("numpy")
+    if _FUNCTIONS["matrix_norm1"].__module__ != "pyrmathode._native_pyo3":
+        pytest.skip("the ctypes backend accepts lists rather than numpy buffers")
+    a = np.array([1, 0, 2**-24, 0], dtype=np.float32)
+    assert ode.matrix_norm1(a, 2) == _FUNCTIONS["matrix_norm1_f32"](a, 2)

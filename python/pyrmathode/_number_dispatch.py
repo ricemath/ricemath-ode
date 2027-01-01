@@ -11,7 +11,11 @@ from typing import Any
 def _leaves(values: Iterable[Any]) -> Iterable[Any]:
     """Yield real scalar values, borrowing caller containers."""
     for value in values:
-        if isinstance(value, (list, tuple, memoryview)) or hasattr(value, "typecode"):
+        if (
+            isinstance(value, (list, tuple, memoryview))
+            or hasattr(value, "typecode")
+            or getattr(value, "ndim", 0) > 0
+        ):
             yield from value
         else:
             yield value
