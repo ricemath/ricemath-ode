@@ -215,8 +215,10 @@ def test_import_switch(*, present: bool) -> None:
 @pytest.mark.parametrize("method", [-1, 11, 1000])
 def test_method_stages_errors_equal_c(method: int) -> None:
     """Unknown methods keep the C status, argument position, reason and numeric fields."""
+    method_stages = CTYPES["method_stages"]
+    assert callable(method_stages)
     with pytest.raises(Exception, match=ANY_MESSAGE) as want:
-        CTYPES["method_stages"](method)
+        method_stages(method)
     with pytest.raises(Exception, match=ANY_MESSAGE) as got:
         native.method_stages(method)
     assert (str(got.value), vars(got.value)) == (str(want.value), vars(want.value))
