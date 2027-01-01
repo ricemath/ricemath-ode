@@ -237,11 +237,88 @@ Call: `status = ode_solve_fixed_richardson(method, f, ctx, t0, t1, steps, y, err
 
 Checked in `fortran/test/test_extra.f90`: `ode_fd_jacobian` replays the oscillator and logistic rows of `tests/data/fd_jacobian.tsv`, and `ode_solve_fixed_richardson` replays all valid rows of `tests/data/fixed_richardson.tsv` (both read in place) at the bound of each row. The step, the stiff solver and the event time agree with `exp` and `ln 2`. Zero steps, a wrong array size, a NaN time and an empty state give a status other than 0.
 
+### band_len
+
+**In plain words:** Tells you how much storage a band matrix needs. A band matrix has numbers only near the main diagonal.
+
+Call: `status = ode_band_len(n, kl, ku, length)`. Returns the number of real values in a band matrix. Negative dimensions and a result too large for a Fortran integer give `ODE_INVALID_INPUT`.
+
+### dop853_work_len
+
+**In plain words:** Tells you how much work space the DOP853 functions need.
+
+Call: `status = ode_dop853_work_len(n, length)`. Returns the number of real values needed by DOP853. A negative dimension or a result too large for a Fortran integer gives `ODE_INVALID_INPUT`.
+
+### initial_step
+
+**In plain words:** Suggests the size of the first step. Use it when you write your own solver. The function `solve` already calls it for you.
+
+Call: `status = ode_initial_step(f, ctx, t0, t1, y, f0, q, options, h)`. `f0` holds `f(t0, y)` and has the same size as `y`. `q` is the nonnegative error-estimate order. Returns a positive step length `h`, including for backward integration.
+
+### radau5_tableau
+
+**In plain words:** Gives the nodes and the matrix of the method, derived from the definition.
+
+Call: `status = ode_radau5_tableau(c, a)`. `c` has at least three entries and `a` at least nine. Returns the nodes and matrix, with `a` in row-major order. A shorter array gives `ODE_INVALID_INPUT`.
+
+### rosenbrock23
+
+**In plain words:** Follows a stiff system, one with very fast and very slow changes together. Use it when `solve` needs tiny steps or fails. You must give the Jacobian.
+
+Call: `status = ode_rosenbrock23(f, jac, ctx, t0, t1, y, options, stats)`. `jac` has the `ode_jac_dt` interface and writes both the state Jacobian and the time derivative. The call replaces `y` with the final state.
+
+### solve_with
+
+**In plain words:** Does the same work as `solve`, and also shows you each accepted step while it runs. Use it when you want to record the path, or to stop early.
+
+Call: `status = ode_solve_with(method, f, observe, ctx, t0, t1, y, options, stats)`. `observe(step, ctx)` is a `bind(c)` function with the `ode_observer` interface. It takes an `ode_accepted` record by reference and returns `integer(c_int32_t)`: zero continues, any other value stops after that accepted step. The record holds `t0`, `t1`, `n` and C pointers `y0`, `y1`, `f0`, `f1`; use `c_f_pointer` to read `n` values. `y` holds the state at the stop.
+
+### solve_integral
+
+**In plain words:** Gives you the state at `t1` and also the area under the curve of each value, from `t0` to `t1`. Use it for a total, for example the total amount that flowed.
+
+Call: `status = ode_solve_integral(method, f, ctx, t0, t1, y, integral, options, stats)`. `integral` has at least `size(y)` entries and gets the time integral of each state component. `y` gets the final state. The integral is signed for backward integration, and zero when `t0 == t1`.
+
+### solve_event_dir
+
+**In plain words:** Does the same as `solve_event`, but it stops only for a crossing in the direction that you choose. Use it to catch only a ball that falls, not a ball that rises.
+
+Call: `status = ode_solve_event_dir(method, f, g, ctx, t0, t1, y, options, direction, event)`. `direction` is -1 for a falling crossing, 0 for either direction, or 1 for a rising crossing along the integration direction. Other values give `ODE_INVALID_INPUT`. `event%found` says whether a crossing was found; `event%t` and `y` hold the stop time and state.
+
+### bdf_observe
+
+**In plain words:** The same as `bdf`, and it tells you about each accepted step so that you can sample the path.
+
+Call: `status = ode_bdf_observe(f, jac, observe, ctx, t0, t1, y, options, stats)`. Uses the `ode_bdf_observer` callback described below and the same `ode_jacobian` interface as `ode_bdf`.
+
+### dae_observe
+
+**In plain words:** The same as `dae`, and calls `obs(t0, t1, order, d)` for each accepted step.
+
+Call: `status = ode_dae_observe(f, jac, observe, ctx, t0, t1, y, yp, options, stats)`. Uses the `ode_bdf_observer` callback described below. `f` and `jac` use `ode_residual` and `ode_dae_jacobian`, as for `ode_dae`. `y` and `yp` must have the same size.
+
+### radau5_observe
+
+**In plain words:** Like `radau5`, and tells your function about each accepted step so that you can read the solution between the steps.
+
+Call: `status = ode_radau5_observe(f, jac, observe, ctx, t0, t1, y, options, stats)`. Uses the `ode_radau_observer` callback described below and the same `ode_jacobian` interface as `ode_radau5`.
+
+### Observer callbacks
+
+All callback procedures use `bind(c)`. The same `ctx` pointer goes to the rule, the Jacobian and the observer. The library stores no callback state. Callback arrays and the pointers of `ode_accepted` are borrowed: read or copy them during the call, and do not keep the pointers.
+
+- `ode_radau_observer(t0, t1, y0, z, n, ctx)` is a subroutine. Times and `n` are passed by value, with kinds `c_double` and `c_size_t`. The assumed-size arrays `y0` and `z` contain `n` and `3*n` real values. Use `ode_radau5_interp(theta, y0(1:n), z(1:3*n), out)` for the state inside this step; `theta` is 0 at its start and 1 at its end.
+- `ode_bdf_observer(t0, t1, order, d, n, ctx)` is a subroutine used by BDF and DAE. Times, `order` and `n` are passed by value. Counts have kind `c_size_t`. `d` has `(order+1)*n` real values. Use `ode_bdf_interp(s, int(order), d(1:(order+1)*n), out)` with `s = 0` at the end and `s = -1` at the start.
+
+All callback real arguments use `real(c_double)`, and `ctx` is `type(c_ptr), value`. The stiff observers report steps and cannot stop a solve.
+
+Checked in `fortran/test/test_gaps.f90`: the length calls and two additional initial-step checks read `tests/data/plain_api.tsv`; the tableau reads `tests/data/radau5.tsv`; the initial step and Rosenbrock solver read their generated decay cases; `solve_with` reads the decay rows of `tests/data/dop853.tsv`; integrals and directed events read `tests/data/solve_integral.tsv` and `tests/data/event_dir.tsv`. The tests include backward integration, invalid dimensions and arrays, overflow, zero spans and an observer stop. The observer runs in `test_ode.f90` and `test_dae.f90` replay the stiff and implicit reference states and check their interpolation tables.
+
 ### Other calls
 
 `ode_default_options` gives the default options. `ode_validate_options` checks them. `ode_version` gives the version of the C library as text.
 
-Not in this language: solve_integral, solve_with, step, band_len, batch_kernel, error_norm_batch, hermite_batch, initial_step, richardson_work_len, rosenbrock23, rosenbrock23_fd_work_len, rosenbrock23_work_len, solve_dense, solve_event_dir
+Not in this language: step, batch_kernel, error_norm_batch, hermite_batch, richardson_work_len, rosenbrock23_fd_work_len, rosenbrock23_work_len, solve_dense
 
 ## Release notes
 
@@ -264,7 +341,6 @@ Checked in `fortran/test/test_dae.f90`: `ode_dae` and `ode_dae_fd` replay the Ro
 
 Not in this language, with the reason:
 
-- `rm_ode_dae_observe`: the observer gets the step tables of the method, and the module has no type for them.
 - The `rm_ode_dae_*work_len` functions are bound but not exported: the module makes the work memory itself.
 - The `_f32` forms: this module has `double` only, as for `bdf`.
 
@@ -281,9 +357,7 @@ Checked in `fortran/test/test_ode.f90`: each solver replays the rows `stiff_line
 
 Not in this language, with the reason:
 
-- `rm_ode_bdf_observe` and `rm_ode_radau5_observe`: the observer gets the step tables of the method, and the module has no type for them.
-- `rm_ode_radau5_tableau`: it gives two fixed constant tables that the page of the method prints.
-- The functions `rm_ode_*_work_len`: the module makes the work memory itself.
+- The other method work length functions are bound internally: the module makes the work memory itself. `ode_dop853_work_len` is also public.
 
 The test `fortran/test/test_coverage.f90` reads the C header and fails, with the name, when a function has no binding and is not in its list of exceptions.
 
