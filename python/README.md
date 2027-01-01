@@ -891,7 +891,8 @@ print(ode.matrix_norm1_f32([0.5], 1))
 ```
 
 With numpy already imported, `ode.matrix_norm1([numpy.float32(0.5)], 1)` returns `0.5`
-through f32. Values above the finite f32 range become nonfinite and raise an error.
+through f32. Values above the finite f32 range round to infinity where the backend permits it;
+use f64 to keep such values finite.
 A fraction with denominator zero raises `ZeroDivisionError` when it is constructed.
 
 There is no exact ratio or integer form in the current number-form table. Fractions
@@ -900,6 +901,9 @@ exact `fractions.Fraction` values. The C callback and mutable-buffer interfaces 
 floating values only. This also prevents measured-number forms through this binding.
 
 <!-- number-forms-unavailable:start -->
+Unavailable f64 forms: `error_norm_batch`, `hermite_batch`, `bdf_interp`, `bdf`, `bdf_observe`, `bdf_fd`, `bdf_band`, `bdf_fixed`, `error_norm`, `initial_step`, `solve_dense`, `solve_integral`, `dop853_step`, `dop853_error_norm`, `dop853_dense_prepare`, `dop853_dense_eval`, `solve_fixed`, `solve_fixed_richardson`, `hermite`, `radau5_tableau`, `radau5_interp`, `radau5`, `radau5_observe`, `radau5_mass`, `radau5_fd`, `radau5_mass_fd`, `solve`, `step`. The present Python binding has no plain wrapper for these functions, so it cannot carry their inputs and outputs through type dispatch.
+
+Unavailable f32 forms: `error_norm_batch`, `hermite_batch`, `bdf_interp`, `bdf`, `bdf_observe`, `bdf_fd`, `bdf_band`, `bdf_fixed`, `error_norm`, `initial_step`, `solve_dense`, `solve_integral`, `dop853_step`, `dop853_error_norm`, `dop853_dense_prepare`, `dop853_dense_eval`, `solve_fixed`, `solve_fixed_richardson`, `hermite`, `radau5_tableau`, `radau5_interp`, `radau5`, `radau5_observe`, `radau5_mass`, `radau5_fd`, `radau5_mass_fd`, `solve`, `step`. The present Python binding has no plain wrapper for these functions, so it cannot carry their inputs and outputs through type dispatch.
 <!-- number-forms-unavailable:end -->
 
 ## Accuracy

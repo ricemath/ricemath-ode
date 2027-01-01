@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parent.parent
 TARGET = ROOT / "python/pyrmathode/_number_forms.py"
 
 
-def generate() -> str:
-    """Return the real input names of forms the Python binding can carry."""
+def generate() -> tuple[str, str]:
+    """Return dispatch inputs and page explanations for unavailable forms."""
     with (ROOT / "docs/number-forms.tsv").open(encoding="utf-8") as stream:
         rows = {row["function"]: row for row in csv.DictReader(stream, delimiter="\t")}
     tree = ast.parse((ROOT / "python/pyrmathode/__init__.pyi").read_text(encoding="utf-8"))
@@ -21,6 +21,7 @@ def generate() -> str:
         "",
         "_FORMS = {",
     ]
+    bound = {node.name for node in tree.body if isinstance(node, ast.FunctionDef)}
     for node in tree.body:
         if not isinstance(node, ast.FunctionDef) or rows[node.name]["f64"] == "-":
             continue
@@ -34,17 +35,44 @@ def generate() -> str:
         reals = ", ".join(inputs) + ("," if len(inputs) == 1 else "")
         lines.append(f'    "{node.name}": ({single}, ({reals})),')
     lines += ["}", ""]
-    return "\n".join(lines)
+    missing = []
+    for form in ("f64", "f32", "uncertain", "ratio", "integer"):
+        absent = [
+            name
+            for name, row in rows.items()
+            if row[form] != "-" and (name not in bound or form not in ("f64", "f32"))
+        ]
+        if absent:
+            reason = (
+                "The present Python binding has no plain wrapper for these functions, so it "
+                "cannot carry their inputs and outputs through type dispatch."
+                if form in ("f64", "f32")
+                else "The C binding carries floating buffers and callbacks; its ABI cannot carry these forms."
+            )
+            missing.append(
+                f"Unavailable {form} forms: " + ", ".join(f"`{n}`" for n in absent) + ". " + reason
+            )
+    return "\n".join(lines), "\n\n".join(missing) + "\n"
 
 
 def main() -> int:
     """Write dispatch metadata, or check it without loading a native library."""
-    text = generate()
+    text, missing = generate()
+    page = ROOT / "python/README.md"
+    old = page.read_text(encoding="utf-8")
+    start, end = "<!-- number-forms-unavailable:start -->", "<!-- number-forms-unavailable:end -->"
+    before, rest = old.split(start)
+    _, after = rest.split(end)
+    updated = before + start + "\n" + missing + end + after
     if "--check" in sys.argv:
         if not TARGET.is_file() or TARGET.read_text(encoding="utf-8") != text:
             print(f"stale Python forms: {TARGET.relative_to(ROOT)}")
             return 1
+        if old != updated:
+            print("stale Python number-form explanations: python/README.md")
+            return 1
     else:
+        page.write_text(updated, encoding="utf-8")
         TARGET.write_text(text, encoding="utf-8")
     return 0
 
