@@ -27,6 +27,26 @@ await test("every non-callback wrapper member has exactly one custom function", 
     assert.equal(source.split(id).length, 2, member);
   }
 });
+await test("generated f32 aliases have declarations and a worksheet coverage reason", async (): Promise<void> => {
+  // Worksheets use the existing f64 custom functions; generated F32 aliases select JavaScript precision.
+  const forms = await readFile(new URL("../../wasm/js/number-forms.d.ts", import.meta.url), "utf8");
+  const aliases = [...forms.matchAll(/^  (\w+)F32: Functions\['(\w+)'\];/gm)];
+  const declared = new Set(signatures.map((entry) => entry[1]));
+  const explained = new Set(aliases.map((entry) => `${entry[1] ?? ""}F32`));
+  for (const member of Object.keys(ode.f64)) {
+    assert.ok(
+      declared.has(member) || explained.has(member),
+      `unexplained wrapper member ${member}`,
+    );
+  }
+  for (const [, base = "", original = ""] of aliases) {
+    assert.equal(base, original);
+    assert.ok(declared.has(base), base);
+    const api = ode.f64 as unknown as Record<string, unknown>;
+    const single = ode.f32 as unknown as Record<string, unknown>;
+    assert.equal(api[`${base}F32`], single[base], base);
+  }
+});
 function interpolate(name: string, args: number[], fn: Custom): Value {
   const norm = name === "error_norm";
   const offset = norm ? 3 : 4;

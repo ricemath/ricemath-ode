@@ -89,6 +89,7 @@ await test("build preserves imports and copies every manifest resource", (): voi
     "excel/src/functions.js",
     "excel/src/engine.js",
     "wasm/js/ode.js",
+    "wasm/js/number-forms.js",
     "excel/src/functions.html",
     "excel/generated/functions.json",
     "excel/manifest.xml",

@@ -1,3 +1,4 @@
+import type { NumberForms } from './number-forms.js';
 /** Numeric arrays are copied to Wasm; returned vectors are frozen JavaScript arrays. */
 export type Vector = readonly number[];
 export type InputVector = ArrayLike<number> & Iterable<number>;
@@ -31,7 +32,7 @@ export class OdeError extends Error {
   detail: ErrorDetail | undefined;
 }
 /** All positional arguments are required, including the five option values; m uses the ABI method codes. */
-export interface Functions {
+export interface Functions extends NumberForms {
   call(name: string, args: readonly Argument[]): Vector;
   errorNorm(atol: number, rtol: number, n: number, err: InputVector, y0: InputVector, y1: InputVector): number;
   initialStep(f: Callback, t0: number, t1: number, q: number, rtol: number, atol: number, firstStep: number, maxStep: number, maxSteps: number, n: number, y0: InputVector, f0: InputVector): number;

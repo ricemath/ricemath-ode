@@ -1,0 +1,1 @@
+- Generate JavaScript `F32` member aliases and TypeScript declarations from the number-form catalog, with per-form examples, boundary tests, and documented WebAssembly ABI exclusions.
