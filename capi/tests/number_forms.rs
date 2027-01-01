@@ -45,3 +45,23 @@ fn a_tolerance_above_float_range_is_rejected_by_the_native_float_form() {
         ricemath_ode_capi::RM_ODE_INVALID_INPUT
     );
 }
+
+#[test]
+fn number_type_pages_explain_unavailable_forms() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    for name in ["docs/c-api.md", "capi/README.md"] {
+        let page = std::fs::read_to_string(root.join(name)).unwrap();
+        let section = page.split("## Number types\n").nth(1).unwrap();
+        for text in [
+            "disables every ratio and integer form",
+            "9007199254740993",
+            "`int32_t` fits exactly",
+            "`error_norm_batch`",
+            "`hermite_batch`",
+            "double 6; float 6",
+            "FLT_MAX",
+        ] {
+            assert!(section.contains(text), "{name}: missing {text}");
+        }
+    }
+}
