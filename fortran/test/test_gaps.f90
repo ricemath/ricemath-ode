@@ -4,12 +4,13 @@ program test_gaps
   use, intrinsic :: ieee_arithmetic
   use ricemath_ode
   use gap_problems, only: decay => gap_decay, half => gap_half, decay_jac => gap_decay_jac, &
-                         oscillator => gap_oscillator, robertson => gap_robertson, robertson_jac => gap_robertson_jac
+                         oscillator => gap_oscillator, robertson => gap_robertson, robertson_jac => gap_robertson_jac, &
+                         plain_rhs
   use gap_observers
   implicit none
   integer :: failures = 0, rows = 0
 
-  call replay_lengths()
+  call replay_helpers()
   call replay_tableau()
   call replay_core()
   call replay_solvers()
@@ -90,10 +91,13 @@ contains
     if (trim(name) == 'dopri5') code = ODE_METHOD_DOPRI5
   end function method
 
-  subroutine replay_lengths()
+  subroutine replay_helpers()
     character(len=4096) :: line
     character(len=2048) :: f(2)
-    integer :: unit, ios, length, count
+    integer :: unit, ios, length, count, order
+    real(c_double) :: h, expected, y(2), f0(2)
+    type(ode_options) :: opts
+    call check(ode_default_options(opts) == ODE_OK, 'helper options')
     count = 0
     call open_reference('data/plain_api.tsv', unit)
     do
@@ -105,6 +109,16 @@ contains
         call check(ode_band_len(11, 2, 3, length) == ODE_OK, 'band_len status')
       case ('dop853::dop853_work_len(13)')
         call check(ode_dop853_work_len(13, length) == ODE_OK, 'dop853_work_len status')
+      case ('start_step(2)', 'start_step(5)')
+        read(f(1)(12:12), *) order
+        y = [1.3_c_double, -0.45_c_double]
+        call plain_rhs(0.1_c_double, y, f0, 2_c_size_t, c_null_ptr)
+        call check(ode_initial_step(plain_rhs, c_null_ptr, 0.1_c_double, 2.7_c_double, y, f0, order, opts, h) &
+                   == ODE_OK, 'plain initial_step status')
+        expected = number(f(2)(4:len_trim(f(2))-1))
+        call check(abs(h - expected) <= 8 * epsilon(h) * abs(expected), 'plain initial_step reference')
+        count = count + 1
+        cycle
       case default
         cycle
       end select
@@ -112,9 +126,9 @@ contains
       count = count + 1
     end do
     close(unit)
-    call check(count == 2, 'both length references replayed')
+    call check(count == 4, 'length and initial-step references replayed')
     rows = rows + count
-  end subroutine replay_lengths
+  end subroutine replay_helpers
 
   subroutine replay_tableau()
     character(len=2048) :: line, f(6)

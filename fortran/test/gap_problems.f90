@@ -64,4 +64,15 @@ contains
                 1.0_c_double, 1.0_c_double, 1.0_c_double] + 0.0_c_double * (t + yp(1) + real(n))
     if (c_associated(ctx)) out(1) = out(1) + 0.0_c_double
   end subroutine gap_robertson_jac
+  !> The two-state rule used by start_step in tests/plain_api.rs.
+  subroutine plain_rhs(t, y, dy, n, ctx) bind(c)
+    real(c_double), value :: t
+    real(c_double), intent(in) :: y(*)
+    real(c_double), intent(out) :: dy(*)
+    integer(c_size_t), value :: n
+    type(c_ptr), value :: ctx
+    dy(1) = -1.3_c_double * y(1) + 0.21_c_double * y(2) + 0.0_c_double * (t + real(n))
+    dy(2) = 0.77_c_double * y(1) - 2.9_c_double * y(2)
+    if (c_associated(ctx)) dy(1) = dy(1) + 0.0_c_double
+  end subroutine plain_rhs
 end module gap_problems
