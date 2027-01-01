@@ -131,11 +131,8 @@ fn dae_consistent_start_projects_onto_the_constraint() {
         let mut yp = v[16..16 + n].to_vec();
         let (before, before_p) = (y.clone(), yp.clone());
         let differential: Vec<bool> = (0..n).map(|i| i % 2 == 0).collect();
-        let options = Options {
-            rtol: 1e-10,
-            atol: 1e-12,
-            ..Options::default()
-        };
+        let mut options = Options::default();
+        (options.rtol, options.atol) = (1e-10, 1e-12);
         let res = |_: f64, y: &[f64], yp: &[f64], f: &mut [f64]| {
             for i in (0..n).step_by(2) {
                 f[i] = yp[i] + rate * y[i];
@@ -195,7 +192,7 @@ fn dae_consistent_start_projects_onto_the_constraint() {
 // eight components, two sums, the square root and the final division.
 #[test]
 fn dop853_error_norm_has_sign_and_scale_symmetry() {
-    law(0xD08531, |v, n, _| {
+    law(0x00D0_8531, |v, n, _| {
         let a = v[..n].to_vec();
         let b = v[8..8 + n].to_vec();
         let y0 = v[16..16 + n].to_vec();
@@ -234,7 +231,7 @@ fn dop853_error_norm_has_sign_and_scale_symmetry() {
 // covers the 16-stage weighted sums and seven dense coefficients on |y|, |f| <= 1.
 #[test]
 fn dop853_step_and_dense_output_reproduce_linear_motion() {
-    law(0xD08532, |v, n, _| {
+    law(0x00D0_8532, |v, n, _| {
         let y = &v[..n];
         let slopes = &v[8..8 + n];
         let h = 0.01 + v[30].abs();
@@ -260,10 +257,12 @@ fn dop853_step_and_dense_output_reproduce_linear_motion() {
 
 // Tolerance source: docs/methods/dop853_solve.md#dop853_solve_dense: output at
 // t0 is the input state and the final state is that of dop853_solve. These are
-// exact identities (zero tolerance), including repeated times and backward runs.
+// exact identities for stored states, including repeats and backward runs. The dense
+// polynomial evaluated at its right endpoint adds/subtracts its coefficients;
+// 16 epsilon (PLAN.md D12) covers that final floating-point evaluation.
 #[test]
 fn dop853_solve_dense_endpoints_equal_the_plain_solver() {
-    law(0xD08533, |v, n, _| {
+    law(0x00D0_8533, |v, n, _| {
         let initial = v[..n].to_vec();
         let rates: Vec<f64> = v[8..8 + n].iter().map(|x| 0.25 + x.abs()).collect();
         let t0 = v[30];
@@ -287,11 +286,8 @@ fn dop853_solve_dense_endpoints_equal_the_plain_solver() {
                 *d = -rate * y;
             }
         };
-        let options = Options {
-            rtol: 1e-9,
-            atol: 1e-12,
-            ..Options::default()
-        };
+        let mut options = Options::default();
+        (options.rtol, options.atol) = (1e-9, 1e-12);
         let (mut plain, mut dense) = (initial.clone(), initial.clone());
         let mut work = vec![0.0; dop853_work_len(n)];
         dop853_solve(f, t0, end, &mut plain, &options, &mut work).unwrap();
@@ -324,7 +320,7 @@ fn dop853_solve_dense_endpoints_equal_the_plain_solver() {
 // bounded Lagrange weights and Horner evaluation for |coefficients| <= 1, theta in [0,1].
 #[test]
 fn radau5_collocation_interpolation_reproduces_cubics() {
-    law(0xADA051, |v, n, _| {
+    law(0x00AD_A051, |v, n, _| {
         let (nodes, _) = radau5_tableau::<f64>();
         let theta = (v[31] + 1.0) / 2.0;
         let y0 = v[..n].to_vec();
@@ -350,7 +346,7 @@ fn radau5_collocation_interpolation_reproduces_cubics() {
 // the quadratic solution exactly; 64 epsilon covers the three stages with W = I.
 #[test]
 fn rosenbrock23_step_is_exact_for_time_affine_forcing() {
-    law(0x205E1, |v, n, _| {
+    law(0x0002_05E1, |v, n, _| {
         let y = &v[..n];
         let a = &v[8..8 + n];
         let b = &v[16..16 + n];
