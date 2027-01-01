@@ -222,3 +222,8 @@ pub fn solve_integral<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
         false
     })
 }
+
+#[rustfmt::skip]
+#[path = "generated/dense.rs"]
+mod forms;
+pub use forms::*;

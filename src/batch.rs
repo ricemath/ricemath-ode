@@ -155,3 +155,8 @@ pub fn hermite_batch<T: Float>(
 #[doc(hidden)]
 /// Force scalar dispatch on this thread for tests; false restores dispatch.
 pub const FORCE_SCALAR_FOR_TESTS: fn(bool) = crate::simd::force_scalar_for_tests;
+
+#[rustfmt::skip]
+#[path = "generated/batch.rs"]
+mod forms;
+pub use forms::*;

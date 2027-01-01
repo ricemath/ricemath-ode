@@ -1,0 +1,3 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+solve_dense	yes	native	-	rounded	yes		?	?
+solve_integral	yes	native	-	rounded	yes		?	?

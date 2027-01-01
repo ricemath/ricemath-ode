@@ -1,0 +1,4 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+batch_kernel	-	-	-	-	-			no real number
+error_norm_batch	yes	native	-	rounded	yes		?	?
+hermite_batch	yes	native	-	rounded	yes		&[s], &[0.5], &mut [&mut [0.0_f64]]	?

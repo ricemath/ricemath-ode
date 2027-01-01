@@ -122,6 +122,11 @@ pub fn step<T: Float, F: FnMut(T, &[T], &mut [T]), const S: usize>(
     Ok(())
 }
 
+#[rustfmt::skip]
+#[path = "generated/step.rs"]
+mod forms;
+pub use forms::*;
+
 #[cfg(test)]
 mod tests {
     use super::step;
