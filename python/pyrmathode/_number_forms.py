@@ -15,4 +15,5 @@ _FORMS = {
     "rosenbrock23_step": ("rosenbrock23_step_f32", ("t", "h", "y")),
     "rosenbrock23": ("rosenbrock23_f32", ("t0", "t1", "y")),
     "rosenbrock23_fd": ("rosenbrock23_fd_f32", ("t0", "t1", "y")),
+    "error_norm": ("error_norm_f32", ("err", "y0", "y1", "atol", "rtol")),
 }

@@ -23,7 +23,11 @@ def generate() -> tuple[str, str]:
     ]
     bound = {node.name for node in tree.body if isinstance(node, ast.FunctionDef)}
     for node in tree.body:
-        if not isinstance(node, ast.FunctionDef) or rows[node.name]["f64"] == "-":
+        if (
+            not isinstance(node, ast.FunctionDef)
+            or node.name not in rows
+            or rows[node.name]["f64"] == "-"
+        ):
             continue
         inputs = [
             json.dumps(arg.arg)

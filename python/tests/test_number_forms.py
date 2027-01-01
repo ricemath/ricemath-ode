@@ -63,6 +63,13 @@ def test_table_coverage_and_generator() -> None:
     )[0]
     with (root / "docs/number-forms.tsv").open(encoding="utf-8") as stream:
         rows = list(csv.DictReader(stream, delimiter="\t"))
+    tree = ast.parse((root / "python/pyrmathode/__init__.pyi").read_text(encoding="utf-8"))
+    listed = {row["function"] for row in rows}
+    helpers = {node.name for node in tree.body if isinstance(node, ast.FunctionDef)} - listed
+    assert "default_options" in helpers
+    assert helpers.isdisjoint(_FORMS)
+    for name in helpers:
+        assert callable(getattr(ode, name))
     for row in rows:
         for form in ("f64", "f32", "uncertain", "ratio", "integer"):
             if row[form] == "-":
