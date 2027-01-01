@@ -162,14 +162,12 @@ Every numerical `k` value of every fixture and data file is read. Error rows hav
 
 | File | Values | Not a power of two |
 |---|---|---|
-| tests/data/event_dir.tsv | 316 | 138 |
-| tests/data/event_dir_f32.tsv | 316 | 151 |
-| tests/data/fixed_richardson.tsv | 124 | 4 |
-| tests/data/fixed_richardson_f32.tsv | 124 | 4 |
+| tests/data/event_dir.tsv | 312 | 138 |
+| tests/data/event_dir_f32.tsv | 312 | 151 |
 | tests/data/rosenbrock23_fd.tsv | 36 | 31 |
 | tests/data/rosenbrock23_fd_f32.tsv | 36 | 31 |
 
-Finding (F4): the three remaining extension generator pairs write k as a measured factor, not as the power of two of PLAN.md
+Finding (F4): the two remaining extension generator pairs write k as a measured factor, not as the power of two of PLAN.md
 D12. The bound of each row is still in the row (the D7.5 disposition); no fixture is changed. The exact formulas and their reasons are recorded as `bound_policy` in spec/event_dir.yaml, spec/fixed_richardson.yaml and spec/rosenbrock23_fd.yaml. Their PLAN.md D12 discrepancy remains open; documenting the formula does not authorize a wider tolerance.
 
 ### Route P inventory (D7.8)
@@ -398,7 +396,7 @@ Existing replay evidence is retained as partial evidence where the statement exp
 | D7.1 | no | Recheck 3: all ten generators rerun into a scratch folder; 18 of 22 files byte-equal, lu_rcond and rosenbrock23_fd pairs differ in the last digits (see Fixture regeneration). Test: `tests/sverif.rs::d7_1_regenerated_fixtures_match_the_audit_table` (F4). |
 | D7.2 | yes | python3 -I tools/check_fixtures.py: 5 files match tests/fixtures/MANIFEST. |
 | D7.3 | yes | Recheck 3 writer audit: test `tests/sverif.rs::d7_3_no_writer_of_fixtures_calls_the_crate`. |
-| D7.4 | no | Current audit excludes error-row sentinels: 3 file pairs have numerical k that is not a power of two; each measured-factor rule and reason is in its spec (see Fixture k inventory). Test: `tests/sverif.rs::d7_4_d7_5_fixture_k_inventory` (F4). |
+| D7.4 | no | Current audit excludes error-row sentinels: 2 file pairs have numerical k that is not a power of two; each measured-factor rule and reason is in its spec (see Fixture k inventory). Test: `tests/sverif.rs::d7_4_d7_5_fixture_k_inventory` (F4). |
 | D7.5 | yes | Approved disposition (Contract dispositions): the bound of each row is in the row. Test: `tests/sverif.rs::d7_4_d7_5_fixture_k_inventory`. The original row text stays in dod.md. |
 | D7.6 | yes | All five ignored sverif tests name open F6/F7; replay_guard should_panic tests have expected text; recheck_report_matches_regression_findings enforces the ignored-finding linkage. |
 | D7.7 | yes | Standard-library scan of every spec validation test path finds no missing file; check_specs and workspace test compilation pass. |
