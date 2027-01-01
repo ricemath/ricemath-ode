@@ -88,6 +88,18 @@ def part_owner(name: str) -> str | None:
     return best[0] if len(set(best)) == 1 else None
 
 
+def language_owner(name: str) -> str | None:
+    """Return the language whose folder or stems hold a changed file, or None."""
+    for lang, (_, folders, stems) in LANGUAGES.items():
+        if name.startswith(folders):
+            return lang
+        for stem in stems:
+            own = rf"(docs/{stem}\.md|docs/{stem}/.+|tools/{stem}/.+|tools/gen_{stem}\.\w+)"
+            if re.fullmatch(own, name):
+                return lang
+    return None
+
+
 def owner(name: str) -> str | None:
     """Return the language of a changed file.
 
@@ -98,24 +110,22 @@ def owner(name: str) -> str | None:
         return ""
     if name.startswith(PARTS):
         return part_owner(name)
-    for lang, (_, folders, stems) in LANGUAGES.items():
-        if name.startswith(folders):
-            return lang
-        for stem in stems:
-            own = rf"(docs/{stem}\.md|docs/{stem}/.+|tools/{stem}/.+|tools/gen_{stem}\.\w+)"
-            if re.fullmatch(own, name):
-                return lang
+    found = language_owner(name)
+    if found:
+        return found
     if name in CORE_FILES:
         return "core"
     if name.startswith(PAGES):
         return "-"
-    if re.fullmatch(r"tests/(common/.+|features/.+|[\w.-]+\.rs)", name):
-        return "core"
-    return None
+    return (
+        "core"
+        if re.fullmatch(r"tests/(common/.+|features/.+|[\w.-]+\.rs)", name)
+        else None
+    )
 
 
 def kept(changed: list[str]) -> set[str] | None:
-    """Return the languages whose steps run ("core" for the Rust steps), or None for the whole gate."""
+    """Return the languages whose steps run ("core" is Rust), or None for the whole gate."""
     owners = [owner(name) for name in changed]
     if None in owners or not any(owners):
         return None
