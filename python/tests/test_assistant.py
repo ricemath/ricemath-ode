@@ -48,6 +48,15 @@ class AssistantResourceTests(unittest.TestCase):
             )
         assert not checker["self_test"](data, questions, functions)
 
+    def test_nonfinite_record_fields_have_valid_json_forms(self) -> None:
+        """Given non-finite option fields, catalogue serialization remains strict JSON."""
+        root = Path(__file__).resolve().parents[2]
+        checker = runpy.run_path(str(root / "tools/check_assistant.py"))
+        values = [float("inf"), float("-inf"), float("nan")]
+        result = checker["simple"](values)
+        assert result == ["inf", "-inf", "nan"]
+        assert json.loads(json.dumps(result, allow_nan=False)) == result
+
     def test_examples_leave_catalogue_arguments_unchanged(self) -> None:
         """Given examples with mutable inputs, repeated checks preserve their arguments."""
         root = Path(__file__).resolve().parents[2]
