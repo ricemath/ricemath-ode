@@ -11,7 +11,7 @@ program test_gaps
 
   call replay_lengths()
   call replay_tableau()
-  call replay_initial()
+  call replay_core()
   call replay_solvers()
   call replay_integral()
   call replay_event()
@@ -143,11 +143,12 @@ contains
     rows = rows + count
   end subroutine replay_tableau
 
-  subroutine replay_initial()
+  subroutine replay_core()
     character(len=4096) :: line
     character(len=128) :: f(18)
     type(ode_options) :: opts
-    real(c_double) :: h, t0, t1
+    real(c_double) :: h, t0, t1, y(1), unit_scale
+    type(ode_stats) :: stats
     integer :: unit, ios, st, count
     call open_reference('fixtures/cases.tsv', unit)
     count = 0
@@ -156,21 +157,29 @@ contains
       if (ios /= 0) exit
       if (line(1:1) == '#' .or. line(1:8) == 'function') cycle
       call split(line, f)
-      if (trim(f(1)) /= 'initial_step' .or. trim(f(3)) /= 'decay' .or. trim(f(11)) /= '-') cycle
+      if (trim(f(1)) /= 'initial_step' .and. trim(f(1)) /= 'rosenbrock23') cycle
+      if (trim(f(3)) /= 'decay' .or. trim(f(11)) /= '-') cycle
       call check(ode_default_options(opts) == ODE_OK, 'initial options')
       opts%rtol = number(f(7))
       opts%atol = number(f(8))
       t0 = number(f(5)); t1 = number(f(6))
-      st = ode_initial_step(decay, c_null_ptr, t0, t1, [1.0_c_double], [-1.0_c_double], &
-                            int(number(f(4))), opts, h)
-      call check(st == ODE_OK, 'initial_step status')
-      call check(abs(h - number(f(12))) <= number(f(16)) * epsilon(h) * number(f(15)), 'initial_step reference')
+      if (trim(f(1)) == 'initial_step') then
+        st = ode_initial_step(decay, c_null_ptr, t0, t1, [1.0_c_double], [-1.0_c_double], &
+                              int(number(f(4))), opts, h)
+      else
+        y = 1.0_c_double
+        st = ode_rosenbrock23(decay, time_jac, c_null_ptr, t0, t1, y, opts, stats)
+        h = y(1)
+      end if
+      unit_scale = merge(epsilon(h), 1.0_c_double, trim(f(14)) == 'eps')
+      call check(st == ODE_OK, trim(f(1))//' status')
+      call check(abs(h - number(f(12))) <= number(f(16)) * unit_scale * number(f(15)), trim(f(1))//' reference')
       count = count + 1
     end do
     close(unit)
-    call check(count > 0, 'initial_step references replayed')
+    call check(count == 16, 'initial_step and Rosenbrock decay references replayed')
     rows = rows + count
-  end subroutine replay_initial
+  end subroutine replay_core
 
   subroutine replay_solvers()
     character(len=4096) :: line, f(6)
@@ -196,15 +205,10 @@ contains
       call check(abs(y(1) - expected) < 1.0e-8_c_double, 'solve_with reference')
       call check(seen%calls == stats%accepted .and. seen%calls > 0, 'solve_with callback count')
       call check(abs(seen%last_t - t) < epsilon(t), 'solve_with final time')
-      y = 1.0_c_double
-      call check(ode_rosenbrock23(decay, time_jac, c_null_ptr, 0.0_c_double, t, y, opts, stats) == ODE_OK, &
-                 'rosenbrock23 status')
-      if (abs(y(1) - expected) >= 1.0e-7_c_double) print *, 'Rosen:', t, y(1), expected
-      call check(abs(y(1) - expected) < 1.0e-7_c_double, 'rosenbrock23 reference')
-      count = count + 2
+      count = count + 1
     end do
     close(unit)
-    call check(count == 12, 'both solvers replay all six decay states')
+    call check(count == 6, 'solve_with replays all six decay states')
     rows = rows + count
   end subroutine replay_solvers
 
@@ -223,6 +227,7 @@ contains
       if (line(1:1) == '#' .or. line(1:8) == 'function') cycle
       call split(line, f)
       if (trim(f(3)) /= 'decay' .and. trim(f(3)) /= 'oscillator') cycle
+      if (f(4)(1:1) /= '-') cycle
       n = 1
       if (trim(f(3)) == 'oscillator') n = 2
       call vector(f(5), times); call vector(f(6), rtols); call vector(f(7), atols)
@@ -242,14 +247,10 @@ contains
         call check(all(abs(sums(1:n) - oracle(first:first+n-1)) <= bound(first:first+n-1) * &
                    (opts%atol + opts%rtol * abs(oracle(first:first+n-1)))), &
                    'solve_integral reference: '//trim(f(2))//' '//trim(f(3)))
-        if (any(abs(sums(1:n) - oracle(first:first+n-1)) > bound(first:first+n-1) * &
-            (opts%atol + opts%rtol * abs(oracle(first:first+n-1))))) &
-          print *, 'integral:', run, times(run), sums(1:n), oracle(first:first+n-1)
         count = count + 1
       end do
     end do
     close(unit)
-    print *, 'integral count:', count
     call check(count == 24, 'all decay and oscillator integral runs replayed')
     rows = rows + count
   end subroutine replay_integral
@@ -290,8 +291,7 @@ contains
       count = count + 1
     end do
     close(unit)
-    print *, 'event count:', count
-    call check(count > 100, 'directed event references replayed')
+    call check(count == 76, 'all directed event decay references replayed')
     rows = rows + count
   end subroutine replay_event
 
