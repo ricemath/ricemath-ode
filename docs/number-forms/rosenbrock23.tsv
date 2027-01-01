@@ -1,7 +1,7 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
 rosenbrock23_work_len	-	-	-	-	-			no real number
-fd_jacobian	yes	-	-	-	-			f32, ratio and integer forms off: the arguments are closures, states or work buffers; uncertain: to do
-rosenbrock23_step	yes	-	-	-	-			f32, ratio and integer forms off: the arguments are closures, states or work buffers; uncertain: to do
-rosenbrock23	yes	-	-	-	-			f32, ratio and integer forms off: the arguments are closures, states or work buffers; uncertain: to do
+fd_jacobian	yes	native	-	-	-			ratio and integer forms off: generated code omits callback or const generic parameters and the Error type argument; uncertain: to do
+rosenbrock23_step	yes	native	-	-	-			ratio and integer forms off: generated code omits callback or const generic parameters and the Error type argument; uncertain: to do
+rosenbrock23	yes	native	-	-	-			ratio and integer forms off: generated code omits callback or const generic parameters and the Error type argument; uncertain: to do
 rosenbrock23_fd_work_len	-	-	-	-	-			no real number
-rosenbrock23_fd	yes	-	-	-	-			f32, ratio and integer forms off: the arguments are closures, states or work buffers; uncertain: to do
+rosenbrock23_fd	yes	native	-	-	-			ratio and integer forms off: generated code omits callback or const generic parameters and the Error type argument; uncertain: to do

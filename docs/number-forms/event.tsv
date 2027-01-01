@@ -1,3 +1,3 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-solve_event	-	-	-	-	-			no real number
-solve_event_dir	-	-	-	-	-			no real number
+solve_event	-	-	-	-	-			native f64/f32 through T: Float in a where clause; ratio and integer forms unavailable: the generator does not read these bounds; uncertain: to do
+solve_event_dir	-	-	-	-	-			native f64/f32 through T: Float in a where clause; ratio and integer forms unavailable: the generator does not read these bounds; uncertain: to do

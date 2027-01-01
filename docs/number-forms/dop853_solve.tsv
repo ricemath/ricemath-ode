@@ -1,4 +1,4 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-dop853_solve	-	-	-	-	-			no real number
-dop853_solve_dense	-	-	-	-	-			no real number
-dop853_solve_event	-	-	-	-	-			no real number
+dop853_solve	-	-	-	-	-			native f64/f32 through T: Float in a where clause; ratio and integer forms unavailable: the generator does not read these bounds; uncertain: to do
+dop853_solve_dense	-	-	-	-	-			native f64/f32 through T: Float in a where clause; ratio and integer forms unavailable: the generator does not read these bounds; uncertain: to do
+dop853_solve_event	-	-	-	-	-			native f64/f32 through T: Float in a where clause; ratio and integer forms unavailable: the generator does not read these bounds; uncertain: to do

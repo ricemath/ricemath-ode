@@ -4,10 +4,10 @@ dae_fd_work_len	-	-	-	-	-			no real number
 dae_band_work_len	-	-	-	-	-			no real number
 dae_consistent_start_work_len	-	-	-	-	-			no real number
 dae_consistent_start_fd_work_len	-	-	-	-	-			no real number
-dae	-	-	-	-	-			no real number
-dae_observe	-	-	-	-	-			no real number
-dae_differential	-	-	-	-	-			no real number
-dae_fd	-	-	-	-	-			no real number
-dae_band	-	-	-	-	-			no real number
-dae_consistent_start	-	-	-	-	-			no real number
-dae_consistent_start_fd	-	-	-	-	-			no real number
+dae	-	-	-	-	-			native f64/f32 through T: Float in a where clause; ratio and integer forms unavailable: the generator does not read these bounds; uncertain: to do
+dae_observe	-	-	-	-	-			native f64/f32 through T: Float in a where clause; ratio and integer forms unavailable: the generator does not read these bounds; uncertain: to do
+dae_differential	-	-	-	-	-			native f64/f32 through T: Float in a where clause; ratio and integer forms unavailable: the generator does not read these bounds; uncertain: to do
+dae_fd	-	-	-	-	-			native f64/f32 through T: Float in a where clause; ratio and integer forms unavailable: the generator does not read these bounds; uncertain: to do
+dae_band	-	-	-	-	-			native f64/f32 through T: Float in a where clause; ratio and integer forms unavailable: the generator does not read these bounds; uncertain: to do
+dae_consistent_start	-	-	-	-	-			native f64/f32 through T: Float in a where clause; ratio and integer forms unavailable: the generator does not read these bounds; uncertain: to do
+dae_consistent_start_fd	-	-	-	-	-			native f64/f32 through T: Float in a where clause; ratio and integer forms unavailable: the generator does not read these bounds; uncertain: to do

@@ -1,10 +1,10 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
 radau5_work_len	-	-	-	-	-			no real number
 radau5_fd_work_len	-	-	-	-	-			no real number
-radau5_tableau	yes	native	-	-	-			no real parameter
-radau5_interp	yes	-	-	-	-			f32, ratio and integer forms off: the arguments are closures, states or work buffers; uncertain: to do
-radau5	yes	-	-	-	-			f32, ratio and integer forms off: the arguments are closures, states or work buffers; uncertain: to do
-radau5_observe	yes	native	-	-	-			uncertain: to do
-radau5_mass	yes	-	-	-	-			f32, ratio and integer forms off: the arguments are closures, states or work buffers; uncertain: to do
-radau5_fd	yes	-	-	-	-			f32, ratio and integer forms off: the arguments are closures, states or work buffers; uncertain: to do
-radau5_mass_fd	yes	-	-	-	-			f32, ratio and integer forms off: the arguments are closures, states or work buffers; uncertain: to do
+radau5_tableau	yes	native	-	-	-			ratio and integer: no real parameter; uncertain: fixed coefficients have no measured inputs
+radau5_interp	yes	native	-	-	-			ratio and integer forms off: generated Error lacks its required type argument and does not compile; uncertain: to do
+radau5	yes	native	-	-	-			ratio and integer forms off: generated code omits callback or const generic parameters and the Error type argument; uncertain: to do
+radau5_observe	yes	native	-	-	-			ratio and integer forms unavailable: mutable matrix or solver state is not an exact-number input; uncertain: to do
+radau5_mass	yes	native	-	-	-			ratio and integer forms off: generated code omits callback or const generic parameters and the Error type argument; uncertain: to do
+radau5_fd	yes	native	-	-	-			ratio and integer forms off: generated code omits callback or const generic parameters and the Error type argument; uncertain: to do
+radau5_mass_fd	yes	native	-	-	-			ratio and integer forms off: generated code omits callback or const generic parameters and the Error type argument; uncertain: to do
