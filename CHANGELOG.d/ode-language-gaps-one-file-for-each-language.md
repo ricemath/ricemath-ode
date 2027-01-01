@@ -1,0 +1,1 @@
+- Split language gaps into one file per language so independent completions merge without conflicts; keep writes limited to shrinking lists and reject the obsolete shared file.

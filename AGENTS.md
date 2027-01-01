@@ -158,6 +158,12 @@ No error state is stored; each call in progress, including callbacks, uses its o
 
 ## One file for each writer
 
+`tools/language_gaps/LANGUAGE.txt`: change only the file of your language, with
+`python3 -I tools/check_language_functions.py --write`. After a merge conflict in
+`tools/language_gaps.txt` or in this folder: take the version of the base (when the
+base does not have the file, `git rm` it), then run the same command. Never join
+both sides: this brings back lines of finished functions.
+
 Many tasks run side by side, and two tasks never write the same file. The folder NAME.d/ makes the file NAME.EXT:
 `python3 -I tools/parts.py --write` joins `_frame.EXT` and the parts. Run it before you read a joined file or run a tool alone.
 Never commit a joined file and never change a `_frame` file: write your own part. WRITER is the name of your module or language;
@@ -182,3 +188,7 @@ A Rust test that reads a joined file gets its text at run time from `python3 -I 
 After a merge of the base that stops in a joined file or in a `_frame` file: take the side of the base (a joined file is not in
 git), and put the lines that your branch added into your own part. In src/MODULE.rs of your module take the side of your branch.
 In the files of tools/exact_scope.txt an exact number is a fraction of two integers, never rounded decimal text; `tools/check_exact_numbers.py` stops the gate on each other decimal literal. A task that adds a source file with new functions adds its path to tools/exact_scope.txt.
+
+## Number forms
+
+Each public function with real numbers has the forms `name` (`f64`), `name_f32`, `name_u` (measured numbers) and `name_ratio` (integers of 32 and 64 bits and exact ratios). `tools/gen_number_forms.py --write MODULE` writes `name_f32` and `name_ratio` to `src/generated/` and the list to `docs/number-forms/MODULE.tsv`. Edit only the columns formula, example and reason of that list. Never edit a generated file. When you change a public function, run `--write` for its module, then `--join` when `docs/number-forms.tsv` exists.
