@@ -28,6 +28,6 @@ def test_fraction_without_exact_form() -> None:
 def test_float32_selects_existing_form() -> None:
     """Given only float32 real inputs, when called, then the f32 backend is selected."""
     np = pytest.importorskip("numpy")
-    a = [np.float32(1), np.float32(2**-24), np.float32(1), np.float32(0)]
+    a = [np.float32(1), np.float32(0), np.float32(2**-24), np.float32(0)]
     assert ode.matrix_norm1(a, 2) == ode.matrix_norm1_f32(a, 2)
     assert ode.matrix_norm1(a, 2) != ode.matrix_norm1([float(v) for v in a], 2)
