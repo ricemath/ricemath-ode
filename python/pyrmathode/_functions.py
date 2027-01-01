@@ -102,7 +102,7 @@ def input_lengths(name: str, values: dict) -> None:
         raise ValueError(message)
 
 
-def make(name: str, params: str) -> object:
+def make(name: str, params: str) -> Callable[..., object]:
     """Bind a core signature to its ordered C prototype and caller-owned detail."""
     params, writes = params.split("/")
     fields = next(fields for key, fields, _ in _native.PROTOTYPES if key == "rm_ode_" + name)

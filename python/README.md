@@ -83,7 +83,7 @@ None
 
 ## Functions
 
-`F` in a signature means a list of floats, an `array.array`, or a `memoryview`. `I` means the same containers with integers. `T` means `float`. `R` is the function `f(t, y, dy)`. `J` is the function `jac(t, y, dfdy, dfdt)`. `O` means an options object on input and a statistics object on output. The input tables show lists, which all installations accept.
+`F` in a signature means a list of floats, an `array.array`, or a `memoryview`. `I` means the same containers with integers. `T` means a real input: `float`, an exactly representable `int`, a `Fraction`, or a value that converts to float. `R` is the function `f(t, y, dy)`. `J` is the function `jac(t, y, dfdy, dfdt)`. `O` means an options object on input and a statistics object on output. The input tables show lists, which all installations accept.
 
 Each name has an `_f32` form that works in f32. The `_f32` form has the same arguments, errors and result. Lengths come from the lists. A list that a call writes is filled in place.
 
@@ -319,7 +319,7 @@ The program prints:
 
 - **In plain words:** Tells you how safe it is to solve with a matrix. A value near 0 means that small errors in the data can give large errors in the answer.
 
-- **Call:** `lu_rcond1(a: F, n: int, pivots: I, anorm: float, work: F) -> float`
+- **Call:** `lu_rcond1(a: F, n: int, pivots: I, anorm: T, work: F) -> float`
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -1064,10 +1064,50 @@ The [Python guide](https://github.com/ricemath/ricemath-ode/blob/main/docs/pytho
 
 ## Number types
 
-- A function in f64 takes Python floats.
-- A function in f32 takes Python floats and rounds them to f32.
-- Integer arguments are Python integers.
-- A list can be a `list`. With the wheel it can also be an `array.array` or a `memoryview`.
+The plain name chooses its precision from the real input values, including values in
+input lists. Python `float` values use f64, with the same bits as the compiled function.
+When every real input is a `numpy.float32`, the name calls its existing f32 function.
+Import numpy yourself when you want this form; importing this package does not import it.
+Mixed float and float32 inputs use f64. Output and work buffers do not choose precision.
+The existing explicit `_f32` names remain available and round Python floats to f32.
+
+An `int` in a real input must fit exactly in a Python float. For example, `2**53 + 1`
+raises `ValueError`. Counts and pivot indices keep their existing integer meaning.
+`bool` is refused in real inputs. The type hints accept floats, integers, fractions,
+and objects such as numpy scalars that can convert to float.
+
+```python
+from fractions import Fraction
+import pyrmathode as ode
+
+print(ode.matrix_norm1([0.5], 1))
+print(ode.matrix_norm1([2], 1))
+print(ode.matrix_norm1([Fraction(1, 2)], 1))
+print(ode.matrix_norm1_f32([0.5], 1))
+```
+
+```text
+0.5
+2.0
+0.5
+0.5
+```
+
+With numpy already imported, `ode.matrix_norm1([numpy.float32(0.5)], 1)` returns `0.5`
+through f32. Values above the finite f32 range round to infinity where the backend permits it;
+use f64 to keep such values finite.
+A fraction with denominator zero raises `ZeroDivisionError` when it is constructed.
+
+There is no exact ratio or integer form in the current number-form table. Fractions
+still convert through the plain binding and results are Python floats, rather than
+exact `fractions.Fraction` values. The C callback and mutable-buffer interfaces carry
+floating values only. This also prevents measured-number forms through this binding.
+
+<!-- number-forms-unavailable:start -->
+Unavailable f64 forms: `error_norm_batch`, `hermite_batch`, `bdf_interp`, `bdf`, `bdf_observe`, `bdf_fd`, `bdf_band`, `bdf_fixed`, `initial_step`, `solve_dense`, `solve_integral`, `dop853_step`, `dop853_error_norm`, `dop853_dense_prepare`, `dop853_dense_eval`, `solve_fixed`, `solve_fixed_richardson`, `hermite`, `radau5_tableau`, `radau5_interp`, `radau5`, `radau5_observe`, `radau5_mass`, `radau5_fd`, `radau5_mass_fd`, `solve`, `step`. The present Python binding has no plain wrapper for these functions, so it cannot carry their inputs and outputs through type dispatch.
+
+Unavailable f32 forms: `error_norm_batch`, `hermite_batch`, `bdf_interp`, `bdf`, `bdf_observe`, `bdf_fd`, `bdf_band`, `bdf_fixed`, `initial_step`, `solve_dense`, `solve_integral`, `dop853_step`, `dop853_error_norm`, `dop853_dense_prepare`, `dop853_dense_eval`, `solve_fixed`, `solve_fixed_richardson`, `hermite`, `radau5_tableau`, `radau5_interp`, `radau5`, `radau5_observe`, `radau5_mass`, `radau5_fd`, `radau5_mass_fd`, `solve`, `step`. The present Python binding has no plain wrapper for these functions, so it cannot carry their inputs and outputs through type dispatch.
+<!-- number-forms-unavailable:end -->
 
 ## Accuracy
 

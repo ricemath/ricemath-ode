@@ -1,0 +1,2 @@
+- Python plain names select the existing f32 backend when all real inputs are numpy.float32, without importing numpy. Real inputs reject bool and integers that cannot convert exactly to float; existing explicit f32 names remain available.
+- Generate Python precision dispatch and coverage explanations from the number-form table, document unavailable exact forms, and compare every available binding form with native results.
