@@ -109,3 +109,37 @@ def test_error_variants_are_declared() -> None:
         "SingularMatrixError",
     ):
         assert issubclass(getattr(pyrmathode, name), pyrmathode.OdeError)
+
+
+def test_public_numeric_helpers_match_c_bits() -> None:
+    """Fresh helper calls use public names and preserve the C result in each precision."""
+    import ctypes as c
+    import struct
+
+    from pyrmathode import _native
+
+    for suffix, scalar in (("", c.c_double), ("_f32", c.c_float)):
+        defaults = getattr(pyrmathode, "default_options" + suffix)()
+        expected = _native.TYPES["rm_ode_options" + suffix]()
+        detail = _native.TYPES["rm_ode_error_detail"]()
+        assert getattr(_native.LIB, "rm_ode_default_options" + suffix)(expected, detail) == 0
+        for field, _ in expected._fields_:
+            assert getattr(defaults, field) == getattr(expected, field)
+        getattr(pyrmathode, "validate_options" + suffix)(defaults)
+        for numerator in range(1, 6):
+            err = [numerator / 32, -numerator / 64]
+            y0, y1 = [numerator / 8, -2.0], [0.5, numerator / 4]
+            out = scalar()
+            assert getattr(_native.LIB, "rm_ode_error_norm" + suffix)(
+                (scalar * 2)(*err), (scalar * 2)(*y0), (scalar * 2)(*y1),
+                2, scalar(1 / 1024), scalar(1 / 128), out, detail
+            ) == 0
+            got = getattr(pyrmathode, "error_norm" + suffix)(err, y0, y1, 1 / 1024, 1 / 128)
+            assert struct.pack("d", got) == struct.pack("d", out.value)
+    for name, args in (("method_stages", (0,)), ("work_len", (7, 3)),
+                       ("richardson_work_len", (7, 3))):
+        out = c.c_size_t()
+        detail = _native.TYPES["rm_ode_error_detail"]()
+        assert getattr(_native.LIB, "rm_ode_" + name)(*args, out, detail) == 0
+        assert getattr(pyrmathode, name)(*args) == out.value
+    assert pyrmathode.version().encode() == _native.LIB.rm_ode_version()
