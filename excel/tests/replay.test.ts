@@ -34,7 +34,10 @@ await test("generated f32 aliases have declarations and a worksheet coverage rea
   const declared = new Set(signatures.map((entry) => entry[1]));
   const explained = new Set(aliases.map((entry) => `${entry[1] ?? ""}F32`));
   for (const member of Object.keys(ode.f64)) {
-    assert.ok(declared.has(member) || explained.has(member), `unexplained wrapper member ${member}`);
+    assert.ok(
+      declared.has(member) || explained.has(member),
+      `unexplained wrapper member ${member}`,
+    );
   }
   for (const [, base = "", original = ""] of aliases) {
     assert.equal(base, original);
