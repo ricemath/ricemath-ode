@@ -7,6 +7,13 @@ This is an evidence audit; no implementation, spec, original fixture or shared r
 
 The historical recheck below is retained. The current per-statement dispositions are in
 `docs/sverif/followups.md`, Repair ledger (2027-01-01). No new grade is assigned.
+Seven public Python helper families now have ctypes and pyo3 implementations and stubs:
+`default_options`, `validate_options`, `error_norm`, `method_stages`, `work_len`,
+`richardson_work_len` and `version`. The helper regression first failed on the missing
+`default_options` name; it now compares defaults, lengths and five fresh norm inputs per
+precision with C. Invalid options, unknown methods and unequal norm slices have backend
+parity checks. `python/tests/test_inventory.py` still pins the exact remaining public API gap.
+
 Seven suites now have direct validation-before-callback tests in both precisions.
 The k inventory excludes error-row sentinels; numerical bounds and fixtures are unchanged.
 The Python/wasm replay generator already loads nine extension file pairs, so the historical

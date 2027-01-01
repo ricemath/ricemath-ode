@@ -887,7 +887,7 @@ None
 ### `error_norm`
 
 - **Call:** `error_norm(err: F, y0: F, y1: F, atol: float, rtol: float) -> float`
-- **In plain words:** Measures a local error relative to the absolute and relative tolerances.
+- **In plain words:** Tells you how big the error of a step is, compared with what you accept. A value of 1 or less means the step is good.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -944,7 +944,7 @@ print(ode.method_stages(0))
 ### `work_len`
 
 - **Call:** `work_len(stages: int, n: int) -> int`
-- **In plain words:** Gives the number of float values to reserve for an explicit solve.
+- **In plain words:** Tells you how big the work space must be for `solve` and `solve_fixed`.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -972,7 +972,7 @@ print(ode.work_len(4, 1))
 ### `richardson_work_len`
 
 - **Call:** `richardson_work_len(stages: int, n: int) -> int`
-- **In plain words:** Gives the workspace size for a fixed solve with Richardson extrapolation.
+- **In plain words:** Tells you how big the work space must be for `solve_fixed_richardson`.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
