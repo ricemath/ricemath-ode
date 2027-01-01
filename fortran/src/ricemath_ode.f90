@@ -189,7 +189,7 @@ module ricemath_ode
         bind(c, name="rm_ode_bdf_observe")
       import :: c_int32_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_stats
       type(c_funptr), value :: f
-      type(c_funptr), value :: jac
+      type(c_funptr), value :: jac, observe
       type(c_ptr), value :: ctx
       real(c_double), value :: t0, t1
       real(c_double), intent(inout) :: y(*)
@@ -207,7 +207,7 @@ module ricemath_ode
         bind(c, name="rm_ode_radau5_observe")
       import :: c_int32_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_stats
       type(c_funptr), value :: f
-      type(c_funptr), value :: jac
+      type(c_funptr), value :: jac, observe
       type(c_ptr), value :: ctx
       real(c_double), value :: t0, t1
       real(c_double), intent(inout) :: y(*)
@@ -225,7 +225,7 @@ module ricemath_ode
         bind(c, name="rm_ode_dae_observe")
       import :: c_int32_t, c_int8_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_stats
       type(c_funptr), value :: f
-      type(c_funptr), value :: jac
+      type(c_funptr), value :: jac, observe
       type(c_ptr), value :: ctx
       real(c_double), value :: t0, t1
       real(c_double), intent(inout) :: y(*), yp(*)
@@ -1897,7 +1897,7 @@ contains
     status = int(c_bdf_work_len(int(size(y), c_size_t), wlen, c_null_ptr))
     if (status /= ODE_OK) return
     allocate (work(max(int(wlen), 1)), pivots(max(size(y), 1)))
-    status = int(c_bdf(c_funloc(f), c_funloc(jac), c_funloc(observe), ctx, t0, t1, y, int(size(y), c_size_t), options, &
+    status = int(c_bdf_observe(c_funloc(f), c_funloc(jac), c_funloc(observe), ctx, t0, t1, y, int(size(y), c_size_t), options, &
                   work, int(size(work), c_size_t), pivots, int(size(pivots), c_size_t), stats, &
                   c_null_ptr))
   end function ode_bdf_observe
@@ -1919,7 +1919,7 @@ contains
     status = int(c_radau5_work_len(int(size(y), c_size_t), wlen, c_null_ptr))
     if (status /= ODE_OK) return
     allocate (work(max(int(wlen), 1)), pivots(max(3 * size(y), 1)))
-    status = int(c_radau5(c_funloc(f), c_funloc(jac), c_funloc(observe), ctx, t0, t1, y, int(size(y), c_size_t), &
+    status = int(c_radau5_observe(c_funloc(f), c_funloc(jac), c_funloc(observe), ctx, t0, t1, y, int(size(y), c_size_t), &
                   options, work, int(size(work), c_size_t), pivots, int(size(pivots), c_size_t), &
                   stats, c_null_ptr))
   end function ode_radau5_observe
@@ -1927,7 +1927,7 @@ contains
   !> Solve and report each accepted step through a borrowed interpolation table.
   function ode_dae_observe(f, jac, observe, ctx, t0, t1, y, yp, options, stats) result(status)
     procedure(ode_residual) :: f
-    procedure(ode_dae_observe_jacobian) :: jac
+    procedure(ode_dae_jacobian) :: jac
     procedure(ode_bdf_observer) :: observe
     type(c_ptr), intent(in) :: ctx
     type(ode_options), intent(in) :: options
@@ -1945,7 +1945,7 @@ contains
     status = int(c_dae_work_len(int(size(y), c_size_t), wlen, c_null_ptr))
     if (status /= ODE_OK) return
     allocate (work(max(int(wlen), 1)), pivots(max(size(y), 1)))
-    status = int(c_dae(c_funloc(f), c_funloc(jac), c_funloc(observe), ctx, t0, t1, y, yp, int(size(y), c_size_t), &
+    status = int(c_dae_observe(c_funloc(f), c_funloc(jac), c_funloc(observe), ctx, t0, t1, y, yp, int(size(y), c_size_t), &
                   options, work, int(size(work), c_size_t), pivots, int(size(pivots), c_size_t), stats, c_null_ptr))
   end function ode_dae_observe
 
@@ -1965,7 +1965,7 @@ contains
     status = ode_work_len(method, size(y), wl)
     if (status /= 0) return
     allocate (work(max(wl, 1)))
-    status = int(c_solve(int(method, c_int32_t), c_funloc(f), c_funloc(observe), ctx, t0, t1, y, &
+    status = int(c_solve_with(int(method, c_int32_t), c_funloc(f), c_funloc(observe), ctx, t0, t1, y, &
                          int(size(y), c_size_t), options, work, int(wl, c_size_t), stats, c_null_ptr))
   end function ode_solve_with
 
@@ -1985,7 +1985,7 @@ contains
     status = ode_work_len(method, size(y), wl)
     if (status /= 0) return
     allocate (work(max(wl, 1)))
-    status = int(c_solve(int(method, c_int32_t), c_funloc(f), ctx, t0, t1, y, &
+    status = int(c_solve_integral(int(method, c_int32_t), c_funloc(f), ctx, t0, t1, y, &
                          int(size(y), c_size_t), integral, int(size(integral), c_size_t), options, &
                          work, int(wl, c_size_t), stats, c_null_ptr))
   end function ode_solve_integral
@@ -2006,7 +2006,7 @@ contains
     status = ode_work_len(method, size(y), wl)
     if (status /= ODE_OK) return
     allocate (work(max(wl + size(y), 1)))
-    status = int(c_solve_event(int(method, c_int32_t), c_funloc(f), c_funloc(g), ctx, t0, t1, y, &
+    status = int(c_solve_event_dir(int(method, c_int32_t), c_funloc(f), c_funloc(g), ctx, t0, t1, y, &
                                int(size(y), c_size_t), options, int(direction, c_int32_t), work, &
                                int(size(work), c_size_t), event, c_null_ptr))
   end function ode_solve_event_dir
