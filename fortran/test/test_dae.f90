@@ -55,6 +55,7 @@ end module dae_problems
 program test_dae
   use, intrinsic :: iso_c_binding
   use dae_problems
+  use gap_observers
   use ricemath_ode
   implicit none
   integer :: failures = 0
@@ -123,6 +124,7 @@ contains
     integer :: idx(16), count, k
     type(ode_options) :: opts
     type(ode_stats) :: stats
+    type(observation), target :: seen
     call check(ode_default_options(opts) == ODE_OK, 'default options')
     opts%rtol = 1.0e-8_c_double
     opts%atol = 1.0e-12_c_double
@@ -140,7 +142,16 @@ contains
       call check(ode_dae_fd(robertson, c_null_ptr, 0.0_c_double, t(k), y, yp, opts, stats) == ODE_OK, 'dae_fd status')
       call check(abs(y(idx(k) + 1) - value(k)) <= 1.0e-5_c_double * abs(value(k)) + 1.0e-9_c_double, &
                  'dae_fd reference')
-      replayed = replayed + 2
+      seen = observation()
+      y = [1.0_c_double, 0.0_c_double, 0.0_c_double]
+      yp = [-0.04_c_double, 0.04_c_double, 0.0_c_double]
+      call check(ode_dae_observe(robertson, robertson_jac, bdf_observer, c_loc(seen), &
+                 0.0_c_double, t(k), y, yp, opts, stats) == ODE_OK, 'dae_observe status')
+      call check(abs(y(idx(k) + 1) - value(k)) <= 1.0e-5_c_double * abs(value(k)) + 1.0e-9_c_double, &
+                 'dae_observe reference')
+      call check(seen%calls == stats%accepted, 'DAE callback count')
+      call check(maxval(abs(seen%last_y - y)) < 1.0e-12_c_double, 'DAE table final state')
+      replayed = replayed + 3
     end do
   end subroutine check_robertson
 

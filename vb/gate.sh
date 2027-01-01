@@ -2,7 +2,7 @@
 # Visual Basic gate: build the C library, replay, tests, and the example on the page.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-command -v dotnet >/dev/null 2>&1 || { echo "SKIPPED: Visual Basic: dotnet is not installed, nothing was tested"; exit 0; }
+command -v dotnet >/dev/null 2>&1 || { echo "MISSING TOOL: dotnet" >&2; exit 1; }
 fail() { echo "error: Visual Basic gate: $*" >&2; exit 1; }
 export CARGO_NET_OFFLINE=true
 ROOT="$PWD"

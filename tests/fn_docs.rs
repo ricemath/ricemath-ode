@@ -12,8 +12,14 @@ const DOCS: &str = "/// # Usage\n/// Call it.\n/// # Examples\n/// ```\n/// call
 fn check(source: &str) -> std::process::Output {
     let root = std::env::temp_dir().join(format!("ode-fn-docs-{}", std::process::id()));
     fs::create_dir_all(root.join("src/nested")).unwrap();
+    fs::create_dir_all(root.join("src/generated/nested")).unwrap();
     fs::create_dir_all(root.join("tools/lint")).unwrap();
     fs::write(root.join("src/nested/api.rs"), source).unwrap();
+    fs::write(
+        root.join("src/generated/nested/forms.rs"),
+        "pub fn call_f32() {}\npub fn call_ratio() {}\n",
+    )
+    .unwrap();
     fs::copy(
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tools/lint/check_fn_docs.py"),
         root.join("tools/lint/check_fn_docs.py"),
@@ -48,6 +54,10 @@ fn required_sections_and_rust_syntax() {
     let diagnostic = String::from_utf8(output.stdout).unwrap();
     for expected in ["src/nested/api.rs:1", "# Usage", "# Examples", "# See also"] {
         assert!(diagnostic.contains(expected), "{diagnostic}");
+    }
+    // Given handwritten forms, then their suffix does not exempt them from doc checks.
+    for name in ["call_f32", "call_ratio"] {
+        assert!(!check(&format!("pub fn {name}() {{}}\n")).status.success());
     }
     for heading in ["# Usage", "# Examples", "# See also"] {
         let output = check(&format!(

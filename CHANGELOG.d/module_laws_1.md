@@ -1,0 +1,1 @@
+- Add fixed-seed algebraic laws for BDF, DAE, DOP853, its drivers, Radau IIA and Rosenbrock, with references to the existing dense-output and event laws.
