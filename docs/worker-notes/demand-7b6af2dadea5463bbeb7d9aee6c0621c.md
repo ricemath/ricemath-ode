@@ -2,3 +2,4 @@ Task: account for the 25 remaining Excel XLL C API functions.
 Read the plan and XLL contract before selecting implementations or technical exclusions.
 Add coverage evidence in the language tests and regenerate only affected generated files.
 Run focused gate checks; the factory runs the full gate after this session.
+Confirmed 18 callback exclusions and seven worksheet-compatible APIs; existing harness excuses for those seven will be removed so missing exports fail.

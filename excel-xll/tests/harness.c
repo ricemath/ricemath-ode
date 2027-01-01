@@ -310,16 +310,9 @@ static const Exception exceptions[] = {
     {"solve_integral", "callback"},
     {"solve_with", "callback"},
     {"step", "callback"},
-    {"dop853_work_len", "workcb"},
-    {"radau5_fd_work_len", "workcb"},
-    {"radau5_work_len", "workcb"},
-    {"radau5_tableau", "workcb"},
     {"default_options", "infinity"},
-    {"validate_options", "struct"},
-    {"method_stages", "struct"},
     {"error_kind", "text"},
     {"error_kind_name", "text"},
-    {"version", "text"},
 };
 static const char *const reasons[][2] = {
     {"infinity", "the default max_step is infinite, which is not an Excel numeric value"},
