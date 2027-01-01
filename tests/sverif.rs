@@ -3774,3 +3774,20 @@ fn f4_d3_27_observer_stop_and_fsal_evaluation_counts() {
     fsal_counts::<f64>();
     fsal_counts::<f32>();
 }
+
+/// Given every open statement, when the repair ledger is read, then it records evidence or a limit.
+#[test]
+fn open_findings_have_current_dispositions() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("docs/sverif").is_dir() {
+        println!("SKIPPED: repository verification documents are absent");
+        return;
+    }
+    let followups = read_repo("docs/sverif/followups.md");
+    for id in ["D5.11", "D5.12", "D5.13", "D5.14", "D6.10", "D7.1", "D7.4", "D7.8"] {
+        let line = followups.lines().find(|line| line.starts_with(&format!("| {id} |")))
+            .unwrap_or_else(|| panic!("{id}: missing current disposition"));
+        assert!(line.contains("repaired") || line.contains("open:"), "{line}");
+        assert!(line.contains('`'), "{id}: no evidence or required command");
+    }
+}
