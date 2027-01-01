@@ -1,9 +1,11 @@
 """Validate real inputs and select existing native functions without importing numpy."""
 
+import inspect
 import math
 import sys
 from collections.abc import Callable, Iterable, Mapping
 from ctypes import Structure
+from functools import wraps
 from typing import Any
 
 _F32_MAX = float.fromhex("0x1.fffffep127")
@@ -19,8 +21,11 @@ def _leaves(values: Iterable[Any]) -> Iterable[Any]:
 
 
 def _call(
-    backend: Mapping[str, Callable], name: str, single: str | None,
-    inputs: tuple, args: tuple,
+    backend: Mapping[str, Callable],
+    name: str,
+    single: str | None,
+    inputs: tuple,
+    args: tuple,
 ) -> Any:
     """Check exact integer conversion and call the matching existing backend."""
     numpy = sys.modules.get("numpy")
@@ -54,7 +59,32 @@ def _call(
             from ._native import TYPES
 
             arg = TYPES["rm_ode_options_f32"](
-                arg.rtol, arg.atol, arg.first_step, arg.max_step, arg.max_steps,
+                arg.rtol,
+                arg.atol,
+                arg.first_step,
+                arg.max_step,
+                arg.max_steps,
             )
         converted.append(arg)
     return backend[single](*converted)
+
+
+def _wrap(
+    backend: Mapping[str, Callable], name: str, single: str | None, inputs: tuple
+) -> Callable:
+    """Build one signature-preserving wrapper around the selected native function."""
+    signature = inspect.signature(backend[name])
+
+    @wraps(backend[name])
+    def call(*args: Any, **kwargs: Any) -> Any:
+        values = signature.bind(*args, **kwargs).arguments
+        return _call(
+            backend, name, single, tuple(values[key] for key in inputs), tuple(values.values())
+        )
+
+    return call
+
+
+def _build(backend: Mapping[str, Callable], forms: Mapping[str, tuple]) -> dict[str, Callable]:
+    """Make the generated forms use the package's selected backend."""
+    return {name: _wrap(backend, name, single, inputs) for name, (single, inputs) in forms.items()}
