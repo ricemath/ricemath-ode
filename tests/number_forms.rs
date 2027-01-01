@@ -13,13 +13,29 @@ fn solver_state_and_error_diagnostics_have_uncertainty_reasons() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     for (module, function, explanation) in [
         ("bdf", "bdf_interp", "correlated backward differences"),
-        ("control", "error_norm", "solver error estimates and tolerances"),
-        ("dop853", "dop853_error_norm", "solver error estimates and tolerances"),
-        ("linalg", "lu_rcond1", "correlated LU factors and original matrix norm"),
-        ("radau5", "radau5_interp", "correlated initial state and stage increments"),
+        (
+            "control",
+            "error_norm",
+            "solver error estimates and tolerances",
+        ),
+        (
+            "dop853",
+            "dop853_error_norm",
+            "solver error estimates and tolerances",
+        ),
+        (
+            "linalg",
+            "lu_rcond1",
+            "correlated LU factors and original matrix norm",
+        ),
+        (
+            "radau5",
+            "radau5_interp",
+            "correlated initial state and stage increments",
+        ),
     ] {
-        let text = fs::read_to_string(root.join(format!("docs/number-forms/{module}.tsv")))
-            .unwrap();
+        let text =
+            fs::read_to_string(root.join(format!("docs/number-forms/{module}.tsv"))).unwrap();
         let mut lines = text.lines();
         let header: Vec<_> = lines.next().unwrap().split('\t').collect();
         let row: Vec<_> = lines
@@ -33,7 +49,10 @@ fn solver_state_and_error_diagnostics_have_uncertainty_reasons() {
         };
         assert_eq!(column("uncertain"), "-", "{module}::{function}");
         let reason = column("reason").split("uncertain: ").nth(1).unwrap();
-        assert!(reason.contains(explanation), "{module}::{function}: {reason}");
+        assert!(
+            reason.contains(explanation),
+            "{module}::{function}: {reason}"
+        );
         assert!(!reason.contains("to do"), "{module}::{function}: {reason}");
     }
 }
