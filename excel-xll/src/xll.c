@@ -190,6 +190,47 @@ static XLOPER12 *matrix_call(int op, XLOPER12 *a, double n, double kl, double ku
     else { out = number(m.value, 0); }
     release(&m.a); release(&m.p); release(&m.b); free(m.pivots); return out;
 }
+static int text(XLOPER12 *value, XCHAR *buffer, const char *source) {
+    size_t n = strlen(source); if (n > 255) { return 0; }
+
+    buffer[0] = (XCHAR)n; for (size_t i = 0; i < n; ++i) { buffer[i + 1] = (unsigned char)source[i]; }
+
+    value->xltype = xltypeStr; value->val.str = buffer; return 1; }
+
+
+static XLOPER12 *method_stages_call(double method) {
+    if (!integer(method)) { return error(RM_ODE_INVALID_INPUT); }
+    size_t value = 0; int32_t status = rm_ode_method_stages((int32_t)method, &value, NULL);
+    return number((double)value, status);
+}
+static XLOPER12 *validate_options_call(double rtol, double atol, double first_step, double max_step, double max_steps) {
+    if (!finite_number(rtol) || !finite_number(atol) || !finite_number(first_step) || !finite_number(max_step) || !integer(max_steps)) { return error(RM_ODE_INVALID_INPUT); }
+    rm_ode_options options = {rtol, atol, first_step, max_step, (uint32_t)max_steps};
+    int32_t status = rm_ode_validate_options(&options, NULL); return number(0, status);
+}
+static XLOPER12 *radau5_tableau_call(void) {
+    double values[12] = {0}; int32_t status = rm_ode_radau5_tableau(values, values + 3, NULL);
+    return status == 0 ? array_result(values, 12, NULL, 0) : error(status);
+}
+static XLOPER12 *version_call(void) {
+    static _Thread_local XCHAR buffer[256];
+    return text(&result, buffer, rm_ode_version()) ? &result : error(RM_ODE_UNKNOWN_ERROR);
+}
+#define WRAP_method(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double method); XLOPER12 *WINAPI xll_##name(double method) { return method_stages_call(method); }
+#define TYPE_method "QB$"
+#define ARGS_method "method"
+#define COUNT_method 1
+#define HELP_method "Method ID, dimensionless integer: BS23=0, DOPRI5=1, RKF45=2, CASH_KARP=3, RK4=4."
+#define WRAP_options(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double rtol, double atol, double first_step, double max_step, double max_steps); XLOPER12 *WINAPI xll_##name(double rtol, double atol, double first_step, double max_step, double max_steps) { return validate_options_call(rtol, atol, first_step, max_step, max_steps); }
+#define TYPE_options "QBBBBB$"
+#define ARGS_options "rtol,atol,first_step,max_step,max_steps"
+#define COUNT_options 5
+#define HELP_options "Relative tolerance, dimensionless, nonnegative.", "Absolute tolerance, state units, nonnegative.", "Initial step, time units; zero selects automatic.", "Maximum step, time units, finite and positive.", "Step limit, dimensionless integer, 1 to 16777216."
+#define WRAP_noargs(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(void); XLOPER12 *WINAPI xll_##name(void) { return name##_call(); }
+#define TYPE_noargs "Q$"
+#define ARGS_noargs ""
+#define COUNT_noargs 0
+#define HELP_noargs ""
 #define WRAP_bandwork(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double n, double kl, double ku); XLOPER12 *WINAPI xll_##name(double n, double kl, double ku) { return band_work_length(rm_ode_##name, n, kl, ku); }
 #define TYPE_bandwork "QBBB$"
 #define ARGS_bandwork "n,kl,ku"
@@ -273,12 +314,6 @@ static XLOPER12 *matrix_call(int op, XLOPER12 *a, double n, double kl, double ku
 #define HELP_length "Tableau stage count, dimensionless integer, 0 to 16777216.", "State dimension, dimensionless integer, 0 to 16777216."
 #define HELP_norm "Error estimates, state units, range read row by row; may be empty.", "Initial state, state units, at least as many values as err.", "Final state, state units, at least as many values as err.", "Absolute tolerance, state units, nonnegative; scale must be nonzero.", "Relative tolerance, dimensionless, nonnegative."
 #define HELP_hermite "Six rows: t0, t1 (one time each), y0, y1 (state units), f0, f1 (state/time).", "Time, preferably within the step; outside extrapolates.", "Output range, state units; its cell count selects the returned component count."
-static int text(XLOPER12 *value, XCHAR *buffer, const char *source) {
-    size_t n = strlen(source); if (n > 255) { return 0; }
-
-    buffer[0] = (XCHAR)n; for (size_t i = 0; i < n; ++i) { buffer[i + 1] = (unsigned char)source[i]; }
-
-    value->xltype = xltypeStr; value->val.str = buffer; return 1; }
 
 static int register_udf(const XLOPER12 *module, const char *fn, const char *type, const char *id, const char *names, const char *help, const char *const *helps, size_t count) {
     XLOPER12 fields[16] = {0};

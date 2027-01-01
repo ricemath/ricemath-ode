@@ -61,11 +61,23 @@ elements, not bytes. Use consistent state units Y, time units T and matrix units
 | `ODE.DAE_FD_WORK_LEN` | `n` (state dimension) | `rm_ode_dae_fd_work_len` |
 | `ODE.DAE_WORK_LEN` | `n` (state dimension) | `rm_ode_dae_work_len` |
 | `ODE.DOP853_ERROR_NORM` | `err5, err3, y0, y1` (Y ranges), `atol` (Y), `rtol` (dimensionless) | `rm_ode_dop853_error_norm` |
+| `ODE.DOP853_WORK_LEN` | `n` (dimension) | `rm_ode_dop853_work_len` |
+| `ODE.RADAU5_WORK_LEN` | `n` (dimension) | `rm_ode_radau5_work_len` |
+| `ODE.RADAU5_FD_WORK_LEN` | `n` (dimension) | `rm_ode_radau5_fd_work_len` |
+| `ODE.METHOD_STAGES` | `method` (ID from 0 through 4) | `rm_ode_method_stages` |
+| `ODE.RADAU5_TABLEAU` | none; returns three nodes then nine row-major coefficients, all dimensionless | `rm_ode_radau5_tableau` |
+| `ODE.VALIDATE_OPTIONS` | `rtol` (dimensionless), `atol` (Y), `first_step, max_step` (T), `max_steps` (count) | `rm_ode_validate_options` |
+| `ODE.VERSION` | none; returns the linked core version as text | `rm_ode_version` |
 
 `ERROR_NORM` returns a dimensionless RMS scaled error; `y0` and `y1` must each contain at least as many values as `err`. `HERMITE`
 requires six rows and at least one column. Only the first cell of each time row is used. It returns a horizontal array with
 `min(columns in step, cells in out)` components; outside the step, `t` extrapolates. All cells in `out` must be numeric even
 though their values are replaced in the returned array.
+
+`VALIDATE_OPTIONS` returns zero for valid options and a worksheet error otherwise. It accepts five scalar fields;
+`first_step=0` selects automatic step size, `max_step` must be finite and positive, and `max_steps` must be an integer
+from 1 through 16777216. Both tolerances must be finite and nonnegative. `VERSION` returns an Excel text value.
+`RADAU5_TABLEAU` returns a horizontal array of twelve values: `c[0..3]`, then the row-major 3 by 3 matrix `a`.
 
 `DOP853_ERROR_NORM` uses the cell count of `err5` as the state dimension; `err3`, `y0` and `y1` must each contain at least that many numeric cells. Extra cells are ignored after range validation. The returned scaled error is dimensionless. BDF and DAE workspace helpers return counts without invoking a solver or callback.
 
@@ -81,7 +93,7 @@ j*w`; the first `kl` slots of each column reserve fill space. This differs from 
 on integer overflow. Rosenbrock workspace lengths are `n*n + 9*n` and, for finite differences, `n*n + 12*n`; these helpers do not
 run a solver in Excel.
 
-No worksheet function takes a method enum. For correspondence with the C API, method numbers are BS23 = 0, DOPRI5 = 1, RKF45 = 2,
+`METHOD_STAGES` takes the C method ID. Method numbers are BS23 = 0, DOPRI5 = 1, RKF45 = 2,
 CASH_KARP = 3, RK4 = 4. C error kinds are ok = 0, invalid_input = 1, step_size_too_small = 2, too_many_steps = 3, non_finite_value
 = 4, singular_matrix = 5, null_pointer = 6, panic = 7, unknown_error = 8. These numbers are converted to Excel errors below; they
 are not worksheet results.
@@ -169,8 +181,8 @@ It runs `clang-tidy` with `excel-xll/.clang-tidy` for the Win64 target and `cppc
 performance and portability checks. Optional lint tools are used when installed. Exceptions use only `// NOLINT(<check>):
 <reason>` or `// cppcheck-suppress <id> ; <reason>`; the repository lint baseline must remain consistent.
 
-The Wine harness replays all nine new numeric functions from `tests/data/plain_api.tsv` and checks invalid arguments.
-It checks all 28 registrations, argument signatures, range handling, errors and numerical results against direct C calls. It replays applicable f64 fixture results with identical bits; unregistered functions and f32 rows are counted separately.
+The Wine harness replays the workspace, tableau and norm functions from `tests/data/plain_api.tsv` and checks invalid arguments.
+It checks all 35 registrations, argument signatures, range handling, errors and numerical results against direct C calls. It replays applicable f64 fixture results with identical bits; unregistered functions and f32 rows are counted separately.
 The gate creates native fixture results and runs:
 
 ```sh

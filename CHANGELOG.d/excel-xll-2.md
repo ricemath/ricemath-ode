@@ -1,0 +1,1 @@
+- Add seven XLL worksheet functions for workspace lengths, method stages, the Radau tableau, option validation and version; document eighteen native callback exclusions and test generated rows and invalid inputs.
