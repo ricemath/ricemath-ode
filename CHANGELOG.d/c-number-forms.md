@@ -1,0 +1,1 @@
+- Check C number forms against the shared index, generate comparisons for indexed examples in both precisions, and document unavailable ratio, integer and batch forms.
