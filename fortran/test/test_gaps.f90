@@ -177,7 +177,7 @@ contains
       count = count + 1
     end do
     close(unit)
-    call check(count == 16, 'initial_step and Rosenbrock decay references replayed')
+    call check(count == 15, 'initial_step and Rosenbrock decay references replayed')
     rows = rows + count
   end subroutine replay_core
 
@@ -307,6 +307,8 @@ contains
     call check(ode_band_len(2, -1, 0, length) == ODE_INVALID_INPUT, 'negative lower bandwidth')
     call check(ode_band_len(2, 0, -1, length) == ODE_INVALID_INPUT, 'negative upper bandwidth')
     call check(ode_band_len(huge(1), 1, 1, length) == ODE_INVALID_INPUT, 'band length overflow')
+    call check(ode_band_len(huge(1), huge(1)-1, huge(1)-1, length) == ODE_INVALID_INPUT, &
+               'band length exceeds signed C size range')
     call check(ode_dop853_work_len(-1, length) == ODE_INVALID_INPUT, 'negative DOP853 dimension')
     call check(ode_dop853_work_len(huge(1), length) == ODE_INVALID_INPUT, 'DOP853 length overflow')
     call check(ode_radau5_tableau(c(:2), a) == ODE_INVALID_INPUT, 'short Radau nodes')

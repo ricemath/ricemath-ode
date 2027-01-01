@@ -2076,7 +2076,7 @@ contains
     end if
     status = int(c_band_len(int(n, c_size_t), int(kl, c_size_t), int(ku, c_size_t), out, c_null_ptr))
     if (status /= ODE_OK) return
-    if (out > int(huge(length), c_size_t)) then
+    if (out < 0_c_size_t .or. out > int(huge(length), c_size_t)) then
       status = ODE_INVALID_INPUT
       return
     end if
@@ -2096,7 +2096,7 @@ contains
     end if
     status = int(c_dop853_work_len(int(n, c_size_t), out, c_null_ptr))
     if (status /= ODE_OK) return
-    if (out > int(huge(length), c_size_t)) then
+    if (out < 0_c_size_t .or. out > int(huge(length), c_size_t)) then
       status = ODE_INVALID_INPUT
       return
     end if
