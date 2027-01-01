@@ -1,0 +1,1 @@
+- Add optional Ada C_Api bindings for 21 C functions, including adaptive DOP853, stiff solver variants, DAE start repair and method metadata, with Ada reference replays and a binding guide.
