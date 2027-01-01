@@ -1,6 +1,6 @@
 # Assistant function catalogue
 
-`functions.json` describes the 16 base functions exported by `pyrmathode`.
+`functions.json` describes the 23 base functions exported by `pyrmathode`.
 Each `_f32` form is listed under its base function. `questions.tsv` exercises the
 same weighted word search as the assistant checker, with 32 questions across all groups.
 
@@ -36,3 +36,6 @@ Run the checker with no option to verify every example and question, or with
 `--self-test` to prove missing entries, wrong results and missed searches are rejected.
 The wheel test reads the installed file through `importlib.resources.files` and
 compares it with the documentation. No solver API changes are needed.
+
+Non-finite float fields in returned records use strings (`"inf"`, `"-inf"`, `"nan"`) so
+the generated catalogue remains valid JSON.
