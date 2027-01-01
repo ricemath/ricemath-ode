@@ -26,3 +26,4 @@ validation:
     what: "RK4 decay on [0, 1], 10 steps: extrapolated error below the 2-steps error, err within 20 percent of it, halving ratio near 16"
     test: tests/fixed_richardson.rs
 types: [f32, f64]
+bound_policy: "k = max(8, ceil(4*abs(numpy_mirror-o)/(eps*scale))); scale sums the scales of both fixed-step runs. The sum accounts for the subtraction in the extrapolated error. This integer ceiling is not a power-of-two ceiling; error rows have no numerical bound."

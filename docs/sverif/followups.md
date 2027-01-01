@@ -1,41 +1,21 @@
-KEY_TAIL: SVERIF-FIX-R4-1-PYTHON-NAMES-AND-STUBS
-TITLE: Give the 18 missing C functions a Python name and stub
-SIZE: m
-DEPENDS_ON: none
-TEXT: F4, D5.11. python/tests/test_inventory.py pins 18 C functions with no Python name or stub in f64 and f32 (default_options, error_norm, hermite, initial_step, method_stages, richardson_work_len, solve, solve_dense, solve_event, solve_event_dir, solve_fixed, solve_fixed_richardson, solve_integral, solve_with, step, validate_options, version, work_len). Add each name or record it as C-only with the reason, and tighten the inventory test so that the gap list is empty. No ignored test to turn on.
-Files it may change: python/ricemath_ode/, python/tests/, docs/python.md, docs/sverif/report.md.
-Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
-CRITERIA:
-1. Given each C function, when python/tests/test_inventory.py runs, then each has a Python name and a stub in f64 and f32, or is in the C-only list with a reason.
-2. Given each new Python name, when its replay or smoke test runs, then it agrees in bits with the C result.
-3. Given docs/sverif/report.md, when row D5.11 is read, then it is yes with its passing test.
-4. Given the head, when tools/gate.sh runs, then it exits 0 with last line GATE GREEN and each new test runs in under 5 seconds.
+# Open verification work after the independent recheck
 
-KEY_TAIL: SVERIF-FIX-R4-2-BINDING-REPLAY-AND-CROSS-CHECK
-TITLE: Replay data files and fresh inputs across the bindings
-SIZE: m
-DEPENDS_ON: none
-TEXT: F4, D5.12, D5.13 and D5.14. wasm and Python replay only fixture_results.tsv; no tests/data file has a wasm or Python replay. No harness compares five fresh inputs per function and type across C, wasm, Go and Python, and no matrix compares the D3 error details across the bindings. Add the data-file replays, the fresh-input comparison and the error-detail matrix. No ignored test to turn on. Do not widen the Go tolerance above one ulp.
-Files it may change: wasm/tests/, python/tests/, go/*_test.go, go/cgo/*_test.go, capi/tests/, tests/sverif.rs, docs/sverif/report.md.
-Limits: tests only.
-Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
-CRITERIA:
-1. Given each tests/data file, when the wasm and Python suites run, then each file is replayed and agrees in bits with Rust.
-2. Given five fresh inputs per function and type, when each binding suite compares with Rust, then C, wasm and Python agree in bits and Go within one ulp.
-3. Given each D3 error case, when each binding calls it, then the error variant and its detail fields agree with Rust.
-4. Given docs/sverif/report.md, when rows D5.12 to D5.14 are read, then each is yes with its passing test.
-5. Given the head, when tools/gate.sh runs, then it exits 0 with last line GATE GREEN and each new test runs in under 5 seconds.
+Current grade: B. Rechecked 2027-01-01 against requested base
+`9de70028e1e59588dac78c3d38c0c85722521426` in the merged checkout.
+F4 is the sole open graded finding (B). These are requirements remaining from the
+original criteria, not implementation changes authorized by this audit.
 
-KEY_TAIL: SVERIF-FIX-R4-3-FIXTURE-AUDIT-GAPS
-TITLE: Close the fixture regeneration, k and route P gaps
-SIZE: m
-DEPENDS_ON: none
-TEXT: F4, D6.10, D7.1, D7.4 and D7.8. The generators of lu_rcond and rosenbrock23_fd are not bit-reproducible (D7.1); four extension file pairs write k that is not a power of two (D7.4); seven test files have no InvalidInput check and tableau has no test file (D7.8); D6.10 has no tool proof of the provenance declaration. Make the two generators reproducible or record an owner-approved tolerance for the compare, add the per-argument InvalidInput tests, record the k rule of each extension spec, and record D6.10 against an approved provenance procedure. No ignored test to turn on. Do not change numerical code.
-Files it may change: tools/oracle/, tests/data/, tests/, docs/sverif/report.md, docs/sverif/dod.md.
-Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
-CRITERIA:
-1. Given a scratch output folder, when every fixture generator runs into it, then tests/sverif.rs finds each regenerated file equal to the committed file.
-2. Given every fixture and data file, when tests/sverif.rs reads each k, then each k is a power of two or matches the recorded rule of its spec.
-3. Given each spec test file, when tests/sverif.rs counts InvalidInput checks, then no file has zero.
-4. Given docs/sverif/report.md, when rows D6.10, D7.1, D7.4 and D7.8 are read, then each is yes with its passing test.
-5. Given the head, when tools/gate.sh runs, then it exits 0 with last line GATE GREEN and each new test runs in under 5 seconds.
+| Statement | Remaining work and current evidence |
+|---|---|
+| D5.11 | open: expose and type the remaining C numerical functions in Python, f64 and f32, or obtain an explicit criterion disposition for C-only items. `python/tests/test_inventory.py` pins the actual name/stub gaps; its passing helper comparisons do not close them. |
+| D5.12 | open: cover every original fixture and extension file across bindings, or document an approved exemption per file. `tests/sverif.rs::d5_12_every_data_and_fixture_file_has_a_c_replay` pins four absent C paths. `wasm/examples/fixture_results.rs` loads nine extension pairs; Python and wasm replay those native calls. Complete coverage is still absent. |
+| D5.13 | open: add the common five-fresh-inputs-per-function-and-type comparison across Rust, C, wasm, Python and pure Go, including the one-ulp Go bound. `tests/sverif.rs::d5_13_fresh_points_have_five_rows_per_function` verifies only the Rust oracle inventory. |
+| D5.14 | open: add one common D3 input table across bindings and compare every variant and detail field. `capi/tests/replay.rs`, `python/tests/test_replay.py` and `wasm/tests/replay.mjs` cover selected cases; this is not an exhaustive common matrix. |
+| D6.10 | open: provenance limit, grade B. `tests/sverif.rs::d6_5_spec_citations_are_in_provenance` checks declarations; `d7_3_no_writer_of_fixtures_calls_the_crate` checks writer separation. Neither proves historical absence of copied text. A comparison needing denied source text cannot be performed under AGENTS.md. Retain the limit and grade; do not request prohibited sources. |
+| D7.1 | open: make complete scratch regeneration reproducible and account for every generator output. `python3 -I tools/sverif/fresh_points.py --regen-audit target/sverif-recheck-regen` exits 1 importing gen_radau5 from isolated gen_bdf.py. The historical hash table is not proof of current reproducibility. Current scratch-only rerun results are in report.md. |
+| D7.4 | open: reconcile the remaining 351 non-power-of-two numerical k factors with D12 through an authorized fixture-generator repair or an explicit approved criterion disposition. `tests/sverif.rs::d7_4_d7_5_fixture_k_inventory` verifies the four-file inventory and spec bound policies; documenting a policy alone does not close the power-of-two requirement. |
+| D7.8 | open: demonstrate an error test for each argument of every function. `tests/sverif.rs::d7_8_route_p_inventory` plus the seven validation-before-callback regressions close the zero-check gap only. A positive InvalidInput count is insufficient to prove exhaustive argument coverage. |
+| D7.11 | open: current full-gate validation is reserved for the factory by the session instruction. Run `tools/gate.sh` there, require exit 0 and final line GATE GREEN. Earlier successful gate evidence remains historical; the current recheck claims focused results only. |
+
+The full gate is a validation pending item, not a new implementation finding.
+No follow-up requests a production repair as part of this independent audit.

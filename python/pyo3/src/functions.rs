@@ -367,6 +367,94 @@ fn band_len_f32(n: usize, kl: usize, ku: usize) -> usize {
     linalg::band_len(n, kl, ku)
 }
 
+/// Default options as an object with the same fields as the C options structure.
+fn default_options_any<T: Real>(py: Python<'_>) -> PyResult<Py<PyAny>> {
+    let opts = Options::<T>::default();
+    let fields = PyDict::new(py);
+    fields.set_item("rtol", opts.rtol.put(py)?)?;
+    fields.set_item("atol", opts.atol.put(py)?)?;
+    fields.set_item("first_step", opts.first_step.put(py)?)?;
+    fields.set_item("max_step", opts.max_step.put(py)?)?;
+    fields.set_item("max_steps", opts.max_steps)?;
+    Ok(py
+        .import("types")?
+        .getattr("SimpleNamespace")?
+        .call((), Some(&fields))?
+        .unbind())
+}
+
+/// Returns the default f64 options.
+#[pyfunction]
+fn default_options(py: Python<'_>) -> PyResult<Py<PyAny>> {
+    default_options_any::<f64>(py)
+}
+
+/// Returns the default f32 options.
+#[pyfunction]
+fn default_options_f32(py: Python<'_>) -> PyResult<Py<PyAny>> {
+    default_options_any::<f32>(py)
+}
+
+/// Validates an object with options fields, preserving the C argument and detail.
+fn validate_options_any<T: Real>(options: &Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
+    check(
+        options.py(),
+        self::options::<T>(options)?.validate(),
+        &["options"],
+    )?;
+    Ok(options.py().None())
+}
+
+/// Computes the norm with one rounding per operation of the selected precision.
+fn error_norm_any<T: Real>(
+    err: &Bound<'_, PyAny>,
+    y0: &Bound<'_, PyAny>,
+    y1: &Bound<'_, PyAny>,
+    atol: &Bound<'_, PyAny>,
+    rtol: &Bound<'_, PyAny>,
+) -> PyResult<Py<PyAny>> {
+    let py = err.py();
+    let (err, y0, y1) = (read::<T>(err)?, read::<T>(y0)?, read::<T>(y1)?);
+    if err.len() != y0.len() || err.len() != y1.len() {
+        return Err(pyo3::exceptions::PyValueError::new_err(
+            "error_norm inputs must have equal lengths",
+        ));
+    }
+    let (atol, rtol) = (T::get(atol)?, T::get(rtol)?);
+    give(
+        py,
+        py.detach(|| ricemath_ode::error_norm(&err, &y0, &y1, atol, rtol)),
+    )
+}
+
+/// Returns the stage count, rejecting unknown method codes as the C library does.
+#[pyfunction]
+fn method_stages(py: Python<'_>, method: i32) -> PyResult<usize> {
+    check(
+        py,
+        ricemath_ode_capi::method_stages(method),
+        &["method", "out"],
+    )
+}
+
+/// Returns the explicit solver workspace length.
+#[pyfunction]
+fn work_len(stages: usize, n: usize) -> usize {
+    ricemath_ode::work_len(stages, n)
+}
+
+/// Returns the Richardson solver workspace length.
+#[pyfunction]
+fn richardson_work_len(stages: usize, n: usize) -> usize {
+    ricemath_ode::richardson_work_len(stages, n)
+}
+
+/// Returns the linked core version.
+#[pyfunction]
+fn version() -> &'static str {
+    ricemath_ode::VERSION
+}
+
 // --- rosenbrock23 -------------------------------------------------------------------------
 
 /// `rosenbrock23_work_len(n)` of the ctypes layer (f64).
@@ -569,6 +657,12 @@ macro_rules! export {
         /// Adds every public function, in the order of `SIGNATURES` of `_functions.py`.
         pub(crate) fn add(module: &Bound<'_, PyModule>) -> PyResult<()> {
             lengths(module)?;
+            module.add_function(wrap_pyfunction!(default_options, module)?)?;
+            module.add_function(wrap_pyfunction!(default_options_f32, module)?)?;
+            module.add_function(wrap_pyfunction!(method_stages, module)?)?;
+            module.add_function(wrap_pyfunction!(work_len, module)?)?;
+            module.add_function(wrap_pyfunction!(richardson_work_len, module)?)?;
+            module.add_function(wrap_pyfunction!(version, module)?)?;
             $(
                 module.add_function(wrap_pyfunction!($f64, module)?)?;
                 module.add_function(wrap_pyfunction!($f32, module)?)?;
@@ -582,6 +676,8 @@ macro_rules! export {
 type Obj<'a, 'py> = &'a Bound<'py, PyAny>;
 
 export! {
+    validate_options_any => validate_options, validate_options_f32 (options: Obj<'_, '_>) -> Py<PyAny>;
+    error_norm_any => error_norm, error_norm_f32 (err: Obj<'_, '_>, y0: Obj<'_, '_>, y1: Obj<'_, '_>, atol: Obj<'_, '_>, rtol: Obj<'_, '_>) -> Py<PyAny>;
     lu_factor_any => lu_factor, lu_factor_f32 (a: Obj<'_, '_>, n: usize, pivots: Obj<'_, '_>) -> Py<PyAny>;
     lu_solve_any => lu_solve, lu_solve_f32 (a: Obj<'_, '_>, n: usize, pivots: Obj<'_, '_>, b: Obj<'_, '_>) -> Py<PyAny>;
     band_lu_factor_any => band_lu_factor, band_lu_factor_f32 (ab: Obj<'_, '_>, n: usize, kl: usize, ku: usize, pivots: Obj<'_, '_>) -> Py<PyAny>;

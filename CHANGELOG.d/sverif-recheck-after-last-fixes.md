@@ -1,0 +1,1 @@
+- Rechecked the independent verification findings after the last repairs; retained grade B with current focused evidence, explicit provenance and regeneration limits, and follow-ups for the remaining binding and audit gaps.

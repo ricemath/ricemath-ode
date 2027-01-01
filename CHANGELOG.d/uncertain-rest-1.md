@@ -1,0 +1,1 @@
+- Explain why BDF and Radau interpolation, the two solver error norms, and the LU condition estimate have no independent-input uncertainty form in the number-form lists.

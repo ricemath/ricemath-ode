@@ -102,6 +102,7 @@ function xmlElements(xml) {
 }
 const assets = [
   "wasm/js/ode.js",
+  "wasm/js/number-forms.js",
   "excel/src/functions.html",
   "excel/generated/functions.json",
   "excel/manifest.xml",

@@ -1,0 +1,2 @@
+- Add direct validation-before-callback checks in both precisions to seven numerical test suites; exclude error-row sentinels from the numerical fixture-bound inventory, document measured-factor policies, and record the remaining independent-verification evidence gaps without assigning a new grade.
+- Expose Python options, error norm, method stages, workspace lengths and version helpers in both ctypes and pyo3; add stubs, runnable examples, fresh equal-bit C comparisons and matching error-detail checks.

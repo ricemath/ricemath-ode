@@ -28,3 +28,4 @@ validation:
     what: "Given direction zero, when direction_zero_matches_original runs, then time, state and stats match solve_event bit for bit; absent directed crossings return the final state."
     test: tests/event_dir.rs
 types: [f32, f64]
+bound_policy: "k = max(1, 4*abs(numpy_mirror-o)/(atol+rtol*abs(o))); scale = 1. This measured factor covers four times the observed mirror error, including Hermite event interpolation; it is not rounded to a power of two. Invalid-direction rows use a placeholder k and are not numerical bounds."

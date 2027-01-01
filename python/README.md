@@ -828,6 +828,209 @@ True
 - **Method:** It builds the Jacobian with small changes of each value (`fd_jacobian`) and then runs the same method as `rosenbrock23`.
 - **f32 form:** `rosenbrock23_fd_f32`.
 
+### `default_options`
+
+- **Call:** `default_options() -> O`
+- **In plain words:** Makes the default tolerance and step-control options.
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| none | none | none | No inputs. | none |
+
+- **Result:** An options object with rtol, atol, first_step, max_step and max_steps fields.
+- **Errors:** This call has no input error.
+- **Example:**
+
+```python
+import pyrmathode as ode
+
+opts = ode.default_options()
+print(opts.max_steps)
+```
+
+```text
+100000
+```
+
+- **Method:** The defaults of the core Options type.
+- **f32 form:** `default_options_f32`.
+
+### `validate_options`
+
+- **Call:** `validate_options(options: O) -> None`
+- **In plain words:** Checks tolerance and step-control options before a solve.
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| options | options object | mixed | Tolerances and step controls. | The fields of default_options(). |
+
+- **Result:** None when every field is valid.
+- **Errors:** Raises InvalidInputError with the rejected field and reason.
+- **Example:**
+
+```python
+import pyrmathode as ode
+
+opts = ode.default_options()
+print(ode.validate_options(opts))
+```
+
+```text
+None
+```
+
+- **Method:** The validation rules of the core Options type.
+- **f32 form:** `validate_options_f32`.
+
+### `error_norm`
+
+- **Call:** `error_norm(err: F, y0: F, y1: F, atol: float, rtol: float) -> float`
+- **In plain words:** Tells you how big the error of a step is, compared with what you accept. A value of 1 or less means the step is good.
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| err | list[float] | as the state | Local errors. | Same length as y0 and y1. |
+| y0, y1 | list[float] | state units | States at the step endpoints. | Same length as err. |
+| atol | float | state units | Absolute tolerance. | Use a positive scale. |
+| rtol | float | none | Relative tolerance. | Use a nonnegative value. |
+
+- **Result:** The root mean square of the errors divided by the tolerance scale. Empty inputs give zero.
+- **Errors:** Raises ValueError for unequal input lengths before any native buffer is read. Non-finite arithmetic follows the core norm.
+- **Example:**
+
+```python
+import pyrmathode as ode
+
+print(ode.error_norm([0.0], [1.0], [1.0], 1e-6, 1e-3))
+```
+
+```text
+0.0
+```
+
+- **Method:** The error_norm function of the core crate; no new approximation is added.
+- **f32 form:** `error_norm_f32`.
+
+### `method_stages`
+
+- **Call:** `method_stages(method: int) -> int`
+- **In plain words:** Gives the number of stages for an explicit method code.
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| method | int | none | C method code. | 0 through 10. |
+
+- **Result:** The number of Runge-Kutta stages.
+- **Errors:** Raises InvalidInputError for an unknown method code.
+- **Example:**
+
+```python
+import pyrmathode as ode
+
+print(ode.method_stages(0))
+```
+
+```text
+4
+```
+
+- **Method:** The method-code mapping of the C library.
+- Precision independent: this helper has no separate f32 C export.
+
+### `work_len`
+
+- **Call:** `work_len(stages: int, n: int) -> int`
+- **In plain words:** Tells you how big the work space must be for `solve` and `solve_fixed`.
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| stages | int | none | Stage count from method_stages(). | Nonnegative size_t. |
+| n | int | none | Number of state values. | Nonnegative size_t. |
+
+- **Result:** The workspace length in float elements.
+- **Errors:** Inputs must fit the C size_t type. The core length helper saturates on overflow.
+- **Example:**
+
+```python
+import pyrmathode as ode
+
+print(ode.work_len(4, 1))
+```
+
+```text
+6
+```
+
+- **Method:** The core explicit-solver workspace helper.
+- Precision independent: this helper has no separate f32 C export.
+
+### `richardson_work_len`
+
+- **Call:** `richardson_work_len(stages: int, n: int) -> int`
+- **In plain words:** Tells you how big the work space must be for `solve_fixed_richardson`.
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| stages | int | none | Number of stages of the base method. | Nonnegative size_t. |
+| n | int | none | Number of state values. | Nonnegative size_t. |
+
+- **Result:** The workspace length in float elements.
+- **Errors:** Inputs must fit the C size_t type. The core length helper saturates on overflow.
+- **Example:**
+
+```python
+import pyrmathode as ode
+
+print(ode.richardson_work_len(4, 1) >= ode.work_len(4, 1))
+```
+
+```text
+True
+```
+
+- **Method:** The core Richardson workspace helper.
+- Precision independent: this helper has no separate f32 C export.
+
+### `version`
+
+- **Call:** `version() -> str`
+- **In plain words:** Gives the version of the loaded numerical library.
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| none | none | none | No inputs. | none |
+
+- **Result:** The library version as a string.
+- **Errors:** This call has no input error.
+- **Example:**
+
+```python
+import pyrmathode as ode
+
+print(isinstance(ode.version(), str))
+```
+
+```text
+True
+```
+
+- **Method:** The version constant of the linked core crate.
+- Precision independent: this helper has no separate f32 C export.
+
 ## Errors
 
 A failed call raises a subclass of `OdeError`. The classes and their built-in base classes are:

@@ -107,6 +107,8 @@ def simple(value: object) -> object:
         return {k: simple(v) for k, v in vars(value).items()}
     if isinstance(value, list | tuple):
         return [simple(x) for x in value]
+    if isinstance(value, float) and not math.isfinite(value):
+        return str(value)
     return value if isinstance(value, bool | int | float | str | None) else str(value)
 
 
