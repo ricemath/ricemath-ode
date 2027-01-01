@@ -1,6 +1,6 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
 dop853_work_len	-	-	-	-	-			no real number
 dop853_step	yes	native	-	-	-			ratio and integer forms off: generated code omits callback or const generic parameters and the Error type argument; uncertain: to do
-dop853_error_norm	yes	native	-	-	-		&[1e-9], &[1e-9], &[1.0], &[1.0], 1e-6, 1e-6	ratio and integer forms off: generated Error lacks its required type argument and does not compile; uncertain: to do
+dop853_error_norm	yes	native	-	-	-		&[1e-9], &[1e-9], &[1.0], &[1.0], 1e-6, 1e-6	ratio and integer forms off: generated Error lacks its required type argument and does not compile; uncertain: solver error estimates and tolerances define a step acceptance diagnostic, not independent measured inputs
 dop853_dense_prepare	yes	native	-	-	-			ratio and integer forms off: generated code omits callback or const generic parameters and the Error type argument; uncertain: to do
 dop853_dense_eval	yes	native	-	-	-			ratio and integer forms off: generated Error lacks its required type argument and does not compile; uncertain: to do
