@@ -10,6 +10,7 @@ with Ricemath_Ode;
 with Fixture_Checks;
 with Linalg_Checks;
 with Dop853_Checks;
+with C_Api_Checks;
 
 procedure Test_Runner is
    use Ada.Strings.Unbounded;
@@ -50,6 +51,11 @@ procedure Test_Runner is
    begin
       Dop853_Checks.Run;
    end Check_Dop853;
+   procedure Check_C_Api (Unused : in out Fixture);
+   procedure Check_C_Api (Unused : in out Fixture) is
+   begin
+      C_Api_Checks.Run;
+   end Check_C_Api;
    generic
       type Real is digits <>;
       with package Types is new Ricemath_Ode.Generic_Types (Real);
@@ -133,6 +139,9 @@ procedure Test_Runner is
       Result.Add_Test
         (Caller.Create
            ("DOP853 fixtures and edges", Check_Dop853'Unrestricted_Access));
+      Result.Add_Test
+        (Caller.Create
+           ("C API language gaps replay", Check_C_Api'Unrestricted_Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
