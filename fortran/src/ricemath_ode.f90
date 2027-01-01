@@ -2026,7 +2026,7 @@ contains
     integer(c_size_t), allocatable :: pivots(:)
     status = int(c_rosenbrock23_work_len(int(size(y), c_size_t), wlen, c_null_ptr))
     if (status /= ODE_OK) return
-    allocate (work(max(int(wlen), 1)), pivots(max(3 * size(y), 1)))
+    allocate (work(max(int(wlen), 1)), pivots(max(size(y), 1)))
     status = int(c_rosenbrock23(c_funloc(f), c_funloc(jac), ctx, t0, t1, y, int(size(y), c_size_t), &
                   options, work, int(size(work), c_size_t), pivots, int(size(pivots), c_size_t), &
                   stats, c_null_ptr))
