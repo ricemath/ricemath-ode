@@ -63,7 +63,7 @@ fn law(seed: u64, check: impl Fn([f64; 32], usize, usize)) {
         let n = usize::try_from(random.word() % 8 + 1).unwrap();
         let order = usize::try_from(random.word() % 5 + 1).unwrap();
         let result =
-            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| check(values, n, order)));
+            std::panic::catch_unwind(core::panic::AssertUnwindSafe(|| check(values, n, order)));
         assert!(
             result.is_ok(),
             "seed={seed}, case={case}, n={n}, order={order}, input={values:?}"
@@ -244,7 +244,7 @@ fn dop853_step_and_dense_output_reproduce_linear_motion() {
         let mut rc = vec![0.0; 7 * n];
         dop853_dense_prepare(&mut f, t, h, y, &end, &mut k, &mut rc).unwrap();
         let mut out = vec![0.0; n];
-        for theta in [0.0, (v[29] + 1.0) / 2.0, 1.0] {
+        for theta in [0.0, f64::midpoint(v[29], 1.0), 1.0] {
             let at = t + theta * h;
             dop853_dense_eval(t, h, y, &rc, at, &mut out);
             for i in 0..n {
@@ -322,7 +322,7 @@ fn dop853_solve_dense_endpoints_equal_the_plain_solver() {
 fn radau5_collocation_interpolation_reproduces_cubics() {
     law(0x00AD_A051, |v, n, _| {
         let (nodes, _) = radau5_tableau::<f64>();
-        let theta = (v[31] + 1.0) / 2.0;
+        let theta = f64::midpoint(v[31], 1.0);
         let y0 = v[..n].to_vec();
         let mut z = vec![0.0; 3 * n];
         for (j, node) in nodes.iter().enumerate() {
