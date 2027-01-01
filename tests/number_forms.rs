@@ -9,6 +9,36 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 #[test]
+fn solver_state_and_error_diagnostics_have_uncertainty_reasons() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    for (module, function, explanation) in [
+        ("bdf", "bdf_interp", "correlated backward differences"),
+        ("control", "error_norm", "solver error estimates and tolerances"),
+        ("dop853", "dop853_error_norm", "solver error estimates and tolerances"),
+        ("linalg", "lu_rcond1", "correlated LU factors and original matrix norm"),
+        ("radau5", "radau5_interp", "correlated initial state and stage increments"),
+    ] {
+        let text = fs::read_to_string(root.join(format!("docs/number-forms/{module}.tsv")))
+            .unwrap();
+        let mut lines = text.lines();
+        let header: Vec<_> = lines.next().unwrap().split('\t').collect();
+        let row: Vec<_> = lines
+            .find(|line| line.split('\t').next() == Some(function))
+            .unwrap()
+            .split('\t')
+            .collect();
+        let column = |name| {
+            let index = header.iter().position(|cell| *cell == name).unwrap();
+            row.get(index).copied().unwrap()
+        };
+        assert_eq!(column("uncertain"), "-", "{module}::{function}");
+        let reason = column("reason").split("uncertain: ").nth(1).unwrap();
+        assert!(reason.contains(explanation), "{module}::{function}: {reason}");
+        assert!(!reason.contains("to do"), "{module}::{function}: {reason}");
+    }
+}
+
+#[test]
 fn an_integer_that_f64_cannot_hold_is_refused() {
     let limit = 9_007_199_254_740_992_i64; // 2^53
     assert_eq!(limit.to_f64(), Some(9_007_199_254_740_992.0));
