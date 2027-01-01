@@ -44,7 +44,12 @@ const coverage = await read("docs/language-coverage.md");
 const rows = coverage
   .split("\n")
   .filter((line) => line.startsWith("| excel |"))
-  .map((line) => line.split("|").slice(1, -1).map((cell) => cell.trim()));
+  .map((line) =>
+    line
+      .split("|")
+      .slice(1, -1)
+      .map((cell) => cell.trim()),
+  );
 const header = await read("capi/include/ricemath_ode.h");
 function reason(name: string): string {
   const matches = rows.filter((row) => row[1] === name);
