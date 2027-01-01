@@ -20,6 +20,20 @@ Each language folder of this library should offer the same functions as the C he
 | excel-xll | dop853_solve | Requires a native callback function pointer; a worksheet cell cannot supply one. |
 | excel-xll | dop853_solve_dense | Requires a native callback function pointer; a worksheet cell cannot supply one. |
 | excel-xll | dop853_solve_event | Requires a native callback function pointer; a worksheet cell cannot supply one. |
+| matlab | bdf_band_work_len | The MEX gateway allocates the solver work memory internally; MATLAB callers do not supply a work buffer. |
+| matlab | bdf_fd_work_len | The MEX gateway allocates the solver work memory internally; MATLAB callers do not supply a work buffer. |
+| matlab | bdf_observe | The observer receives the method difference table, which the MATLAB callback guard does not pass to callbacks. |
+| matlab | bdf_work_len | The MEX gateway allocates the solver work memory internally; MATLAB callers do not supply a work buffer. |
+| matlab | dae_band_work_len | The MEX gateway allocates the solver work memory internally; MATLAB callers do not supply a work buffer. |
+| matlab | dae_consistent_start_fd_work_len | The MEX gateway allocates the solver work memory internally; MATLAB callers do not supply a work buffer. |
+| matlab | dae_consistent_start_work_len | The MEX gateway allocates the solver work memory internally; MATLAB callers do not supply a work buffer. |
+| matlab | dae_fd_work_len | The MEX gateway allocates the solver work memory internally; MATLAB callers do not supply a work buffer. |
+| matlab | dae_observe | The observer receives the method difference table, which the MATLAB callback guard does not pass to callbacks. |
+| matlab | dae_work_len | The MEX gateway allocates the solver work memory internally; MATLAB callers do not supply a work buffer. |
+| matlab | radau5_fd_work_len | The MEX gateway allocates the solver work memory internally; MATLAB callers do not supply a work buffer. |
+| matlab | radau5_observe | The observer receives the method stage tables, which the MATLAB callback guard does not pass to callbacks. |
+| matlab | radau5_tableau | Returns two fixed tables of constants printed on the method page; the MATLAB gateway exposes the solver rather than these constant tables. |
+| matlab | radau5_work_len | The MEX gateway allocates the solver work memory internally; MATLAB callers do not supply a work buffer. |
 
 `tools/language_gaps/LANGUAGE.txt`: change only the file of your language, with
 `python3 -I tools/check_language_functions.py --write`. After a merge conflict in
