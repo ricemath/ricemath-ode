@@ -119,7 +119,12 @@ def test_each_public_function_has_a_complete_section() -> None:
         for label in ("In plain words", "Inputs", "Result", "Errors", "Example", "Method"):
             assert f"**{label}:**" in body, (node.name, label)
         assert "| Name | Type | Unit | Meaning | Limits |" in body
-        assert f"`{node.name}_f32`" in body
+        if f"{node.name}_f32 =" in stubs:
+            assert f"`{node.name}_f32`" in body
+        else:
+            assert "Precision independent" in body
+            header = (ROOT / "capi/include/ricemath_ode.h").read_text(encoding="utf-8")
+            assert f"rm_ode_{node.name}_f32(" not in header
         assert "```python\n" in body
 
 
