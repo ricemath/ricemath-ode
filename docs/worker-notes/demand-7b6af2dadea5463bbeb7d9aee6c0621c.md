@@ -8,3 +8,4 @@ Red test confirmed: harness reported seven missing exports and failed. Implement
 Language coverage and page checks pass. Cross-compiling the updated XLL/harness with the full strict warning flags; checking all page/source generators and preparing fixture replay.
 Strict GCC cross-build passed. Generator checks for C, number forms, keep, MATLAB, Kotlin, PHP and Swift passed; notebook check needs the native C shared library, now building. Running Wine replay and clang-tidy/cppcheck.
 Wine replay matches all four generated rows and registers 35 UDFs; two assertion failures remain in new edge-case checks. Checking core option/method semantics before correcting test expectations.
+Corrected test assumptions using core semantics: all eleven explicit method IDs are valid, and tolerances need a positive sum. Split replay and registration checks to meet cognitive-complexity limits, updated the guide, and reran strict builds/lints.
