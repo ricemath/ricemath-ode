@@ -22,7 +22,7 @@ Without Alire, add the project file to your own project and build it with `gprbu
 with "path/to/ricemath-ode/ada/ricemath_ode.gpr";
 ```
 
-The library needs GNAT with Ada 2022 support and `gprbuild`. It has no other dependency. The tests need AUnit (`aunit.gpr` on `GPR_PROJECT_PATH`); the tests fail when AUnit or `gprbuild` is missing. Alire shows the text of `ada/alire.toml` on its index page.
+The native packages need GNAT with Ada 2022 support and `gprbuild`, with no other dependency. The optional `C_Api` package also needs the C library; see [its binding guide](../ada/README.md). The tests need AUnit (`aunit.gpr` on `GPR_PROJECT_PATH`); the tests fail when AUnit or `gprbuild` is missing. Alire shows the text of `ada/alire.toml` on its index page.
 
 ## Use
 
