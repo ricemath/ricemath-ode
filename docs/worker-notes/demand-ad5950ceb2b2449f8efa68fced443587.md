@@ -1,0 +1,4 @@
+Continue the retained number-form implementation for the twelve assigned modules.
+Inspect existing lists, generated wrappers, and public-function readers before changing code.
+Use focused generation, Rust tests, bibliography checks, and gate lint steps; the full gate is reserved for the factory.
+Preserve existing function signatures and fixture contents.
