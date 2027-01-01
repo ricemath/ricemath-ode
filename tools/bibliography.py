@@ -62,6 +62,9 @@ def scan_src(root: pathlib.Path) -> dict[str, tuple[str, int, str]]:
     """Map each public function name to (file relative to root, line index, module)."""
     found: dict[str, tuple[str, int, str]] = {}
     for path in sorted((root / "src").rglob("*.rs")):
+        # Generated number forms inherit the citations of their plain functions.
+        if "generated" in path.relative_to(root / "src").parts[:-1]:
+            continue
         lines = path.read_text().splitlines()
         rel = path.relative_to(root).as_posix()
         pub_types = {m.group(1) for ln in lines if (m := TYPE_RE.match(ln))}

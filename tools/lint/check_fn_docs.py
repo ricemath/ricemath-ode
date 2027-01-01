@@ -126,6 +126,9 @@ def main() -> int:
     root = pathlib.Path(__file__).resolve().parents[2]
     faults = []
     for path in sorted((root / "src").rglob("*.rs")):
+        # The generator derives number-form docs from the plain function's docs.
+        if "generated" in path.relative_to(root / "src").parts[:-1]:
+            continue
         faults.extend(check_source(path.read_text(encoding="utf-8"), path.relative_to(root)))
     for fault in faults:
         print(fault)
