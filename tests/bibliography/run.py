@@ -51,6 +51,20 @@ def test_function_without_entry_is_named() -> None:
     assert "beta: no entry" in faults({"docs/missing-citations.txt": ""})
 
 
+def test_number_forms_inherit_plain_function_citations() -> None:
+    """Generated forms need no separate entry, including in nested modules."""
+    assert faults({
+        "src/generated/m.rs": "pub fn alpha_f32() {}\npub fn alpha_ratio() {}\n",
+        "src/generated/nested/m.rs": "pub fn beta_ratio() {}\n",
+    }) == ""
+
+
+def test_handwritten_number_forms_still_need_citations() -> None:
+    """A suffix alone does not exempt handwritten code from the register."""
+    out = faults({"src/m.rs": FILES["src/m.rs"] + "pub fn alpha_ratio() {}\n"})
+    assert "alpha_ratio: no entry" in out
+
+
 def test_complete_function_in_gap_list() -> None:
     """A complete function in the gap list fails."""
     assert "alpha: complete but still" in faults(BOTH)
