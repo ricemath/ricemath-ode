@@ -9,8 +9,6 @@ from __future__ import annotations
 import csv
 import importlib.util
 import re
-import shutil
-import subprocess
 import sys
 from io import StringIO
 from pathlib import Path
@@ -92,11 +90,11 @@ def example_test(row: dict[str, str], exports: dict[str, list[str]], tool: Modul
     if args is None:
         message = f"{name}: indexed example cannot be translated"
         raise ValueError(message)
-    lines = ["#[test]", f"fn {name}_index_example() {{"]
+    lines = ["#[rustfmt::skip]", "#[test]", f"fn {name}_index_example() {{"]
     for suffix, real in (("", "f64"), ("_f32", "f32")):
         if name + suffix not in exports:
             continue
-        lines.append("    {")
+        lines.append("    {" if suffix else "    let wide = {")
         core_args = []
         c_args = {}
         lengths = []
@@ -134,8 +132,15 @@ def example_test(row: dict[str, str], exports: dict[str, list[str]], tool: Modul
             f"        let status = unsafe {{ ricemath_ode_capi::rm_ode_{name}{suffix}({call_args}) }};",
             "        assert_eq!(status, 0);",
             "        assert_eq!(out.to_bits(), expected.to_bits());",
-            "    }",
         ]
+        if suffix:
+            lines.append(
+                "        assert!((f64::from(out) - wide).abs() <= "
+                "8.0 * f64::from(f32::EPSILON) * wide.abs().max(1.0));"
+            )
+        else:
+            lines.append("        out")
+        lines.append("    }" if suffix else "    };")
     return "\n".join([*lines, "}", ""])
 
 
@@ -168,13 +173,6 @@ def main() -> int:
     for row in rows:
         if row["example"].strip() and row["function"] in exports:
             tests += example_test(row, exports, tool) + "\n"
-    tests = subprocess.run(
-        [shutil.which("rustfmt") or "/usr/bin/rustfmt", "--edition", "2024", "--emit", "stdout"],
-        input=tests,
-        text=True,
-        capture_output=True,
-        check=True,
-    ).stdout
     if "--self-test" in sys.argv:
         self_test(rows, exports)
     for name, text in ((REPORT, report), (TESTS, tests)):
