@@ -3,9 +3,8 @@ program test_gaps
   use, intrinsic :: iso_c_binding
   use, intrinsic :: ieee_arithmetic
   use ricemath_ode
-  use decay_rhs, only: decay, half, decay_jac
-  use extra_rhs, only: oscillator
-  use dae_problems, only: robertson, robertson_jac
+  use gap_problems, only: decay => gap_decay, half => gap_half, decay_jac => gap_decay_jac, &
+                         oscillator => gap_oscillator, robertson => gap_robertson, robertson_jac => gap_robertson_jac
   use gap_observers
   implicit none
   integer :: failures = 0, rows = 0
@@ -145,7 +144,8 @@ contains
   end subroutine replay_tableau
 
   subroutine replay_initial()
-    character(len=4096) :: line, f(18)
+    character(len=4096) :: line
+    character(len=128) :: f(18)
     type(ode_options) :: opts
     real(c_double) :: h, t0, t1
     integer :: unit, ios, st, count
@@ -208,7 +208,8 @@ contains
   end subroutine replay_solvers
 
   subroutine replay_integral()
-    character(len=8192) :: line, f(11)
+    character(len=8192) :: line
+    character(len=2048) :: f(11)
     type(ode_options) :: opts
     type(ode_stats) :: stats
     real(c_double) :: times(6), rtols(6), atols(6), oracle(12), bound(12), y(2), sums(2)
