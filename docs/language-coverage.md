@@ -60,6 +60,20 @@ Each language folder of this library should offer the same functions as the C he
 | java | dae_observe | per-step callback with native arrays |
 | java | radau5_observe | per-step callback with native arrays |
 | java | radau5_tableau | constants of the method |
+| matlab | bdf_band_work_len | The MEX gateway allocates the solver work memory internally; MATLAB callers do not supply a work buffer. |
+| matlab | bdf_fd_work_len | The MEX gateway allocates the solver work memory internally; MATLAB callers do not supply a work buffer. |
+| matlab | bdf_observe | The observer receives the method difference table, which the MATLAB callback guard does not pass to callbacks. |
+| matlab | bdf_work_len | The MEX gateway allocates the solver work memory internally; MATLAB callers do not supply a work buffer. |
+| matlab | dae_band_work_len | The MEX gateway allocates the solver work memory internally; MATLAB callers do not supply a work buffer. |
+| matlab | dae_consistent_start_fd_work_len | The MEX gateway allocates the solver work memory internally; MATLAB callers do not supply a work buffer. |
+| matlab | dae_consistent_start_work_len | The MEX gateway allocates the solver work memory internally; MATLAB callers do not supply a work buffer. |
+| matlab | dae_fd_work_len | The MEX gateway allocates the solver work memory internally; MATLAB callers do not supply a work buffer. |
+| matlab | dae_observe | The observer receives the method difference table, which the MATLAB callback guard does not pass to callbacks. |
+| matlab | dae_work_len | The MEX gateway allocates the solver work memory internally; MATLAB callers do not supply a work buffer. |
+| matlab | radau5_fd_work_len | The MEX gateway allocates the solver work memory internally; MATLAB callers do not supply a work buffer. |
+| matlab | radau5_observe | The observer receives the method stage tables, which the MATLAB callback guard does not pass to callbacks. |
+| matlab | radau5_tableau | Returns two fixed tables of constants printed on the method page; the MATLAB gateway exposes the solver rather than these constant tables. |
+| matlab | radau5_work_len | The MEX gateway allocates the solver work memory internally; MATLAB callers do not supply a work buffer. |
 | perl | bdf_observe | The per-step callback receives the native Nordsieck history array d of order+1 rows, a raw C pointer that the FFI layer cannot bound; the record is read only through the C library. |
 | perl | default_options | The options record is a C struct whose max_step default is infinity; the Perl options hash fills the same defaults (rtol 1e-3, atol 1e-6, first_step 0, max_step infinity, max_steps 100000) in options_arg, so no separate call exists. |
 | perl | method_stages | The Perl API takes the method by name or number and sizes work arrays with work_len, so the stage count is never read from C. |
