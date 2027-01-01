@@ -20,6 +20,12 @@ Each language folder of this library should offer the same functions as the C he
 | excel-xll | dop853_solve | Requires a native callback function pointer; a worksheet cell cannot supply one. |
 | excel-xll | dop853_solve_dense | Requires a native callback function pointer; a worksheet cell cannot supply one. |
 | excel-xll | dop853_solve_event | Requires a native callback function pointer; a worksheet cell cannot supply one. |
+| perl | bdf_observe | The per-step callback receives the native Nordsieck history array d of order+1 rows, a raw C pointer that the FFI layer cannot bound; the record is read only through the C library. |
+| perl | default_options | The options record is a C struct whose max_step default is infinity; the Perl options hash fills the same defaults (rtol 1e-3, atol 1e-6, first_step 0, max_step infinity, max_steps 100000) in options_arg, so no separate call exists. |
+| perl | method_stages | The Perl API takes the method by name or number and sizes work arrays with work_len, so the stage count is never read from C. |
+| perl | radau5_observe | The per-step callback receives the native stage array z, a raw C pointer that the FFI layer cannot bound; the record is read only through the C library. |
+| perl | radau5_tableau | The call fills two caller buffers with constants of the method; the constants are fixed by the C library and Perl reads no tableau of its own. |
+| perl | validate_options | Every solver call validates its options in the C library and throws Math::RiceMath::Ode::Error with the detail record, so a separate check call has no Perl caller. |
 
 `tools/language_gaps/LANGUAGE.txt`: change only the file of your language, with
 `python3 -I tools/check_language_functions.py --write`. After a merge conflict in
