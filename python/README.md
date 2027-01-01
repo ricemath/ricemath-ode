@@ -832,6 +832,7 @@ True
 
 - **Call:** `default_options() -> O`
 - **In plain words:** Makes the default tolerance and step-control options.
+
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -860,6 +861,7 @@ print(opts.max_steps)
 
 - **Call:** `validate_options(options: O) -> None`
 - **In plain words:** Checks tolerance and step-control options before a solve.
+
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -888,6 +890,7 @@ None
 
 - **Call:** `error_norm(err: F, y0: F, y1: F, atol: float, rtol: float) -> float`
 - **In plain words:** Tells you how big the error of a step is, compared with what you accept. A value of 1 or less means the step is good.
+
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -918,6 +921,7 @@ print(ode.error_norm([0.0], [1.0], [1.0], 1e-6, 1e-3))
 
 - **Call:** `method_stages(method: int) -> int`
 - **In plain words:** Gives the number of stages for an explicit method code.
+
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -945,6 +949,7 @@ print(ode.method_stages(0))
 
 - **Call:** `work_len(stages: int, n: int) -> int`
 - **In plain words:** Tells you how big the work space must be for `solve` and `solve_fixed`.
+
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -973,6 +978,7 @@ print(ode.work_len(4, 1))
 
 - **Call:** `richardson_work_len(stages: int, n: int) -> int`
 - **In plain words:** Tells you how big the work space must be for `solve_fixed_richardson`.
+
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -1001,6 +1007,7 @@ True
 
 - **Call:** `version() -> str`
 - **In plain words:** Gives the version of the loaded numerical library.
+
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
