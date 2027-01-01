@@ -60,11 +60,19 @@ mkdir -p target/wheel-run
 cd target/wheel-run
 VENV_PY="$ROOT/target/wheel-venv/bin/python"
 env -u RICEMATH_ODE_LIB -u PYTHONPATH -u RICEMATH_ODE_PYO3_DIR "$VENV_PY" -I -c '
+import struct
+import sysconfig
+from pathlib import Path
+
 import pyrmathode
 import pyrmathode._native as n
 from pyrmathode import _native_pyo3
 
 assert pyrmathode._errors is _native_pyo3, pyrmathode._errors
+assert Path(_native_pyo3.__file__).resolve().is_relative_to(Path(sysconfig.get_path("platlib")))
+assert struct.pack("d", pyrmathode.matrix_norm1([1.0, 0.0, 2**-24, 0.0], 2)) == struct.pack(
+    "d", _native_pyo3.matrix_norm1([1.0, 0.0, 2**-24, 0.0], 2)
+)
 assert "/site-packages/pyrmathode/" in _native_pyo3.__file__, _native_pyo3.__file__
 assert "/_lib/" in n.LIB._name, n.LIB._name
 '
