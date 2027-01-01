@@ -1,0 +1,1 @@
+- Gate check `tools/check_exact_numbers.py`: no rounded decimal text in the 19 files of `tools/exact_scope.txt`.

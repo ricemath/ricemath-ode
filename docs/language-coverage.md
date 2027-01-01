@@ -4,6 +4,22 @@ Each language folder of this library should offer the same functions as the C he
 
 | language | function | reason |
 | --- | --- | --- |
+| excel-xll | bdf_band | Requires a native callback function pointer; a worksheet cell cannot supply one. |
+| excel-xll | bdf_fd | Requires a native callback function pointer; a worksheet cell cannot supply one. |
+| excel-xll | bdf_fixed | Requires a native callback function pointer; a worksheet cell cannot supply one. |
+| excel-xll | bdf_observe | Requires a native callback function pointer; a worksheet cell cannot supply one. |
+| excel-xll | dae | Requires a native callback function pointer; a worksheet cell cannot supply one. |
+| excel-xll | dae_band | Requires a native callback function pointer; a worksheet cell cannot supply one. |
+| excel-xll | dae_consistent_start | Requires a native callback function pointer; a worksheet cell cannot supply one. |
+| excel-xll | dae_consistent_start_fd | Requires a native callback function pointer; a worksheet cell cannot supply one. |
+| excel-xll | dae_differential | Requires a native callback function pointer; a worksheet cell cannot supply one. |
+| excel-xll | dae_fd | Requires a native callback function pointer; a worksheet cell cannot supply one. |
+| excel-xll | dae_observe | Requires a native callback function pointer; a worksheet cell cannot supply one. |
+| excel-xll | default_options | Returns an options record whose default max_step is infinity; Excel numeric cells cannot represent infinity. |
+| excel-xll | dop853_dense_prepare | Requires a native callback function pointer; a worksheet cell cannot supply one. |
+| excel-xll | dop853_solve | Requires a native callback function pointer; a worksheet cell cannot supply one. |
+| excel-xll | dop853_solve_dense | Requires a native callback function pointer; a worksheet cell cannot supply one. |
+| excel-xll | dop853_solve_event | Requires a native callback function pointer; a worksheet cell cannot supply one. |
 
 `tools/language_gaps/LANGUAGE.txt`: change only the file of your language, with
 `python3 -I tools/check_language_functions.py --write`. After a merge conflict in
