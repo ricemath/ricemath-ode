@@ -1,0 +1,1 @@
+- Register the 14 documented MATLAB stiff-solver binding exceptions in the language coverage table and check them against the MATLAB coverage test and gap list.

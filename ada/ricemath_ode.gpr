@@ -15,6 +15,18 @@ project Ricemath_Ode is
    for Object_Dir use Build_Dir & "/lib";
    for Create_Missing_Dirs use "True";
 
+   package Linker is
+      case Tests is
+         when "true" =>
+            for Default_Switches ("Ada") use
+              (Ricemath_Ode'Project_Dir &
+               "../target/release/libricemath_ode_capi.a",
+               "-ldl", "-lpthread", "-lm");
+         when others =>
+            null;
+      end case;
+   end Linker;
+
    package Compiler is
       for Default_Switches ("Ada") use
         ("-gnat2022", "-gnatwa", "-gnatwe", "-gnata", "-gnatVa", "-gnatVF",
