@@ -15,10 +15,10 @@
 #include <stdio.h>
 #include <string.h>
 static int failures, registrations, released;
-static const char *const names[] = {"ODE.ERROR_NORM", "ODE.HERMITE", "ODE.WORK_LEN", "ODE.RICHARDSON_WORK_LEN", "ODE.LU_FACTOR", "ODE.LU_SOLVE", "ODE.BAND_LEN", "ODE.BAND_LU_FACTOR", "ODE.BAND_LU_SOLVE", "ODE.LU_DET", "ODE.LU_SOLVE_TRANSPOSE", "ODE.BAND_LU_DET", "ODE.MATRIX_NORM1", "ODE.LU_RCOND1", "ODE.ROSENBROCK23_WORK_LEN", "ODE.ROSENBROCK23_FD_WORK_LEN", "ODE.BDF_INTERP", "ODE.RADAU5_INTERP", "ODE.DOP853_DENSE_EVAL", "ODE.BDF_BAND_WORK_LEN", "ODE.BDF_FD_WORK_LEN", "ODE.BDF_WORK_LEN", "ODE.DAE_BAND_WORK_LEN", "ODE.DAE_CONSISTENT_START_FD_WORK_LEN", "ODE.DAE_CONSISTENT_START_WORK_LEN", "ODE.DAE_FD_WORK_LEN", "ODE.DAE_WORK_LEN", "ODE.DOP853_ERROR_NORM"};
-static const char *const types[] = {"QQQQBB$", "QQBQ$", "QBB$", "QBB$", "QQBQ$", "QQBQQ$", "QBBB$", "QQBBBQ$", "QQBBBQQ$", "QQBQ$", "QQBQQ$", "QQBBBQ$", "QQB$", "QQBQBQ$", "QB$", "QB$", "QBBQB$", "QBQQ$", "QBBQQB$", "QBBB$", "QB$", "QB$", "QBBB$", "QB$", "QB$", "QB$", "QB$", "QQQQQBB$"};
-static const int counts[] = {15, 13, 12, 12, 13, 14, 13, 15, 16, 13, 14, 15, 12, 15, 11, 11, 14, 13, 15, 13, 11, 11, 13, 11, 11, 11, 11, 16};
-static unsigned seen[28];
+static const char *const names[] = {"ODE.ERROR_NORM", "ODE.HERMITE", "ODE.WORK_LEN", "ODE.RICHARDSON_WORK_LEN", "ODE.LU_FACTOR", "ODE.LU_SOLVE", "ODE.BAND_LEN", "ODE.BAND_LU_FACTOR", "ODE.BAND_LU_SOLVE", "ODE.LU_DET", "ODE.LU_SOLVE_TRANSPOSE", "ODE.BAND_LU_DET", "ODE.MATRIX_NORM1", "ODE.LU_RCOND1", "ODE.ROSENBROCK23_WORK_LEN", "ODE.ROSENBROCK23_FD_WORK_LEN", "ODE.BDF_INTERP", "ODE.RADAU5_INTERP", "ODE.DOP853_DENSE_EVAL", "ODE.BDF_BAND_WORK_LEN", "ODE.BDF_FD_WORK_LEN", "ODE.BDF_WORK_LEN", "ODE.DAE_BAND_WORK_LEN", "ODE.DAE_CONSISTENT_START_FD_WORK_LEN", "ODE.DAE_CONSISTENT_START_WORK_LEN", "ODE.DAE_FD_WORK_LEN", "ODE.DAE_WORK_LEN", "ODE.DOP853_ERROR_NORM", "ODE.DOP853_WORK_LEN", "ODE.RADAU5_WORK_LEN", "ODE.RADAU5_FD_WORK_LEN", "ODE.METHOD_STAGES", "ODE.RADAU5_TABLEAU", "ODE.VALIDATE_OPTIONS", "ODE.VERSION"};
+static const char *const types[] = {"QQQQBB$", "QQBQ$", "QBB$", "QBB$", "QQBQ$", "QQBQQ$", "QBBB$", "QQBBBQ$", "QQBBBQQ$", "QQBQ$", "QQBQQ$", "QQBBBQ$", "QQB$", "QQBQBQ$", "QB$", "QB$", "QBBQB$", "QBQQ$", "QBBQQB$", "QBBB$", "QB$", "QB$", "QBBB$", "QB$", "QB$", "QB$", "QB$", "QQQQQBB$", "QB$", "QB$", "QB$", "QB$", "Q$", "QBBBBB$", "Q$"};
+static const int counts[] = {15, 13, 12, 12, 13, 14, 13, 15, 16, 13, 14, 15, 12, 15, 11, 11, 14, 13, 15, 13, 11, 11, 13, 11, 11, 11, 11, 16, 11, 11, 11, 11, 10, 15, 10};
+static unsigned seen[35];
 static void check(int ok) { if (!ok) { ++failures; fprintf(stderr, "check failed at registration/call %d\n", registrations); } }
 static int equal(const XLOPER12 *v, const char *s) {
     size_t n = strlen(s); if (v->xltype != xltypeStr || v->val.str == NULL || v->val.str[0] != n) { return 0; }
@@ -28,22 +28,25 @@ static int equal(const XLOPER12 *v, const char *s) {
 }
     return 1; }
 
+static int registration_check(int n, XLOPER12 **args, XLOPER12 *out) {
+    check(n >= 10 && n <= 16); int matched = 0;
+    if (n < 10 || n > 16) { return 1; }
+    for (size_t i = 0; i < sizeof names / sizeof names[0]; ++i) {
+        if (!equal(args[3], names[i])) { continue; }
+        ++seen[i]; matched = 1; check(n == counts[i]); check(equal(args[2], types[i])); check(equal(args[6], "ricemath ode"));
+        check(args[9]->xltype == xltypeStr && args[9]->val.str[0] > 0);
+        if (n > 10) { check(args[10]->xltype == xltypeStr && args[10]->val.str[0] > 0); }
+    }
+    check(matched); ++registrations; out->xltype = xltypeNum; out->val.num = registrations; return xlretSuccess;
+}
+
 __declspec(dllexport) int WINAPI MdCallBack12(int fn, int n, XLOPER12 **args, XLOPER12 *out);
 int WINAPI MdCallBack12(int fn, int n, XLOPER12 **args, XLOPER12 *out) {
     static XCHAR module[] = {4, 't', 'e', 's', 't'};
     if (fn == xlGetName) { out->xltype = xltypeStr; out->val.str = module; return xlretSuccess; }
     if (fn == xlFree) { ++released; return xlretSuccess; }
     if (fn == xlCoerce && n == 2 && args[0] != NULL && args[0]->xltype == xltypeMulti) { *out = *args[0]; return xlretSuccess; }
-    if (fn == xlfRegister) {
-        check(n >= 11 && n <= 16); int matched = 0;
-        if (n >= 11 && n <= 16) { for (size_t i = 0; i < 28; ++i) { if (equal(args[3], names[i])) {
-            ++seen[i]; matched = 1; check(n == counts[i]); check(equal(args[2], types[i])); check(equal(args[6], "ricemath ode"));
-            check(args[10]->xltype == xltypeStr && args[10]->val.str[0] > 0);
-        }
-}
-}
-        check(matched); ++registrations; out->xltype = xltypeNum; out->val.num = registrations; return xlretSuccess;
-    }
+    if (fn == xlfRegister) { return registration_check(n, args, out); }
     return 1; }
 
 typedef int (WINAPI *Lifecycle)(void);
@@ -310,16 +313,9 @@ static const Exception exceptions[] = {
     {"solve_integral", "callback"},
     {"solve_with", "callback"},
     {"step", "callback"},
-    {"dop853_work_len", "workcb"},
-    {"radau5_fd_work_len", "workcb"},
-    {"radau5_work_len", "workcb"},
-    {"radau5_tableau", "workcb"},
     {"default_options", "infinity"},
-    {"validate_options", "struct"},
-    {"method_stages", "struct"},
     {"error_kind", "text"},
     {"error_kind_name", "text"},
-    {"version", "text"},
 };
 static const char *const reasons[][2] = {
     {"infinity", "the default max_step is infinite, which is not an Excel numeric value"},
@@ -364,6 +360,7 @@ static int coverage_check(HMODULE dll, const char *path) {
 }
 #include "docs.h"
 #include "language_gaps.h"
+#include "language_gaps_2.h"
 int main(int argc, char **argv) {
     if (argc < 2) { return 1; }
 
@@ -372,8 +369,9 @@ int main(int argc, char **argv) {
     RESOLVE(Lifecycle, open, "xlAutoOpen"); RESOLVE(Lifecycle, close, "xlAutoClose");
     check(open != NULL && close != NULL); if (open == NULL || close == NULL) { return 1; }
 
-    check(open() == 1); check(registrations == 28); for (size_t i = 0; i < 28; ++i) { check(seen[i] == 1); }
+    check(open() == 1); check(registrations == 35); for (size_t i = 0; i < 35; ++i) { check(seen[i] == 1); }
 
+    check(gap2_replay(dll)); gap2_methods(dll); gap2_options(dll); gap2_version(dll);
     check(gap_replay(dll)); test_lengths(dll); test_ranges(dll); test_new(dll); test_interp(dll); check(coverage_check(dll, "capi/include/ricemath_ode.h"));
     int docs_only = argc >= 3 && strcmp(argv[2], "--docs-only") == 0;
     check(docs_check(dll, docs_only && argc >= 4 ? argv[3] : "docs/excel-xll.md"));
