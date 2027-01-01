@@ -47,7 +47,7 @@ def generate() -> tuple[str, str]:
                 "The present Python binding has no plain wrapper for these functions, so it "
                 "cannot carry their inputs and outputs through type dispatch."
                 if form in ("f64", "f32")
-                else "The C binding carries floating buffers and callbacks; its ABI cannot carry these forms."
+                else "The C binding has no ABI for these number forms."
             )
             missing.append(
                 f"Unavailable {form} forms: " + ", ".join(f"`{n}`" for n in absent) + ". " + reason

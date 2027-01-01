@@ -7,6 +7,9 @@ error classes and messages.
 
 import importlib
 
+from ._number_dispatch import _build
+from ._number_forms import _FORMS
+
 try:
     _errors = importlib.import_module(f"{__name__}._native_pyo3")
 except ImportError:
@@ -24,8 +27,5 @@ else:
 globals().update(_FUNCTIONS)
 globals().update(zip(_errors.NAMES, _errors.ERRORS, strict=True))
 OdeError = _errors.OdeError
-
-from ._number_dispatch import _build
-from ._number_forms import _FORMS
 
 globals().update(_build(_FUNCTIONS, _FORMS))
