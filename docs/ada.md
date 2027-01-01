@@ -697,9 +697,12 @@ Each call below uses the package names of the example. The full parameter types 
 
 **Example:** `Ricemath_Ode.Dae.Dae_Consistent_Start_Fd_Work_Len (N);` with the argument names of `ada/src/ricemath_ode-dae.ads`. The checked program below uses `Solve_Fixed` and `Bdf_Work_Len` and `Bdf_Interp`.
 
-### Dae solvers not offered
+### Dae solvers through C_Api
 
-`Dae`, `Dae_Observe`, `Dae_Differential`, `Dae_Fd`, `Dae_Band`, `Dae_Consistent_Start` and `Dae_Consistent_Start_Fd` are not in the Ada package. The reason: the Ada package has no adaptive solver for stiff methods (`Bdf` has the work lengths, `Bdf_Interp` and `Bdf_Fixed` only), so the DAE solvers have no Ada partner to follow. Call the C library from Ada for them.
+`Ricemath_Ode.C_Api` supplies `Dae_Observe`, `Dae_Differential`, `Dae_Fd`,
+`Dae_Band`, `Dae_Consistent_Start` and `Dae_Consistent_Start_Fd` through the C
+library. See [the binding guide](../ada/README.md) for the exact names, buffer
+layouts and link instructions. The native `Dae` package supplies work lengths.
 
 ### Bdf_Interp
 
@@ -741,7 +744,11 @@ Each call below uses the package names of the example. The full parameter types 
 
 **Example:** `Stiff.Bdf_Fixed (2, 6, F'Access, Jac'Access, 0.0, 0.125, Hist, Y, Work, P, E);` with the argument names of `ada/src/ricemath_ode-bdf.ads`. The checked program below uses `Solve_Fixed` and `Bdf_Work_Len` and `Bdf_Interp`.
 
-The solvers `radau5`, `radau5_fd`, `radau5_mass`, `radau5_mass_fd`, `radau5_observe`, `radau5_tableau`, `bdf`, `bdf_fd`, `bdf_band`, and `bdf_observe` are not in the Ada package of this release: the Ada package has no adaptive solver for any stiff method (it has the step `Rosenbrock23_Step`), and a port of the stiff solvers needs the Ada solver base first.
+The optional `Ricemath_Ode.C_Api` package supplies `Radau5_Fd`, `Radau5_Mass`,
+`Radau5_Mass_Fd`, `Radau5_Observe`, `Radau5_Tableau`, `Bdf_Fd`, `Bdf_Band` and
+`Bdf_Observe`. These calls use C-layout records and caller-owned buffers, and
+return status values. The native generic packages above remain independent
+of the C library. See [the binding guide](../ada/README.md).
 
 Not in this language: radau5 radau5_fd radau5_mass radau5_mass_fd radau5_observe radau5_tableau bdf bdf_fd bdf_band bdf_observe batch_kernel error_norm_batch fd_jacobian hermite_batch lu_rcond1 lu_solve_transpose rosenbrock23 rosenbrock23_fd
 
@@ -799,9 +806,15 @@ The package `Ricemath_Ode.Dop853` (generic over `Real`, `Types` and `Vec`) has t
 
 **Example:** For `y' = -y`, `y (0) = 1`, fixed steps of at most 0.025 reach the 20 rows of `tests/data/dop853.tsv` within `1.0e-10`. The AUnit test `Dop853_Checks` replays them and also checks the dense value at the end of the last step and the error names.
 
-Not in this language:  batch_kernel dop853_error_norm dop853_solve dop853_solve_dense dop853_solve_event dop853_work_len error_norm_batch hermite_batch rosenbrock23 rosenbrock23_fd
+The optional `Ricemath_Ode.C_Api` package also supplies `Dop853_Error_Norm`,
+`Dop853_Solve`, `Dop853_Solve_Dense`, `Dop853_Solve_Event`, `Dop853_Work_Len`,
+`Method_Stages` and `Rosenbrock23_Fd`. See [the binding guide](../ada/README.md)
+for each call and the required C library link.
 
-Reason: the Ada library has no adaptive solver loop for DOP853 yet, so `dop853_solve*`, `dop853_error_norm` and `dop853_work_len` are open work, not a language limit. The functions `radau5_mass` and `radau5_mass_fd` need the Ada stiff solver base, which is not written (see the list of stiff solvers above).
+Not in this language: batch_kernel error_norm_batch hermite_batch rosenbrock23
+
+Reason: the native packages expose scalar calls and a Rosenbrock step;
+batch dispatch and the analytic-Jacobian Rosenbrock driver are separate APIs.
 
 ## Example
 

@@ -111,17 +111,20 @@ package body C_Api_Checks is
      (T             : Scalar;
       Y, Yp, Output : System.Address;
       N             : Count;
-      Unused_Ctx           : System.Address)
+      Unused_Ctx    : System.Address)
    with Convention => C;
    procedure Known_Res
      (T             : Scalar;
       Y, Yp, Output : System.Address;
       N             : Count;
-      Unused_Ctx           : System.Address)
+      Unused_Ctx    : System.Address)
    is
-      V : Vector (0 .. Natural (N) - 1) with Import, Address => Y;
-      P : Vector (0 .. Natural (N) - 1) with Import, Address => Yp;
-      R : Vector (0 .. Natural (N) - 1) with Import, Address => Output;
+      V : Vector (0 .. Natural (N) - 1)
+      with Import, Address => Y;
+      P : Vector (0 .. Natural (N) - 1)
+      with Import, Address => Yp;
+      R : Vector (0 .. Natural (N) - 1)
+      with Import, Address => Output;
    begin
       R (0) := P (0) + V (0);
       R (1) := V (1) - Sin (T);
@@ -359,7 +362,7 @@ package body C_Api_Checks is
       O     : Options := (RTol => 1.0e-7, ATol => 1.0e-10, others => <>);
       Y     : Vector (0 .. 2) := [1.0, 0.0, 0.0];
       Work  : Vector (0 .. 999) := [others => 0.0];
-      P     : Pivots (0 .. 2) := [others => 0];
+      P     : Pivots (0 .. 8) := [others => 0];
       Mass  : Vector (0 .. 8) := [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
       S     : Counters;
       D     : Detail;
@@ -519,7 +522,13 @@ package body C_Api_Checks is
                                 S'Address,
                                 D'Address);
                      end case;
-                     Assert (C = Ok, "stiff status" & Method'Image);
+                     Assert
+                       (C = Ok,
+                        "stiff status"
+                        & Method'Image
+                        & C'Image
+                        & Interfaces.C.To_Ada (D.Field)
+                        & Interfaces.C.To_Ada (D.Reason));
                      Assert
                        (abs (Y (I) - Want) < 2.0e-5,
                         "stiff oracle" & Method'Image);
