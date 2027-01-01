@@ -2699,10 +2699,43 @@ An error that a callback throws is thrown again without change. A Rust panic giv
 
 ## Number types
 
-- All numbers are JavaScript numbers (f64). Counts are whole numbers from 0 to 16777216.
+- Plain functions take JavaScript numbers (f64). Counts are whole numbers from 0 to 16777216.
 - Vectors in are arrays or typed arrays (`InputVector`). Vectors out are frozen arrays (`Vector`).
 - `m.f32` rounds floating inputs and callback outputs to f32, computes in f32 and widens the results to f64. Counts, method codes and callback slots stay whole numbers.
-- `bigint` appears only in `OdeError.detail`, in the integer fields.
+- Append `F32` to a supported member name on either `m.f64` or `m.f32` to use its single precision form. It is the same function as the corresponding plain member of `m.f32`. Real inputs (including array elements), callback outputs and real results round to single precision, as with `Math.fround`. Counts and counters remain integers. A finite input above the range of f32 becomes infinity; the called function applies its existing input checks.
+- The catalog has no ratio or integer forms for this library. There is no `Ratio` or `Integer` suffix and no exact fraction result. Keep integer counts as numbers in the allowed count range. A `bigint` or `{ num, den }` fraction is not a numeric input to the current binding; it raises an error, including for `2n ** 53n + 1n` or a zero denominator. `bigint` results appear only in `OdeError.detail`, in the integer fields.
+
+For example, the plain and f32 calls below show the rounding. The integer count `1` selects a one by one matrix; it is a count, not an integer arithmetic form.
+
+```js
+import { load } from '@ricemath/ode';
+const m = await load();
+console.log(m.f64.matrixNorm1(1, [1.00000001]));
+console.log(m.f64.matrixNorm1F32(1, [1.00000001]));
+try { m.f64.matrixNorm1(1, [2n ** 53n + 1n]); }
+catch { console.log('integer input: error'); }
+try { m.f64.matrixNorm1(1, [{ num: 1n, den: 0n }]); }
+catch { console.log('fraction input: error'); }
+```
+
+Output:
+
+```text
+1.00000001
+1
+integer input: error
+fraction input: error
+```
+
+The catalog's f32 forms below have no wrapper because the current WebAssembly ABI cannot carry their inputs or results. All other catalog f32 forms use the existing array and callback layouts; the numerical library allocates no additional work for the aliases.
+
+| Function | Form | Reason |
+| --- | --- | --- |
+| error_norm_batch | f32 | The ABI has no slices of slices for batch inputs or array of per-batch results. |
+| hermite_batch | f32 | The ABI has no array of accepted-step structures or array of per-batch results. |
+| bdf_observe | f32 | The ABI has no per-step observer callback with the native history arrays. |
+| radau5_tableau | f32 | The ABI has no tableau retrieval returning its fixed coefficient tables. |
+| radau5_observe | f32 | The ABI has no per-step observer callback with the native stage arrays. |
 - Use one module instance for each thread. Do not call a member of the same instance from inside a callback.
 
 ## Accuracy

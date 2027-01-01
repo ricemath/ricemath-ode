@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const pkgDir = join(root, 'wasm/js');
 const pkg = JSON.parse(readFileSync(join(pkgDir, 'package.json'), 'utf8'));
-const FILES = ['LICENSE-APACHE', 'LICENSE-MIT', 'NOTICE', 'README.md', 'ode.d.ts', 'ode.js', 'ode.wasm', 'package.json'];
+const FILES = ['LICENSE-APACHE', 'LICENSE-MIT', 'NOTICE', 'README.md', 'number-forms.d.ts', 'number-forms.js', 'ode.d.ts', 'ode.js', 'ode.wasm', 'package.json'];
 
 /** @param {string} cmd @param {string[]} args @param {import('node:child_process').SpawnSyncOptions} [options] */
 function run(cmd, args, options = {}) {

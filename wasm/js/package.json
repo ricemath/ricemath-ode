@@ -9,7 +9,7 @@
   "main": "./ode.js",
   "types": "./ode.d.ts",
   "exports": { ".": { "types": "./ode.d.ts", "import": "./ode.js" } },
-  "files": ["ode.js", "ode.d.ts", "ode.wasm", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"],
+  "files": ["number-forms.js", "number-forms.d.ts", "ode.js", "ode.d.ts", "ode.wasm", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"],
   "publishConfig": { "access": "public" },
   "repository": { "type": "git", "url": "git+https://github.com/ricemath/ricemath-ode.git", "directory": "wasm/js" },
   "engines": { "node": ">=22" },

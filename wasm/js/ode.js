@@ -1,3 +1,5 @@
+import { installNumberForms } from './number-forms.js';
+
 /** Dependency-free wrapper for the numbered ODE ABI. All arithmetic runs in Wasm. */
 /** @typedef {import('./ode.d.ts').Argument} Argument */
 /** @typedef {import('./ode.d.ts').Callback} Callback */
@@ -190,7 +192,7 @@ export async function load(source) {
       field: text(ptr + 48), reason: text(ptr + 80) });
     return new OdeError(status, text(invoke('status_name', status)), detail.field, detail.reason, detail);
   };
-  /** @param {boolean} single @returns {Functions} */
+  /** @param {boolean} single @returns {Record<string, unknown>} */
   function precision(single) {
     /** @param {string} name @param {readonly Argument[]} args */
     function call(name, args) {
@@ -229,7 +231,13 @@ export async function load(source) {
         return unpack(values, kind, /** @type {number} */ (args[keys.indexOf('n')]));
       };
     }
-    return /** @type {Functions} */ (/** @type {unknown} */ (Object.freeze(api)));
+    return api;
   }
-  return Object.freeze({ version, exports, functionNames, f64: precision(false), f32: precision(true) });
+  const f64 = precision(false);
+  const f32 = precision(true);
+  installNumberForms(f64, f32);
+  installNumberForms(f32, f32);
+  return Object.freeze({ version, exports, functionNames,
+    f64: /** @type {Functions} */ (/** @type {unknown} */ (Object.freeze(f64))),
+    f32: /** @type {Functions} */ (/** @type {unknown} */ (Object.freeze(f32))) });
 }
