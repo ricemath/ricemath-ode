@@ -1,0 +1,11 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+lu_factor	yes	native	-	-	-			ratio and integer forms unavailable: the generator treats mutable real slices as outputs rather than exact-number inputs; uncertain: to do
+lu_solve	yes	native	-	-	-			ratio and integer forms off: generated Error lacks its required type argument and does not compile; uncertain: to do
+band_len	-	-	-	-	-			no real number
+band_lu_factor	yes	native	-	-	-			ratio and integer forms unavailable: the generator treats mutable real slices as outputs rather than exact-number inputs; uncertain: to do
+band_lu_solve	yes	native	-	-	-			ratio and integer forms off: generated Error lacks its required type argument and does not compile; uncertain: to do
+lu_det	yes	native	-	-	-		&[2.0_f64], 1, &[0]	ratio and integer forms off: generated Error lacks its required type argument and does not compile; uncertain: to do
+lu_solve_transpose	yes	native	-	-	-			ratio and integer forms off: generated Error lacks its required type argument and does not compile; uncertain: to do
+band_lu_det	yes	native	-	-	-		&[2.0_f64], 1, 0, 0, &[0]	ratio and integer forms off: generated Error lacks its required type argument and does not compile; uncertain: to do
+matrix_norm1	yes	native	-	-	-		&[1.0_f64, -2.0, 3.0, 4.0], 2	ratio and integer forms off: generated Error lacks its required type argument and does not compile; uncertain: to do
+lu_rcond1	yes	native	-	-	-		&[2.0_f64], 1, &[0], 2.0, &mut [0.0; 2]	ratio and integer forms off: generated Error lacks its required type argument and does not compile; uncertain: to do
