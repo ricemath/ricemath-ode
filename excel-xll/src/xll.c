@@ -135,6 +135,21 @@ static XLOPER12 *dense_eval_call(double t0, double h, XLOPER12 *y0, XLOPER12 *rc
     }
     XLOPER12 *v = interp_done(out, n, status); release(&ys); release(&rs); free(out); return v;
 }
+static XLOPER12 *dop_norm_call(XLOPER12 *err5, XLOPER12 *err3, XLOPER12 *y0, XLOPER12 *y1, double atol, double rtol) {
+    Slice e5 = {0}; Slice e3 = {0}; Slice a = {0}; Slice b = {0};
+    double value = 0; int32_t status = RM_ODE_INVALID_INPUT;
+    if (finite_number(atol) && finite_number(rtol) && atol >= 0 && rtol >= 0 &&
+        coerce(err5, &e5) && coerce(err3, &e3) && coerce(y0, &a) && coerce(y1, &b) &&
+        e3.n >= e5.n && a.n >= e5.n && b.n >= e5.n) {
+        status = rm_ode_dop853_error_norm(e5.values, e3.values, a.values, b.values, e5.n, atol, rtol, &value, NULL);
+    }
+    release(&e5); release(&e3); release(&a); release(&b); return number(value, status);
+}
+static XLOPER12 *band_work_length(int32_t (*fn)(size_t, size_t, size_t, size_t *, rm_ode_error_detail *), double n, double kl, double ku) {
+    if (!integer(n) || !integer(kl) || !integer(ku)) { return error(RM_ODE_INVALID_INPUT); }
+    size_t value = 0; int32_t status = fn((size_t)n, (size_t)kl, (size_t)ku, &value, NULL);
+    return number((double)value, status);
+}
 static XLOPER12 *one_length(int32_t (*fn)(size_t, size_t *, rm_ode_error_detail *), double n) {
     if (!integer(n)) { return error(RM_ODE_INVALID_INPUT); } size_t value = 0; int32_t status = fn((size_t)n, &value, NULL); return number((double)value, status);
 }
@@ -175,6 +190,16 @@ static XLOPER12 *matrix_call(int op, XLOPER12 *a, double n, double kl, double ku
     else { out = number(m.value, 0); }
     release(&m.a); release(&m.p); release(&m.b); free(m.pivots); return out;
 }
+#define WRAP_bandwork(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double n, double kl, double ku); XLOPER12 *WINAPI xll_##name(double n, double kl, double ku) { return band_work_length(rm_ode_##name, n, kl, ku); }
+#define TYPE_bandwork "QBBB$"
+#define ARGS_bandwork "n,kl,ku"
+#define COUNT_bandwork 3
+#define HELP_bandwork "State dimension, dimensionless integer.", "Lower bandwidth, dimensionless integer.", "Upper bandwidth, dimensionless integer."
+#define WRAP_dopnorm(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *e5, XLOPER12 *e3, XLOPER12 *a, XLOPER12 *b, double atol, double rtol); XLOPER12 *WINAPI xll_##name(XLOPER12 *e5, XLOPER12 *e3, XLOPER12 *a, XLOPER12 *b, double atol, double rtol) { return dop_norm_call(e5, e3, a, b, atol, rtol); }
+#define TYPE_dopnorm "QQQQQBB$"
+#define ARGS_dopnorm "err5,err3,y0,y1,atol,rtol"
+#define COUNT_dopnorm 6
+#define HELP_dopnorm "Fifth-order error estimate, state units.", "Third-order error estimate, state units.", "Initial state, state units.", "Final state, state units.", "Absolute tolerance, state units.", "Relative tolerance, dimensionless."
 #define WRAP_onelength(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double n); XLOPER12 *WINAPI xll_##name(double n) { return one_length(rm_ode_##name, n); }
 #define TYPE_onelength "QB$"
 #define ARGS_onelength "n"

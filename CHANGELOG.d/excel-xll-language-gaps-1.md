@@ -1,0 +1,1 @@
+- Excel XLL: add eight BDF/DAE workspace length functions and the DOP853 error norm with generated-data replay; document callback and infinite-default coverage exceptions.
