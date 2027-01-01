@@ -43,7 +43,7 @@ def load_tool() -> ModuleType:
 def declarations(header: str) -> dict[str, list[str]]:
     """Read exported parameter names from the generated main header."""
     return {
-        name.removeprefix("rm_ode_"): [re.search(r"\w+$", arg).group() for arg in args.split(",")]
+        name.removeprefix("rm_ode_"): re.findall(r"(\w+)\s*(?:,|$)", args)
         for name, args in re.findall(r"^int32_t (rm_ode_\w+)\(([^\n]*)\);", header, re.MULTILINE)
     }
 
@@ -149,11 +149,11 @@ def example_test(row: dict[str, str], exports: dict[str, list[str]], tool: Modul
 
 def self_test(rows: list[dict[str, str]], exports: dict[str, list[str]]) -> None:
     """Prove removal of an enabled form or addition of a disabled form fails coverage."""
-    for name, changed in [
+    for name, changed in (
         ("error_norm_f32", {k: v for k, v in exports.items() if k != "error_norm_f32"}),
         ("error_norm_ratio", exports | {"error_norm_ratio": []}),
         ("error_norm_i64", exports | {"error_norm_i64": []}),
-    ]:
+    ):
         try:
             coverage(rows, changed)
         except ValueError as error:
