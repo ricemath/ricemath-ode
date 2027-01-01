@@ -35,7 +35,7 @@ def params(fn: object) -> list[tuple[str, object]]:
 
 def test_every_ctypes_name_has_the_same_signature() -> None:
     """Each public name (f64 and f32 forms) is in both, with equal parameters and defaults."""
-    assert len(CTYPES) == 32
+    assert len(CTYPES) == 42
     for name, fn in CTYPES.items():
         assert params(getattr(native, name)) == params(fn), name
 

@@ -12,12 +12,8 @@ C_ONLY = {"error_kind", "error_kind_name"}
 # C functions the Python package does not export yet (open D5.11 gap in docs/sverif/report.md).
 # The set is exact: a new Python name or a new missing name makes the tests fail.
 PYTHON_GAP = {
-    "default_options",
-    "error_norm",
     "hermite",
     "initial_step",
-    "method_stages",
-    "richardson_work_len",
     "solve",
     "solve_dense",
     "solve_event",
@@ -27,7 +23,6 @@ PYTHON_GAP = {
     "solve_integral",
     "solve_with",
     "step",
-    "validate_options",
     "dop853_work_len",
     "dop853_step",
     "dop853_error_norm",
@@ -66,8 +61,6 @@ PYTHON_GAP = {
     "radau5_observe",
     "radau5_tableau",
     "radau5_work_len",
-    "version",
-    "work_len",
 }
 
 

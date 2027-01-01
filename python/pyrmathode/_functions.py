@@ -44,7 +44,10 @@ for _name, _fields, _ret in _native.PROTOTYPES:
     for _attr, _value in (("argtypes", [v[1] for v in _fields]), ("restype", _ret)):
         setattr(getattr(_native.LIB, _name), _attr, _value)
 
-SIGNATURES = """lu_factor:a,n,pivots/a pivots
+SIGNATURES = """default_options:/
+validate_options:options/
+error_norm:err,y0,y1,atol,rtol/
+lu_factor:a,n,pivots/a pivots
 lu_solve:a,n,pivots,b/b
 band_len:n,kl,ku/
 band_lu_factor:ab,n,kl,ku,pivots/ab pivots
@@ -94,13 +97,17 @@ def make(name: str, params: str) -> object:
     params, writes = params.split("/")
     fields = next(fields for key, fields, _ in _native.PROTOTYPES if key == "rm_ode_" + name)
     signature = inspect.Signature(
-        [inspect.Parameter(p, inspect.Parameter.POSITIONAL_OR_KEYWORD) for p in params.split(",")]
+        [inspect.Parameter(p, inspect.Parameter.POSITIONAL_OR_KEYWORD) for p in params.split(",") if p]
     )
     native = getattr(_native.LIB, "rm_ode_" + name)
 
     def call(*args: object, **kwargs: object) -> object:
         values = signature.bind(*args, **kwargs).arguments
-        values.setdefault("n", len(values.get("y", ())))
+        values.setdefault("n", len(values.get("y", values.get("err", ()))))
+        if name.removesuffix("_f32") == "error_norm" and any(
+            len(values[key]) != values["n"] for key in ("y0", "y1")
+        ):
+            raise ValueError("error_norm inputs must have equal lengths")
         values["ctx"], values["detail"] = None, _native.TYPES["rm_ode_error_detail"]()
         copies, failures = {}, []
         result = None
@@ -134,3 +141,15 @@ FUNCTIONS = {
     for name, params in (row.split(":"),)
     for suffix in ("", "_f32")
 }
+
+for _name, _params in (("method_stages", "method/"), ("work_len", "stages,n/"),
+                       ("richardson_work_len", "stages,n/")):
+    FUNCTIONS[_name] = make(_name, _params)
+
+
+def version() -> str:
+    """Return the version of the loaded C library."""
+    return _native.LIB.rm_ode_version().decode()
+
+
+FUNCTIONS["version"] = version
