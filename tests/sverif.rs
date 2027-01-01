@@ -3872,3 +3872,48 @@ fn open_findings_have_current_dispositions() {
         assert!(line.contains('`'), "{id}: no evidence or required command");
     }
 }
+
+/// Given graded open findings, when the final report is read, then its grade is the lowest
+/// open grade and every unresolved statement has an evidence row in the follow-up table.
+#[test]
+fn recheck_grade_and_followups_match_open_evidence() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("docs/sverif").is_dir() {
+        return;
+    }
+    let report = read_repo("docs/sverif/report.md");
+    let followups = read_repo("docs/sverif/followups.md");
+    let grades = ["A", "B", "C", "D", "F"];
+    let worst = report
+        .lines()
+        .filter(|line| line.starts_with("- F"))
+        .filter_map(|line| line.split_once("(open, grade "))
+        .map(|(_, suffix)| {
+            let grade = suffix.split([';', ')', ':']).next().unwrap();
+            grades
+                .iter()
+                .position(|candidate| *candidate == grade)
+                .unwrap()
+        })
+        .max()
+        .unwrap_or(0);
+    let footer = report.lines().last().unwrap();
+    assert_eq!(footer.split_whitespace().nth(1), grades.get(worst).copied());
+    assert!(followups.contains(&format!("Current grade: {}.", grades[worst])));
+    let unresolved: Vec<_> = report_table(&report, "## Statements")
+        .into_iter()
+        .filter(|row| row.get(1).is_some_and(|status| status != "yes"))
+        .collect();
+    assert!(!unresolved.is_empty() || worst == 0);
+    for row in unresolved {
+        let id = row.first().unwrap();
+        let evidence = followups
+            .lines()
+            .find(|line| line.starts_with(&format!("| {id} |")))
+            .unwrap_or_else(|| panic!("{id}: missing follow-up evidence"));
+        assert!(
+            evidence.contains("open:") && evidence.contains('`'),
+            "{evidence}"
+        );
+    }
+}
