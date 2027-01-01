@@ -157,13 +157,16 @@ def test_each_binding_form_matches_backend(name: str, form: str) -> None:
     if form == "f32":
         np = pytest.importorskip("numpy")
         params = inspect.signature(getattr(ode, name)).parameters
-        args = tuple(
-            [np.float32(v) for v in arg]
-            if key in inputs and isinstance(arg, list)
-            else np.float32(arg)
-            if key in inputs
-            else arg
-            for key, arg in zip(params, args, strict=True)
+        args, expected = (
+            tuple(
+                [np.float32(v) for v in arg]
+                if key in inputs and isinstance(arg, list)
+                else np.float32(arg)
+                if key in inputs
+                else arg
+                for key, arg in zip(params, values, strict=True)
+            )
+            for values in (args, expected)
         )
         expected = tuple(_options(arg) for arg in expected)
     backend = _FUNCTIONS[single if form == "f32" else name]
