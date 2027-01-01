@@ -695,7 +695,7 @@ CALL STATIC "rm_ode_validate_options"
 
 Call: `rm_ode_dop853_work_len`. Pass the state size by value and the result by
 reference. `OUTLEN` is a count of `COMP-2` values, not bytes. Check `ST` before
-using it; a size whose work length overflows is rejected.
+using it. The length saturates at the largest `size_t` when it overflows.
 
 ```cobol
 CALL STATIC "rm_ode_dop853_work_len"
