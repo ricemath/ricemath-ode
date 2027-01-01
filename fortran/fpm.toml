@@ -40,3 +40,8 @@ main = "test_extra.f90"
 name = "test_dae"
 source-dir = "test"
 main = "test_dae.f90"
+
+[[test]]
+name = "test_gaps"
+source-dir = "test"
+main = "test_gaps.f90"
