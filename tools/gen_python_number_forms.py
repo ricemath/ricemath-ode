@@ -28,7 +28,8 @@ def generate() -> tuple[str, str]:
         inputs = [
             json.dumps(arg.arg)
             for arg in node.args.args
-            if ast.unparse(arg.annotation) in ("T", "F", "float")
+            if arg.annotation is not None
+            and ast.unparse(arg.annotation) in ("T", "F", "float")
             and arg.arg not in ("out", "work", "jy", "jt")
         ]
         single = json.dumps(node.name + "_f32") if rows[node.name]["f32"] != "-" else "None"

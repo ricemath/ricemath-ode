@@ -10,6 +10,7 @@ import subprocess
 import sys
 from fractions import Fraction
 from pathlib import Path
+from typing import SupportsFloat, cast
 
 import pyrmathode as ode
 import pytest
@@ -132,7 +133,7 @@ def _snapshot(result: object, args: tuple) -> object:
         if isinstance(value, list):
             return [bits(item) for item in value]
         if isinstance(value, float) or type(value).__module__ == "numpy":
-            return struct.pack("d", float(value))
+            return struct.pack("d", float(cast("SupportsFloat", value)))
         if isinstance(value, ctypes.Structure):
             return tuple(getattr(value, field[0]) for field in value._fields_)
         return value

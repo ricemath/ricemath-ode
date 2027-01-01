@@ -65,7 +65,7 @@ def _call(
         seen = True
         _validate(value)
         use_single = use_single and isinstance(value, float32)
-    if use_single and seen:
+    if use_single and seen and single is not None:
         return backend[single](*(_options(arg) for arg in args))
     return backend[name](*args)
 
