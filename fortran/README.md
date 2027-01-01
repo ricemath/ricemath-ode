@@ -312,7 +312,7 @@ All callback procedures use `bind(c)`. The same `ctx` pointer goes to the rule, 
 
 All callback real arguments use `real(c_double)`, and `ctx` is `type(c_ptr), value`. The stiff observers report steps and cannot stop a solve.
 
-Checked in `fortran/test/test_gaps.f90`: the length calls read `tests/data/plain_api.tsv`; the tableau reads `tests/data/radau5.tsv`; the initial step reads `tests/fixtures/cases.tsv`; the solvers read the decay rows of `tests/data/dop853.tsv`; integrals and directed events read `tests/data/solve_integral.tsv` and `tests/data/event_dir.tsv`. The tests include backward integration, invalid dimensions and arrays, overflow, zero spans and an observer stop. The observer runs in `test_ode.f90` and `test_dae.f90` replay the stiff and implicit reference states and check their interpolation tables.
+Checked in `fortran/test/test_gaps.f90`: the length calls read `tests/data/plain_api.tsv`; the tableau reads `tests/data/radau5.tsv`; the initial step reads the generated initial-step cases; the solvers read the decay rows of `tests/data/dop853.tsv`; integrals and directed events read `tests/data/solve_integral.tsv` and `tests/data/event_dir.tsv`. The tests include backward integration, invalid dimensions and arrays, overflow, zero spans and an observer stop. The observer runs in `test_ode.f90` and `test_dae.f90` replay the stiff and implicit reference states and check their interpolation tables.
 
 ### Other calls
 

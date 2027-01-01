@@ -4,7 +4,7 @@ program test_gaps
   use, intrinsic :: ieee_arithmetic
   use ricemath_ode
   use decay_rhs, only: decay, half, decay_jac
-  use extra_rhs, only: time_jac => decay_jac, oscillator
+  use extra_rhs, only: oscillator
   use dae_problems, only: robertson, robertson_jac
   use gap_observers
   implicit none

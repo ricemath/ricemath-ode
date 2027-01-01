@@ -10,6 +10,18 @@ module gap_observers
     real(c_double) :: last_y(3) = 0.0_c_double
   end type observation
 contains
+  !> Analytic decay Jacobian with the state and time derivative ABI.
+  subroutine time_jac(t, y, dfdy, dfdt, n, ctx) bind(c)
+    real(c_double), value :: t
+    real(c_double), intent(in) :: y(*)
+    real(c_double), intent(out) :: dfdy(*), dfdt(*)
+    integer(c_size_t), value :: n
+    type(c_ptr), value :: ctx
+    dfdy(1) = -1.0_c_double + 0.0_c_double * (t + y(1) + real(n))
+    dfdt(1) = 0.0_c_double
+    if (c_associated(ctx)) dfdt(1) = 0.0_c_double
+  end subroutine time_jac
+
   !> Check the accepted-step ABI and stop only when the caller requests it.
   function accepted_observer(step, ctx) bind(c) result(stop)
     type(ode_accepted), intent(in) :: step
