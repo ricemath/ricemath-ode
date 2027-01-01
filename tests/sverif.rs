@@ -6,9 +6,9 @@ mod common;
 
 use ricemath_ode::linalg::{lu_det, lu_factor, lu_solve, lu_solve_transpose};
 use ricemath_ode::{
-    error_norm, hermite, richardson_work_len, solve, solve_dense, solve_event, solve_fixed,
-    solve_fixed_richardson, solve_with, step, work_len, Accepted, Error, Float, Options, Tableau,
-    BS23, CASH_KARP, DOPRI5, EULER, HEUN, MIDPOINT, RALSTON, RK38, RK4, RKF45, SSPRK3,
+    Accepted, BS23, CASH_KARP, DOPRI5, EULER, Error, Float, HEUN, MIDPOINT, Options, RALSTON, RK4,
+    RK38, RKF45, SSPRK3, Tableau, error_norm, hermite, richardson_work_len, solve, solve_dense,
+    solve_event, solve_fixed, solve_fixed_richardson, solve_with, step, work_len,
 };
 
 struct Row {
@@ -290,7 +290,7 @@ macro_rules! by_tableau {
 
 fn tableau_run<T: Float, const S: usize>(tab: &Tableau<S>, r: &Row) {
     let _ = T::EPSILON; // T is fixed by the macro; the orders do not depend on it.
-                        // o and x hold the exact order and the embedded order of the generator.
+    // o and x hold the exact order and the embedded order of the generator.
     assert_eq!(f64::from(tab.order), r.o[0], "{}", r.method);
     assert_eq!(f64::from(tab.error_order), r.o[1], "{}", r.method);
     assert_eq!(tab.stages().to_string(), r.ins[0], "{}", r.method);
@@ -687,7 +687,7 @@ fn time_call<T: Float>(
     len: usize,
 ) -> Result<(), Error<T>> {
     use ricemath_ode::dense::{solve_dense, solve_integral};
-    use ricemath_ode::event::{solve_event, solve_event_dir, EventOptions};
+    use ricemath_ode::event::{EventOptions, solve_event, solve_event_dir};
     use ricemath_ode::fixed::{solve_fixed, solve_fixed_richardson};
     use ricemath_ode::rosenbrock23::{
         fd_jacobian, rosenbrock23, rosenbrock23_fd, rosenbrock23_step,
@@ -2114,11 +2114,7 @@ fn factor_rule<T: Float>(en: T, q: u32, rejected_last: bool, accepted: bool) -> 
     } else {
         T::from_f64(10.0).min(T::from_f64(0.2).max(raw))
     };
-    if rejected_last {
-        fac.min(T::ONE)
-    } else {
-        fac
-    }
+    if rejected_last { fac.min(T::ONE) } else { fac }
 }
 
 fn step_factor_rows<T: Float>() {
@@ -2880,9 +2876,9 @@ fn driver<T: Float, F: FnMut(T, &[T], &mut [T]) + Copy>(
     opts: &Options<T>,
 ) -> Result<(), Error<T>> {
     use ricemath_ode::{
-        richardson_work_len, rosenbrock23, rosenbrock23_fd, rosenbrock23_fd_work_len,
+        EventOptions, richardson_work_len, rosenbrock23, rosenbrock23_fd, rosenbrock23_fd_work_len,
         rosenbrock23_work_len, solve_dense, solve_event, solve_event_dir, solve_fixed_richardson,
-        solve_integral, solve_with, EventOptions,
+        solve_integral, solve_with,
     };
     let (t0, t1) = time;
     let n = y.len().max(1);
@@ -3053,9 +3049,11 @@ fn infinite_inputs<T: Float>() {
             &mut [T::ZERO; 2],
         );
         assert!(named(&r, "y"), "{r:?}");
-        assert!(error_norm(&[inf], &[T::ONE], &[T::ONE], T::ONE, T::ZERO)
-            .to_f64()
-            .is_infinite());
+        assert!(
+            error_norm(&[inf], &[T::ONE], &[T::ONE], T::ONE, T::ZERO)
+                .to_f64()
+                .is_infinite()
+        );
         let (y0, y1, f0, f1) = ([inf], [T::ONE], [T::ZERO], [T::ZERO]);
         let st = Accepted {
             t0: T::ZERO,
