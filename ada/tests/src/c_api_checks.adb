@@ -104,30 +104,6 @@ package body C_Api_Checks is
       end loop;
    end Band_Jac;
 
-   procedure Res
-     (T             : Scalar;
-      Y, Yp, Output : System.Address;
-      N             : Count;
-      Unused_Ctx    : System.Address)
-   with Convention => C;
-   procedure Res
-     (T             : Scalar;
-      Y, Yp, Output : System.Address;
-      N             : Count;
-      Unused_Ctx    : System.Address)
-   is
-      V : Vector (0 .. Natural (N) - 1)
-      with Import, Address => Y;
-      P : Vector (0 .. Natural (N) - 1)
-      with Import, Address => Yp;
-      R : Vector (0 .. Natural (N) - 1)
-      with Import, Address => Output;
-   begin
-      R (0) := P (0) + V (0);
-      R (1) := V (1) - Scalar (Ricemath_Ode.Libm.Exp (0.0 * Long_Float (T)));
-   --  Use the known DAE y1=sin(t), with a native C math call below.
-   end Res;
-
    function Sin (X : Scalar) return Scalar
    with Import, Convention => C, External_Name => "sin";
 
@@ -135,19 +111,20 @@ package body C_Api_Checks is
      (T             : Scalar;
       Y, Yp, Output : System.Address;
       N             : Count;
-      Ctx           : System.Address)
+      Unused_Ctx           : System.Address)
    with Convention => C;
    procedure Known_Res
      (T             : Scalar;
       Y, Yp, Output : System.Address;
       N             : Count;
-      Ctx           : System.Address)
+      Unused_Ctx           : System.Address)
    is
-      R : Vector (0 .. Natural (N) - 1)
-      with Import, Address => Output;
+      V : Vector (0 .. Natural (N) - 1) with Import, Address => Y;
+      P : Vector (0 .. Natural (N) - 1) with Import, Address => Yp;
+      R : Vector (0 .. Natural (N) - 1) with Import, Address => Output;
    begin
-      Res (T, Y, Yp, Output, N, Ctx);
-      R (1) := R (1) + 1.0 - Sin (T);
+      R (0) := P (0) + V (0);
+      R (1) := V (1) - Sin (T);
    end Known_Res;
 
    procedure Dae_Jac
