@@ -72,6 +72,13 @@ Arguments are positional or by name. Lengths are taken from the lists.
 
 | Function (f64 and f32) | C function | Result |
 |---|---|---|
+| `default_options`, `default_options_f32` | `rm_ode_default_options` | Options with the default field values |
+| `validate_options`, `validate_options_f32` | `rm_ode_validate_options` | `None`; rejects invalid fields |
+| `error_norm`, `error_norm_f32` | `rm_ode_error_norm` | `float`; requires equal input lengths |
+| `method_stages` | `rm_ode_method_stages` | Stage count for method codes 0 through 10 |
+| `work_len` | `rm_ode_work_len` | Workspace length in float elements |
+| `richardson_work_len` | `rm_ode_richardson_work_len` | Richardson workspace length |
+| `version` | `rm_ode_version` | Library version string |
 | `lu_factor`, `lu_factor_f32` | `rm_ode_lu_factor` | `None`; `a` and `pivots` change |
 | `lu_solve`, `lu_solve_f32` | `rm_ode_lu_solve` | `None`; `b` changes |
 | `band_len`, `band_len_f32` | `rm_ode_band_len` | `int` |
