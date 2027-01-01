@@ -5,3 +5,4 @@ Run focused gate checks; the factory runs the full gate after this session.
 Confirmed 18 callback exclusions and seven worksheet-compatible APIs; existing harness excuses for those seven will be removed so missing exports fail.
 Added failing harness checks for all seven exports, generated tableau/length replay and invalid inputs. mw-test cannot select the C test (passes unsupported --collect-only to cargo); using the declared XLL gate commands directly.
 Red test confirmed: harness reported seven missing exports and failed. Implemented seven UDFs, documented eighteen callback exclusions, updated registrations/docs, and regenerated the XLL gap list.
+Language coverage and page checks pass. Cross-compiling the updated XLL/harness with the full strict warning flags; checking all page/source generators and preparing fixture replay.
