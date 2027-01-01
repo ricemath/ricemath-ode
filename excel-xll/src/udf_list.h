@@ -30,7 +30,7 @@ UDF(dop853_error_norm, DOP853_ERROR_NORM, dopnorm, "Compute the dimensionless DO
 UDF(dop853_work_len, DOP853_WORK_LEN, onelength, "Return DOP853 workspace element count; n is the dimensionless state dimension.")
 UDF(radau5_work_len, RADAU5_WORK_LEN, onelength, "Return Radau IIA 5 workspace element count; n is the dimensionless state dimension.")
 UDF(radau5_fd_work_len, RADAU5_FD_WORK_LEN, onelength, "Return finite-difference Radau IIA 5 workspace element count; n is the dimensionless state dimension.")
-UDF(method_stages, METHOD_STAGES, method, "Return the stage count of an explicit method; method is a dimensionless ID from 0 to 4.")
+UDF(method_stages, METHOD_STAGES, method, "Return the stage count of an explicit method; method is a dimensionless ID from 0 to 10.")
 UDF(radau5_tableau, RADAU5_TABLEAU, noargs, "Return twelve dimensionless coefficients in one row: three nodes c, then the nine row-major entries of a.")
 UDF(validate_options, VALIDATE_OPTIONS, options, "Validate scalar solver options; return zero on success or a worksheet error; tolerances and step limit dimensionless, atol in state units, step sizes in time units.")
 UDF(version, VERSION, noargs, "Return the linked core library version as text; no arguments or units.")

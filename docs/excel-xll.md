@@ -64,7 +64,7 @@ elements, not bytes. Use consistent state units Y, time units T and matrix units
 | `ODE.DOP853_WORK_LEN` | `n` (dimension) | `rm_ode_dop853_work_len` |
 | `ODE.RADAU5_WORK_LEN` | `n` (dimension) | `rm_ode_radau5_work_len` |
 | `ODE.RADAU5_FD_WORK_LEN` | `n` (dimension) | `rm_ode_radau5_fd_work_len` |
-| `ODE.METHOD_STAGES` | `method` (ID from 0 through 4) | `rm_ode_method_stages` |
+| `ODE.METHOD_STAGES` | `method` (ID from 0 through 10) | `rm_ode_method_stages` |
 | `ODE.RADAU5_TABLEAU` | none; returns three nodes then nine row-major coefficients, all dimensionless | `rm_ode_radau5_tableau` |
 | `ODE.VALIDATE_OPTIONS` | `rtol` (dimensionless), `atol` (Y), `first_step, max_step` (T), `max_steps` (count) | `rm_ode_validate_options` |
 | `ODE.VERSION` | none; returns the linked core version as text | `rm_ode_version` |
@@ -76,7 +76,7 @@ though their values are replaced in the returned array.
 
 `VALIDATE_OPTIONS` returns zero for valid options and a worksheet error otherwise. It accepts five scalar fields;
 `first_step=0` selects automatic step size, `max_step` must be finite and positive, and `max_steps` must be an integer
-from 1 through 16777216. Both tolerances must be finite and nonnegative. `VERSION` returns an Excel text value.
+from 1 through 16777216. Both tolerances must be finite and nonnegative, with a positive sum. `VERSION` returns an Excel text value.
 `RADAU5_TABLEAU` returns a horizontal array of twelve values: `c[0..3]`, then the row-major 3 by 3 matrix `a`.
 
 `DOP853_ERROR_NORM` uses the cell count of `err5` as the state dimension; `err3`, `y0` and `y1` must each contain at least that many numeric cells. Extra cells are ignored after range validation. The returned scaled error is dimensionless. BDF and DAE workspace helpers return counts without invoking a solver or callback.
@@ -94,7 +94,7 @@ on integer overflow. Rosenbrock workspace lengths are `n*n + 9*n` and, for finit
 run a solver in Excel.
 
 `METHOD_STAGES` takes the C method ID. Method numbers are BS23 = 0, DOPRI5 = 1, RKF45 = 2,
-CASH_KARP = 3, RK4 = 4. C error kinds are ok = 0, invalid_input = 1, step_size_too_small = 2, too_many_steps = 3, non_finite_value
+CASH_KARP = 3, RK4 = 4, EULER = 5, MIDPOINT = 6, HEUN = 7, RALSTON = 8, SSPRK3 = 9, RK38 = 10. C error kinds are ok = 0, invalid_input = 1, step_size_too_small = 2, too_many_steps = 3, non_finite_value
 = 4, singular_matrix = 5, null_pointer = 6, panic = 7, unknown_error = 8. These numbers are converted to Excel errors below; they
 are not worksheet results.
 
@@ -136,8 +136,10 @@ require native callbacks for the right-hand side, residual, Jacobian or observer
 native function pointers. The same limitation applies to `dop853_dense_prepare`, `dop853_solve`,
 `dop853_solve_dense` and `dop853_solve_event`, including their `_f32` forms. Use the C API for these calls.
 
-The XLL also excludes the other callback-based BDF and Radau solvers. The Radau workspace helpers and tableau
-are outside this worksheet interface. All registered numeric calculations use double precision.
+The same callback limitation excludes `dop853_step`, `fd_jacobian`, `initial_step`, `radau5`, `radau5_fd`,
+`radau5_mass`, `radau5_mass_fd`, `radau5_observe`, `rosenbrock23`, `rosenbrock23_fd`, `rosenbrock23_step`,
+`solve_dense`, `solve_event`, `solve_event_dir`, `solve_fixed`, `solve_fixed_richardson`, `solve_integral` and
+`solve_with`. The Radau workspace helpers and tableau are exposed above. All registered numeric calculations use double precision.
 
 `default_options` returns a C options record with an infinite default `max_step`; Excel numeric cells cannot
 represent infinity. The XLL therefore does not expose this record. Explicit exceptions for this coverage task

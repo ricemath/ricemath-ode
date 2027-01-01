@@ -28,23 +28,25 @@ static int equal(const XLOPER12 *v, const char *s) {
 }
     return 1; }
 
+static int registration_check(int n, XLOPER12 **args, XLOPER12 *out) {
+    check(n >= 10 && n <= 16); int matched = 0;
+    if (n < 10 || n > 16) { return 1; }
+    for (size_t i = 0; i < sizeof names / sizeof names[0]; ++i) {
+        if (!equal(args[3], names[i])) { continue; }
+        ++seen[i]; matched = 1; check(n == counts[i]); check(equal(args[2], types[i])); check(equal(args[6], "ricemath ode"));
+        check(args[9]->xltype == xltypeStr && args[9]->val.str[0] > 0);
+        if (n > 10) { check(args[10]->xltype == xltypeStr && args[10]->val.str[0] > 0); }
+    }
+    check(matched); ++registrations; out->xltype = xltypeNum; out->val.num = registrations; return xlretSuccess;
+}
+
 __declspec(dllexport) int WINAPI MdCallBack12(int fn, int n, XLOPER12 **args, XLOPER12 *out);
 int WINAPI MdCallBack12(int fn, int n, XLOPER12 **args, XLOPER12 *out) {
     static XCHAR module[] = {4, 't', 'e', 's', 't'};
     if (fn == xlGetName) { out->xltype = xltypeStr; out->val.str = module; return xlretSuccess; }
     if (fn == xlFree) { ++released; return xlretSuccess; }
     if (fn == xlCoerce && n == 2 && args[0] != NULL && args[0]->xltype == xltypeMulti) { *out = *args[0]; return xlretSuccess; }
-    if (fn == xlfRegister) {
-        check(n >= 10 && n <= 16); int matched = 0;
-        if (n >= 10 && n <= 16) { for (size_t i = 0; i < 35; ++i) { if (equal(args[3], names[i])) {
-            ++seen[i]; matched = 1; check(n == counts[i]); check(equal(args[2], types[i])); check(equal(args[6], "ricemath ode"));
-            check(args[9]->xltype == xltypeStr && args[9]->val.str[0] > 0);
-            if (n > 10) { check(args[10]->xltype == xltypeStr && args[10]->val.str[0] > 0); }
-        }
-}
-}
-        check(matched); ++registrations; out->xltype = xltypeNum; out->val.num = registrations; return xlretSuccess;
-    }
+    if (fn == xlfRegister) { return registration_check(n, args, out); }
     return 1; }
 
 typedef int (WINAPI *Lifecycle)(void);

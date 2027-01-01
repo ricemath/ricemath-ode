@@ -220,7 +220,7 @@ static XLOPER12 *version_call(void) {
 #define TYPE_method "QB$"
 #define ARGS_method "method"
 #define COUNT_method 1
-#define HELP_method "Method ID, dimensionless integer: BS23=0, DOPRI5=1, RKF45=2, CASH_KARP=3, RK4=4."
+#define HELP_method "Method ID, dimensionless integer, 0 to 10; see the XLL guide."
 #define WRAP_options(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double rtol, double atol, double first_step, double max_step, double max_steps); XLOPER12 *WINAPI xll_##name(double rtol, double atol, double first_step, double max_step, double max_steps) { return validate_options_call(rtol, atol, first_step, max_step, max_steps); }
 #define TYPE_options "QBBBBB$"
 #define ARGS_options "rtol,atol,first_step,max_step,max_steps"
