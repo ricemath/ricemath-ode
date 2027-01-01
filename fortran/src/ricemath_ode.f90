@@ -53,7 +53,7 @@ module ricemath_ode
   end type ode_event
 
   !> The accepted step of a solve (rm_ode_accepted): the states and slopes at both ends.
-  type, bind(c) :: c_accepted
+  type, bind(c), public :: ode_accepted
     real(c_double) :: t0 = 0.0_c_double
     real(c_double) :: t1 = 0.0_c_double
     type(c_ptr) :: y0 = c_null_ptr
@@ -61,7 +61,7 @@ module ricemath_ode
     type(c_ptr) :: f0 = c_null_ptr
     type(c_ptr) :: f1 = c_null_ptr
     integer(c_size_t) :: n = 0
-  end type c_accepted
+  end type ode_accepted
 
   !> The Jacobian df/dy, row-major n by n: jac(t, y, dfdy, n, ctx). Write a bind(c) procedure with this interface.
   abstract interface
@@ -145,7 +145,189 @@ module ricemath_ode
   end interface
   public :: ode_dae_jacobian
 
+  !> Observer arrays are borrowed and are valid only during the callback.
+  abstract interface
+    function ode_observer(step, ctx) bind(c) result(stop)
+      import :: ode_accepted, c_ptr, c_int32_t
+      type(ode_accepted), intent(in) :: step
+      type(c_ptr), value :: ctx
+      integer(c_int32_t) :: stop
+    end function ode_observer
+    subroutine ode_radau_observer(t0, t1, y0, z, n, ctx) bind(c)
+      import :: c_double, c_size_t, c_ptr
+      real(c_double), value :: t0, t1
+      real(c_double), intent(in) :: y0(*), z(*)
+      integer(c_size_t), value :: n
+      type(c_ptr), value :: ctx
+    end subroutine ode_radau_observer
+    subroutine ode_bdf_observer(t0, t1, order, d, n, ctx) bind(c)
+      import :: c_double, c_size_t, c_ptr
+      real(c_double), value :: t0, t1
+      integer(c_size_t), value :: order, n
+      real(c_double), intent(in) :: d(*)
+      type(c_ptr), value :: ctx
+    end subroutine ode_bdf_observer
+  end interface
+  public :: ode_observer, ode_radau_observer, ode_bdf_observer
+
   interface
+    function c_band_len(n, kl, ku, out, detail) bind(c, name="rm_ode_band_len")
+      import :: c_int32_t, c_ptr, c_size_t
+      integer(c_size_t), value :: n, kl, ku
+      integer(c_size_t), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_band_len
+    end function c_band_len
+    function c_dop853_work_len(n, out, detail) bind(c, name="rm_ode_dop853_work_len")
+      import :: c_int32_t, c_ptr, c_size_t
+      integer(c_size_t), value :: n
+      integer(c_size_t), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_dop853_work_len
+    end function c_dop853_work_len
+    function c_bdf_observe(f, jac, observe, ctx, t0, t1, y, n, options, work, work_len, pivots, pivots_len, out, detail) &
+        bind(c, name="rm_ode_bdf_observe")
+      import :: c_int32_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_stats
+      type(c_funptr), value :: f
+      type(c_funptr), value :: jac, observe
+      type(c_ptr), value :: ctx
+      real(c_double), value :: t0, t1
+      real(c_double), intent(inout) :: y(*)
+      integer(c_size_t), value :: n
+      type(ode_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      integer(c_size_t), intent(inout) :: pivots(*)
+      integer(c_size_t), value :: pivots_len
+      type(ode_stats), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_bdf_observe
+    end function c_bdf_observe
+    function c_radau5_observe(f, jac, observe, ctx, t0, t1, y, n, options, work, work_len, pivots, pivots_len, out, detail) &
+        bind(c, name="rm_ode_radau5_observe")
+      import :: c_int32_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_stats
+      type(c_funptr), value :: f
+      type(c_funptr), value :: jac, observe
+      type(c_ptr), value :: ctx
+      real(c_double), value :: t0, t1
+      real(c_double), intent(inout) :: y(*)
+      integer(c_size_t), value :: n
+      type(ode_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      integer(c_size_t), intent(inout) :: pivots(*)
+      integer(c_size_t), value :: pivots_len
+      type(ode_stats), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_radau5_observe
+    end function c_radau5_observe
+    function c_dae_observe(f, jac, observe, ctx, t0, t1, y, yp, n, options, work, work_len, pivots, pivots_len, out, detail) &
+        bind(c, name="rm_ode_dae_observe")
+      import :: c_int32_t, c_int8_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_stats
+      type(c_funptr), value :: f
+      type(c_funptr), value :: jac, observe
+      type(c_ptr), value :: ctx
+      real(c_double), value :: t0, t1
+      real(c_double), intent(inout) :: y(*), yp(*)
+      integer(c_size_t), value :: n
+      type(ode_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      integer(c_size_t), intent(inout) :: pivots(*)
+      integer(c_size_t), value :: pivots_len
+      type(ode_stats), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_dae_observe
+    end function c_dae_observe
+    function c_solve_with(method, f, observe, ctx, t0, t1, y, n, options, work, work_len, out, detail) &
+        bind(c, name="rm_ode_solve_with")
+      import :: c_int32_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_stats
+      integer(c_int32_t), value :: method
+      type(c_funptr), value :: f, observe
+      type(c_ptr), value :: ctx
+      real(c_double), value :: t0, t1
+      real(c_double), intent(inout) :: y(*)
+      integer(c_size_t), value :: n
+      type(ode_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(ode_stats), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_solve_with
+    end function c_solve_with
+    function c_solve_integral(method, f, ctx, t0, t1, y, n, integral, integral_len, options, work, work_len, &
+        out, detail) &
+        bind(c, name="rm_ode_solve_integral")
+      import :: c_int32_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_stats
+      integer(c_int32_t), value :: method
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_double), value :: t0, t1
+      real(c_double), intent(inout) :: y(*)
+      integer(c_size_t), value :: n
+      real(c_double), intent(inout) :: integral(*)
+      integer(c_size_t), value :: integral_len
+      type(ode_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(ode_stats), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_solve_integral
+    end function c_solve_integral
+    function c_solve_event_dir(method, f, g, ctx, t0, t1, y, n, options, direction, work, work_len, out, detail) &
+        bind(c, name="rm_ode_solve_event_dir")
+      import :: c_int32_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_event
+      integer(c_int32_t), value :: method
+      type(c_funptr), value :: f, g
+      type(c_ptr), value :: ctx
+      real(c_double), value :: t0, t1
+      real(c_double), intent(inout) :: y(*)
+      integer(c_size_t), value :: n, work_len
+      type(ode_options), intent(in) :: options
+      integer(c_int32_t), value :: direction
+      real(c_double), intent(inout) :: work(*)
+      type(ode_event), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_solve_event_dir
+    end function c_solve_event_dir
+    function c_rosenbrock23(f, jac, ctx, t0, t1, y, n, options, work, work_len, pivots, pivots_len, out, detail) &
+        bind(c, name="rm_ode_rosenbrock23")
+      import :: c_int32_t, c_ptr, c_size_t, c_double, c_funptr, ode_options, ode_stats
+      type(c_funptr), value :: f
+      type(c_funptr), value :: jac
+      type(c_ptr), value :: ctx
+      real(c_double), value :: t0, t1
+      real(c_double), intent(inout) :: y(*)
+      integer(c_size_t), value :: n
+      type(ode_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      integer(c_size_t), intent(inout) :: pivots(*)
+      integer(c_size_t), value :: pivots_len
+      type(ode_stats), intent(out) :: out
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_rosenbrock23
+    end function c_rosenbrock23
+    function c_initial_step(f, ctx, t0, t1, y, f0, n, q, options, work, work_len, out, detail) &
+        bind(c, name="rm_ode_initial_step")
+      import :: c_funptr, c_ptr, c_double, c_size_t, c_int32_t, ode_options
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx, detail
+      real(c_double), value :: t0, t1
+      real(c_double), intent(in) :: y(*), f0(*)
+      integer(c_size_t), value :: n, work_len
+      integer(c_int32_t), value :: q
+      type(ode_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      real(c_double), intent(out) :: out
+      integer(c_int32_t) :: c_initial_step
+    end function c_initial_step
+    function c_radau5_tableau(c, a, detail) bind(c, name="rm_ode_radau5_tableau")
+      import :: c_double, c_ptr, c_int32_t
+      real(c_double), intent(out) :: c(*), a(*)
+      type(c_ptr), value :: detail
+      integer(c_int32_t) :: c_radau5_tableau
+    end function c_radau5_tableau
     function c_default_options(out, detail) bind(c, name="rm_ode_default_options")
       import :: c_int32_t, c_ptr, ode_options
       type(ode_options), intent(out) :: out
@@ -780,8 +962,8 @@ module ricemath_ode
       integer(c_int32_t) :: c_fd_jacobian
     end function c_fd_jacobian
     function c_hermite(step, t, out, out_len, detail) bind(c, name="rm_ode_hermite")
-      import :: c_int32_t, c_ptr, c_size_t, c_double, c_accepted
-      type(c_accepted), intent(in) :: step
+      import :: c_int32_t, c_ptr, c_size_t, c_double, ode_accepted
+      type(ode_accepted), intent(in) :: step
       real(c_double), value :: t
       real(c_double), intent(inout) :: out(*)
       integer(c_size_t), value :: out_len
@@ -885,6 +1067,10 @@ module ricemath_ode
             ode_fd_jacobian, ode_hermite, ode_rosenbrock23_step, ode_rosenbrock23_fd, ode_solve_event, &
             ode_solve_fixed_richardson, &
             ode_error_name, ode_version
+
+  public :: ode_band_len, ode_dop853_work_len, ode_initial_step, ode_radau5_tableau, &
+            ode_bdf_observe, ode_dae_observe, ode_radau5_observe, ode_rosenbrock23, &
+            ode_solve_event_dir, ode_solve_integral, ode_solve_with
 
 contains
 
@@ -1597,7 +1783,7 @@ contains
     real(c_double), intent(in), target :: y0(:), y1(:), f0(:), f1(:)
     real(c_double), intent(inout) :: out(:)
     integer :: status
-    type(c_accepted) :: step
+    type(ode_accepted) :: step
     step%t0 = t0
     step%t1 = t1
     step%n = int(size(y0), c_size_t)
@@ -1694,4 +1880,226 @@ contains
                                           int(wlen, c_size_t), stats, c_null_ptr))
   end function ode_solve_fixed_richardson
 
+  !> Solve and report each accepted step through a borrowed interpolation table.
+  function ode_bdf_observe(f, jac, observe, ctx, t0, t1, y, options, stats) result(status)
+    procedure(ode_rhs) :: f
+    procedure(ode_jacobian) :: jac
+    procedure(ode_bdf_observer) :: observe
+    type(c_ptr), intent(in) :: ctx
+    real(c_double), intent(in) :: t0, t1
+    real(c_double), intent(inout) :: y(:)
+    type(ode_options), intent(in) :: options
+    type(ode_stats), intent(out) :: stats
+    integer :: status
+    integer(c_size_t) :: wlen
+    real(c_double), allocatable :: work(:)
+    integer(c_size_t), allocatable :: pivots(:)
+    status = int(c_bdf_work_len(int(size(y), c_size_t), wlen, c_null_ptr))
+    if (status /= ODE_OK) return
+    allocate (work(max(int(wlen), 1)), pivots(max(size(y), 1)))
+    status = int(c_bdf_observe(c_funloc(f), c_funloc(jac), c_funloc(observe), ctx, t0, t1, y, int(size(y), c_size_t), options, &
+                  work, int(size(work), c_size_t), pivots, int(size(pivots), c_size_t), stats, &
+                  c_null_ptr))
+  end function ode_bdf_observe
+
+  !> Solve and report each accepted step through a borrowed interpolation table.
+  function ode_radau5_observe(f, jac, observe, ctx, t0, t1, y, options, stats) result(status)
+    procedure(ode_rhs) :: f
+    procedure(ode_jacobian) :: jac
+    procedure(ode_radau_observer) :: observe
+    type(c_ptr), intent(in) :: ctx
+    real(c_double), intent(in) :: t0, t1
+    real(c_double), intent(inout) :: y(:)
+    type(ode_options), intent(in) :: options
+    type(ode_stats), intent(out) :: stats
+    integer :: status
+    integer(c_size_t) :: wlen
+    real(c_double), allocatable :: work(:)
+    integer(c_size_t), allocatable :: pivots(:)
+    status = int(c_radau5_work_len(int(size(y), c_size_t), wlen, c_null_ptr))
+    if (status /= ODE_OK) return
+    allocate (work(max(int(wlen), 1)), pivots(max(3 * size(y), 1)))
+    status = int(c_radau5_observe(c_funloc(f), c_funloc(jac), c_funloc(observe), ctx, t0, t1, y, int(size(y), c_size_t), &
+                  options, work, int(size(work), c_size_t), pivots, int(size(pivots), c_size_t), &
+                  stats, c_null_ptr))
+  end function ode_radau5_observe
+
+  !> Solve and report each accepted step through a borrowed interpolation table.
+  function ode_dae_observe(f, jac, observe, ctx, t0, t1, y, yp, options, stats) result(status)
+    procedure(ode_residual) :: f
+    procedure(ode_dae_jacobian) :: jac
+    procedure(ode_bdf_observer) :: observe
+    type(c_ptr), intent(in) :: ctx
+    type(ode_options), intent(in) :: options
+    type(ode_stats), intent(out) :: stats
+    integer :: status
+    integer(c_size_t) :: wlen
+    real(c_double), allocatable :: work(:)
+    integer(c_size_t), allocatable :: pivots(:)
+    real(c_double), intent(in) :: t0, t1
+    real(c_double), intent(inout) :: y(:), yp(:)
+    if (size(yp) /= size(y)) then
+      status = ODE_INVALID_INPUT
+      return
+    end if
+    status = int(c_dae_work_len(int(size(y), c_size_t), wlen, c_null_ptr))
+    if (status /= ODE_OK) return
+    allocate (work(max(int(wlen), 1)), pivots(max(size(y), 1)))
+    status = int(c_dae_observe(c_funloc(f), c_funloc(jac), c_funloc(observe), ctx, t0, t1, y, yp, int(size(y), c_size_t), &
+                  options, work, int(size(work), c_size_t), pivots, int(size(pivots), c_size_t), stats, c_null_ptr))
+  end function ode_dae_observe
+
+  !> Solve with an observer; a nonzero callback result stops after the accepted step.
+  function ode_solve_with(method, f, observe, ctx, t0, t1, y, options, stats) result(status)
+    integer, intent(in) :: method
+    procedure(ode_rhs) :: f
+    procedure(ode_observer) :: observe
+    type(c_ptr), intent(in) :: ctx
+    real(c_double), intent(in) :: t0, t1
+    real(c_double), intent(inout) :: y(:)
+    type(ode_options), intent(in) :: options
+    type(ode_stats), intent(out) :: stats
+    integer :: status
+    real(c_double), allocatable :: work(:)
+    integer :: wl
+    status = ode_work_len(method, size(y), wl)
+    if (status /= 0) return
+    allocate (work(max(wl, 1)))
+    status = int(c_solve_with(int(method, c_int32_t), c_funloc(f), c_funloc(observe), ctx, t0, t1, y, &
+                         int(size(y), c_size_t), options, work, int(wl, c_size_t), stats, c_null_ptr))
+  end function ode_solve_with
+
+  !> Solve and integrate each state component over the time interval.
+  function ode_solve_integral(method, f, ctx, t0, t1, y, integral, options, stats) result(status)
+    integer, intent(in) :: method
+    procedure(ode_rhs) :: f
+    type(c_ptr), intent(in) :: ctx
+    real(c_double), intent(in) :: t0, t1
+    real(c_double), intent(inout) :: y(:)
+    real(c_double), intent(out) :: integral(:)
+    type(ode_options), intent(in) :: options
+    type(ode_stats), intent(out) :: stats
+    integer :: status
+    real(c_double), allocatable :: work(:)
+    integer :: wl
+    status = ode_work_len(method, size(y), wl)
+    if (status /= 0) return
+    allocate (work(max(wl, 1)))
+    status = int(c_solve_integral(int(method, c_int32_t), c_funloc(f), ctx, t0, t1, y, &
+                         int(size(y), c_size_t), integral, int(size(integral), c_size_t), options, &
+                         work, int(wl, c_size_t), stats, c_null_ptr))
+  end function ode_solve_integral
+
+  !> Locate a crossing with direction -1 (falling), 0 (either), or 1 (rising).
+  function ode_solve_event_dir(method, f, g, ctx, t0, t1, y, options, direction, event) result(status)
+    integer, intent(in) :: method, direction
+    procedure(ode_rhs) :: f
+    procedure(ode_event_fn) :: g
+    type(c_ptr), intent(in) :: ctx
+    real(c_double), intent(in) :: t0, t1
+    real(c_double), intent(inout) :: y(:)
+    type(ode_options), intent(in) :: options
+    type(ode_event), intent(out) :: event
+    integer :: status
+    real(c_double), allocatable :: work(:)
+    integer :: wl
+    status = ode_work_len(method, size(y), wl)
+    if (status /= ODE_OK) return
+    allocate (work(max(wl + size(y), 1)))
+    status = int(c_solve_event_dir(int(method, c_int32_t), c_funloc(f), c_funloc(g), ctx, t0, t1, y, &
+                               int(size(y), c_size_t), options, int(direction, c_int32_t), work, &
+                               int(size(work), c_size_t), event, c_null_ptr))
+  end function ode_solve_event_dir
+
+  !> Solve a stiff problem with the supplied state and time Jacobian.
+  function ode_rosenbrock23(f, jac, ctx, t0, t1, y, options, stats) result(status)
+    procedure(ode_rhs) :: f
+    procedure(ode_jac_dt) :: jac
+    type(c_ptr), intent(in) :: ctx
+    real(c_double), intent(in) :: t0, t1
+    real(c_double), intent(inout) :: y(:)
+    type(ode_options), intent(in) :: options
+    type(ode_stats), intent(out) :: stats
+    integer :: status
+    integer(c_size_t) :: wlen
+    real(c_double), allocatable :: work(:)
+    integer(c_size_t), allocatable :: pivots(:)
+    status = int(c_rosenbrock23_work_len(int(size(y), c_size_t), wlen, c_null_ptr))
+    if (status /= ODE_OK) return
+    allocate (work(max(int(wlen), 1)), pivots(max(size(y), 1)))
+    status = int(c_rosenbrock23(c_funloc(f), c_funloc(jac), ctx, t0, t1, y, int(size(y), c_size_t), &
+                  options, work, int(size(work), c_size_t), pivots, int(size(pivots), c_size_t), &
+                  stats, c_null_ptr))
+  end function ode_rosenbrock23
+
+  !> Estimate a positive first step; f0 contains f(t0, y), q is the error-estimate order.
+  function ode_initial_step(f, ctx, t0, t1, y, f0, q, options, h) result(status)
+    procedure(ode_rhs) :: f
+    type(c_ptr), intent(in) :: ctx
+    real(c_double), intent(in) :: t0, t1, y(:), f0(:)
+    integer, intent(in) :: q
+    type(ode_options), intent(in) :: options
+    real(c_double), intent(out) :: h
+    integer :: status
+    real(c_double), allocatable :: work(:)
+    h = 0.0_c_double
+    if (size(f0) /= size(y) .or. q < 0) then
+      status = ODE_INVALID_INPUT
+      return
+    end if
+    allocate (work(max(2 * size(y), 1)))
+    status = int(c_initial_step(c_funloc(f), ctx, t0, t1, y, f0, int(size(y), c_size_t), &
+                               int(q, c_int32_t), options, work, int(size(work), c_size_t), h, c_null_ptr))
+  end function ode_initial_step
+
+  !> Give the three Radau nodes and the nine matrix entries in row-major order.
+  function ode_radau5_tableau(c, a) result(status)
+    real(c_double), intent(out) :: c(:), a(:)
+    integer :: status
+    if (size(c) < 3 .or. size(a) < 9) then
+      status = ODE_INVALID_INPUT
+      return
+    end if
+    status = int(c_radau5_tableau(c, a, c_null_ptr))
+  end function ode_radau5_tableau
+
+  !> Give the storage length of a band matrix.
+  function ode_band_len(n, kl, ku, length) result(status)
+    integer, intent(in) :: n, kl, ku
+    integer, intent(out) :: length
+    integer :: status
+    integer(c_size_t) :: out
+    length = 0
+    if (n < 0 .or. kl < 0 .or. ku < 0) then
+      status = ODE_INVALID_INPUT
+      return
+    end if
+    status = int(c_band_len(int(n, c_size_t), int(kl, c_size_t), int(ku, c_size_t), out, c_null_ptr))
+    if (status /= ODE_OK) return
+    if (out < 0_c_size_t .or. out > int(huge(length), c_size_t)) then
+      status = ODE_INVALID_INPUT
+      return
+    end if
+    length = int(out)
+  end function ode_band_len
+
+  !> Give the work length for DOP853.
+  function ode_dop853_work_len(n, length) result(status)
+    integer, intent(in) :: n
+    integer, intent(out) :: length
+    integer :: status
+    integer(c_size_t) :: out
+    length = 0
+    if (n < 0) then
+      status = ODE_INVALID_INPUT
+      return
+    end if
+    status = int(c_dop853_work_len(int(n, c_size_t), out, c_null_ptr))
+    if (status /= ODE_OK) return
+    if (out < 0_c_size_t .or. out > int(huge(length), c_size_t)) then
+      status = ODE_INVALID_INPUT
+      return
+    end if
+    length = int(out)
+  end function ode_dop853_work_len
 end module ricemath_ode

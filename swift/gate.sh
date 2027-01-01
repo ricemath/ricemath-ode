@@ -2,7 +2,7 @@
 # Swift package gate: generator check, build, tests, and the example of the page.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-command -v swift >/dev/null 2>&1 || { echo "SKIPPED: Swift: swift is not installed, nothing was tested"; exit 0; }
+command -v swift >/dev/null 2>&1 || { echo "MISSING TOOL: swift" >&2; exit 1; }
 fail() { echo "error: Swift gate: $*" >&2; exit 1; }
 export CARGO_NET_OFFLINE=true
 

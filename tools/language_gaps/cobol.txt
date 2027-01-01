@@ -28,8 +28,6 @@ dop853_solve_dense_f32
 dop853_solve_event_f32
 dop853_solve_f32
 dop853_step_f32
-dop853_work_len
-method_stages
 radau5_f32
 radau5_fd_f32
 radau5_fd_work_len_f32
@@ -41,5 +39,4 @@ radau5_tableau_f32
 radau5_work_len_f32
 solve_event_dir_f32
 solve_event_f32
-validate_options
 validate_options_f32
