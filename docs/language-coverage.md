@@ -24,6 +24,12 @@ Each language folder of this library should offer the same functions as the C he
 | java | dae_observe | per-step callback with native arrays |
 | java | radau5_observe | per-step callback with native arrays |
 | java | radau5_tableau | constants of the method |
+| perl | bdf_observe | The per-step callback receives the native Nordsieck history array d of order+1 rows, a raw C pointer that the FFI layer cannot bound; the record is read only through the C library. |
+| perl | default_options | The options record is a C struct whose max_step default is infinity; the Perl options hash fills the same defaults (rtol 1e-3, atol 1e-6, first_step 0, max_step infinity, max_steps 100000) in options_arg, so no separate call exists. |
+| perl | method_stages | The Perl API takes the method by name or number and sizes work arrays with work_len, so the stage count is never read from C. |
+| perl | radau5_observe | The per-step callback receives the native stage array z, a raw C pointer that the FFI layer cannot bound; the record is read only through the C library. |
+| perl | radau5_tableau | The call fills two caller buffers with constants of the method; the constants are fixed by the C library and Perl reads no tableau of its own. |
+| perl | validate_options | Every solver call validates its options in the C library and throws Math::RiceMath::Ode::Error with the detail record, so a separate check call has no Perl caller. |
 | r | bdf_observe | per-step observer with native history arrays |
 | r | dae_observe | per-step observer with native history arrays, as bdf_observe |
 | r | dop853_work_len | the R solvers of DOP853 allocate their own work memory |
