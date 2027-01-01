@@ -31,7 +31,8 @@ def generate() -> str:
             and arg.arg not in ("out", "work", "jy", "jt")
         ]
         single = json.dumps(node.name + "_f32") if rows[node.name]["f32"] != "-" else "None"
-        lines.append(f'    "{node.name}": ({single}, ({", ".join(inputs)},)),')
+        reals = ", ".join(inputs) + ("," if len(inputs) == 1 else "")
+        lines.append(f'    "{node.name}": ({single}, ({reals})),')
     lines += ["}", ""]
     return "\n".join(lines)
 
