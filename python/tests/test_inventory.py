@@ -1,9 +1,15 @@
 """D5.11: every C function has a Python name in both precisions and a stub in __init__.pyi."""
 
+import ctypes as c
+import importlib
+import os
 import re
+import struct
 from pathlib import Path
 
 import pyrmathode
+import pytest
+from pyrmathode import _native
 
 ROOT = Path(__file__).resolve().parents[2]
 # C-only helpers with a Python counterpart: the error kinds map to the OdeError
@@ -12,12 +18,8 @@ C_ONLY = {"error_kind", "error_kind_name"}
 # C functions the Python package does not export yet (open D5.11 gap in docs/sverif/report.md).
 # The set is exact: a new Python name or a new missing name makes the tests fail.
 PYTHON_GAP = {
-    "default_options",
-    "error_norm",
     "hermite",
     "initial_step",
-    "method_stages",
-    "richardson_work_len",
     "solve",
     "solve_dense",
     "solve_event",
@@ -27,7 +29,6 @@ PYTHON_GAP = {
     "solve_integral",
     "solve_with",
     "step",
-    "validate_options",
     "dop853_work_len",
     "dop853_step",
     "dop853_error_norm",
@@ -66,8 +67,6 @@ PYTHON_GAP = {
     "radau5_observe",
     "radau5_tableau",
     "radau5_work_len",
-    "version",
-    "work_len",
 }
 
 
@@ -109,3 +108,54 @@ def test_error_variants_are_declared() -> None:
         "SingularMatrixError",
     ):
         assert issubclass(getattr(pyrmathode, name), pyrmathode.OdeError)
+
+
+@pytest.mark.parametrize("backend", ["ctypes", "pyo3"])
+def test_public_numeric_helpers_match_c_bits(backend: str) -> None:
+    """Fresh helper calls use public names and preserve the C result in each precision."""
+    api = pyrmathode
+    if backend == "pyo3":
+        directory = os.environ.get("RICEMATH_ODE_PYO3_DIR")
+        if not directory:
+            pytest.skip("RICEMATH_ODE_PYO3_DIR is not set")
+        path = str(Path(directory) / "pyrmathode")
+        if path not in pyrmathode.__path__:
+            pyrmathode.__path__.append(path)
+        api = importlib.import_module("pyrmathode._native_pyo3")
+    for suffix, scalar in (("", c.c_double), ("_f32", c.c_float)):
+        defaults = getattr(api, "default_options" + suffix)()
+        expected = _native.TYPES["rm_ode_options" + suffix]()
+        detail = _native.TYPES["rm_ode_error_detail"]()
+        assert getattr(_native.LIB, "rm_ode_default_options" + suffix)(expected, detail) == 0
+        for field, _ in expected._fields_:
+            assert getattr(defaults, field) == getattr(expected, field)
+        getattr(api, "validate_options" + suffix)(defaults)
+        for numerator in range(1, 6):
+            err = [numerator / 32, -numerator / 64]
+            y0, y1 = [numerator / 8, -2.0], [0.5, numerator / 4]
+            out = scalar()
+            assert (
+                getattr(_native.LIB, "rm_ode_error_norm" + suffix)(
+                    (scalar * 2)(*err),
+                    (scalar * 2)(*y0),
+                    (scalar * 2)(*y1),
+                    2,
+                    scalar(1 / 1024),
+                    scalar(1 / 128),
+                    out,
+                    detail,
+                )
+                == 0
+            )
+            got = getattr(api, "error_norm" + suffix)(err, y0, y1, 1 / 1024, 1 / 128)
+            assert struct.pack("d", got) == struct.pack("d", out.value)
+    for name, args in (
+        ("method_stages", (0,)),
+        ("work_len", (7, 3)),
+        ("richardson_work_len", (7, 3)),
+    ):
+        out = c.c_size_t()
+        detail = _native.TYPES["rm_ode_error_detail"]()
+        assert getattr(_native.LIB, "rm_ode_" + name)(*args, out, detail) == 0
+        assert getattr(api, name)(*args) == out.value
+    assert api.version().encode() == _native.LIB.rm_ode_version()

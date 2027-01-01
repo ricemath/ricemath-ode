@@ -39,3 +39,25 @@ CRITERIA:
 3. Given each spec test file, when tests/sverif.rs counts InvalidInput checks, then no file has zero.
 4. Given docs/sverif/report.md, when rows D6.10, D7.1, D7.4 and D7.8 are read, then each is yes with its passing test.
 5. Given the head, when tools/gate.sh runs, then it exits 0 with last line GATE GREEN and each new test runs in under 5 seconds.
+
+## Repair ledger (2027-01-01)
+
+The work definitions above are retained. This ledger records the current evidence without
+assigning a new grade. `tests/sverif.rs::open_findings_have_current_dispositions` requires
+an entry for every statement that recheck 3 left open.
+
+| Statement | Disposition and proof or remaining work |
+|---|---|
+| D5.11 | repaired helper gap: `python/tests/test_inventory.py::test_public_numeric_helpers_match_c_bits` compares seven newly public helper families with C, using five fresh norm inputs in both precisions and both backends. `default_options`, `validate_options`, `error_norm`, `method_stages`, `work_len`, `richardson_work_len` and `version` now have public names and stubs. `python/tests/test_pyo3_parity.py` checks signatures and error details. Full solver and interpolation adapters remain open in `PYTHON_GAP`: these require public Python APIs and both backend implementations, not raw ctypes declarations. |
+| D5.12 | repaired in part: `wasm/examples/fixture_results.rs` now loads the nine extension file pairs, and `python/tests/test_replay.py::test_fixture_rows_replay` consumes those native calls, as does `wasm/tests/replay.mjs`. The old claim that these suites replay no tests/data file is false. Full closure remains open: Python has no DOP853 or Radau data adapter, and newly added methods must be included rather than excluded by a blanket name prefix. |
+| D5.13 | open: `tests/sverif.rs::d5_13_fresh_points_have_five_rows_per_function` checks fresh Rust oracle coverage, not cross-binding equivalence. A shared five-input-per-function-and-type harness across Rust, C, wasm, Python and pure Go is still required. Existing fixture replay must not be relabeled as fresh-input evidence. |
+| D5.14 | open: `capi/tests/replay.rs` and the Python/wasm replay suites check selected errors. A common D3 table with every requested case and every detail field, including reason, index and found value, is still required across bindings. Matching a status code and field alone is insufficient. |
+| D6.10 | open: `tests/sverif.rs::d6_5_spec_citations_are_in_provenance` checks the source register. No prohibited source was read for these repairs. Historical absence of copied text cannot be proved from the current tree or a name search; it needs a provenance review of the original source material. No external page is fetched in this task. |
+| D7.1 | open: `tests/sverif.rs::d7_1_regenerated_fixtures_match_the_audit_table` preserves the recorded byte audit. The four platform-dependent outputs in the report are not silently replaced. Reproduction needs the generator headers' Python, mpmath, numpy and scipy versions and floating-point backend; a matching package version alone does not fix BLAS differences. A portable route-X tolerance comparison is useful numerical evidence but cannot establish byte equality. |
+| D7.4 | repaired audit interpretation in part: `tests/sverif.rs::d7_4_d7_5_fixture_k_inventory` now excludes error-row sentinels from numerical bounds. The finite-difference Jacobian and Richardson pairs have no non-power-of-two numerical bound. The other two pairs remain open under PLAN.md D12: their exact measured-factor rules and reasons are recorded in the corresponding specs, without widening any bound or changing a fixture. Replacing them with larger powers of two would weaken checks and is not done. |
+| D7.8 | repaired zero-check gaps: `invalid_storage_precedes_callback` in tests/cash_karp.rs, tests/dopri5.rs, tests/rkf45.rs, tests/solve.rs and tests/step.rs, `tests/rosenbrock23.rs::invalid_storage_precedes_callbacks`, and `tests/fixed_tableaus.rs::invalid_steps_precede_callback` exercise invalid calls in both precisions before callbacks. The inventory now requires every existing per-spec test file to contain a direct InvalidInput check. Exhaustive per-argument coverage remains open: a name count is a lower bound, not proof of every argument; shared checks are in tests/sverif.rs. |
+
+No ignored test remains in tests/sverif.rs. Historical `SKIPPED` text in dod.md describes
+source downloads; it is retained because downloads and mutation runs are excluded here.
+The full gate is reserved for the factory in this session; focused checks are recorded in
+the worker notes. These repairs do not claim `GATE GREEN` without running the gate.

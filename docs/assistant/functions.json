@@ -339,6 +339,105 @@
    "source": "golub_matrix"
   },
   {
+   "function": "default_options",
+   "summary": "Default tolerance and step-control options",
+   "other_names": [
+    "default tolerances",
+    "solver settings"
+   ],
+   "group": "storage",
+   "whole_task": false,
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "as documented",
+     "meaning": "The returned value; fields and units are in python/README.md."
+    }
+   ],
+   "forms": [
+    "default_options_f32"
+   ],
+   "example": {
+    "arguments": {},
+    "result": {
+     "rtol": 0.001,
+     "atol": 1e-06,
+     "first_step": 0.0,
+     "max_step": "inf",
+     "max_steps": 100000
+    }
+   },
+   "source": "definition"
+  },
+  {
+   "function": "error_norm",
+   "summary": "Local error relative to absolute and relative tolerances",
+   "other_names": [
+    "scaled root mean square",
+    "step acceptance error"
+   ],
+   "group": "storage",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "err",
+     "unit": "as documented",
+     "meaning": "The err input; limits are in python/README.md."
+    },
+    {
+     "name": "y0",
+     "unit": "as documented",
+     "meaning": "The y0 input; limits are in python/README.md."
+    },
+    {
+     "name": "y1",
+     "unit": "as documented",
+     "meaning": "The y1 input; limits are in python/README.md."
+    },
+    {
+     "name": "atol",
+     "unit": "as documented",
+     "meaning": "The atol input; limits are in python/README.md."
+    },
+    {
+     "name": "rtol",
+     "unit": "as documented",
+     "meaning": "The rtol input; limits are in python/README.md."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "as documented",
+     "meaning": "The returned value; fields and units are in python/README.md."
+    }
+   ],
+   "forms": [
+    "error_norm_f32"
+   ],
+   "example": {
+    "arguments": {
+     "err": [
+      0.03125,
+      -0.015625
+     ],
+     "y0": [
+      0.125,
+      -2.0
+     ],
+     "y1": [
+      0.5,
+      0.25
+     ],
+     "atol": 0.0009765625,
+     "rtol": 0.0078125
+    },
+    "result": 4.574156378436844
+   },
+   "source": "definition"
+  },
+  {
    "function": "fd_jacobian",
    "summary": "Rates of change with respect to state and time, estimated by small input changes",
    "other_names": [
@@ -735,7 +834,8 @@
    "other_names": [
     "transposed linear system",
     "transpose solve",
-    "ODE.LU_SOLVE_TRANSPOSE"
+    "ODE.LU_SOLVE_TRANSPOSE",
+    "matrix turned on its diagonal"
    ],
    "group": "linear",
    "whole_task": false,
@@ -842,6 +942,76 @@
      "n": 2
     },
     "result": 10.0
+   },
+   "source": "definition"
+  },
+  {
+   "function": "method_stages",
+   "summary": "Stage count for an explicit method code",
+   "other_names": [
+    "number of stages",
+    "method stage count"
+   ],
+   "group": "storage",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "method",
+     "unit": "as documented",
+     "meaning": "The method input; limits are in python/README.md."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "as documented",
+     "meaning": "The returned value; fields and units are in python/README.md."
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "method": 0
+    },
+    "result": 4
+   },
+   "source": "definition"
+  },
+  {
+   "function": "richardson_work_len",
+   "summary": "Work space size for Richardson extrapolation",
+   "other_names": [
+    "step doubling workspace",
+    "Richardson solver memory"
+   ],
+   "group": "storage",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "stages",
+     "unit": "as documented",
+     "meaning": "The stages input; limits are in python/README.md."
+    },
+    {
+     "name": "n",
+     "unit": "as documented",
+     "meaning": "The n input; limits are in python/README.md."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "as documented",
+     "meaning": "The returned value; fields and units are in python/README.md."
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "stages": 4,
+     "n": 3
+    },
+    "result": 24
    },
    "source": "definition"
   },
@@ -1273,6 +1443,108 @@
      "n": 2
     },
     "result": 22
+   },
+   "source": "definition"
+  },
+  {
+   "function": "validate_options",
+   "summary": "Validation of tolerance and step-control fields",
+   "other_names": [
+    "check solver options",
+    "check tolerances"
+   ],
+   "group": "storage",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "options",
+     "unit": "as documented",
+     "meaning": "The options input; limits are in python/README.md."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "as documented",
+     "meaning": "The returned value; fields and units are in python/README.md."
+    }
+   ],
+   "forms": [
+    "validate_options_f32"
+   ],
+   "example": {
+    "arguments": {
+     "options": {
+      "rtol": 0.001,
+      "atol": 1e-06,
+      "first_step": 0,
+      "max_step": 1,
+      "max_steps": 100000
+     }
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "version",
+   "summary": "Version of the loaded numerical library",
+   "other_names": [
+    "library version string",
+    "package version identifier"
+   ],
+   "group": "storage",
+   "whole_task": false,
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "as documented",
+     "meaning": "The returned value; fields and units are in python/README.md."
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {},
+    "result": "0.1.2"
+   },
+   "source": "definition"
+  },
+  {
+   "function": "work_len",
+   "summary": "Work space size for explicit solvers",
+   "other_names": [
+    "explicit workspace size",
+    "adaptive solver memory"
+   ],
+   "group": "storage",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "stages",
+     "unit": "as documented",
+     "meaning": "The stages input; limits are in python/README.md."
+    },
+    {
+     "name": "n",
+     "unit": "as documented",
+     "meaning": "The n input; limits are in python/README.md."
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "as documented",
+     "meaning": "The returned value; fields and units are in python/README.md."
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "stages": 4,
+     "n": 3
+    },
+    "result": 18
    },
    "source": "definition"
   }

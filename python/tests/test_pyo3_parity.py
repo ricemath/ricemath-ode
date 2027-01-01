@@ -35,7 +35,7 @@ def params(fn: object) -> list[tuple[str, object]]:
 
 def test_every_ctypes_name_has_the_same_signature() -> None:
     """Each public name (f64 and f32 forms) is in both, with equal parameters and defaults."""
-    assert len(CTYPES) == 32
+    assert len(CTYPES) == 42
     for name, fn in CTYPES.items():
         assert params(getattr(native, name)) == params(fn), name
 
@@ -108,6 +108,8 @@ def cases(s: str) -> list[tuple[str, list]]:
     nan = math.nan
     singular = [1.0, 2.0, 2.0, 4.0]
     return [
+        ("validate_options", [options(s, 0)]),
+        ("error_norm", [[1.0], [], [1.0], 1e-6, 1e-3]),
         ("lu_factor", [singular, 2, [0, 0]]),
         ("lu_factor", [[1.0], 0, [0]]),
         ("lu_solve", [[1.0], 2, [0, 0], [1.0, 1.0]]),
@@ -208,3 +210,15 @@ def test_import_switch(*, present: bool) -> None:
         assert out == ["pyrmathode._native_pyo3", "pyrmathode._native_pyo3", "band_len_f32"]
     else:
         assert out == ["pyrmathode._functions", "pyrmathode._errors", "call"]
+
+
+@pytest.mark.parametrize("method", [-1, 11, 1000])
+def test_method_stages_errors_equal_c(method: int) -> None:
+    """Unknown methods keep the C status, argument position, reason and numeric fields."""
+    method_stages = CTYPES["method_stages"]
+    assert callable(method_stages)
+    with pytest.raises(Exception, match=ANY_MESSAGE) as want:
+        method_stages(method)
+    with pytest.raises(Exception, match=ANY_MESSAGE) as got:
+        native.method_stages(method)
+    assert (str(got.value), vars(got.value)) == (str(want.value), vars(want.value))

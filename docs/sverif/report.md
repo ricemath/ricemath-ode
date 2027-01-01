@@ -3,6 +3,23 @@
 Recheck date: 2026-12-07. Base commit `dad441966405e6f3a88cf6b33e1da6e100dff0e5`. All 134 original statement ids retained.
 This is an evidence audit; no implementation, spec, original fixture or shared replay helper changed.
 
+## Repair status
+
+The historical recheck below is retained. The current per-statement dispositions are in
+`docs/sverif/followups.md`, Repair ledger (2027-01-01). No new grade is assigned.
+Seven public Python helper families now have ctypes and pyo3 implementations and stubs:
+`default_options`, `validate_options`, `error_norm`, `method_stages`, `work_len`,
+`richardson_work_len` and `version`. The helper regression first failed on the missing
+`default_options` name; it now compares defaults, lengths and five fresh norm inputs per
+precision with C. Invalid options, unknown methods and unequal norm slices have backend
+parity checks. `python/tests/test_inventory.py` still pins the exact remaining public API gap.
+
+Seven suites now have direct validation-before-callback tests in both precisions.
+The k inventory excludes error-row sentinels; numerical bounds and fixtures are unchanged.
+The Python/wasm replay generator already loads nine extension file pairs, so the historical
+claim that no tests/data file is replayed is superseded. Complete binding, provenance and
+portable regeneration evidence remains open as detailed in the ledger.
+
 ## Result
 
 Grade B after recheck 3 (row ODE-SVERIF-4-RECHECK-3). Fix rows R3-1, R3-2, R3-3 and R3-5 closed their
@@ -148,21 +165,17 @@ under tests/fixtures or tests/data. Every writer of those folders is a generator
 
 ### Fixture k inventory (D7.4, D7.5)
 
-Every `k` value of every fixture and data file is read. Files with a `k` that is not a power of two:
+Every numerical `k` value of every fixture and data file is read. Error rows have no numerical bound and their placeholder k is excluded. Files with a numerical `k` that is not a power of two:
 
 | File | Values | Not a power of two |
 |---|---|---|
-| tests/data/event_dir.tsv | 316 | 138 |
-| tests/data/event_dir_f32.tsv | 316 | 151 |
-| tests/data/fd_jacobian.tsv | 433 | 1 |
-| tests/data/fd_jacobian_f32.tsv | 217 | 1 |
-| tests/data/fixed_richardson.tsv | 124 | 4 |
-| tests/data/fixed_richardson_f32.tsv | 124 | 4 |
-| tests/data/rosenbrock23_fd.tsv | 40 | 35 |
-| tests/data/rosenbrock23_fd_f32.tsv | 40 | 35 |
+| tests/data/event_dir.tsv | 312 | 138 |
+| tests/data/event_dir_f32.tsv | 312 | 151 |
+| tests/data/rosenbrock23_fd.tsv | 36 | 31 |
+| tests/data/rosenbrock23_fd_f32.tsv | 36 | 31 |
 
-Finding (F4): these extension generators write k as a measured factor, not as the power of two of PLAN.md
-D12. The bound of each row is still in the row (the D7.5 disposition); no fixture is changed.
+Finding (F4): the two remaining extension generator pairs write k as a measured factor, not as the power of two of PLAN.md
+D12. The bound of each row is still in the row (the D7.5 disposition); no fixture is changed. The exact formulas and their reasons are recorded as `bound_policy` in spec/event_dir.yaml, spec/fixed_richardson.yaml and spec/rosenbrock23_fd.yaml. Their PLAN.md D12 discrepancy remains open; documenting the formula does not authorize a wider tolerance.
 
 ### Route P inventory (D7.8)
 
@@ -173,37 +186,37 @@ route-P error check; for these the input rows come only through the shared repla
 |---|---|
 | tests/band_lu.rs | 3 |
 | tests/bdf.rs | 1 |
-| tests/cash_karp.rs | 0 |
+| tests/cash_karp.rs | 1 |
 | tests/control.rs | 1 |
 | tests/dae.rs | 4 |
 | tests/dense.rs | 2 |
 | tests/dop853.rs | 1 |
 | tests/dop853_solve.rs | no file |
-| tests/dopri5.rs | 0 |
+| tests/dopri5.rs | 1 |
 | tests/error_norm_batch.rs | no file |
 | tests/event.rs | 2 |
 | tests/event_dir.rs | 2 |
 | tests/fd_jacobian.rs | 1 |
 | tests/fixed.rs | 1 |
 | tests/fixed_richardson.rs | 1 |
-| tests/fixed_tableaus.rs | 0 |
+| tests/fixed_tableaus.rs | 1 |
 | tests/hermite.rs | 1 |
 | tests/hermite_batch.rs | no file |
 | tests/linalg.rs | 8 |
 | tests/lu_extras.rs | 2 |
 | tests/lu_rcond.rs | 3 |
 | tests/radau5.rs | 1 |
-| tests/rkf45.rs | 0 |
-| tests/rosenbrock23.rs | 0 |
+| tests/rkf45.rs | 1 |
+| tests/rosenbrock23.rs | 1 |
 | tests/rosenbrock23_fd.rs | 4 |
-| tests/solve.rs | 0 |
+| tests/solve.rs | 1 |
 | tests/solve_integral.rs | 1 |
-| tests/step.rs | 0 |
+| tests/step.rs | 1 |
 | tests/tableau.rs | no file |
 
 The two batch specifications use `tests/batch.rs` for their shared bit and length checks.
 
-Finding (F4): the files with 0 above do not prove an input error row for each argument.
+Repair: every existing file above now has a direct InvalidInput check; the seven new tests run in f32 and f64 and assert that invalid inputs are rejected before callbacks. This closes the zero-check gap. A count still cannot prove every argument, so exhaustive per-argument coverage remains open (F4).
 
 ## Extension coverage (D6.9)
 
@@ -370,9 +383,9 @@ Existing replay evidence is retained as partial evidence where the statement exp
 | D5.8 | yes | Go pure exports the named numerical functions and helpers; gate Go builds/tests exercise both precisions. |
 | D5.9 | yes | F1 closed: sverif::d5_9_go_cgo_has_every_c_function passes; Go generic float wrappers provide f64/f32 and the gate builds cgo. |
 | D5.10 | yes | go/variants_test.go::TestD510EveryErrorVariantIsReachedWithDetails passes: InvalidInput (Name rtol), StepSizeTooSmall (T in (0, 2), H finite and nonnegative), TooManySteps (T in [0, 1)), NonFiniteValue (T 0) and SingularMatrix (Column 0) are reached through Solve and LuFactor in float64 and float32; each is matched by errors.As and errors.Is. |
-| D5.11 | no | python/tests/test_inventory.py (gate pytest step) passes and pins the exact gap: each other C function has a Python name in f64 and f32 and a stub in __init__.pyi (C-only: error_kind, error_kind_name), but 18 C functions have no Python name or stub: default_options, error_norm, hermite, initial_step, method_stages, richardson_work_len, solve, solve_dense, solve_event, solve_event_dir, solve_fixed, solve_fixed_richardson, solve_integral, solve_with, step, validate_options, version, work_len. Closing it needs source in python/ricemath_ode, outside this tests-only row (F4). |
-| D5.12 | no | Recheck 3: d5_12_every_data_file_is_replayed_by_the_rust_suite, d5_12_every_data_and_fixture_file_has_a_c_replay and d5_12_generated_files_are_loaded_by_this_suite pass. Inventory (Recheck commands): wasm and Python replay only fixture_results.tsv; no tests/data file has a wasm or Python replay (F4). |
-| D5.13 | SKIPPED | F4 added inventory tests in tests/sverif.rs (d5_5/d5_6 C export names, d5_12 data and fixture replay coverage with the declared fixed_tableaus C gap, d5_13 five rows per fresh function). Fresh generator still has four functions only; no five-input/function/type cross-binding harness exists. Re-running fixture suites cannot establish fresh-input equivalence (F4). |
+| D5.11 | no | Current inventory: python/tests/test_inventory.py pins the missing names and stubs in python/pyrmathode for both precisions, including new DOP853, Radau, BDF and DAE functions. Passing the inventory records the gap; it does not close it. See the current repair ledger (F4). |
+| D5.12 | no | Current native replay generator wasm/examples/fixture_results.rs loads nine extension data pairs; Python and wasm consume these calls. The historical no-tests/data claim is superseded. Full coverage remains open, including Python DOP853/Radau adapters and explicit coverage of new methods. See the repair ledger (F4). |
+| D5.13 | SKIPPED | Fresh Rust oracle coverage now has 420 rows across 20 function tags, checked by d5_13_fresh_points_have_five_rows_per_function. This is not a five-input/function/type cross-binding comparison; that harness remains absent (F4). |
 | D5.14 | SKIPPED | C replay compares status/detail with native and binding suites cover selected errors; full cross-binding D3 detail-field matrix remains absent (F4). |
 | D5.15 | yes | Callback failure contract per binding. wasm: wasm/tests/check-types.mjs rethrows the same JavaScript error from f, g and jac and the instance stays usable. Python: python/tests/test_part2.py::test_callback_exception raises the same exception from the failing callback. Go: go/variants_test.go::TestD515CallbackFailureContract shows a panicking f reaches the caller unchanged and a later Solve succeeds. C: callbacks return void and must not unwind; the C API has no callback failure channel, which is the recorded contract. |
 | D5.16 | yes | `cargo test --offline --locked -j 2 -p ricemath-ode-capi --test threads`: threads_f64 and threads_f32 pass; four threads, private storage, three rounds, compare serial bits/status/detail for solve, events, Rosenbrock and LU fixtures. |
@@ -390,11 +403,11 @@ Existing replay evidence is retained as partial evidence where the statement exp
 | D7.1 | no | Recheck 3: all ten generators rerun into a scratch folder; 18 of 22 files byte-equal, lu_rcond and rosenbrock23_fd pairs differ in the last digits (see Fixture regeneration). Test: `tests/sverif.rs::d7_1_regenerated_fixtures_match_the_audit_table` (F4). |
 | D7.2 | yes | python3 -I tools/check_fixtures.py: 5 files match tests/fixtures/MANIFEST. |
 | D7.3 | yes | Recheck 3 writer audit: test `tests/sverif.rs::d7_3_no_writer_of_fixtures_calls_the_crate`. |
-| D7.4 | no | Recheck 3: every k read; 4 file pairs have k that is not a power of two (see Fixture k inventory). Test: `tests/sverif.rs::d7_4_d7_5_fixture_k_inventory` (F4). |
+| D7.4 | no | Current audit excludes error-row sentinels: 2 file pairs have numerical k that is not a power of two; each measured-factor rule and reason is in its spec (see Fixture k inventory). Test: `tests/sverif.rs::d7_4_d7_5_fixture_k_inventory` (F4). |
 | D7.5 | yes | Approved disposition (Contract dispositions): the bound of each row is in the row. Test: `tests/sverif.rs::d7_4_d7_5_fixture_k_inventory`. The original row text stays in dod.md. |
-| D7.6 | yes | All five ignored sverif tests name open F6/F7; replay_guard should_panic tests have expected text; recheck_report_matches_regression_findings enforces the ignored-finding linkage. |
+| D7.6 | yes | Current tests/sverif.rs has no ignored tests; recheck_report_matches_regression_findings checks the report linkage for any future ignored finding. Historical F6/F7 regressions run and pass. |
 | D7.7 | yes | Standard-library scan of every spec validation test path finds no missing file; check_specs and workspace test compilation pass. |
-| D7.8 | no | Recheck 3 inventory: test files without an InvalidInput check are listed under Route P inventory. Test: `tests/sverif.rs::d7_8_route_p_inventory` (F4). |
+| D7.8 | no | Zero-check gaps repaired in seven suites, both precisions; exhaustive per-argument coverage remains open (see Route P inventory). Test: `tests/sverif.rs::d7_8_route_p_inventory` (F4). |
 | D7.9 | yes | tests/replay_guard.rs rejects wrong values, counts, error names and missing checks in both precisions; all seven tests pass. |
 | D7.10 | yes | Recheck 3: three hand mutations built in a scratch copy, each killed by a named test; docs/mutants/5-hand-spot-checks.md. Test: `tests/sverif.rs::d7_10_hand_mutations_are_recorded`. |
 | D7.11 | yes | F8 resolved: recheck 2 gate run with run-local TMPDIR and XDG_CACHE_HOME (command below) exits 0; the Octave package test, Excel and XLL stages run; last line GATE GREEN. |
