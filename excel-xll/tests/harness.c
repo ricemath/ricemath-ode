@@ -357,6 +357,7 @@ static int coverage_check(HMODULE dll, const char *path) {
 }
 #include "docs.h"
 #include "language_gaps.h"
+#include "language_gaps_2.h"
 int main(int argc, char **argv) {
     if (argc < 2) { return 1; }
 
@@ -367,6 +368,7 @@ int main(int argc, char **argv) {
 
     check(open() == 1); check(registrations == 28); for (size_t i = 0; i < 28; ++i) { check(seen[i] == 1); }
 
+    check(gap2_replay(dll)); gap2_methods(dll); gap2_options(dll); gap2_version(dll);
     check(gap_replay(dll)); test_lengths(dll); test_ranges(dll); test_new(dll); test_interp(dll); check(coverage_check(dll, "capi/include/ricemath_ode.h"));
     int docs_only = argc >= 3 && strcmp(argv[2], "--docs-only") == 0;
     check(docs_check(dll, docs_only && argc >= 4 ? argv[3] : "docs/excel-xll.md"));

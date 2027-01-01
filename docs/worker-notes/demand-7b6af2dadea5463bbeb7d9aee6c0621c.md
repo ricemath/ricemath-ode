@@ -3,3 +3,4 @@ Read the plan and XLL contract before selecting implementations or technical exc
 Add coverage evidence in the language tests and regenerate only affected generated files.
 Run focused gate checks; the factory runs the full gate after this session.
 Confirmed 18 callback exclusions and seven worksheet-compatible APIs; existing harness excuses for those seven will be removed so missing exports fail.
+Added failing harness checks for all seven exports, generated tableau/length replay and invalid inputs. mw-test cannot select the C test (passes unsupported --collect-only to cargo); using the declared XLL gate commands directly.
