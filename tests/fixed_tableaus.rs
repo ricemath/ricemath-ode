@@ -122,3 +122,22 @@ fn replay_f64() {
 fn replay_f32() {
     replay::<f32>(include_str!("data/fixed_tableaus_f32.tsv"));
 }
+
+/// Given zero steps, when using any fixed tableau, then no callback runs.
+#[test]
+fn invalid_steps_precede_callback() {
+    fn check<T: Float, const S: usize>(tab: &Tableau<S>) {
+        let result = solve_fixed(tab, |_, _, _| panic!("callback before validation"),
+            T::ZERO, T::ONE, 0, &mut [T::ONE], &mut vec![T::ZERO; work_len(S, 1)]);
+        assert!(matches!(result, Err(ricemath_ode::Error::InvalidInput { name: "steps", .. })));
+    }
+    macro_rules! both {
+        ($tab:expr) => { check::<f64, { $tab.stages() }>($tab); check::<f32, { $tab.stages() }>($tab); };
+    }
+    both!(&EULER);
+    both!(&MIDPOINT);
+    both!(&HEUN);
+    both!(&RALSTON);
+    both!(&SSPRK3);
+    both!(&RK38);
+}

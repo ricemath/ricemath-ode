@@ -100,3 +100,22 @@ fn observer_sees_every_step() {
     assert!(s.accepted >= 12);
     assert!((y[0] - 3.0_f64.cos()).abs() < 1e-2);
 }
+
+/// Given invalid state or workspace, when solving, then validation precedes the callback.
+#[test]
+fn invalid_storage_precedes_callback() {
+    fn check<T: Float>() {
+        for empty in [false, true] {
+            let mut y = if empty { vec![] } else { vec![T::ONE] };
+            let mut work = [];
+            let result = solve(
+                &BS23, |_, _, _| panic!("callback before validation"),
+                T::ZERO, T::ONE, &mut y, &Options::default(), &mut work,
+            );
+            let expected = if empty { "y" } else { "work" };
+            assert!(matches!(result, Err(Error::InvalidInput { name, .. }) if name == expected));
+        }
+    }
+    check::<f64>();
+    check::<f32>();
+}

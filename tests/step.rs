@@ -55,3 +55,18 @@ fn local_error_order() {
         "{ea} {eb}"
     );
 }
+
+/// Given short stage or output storage, when stepping, then validation precedes the callback.
+#[test]
+fn invalid_storage_precedes_callback() {
+    fn check<T: Float>() {
+        for (klen, ylen, elen, expected) in [(3, 1, 1, "k"), (4, 0, 1, "y_new"), (4, 1, 0, "err")] {
+            let result = step(&BS23, &mut |_, _, _| panic!("callback before validation"),
+                T::ZERO, T::ONE, &[T::ONE], &mut vec![T::ZERO; klen],
+                &mut vec![T::ZERO; ylen], &mut vec![T::ZERO; elen]);
+            assert!(matches!(result, Err(Error::InvalidInput { name, .. }) if name == expected));
+        }
+    }
+    check::<f64>();
+    check::<f32>();
+}

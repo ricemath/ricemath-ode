@@ -149,3 +149,22 @@ fn singular_matrix() {
     );
     assert!(matches!(result, Err(Error::SingularMatrix { column: 0 })));
 }
+
+/// Given short work or pivot storage, when solving, then neither callback runs.
+#[test]
+fn invalid_storage_precedes_callbacks() {
+    fn check<T: Float>() {
+        for short_work in [false, true] {
+            let mut work = vec![T::ZERO; if short_work { 0 } else { rosenbrock23_work_len(1) }];
+            let mut pivots = vec![0; usize::from(short_work)];
+            let result = rosenbrock23(
+                |_, _, _| panic!("rhs before validation"),
+                |_, _, _, _| panic!("jacobian before validation"),
+                T::ZERO, T::ONE, &mut [T::ONE], &Options::default(), &mut work, &mut pivots);
+            let expected = if short_work { "work" } else { "pivots" };
+            assert!(matches!(result, Err(Error::InvalidInput { name, .. }) if name == expected));
+        }
+    }
+    check::<f64>();
+    check::<f32>();
+}
