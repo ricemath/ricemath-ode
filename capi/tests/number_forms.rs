@@ -31,12 +31,13 @@ fn a_tolerance_above_float_range_is_rejected_by_the_native_float_form() {
     let mut single = ricemath_ode_capi::options_to(&ricemath_ode::Options::<f32>::default());
     single.rtol = "3.5e38".parse().unwrap();
     assert!(single.rtol.is_infinite());
-    // SAFETY: both options have live aligned storage; optional detail is null.
-    let (wide_code, single_code) = unsafe {
-        (
-            ricemath_ode_capi::rm_ode_validate_options(&wide, core::ptr::null_mut()),
-            ricemath_ode_capi::rm_ode_validate_options_f32(&single, core::ptr::null_mut()),
-        )
+    // SAFETY: wide has live aligned storage; optional detail is null.
+    let wide_code = unsafe {
+        ricemath_ode_capi::rm_ode_validate_options(&raw const wide, core::ptr::null_mut())
+    };
+    // SAFETY: single has live aligned storage; optional detail is null.
+    let single_code = unsafe {
+        ricemath_ode_capi::rm_ode_validate_options_f32(&raw const single, core::ptr::null_mut())
     };
     assert_eq!(wide_code, 0);
     assert_eq!(

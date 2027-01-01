@@ -57,7 +57,7 @@ def coverage(rows: list[dict[str, str]], exports: dict[str, list[str]]) -> str:
         single = name + "_f32" in exports
         reason = row["reason"]
         if row["f32"] != "-" and not single:
-            if row["module"] != "batch":
+            if name not in ("error_norm_batch", "hermite_batch"):
                 message = f"{name}_f32: missing enabled C form"
                 raise ValueError(message)
             reason = BATCH_REASON + "; " + reason
@@ -123,14 +123,16 @@ def example_test(row: dict[str, str], exports: dict[str, list[str]], tool: Modul
         if function.result.startswith("Result"):
             call += ".unwrap()"
         lines += [f"        let expected = {call};", f"        let mut out = {real}::NAN;"]
-        c_args |= {"out": "&mut out", "detail": "core::ptr::null_mut()"}
+        c_args |= {"out": "&raw mut out", "detail": "core::ptr::null_mut()"}
         if "n" not in c_args:
             c_args["n"] = lengths[0]
         call_args = ", ".join(c_args[p] for p in exports[name + suffix])
         lines += [
             "        // SAFETY: the arrays and output are live, aligned and disjoint.",
-            f"        let status = unsafe {{ ricemath_ode_capi::rm_ode_{name}{suffix}"
-            f"({call_args}) }};",
+            (
+                f"        let status = unsafe {{ ricemath_ode_capi::rm_ode_{name}{suffix}"
+                f"({call_args}) }};"
+            ),
             "        assert_eq!(status, 0);",
             "        assert_eq!(out.to_bits(), expected.to_bits());",
         ]

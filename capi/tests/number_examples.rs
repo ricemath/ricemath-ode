@@ -12,7 +12,7 @@ fn error_norm_index_example() {
         let expected = ricemath_ode::control::error_norm(&err, &y0, &y1, atol, rtol);
         let mut out = f64::NAN;
         // SAFETY: the arrays and output are live, aligned and disjoint.
-        let status = unsafe { ricemath_ode_capi::rm_ode_error_norm(err.as_ptr(), y0.as_ptr(), y1.as_ptr(), err.len(), atol, rtol, &mut out, core::ptr::null_mut()) };
+        let status = unsafe { ricemath_ode_capi::rm_ode_error_norm(err.as_ptr(), y0.as_ptr(), y1.as_ptr(), err.len(), atol, rtol, &raw mut out, core::ptr::null_mut()) };
         assert_eq!(status, 0);
         assert_eq!(out.to_bits(), expected.to_bits());
         out
@@ -26,7 +26,7 @@ fn error_norm_index_example() {
         let expected = ricemath_ode::control::error_norm(&err, &y0, &y1, atol, rtol);
         let mut out = f32::NAN;
         // SAFETY: the arrays and output are live, aligned and disjoint.
-        let status = unsafe { ricemath_ode_capi::rm_ode_error_norm_f32(err.as_ptr(), y0.as_ptr(), y1.as_ptr(), err.len(), atol, rtol, &mut out, core::ptr::null_mut()) };
+        let status = unsafe { ricemath_ode_capi::rm_ode_error_norm_f32(err.as_ptr(), y0.as_ptr(), y1.as_ptr(), err.len(), atol, rtol, &raw mut out, core::ptr::null_mut()) };
         assert_eq!(status, 0);
         assert_eq!(out.to_bits(), expected.to_bits());
         assert!((f64::from(out) - wide).abs() <= 8.0 * f64::from(f32::EPSILON) * wide.abs().max(1.0));
@@ -46,7 +46,7 @@ fn dop853_error_norm_index_example() {
         let expected = ricemath_ode::dop853::dop853_error_norm(&err5, &err3, &y0, &y1, atol, rtol);
         let mut out = f64::NAN;
         // SAFETY: the arrays and output are live, aligned and disjoint.
-        let status = unsafe { ricemath_ode_capi::rm_ode_dop853_error_norm(err5.as_ptr(), err3.as_ptr(), y0.as_ptr(), y1.as_ptr(), err5.len(), atol, rtol, &mut out, core::ptr::null_mut()) };
+        let status = unsafe { ricemath_ode_capi::rm_ode_dop853_error_norm(err5.as_ptr(), err3.as_ptr(), y0.as_ptr(), y1.as_ptr(), err5.len(), atol, rtol, &raw mut out, core::ptr::null_mut()) };
         assert_eq!(status, 0);
         assert_eq!(out.to_bits(), expected.to_bits());
         out
@@ -61,7 +61,7 @@ fn dop853_error_norm_index_example() {
         let expected = ricemath_ode::dop853::dop853_error_norm(&err5, &err3, &y0, &y1, atol, rtol);
         let mut out = f32::NAN;
         // SAFETY: the arrays and output are live, aligned and disjoint.
-        let status = unsafe { ricemath_ode_capi::rm_ode_dop853_error_norm_f32(err5.as_ptr(), err3.as_ptr(), y0.as_ptr(), y1.as_ptr(), err5.len(), atol, rtol, &mut out, core::ptr::null_mut()) };
+        let status = unsafe { ricemath_ode_capi::rm_ode_dop853_error_norm_f32(err5.as_ptr(), err3.as_ptr(), y0.as_ptr(), y1.as_ptr(), err5.len(), atol, rtol, &raw mut out, core::ptr::null_mut()) };
         assert_eq!(status, 0);
         assert_eq!(out.to_bits(), expected.to_bits());
         assert!((f64::from(out) - wide).abs() <= 8.0 * f64::from(f32::EPSILON) * wide.abs().max(1.0));
@@ -78,7 +78,7 @@ fn lu_det_index_example() {
         let expected = ricemath_ode::linalg::lu_det(&a, n, &pivots).unwrap();
         let mut out = f64::NAN;
         // SAFETY: the arrays and output are live, aligned and disjoint.
-        let status = unsafe { ricemath_ode_capi::rm_ode_lu_det(a.as_ptr(), a.len(), n, pivots.as_ptr(), pivots.len(), &mut out, core::ptr::null_mut()) };
+        let status = unsafe { ricemath_ode_capi::rm_ode_lu_det(a.as_ptr(), a.len(), n, pivots.as_ptr(), pivots.len(), &raw mut out, core::ptr::null_mut()) };
         assert_eq!(status, 0);
         assert_eq!(out.to_bits(), expected.to_bits());
         out
@@ -90,7 +90,7 @@ fn lu_det_index_example() {
         let expected = ricemath_ode::linalg::lu_det(&a, n, &pivots).unwrap();
         let mut out = f32::NAN;
         // SAFETY: the arrays and output are live, aligned and disjoint.
-        let status = unsafe { ricemath_ode_capi::rm_ode_lu_det_f32(a.as_ptr(), a.len(), n, pivots.as_ptr(), pivots.len(), &mut out, core::ptr::null_mut()) };
+        let status = unsafe { ricemath_ode_capi::rm_ode_lu_det_f32(a.as_ptr(), a.len(), n, pivots.as_ptr(), pivots.len(), &raw mut out, core::ptr::null_mut()) };
         assert_eq!(status, 0);
         assert_eq!(out.to_bits(), expected.to_bits());
         assert!((f64::from(out) - wide).abs() <= 8.0 * f64::from(f32::EPSILON) * wide.abs().max(1.0));
@@ -109,7 +109,7 @@ fn band_lu_det_index_example() {
         let expected = ricemath_ode::linalg::band_lu_det(&ab, n, kl, ku, &pivots).unwrap();
         let mut out = f64::NAN;
         // SAFETY: the arrays and output are live, aligned and disjoint.
-        let status = unsafe { ricemath_ode_capi::rm_ode_band_lu_det(ab.as_ptr(), ab.len(), n, kl, ku, pivots.as_ptr(), pivots.len(), &mut out, core::ptr::null_mut()) };
+        let status = unsafe { ricemath_ode_capi::rm_ode_band_lu_det(ab.as_ptr(), ab.len(), n, kl, ku, pivots.as_ptr(), pivots.len(), &raw mut out, core::ptr::null_mut()) };
         assert_eq!(status, 0);
         assert_eq!(out.to_bits(), expected.to_bits());
         out
@@ -123,7 +123,7 @@ fn band_lu_det_index_example() {
         let expected = ricemath_ode::linalg::band_lu_det(&ab, n, kl, ku, &pivots).unwrap();
         let mut out = f32::NAN;
         // SAFETY: the arrays and output are live, aligned and disjoint.
-        let status = unsafe { ricemath_ode_capi::rm_ode_band_lu_det_f32(ab.as_ptr(), ab.len(), n, kl, ku, pivots.as_ptr(), pivots.len(), &mut out, core::ptr::null_mut()) };
+        let status = unsafe { ricemath_ode_capi::rm_ode_band_lu_det_f32(ab.as_ptr(), ab.len(), n, kl, ku, pivots.as_ptr(), pivots.len(), &raw mut out, core::ptr::null_mut()) };
         assert_eq!(status, 0);
         assert_eq!(out.to_bits(), expected.to_bits());
         assert!((f64::from(out) - wide).abs() <= 8.0 * f64::from(f32::EPSILON) * wide.abs().max(1.0));
@@ -139,7 +139,7 @@ fn matrix_norm1_index_example() {
         let expected = ricemath_ode::linalg::matrix_norm1(&a, n).unwrap();
         let mut out = f64::NAN;
         // SAFETY: the arrays and output are live, aligned and disjoint.
-        let status = unsafe { ricemath_ode_capi::rm_ode_matrix_norm1(a.as_ptr(), a.len(), n, &mut out, core::ptr::null_mut()) };
+        let status = unsafe { ricemath_ode_capi::rm_ode_matrix_norm1(a.as_ptr(), a.len(), n, &raw mut out, core::ptr::null_mut()) };
         assert_eq!(status, 0);
         assert_eq!(out.to_bits(), expected.to_bits());
         out
@@ -150,7 +150,7 @@ fn matrix_norm1_index_example() {
         let expected = ricemath_ode::linalg::matrix_norm1(&a, n).unwrap();
         let mut out = f32::NAN;
         // SAFETY: the arrays and output are live, aligned and disjoint.
-        let status = unsafe { ricemath_ode_capi::rm_ode_matrix_norm1_f32(a.as_ptr(), a.len(), n, &mut out, core::ptr::null_mut()) };
+        let status = unsafe { ricemath_ode_capi::rm_ode_matrix_norm1_f32(a.as_ptr(), a.len(), n, &raw mut out, core::ptr::null_mut()) };
         assert_eq!(status, 0);
         assert_eq!(out.to_bits(), expected.to_bits());
         assert!((f64::from(out) - wide).abs() <= 8.0 * f64::from(f32::EPSILON) * wide.abs().max(1.0));
@@ -169,7 +169,7 @@ fn lu_rcond1_index_example() {
         let expected = ricemath_ode::linalg::lu_rcond1(&a, n, &pivots, anorm, &mut work).unwrap();
         let mut out = f64::NAN;
         // SAFETY: the arrays and output are live, aligned and disjoint.
-        let status = unsafe { ricemath_ode_capi::rm_ode_lu_rcond1(a.as_ptr(), a.len(), n, pivots.as_ptr(), pivots.len(), anorm, work.as_mut_ptr(), work.len(), &mut out, core::ptr::null_mut()) };
+        let status = unsafe { ricemath_ode_capi::rm_ode_lu_rcond1(a.as_ptr(), a.len(), n, pivots.as_ptr(), pivots.len(), anorm, work.as_mut_ptr(), work.len(), &raw mut out, core::ptr::null_mut()) };
         assert_eq!(status, 0);
         assert_eq!(out.to_bits(), expected.to_bits());
         out
@@ -183,7 +183,7 @@ fn lu_rcond1_index_example() {
         let expected = ricemath_ode::linalg::lu_rcond1(&a, n, &pivots, anorm, &mut work).unwrap();
         let mut out = f32::NAN;
         // SAFETY: the arrays and output are live, aligned and disjoint.
-        let status = unsafe { ricemath_ode_capi::rm_ode_lu_rcond1_f32(a.as_ptr(), a.len(), n, pivots.as_ptr(), pivots.len(), anorm, work.as_mut_ptr(), work.len(), &mut out, core::ptr::null_mut()) };
+        let status = unsafe { ricemath_ode_capi::rm_ode_lu_rcond1_f32(a.as_ptr(), a.len(), n, pivots.as_ptr(), pivots.len(), anorm, work.as_mut_ptr(), work.len(), &raw mut out, core::ptr::null_mut()) };
         assert_eq!(status, 0);
         assert_eq!(out.to_bits(), expected.to_bits());
         assert!((f64::from(out) - wide).abs() <= 8.0 * f64::from(f32::EPSILON) * wide.abs().max(1.0));
