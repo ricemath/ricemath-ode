@@ -1,0 +1,3 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+solve_dense	yes	native	-	-	-		 	f64 and ratio forms off: the arguments are a tableau and a closure that the generated code does not build; integer form off for the same reason; uncertain: to do
+solve_integral	yes	native	-	-	-		 	f64 and ratio forms off: the arguments are a tableau and a closure that the generated code does not build; integer form off for the same reason; uncertain: to do

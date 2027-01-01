@@ -1,0 +1,4 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+batch_kernel	-	-	-	-	-			no real number
+error_norm_batch	yes	native	-	-	-		 	ratio and integer forms off: the arguments are slices of slices that the generated code does not build; uncertain: to do
+hermite_batch	yes	native	-	-	-		 	f64 form off: the arguments are accepted steps that the generated code does not build; ratio and integer forms off for the same reason; uncertain: to do
