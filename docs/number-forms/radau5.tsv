@@ -4,7 +4,7 @@ radau5_fd_work_len	-	-	-	-	-			no real number
 radau5_tableau	yes	native	-	-	-			ratio and integer: no real parameter; uncertain: fixed coefficients have no measured inputs
 radau5_interp	yes	native	-	-	-			ratio and integer forms off: generated Error lacks its required type argument and does not compile; uncertain: to do
 radau5	yes	native	-	-	-			ratio and integer forms off: generated code omits callback or const generic parameters and the Error type argument; uncertain: to do
-radau5_observe	yes	native	-	-	-			ratio and integer forms unavailable: mutable matrix or solver state is not an exact-number input; uncertain: to do
+radau5_observe	yes	native	-	-	-			ratio and integer forms unavailable: the generator does not convert real inputs nested in solver-state tuples; uncertain: to do
 radau5_mass	yes	native	-	-	-			ratio and integer forms off: generated code omits callback or const generic parameters and the Error type argument; uncertain: to do
 radau5_fd	yes	native	-	-	-			ratio and integer forms off: generated code omits callback or const generic parameters and the Error type argument; uncertain: to do
 radau5_mass_fd	yes	native	-	-	-			ratio and integer forms off: generated code omits callback or const generic parameters and the Error type argument; uncertain: to do

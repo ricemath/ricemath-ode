@@ -4,7 +4,7 @@ bdf_fd_work_len	-	-	-	-	-			no real number
 bdf_band_work_len	-	-	-	-	-			no real number
 bdf_interp	yes	native	-	-	-			ratio and integer forms off: generated Error lacks its required type argument and does not compile; uncertain: to do
 bdf	yes	native	-	-	-			ratio and integer forms off: generated code omits callback or const generic parameters and the Error type argument; uncertain: to do
-bdf_observe	yes	native	-	-	-			ratio and integer forms unavailable: mutable matrix or solver state is not an exact-number input; uncertain: to do
+bdf_observe	yes	native	-	-	-			ratio and integer forms unavailable: the generator does not convert real inputs nested in solver-state tuples; uncertain: to do
 bdf_fd	yes	native	-	-	-			ratio and integer forms off: generated code omits callback or const generic parameters and the Error type argument; uncertain: to do
-bdf_band	yes	native	-	-	-			ratio and integer forms unavailable: mutable matrix or solver state is not an exact-number input; uncertain: to do
+bdf_band	yes	native	-	-	-			ratio and integer forms unavailable: the generator does not convert real inputs nested in solver-state tuples; uncertain: to do
 bdf_fixed	yes	native	-	-	-			ratio and integer forms off: generated code omits callback or const generic parameters and the Error type argument; uncertain: to do
