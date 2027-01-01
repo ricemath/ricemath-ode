@@ -26,3 +26,4 @@ validation:
     what: "within 10 tolerance units of rosenbrock23 with the exact jac on each problem; a linear f gives the same accepted steps"
     test: tests/rosenbrock23_fd.rs
 types: [f32, f64]
+bound_policy: "O: k = max(1, 4*abs(numpy_FD_mirror-o)/(atol+rtol*abs(o))); scale = abs(o). X: 100 times the O factor, because Radau uses a different method and step control. These measured factors are not power-of-two ceilings. Invalid-input rows have sentinel k = 0 and no numerical bound."

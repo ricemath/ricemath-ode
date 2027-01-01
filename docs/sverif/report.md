@@ -3,6 +3,16 @@
 Recheck date: 2026-12-07. Base commit `dad441966405e6f3a88cf6b33e1da6e100dff0e5`. All 134 original statement ids retained.
 This is an evidence audit; no implementation, spec, original fixture or shared replay helper changed.
 
+## Repair status
+
+The historical recheck below is retained. The current per-statement dispositions are in
+`docs/sverif/followups.md`, Repair ledger (2027-01-01). No new grade is assigned.
+Seven suites now have direct validation-before-callback tests in both precisions.
+The k inventory excludes error-row sentinels; numerical bounds and fixtures are unchanged.
+The Python/wasm replay generator already loads nine extension file pairs, so the historical
+claim that no tests/data file is replayed is superseded. Complete binding, provenance and
+portable regeneration evidence remains open as detailed in the ledger.
+
 ## Result
 
 Grade B after recheck 3 (row ODE-SVERIF-4-RECHECK-3). Fix rows R3-1, R3-2, R3-3 and R3-5 closed their
@@ -148,21 +158,19 @@ under tests/fixtures or tests/data. Every writer of those folders is a generator
 
 ### Fixture k inventory (D7.4, D7.5)
 
-Every `k` value of every fixture and data file is read. Files with a `k` that is not a power of two:
+Every numerical `k` value of every fixture and data file is read. Error rows have no numerical bound and their placeholder k is excluded. Files with a numerical `k` that is not a power of two:
 
 | File | Values | Not a power of two |
 |---|---|---|
 | tests/data/event_dir.tsv | 316 | 138 |
 | tests/data/event_dir_f32.tsv | 316 | 151 |
-| tests/data/fd_jacobian.tsv | 433 | 1 |
-| tests/data/fd_jacobian_f32.tsv | 217 | 1 |
 | tests/data/fixed_richardson.tsv | 124 | 4 |
 | tests/data/fixed_richardson_f32.tsv | 124 | 4 |
-| tests/data/rosenbrock23_fd.tsv | 40 | 35 |
-| tests/data/rosenbrock23_fd_f32.tsv | 40 | 35 |
+| tests/data/rosenbrock23_fd.tsv | 36 | 31 |
+| tests/data/rosenbrock23_fd_f32.tsv | 36 | 31 |
 
-Finding (F4): these extension generators write k as a measured factor, not as the power of two of PLAN.md
-D12. The bound of each row is still in the row (the D7.5 disposition); no fixture is changed.
+Finding (F4): the three remaining extension generator pairs write k as a measured factor, not as the power of two of PLAN.md
+D12. The bound of each row is still in the row (the D7.5 disposition); no fixture is changed. The exact formulas and their reasons are recorded as `bound_policy` in spec/event_dir.yaml, spec/fixed_richardson.yaml and spec/rosenbrock23_fd.yaml. Their PLAN.md D12 discrepancy remains open; documenting the formula does not authorize a wider tolerance.
 
 ### Route P inventory (D7.8)
 
@@ -173,37 +181,37 @@ route-P error check; for these the input rows come only through the shared repla
 |---|---|
 | tests/band_lu.rs | 3 |
 | tests/bdf.rs | 1 |
-| tests/cash_karp.rs | 0 |
+| tests/cash_karp.rs | 1 |
 | tests/control.rs | 1 |
 | tests/dae.rs | 4 |
 | tests/dense.rs | 2 |
 | tests/dop853.rs | 1 |
 | tests/dop853_solve.rs | no file |
-| tests/dopri5.rs | 0 |
+| tests/dopri5.rs | 1 |
 | tests/error_norm_batch.rs | no file |
 | tests/event.rs | 2 |
 | tests/event_dir.rs | 2 |
 | tests/fd_jacobian.rs | 1 |
 | tests/fixed.rs | 1 |
 | tests/fixed_richardson.rs | 1 |
-| tests/fixed_tableaus.rs | 0 |
+| tests/fixed_tableaus.rs | 1 |
 | tests/hermite.rs | 1 |
 | tests/hermite_batch.rs | no file |
 | tests/linalg.rs | 8 |
 | tests/lu_extras.rs | 2 |
 | tests/lu_rcond.rs | 3 |
 | tests/radau5.rs | 1 |
-| tests/rkf45.rs | 0 |
-| tests/rosenbrock23.rs | 0 |
+| tests/rkf45.rs | 1 |
+| tests/rosenbrock23.rs | 1 |
 | tests/rosenbrock23_fd.rs | 4 |
-| tests/solve.rs | 0 |
+| tests/solve.rs | 1 |
 | tests/solve_integral.rs | 1 |
-| tests/step.rs | 0 |
+| tests/step.rs | 1 |
 | tests/tableau.rs | no file |
 
 The two batch specifications use `tests/batch.rs` for their shared bit and length checks.
 
-Finding (F4): the files with 0 above do not prove an input error row for each argument.
+Repair: every existing file above now has a direct InvalidInput check; the seven new tests run in f32 and f64 and assert that invalid inputs are rejected before callbacks. This closes the zero-check gap. A count still cannot prove every argument, so exhaustive per-argument coverage remains open (F4).
 
 ## Extension coverage (D6.9)
 
@@ -390,11 +398,11 @@ Existing replay evidence is retained as partial evidence where the statement exp
 | D7.1 | no | Recheck 3: all ten generators rerun into a scratch folder; 18 of 22 files byte-equal, lu_rcond and rosenbrock23_fd pairs differ in the last digits (see Fixture regeneration). Test: `tests/sverif.rs::d7_1_regenerated_fixtures_match_the_audit_table` (F4). |
 | D7.2 | yes | python3 -I tools/check_fixtures.py: 5 files match tests/fixtures/MANIFEST. |
 | D7.3 | yes | Recheck 3 writer audit: test `tests/sverif.rs::d7_3_no_writer_of_fixtures_calls_the_crate`. |
-| D7.4 | no | Recheck 3: every k read; 4 file pairs have k that is not a power of two (see Fixture k inventory). Test: `tests/sverif.rs::d7_4_d7_5_fixture_k_inventory` (F4). |
+| D7.4 | no | Current audit excludes error-row sentinels: 3 file pairs have numerical k that is not a power of two; each measured-factor rule and reason is in its spec (see Fixture k inventory). Test: `tests/sverif.rs::d7_4_d7_5_fixture_k_inventory` (F4). |
 | D7.5 | yes | Approved disposition (Contract dispositions): the bound of each row is in the row. Test: `tests/sverif.rs::d7_4_d7_5_fixture_k_inventory`. The original row text stays in dod.md. |
 | D7.6 | yes | All five ignored sverif tests name open F6/F7; replay_guard should_panic tests have expected text; recheck_report_matches_regression_findings enforces the ignored-finding linkage. |
 | D7.7 | yes | Standard-library scan of every spec validation test path finds no missing file; check_specs and workspace test compilation pass. |
-| D7.8 | no | Recheck 3 inventory: test files without an InvalidInput check are listed under Route P inventory. Test: `tests/sverif.rs::d7_8_route_p_inventory` (F4). |
+| D7.8 | no | Zero-check gaps repaired in seven suites, both precisions; exhaustive per-argument coverage remains open (see Route P inventory). Test: `tests/sverif.rs::d7_8_route_p_inventory` (F4). |
 | D7.9 | yes | tests/replay_guard.rs rejects wrong values, counts, error names and missing checks in both precisions; all seven tests pass. |
 | D7.10 | yes | Recheck 3: three hand mutations built in a scratch copy, each killed by a named test; docs/mutants/5-hand-spot-checks.md. Test: `tests/sverif.rs::d7_10_hand_mutations_are_recorded`. |
 | D7.11 | yes | F8 resolved: recheck 2 gate run with run-local TMPDIR and XDG_CACHE_HOME (command below) exits 0; the Octave package test, Excel and XLL stages run; last line GATE GREEN. |

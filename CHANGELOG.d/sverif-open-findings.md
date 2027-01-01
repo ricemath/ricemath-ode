@@ -1,0 +1,1 @@
+- Add direct validation-before-callback checks in both precisions to seven numerical test suites; exclude error-row sentinels from the numerical fixture-bound inventory, document measured-factor policies, and record the remaining independent-verification evidence gaps without assigning a new grade.
