@@ -129,7 +129,8 @@ def example_test(row: dict[str, str], exports: dict[str, list[str]], tool: Modul
         call_args = ", ".join(c_args[p] for p in exports[name + suffix])
         lines += [
             "        // SAFETY: the arrays and output are live, aligned and disjoint.",
-            f"        let status = unsafe {{ ricemath_ode_capi::rm_ode_{name}{suffix}({call_args}) }};",
+            f"        let status = unsafe {{ ricemath_ode_capi::rm_ode_{name}{suffix}"
+            f"({call_args}) }};",
             "        assert_eq!(status, 0);",
             "        assert_eq!(out.to_bits(), expected.to_bits());",
         ]
@@ -173,6 +174,7 @@ def main() -> int:
     for row in rows:
         if row["example"].strip() and row["function"] in exports:
             tests += example_test(row, exports, tool) + "\n"
+    tests = tests.rstrip() + "\n"
     if "--self-test" in sys.argv:
         self_test(rows, exports)
     for name, text in ((REPORT, report), (TESTS, tests)):

@@ -189,4 +189,3 @@ fn lu_rcond1_index_example() {
         assert!((f64::from(out) - wide).abs() <= 8.0 * f64::from(f32::EPSILON) * wide.abs().max(1.0));
     }
 }
-
