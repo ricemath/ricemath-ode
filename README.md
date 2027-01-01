@@ -1698,9 +1698,11 @@ Rules for the inputs:
 
 ## Number types
 
-The state selects `f32` or `f64`, for example `[1.0_f32]` or `[1.0_f64]`. All functions are generic over the sealed trait `Float`, which only `f32` and `f64` implement.
-Times, tolerances and the state all use the same type `T`. Counts use `u32` or `usize`.
-All transcendental operations go through `libm`, so the results are bit-identical on every platform.
+Each function is generic over the sealed trait `Float`, which only `f32` and `f64` implement. You pick the type by the type of your state: `[1.0_f32]` gives `f32` results and `[1.0_f64]` gives `f64` results. Times, tolerances and the state all use the same type. Counts use `u32` or `usize`.
+
+The list `docs/number-forms.tsv` shows, for each function, which forms it has. The column `f32` says `native` when the function takes `f32` itself. The column `ratio` says `rounded` when a separate `_ratio` form takes integers and exact ratios. Today no function has a separate `_ratio` form, so the list shows `-` there.
+
+Exact input is set by the trait `ExactNumber`, which `i32`, `u32`, `i64`, `u64`, `Fraction` and a pair `(i64, i64)` of numerator and denominator implement. `to_f64()` gives `Some` when the `f64` is exact or is one rounding of the exact value. A 64-bit integer that `f64` cannot hold gives `None`, so `9_007_199_254_740_993_i64.to_f64()` is `None`, and `(1, 0).to_f64()` is `None` because the denominator is 0. A `Fraction` result is exact; its `f64` is one rounding of it, so `(1, 3).to_f64()` gives `Some(0.3333333333333333)`.
 
 ## Accuracy
 

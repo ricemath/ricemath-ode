@@ -98,6 +98,8 @@ With the same rule, the event function `g = y - 0.5` and the call `solve_event` 
 - **Many at once.** [`error_norm_batch`](#error_norm_batch) and [`hermite_batch`](#hermite_batch) repeat [`error_norm`](#error_norm) and [`hermite`](#hermite) for many lanes. [`batch_kernel`](#batch_kernel) names the implementation.
 - **Which one first?** Try [`solve`](#solve). If it needs tiny steps or fails, the problem is probably stiff: use [`rosenbrock23`](#rosenbrock23).
 
+Each function takes `f32` or `f64` through its state type. The list `docs/number-forms.tsv` shows which forms each function has. Exact integers and ratios go through the `ExactNumber` trait: an integer that `f64` cannot hold, such as `9_007_199_254_740_993_i64`, gives `None` from `to_f64()`, and so does a ratio with the denominator 0. A `Fraction` result is exact, and its `f64` is one rounding of it, so `(1, 3).to_f64()` gives `Some(0.3333333333333333)`.
+
 ## Set up and run
 
 Add the library to your Rust program with `cargo add ricemath-ode`. You write the rule of change as a function. You pick a method table, the tolerances and a work space. Then you call a solver. The other pages show the same functions for each language.
