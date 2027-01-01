@@ -964,19 +964,22 @@ fn function_doc<'a>(source: &'a str, name: &str) -> &'a str {
 
 #[test]
 fn d6_2_lu_factor_documents_units_and_citation() {
-    let doc = function_doc(&read_repo("src/linalg.rs"), "lu_factor");
+    let source = read_repo("src/linalg.rs");
+    let doc = function_doc(&source, "lu_factor");
     assert!(doc.contains("read:") && doc.contains("units"), "{doc}");
 }
 
 #[test]
 fn d6_3_richardson_documents_f32_computation() {
-    let doc = function_doc(&read_repo("src/fixed.rs"), "solve_fixed_richardson");
+    let source = read_repo("src/fixed.rs");
+    let doc = function_doc(&source, "solve_fixed_richardson");
     assert!(doc.contains("f32") && doc.contains("caller"), "{doc}");
 }
 
 #[test]
 fn d6_4_integral_has_runnable_example() {
-    let doc = function_doc(&read_repo("src/dense.rs"), "solve_integral");
+    let source = read_repo("src/dense.rs");
+    let doc = function_doc(&source, "solve_integral");
     assert!(doc.contains("/// ```"), "{doc}");
 }
 
