@@ -1,0 +1,1 @@
+- Document the three tested COBOL helper calls and register the nine existing Java and R coverage exclusions with their binding reasons. Check the shared reasons against both language coverage tests.

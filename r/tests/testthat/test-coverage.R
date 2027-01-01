@@ -26,3 +26,15 @@ test_that("Given the C header, when R is read, then each C function is in R", {
   }
   expect_identical(missing, character(0), info = paste(missing, collapse = " "))
 })
+
+# The shared register must preserve the reasons used by the R header coverage check.
+test_that("Given excluded R calls, when coverage is read, then each reason is registered", {
+  paths <- c("docs/language-coverage.md", "../../../docs/language-coverage.md")
+  path <- paths[file.exists(paths)][1]
+  expect_false(is.na(path))
+  rows <- readLines(path)
+  for (name in names(not_offered)) {
+    expect_true(paste0("| r | ", name, " | ", not_offered[[name]], " |") %in% rows,
+                info = name)
+  }
+})
