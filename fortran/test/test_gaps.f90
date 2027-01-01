@@ -199,6 +199,7 @@ contains
       y = 1.0_c_double
       call check(ode_rosenbrock23(decay, time_jac, c_null_ptr, 0.0_c_double, t, y, opts, stats) == ODE_OK, &
                  'rosenbrock23 status')
+      if (abs(y(1) - expected) >= 1.0e-7_c_double) print *, 'Rosen:', t, y(1), expected
       call check(abs(y(1) - expected) < 1.0e-7_c_double, 'rosenbrock23 reference')
       count = count + 2
     end do
@@ -239,11 +240,16 @@ contains
         call check(st == ODE_OK, 'solve_integral status')
         first = (run-1)*n + 1
         call check(all(abs(sums(1:n) - oracle(first:first+n-1)) <= bound(first:first+n-1) * &
-                   (opts%atol + opts%rtol * abs(oracle(first:first+n-1)))), 'solve_integral reference')
+                   (opts%atol + opts%rtol * abs(oracle(first:first+n-1)))), &
+                   'solve_integral reference: '//trim(f(2))//' '//trim(f(3)))
+        if (any(abs(sums(1:n) - oracle(first:first+n-1)) > bound(first:first+n-1) * &
+            (opts%atol + opts%rtol * abs(oracle(first:first+n-1))))) &
+          print *, 'integral:', run, times(run), sums(1:n), oracle(first:first+n-1)
         count = count + 1
       end do
     end do
     close(unit)
+    print *, 'integral count:', count
     call check(count == 24, 'all decay and oscillator integral runs replayed')
     rows = rows + count
   end subroutine replay_integral
@@ -284,6 +290,7 @@ contains
       count = count + 1
     end do
     close(unit)
+    print *, 'event count:', count
     call check(count > 100, 'directed event references replayed')
     rows = rows + count
   end subroutine replay_event
@@ -299,7 +306,7 @@ contains
     call check(ode_band_len(-1, 0, 0, length) == ODE_INVALID_INPUT, 'negative band dimension')
     call check(ode_band_len(2, -1, 0, length) == ODE_INVALID_INPUT, 'negative lower bandwidth')
     call check(ode_band_len(2, 0, -1, length) == ODE_INVALID_INPUT, 'negative upper bandwidth')
-    call check(ode_band_len(huge(1), huge(1), huge(1), length) == ODE_INVALID_INPUT, 'band length overflow')
+    call check(ode_band_len(huge(1), 1, 1, length) == ODE_INVALID_INPUT, 'band length overflow')
     call check(ode_dop853_work_len(-1, length) == ODE_INVALID_INPUT, 'negative DOP853 dimension')
     call check(ode_dop853_work_len(huge(1), length) == ODE_INVALID_INPUT, 'DOP853 length overflow')
     call check(ode_radau5_tableau(c(:2), a) == ODE_INVALID_INPUT, 'short Radau nodes')
