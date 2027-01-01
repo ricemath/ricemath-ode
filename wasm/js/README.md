@@ -2703,7 +2703,7 @@ An error that a callback throws is thrown again without change. A Rust panic giv
 - Vectors in are arrays or typed arrays (`InputVector`). Vectors out are frozen arrays (`Vector`).
 - `m.f32` rounds floating inputs and callback outputs to f32, computes in f32 and widens the results to f64. Counts, method codes and callback slots stay whole numbers.
 - Append `F32` to a supported member name on either `m.f64` or `m.f32` to use its single precision form. It is the same function as the corresponding plain member of `m.f32`. Real inputs (including array elements), callback outputs and real results round to single precision, as with `Math.fround`. Counts and counters remain integers. A finite input above the range of f32 becomes infinity; the called function applies its existing input checks.
-- The catalog has no ratio or integer forms for this library. There is no `Ratio` or `Integer` suffix and no exact fraction result. Keep integer counts as numbers in the allowed count range. A `bigint` or `{ num, den }` fraction is not a numeric input to the current binding; it raises an error, including for `2n ** 53n + 1n` or a zero denominator. `bigint` results appear only in `OdeError.detail`, in the integer fields.
+- The catalog has no ratio or integer forms for this library. There is no `Ratio` or `Integer` suffix and no exact fraction result. Keep integer counts as numbers in the allowed count range. A `bigint` or `{ num, den }` fraction is not a numeric input to the current binding; the binding does not convert either to a fraction. A scalar real argument given as `bigint` or a fraction object raises an error, including for `2n ** 53n + 1n` or a zero denominator. `bigint` results appear only in `OdeError.detail`, in the integer fields.
 
 For example, the plain and f32 calls below show the rounding. The integer count `1` selects a one by one matrix; it is a count, not an integer arithmetic form.
 
@@ -2714,7 +2714,7 @@ console.log(m.f64.matrixNorm1(1, [1.00000001]));
 console.log(m.f64.matrixNorm1F32(1, [1.00000001]));
 try { m.f64.matrixNorm1(1, [2n ** 53n + 1n]); }
 catch { console.log('integer input: error'); }
-try { m.f64.matrixNorm1(1, [{ num: 1n, den: 0n }]); }
+try { m.f64.errorNorm({ num: 1n, den: 0n }, 1e-3, 1, [0], [1], [1]); }
 catch { console.log('fraction input: error'); }
 ```
 
