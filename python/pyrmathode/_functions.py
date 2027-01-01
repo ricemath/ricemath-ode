@@ -92,22 +92,31 @@ def callback(fn: Callable, kind: type, failures: list) -> object:
     return kind(invoke)
 
 
+def input_lengths(name: str, values: dict) -> None:
+    """Set the dimension and reject mismatched norm buffers before the C call."""
+    values.setdefault("n", len(values.get("y", values.get("err", ()))))
+    if name.removesuffix("_f32") == "error_norm" and any(
+        len(values[key]) != values["n"] for key in ("y0", "y1")
+    ):
+        message = "error_norm inputs must have equal lengths"
+        raise ValueError(message)
+
+
 def make(name: str, params: str) -> object:
     """Bind a core signature to its ordered C prototype and caller-owned detail."""
     params, writes = params.split("/")
     fields = next(fields for key, fields, _ in _native.PROTOTYPES if key == "rm_ode_" + name)
     signature = inspect.Signature(
-        [inspect.Parameter(p, inspect.Parameter.POSITIONAL_OR_KEYWORD) for p in params.split(",") if p]
+        [
+            inspect.Parameter(p, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+            for p in filter(None, params.split(","))
+        ]
     )
     native = getattr(_native.LIB, "rm_ode_" + name)
 
     def call(*args: object, **kwargs: object) -> object:
         values = signature.bind(*args, **kwargs).arguments
-        values.setdefault("n", len(values.get("y", values.get("err", ()))))
-        if name.removesuffix("_f32") == "error_norm" and any(
-            len(values[key]) != values["n"] for key in ("y0", "y1")
-        ):
-            raise ValueError("error_norm inputs must have equal lengths")
+        input_lengths(name, values)
         values["ctx"], values["detail"] = None, _native.TYPES["rm_ode_error_detail"]()
         copies, failures = {}, []
         result = None
@@ -142,8 +151,11 @@ FUNCTIONS = {
     for suffix in ("", "_f32")
 }
 
-for _name, _params in (("method_stages", "method/"), ("work_len", "stages,n/"),
-                       ("richardson_work_len", "stages,n/")):
+for _name, _params in (
+    ("method_stages", "method/"),
+    ("work_len", "stages,n/"),
+    ("richardson_work_len", "stages,n/"),
+):
     FUNCTIONS[_name] = make(_name, _params)
 
 
