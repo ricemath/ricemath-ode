@@ -119,7 +119,7 @@ def test_each_public_function_has_a_complete_section() -> None:
         for label in ("In plain words", "Inputs", "Result", "Errors", "Example", "Method"):
             assert f"**{label}:**" in body, (node.name, label)
         assert "| Name | Type | Unit | Meaning | Limits |" in body
-        if f"{node.name}_f32 =" in stubs:
+        if re.search(rf"^{node.name}_f32 =", stubs, re.MULTILINE):
             assert f"`{node.name}_f32`" in body
         else:
             assert "Precision independent" in body

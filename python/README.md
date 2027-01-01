@@ -963,7 +963,7 @@ print(ode.work_len(4, 1))
 ```
 
 ```text
-9
+6
 ```
 
 - **Method:** The core explicit-solver workspace helper.
