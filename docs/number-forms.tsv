@@ -5,13 +5,13 @@ batch	hermite_batch	yes	native	-	-	-		 	f64 form off: the arguments are accepted
 bdf	bdf_work_len	-	-	-	-	-			no real number
 bdf	bdf_fd_work_len	-	-	-	-	-			no real number
 bdf	bdf_band_work_len	-	-	-	-	-			no real number
-bdf	bdf_interp	yes	native	-	-	-			ratio and integer forms off: generated Error lacks its required type argument and does not compile; uncertain: to do
+bdf	bdf_interp	yes	native	-	-	-			ratio and integer forms off: generated Error lacks its required type argument and does not compile; uncertain: correlated backward differences from one solver history require covariances; independent deviations per element would be misleading
 bdf	bdf	yes	native	-	-	-			ratio and integer forms off: generated code omits callback or const generic parameters and the Error type argument; uncertain: to do
 bdf	bdf_observe	yes	native	-	-	-			ratio and integer forms unavailable: the generator does not convert real inputs nested in solver-state tuples; uncertain: to do
 bdf	bdf_fd	yes	native	-	-	-			ratio and integer forms off: generated code omits callback or const generic parameters and the Error type argument; uncertain: to do
 bdf	bdf_band	yes	native	-	-	-			ratio and integer forms unavailable: the generator does not convert real inputs nested in solver-state tuples; uncertain: to do
 bdf	bdf_fixed	yes	native	-	-	-			ratio and integer forms off: generated code omits callback or const generic parameters and the Error type argument; uncertain: to do
-control	error_norm	yes	native	-	-	-		&[1e-6_f64], &[1.0], &[0.5], 1e-6, 1e-3	ratio and integer forms off: generated Error lacks its required type argument and does not compile; uncertain: to do
+control	error_norm	yes	native	-	-	-		&[1e-6_f64], &[1.0], &[0.5], 1e-6, 1e-3	ratio and integer forms off: generated Error lacks its required type argument and does not compile; uncertain: solver error estimates and tolerances define a step acceptance diagnostic, not independent measured inputs
 control	initial_step	yes	native	-	-	-			ratio and integer forms off: generated code omits callback or const generic parameters and the Error type argument; uncertain: to do
 dae	dae_work_len	-	-	-	-	-			no real number
 dae	dae_fd_work_len	-	-	-	-	-			no real number
@@ -29,7 +29,7 @@ dense	solve_dense	yes	native	-	-	-		 	f64 and ratio forms off: the arguments are
 dense	solve_integral	yes	native	-	-	-		 	f64 and ratio forms off: the arguments are a tableau and a closure that the generated code does not build; integer form off for the same reason; uncertain: to do
 dop853	dop853_work_len	-	-	-	-	-			no real number
 dop853	dop853_step	yes	native	-	-	-			ratio and integer forms off: generated code omits callback or const generic parameters and the Error type argument; uncertain: to do
-dop853	dop853_error_norm	yes	native	-	-	-		&[1e-9], &[1e-9], &[1.0], &[1.0], 1e-6, 1e-6	ratio and integer forms off: generated Error lacks its required type argument and does not compile; uncertain: to do
+dop853	dop853_error_norm	yes	native	-	-	-		&[1e-9], &[1e-9], &[1.0], &[1.0], 1e-6, 1e-6	ratio and integer forms off: generated Error lacks its required type argument and does not compile; uncertain: solver error estimates and tolerances define a step acceptance diagnostic, not independent measured inputs
 dop853	dop853_dense_prepare	yes	native	-	-	-			ratio and integer forms off: generated code omits callback or const generic parameters and the Error type argument; uncertain: to do
 dop853	dop853_dense_eval	yes	native	-	-	-			ratio and integer forms off: generated Error lacks its required type argument and does not compile; uncertain: to do
 dop853_solve	dop853_solve	-	-	-	-	-			native f64/f32 through T: Float in a where clause; ratio and integer forms unavailable: the generator does not read these bounds; uncertain: to do
@@ -50,11 +50,11 @@ linalg	lu_det	yes	native	-	-	-		&[2.0_f64], 1, &[0]	ratio and integer forms off:
 linalg	lu_solve_transpose	yes	native	-	-	-			ratio and integer forms off: generated Error lacks its required type argument and does not compile; uncertain: to do
 linalg	band_lu_det	yes	native	-	-	-		&[2.0_f64], 1, 0, 0, &[0]	ratio and integer forms off: generated Error lacks its required type argument and does not compile; uncertain: to do
 linalg	matrix_norm1	yes	native	-	-	-		&[1.0_f64, -2.0, 3.0, 4.0], 2	ratio and integer forms off: generated Error lacks its required type argument and does not compile; uncertain: to do
-linalg	lu_rcond1	yes	native	-	-	-		&[2.0_f64], 1, &[0], 2.0, &mut [0.0; 2]	ratio and integer forms off: generated Error lacks its required type argument and does not compile; uncertain: to do
+linalg	lu_rcond1	yes	native	-	-	-		&[2.0_f64], 1, &[0], 2.0, &mut [0.0; 2]	ratio and integer forms off: generated Error lacks its required type argument and does not compile; uncertain: correlated LU factors and original matrix norm come from the same matrix; independent deviations per element would be misleading
 radau5	radau5_work_len	-	-	-	-	-			no real number
 radau5	radau5_fd_work_len	-	-	-	-	-			no real number
 radau5	radau5_tableau	yes	native	-	-	-			ratio and integer: no real parameter; uncertain: fixed coefficients have no measured inputs
-radau5	radau5_interp	yes	native	-	-	-			ratio and integer forms off: generated Error lacks its required type argument and does not compile; uncertain: to do
+radau5	radau5_interp	yes	native	-	-	-			ratio and integer forms off: generated Error lacks its required type argument and does not compile; uncertain: correlated initial state and stage increments from one solver step require covariances; independent deviations per element would be misleading
 radau5	radau5	yes	native	-	-	-			ratio and integer forms off: generated code omits callback or const generic parameters and the Error type argument; uncertain: to do
 radau5	radau5_observe	yes	native	-	-	-			ratio and integer forms unavailable: the generator does not convert real inputs nested in solver-state tuples; uncertain: to do
 radau5	radau5_mass	yes	native	-	-	-			ratio and integer forms off: generated code omits callback or const generic parameters and the Error type argument; uncertain: to do
