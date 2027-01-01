@@ -656,6 +656,56 @@ Call: `rm_ode_matrix_norm1` (the float version is `rm_ode_matrix_norm1_f32` wher
 
 **It fails when:** `n` is 0, or the storage is too short (`InvalidInput`).
 
+## Method and option helpers
+
+The declarations below use `RMODE-STATUS` and `RMODE-STRUCTS`. Declare `ST`
+as `BINARY-LONG`, `PNULL` as `USAGE POINTER VALUE NULL`, and `STAGES`, `N`
+and `OUTLEN` as `BINARY-C-LONG UNSIGNED`. Initialize `N` with the state size.
+
+### method_stages
+
+**In plain words:** Gives the number of stages of the selected method.
+
+Call: `rm_ode_method_stages`. Pass the method by value and the result by
+reference. An unknown method returns an invalid-input status.
+
+```cobol
+CALL STATIC "rm_ode_method_stages"
+    USING BY VALUE RM-ODE-METHOD-DOPRI5
+    BY REFERENCE STAGES BY VALUE PNULL RETURNING ST
+```
+
+### validate_options
+
+**In plain words:** Checks the tolerances and step limits before a solve.
+
+Call: `rm_ode_validate_options`. Fill `RM-ODE-OPTIONS` with
+`rm_ode_default_options` before setting your tolerances. The options go by
+reference; an invalid field returns a status and, when supplied, error detail.
+
+```cobol
+CALL STATIC "rm_ode_validate_options"
+    USING BY REFERENCE RM-ODE-OPTIONS
+    BY VALUE PNULL RETURNING ST
+```
+
+### dop853_work_len
+
+**In plain words:** Tells you how much work space the DOP853 functions need.
+
+Call: `rm_ode_dop853_work_len`. Pass the state size by value and the result by
+reference. `OUTLEN` is a count of `COMP-2` values, not bytes. Check `ST` before
+using it. The length saturates at the largest `size_t` when it overflows.
+
+```cobol
+CALL STATIC "rm_ode_dop853_work_len"
+    USING BY VALUE N BY REFERENCE OUTLEN
+    BY VALUE PNULL RETURNING ST
+```
+
+`cobol/tests/test_ode.cob` already checks these three calls in `T-LENGTHS`,
+`T-OPTIONS` and `T-DOP853`; the DOP853 test also replays `tests/data/dop853.tsv`.
+
 ## DOP853 calls
 
 The C library has seven DOP853 calls with a callback or a pointer result; COBOL calls them with `CALL STATIC`, the same way as the calls above, and `cobol/tests/test_ode.cob` replays `tests/data/dop853.tsv` against `rm_ode_dop853_solve` (relative `1e-13`, absolute `1e-15`; the check is within `1e-10`).

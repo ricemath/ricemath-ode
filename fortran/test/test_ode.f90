@@ -94,6 +94,7 @@ program test_ode
   use, intrinsic :: iso_c_binding
   use, intrinsic :: ieee_arithmetic
   use decay_rhs
+  use gap_observers
   use ricemath_ode
   implicit none
 
@@ -417,6 +418,7 @@ contains
     type(ode_options) :: opts
     type(ode_stats) :: stats
     type(ode_event) :: event
+    type(observation), target :: seen
     real(c_double) :: nan
     nan = ieee_value(1.0_c_double, ieee_quiet_nan)
     call check(ode_default_options(opts) == ODE_OK, 'stiff default options')
@@ -444,7 +446,24 @@ contains
                  'bdf_band status')
       call check(abs(y(idx(k) + 1) - value(k)) <= 1.0e-3_c_double * abs(value(k)) + 1.0e-6_c_double, &
                  'bdf_band reference')
-      replayed = replayed + 5
+      ! Given each reference state, observing the run preserves its result and exposes all steps.
+      seen = observation()
+      y = 1.0_c_double
+      call check(ode_radau5_observe(stiff, stiff_jac, radau_observer, c_loc(seen), &
+                 0.0_c_double, t(k), y, opts, stats) == ODE_OK, 'radau5_observe status')
+      call check(abs(y(idx(k) + 1) - value(k)) <= 1.0e-7_c_double * abs(value(k)) + 1.0e-9_c_double, &
+                 'radau5_observe reference')
+      call check(seen%calls > 0 .and. abs(seen%last_t - t(k)) < 1.0e-12_c_double, 'Radau callbacks')
+      call check(maxval(abs(seen%last_y(1:2) - y)) < 1.0e-12_c_double, 'Radau table final state')
+      seen = observation()
+      y = 1.0_c_double
+      call check(ode_bdf_observe(stiff, stiff_jac, bdf_observer, c_loc(seen), &
+                 0.0_c_double, t(k), y, opts, stats) == ODE_OK, 'bdf_observe status')
+      call check(abs(y(idx(k) + 1) - value(k)) <= 1.0e-3_c_double * abs(value(k)) + 1.0e-6_c_double, &
+                 'bdf_observe reference')
+      call check(seen%calls == stats%accepted, 'BDF callback count')
+      call check(maxval(abs(seen%last_y(1:2) - y)) < 1.0e-12_c_double, 'BDF table final state')
+      replayed = replayed + 7
     end do
     call reference_rows('radau5.tsv', 'index1', t, idx, value, count)
     call check(count == 6, 'six index1 rows')

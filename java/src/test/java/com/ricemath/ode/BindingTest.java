@@ -21,6 +21,12 @@ public final class BindingTest {
     public static void main(String[] args) throws Exception {
         var header = Files.readString(Path.of("capi/include/ricemath_ode.h"));
         var page = Files.readString(Path.of("java/README.md"));
+        var coverage = Files.readString(Path.of("docs/language-coverage.md"));
+        for (var entry : NOT_OFFERED.entrySet()) {
+            var function = entry.getKey().substring(7);
+            check(coverage.contains("| java | " + function + " | " + entry.getValue() + " |"),
+                "shared coverage reason missing for " + function);
+        }
         var methods = Arrays.stream(Ode.class.getDeclaredMethods()).map(m -> m.getName()).toList();
         var matches = Pattern.compile("(?:int32_t|char \\*)\\s*(rm_ode_\\w+)\\(").matcher(header);
         int count = 0;

@@ -1,0 +1,1 @@
+- Document technical Excel Office.js exclusions for 36 C API functions, regenerate its gap list, and check the exclusions against the C and WebAssembly boundaries.
