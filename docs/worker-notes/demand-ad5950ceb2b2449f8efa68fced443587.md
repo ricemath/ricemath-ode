@@ -3,3 +3,4 @@ Inspect existing lists, generated wrappers, and public-function readers before c
 Use focused generation, Rust tests, bibliography checks, and gate lint steps; the full gate is reserved for the factory.
 Preserve existing function signatures and fixture contents.
 Initial checks pass, but all wrappers are disabled; inspect generator limitations and correct incomplete reasons before validating native forms.
+Added bibliography regressions: generated forms failed before the scanner fix; handwritten suffix forms must still require entries. Added directory-only exclusions to citation and rustdoc scans.
